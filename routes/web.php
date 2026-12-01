@@ -123,6 +123,8 @@ if ($hostname) {
             Route::get('configurations/preprinted/getFormats', 'Tenant\ConfigurationController@getPreprintedFormats');
             Route::get('configurations/create', 'Tenant\ConfigurationController@create')->name('tenant.configurations.create');
             Route::get('configurations/record', 'Tenant\ConfigurationController@record');
+            Route::get('configurations/delete-password', 'Tenant\DeletePasswordController@status');
+            Route::post('configurations/delete-password', 'Tenant\DeletePasswordController@store');
             Route::post('configurations', 'Tenant\ConfigurationController@store');
             Route::post('configurations/test-email', 'Tenant\ConfigurationController@testEmail');
 

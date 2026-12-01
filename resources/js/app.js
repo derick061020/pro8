@@ -45,6 +45,33 @@ if (Vue.prototype.$http) {
     Vue.prototype.$http.interceptors.response.use(
         response => response,
         error => {
+            // Clave de eliminación (App\Http\Middleware\RequireDeletePassword):
+            // se pide la clave y se reintenta la misma petición con ella.
+            if (error.response && error.response.status === 403 && error.response.data
+                && error.response.data.delete_password_required && error.config) {
+                const config = error.config;
+                const wrong = !!(config.headers && config.headers['X-Delete-Password']);
+                return ElementUI.MessageBox.prompt(
+                    wrong ? 'Clave incorrecta, inténtelo de nuevo.' : 'Para eliminar ingrese la clave de eliminación.',
+                    'Clave de eliminación',
+                    {
+                        confirmButtonText: 'Eliminar',
+                        cancelButtonText: 'Cancelar',
+                        inputType: 'password',
+                        inputValidator: v => !!(v && v.trim()) || 'Ingrese la clave',
+                        type: 'warning',
+                        closeOnClickModal: false,
+                    }
+                ).then(({ value }) => {
+                    config.headers = Object.assign({}, config.headers, { 'X-Delete-Password': value.trim() });
+                    return Vue.prototype.$http.request(config);
+                }).catch(err => {
+                    if (err && err.response) return Promise.reject(err);
+                    // Cancelado: se responde como "no se eliminó" para que las
+                    // pantallas muestren el mensaje en lugar de romperse.
+                    return { data: { success: false, message: 'No se eliminó (cancelado).' } };
+                });
+            }
             if (error.response && error.response.status === 419 && !sessionExpiredShown) {
                 sessionExpiredShown = true;
                 Swal.fire({
