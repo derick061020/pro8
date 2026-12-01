@@ -309,8 +309,14 @@ class HotelRoomController extends Controller
 		try {
 			// Clave de seguridad: exigir la contraseña del usuario autenticado
 			// para poder eliminar una habitación (evita borrados accidentales).
+			// También vale la clave de eliminación de la empresa, si hay una.
 			$password = (string) $request->input('password', '');
-			if ($password === '' || !\Illuminate\Support\Facades\Hash::check($password, auth()->user()->password)) {
+			$deleteHash = \App\Http\Middleware\RequireDeletePassword::configuredHash();
+			$ok = $password !== '' && (
+				\Illuminate\Support\Facades\Hash::check($password, auth()->user()->password)
+				|| ($deleteHash && \Illuminate\Support\Facades\Hash::check($password, $deleteHash))
+			);
+			if (!$ok) {
 				return response()->json([
 					'success' => false,
 					'message' => 'Contraseña incorrecta. No se eliminó la habitación.'
