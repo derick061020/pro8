@@ -18,6 +18,8 @@ class RequireDeletePassword
     // Rutas que ya piden su propia clave (aceptan también la de eliminación).
     private const EXCEPT = [
         '#^hotels/rooms/\d+/delete$#',
+        // Observaciones de recepción: a pedido del hotel no piden clave.
+        '#^hotels/reception/\d+/observations/notes/\d+$#',
     ];
 
     // Eliminaciones que no usan el método DELETE.
@@ -29,6 +31,9 @@ class RequireDeletePassword
         '#^tags/delete/#',
         '#^options/delete_(documents|items)$#',
         '#^hotels/income-report/payments/\d+/remove$#',
+        // Historial de la habitación (revertir) y pagos (revertir pago).
+        '#^hotels/reception/\d+/history/\d+/revert$#',
+        '#^hotels/reception/\d+/reverse-payment$#',
     ];
 
     public function handle($request, Closure $next)
