@@ -269,7 +269,7 @@ class CashController extends Controller
             else if($cash_document->document){
 
                 // Comprobantes de hotel: ver nota anterior.
-                if($cash_document->document->hotel_rent_id){
+                if($cash_document->document->isHotelDocument()){
                     continue;
                 }
 
@@ -800,7 +800,7 @@ class CashController extends Controller
                 $record_total = 0;
                 $document = $cash_document->document;
                 // Comprobantes de hotel: ver nota anterior.
-                if ($document->hotel_rent_id) {
+                if ($document->isHotelDocument()) {
                     continue;
                 }
                 $payment_condition_id = $document->payment_condition_id;

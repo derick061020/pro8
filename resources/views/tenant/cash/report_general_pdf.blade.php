@@ -111,7 +111,7 @@ $cash_final_balance = 0;
                                         if($value->sale_note->hotel_rent_id){ continue; }
                                         $all_documents[] = $value;
                                     }else if($value->document){
-                                        if($value->document->hotel_rent_id){ continue; }
+                                        if($value->document->isHotelDocument()){ continue; }
                                         $all_documents[] = $value;
                                     }else if($value->expense_payment){
                                         if($value->expense_payment->expense->state_type_id == '05'){

@@ -220,7 +220,7 @@ class Cash extends ModelTenant
         // pagos del módulo Hotel (getHotelRentIncome) para no duplicar.
         $document_total_payments = $this->cash_documents()
                             ->whereHas('document', function($q){
-                                $q->whereNull('hotel_rent_id');
+                                $q->whereNotHotel();
                             })
                             ->get()
                             ->sum(function($row){

@@ -325,7 +325,7 @@ class CashController extends Controller
                 $document = $cash_document->document;
 
                 // Comprobantes de hotel: ver nota anterior.
-                if ($document->hotel_rent_id) {
+                if ($document->isHotelDocument()) {
                     continue;
                 }
 
