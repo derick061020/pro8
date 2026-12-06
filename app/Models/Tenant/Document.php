@@ -727,6 +727,29 @@ class Document extends ModelTenant
     }
 
     /**
+     * Comprobante cuyo dinero ya se cuenta por el pago del hotel: emitido desde
+     * la estadía o desde una nota de venta del hotel (las F/B generadas desde
+     * una NV guardan sale_note_id, no hotel_rent_id, y se contaban dos veces).
+     */
+    public function isHotelDocument(): bool
+    {
+        if ($this->hotel_rent_id) {
+            return true;
+        }
+
+        return $this->sale_note_id && optional($this->sale_note)->hotel_rent_id;
+    }
+
+    /** Versión SQL de isHotelDocument(): solo los comprobantes que no son del hotel. */
+    public function scopeWhereNotHotel($query)
+    {
+        return $query->whereNull('hotel_rent_id')
+            ->whereDoesntHave('sale_note', function ($q) {
+                $q->whereNotNull('hotel_rent_id');
+            });
+    }
+
+    /**
      * @return BelongsTo
      */
     public function dispatch()

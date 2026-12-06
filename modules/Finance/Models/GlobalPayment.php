@@ -880,7 +880,7 @@
                         // El ingreso de comprobantes de hotel se cuenta vía el pago
                         // de hotel (hotel_rent_item_payment), no por el comprobante.
                         $p->whereStateTypeAccepted()
-                            ->whereNull('hotel_rent_id');
+                            ->whereNotHotel();
                     })
                     ->filterCashPaymentWithoutDestination();
                 })
@@ -940,7 +940,7 @@
                         // ingreso ya se cuenta vía hotel_rent_item_payment (el pago
                         // de hotel manda) para no duplicar.
                         $p->whereStateTypeAccepted()
-                            ->whereNull('hotel_rent_id');
+                            ->whereNotHotel();
                     })
                     ->whereCashPaymentMethodType();
                 })
@@ -1041,7 +1041,7 @@
                         // pago de hotel (hotel_rent_item_payment) para no duplicar.
                         $payment->filterCashPaymentWithDocument()
                             ->whereHas('associated_record_payment', function ($document) {
-                                $document->whereNull('hotel_rent_id');
+                                $document->whereNotHotel();
                             });
                     })
                     ->orWhereHas('sln_payments', function ($payment) {
@@ -1096,7 +1096,7 @@
                             // comprobante, para no duplicar.
                             $payment->destinationCashPaymentDocument()
                                 ->whereHas('associated_record_payment', function ($document) {
-                                    $document->whereNull('hotel_rent_id');
+                                    $document->whereNotHotel();
                                 });
                         })
                         ->orWhereHas('sln_payments', function ($payment) {

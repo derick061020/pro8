@@ -61,7 +61,7 @@ foreach ($cash_documents as $cash_document) {
     else if($cash_document->document){
 
         // Comprobantes de hotel: ver nota anterior.
-        if($cash_document->document->hotel_rent_id){
+        if($cash_document->document->isHotelDocument()){
             continue;
         }
 
@@ -328,7 +328,7 @@ $cash_final_balance = $final_balance + $cash->beginning_balance;
                                         }
                                         $all_documents[] = $value;
                                     }else if($value->document){
-                                        if($value->document->hotel_rent_id){
+                                        if($value->document->isHotelDocument()){
                                             continue;
                                         }
                                         $all_documents[] = $value;
