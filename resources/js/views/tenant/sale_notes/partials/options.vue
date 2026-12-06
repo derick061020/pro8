@@ -82,8 +82,16 @@
                         <el-button slot="append" icon="el-icon-message"   @click="clickSendEmail" :loading="loading">Enviar</el-button>
                     </el-input>
                 </div>
+                <WhatsappEvolutionSend
+                    v-if="useEvolution"
+                    colClass="col-md-6"
+                    :wsPhone="form.customer_telephone"
+                    :wsFile="form.pdf_a4_filename"
+                    :wsDocument="form.number"
+                    :wsMessage="form.message_text"
+                    :wsData="form.pdf_a4_data"/>
                 <div class="col-md-6"
-                    v-if="!config.qr_api_enable_ws">
+                    v-else-if="!config.qr_api_enable_ws">
                     <el-input v-model="form.customer_telephone">
                         <template slot="prepend">+51</template>
                         <el-button slot="append"
@@ -142,11 +150,14 @@
 <script>
 import {mapState, mapActions} from "vuex/dist/vuex.mjs";
 import QrApi from '@viewsModuleQrApi/QrApiTemplate.vue'
+import WhatsappEvolutionSend from '@components/WhatsappEvolutionSend.vue'
+import {evolutionState, loadEvolutionState} from '@helpers/whatsappEvolution'
 
 export default {
     props: ['showDialog', 'recordId', 'showClose','configuration'],
     components: {
         QrApi,
+        WhatsappEvolutionSend,
     },
     data() {
         return {
@@ -169,6 +180,7 @@ export default {
         }
     },
     created() {
+        loadEvolutionState(this.$http)
         this.initForm()
         this.loadConfiguration(this.$store)
         this.configuration = this.$store.state.config;
@@ -182,6 +194,9 @@ export default {
         }
     },
     computed: {
+        useEvolution() {
+            return evolutionState.enabled
+        },
         ...mapState([
             'config',
         ]),

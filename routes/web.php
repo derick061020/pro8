@@ -124,6 +124,14 @@ if ($hostname) {
             Route::get('configurations/record', 'Tenant\ConfigurationController@record');
             Route::get('configurations/delete-password', 'Tenant\DeletePasswordController@status');
             Route::post('configurations/delete-password', 'Tenant\DeletePasswordController@store');
+            // WhatsApp por Evolution API: conexión con QR y envío del PDF como adjunto
+            Route::get('configurations/whatsapp-evolution', 'Tenant\WhatsappEvolutionController@record');
+            Route::post('configurations/whatsapp-evolution', 'Tenant\WhatsappEvolutionController@store');
+            Route::post('configurations/whatsapp-evolution/connect', 'Tenant\WhatsappEvolutionController@connect');
+            Route::get('configurations/whatsapp-evolution/state', 'Tenant\WhatsappEvolutionController@state');
+            Route::post('configurations/whatsapp-evolution/logout', 'Tenant\WhatsappEvolutionController@logout');
+            Route::get('whatsapp-evolution/enabled', 'Tenant\WhatsappEvolutionController@enabled');
+            Route::post('whatsapp-evolution/send', 'Tenant\WhatsappEvolutionController@send');
             Route::post('configurations', 'Tenant\ConfigurationController@store');
             Route::post('configurations/test-email', 'Tenant\ConfigurationController@testEmail');
             Route::post('configurations/apiruc', 'Tenant\ConfigurationController@storeApiRuc');

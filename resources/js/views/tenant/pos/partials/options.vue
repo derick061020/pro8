@@ -188,9 +188,17 @@
                         <!-- <small class="form-control-feedback" v-if="errors.customer_email" v-text="errors.customer_email[0]"></small> -->
                     </div>
 
-                    <div
+                    <WhatsappEvolutionSend
+                    v-if="useEvolution"
+                    colClass="col-md-6"
+                    :wsPhone="form.customer_telephone"
+                    :wsFile="form.pdf_a4_filename"
+                    :wsDocument="form.number"
+                    :wsMessage="form.message_text"
+                    :wsData="form.pdf_a4_data"/>
+                <div
                         class="col-md-6 btn-submit-container position-relative"
-                        v-if="!config.qr_api_enable_ws"
+                        v-else-if="!config.qr_api_enable_ws"
                     >
                         <div class="code-number-container">
                             <span>+51</span>
@@ -262,6 +270,8 @@
 <script>
 import { mapState, mapActions } from "vuex/dist/vuex.mjs";
 import QrApi from "@viewsModuleQrApi/QrApiTemplate.vue";
+import WhatsappEvolutionSend from '@components/WhatsappEvolutionSend.vue'
+import {evolutionState, loadEvolutionState} from '@helpers/whatsappEvolution'
 import Keypress from "vue-keypress";
 import SaleNoteGenerate from "@views/sale_notes/partials/option_documents.vue";
 import { buhoprinter } from "@mixins/buhoprinter";
@@ -271,7 +281,8 @@ export default {
     components: {
         Keypress,
         SaleNoteGenerate,
-        QrApi
+        QrApi,
+        WhatsappEvolutionSend
     },
     mixins: [buhoprinter],
     data() {
@@ -288,6 +299,7 @@ export default {
         };
     },
     created() {
+        loadEvolutionState(this.$http)
         this.initForm();
         this.loadConfiguration();
         /*
@@ -298,6 +310,9 @@ export default {
     },
     mounted() {},
     computed: {
+        useEvolution() {
+            return evolutionState.enabled
+        },
         ...mapState(["config"]),
         applyConvertCpePos() {
             if (this.configuration && this.configuration.show_convert_cpe_pos)

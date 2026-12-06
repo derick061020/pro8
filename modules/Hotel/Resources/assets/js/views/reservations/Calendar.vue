@@ -139,7 +139,11 @@
                                 </div>
 
                                 <!-- Day cells + bars -->
-                                <div class="rcal-days-row rcal-days-body" :data-room="room.id">
+                                <div class="rcal-days-row rcal-days-body" :data-room="room.id"
+                                     :class="{ 'rcal-drop-target': dragOverRoomId === room.id }"
+                                     @dragover.prevent="onRowDragOver(room)"
+                                     @dragleave="onRowDragLeave(room)"
+                                     @drop.prevent="onRowDrop(room)">
                                     <!-- Background day cells -->
                                     <div class="rcal-day-cell" v-for="(day, dayIdx) in days" :key="'dc'+room.id+day.dateStr"
                                          :class="{ 'dc-today': day.isToday, 'dc-weekend': day.isWeekend, 'dc-selecting': isCellSelected(room.id, dayIdx) }"
@@ -153,8 +157,11 @@
                                          class="rcal-bar"
                                          :class="getBarClass(bar)"
                                          :style="bar.style"
+                                         :draggable="canMoveRoom(bar) ? 'true' : 'false'"
+                                         @dragstart="onBarDragStart(bar, $event)"
+                                         @dragend="onBarDragEnd"
                                          @click.stop="openDetails(bar)"
-                                         :title="getBarTitle(bar)">
+                                         :title="getBarTitle(bar) + (canMoveRoom(bar) ? '\nArrastre a otra habitación para cambiarla' : '')">
                                         <span class="rcal-bar-text">
                                             <span class="rcal-bar-ico">{{ getBarIcon(bar) }}</span>
                                             <template v-if="bar.isMultiGuest">+ </template>{{ bar.customer_name }}
@@ -214,7 +221,11 @@
                                     </span>
                                 </div>
 
-                                <div class="rcal-days-row rcal-days-body" :data-room="room.id">
+                                <div class="rcal-days-row rcal-days-body" :data-room="room.id"
+                                     :class="{ 'rcal-drop-target': dragOverRoomId === room.id }"
+                                     @dragover.prevent="onRowDragOver(room)"
+                                     @dragleave="onRowDragLeave(room)"
+                                     @drop.prevent="onRowDrop(room)">
                                     <!-- Celdas de hora -->
                                     <div class="rcal-hour-cell" v-for="h in hours" :key="'hc'+room.id+h.h"
                                          :class="{ 'hh-now': h.isCurrent }"
@@ -226,8 +237,11 @@
                                          class="rcal-bar"
                                          :class="getBarClass(bar)"
                                          :style="bar.style"
+                                         :draggable="canMoveRoom(bar) ? 'true' : 'false'"
+                                         @dragstart="onBarDragStart(bar, $event)"
+                                         @dragend="onBarDragEnd"
                                          @click.stop="openDetails(bar)"
-                                         :title="getBarTitle(bar)">
+                                         :title="getBarTitle(bar) + (canMoveRoom(bar) ? '\nArrastre a otra habitación para cambiarla' : '')">
                                         <span class="rcal-bar-text">
                                             <span class="rcal-bar-ico">{{ getBarIcon(bar) }}</span>{{ bar.customer_name }} · {{ bar.timeLabel }}
                                         </span>
@@ -431,6 +445,11 @@
                                :loading="deleting">
                         Eliminar
                     </el-button>
+                    <el-button size="small" type="warning" plain
+                               v-if="canMoveRoom(detail)"
+                               @click="openMoveRoom(detail)">
+                        Cambiar habitación
+                    </el-button>
                     <el-button size="small"
                                v-if="isEditableStatus(detail && detail.status)"
                                @click="goToEditMode(detail)">
@@ -447,6 +466,23 @@
                     <el-button size="small" type="primary" :loading="saving" @click="saveEdit">Guardar cambios</el-button>
                 </template>
             </div>
+        </el-dialog>
+
+        <!-- Cambiar de habitación una reserva (también se puede arrastrar la barra) -->
+        <el-dialog :visible.sync="moveRoom.visible" title="Cambiar habitación" width="420px" append-to-body>
+            <p class="mb-2" v-if="moveRoom.res">
+                Reserva de <b>{{ moveRoom.res.customer_name || (moveRoom.res.customer && moveRoom.res.customer.name) }}</b>,
+                ahora en <b>{{ roomNameById(moveRoom.res.hotel_room_id || (moveRoom.res.room && moveRoom.res.room.id)) }}</b>.
+            </p>
+            <el-select v-model="moveRoom.targetId" filterable placeholder="Nueva habitación" style="width:100%">
+                <el-option v-for="r in moveRoomOptions" :key="r.id" :value="r.id"
+                           :label="r.name + (r.category && r.category.description ? ' — ' + r.category.description : '')"></el-option>
+            </el-select>
+            <p class="text-muted small mt-2 mb-0">Se mantienen las fechas y el precio de la reserva.</p>
+            <span slot="footer">
+                <el-button @click="moveRoom.visible = false">Cancelar</el-button>
+                <el-button type="primary" :loading="moving" :disabled="!moveRoom.targetId" @click="confirmMoveRoom(moveRoom.res, moveRoom.targetId)">Cambiar</el-button>
+            </span>
         </el-dialog>
 
         <!-- Room Selection Dialog -->
@@ -680,6 +716,11 @@ export default {
             deleting: false,
             loadingDetail: false,
             editing: false,
+            // Mover una reserva a otra habitación (arrastrando o desde el detalle)
+            draggedBar: null,
+            dragOverRoomId: null,
+            moving: false,
+            moveRoom: { visible: false, res: null, targetId: null },
             saving: false,
             editForm: this.emptyEditForm(),
             // Nota de venta emitida desde el detalle de la reserva
@@ -736,6 +777,11 @@ export default {
         }
     },
     computed: {
+        moveRoomOptions() {
+            const res = this.moveRoom.res
+            const current = res ? String(res.hotel_room_id || (res.room && res.room.id)) : null
+            return (this.rooms || []).filter(r => String(r.id) !== current && r.status !== 'MANTENIMIENTO')
+        },
         exportCriterionHint() {
             const hints = {
                 input:   'Reservas cuya fecha de INGRESO cae en el periodo (llegadas del día).',
@@ -1773,6 +1819,81 @@ export default {
                 window.location.href = `/hotels/reception/${res.hotel_room_id}/rent`
             }
         },
+        /* ── Cambiar de habitación una reserva ── */
+        // Solo reservas que aún no ingresaron: una estadía en curso se cambia
+        // desde Recepción (deja historial y mueve los cargos).
+        canMoveRoom(res) {
+            if (!res || !res.is_reserve) return false
+            const st = String(res.status || '').toUpperCase()
+            return !['CANCELLED', 'FINALIZADO', 'CHECKED_OUT'].includes(st)
+        },
+        roomNameById(id) {
+            const room = (this.rooms || []).find(r => String(r.id) === String(id))
+            return room ? room.name : '-'
+        },
+        onBarDragStart(bar, event) {
+            if (!this.canMoveRoom(bar)) {
+                event.preventDefault()
+                return
+            }
+            this.draggedBar = bar
+            try {
+                event.dataTransfer.effectAllowed = 'move'
+                event.dataTransfer.setData('text/plain', String(bar.id))
+            } catch (e) {}
+        },
+        onBarDragEnd() {
+            this.draggedBar = null
+            this.dragOverRoomId = null
+        },
+        onRowDragOver(room) {
+            if (this.draggedBar) this.dragOverRoomId = room.id
+        },
+        onRowDragLeave(room) {
+            if (this.dragOverRoomId === room.id) this.dragOverRoomId = null
+        },
+        onRowDrop(room) {
+            const bar = this.draggedBar
+            this.onBarDragEnd()
+            if (!bar || String(bar.hotel_room_id) === String(room.id)) return
+            this.confirmMoveRoom(bar, room.id)
+        },
+        openMoveRoom(res) {
+            this.moveRoom = { visible: true, res, targetId: null }
+        },
+        async confirmMoveRoom(res, targetId) {
+            const fromId = res.hotel_room_id || (res.room && res.room.id)
+            const name = res.customer_name || (res.customer && res.customer.name) || 'la reserva'
+            try {
+                await this.$confirm(
+                    `¿Cambiar la reserva de ${name} de la habitación ${this.roomNameById(fromId)} a la habitación ${this.roomNameById(targetId)}?`,
+                    'Confirmar cambio de habitación',
+                    { type: 'warning', confirmButtonText: 'Sí, cambiar', cancelButtonText: 'No' }
+                )
+            } catch (e) {
+                return
+            }
+            this.moving = true
+            try {
+                const r = await this.$http.put(`/hotels/reservations/calendar/${res.id}/update`, { hotel_room_id: targetId })
+                if (r.data && r.data.success) {
+                    this.$message.success(`Reserva cambiada a la habitación ${this.roomNameById(targetId)}.`)
+                    this.moveRoom.visible = false
+                    await this.loadReservations()
+                    if (this.showDetail && this.detail && this.detail.id === res.id) {
+                        const fresh = await this.$http.get(`/hotels/reservations/calendar/${res.id}/details`)
+                        this.detail = (fresh.data && fresh.data.data) || this.detail
+                    }
+                } else {
+                    this.$message.error((r.data && r.data.message) || 'No se pudo cambiar la habitación.')
+                }
+            } catch (error) {
+                const data = error.response && error.response.data
+                this.$message.error((data && data.message) || 'No se pudo cambiar la habitación.')
+            } finally {
+                this.moving = false
+            }
+        },
         goToEditMode(res) {
             // Redirigir a la página de rent con parámetros para editar la reserva
             // sin marcar como iniciada (similar a check-in de reserva pero solo edición)
@@ -2484,4 +2605,6 @@ export default {
     .rcal-room-cell { width: 120px; min-width: 120px; }
     .rcal-det-grid { grid-template-columns: 1fr; }
 }
+.rcal-days-body.rcal-drop-target { outline: 2px dashed #409eff; outline-offset: -2px; background: rgba(64, 158, 255, .08); }
+.rcal-bar[draggable="true"] { cursor: grab; }
 </style>

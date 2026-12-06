@@ -803,6 +803,8 @@ use Illuminate\Support\Facades\Log;
                 'qr_api_url_ws' => $this->qr_api_url,
                 'qr_api_key_ws' => $this->qr_api_apiKey,
                 'qr_api_enable_ws' => $this->qr_api_enable,
+                // WhatsApp por Evolution API (Configuración → WhatsApp). Nunca exponer la API key.
+                'evolution_enabled' => (bool) ($this->evolution_enabled ?? false) && !empty($this->evolution_instance),
                 'enable_list_product' => $this->enable_list_product,
                 'show_seller_in_pdf' => $this->show_seller_in_pdf,
                 'show_bank_accounts_in_pdf' => $this->show_bank_accounts_in_pdf,
