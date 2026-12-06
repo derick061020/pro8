@@ -24,21 +24,25 @@
         </p>
 
         <template v-if="isAdmin">
+            <p v-if="defaultServer && !showServer" class="mb-2">
+                <i class="fas fa-check-circle text-success"></i> El servidor de WhatsApp ya está configurado, solo falta conectar con el QR.
+                <a href="#" class="small ms-2" @click.prevent="showServer = true">Usar otro servidor</a>
+            </p>
             <div class="row">
-                <div class="col-md-5 mb-2">
+                <div class="col-md-5 mb-2" v-if="!defaultServer || showServer">
                     <label>URL del servidor Evolution</label>
-                    <el-input v-model="form.url" :placeholder="defaultServer ? 'Servidor por defecto' : 'https://evolution.midominio.com'"></el-input>
+                    <el-input v-model="form.url" autocomplete="off" name="evolution_server_url" :placeholder="defaultServer ? 'Servidor por defecto' : 'https://evolution.midominio.com'"></el-input>
                     <small v-if="errors.url" class="text-danger d-block">{{ errors.url[0] }}</small>
                 </div>
-                <div class="col-md-4 mb-2">
+                <div class="col-md-4 mb-2" v-if="!defaultServer || showServer">
                     <label>API key</label>
-                    <el-input v-model="form.api_key" type="password" show-password
+                    <el-input v-model="form.api_key" type="password" show-password autocomplete="new-password" name="evolution_api_key"
                               :placeholder="hasKey ? '•••••••• (guardada)' : (defaultServer ? 'Servidor por defecto' : 'API key del servidor')"></el-input>
                     <small v-if="errors.api_key" class="text-danger d-block">{{ errors.api_key[0] }}</small>
                 </div>
                 <div class="col-md-3 mb-2">
                     <label>Nombre de la instancia</label>
-                    <el-input v-model="form.instance"></el-input>
+                    <el-input v-model="form.instance" autocomplete="off" name="evolution_instance"></el-input>
                     <small v-if="errors.instance" class="text-danger d-block">{{ errors.instance[0] }}</small>
                 </div>
                 <div class="col-12 mb-2">
@@ -85,6 +89,7 @@ export default {
             saving: false,
             connecting: false,
             loggingOut: false,
+            showServer: false,
             pollTimer: null,
             qrTimer: null,
         }
@@ -125,7 +130,12 @@ export default {
         save() {
             this.saving = true
             this.errors = {}
-            return this.$http.post('/configurations/whatsapp-evolution', this.form).then(({data}) => {
+            const payload = {...this.form}
+            if (this.defaultServer && !this.showServer) {
+                payload.url = ''
+                payload.api_key = ''
+            }
+            return this.$http.post('/configurations/whatsapp-evolution', payload).then(({data}) => {
                 if (data.success) {
                     this.$message.success(data.message)
                     if (this.form.api_key) this.hasKey = true
