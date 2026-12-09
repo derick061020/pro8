@@ -46,6 +46,17 @@
                     <small v-if="errors.instance" class="text-danger d-block">{{ errors.instance[0] }}</small>
                 </div>
                 <div class="col-12 mb-2">
+                    <label>Mensaje que acompaña al PDF</label>
+                    <el-input v-model="form.message" type="textarea" :rows="3" maxlength="1000" show-word-limit></el-input>
+                    <small class="text-muted d-block mt-1">
+                        <b>{numero}</b> se reemplaza por el número del comprobante (ej. B002-3731) y <b>{empresa}</b> por el nombre de la empresa.
+                        <a href="#" class="ms-2" @click.prevent="form.message = defaultMessage">Restaurar mensaje predeterminado</a>
+                    </small>
+                    <small class="d-block mt-1">
+                        <span class="text-muted">Vista previa:</span> {{ previewMessage }}
+                    </small>
+                </div>
+                <div class="col-12 mb-2">
                     <el-switch v-model="form.enabled" active-text="Enviar comprobantes por este WhatsApp"></el-switch>
                 </div>
             </div>
@@ -77,7 +88,8 @@ export default {
     name: 'WhatsappEvolutionConfig',
     data() {
         return {
-            form: {url: '', api_key: '', instance: '', enabled: false},
+            form: {url: '', api_key: '', instance: '', enabled: false, message: ''},
+            defaultMessage: '',
             errors: {},
             hasKey: false,
             defaultServer: false,
@@ -94,6 +106,13 @@ export default {
             qrTimer: null,
         }
     },
+    computed: {
+        previewMessage() {
+            return String(this.form.message || this.defaultMessage || '')
+                .split('{numero}').join('B002-3731')
+                .split('{empresa}').join('su empresa')
+        },
+    },
     created() {
         this.load()
     },
@@ -103,7 +122,8 @@ export default {
     methods: {
         load() {
             this.$http.get('/configurations/whatsapp-evolution').then(({data}) => {
-                this.form = {url: data.url || '', api_key: '', instance: data.instance, enabled: !!data.enabled}
+                this.form = {url: data.url || '', api_key: '', instance: data.instance, enabled: !!data.enabled, message: data.message || ''}
+                this.defaultMessage = data.default_message || ''
                 this.hasKey = data.has_key
                 this.defaultServer = data.default_server
                 this.isAdmin = data.is_admin

@@ -40,10 +40,14 @@ export default {
             return text ? `${text.replace(/[.,]$/, '')}. Le adjuntamos el PDF.` : ''
         },
         filename() {
+            // El cliente ve "B002-3731.pdf" y no el nombre interno con el RUC
+            if (this.wsDocument) {
+                return `${String(this.wsDocument).replace(/[^\w-]+/g, '_')}.pdf`
+            }
             if (this.wsData && this.wsData.filename_only) {
                 return `${this.wsData.filename_only}.${this.wsData.extension_only || 'pdf'}`
             }
-            return `${String(this.wsDocument || 'comprobante').replace(/[^\w-]+/g, '_')}.pdf`
+            return 'comprobante.pdf'
         },
     },
     methods: {
@@ -63,6 +67,8 @@ export default {
                     message: this.caption,
                     file,
                     filename: this.filename,
+                    // El texto lo arma el servidor con el mensaje de Configuración → WhatsApp
+                    document_number: this.wsDocument || null,
                 })
                 data.success ? this.$message.success(data.message) : this.$message.error(data.message)
             } catch (e) {

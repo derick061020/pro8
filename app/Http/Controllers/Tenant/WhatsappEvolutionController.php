@@ -28,6 +28,9 @@ class WhatsappEvolutionController extends Controller
 {
     private const TIMEOUT = 30;
 
+    /** Texto que acompaña al PDF si la empresa no escribió el suyo (pedido de Junior, 2026-12-09). */
+    public const DEFAULT_MESSAGE = '¡Hola! Gracias por hospedarte con nosotros. Tu comprobante electrónico {numero} ha sido generado correctamente. Te adjuntamos el archivo PDF. ¡Esperamos verte pronto!';
+
     public function record()
     {
         $config = $this->config();
@@ -37,6 +40,8 @@ class WhatsappEvolutionController extends Controller
             'has_key'           => !empty(($config->evolution_api_key ?? null)),
             'instance'          => ($config->evolution_instance ?? null) ?: $this->defaultInstance(),
             'enabled'           => (bool) ($config->evolution_enabled ?? null),
+            'message'           => ($config->evolution_message ?? null) ?: self::DEFAULT_MESSAGE,
+            'default_message'   => self::DEFAULT_MESSAGE,
             'default_server'    => (bool) (env('EVOLUTION_API_URL') && env('EVOLUTION_API_KEY')),
             'is_admin'          => $this->isAdmin(),
         ];
@@ -62,6 +67,7 @@ class WhatsappEvolutionController extends Controller
             'api_key'  => 'nullable|string|max:255',
             'instance' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9_-]+$/'],
             'enabled'  => 'boolean',
+            'message'  => 'nullable|string|max:1000',
         ], [
             'instance.regex' => 'Use solo letras, números, guion y guion bajo.',
         ]);
@@ -73,6 +79,12 @@ class WhatsappEvolutionController extends Controller
         ];
         if ($request->filled('api_key')) {
             $data['evolution_api_key'] = Crypt::encryptString($request->input('api_key'));
+        }
+
+        if (\Illuminate\Support\Facades\Schema::connection('tenant')->hasColumn('configurations', 'evolution_message')) {
+            $message = trim((string) $request->input('message', ''));
+            // Igual al predeterminado → se guarda vacío para que siga las mejoras del texto por defecto
+            $data['evolution_message'] = ($message === '' || $message === self::DEFAULT_MESSAGE) ? null : $message;
         }
 
         if (!\Illuminate\Support\Facades\Schema::connection('tenant')->hasColumn('configurations', 'evolution_instance')) {
@@ -191,6 +203,7 @@ class WhatsappEvolutionController extends Controller
             'message'  => 'nullable|string|max:2000',
             'file'     => 'nullable|string',
             'filename' => 'nullable|string|max:150',
+            'document_number' => 'nullable|string|max:60',
         ]);
 
         $config = $this->config();
@@ -208,6 +221,10 @@ class WhatsappEvolutionController extends Controller
 
         $instance = $this->instance();
         $message = trim((string) $request->input('message', ''));
+        // Comprobante: el texto sale de Configuración → WhatsApp ({numero}, {empresa})
+        if ($request->filled('document_number')) {
+            $message = $this->documentMessage($config, (string) $request->input('document_number'));
+        }
         $file = (string) $request->input('file', '');
         // Quitar el prefijo data:...;base64, si el navegador lo dejó
         if (str_contains(substr($file, 0, 60), 'base64,')) {
@@ -254,6 +271,18 @@ class WhatsappEvolutionController extends Controller
     }
 
     // ---------------------------------------------------------------------
+
+    private function documentMessage($config, string $number): string
+    {
+        $template = ($config->evolution_message ?? null) ?: self::DEFAULT_MESSAGE;
+        $company = DB::connection('tenant')->table('companies')->first();
+        $companyName = $company ? ($company->trade_name ?: $company->name) : '';
+
+        return trim(strtr($template, [
+            '{numero}'  => $number,
+            '{empresa}' => (string) $companyName,
+        ]));
+    }
 
     private function config()
     {
