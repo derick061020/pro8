@@ -411,9 +411,11 @@
                 CashTransaction::class => 'cash_transaction',
                 TechnicalServicePayment::class => 'technical_service',
                 TransferAccountPayment ::class => 'transfer_account',
+                // Pagos del módulo Hotel (propio): el libro de caja los registra como venta en efectivo.
+                HotelRentItemPayment::class => 'hotel_rent_item',
             ];
 
-            return $instance_type[$this->payment_type];
+            return $instance_type[$this->payment_type] ?? null;
         }
 
         public function getInstanceTypeDescriptionAttribute()
@@ -436,6 +438,9 @@
                     break;
                 case 'expense':
                     $description = 'GASTO';
+                    break;
+                case 'hotel_rent_item':
+                    $description = 'HOTEL';
                     break;
                 case 'quotation':
                     $description = 'COTIZACIÓN';
