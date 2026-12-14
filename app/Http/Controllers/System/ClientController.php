@@ -724,7 +724,7 @@ use App\Support\ResellerLimits;
                 ->first();
 
             $client->config_system_env = $config->config_system_env;
-            $client->ruc_api_provider = $config->ruc_api_provider ?? 'apiperu';
+            $client->ruc_api_provider = \Modules\Services\Data\DocumentApiResolver::normalizeProvider($config->ruc_api_provider ?? null);
 
             $tenant_plan = json_decode($config->plan);
             $module_permissions = data_get($tenant_plan, 'module_permissions', $client->plan->module_permissions);
@@ -961,9 +961,7 @@ use App\Support\ResellerLimits;
                 $clientData = [
                     'plan' => json_encode($plan_for_config),
                     'config_system_env' => $request->config_system_env,
-                    'ruc_api_provider' => in_array($request->ruc_api_provider, ['apiperu', 'sunat'], true)
-                        ? $request->ruc_api_provider
-                        : 'apiperu',
+                    'ruc_api_provider' => \Modules\Services\Data\DocumentApiResolver::normalizeProvider($request->ruc_api_provider),
                     'limit_documents' => $plan->limit_documents,
                     'smtp_host' => $client->smtp_host,
                     'smtp_port' => $client->smtp_port,
@@ -1303,9 +1301,7 @@ use App\Support\ResellerLimits;
                 'date_time_start' => date('Y-m-d H:i:s'),
                 'quantity_documents' => 0,
                 'config_system_env' => $request->config_system_env,
-                'ruc_api_provider' => in_array($request->ruc_api_provider, ['apiperu', 'sunat'], true)
-                    ? $request->ruc_api_provider
-                    : 'apiperu',
+                'ruc_api_provider' => \Modules\Services\Data\DocumentApiResolver::normalizeProvider($request->ruc_api_provider),
                 'login' => json_encode([
                     'type' => 'image',
                     'image' => $http.$fqdn.'/images/fondo-5.svg',

@@ -1924,6 +1924,31 @@ export default {
             this.form.rate_price = rate.price;
             this.onUpdateTotalToPay();
         },
+        /**
+         * El desplegable de clientes muestra `description`. El cliente guardado en
+         * la reserva sólo trae name/number, así que sin esto se veía el id ("456")
+         * en vez del nombre al hacer el check-in.
+         */
+        asCustomerOption(customer) {
+            if (!customer || customer.description) return customer;
+            const label = [customer.number, customer.name].filter(Boolean).join(' - ');
+            return { ...customer, description: label || String(customer.id) };
+        },
+        clickNewPerson() {
+            this.editPerson = false;
+            // En recepción casi todos los huéspedes se registran con DNI: el
+            // formulario de cliente arranca en DNI (antes salía RUC).
+            this.input_person = {
+                ...(this.input_person || {}),
+                identity_document_type_id: (this.input_person && this.input_person.number && this.input_person.number.length === 11) ? '6' : '1',
+            };
+            this.showDialogNewPerson = true;
+        },
+        clickEditPerson() {
+            if (!this.form.customer_id) return;
+            this.editPerson = true;
+            this.showDialogNewPerson = true;
+        },
         async reloadDataCustomers(customerId) {
             // Al editar el cliente ya seleccionado no se debe perder la lista de
             // huéspedes registrados, solo se actualizan sus datos.

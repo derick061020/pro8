@@ -73,8 +73,16 @@
                 </div>
             </div>
             <div v-show="!showGenerate" class="row mt-3">
+                <WhatsappEvolutionSend
+                    v-if="useEvolution"
+                    colClass="col-md-12"
+                    :wsPhone="form.customer_telephone"
+                    :wsFile="form.pdf_a4_filename"
+                    :wsDocument="form.number"
+                    :wsMessage="form.message_text"
+                    :wsData="form.pdf_a4_data"/>
                 <div class="col-md-12"
-                    v-if="!config.qr_api_enable_ws">
+                    v-else-if="!config.qr_api_enable_ws">
                     <el-input v-model="form.customer_telephone">
                         <template slot="prepend">+51</template>
                         <el-button slot="append"
@@ -503,9 +511,11 @@ import {functions} from '../../../../mixins/functions';
 import {getRetentionBase} from '../../../../helpers/functions';
 import QrApi from '@viewsModuleQrApi/QrApiTemplate.vue'
 import { validateItemsLots, hydrateItemLots } from '../../../../helpers/lotValidation';
+import WhatsappEvolutionSend from '@components/WhatsappEvolutionSend.vue'
+import {evolutionState, loadEvolutionState} from '@helpers/whatsappEvolution'
 
 export default {
-    components: {DocumentOptions, SaleNoteOptions, SeriesForm, QrApi},
+    components: {DocumentOptions, SaleNoteOptions, SeriesForm, QrApi, WhatsappEvolutionSend},
     props: [
         "showDialog",
         "recordId",
@@ -516,6 +526,9 @@ export default {
     ],
     mixins: [functions, paymentDestinations],
     computed:{
+        useEvolution() {
+            return evolutionState.enabled
+        },
         ...mapState([
             'config',
             'payment_method_types'
@@ -569,6 +582,7 @@ export default {
         };
     },
     created() {
+        loadEvolutionState(this.$http)
         this.loadConfiguration()
         this.initForm();
         this.initDocument();

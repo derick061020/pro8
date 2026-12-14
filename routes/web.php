@@ -343,6 +343,7 @@ use App\Http\Controllers\AdminReseller\UserController as AdminResellerUserContro
             Route::get('status/memory', 'System\StatusController@memory')->name('system.status.memory');
             Route::get('status/cpu', 'System\StatusController@cpu')->name('system.status.cpu');
             Route::get('configurations/apiruc', 'System\ConfigurationController@apiruc');
+            Route::post('configurations/apisu/test', 'System\ConfigurationController@testApisu');
             Route::get('configurations/apkurl', 'System\ConfigurationController@apkurl');
             Route::post('configurations/emails', 'System\ConfigurationController@emails');
             Route::post('configurations/emails/test', 'System\ConfigurationController@testEmail');
@@ -381,6 +382,9 @@ use App\Http\Controllers\AdminReseller\UserController as AdminResellerUserContro
             Route::get('configurations/column-visibility', 'System\ColumnVisibilityController@index');
             Route::get('configurations/column-visibility/{module}', 'System\ColumnVisibilityController@show');
             Route::post('configurations/column-visibility/{module}', 'System\ColumnVisibilityController@store');
+
+            // ssl: estado del certificado y de su renovación automática (propio)
+            Route::get('ssl', 'System\SslController@index')->name('system.ssl');
 
             // backup
             Route::get('backup', 'System\BackupController@index')->name('system.backup');
@@ -554,6 +558,14 @@ use App\Http\Controllers\AdminReseller\UserController as AdminResellerUserContro
             Route::get('configurations/record', 'Tenant\ConfigurationController@record');
             Route::get('configurations/delete-password', 'Tenant\DeletePasswordController@status');
             Route::post('configurations/delete-password', 'Tenant\DeletePasswordController@store');
+            // WhatsApp por Evolution API: conexión con QR y envío del PDF como adjunto
+            Route::get('configurations/whatsapp-evolution', 'Tenant\WhatsappEvolutionController@record');
+            Route::post('configurations/whatsapp-evolution', 'Tenant\WhatsappEvolutionController@store');
+            Route::post('configurations/whatsapp-evolution/connect', 'Tenant\WhatsappEvolutionController@connect');
+            Route::get('configurations/whatsapp-evolution/state', 'Tenant\WhatsappEvolutionController@state');
+            Route::post('configurations/whatsapp-evolution/logout', 'Tenant\WhatsappEvolutionController@logout');
+            Route::get('whatsapp-evolution/enabled', 'Tenant\WhatsappEvolutionController@enabled');
+            Route::post('whatsapp-evolution/send', 'Tenant\WhatsappEvolutionController@send');
             Route::post('configurations', 'Tenant\ConfigurationController@store');
             Route::get('api/help-center/{topic}', 'Tenant\HelpController@show')->where('topic', '.*');
             Route::post('configurations/pos-tips', 'Tenant\ConfigurationController@storePosTips');

@@ -1,0 +1,387 @@
+<?php
+
+namespace App\Http\Controllers\Tenant;
+
+use App\Http\Controllers\Controller;
+use Hyn\Tenancy\Environment;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+/**
+ * WhatsApp por Evolution API (v2).
+ *
+ * Configuración → WhatsApp: el administrador indica el servidor y la API key,
+ * conecta la instancia de su empresa escaneando el QR y desde ahí las opciones
+ * de comprobantes/notas de venta/cotizaciones envían el PDF como archivo
+ * adjunto (sin enlace).
+ *
+ * El servidor y la API key pueden venir del .env (EVOLUTION_API_URL /
+ * EVOLUTION_API_KEY, vía config/evolution.php) para que cada cliente solo tenga que escanear el QR.
+ * La API key nunca se devuelve al navegador.
+ */
+class WhatsappEvolutionController extends Controller
+{
+    private const TIMEOUT = 30;
+
+    /** Texto que acompaña al PDF si la empresa no escribió el suyo (pedido de Junior, 2026-12-09). */
+    public const DEFAULT_MESSAGE = '¡Hola! Gracias por hospedarte con nosotros. Tu comprobante electrónico {numero} ha sido generado correctamente. Te adjuntamos el archivo PDF. ¡Esperamos verte pronto!';
+
+    public function record()
+    {
+        $config = $this->config();
+
+        return [
+            'url'               => ($config->wapdf_url ?? null),
+            'has_key'           => !empty(($config->wapdf_api_key ?? null)),
+            'instance'          => ($config->wapdf_instance ?? null) ?: $this->defaultInstance(),
+            'enabled'           => (bool) ($config->wapdf_enabled ?? null),
+            'message'           => ($config->wapdf_message ?? null) ?: self::DEFAULT_MESSAGE,
+            'default_message'   => self::DEFAULT_MESSAGE,
+            'default_server'    => (bool) (config('evolution.url') && config('evolution.apikey')),
+            'is_admin'          => $this->isAdmin(),
+        ];
+    }
+
+    /** Para los diálogos de envío: si el botón debe mandar por Evolution. */
+    public function enabled()
+    {
+        $config = $this->config();
+
+        return ['enabled' => (bool) ($config->wapdf_enabled ?? null) && !empty(($config->wapdf_instance ?? null))];
+    }
+
+    /** Guarda servidor, API key (solo si se escribe una nueva), instancia y activo/inactivo. */
+    public function store(Request $request)
+    {
+        if (!$this->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Solo un administrador puede configurar WhatsApp.'], 403);
+        }
+
+        $request->validate([
+            'url'      => 'nullable|url|max:255',
+            'api_key'  => 'nullable|string|max:255',
+            'instance' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'enabled'  => 'boolean',
+            'message'  => 'nullable|string|max:1000',
+        ], [
+            'instance.regex' => 'Use solo letras, números, guion y guion bajo.',
+        ]);
+
+        $data = [
+            'wapdf_url'      => $request->filled('url') ? rtrim($request->input('url'), '/') : null,
+            'wapdf_instance' => $request->input('instance') ?: $this->defaultInstance(),
+            'wapdf_enabled'  => (bool) $request->input('enabled', false),
+        ];
+        if ($request->filled('api_key')) {
+            $data['wapdf_api_key'] = Crypt::encryptString($request->input('api_key'));
+        }
+
+        if (\Illuminate\Support\Facades\Schema::connection('tenant')->hasColumn('configurations', 'wapdf_message')) {
+            $message = trim((string) $request->input('message', ''));
+            // Igual al predeterminado → se guarda vacío para que siga las mejoras del texto por defecto
+            $data['wapdf_message'] = ($message === '' || $message === self::DEFAULT_MESSAGE) ? null : $message;
+        }
+
+        if (!\Illuminate\Support\Facades\Schema::connection('tenant')->hasColumn('configurations', 'wapdf_instance')) {
+            return ['success' => false, 'message' => 'Falta actualizar la base de datos de esta empresa (migración de WhatsApp).'];
+        }
+
+        DB::connection('tenant')->table('configurations')->update($data);
+
+        return ['success' => true, 'message' => 'Configuración de WhatsApp guardada.'];
+    }
+
+    /**
+     * Crea la instancia si no existe y devuelve el QR para escanear. Si ya está
+     * conectada solo devuelve el estado.
+     */
+    public function connect()
+    {
+        if (!$this->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Solo un administrador puede conectar WhatsApp.'], 403);
+        }
+        if ($error = $this->missingServer()) {
+            return ['success' => false, 'message' => $error];
+        }
+
+        $instance = $this->instance();
+        try {
+            $state = $this->http()->get("/instance/connectionState/{$instance}");
+
+            if ($state->status() === 404) {
+                $created = $this->http()->post('/instance/create', [
+                    'instanceName' => $instance,
+                    'qrcode'       => true,
+                    'integration'  => 'WHATSAPP-BAILEYS',
+                ]);
+                if (!$created->successful()) {
+                    return ['success' => false, 'message' => 'No se pudo crear la instancia: ' . $this->errorText($created)];
+                }
+
+                return [
+                    'success' => true,
+                    'state'   => 'connecting',
+                    'qr'      => data_get($created->json(), 'qrcode.base64'),
+                ];
+            }
+
+            if (!$state->successful()) {
+                return ['success' => false, 'message' => 'Evolution respondió: ' . $this->errorText($state)];
+            }
+
+            if (data_get($state->json(), 'instance.state') === 'open') {
+                return ['success' => true, 'state' => 'open'] + $this->profile($instance);
+            }
+
+            $qr = $this->http()->get("/instance/connect/{$instance}");
+            if (!$qr->successful()) {
+                return ['success' => false, 'message' => 'No se pudo generar el QR: ' . $this->errorText($qr)];
+            }
+
+            return ['success' => true, 'state' => 'connecting', 'qr' => data_get($qr->json(), 'base64')];
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => 'No hay conexión con el servidor de WhatsApp: ' . $e->getMessage()];
+        }
+    }
+
+    /** Estado de la instancia: open (conectado), connecting (esperando QR) o close. */
+    public function state()
+    {
+        if ($error = $this->missingServer()) {
+            return ['success' => false, 'state' => 'unconfigured', 'message' => $error];
+        }
+
+        $instance = $this->instance();
+        try {
+            $response = $this->http()->get("/instance/connectionState/{$instance}");
+            if ($response->status() === 404) {
+                return ['success' => true, 'state' => 'missing'];
+            }
+            if (!$response->successful()) {
+                return ['success' => false, 'state' => 'error', 'message' => $this->errorText($response)];
+            }
+            $state = data_get($response->json(), 'instance.state', 'close');
+
+            return ['success' => true, 'state' => $state] + ($state === 'open' ? $this->profile($instance) : []);
+        } catch (\Throwable $e) {
+            return ['success' => false, 'state' => 'error', 'message' => 'No hay conexión con el servidor de WhatsApp.'];
+        }
+    }
+
+    public function logout()
+    {
+        if (!$this->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Solo un administrador puede desconectar WhatsApp.'], 403);
+        }
+        if ($error = $this->missingServer()) {
+            return ['success' => false, 'message' => $error];
+        }
+
+        try {
+            $response = $this->http()->delete('/instance/logout/' . $this->instance());
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => 'No hay conexión con el servidor de WhatsApp.'];
+        }
+
+        return $response->successful()
+            ? ['success' => true, 'message' => 'WhatsApp desconectado.']
+            : ['success' => false, 'message' => $this->errorText($response)];
+    }
+
+    /**
+     * Envía el mensaje y, si viene, el PDF (base64) como documento adjunto.
+     */
+    public function send(Request $request)
+    {
+        $request->validate([
+            'number'   => 'required|string|max:20',
+            'message'  => 'nullable|string|max:2000',
+            'file'     => 'nullable|string',
+            'filename' => 'nullable|string|max:150',
+            'document_number' => 'nullable|string|max:60',
+        ]);
+
+        $config = $this->config();
+        if (!($config->wapdf_enabled ?? null)) {
+            return ['success' => false, 'message' => 'El envío por WhatsApp no está activado (Configuración → WhatsApp).'];
+        }
+        if ($error = $this->missingServer()) {
+            return ['success' => false, 'message' => $error];
+        }
+
+        $number = $this->normalizeNumber($request->input('number'));
+        if (!$number) {
+            return ['success' => false, 'message' => 'Número de WhatsApp no válido.'];
+        }
+
+        $instance = $this->instance();
+        $message = trim((string) $request->input('message', ''));
+        // Comprobante: el texto sale de Configuración → WhatsApp ({numero}, {empresa})
+        if ($request->filled('document_number')) {
+            $message = $this->documentMessage($config, (string) $request->input('document_number'));
+        }
+        $file = (string) $request->input('file', '');
+        // Quitar el prefijo data:...;base64, si el navegador lo dejó
+        if (str_contains(substr($file, 0, 60), 'base64,')) {
+            $file = substr($file, strpos($file, 'base64,') + 7);
+        }
+
+        try {
+            if ($file !== '') {
+                $filename = $request->input('filename') ?: 'comprobante.pdf';
+                if (!Str::endsWith(strtolower($filename), '.pdf')) {
+                    $filename .= '.pdf';
+                }
+                $response = $this->http(90)->post("/message/sendMedia/{$instance}", [
+                    'number'    => $number,
+                    'mediatype' => 'document',
+                    'mimetype'  => 'application/pdf',
+                    'caption'   => $message,
+                    'media'     => $file,
+                    'fileName'  => $filename,
+                ]);
+            } else {
+                if ($message === '') {
+                    return ['success' => false, 'message' => 'No hay nada que enviar.'];
+                }
+                $response = $this->http()->post("/message/sendText/{$instance}", [
+                    'number' => $number,
+                    'text'   => $message,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => 'No hay conexión con el servidor de WhatsApp.'];
+        }
+
+        if ($response->successful()) {
+            return ['success' => true, 'message' => 'Enviado por WhatsApp al +' . $number];
+        }
+
+        $text = $this->errorText($response);
+        if (str_contains(strtolower($text), 'exists') || str_contains(strtolower($text), 'not found')) {
+            $text = 'El número +' . $number . ' no tiene WhatsApp o la sesión está desconectada.';
+        }
+
+        return ['success' => false, 'message' => 'No se pudo enviar: ' . $text];
+    }
+
+    // ---------------------------------------------------------------------
+
+    private function documentMessage($config, string $number): string
+    {
+        $template = ($config->wapdf_message ?? null) ?: self::DEFAULT_MESSAGE;
+        $company = DB::connection('tenant')->table('companies')->first();
+        $companyName = $company ? ($company->trade_name ?: $company->name) : '';
+
+        return trim(strtr($template, [
+            '{numero}'  => $number,
+            '{empresa}' => (string) $companyName,
+        ]));
+    }
+
+    private function config()
+    {
+        return DB::connection('tenant')->table('configurations')->first();
+    }
+
+    private function serverUrl(): ?string
+    {
+        $url = ($this->config()->wapdf_url ?? null) ?: config('evolution.url');
+
+        return $url ? rtrim($url, '/') : null;
+    }
+
+    private function apiKey(): ?string
+    {
+        $stored = ($this->config()->wapdf_api_key ?? null);
+        if ($stored) {
+            try {
+                return Crypt::decryptString($stored);
+            } catch (\Throwable $e) {
+                return null;
+            }
+        }
+
+        return config('evolution.apikey') ?: null;
+    }
+
+    private function missingServer(): ?string
+    {
+        if (!$this->serverUrl() || !$this->apiKey()) {
+            return 'Falta configurar el servidor de WhatsApp (URL y API key) en Configuración → WhatsApp.';
+        }
+
+        return null;
+    }
+
+    private function http(int $timeout = self::TIMEOUT): PendingRequest
+    {
+        return Http::baseUrl($this->serverUrl())
+            ->withHeaders(['apikey' => $this->apiKey()])
+            ->acceptJson()
+            ->timeout($timeout);
+    }
+
+    private function instance(): string
+    {
+        return ($this->config()->wapdf_instance ?? null) ?: $this->defaultInstance();
+    }
+
+    /** Un nombre por empresa para que dos clientes no compartan instancia en el mismo servidor. */
+    private function defaultInstance(): string
+    {
+        $website = app(Environment::class)->tenant();
+        $uuid = $website ? $website->uuid : 'empresa';
+
+        return 'fact-' . Str::slug(str_replace('tenancy_', '', $uuid), '_');
+    }
+
+    /** Número y nombre del WhatsApp conectado. */
+    private function profile(string $instance): array
+    {
+        try {
+            $response = $this->http(10)->get('/instance/fetchInstances', ['instanceName' => $instance]);
+            $row = collect($response->json() ?: [])->first();
+            $jid = (string) data_get($row, 'ownerJid', '');
+
+            return [
+                'phone' => $jid ? '+' . explode('@', $jid)[0] : null,
+                'name'  => data_get($row, 'profileName'),
+            ];
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /** 9 dígitos que empiezan con 9 → celular peruano; si no, se usa tal cual con su código de país. */
+    private function normalizeNumber(string $number): ?string
+    {
+        $digits = preg_replace('/\D/', '', $number);
+        if (preg_match('/^9\d{8}$/', $digits)) {
+            return '51' . $digits;
+        }
+
+        return strlen($digits) >= 10 && strlen($digits) <= 15 ? $digits : null;
+    }
+
+    private function errorText(Response $response): string
+    {
+        $json = $response->json();
+        $message = data_get($json, 'response.message', data_get($json, 'message', data_get($json, 'error')));
+        if (is_array($message)) {
+            $message = json_encode($message, JSON_UNESCAPED_UNICODE);
+        }
+
+        return $message ? (string) $message : ('HTTP ' . $response->status());
+    }
+
+    private function isAdmin(): bool
+    {
+        return optional(auth()->user())->type === 'admin';
+    }
+}

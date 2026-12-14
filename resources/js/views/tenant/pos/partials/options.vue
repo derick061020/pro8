@@ -120,7 +120,15 @@
                     </el-input>
 
                     <label class="pos-success__label">WhatsApp</label>
-                    <div v-if="!config || !config.qr_api_enable_ws">
+                    <WhatsappEvolutionSend
+                        v-if="useEvolution"
+                        colClass="pos-success__qr"
+                        :wsPhone="form.customer_telephone"
+                        :wsFile="form.pdf_a4_filename || form.print_a4"
+                        :wsDocument="form.number"
+                        :wsMessage="form.message_text"
+                        :wsData="form.pdf_a4_data"/>
+                    <div v-else-if="!config || !config.qr_api_enable_ws">
                         <el-input v-model="form.customer_telephone"
                                   placeholder="999 999 999">
                             <template slot="prepend">+51</template>
@@ -523,6 +531,8 @@ html.dark .pos-success {
 <script>
 import { mapState, mapActions } from "vuex/dist/vuex.mjs";
 import QrApi from "@viewsModuleQrApi/QrApiTemplate.vue";
+import WhatsappEvolutionSend from '@components/WhatsappEvolutionSend.vue'
+import {evolutionState, loadEvolutionState} from '@helpers/whatsappEvolution'
 import Keypress from "vue-keypress";
 import SaleNoteGenerate from "@views/sale_notes/partials/option_documents.vue";
 import { buhoprinter } from "@mixins/buhoprinter";
@@ -532,7 +542,8 @@ export default {
     components: {
         Keypress,
         SaleNoteGenerate,
-        QrApi
+        QrApi,
+        WhatsappEvolutionSend
     },
     mixins: [buhoprinter],
     data() {
@@ -549,6 +560,7 @@ export default {
         };
     },
     created() {
+        loadEvolutionState(this.$http)
         this.initForm();
         this.loadConfiguration();
         /*
@@ -559,6 +571,9 @@ export default {
     },
     mounted() {},
     computed: {
+        useEvolution() {
+            return evolutionState.enabled
+        },
         ...mapState(["config"]),
         isNrus() {
             return !!(this.config && this.config.is_nrus);

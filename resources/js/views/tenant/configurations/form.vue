@@ -2816,6 +2816,15 @@
                         </div>
                     </el-tab-pane>
 
+                    <el-tab-pane class="mb-3" name="whatsapp" :lazy="true">
+                        <span slot="label"><i class="fab fa-whatsapp"></i> WhatsApp</span>
+                        <div class="row switch-configuration-container">
+                            <div class="col-12 pb-3">
+                                <WhatsappEvolutionConfig />
+                            </div>
+                        </div>
+                    </el-tab-pane>
+
                     <el-tab-pane class="mb-3" name="impresion" :lazy="true">
                         <span slot="label">BuhoPrinter</span>
                         <div class="row switch-configuration-container">
@@ -3635,6 +3644,7 @@ import PdfFooterImages from './partials/pdf_footer_images.vue'
 import SessionLifetime from '@viewsModuleLevelAccess/configurations/SessionLifetime.vue';
 import PriceLabelsManager from './partials/price_labels_manager.vue';
 import DeletePasswordConfig from './partials/delete_password.vue';
+import WhatsappEvolutionConfig from './partials/whatsapp_evolution.vue';
 import PrintConfig from '../../../../../modules/Restaurant/Resources/assets/js/views/configuration/partials/print-config.vue';
 import { buhoprinter } from '@mixins/buhoprinter';
 import { collectableMethods } from '../../../helpers/payment-destinations';
@@ -3656,7 +3666,8 @@ export default {
         LegendFooterSale,
         PriceLabelsManager,
         PrintConfig,
-        DeletePasswordConfig
+        DeletePasswordConfig,
+        WhatsappEvolutionConfig
     },
     mixins: [buhoprinter],
     computed: {

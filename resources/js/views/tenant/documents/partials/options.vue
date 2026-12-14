@@ -141,6 +141,14 @@
                 </div>
             </div>
             <div class="row mt-3">
+                <WhatsappEvolutionSend
+                    v-if="useEvolution"
+                    colClass="col-12"
+                    :wsPhone="form.customer_telephone"
+                    :wsFile="form.pdf_a4_filename"
+                    :wsDocument="form.number"
+                    :wsMessage="form.message_text"
+                    :wsData="form.pdf_a4_data"/>
                 <div class="col-md-12"
                     v-if="chooseServiceApiWsp">
                     <el-input v-model="form.customer_telephone">
@@ -160,14 +168,14 @@
                            v-text="errors.customer_telephone[0]"></small>
                 </div>
                 <QrChatWsapp
-                    v-if="config.qrchat_enable"
+                    v-if="config.qrchat_enable && !useEvolution"
                     colClass="col-12"
                     :wsPhone="form.customer_telephone"
                     :wsFile="form.print_ticket"
                     :wsDocument="form.number"
                     :wsMessage="form.message_text"/>
                     <QrApi
-                        v-else-if="config.qr_api_enable_ws"
+                        v-else-if="config.qr_api_enable_ws && !useEvolution"
                         colClass="col-12"
                         :wsPhone="form.customer_telephone"
                         :wsFile="form.print_ticket"
@@ -220,6 +228,8 @@
 import {mapState, mapActions} from "vuex/dist/vuex.mjs";
 import Keypress from "vue-keypress";
 import QrApi from '@viewsModuleQrApi/QrApiTemplate.vue'
+import WhatsappEvolutionSend from '@components/WhatsappEvolutionSend.vue'
+import {evolutionState, loadEvolutionState} from '@helpers/whatsappEvolution'
 import QrChatWsapp from '@viewsModuleQrChatBuho/ButtonSend.vue'
 
 export default {
@@ -227,7 +237,8 @@ export default {
     components: {
         Keypress,
         QrApi,
-        QrChatWsapp
+        QrChatWsapp,
+        WhatsappEvolutionSend
     },
     data() {
         return {
@@ -253,6 +264,7 @@ export default {
         }
     },
     created() {
+        loadEvolutionState(this.$http)
         this.loadConfiguration(this.$store)
         this.$store.commit('setConfiguration', this.configuration)
 
@@ -261,6 +273,9 @@ export default {
         this.initForm()
     },
     computed: {
+        useEvolution() {
+            return evolutionState.enabled
+        },
         ...mapState([
             'config',
         ]),
@@ -292,7 +307,7 @@ export default {
             return false;
         },
         chooseServiceApiWsp() {
-            return !this.config.qrchat_enable && !this.config.qr_api_enable_ws
+            return !this.useEvolution && !this.config.qrchat_enable && !this.config.qr_api_enable_ws
         }
     },
     methods: {

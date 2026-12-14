@@ -27,7 +27,6 @@ use Hyn\Tenancy\Contracts\CurrentHostname;
 use Modules\Inventory\Models\InventoryConfiguration;
 use App\Http\Resources\Tenant\OrderCollection;
 use App\Models\Tenant\Promotion;
-use Modules\ApiPeruDev\Data\ServiceData;
 use App\Models\Tenant\Document;
 use Modules\Item\Models\Category;
 use Modules\Item\Models\Brand;
@@ -2522,7 +2521,7 @@ class EcommerceController extends Controller
 
     public function searchDocument($type, $number)
     {
-        return (new ServiceData)->service($type, $number);
+        return (new \Modules\Services\Data\DocumentApiResolver())->service($type, $number);
     }
 
     /**
