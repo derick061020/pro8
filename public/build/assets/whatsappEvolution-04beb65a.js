@@ -1,0 +1,1 @@
+import{V as a}from"./vue.esm-79369350.js";const e=a.observable({enabled:!1});let l=null;function o(t){return l||(l=t.get("/whatsapp-evolution/enabled").then(({data:n})=>{e.enabled=!!(n&&n.enabled)}).catch(()=>{e.enabled=!1})),l}export{e,o as l};
