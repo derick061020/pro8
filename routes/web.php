@@ -111,8 +111,9 @@ use App\Http\Controllers\AdminReseller\UserController as AdminResellerUserContro
         // muestra su web de reservas redirigiendo a su dominio. Los admins
         // autenticados siguen yendo a su panel; si no hay web principal, al login.
         Route::get('/', function () {
+            // Rutas relativas: detrás del proxy, route() armaba https://dominio:80/...
             if (auth('admin')->check()) {
-                return redirect()->route('system.dashboard');
+                return redirect('/dashboard');
             }
 
             try {
@@ -128,7 +129,7 @@ use App\Http\Controllers\AdminReseller\UserController as AdminResellerUserContro
                 // Ante cualquier problema se cae al login para no romper la portada.
             }
 
-            return redirect()->route('system.login');
+            return redirect('/login');
         })->name('system.root');
 
         Route::middleware(['auth:admin', 'reseller.system.admin'])->group(function () {
