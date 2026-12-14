@@ -196,6 +196,41 @@
         }
 
         /**
+         * Suma a la fecha $n periodos según el código de cat_periods.period
+         * (D diario, W semanal, Q quincenal, M mensual, B bimestral,
+         * T trimestral, S semestral, Y anual). Modifica y devuelve $date.
+         * Meses y años sin desborde: 31/01 + 1 mes = 28/02 (no 03/03, que saltaba febrero).
+         *
+         * @param Carbon $date
+         * @param string $period
+         * @param int    $n
+         *
+         * @return Carbon
+         */
+        public static function addPeriod(Carbon $date, string $period, int $n = 1): Carbon
+        {
+            switch (strtoupper($period)) {
+                case 'D':
+                    return $date->addDays($n);
+                case 'W':
+                    return $date->addWeeks($n);
+                case 'Q':
+                    return $date->addDays(15 * $n);
+                case 'B':
+                    return $date->addMonthsNoOverflow(2 * $n);
+                case 'T':
+                    return $date->addMonthsNoOverflow(3 * $n);
+                case 'S':
+                    return $date->addMonthsNoOverflow(6 * $n);
+                case 'Y':
+                    return $date->addYearsNoOverflow($n);
+                case 'M':
+                default:
+                    return $date->addMonthsNoOverflow($n);
+            }
+        }
+
+        /**
          * obtiene la fecha en ingles y la devuelve en español
          * @param string $date
          *
@@ -254,10 +289,13 @@
                 'document_type_id' => '80',
             ]), null)->first();
             $ids = [];
-            $time_of_issue = Carbon::now()->format('H:m:s');
+            $time_of_issue = Carbon::now()->format('H:i:s');
+            $period = (string)optional($typerPeriod)->period;
             for ($i = 0; $i < $qtyPeriods; $i++) {
-                $date_of_issue = $start_date;
-                $date = $start_date;
+                // Cada recibo se calcula desde la fecha de inicio (no encadenado) para
+                // conservar el día: 31/01 -> 28/02 -> 31/03.
+                $date_of_issue = self::addPeriod($start_date->copy(), $period, $i);
+                $date = $date_of_issue;
                 $due_date = $date;
                 $payments = [];
                 $items = json_decode(json_encode($plan->items), true);
@@ -281,7 +319,7 @@
                 $iut = $item;
                 $data = [
                     'customer_id' => $plan->parent_customer_id,
-                    'customer' => $customer,
+                    'customer' => json_decode(json_encode($customer), true),
                     'exchange_rate_sale' => $plan->getExchangeRate(),
                     'currency_type_id' => $plan->currency_type_id,
                     'date_of_issue' => $date_of_issue->format('Y-m-d'),
@@ -335,6 +373,11 @@
                 // app/Http/Controllers/Tenant/SaleNoteController.php store
                 $saleNoteController = new SaleNoteController();
                 $saleNoteSaved = $saleNoteController->store($request);
+                // Si un recibo falla se aborta: la matrícula se guarda en transacción
+                // y no debe quedar con recibos incompletos.
+                if (empty($saleNoteSaved['success'])) {
+                    throw new \Exception($saleNoteSaved['message'] ?? 'No se pudo generar el recibo de pago.');
+                }
                 if (isset($saleNoteSaved['data']) && isset($saleNoteSaved['data']['id'])) {
                     $ids[] = (int)$saleNoteSaved['data']['id'];
                     $updateCustomerSaleNote = SaleNote::find((int)$saleNoteSaved['data']['id']);
@@ -351,12 +394,6 @@
                     'id' => $this->sale_note->id,
                 ],
             ];*/
-                if ($typerPeriod->period == 'Y') {
-                    $start_date->addYear();
-                } else {
-                    $start_date->addMonth();
-
-                }
             }
             return $ids;
 
@@ -392,10 +429,20 @@
             return $this->exchange_rate_sale;
         }
 
+        /**
+         * getCollectionData() del plan ya resuelto por el listado (null = se consulta).
+         * No es un atributo: no sale en toArray().
+         *
+         * @var array|null
+         */
+        public $preloaded_plan_data = null;
+
         public function getCollectionData($withDocuments = false)
         {
             $data = $this->toArray();
-            $data['plan'] = $this->suscription_plan->getCollectionData();
+            $data['plan'] = $this->preloaded_plan_data !== null
+                ? $this->preloaded_plan_data
+                : $this->suscription_plan->getCollectionData();
 
             if ($withDocuments == true) {
                 $data['sales_note'] = $this->getSalesNote();
@@ -1100,16 +1147,7 @@
     public function orderCreationDate(): Carbon
     {
         $date = $this->getCurrentDateOfDue();
-        return match ($this->cat_period_id) {
-            1 => Carbon::parse($date)->addMonth(),
-            2 => Carbon::parse($date)->addYear(),
-            3 => Carbon::parse($date)->addDay(),
-            4 => Carbon::parse($date)->addWeek(),
-            5 => Carbon::parse($date)->addDays(15),
-            6 => Carbon::parse($date)->addMonths(2),
-            7 => Carbon::parse($date)->addMonths(3),
-            8 => Carbon::parse($date)->addMonths(6),
-        };
+        return self::addPeriod(Carbon::parse($date), (string)optional($this->cat_period)->period);
     }
 
 

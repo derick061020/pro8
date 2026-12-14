@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\SearchItemController;
 use App\Models\Tenant\Company;
 use App\Models\Tenant\Establishment;
+use App\Models\Tenant\Item;
 use App\Models\Tenant\Series;
 use App\Services\SeriesResolver;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
@@ -68,11 +69,11 @@ class TransferController extends Controller
     public function records(Request $request)
     {
         if ($request->column) {
-            $records = InventoryTransfer::with(['warehouse', 'warehouse_destination', 'inventory'])->where('created_at', 'like', "%{$request->value}%")
+            $records = InventoryTransfer::with(['warehouse', 'warehouse_destination', 'inventory', 'inventory_transfer_item.item_lots_group', 'inventory_transfer_item.item_lot'])->where('created_at', 'like', "%{$request->value}%")
             ->whereNull('transfer_collect_id')
             ->latest();
         } else {
-            $records = InventoryTransfer::with(['warehouse', 'warehouse_destination', 'inventory'])
+            $records = InventoryTransfer::with(['warehouse', 'warehouse_destination', 'inventory', 'inventory_transfer_item.item_lots_group', 'inventory_transfer_item.item_lot'])
             ->whereNull('transfer_collect_id')
             ->latest();
 
@@ -199,19 +200,29 @@ class TransferController extends Controller
 
             $record = Inventory::findOrFail($id);
 
-            $origin_inv_kardex = $record->inventory_kardex->first();
-            $destination_inv_kardex = $record->inventory_kardex->last();
+            if ((int) $record->type !== 2) {
+                throw new Exception('El registro no corresponde a un traslado');
+            }
+            if ($record->detail === 'reversed') {
+                throw new Exception('El traslado ya fue revertido');
+            }
 
-            $destination_item_warehouse = ItemWarehouse::where([['item_id', $destination_inv_kardex->item_id], ['warehouse_id', $destination_inv_kardex->warehouse_id]])->first();
-            $destination_item_warehouse->stock -= $record->quantity;
-            $destination_item_warehouse->update();
+            // Reverso con historial: un traslado inverso (destino → origen) que deja su
+            // kardex y mueve stock por Inventory::created, en vez de escribir item_warehouse
+            // a mano y borrar el kardex original.
+            Inventory::create([
+                'type' => 2,
+                'description' => 'Reversión de traslado #' . $record->id,
+                'detail' => 'reversal_of:' . $record->id,
+                'item_id' => $record->item_id,
+                'warehouse_id' => $record->warehouse_destination_id,
+                'warehouse_destination_id' => $record->warehouse_id,
+                'quantity' => $record->quantity,
+                'date_of_issue' => date('Y-m-d'),
+            ]);
 
-            $origin_item_warehouse = ItemWarehouse::where([['item_id', $origin_inv_kardex->item_id], ['warehouse_id', $origin_inv_kardex->warehouse_id]])->first();
-            $origin_item_warehouse->stock += $record->quantity;
-            $origin_item_warehouse->update();
-
-            $record->inventory_kardex()->delete();
-            $record->delete();
+            $record->detail = 'reversed';
+            $record->save();
 
         });
 
@@ -257,6 +268,15 @@ class TransferController extends Controller
 
     public function store(TransferRequest $request)
     {
+        $item_ids = collect($request->items)->pluck('id')->all();
+
+        if (Item::whereIn('parent_item_id', $item_ids)->exists()) {
+            return [
+                'success' => false,
+                'message' => 'Hay productos con variaciones: traslada cada variación.'
+            ];
+        }
+
         DB::connection('tenant')->beginTransaction();
         try {
             $document_type_id = 'U4';
@@ -347,12 +367,16 @@ class TransferController extends Controller
             $import->setDocumentTypeId('U4')
                 ->import($request->file('file'), null, MaatwebsiteExcel::XLSX)
             ;
-            $data = $import->getData();
-                return [
-                    'success' => true,
-                    'message' =>  __('app.actions.upload.success'),
-                    'data' => $data
-                ];
+            $data = $import->getData() ?? [];
+
+            // Las filas omitidas van en data: el modal las lista en "Filas no importadas".
+            return [
+                'success' => true,
+                'message' => empty($data)
+                    ? __('app.actions.upload.success')
+                    : "Se trasladaron {$import->getRegistered()} filas; " . count($data) . ' no se importaron.',
+                'data' => $data
+            ];
         }
 
         return [

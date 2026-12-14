@@ -248,10 +248,14 @@
 
         public static function optionsItemSupplies(){
             // $ids = ItemSupply::select('individual_item_id')->distinct()->pluck('individual_item_id');
-            return Item::ProductSupply()
-                ->get()
-                ->transform(function (Item $row) {
-                    return  $row->getCollectionData();
+            // se trae de una sola vez lo que getCollectionData consultaba por cada producto
+            $configuration = \App\Models\Tenant\Configuration::first();
+            $items = Item::ProductSupply()->get();
+            Item::preloadCollectionData($items, $configuration);
+
+            return $items
+                ->transform(function (Item $row) use ($configuration) {
+                    return  $row->getCollectionData($configuration);
                 });
             return collect($records)->transform(function ($row) {
                 return [
@@ -315,7 +319,7 @@
 
         public function records()
         {
-            $records = Machine::query();
+            $records = Machine::query()->with('machine_type');
             return new MachineCollection($records->paginate(config('tenant.items_per_page')));
 
         }

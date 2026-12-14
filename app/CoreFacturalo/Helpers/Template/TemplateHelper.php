@@ -13,6 +13,7 @@ use App\Models\Tenant\Establishment;
 use App\Models\Tenant\PaymentCondition;
 use App\Models\Tenant\SaleNotePayment;
 use App\Models\Tenant\Zone;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 
@@ -269,6 +270,40 @@ use Illuminate\Support\Str;
         }
 
         /**
+         * Rellena distrito, provincia y departamento del cliente a partir de su district_id.
+         *
+         * Los comprobantes emitidos con una dirección secundaria guardaban el district_id
+         * correcto pero las descripciones de la dirección principal; el catálogo manda.
+         *
+         * @param object|null $customer
+         *
+         * @return object|null
+         */
+        public static function syncCustomerUbigeo($customer)
+        {
+            if (!is_object($customer) || empty($customer->district_id) || $customer->district_id === '-') {
+                return $customer;
+            }
+
+            $district = \App\Models\Tenant\Catalogs\District::with('province.department')->find($customer->district_id);
+            if (!$district || !$district->province || !$district->province->department) {
+                return $customer;
+            }
+
+            $province = $district->province;
+            $department = $province->department;
+
+            $customer->district_id = $district->id;
+            $customer->district = (object) ['id' => $district->id, 'description' => $district->description];
+            $customer->province_id = $province->id;
+            $customer->province = (object) ['id' => $province->id, 'description' => $province->description];
+            $customer->department_id = $department->id;
+            $customer->department = (object) ['id' => $department->id, 'description' => $department->description];
+
+            return $customer;
+        }
+
+        /**
          * Devuelve un string con solo etiquetas <br>
          * @param string $str
          *
@@ -289,6 +324,112 @@ use Illuminate\Support\Str;
                 $str = str_replace($key, $placeholder, $str);
             }
             return $str;
+        }
+
+        public static function stripLeadingItemCode(?string $description, $code): string
+        {
+            $description = (string) $description;
+            $code = trim((string) $code);
+
+            if ($code === '' || $description === '') {
+                return $description;
+            }
+
+            $pattern = '/^\s*' . preg_quote($code, '/') . '\s*(?:[-–—:|.]\s*)?/u';
+            $stripped = preg_replace($pattern, '', $description, 1);
+
+            return trim((string) $stripped) === '' ? $description : ltrim((string) $stripped);
+        }
+
+        /**
+         * Normaliza el nombre personalizado del producto para tickets térmicos.
+         * mPDF suele colapsar párrafos/listas HTML en una sola línea en columnas estrechas.
+         */
+        public static function formatNameProductPdfForTicket(?string $html): string
+        {
+            if ($html === null || trim($html) === '') {
+                return '';
+            }
+
+            $text = $html;
+            $text = preg_replace('/<\/p>\s*<p[^>]*>/i', '<br/>', $text);
+            $text = preg_replace('/<\/div>\s*<div[^>]*>/i', '<br/>', $text);
+            $text = preg_replace('/<li[^>]*>/i', '', $text);
+            $text = preg_replace('/<\/li>/i', '<br/>', $text);
+            $text = preg_replace('/<\/?(?:ul|ol|p|div)[^>]*>/i', '', $text);
+            $text = str_replace(["\r\n", "\r", "\n"], '<br/>', $text);
+            $text = preg_replace('/(<br\s*\/?>\s*)+/i', '<br/>', $text);
+
+            // Ojo: trim() con lista de caracteres borraría letras sueltas (b, r) del
+            // nombre del producto. Los <br/> sobrantes se quitan con una expresión.
+            $text = trim($text);
+            $text = preg_replace('/^(?:<br\s*\/?>)+|(?:<br\s*\/?>)+$/i', '', $text);
+
+            return self::expandGluedProductListLines(trim($text));
+        }
+
+        /**
+         * Separa ítems en una sola línea: "1 - A-1 - B" → líneas independientes.
+         */
+        private static function expandGluedProductListLines(string $text): string
+        {
+            $normalized = preg_replace('/<br\s*\/?>/i', "\n", $text);
+            $plain = html_entity_decode(strip_tags($normalized), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $lines = [];
+
+            foreach (preg_split('/\r\n|\r|\n/', $plain) as $line) {
+                $line = trim($line);
+                if ($line === '') {
+                    continue;
+                }
+
+                if (preg_match_all('/\d+\s*-\s*/', $line) > 1 && preg_match('/-\d+\s*-\s*/', $line)) {
+                    foreach (preg_split('/-(?=\d+\s*-\s*)/', $line) as $part) {
+                        $part = trim($part);
+                        if ($part !== '') {
+                            $lines[] = $part;
+                        }
+                    }
+                } else {
+                    $lines[] = $line;
+                }
+            }
+
+            if (empty($lines)) {
+                return '';
+            }
+
+            return implode('<br/>', array_map(
+                fn ($line) => htmlspecialchars($line, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                $lines
+            ));
+        }
+
+        /**
+         * Porcentaje de IGV para etiqueta en totales del PDF.
+         */
+        public static function getDocumentIgvPercentage($document): int
+        {
+            $percentages = collect($document->items ?? [])
+                ->pluck('percentage_igv')
+                ->map(function ($percentage) {
+                    $p = (float) $percentage;
+                    // Algunos registros guardan 0.18 en lugar de 18
+                    if ($p > 0 && $p <= 1) {
+                        $p *= 100;
+                    }
+
+                    return (int) round($p);
+                })
+                ->filter(fn ($percentage) => $percentage > 0)
+                ->unique()
+                ->values();
+
+            if ($percentages->count() === 1) {
+                return $percentages->first();
+            }
+
+            return 18;
         }
 
         /**
@@ -329,6 +470,34 @@ use Illuminate\Support\Str;
             return Company::getTypeSoap();
         }
 
+        /**
+         * Vista previa o comprobante emitido en ambiente de prueba (SOAP demo): lleva sello de documento de prueba.
+         */
+        public static function isTestDocument($document, $configuration = null): bool
+        {
+            if (isset($configuration['is_preview']) && $configuration['is_preview']) {
+                return true;
+            }
+
+            $soapTypeId = is_object($document) ? ($document->soap_type_id ?? null) : null;
+
+            if (!$soapTypeId) {
+                $soapTypeId = optional(self::getTypeSoap())->soap_type_id;
+            }
+
+            return $soapTypeId === '01';
+        }
+
+        /**
+         * Sello rojo de documento de prueba: con franja "VISTA PREVIA" solo en vista previa.
+         */
+        public static function testDocumentStampPath($configuration = null): string
+        {
+            $isPreview = isset($configuration['is_preview']) && $configuration['is_preview'];
+
+            return public_path('status_images' . DIRECTORY_SEPARATOR . ($isPreview ? 'sello_vista_previa.png' : 'sello_documento_prueba.png'));
+        }
+
         public static function getInformationCompany()
         {
             // Oficina general (default) y Empresa
@@ -353,5 +522,255 @@ use Illuminate\Support\Str;
         public static function sellerSupplierPresence($document)
         {
             return in_array($document['transfer_reason_type_id'], ['02', '07']);
+        }
+        
+        /**
+         * Verifica si el archivo existe dentro de storage/app/public/uploads y ademas
+         * es accesible desde public/storage (el enlace que generan las plantillas pdf
+         * con public_path). Si falta el enlace simbolico devuelve false, para que la
+         * plantilla omita la imagen en lugar de fallar al leerla.
+         *
+         * La ruta se recibe relativa a uploads, con o sin el prefijo publico:
+         * 'logos/logo.jpg', 'uploads/logos/logo.jpg' o 'storage/uploads/logos/logo.jpg'.
+         *
+         * @param string|null $path
+         *
+         * @return bool
+         * @example
+         *          @if(\App\CoreFacturalo\Helpers\Template\TemplateHelper::existsFileInUploads($logo))
+         */
+        public static function existsFileInUploads($path): bool
+        {
+            if (empty($path)) return false;
+
+            $path = ltrim(str_replace('\\', '/', trim($path)), '/');
+            $path = ltrim(preg_replace('~^(public/)?storage/~', '', $path), '/');
+
+            if ($path === '') return false;
+
+            if ( !Str::startsWith($path, 'uploads/')) $path = 'uploads/'.$path;
+
+            return Storage::disk('public')->exists($path) && is_file(public_path('storage/'.$path));
+        }
+
+        /**
+         * Logo de sucursal a usar al imprimir.
+         *
+         * Si la sucursal actual ya no tiene logo, se ignora el snapshot del
+         * documento (documents.establishment JSON). Si el archivo no existe,
+         * también se ignora: las plantillas caen al logo de empresa.
+         */
+        public static function pickEstablishmentLogo(?string $snapshotLogo, bool $hasLiveEstablishment, ?string $liveLogo): ?string
+        {
+            if ($hasLiveEstablishment) {
+                $liveLogo = $liveLogo !== null ? trim($liveLogo) : '';
+
+                return $liveLogo === '' ? null : $liveLogo;
+            }
+
+            $snapshotLogo = $snapshotLogo !== null ? trim($snapshotLogo) : '';
+
+            return $snapshotLogo === '' ? null : $snapshotLogo;
+        }
+
+        public static function normalizeEstablishmentLogoPath(?string $logo): string
+        {
+            $logo = str_replace('\\', '/', trim((string) $logo));
+            if ($logo === '') {
+                return '';
+            }
+
+            if (str_starts_with($logo, 'storage/')
+                || str_starts_with($logo, 'public/')
+                || str_starts_with($logo, '/')) {
+                return $logo;
+            }
+
+            return 'storage/uploads/logos/'.$logo;
+        }
+
+        public static function establishmentLogoForPdf(?string $snapshotLogo, bool $hasLiveEstablishment, ?string $liveLogo): ?string
+        {
+            $candidate = self::pickEstablishmentLogo($snapshotLogo, $hasLiveEstablishment, $liveLogo);
+            if ($candidate === null) {
+                return null;
+            }
+
+            $path = self::normalizeEstablishmentLogoPath($candidate);
+            if (self::resolveReadablePdfFile($path) === null) {
+                return null;
+            }
+
+            return $candidate;
+        }
+
+        /**
+         * Archivo legible para incrustar en PDF, o null si no existe.
+         * Acepta ruta absoluta o relativa a public/.
+         */
+        public static function resolveReadablePdfFile($path): ?string
+        {
+            if ($path === null) {
+                return null;
+            }
+
+            $path = trim((string) $path);
+            if ($path === '') {
+                return null;
+            }
+
+            $candidates = [];
+
+            $isAbsolute = str_starts_with($path, '/')
+                || (strlen($path) > 2 && ctype_alpha($path[0]) && $path[1] === ':' && ($path[2] === '\\' || $path[2] === '/'));
+
+            if ($isAbsolute) {
+                $candidates[] = $path;
+            }
+
+            $relative = str_replace('\\', '/', $path);
+            $relative = ltrim(preg_replace('~^(public/)?~', '', $relative), '/');
+            if ($relative !== '' && !$isAbsolute) {
+                $candidates[] = public_path($relative);
+            }
+
+            foreach (array_unique($candidates) as $file) {
+                if (is_file($file) && is_readable($file)) {
+                    return $file;
+                }
+            }
+
+            return null;
+        }
+
+        /**
+         * Data URI para incrustar una imagen en las plantillas PDF.
+         * Si el archivo no existe o no se puede leer, devuelve cadena vacía
+         * para que la plantilla omita la imagen en lugar de lanzar 500.
+         *
+         * Acepta ruta absoluta o relativa a public/ (por ejemplo
+         * storage/uploads/logos/logo.jpg o status_images/anulado.png).
+         *
+         * @param string|null $path
+         */
+        public static function dataUri($path): string
+        {
+            $file = self::resolveReadablePdfFile($path);
+            if ($file === null) {
+                return '';
+            }
+
+            $mime = @mime_content_type($file);
+            $contents = @file_get_contents($file);
+            if (!is_string($mime) || $mime === '' || $contents === false) {
+                return '';
+            }
+
+            return 'data:'.$mime.';base64,'.base64_encode($contents);
+        }
+
+        /**
+         * Columnas reales (celdas <td>) que puede tener la tabla de items de un ticket.
+         * El orden es el mismo en el que se dibujan en todas las plantillas de ticket.
+         */
+        const PERSONALIZABLE_TICKET_TABLE_COLUMNS = [
+            'codigo',
+            'cantidad',
+            'unidad',
+            'descripcion',
+            'precio_unitario',
+            'descuento',
+            'total',
+        ];
+
+        /**
+         * Columnas visibles del ticket Plantilla_personalizable (config por sucursal).
+         * La fuente principal es Plantilla_personalizable_ticket (Configuración > Plantilla
+         * Ticket PDF); si esa sucursal no la tiene definida se usa la de Plantilla_personalizable
+         * (Configuración > Plantilla PDF) y, en último caso, los valores por defecto.
+         *
+         * El resultado está pensado para usarse con extract() dentro de la plantilla:
+         * expone $showColumns, un $show_{columna} por cada llave y los colspan ya calculados.
+         *
+         * @param  int|string $establishmentId
+         * @param  array|null $tableColumns   Columnas reales que dibuja la plantilla, en caso de
+         *                                    que no las dibuje todas (p. ej. los tickets que no
+         *                                    tienen columna de descuento). Sirve para calcular
+         *                                    bien los colspan.
+         * @param  array      $nativeDefaults Valores por defecto propios de la plantilla, para
+         *                                    conservar su aspecto original cuando la sucursal
+         *                                    todavía no configuró columnas.
+         * @return array{showColumns: array, colspan_total: int, colspan_label: int}
+         */
+        public static function getPersonalizableTicketShowColumns($establishmentId, ?array $tableColumns = null, array $nativeDefaults = []): array
+        {
+            $defaults = array_merge([
+                'codigo' => true,
+                'descripcion' => true,
+                'cantidad' => true,
+                'unidad' => true,
+                'serie' => false,
+                'modelo' => false,
+                'marca' => false,
+                'lote' => false,
+                'fecha_vencimiento' => false,
+                'precio_unitario' => true,
+                'descuento' => true,
+                'total' => true,
+                'tipo_persona' => false,
+                'peso_total' => false,
+                'nro_producto' => true,
+            ], $nativeDefaults);
+
+            $ticketConfig = \App\Models\Tenant\TemplateColumnsConfig::where('establishment_id', $establishmentId)
+                ->where('template_name', 'Plantilla_personalizable_ticket')
+                ->first();
+
+            $pdfConfig = \App\Models\Tenant\TemplateColumnsConfig::where('establishment_id', $establishmentId)
+                ->where('template_name', 'Plantilla_personalizable')
+                ->first();
+
+            $ticketColumns = $ticketConfig ? ($ticketConfig->columns_config ?? []) : [];
+            $pdfColumns = $pdfConfig ? ($pdfConfig->columns_config ?? []) : [];
+
+            if (!empty($ticketColumns)) {
+                $showColumns = array_merge($defaults, $ticketColumns);
+            } elseif (!empty($pdfColumns)) {
+                $showColumns = array_merge($defaults, $pdfColumns);
+            } else {
+                $showColumns = $defaults;
+            }
+
+            $showColumns = array_map(function ($value) {
+                return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+            }, $showColumns);
+
+            $tableColumns = array_values(array_intersect(
+                self::PERSONALIZABLE_TICKET_TABLE_COLUMNS,
+                $tableColumns ?: self::PERSONALIZABLE_TICKET_TABLE_COLUMNS
+            ));
+
+            $visible = array_filter($tableColumns, function ($column) use ($showColumns) {
+                return !empty($showColumns[$column]);
+            });
+
+            if (count($visible) === 0) {
+                $showColumns['descripcion'] = true;
+                $visible = ['descripcion'];
+            }
+
+            $colspan_total = count($visible);
+
+            $data = [
+                'showColumns' => $showColumns,
+                'colspan_total' => $colspan_total,
+                'colspan_label' => max(1, $colspan_total - 1),
+            ];
+
+            foreach ($showColumns as $column => $value) {
+                $data['show_'.$column] = $value;
+            }
+
+            return $data;
         }
     }

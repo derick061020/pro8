@@ -135,7 +135,7 @@
                                     <td class="celda">{{$value->currency_type_id}}</td>
 
                                     <td class="celda">
-                                        @foreach ($value->getPlatformThroughItems() as $platform)
+                                        @foreach (\Modules\Report\Helpers\ReportPreloadHelper::getWebPlatforms($value) as $platform)
                                             <label class="d-block">{{$platform->name}}</label>
                                         @endforeach
                                     </td>

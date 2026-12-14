@@ -323,7 +323,8 @@ span.badge.bg-secondary.text-white.bg-info {
 html .card-primary .card-header {
     background: var(--dark-color) !important;
 }
-.support-header {
+.support-header,
+.theme-sidebar-header {
     background: var(--primary-color);
 }
 .support-right strong {
@@ -617,6 +618,12 @@ ul.nav.list-config li:hover {
 }
 .card{
     margin-bottom: 30px !important;
+}
+.kpi-col .card.card-dashboard {
+    margin-bottom: 0 !important;
+}
+.row.top.kpi-row {
+    margin-bottom: 8px !important;
 }
 .row-new{
     margin-top: -20px;
@@ -1096,27 +1103,27 @@ html.sidebar-light:not(.dark) .style-switcher h5.title-visual{
 }
 span.badge.bg-secondary.text-white.bg-success,
 span.badge.text-white.bg-success {
-    background: color-mix(in srgb, var(--success) 20%, #ffffff00) !important;
+    background: color-mix(in srgb, var(--success) 10%, #ffffff00) !important;
     color: var(--success) !important;
 }
 span.badge.bg-secondary.text-white.bg-danger,
 span.badge.text-white.bg-danger {
-    background: color-mix(in srgb, var(--danger) 20%, #ffffff00) !important;
+    background: color-mix(in srgb, var(--danger) 10%, #ffffff00) !important;
     color: var(--danger) !important;
 }
 span.badge.bg-secondary.text-white.bg-warning,
 span.badge.text-white.bg-warning {
-    background: color-mix(in srgb, var(--warning) 20%, #ffffff00) !important;
+    background: color-mix(in srgb, var(--warning) 10%, #ffffff00) !important;
     color: var(--warning) !important;
 }
 span.badge.bg-secondary.text-white.bg-info,
 span.badge.text-white.bg-info {
-    background: color-mix(in srgb, var(--info) 20%, #ffffff00) !important;
+    background: color-mix(in srgb, var(--info) 10%, #ffffff00) !important;
     color: var(--info) !important;
 }
 span.badge.bg-secondary.text-white.bg-primary,
 span.badge.text-white.bg-primary {
-    background: color-mix(in srgb, var(--primary) 20%, #ffffff00) !important;
+    background: color-mix(in srgb, var(--primary) 10%, #ffffff00) !important;
     color: var(--primary) !important;
 }
 /* .btn-warning:hover, .btn-warning.hover {
@@ -1350,10 +1357,6 @@ ul.nav-main li.nav-parent > a:after {
     /* -webkit-box-orient: vertical; */
     text-overflow: ellipsis;
     overflow: hidden;
-}
-.card-body.pointer.px-2.pt-2 .img-custom {
-    height: 150px !important;
-    object-fit: cover;
 }
 .transfer-data-table{
     border: 1px solid var(--accent-color);
@@ -1860,10 +1863,10 @@ section.auth__form-right .auth__form .auth__social a{
     border: none !important;
 }
 .actions-cards-row .col a{
-    color: var(--dark-color) !important;
+    color: #ffffff !important;
     box-shadow: none !important;
-    border-color: var(--accent-color) !important;
-    border-radius: 12px !important;
+    border: none !important;
+    border-radius: 14px !important;
 }
 .theme-color-selector-black, .sidebar-margin-selector-container,
 .sidebar-theme-selector-container{
@@ -2911,6 +2914,39 @@ html.dark .minitour-tooltip p {
 }
 html.dark .minitour-tooltip p b {
     color: var(--dark-color) !important;
+}
+
+.el-tooltip__popper.is-dark{
+  background: color-mix(in srgb, var(--primary-color) 30%, #000) !important;
+  color: var(--light-color) !important;
+}
+.el-tooltip__popper.is-light{
+  background:var(--light-color) !important;
+  color:var(--dark-color) !important;
+  border:1px solid var(--accent-color) !important;
+}
+.sidebar-favorites,
+html.sidebar-left-collapsed .nano.hovered .sidebar-favorites {
+    margin: 0 15px 8px !important;
+    background: #fff !important;
+}
+.sidebar-favorites ul.nav-main li.nav-active.sidebar-pinned-item:not(.nav-parent) > a.nav-link {
+    color: #fff !important;
+}
+html.sidebar-left-collapsed .sidebar-favorites {
+    margin: 5px 0 !important;
+    padding: 3px 0;
+    border-color: transparent;
+    background: transparent !important;
+}
+.wg-filter-actions {
+    margin-top: auto !important;
+}
+.dashboard-filter-section {
+    margin-bottom: 10px !important;
+}
+.card-grid {
+    gap: .7rem .7rem;
 }
 /* --------------------------- tema Oscuro --------------------------- */
 /* html.dark .header .logo-container .topbar-links:hover {
@@ -4061,10 +4097,13 @@ html.dark .actions-cards-container .border-top{
     border: none !important;
 }
 html.dark .actions-cards-row .col a{
-    background-color: var(--contents-dark) !important;
-    border-color: var(--contents-dark) !important;
-    color: var(--light-color) !important;
+    color: #ffffff !important;
+    border: none !important;
 }
+html.dark .actions-cards-row .col a.bg-danger{ background-color: var(--danger, #e74c3c) !important; }
+html.dark .actions-cards-row .col a.bg-warning{ background-color: var(--warning, #f0ad4e) !important; }
+html.dark .actions-cards-row .col a.bg-primary{ background-color: var(--primary, #3498db) !important; }
+html.dark .actions-cards-row .col a.bg-success{ background-color: var(--success, #2ecc71) !important; }
 html.dark .actions-card .card-body{
     background-color: transparent !important;
 }
@@ -4169,7 +4208,8 @@ html.dark .db-seg,
 html.dark .db-count {
     background-color: var(--inputs-dark);
 }
-html.dark .db-thumb {
+html.dark .db-thumb,
+html.dark .detail-drawer__inner {
     background-color: var(--contents-dark);
 }
 html.dark .db-seg button.active {
@@ -4181,3 +4221,44 @@ html.dark .ls-item {
     border-color: var(--borders-dark);
 }
 /* end */
+html.dark .so-groups-collapse :deep(.el-collapse-item__header),
+html.dark .so-groups-collapse >>> .el-collapse-item__header {
+    background-color: var(--background-dark);
+}
+html.dark .so-groups-collapse .el-collapse-item__header {
+    background-color: transparent;
+}
+html.dark .so-group-body,
+html.dark .so-groups-collapse .el-collapse-item__header {
+    border-color: var(--borders-dark);
+}
+html.dark .so-action-item,
+html.dark .so-collapse .el-collapse-item__header{
+    background: var(--button-second);
+    border: 1px solid var(--borders-dark);
+}
+html.dark .el-tooltip__popper.is-dark{
+  background: var(--light-color) !important;
+  color: var(--dark-color) !important;
+  border: 1px solid var(--accent-color);
+}
+html.dark .sidebar-favorites,
+html.sidebar-left-collapsed.dark .nano.hovered .sidebar-favorites {
+    background: var(--inputs-dark) !important;
+}
+html.sidebar-left-collapsed.dark .sidebar-favorites {
+    background: transparent !important;
+}
+html.dark .sidebar-menu-config-section-title,
+html.dark .sidebar-menu-config-section,
+html.dark .sidebar-menu-config-toolbar,
+html.dark .sidebar-menu-config-group{
+    border-color: var(--borders-dark);
+}
+html.sidebar-left-collapsed.dark .nano.hovered .sidebar-favorites{
+    border-color: var(--borders-dark) !important;
+}
+html.dark .sidebar-favorites,
+html.dark .sidebar-favorites-title {
+    border-color: var(--contents-dark);
+}

@@ -47,6 +47,18 @@ class PurchaseSettlementPayment extends ModelTenant
         return $this->belongsTo(PurchaseSettlement::class);
     }
 
+    /**
+     * Relaciones para el reporte de pagos - finanzas
+     */
+    public function scopeFilterRelationsPayments($query)
+    {
+        return $query->with([
+            'payment_method_type' => function ($payment_method_type) {
+                $payment_method_type->select('id', 'description');
+            },
+        ]);
+    }
+
     public function getTotal(){
         return $this->payment;
     }

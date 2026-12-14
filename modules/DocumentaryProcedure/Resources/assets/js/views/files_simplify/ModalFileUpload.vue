@@ -70,31 +70,28 @@
                     </div>
 
 
-                    <div class="row text-center col-12 p-t-20">
-                        <div class="col-3">&nbsp;</div>
-                        <div class="col-6">
-                            <el-button class="btn-block"
-                                       @click="onClose">
-                                Cerrar
-                            </el-button>
-                        </div>
-                        <!--
-                    <div class="col-6">
-                        <el-button
-                            :disabled="!sendFile"
-                            :loading="loading"
-                            class="btn-block"
-                            native-type="submit"
-                            type="primary"
-                        >Guardar
-                        </el-button
-                        >
-                    </div>
-                        -->
-                    </div>
 
                 </div>
 
+                <span slot="footer" class="dialog-footer">
+                    <el-button class="second-buton"
+                               @click="onClose">
+                        Cerrar
+                    </el-button>
+                    <!--
+                <div class="col-6">
+                    <el-button
+                        :disabled="!sendFile"
+                        :loading="loading"
+                        class="btn-block"
+                        native-type="submit"
+                        type="primary"
+                    >Guardar
+                    </el-button
+                    >
+                </div>
+                    -->
+                </span>
         </el-dialog>
     </div>
 </template>

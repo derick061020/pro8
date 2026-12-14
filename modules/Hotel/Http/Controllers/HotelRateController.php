@@ -8,9 +8,12 @@ use Illuminate\Routing\Controller;
 use Modules\Hotel\Models\HotelRate;
 use Modules\Hotel\Http\Requests\HotelRateRequest;
 use App\Models\Tenant\Establishment;
+use Modules\Hotel\Traits\FindsByUserEstablishment;
 
 class HotelRateController extends Controller
 {
+	use FindsByUserEstablishment;
+
 	/**
 	 * Display a listing of the resource.
 	 * @return Response
@@ -93,7 +96,7 @@ class HotelRateController extends Controller
 	 */
 	public function update(HotelRateRequest $request, $id)
 	{
-		$rate = HotelRate::findOrFail($id);
+		$rate = $this->findForUser(HotelRate::class, $id);
 		$rate->fill($request->only('description', 'active','establishment_id'));
 		$rate->save();
 
@@ -110,9 +113,10 @@ class HotelRateController extends Controller
 	 */
 	public function destroy($id)
 	{
+		$rate = $this->findForUser(HotelRate::class, $id);
+
 		try {
-			HotelRate::where('id', $id)
-				->delete();
+			$rate->delete();
 
 			return response()->json([
 				'success' => true,

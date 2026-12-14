@@ -38,7 +38,7 @@
                                 <!-- <td>{{ index + 1 }}</td> -->
                                 <td>{{ row.description }}</td>
                                 <td class="text-start">{{ row.code }}</td>
-                                <td class="text-center"><button type="button" class="btn waves-effect waves-light btn-xs btn-warning"
+                                <td class="text-center"><button type="button" class="btn btn-xs btn-warning btn-shad btn-shad-text"
                                     @click.prevent="clickSeries(row)">Series</button></td>
                                 <td class="text-end">
                                     <button type="button" class="btn btn-xs btn-info btn-shad me-1" @click.prevent="clickCreate(row.id)">

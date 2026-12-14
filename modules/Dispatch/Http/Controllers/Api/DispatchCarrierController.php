@@ -50,9 +50,11 @@ class DispatchCarrierController extends Controller
         $records = Dispatch::query()
             ->where('document_type_id', '31')
             ->when($input, function ($query) use ($input) {
-                return $query
-                    ->where('series', 'like', '%' . $input . '%')
-                    ->orWhere('number', 'like', '%' . $input . '%');
+                // Agrupado: sin el paréntesis el orWhere saltaba el filtro por tipo de guía
+                return $query->where(function ($query) use ($input) {
+                    $query->where('series', 'like', '%' . $input . '%')
+                        ->orWhere('number', 'like', '%' . $input . '%');
+                });
             })
             ->latest();
 

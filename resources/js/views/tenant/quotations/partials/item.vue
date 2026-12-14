@@ -8,7 +8,7 @@
         @close="close"
         @open="create"
     >
-        <form autocomplete="off" @submit.prevent="clickAddItem">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="clickAddItem" v-loading="loading_tables">
             <div class="form-body">
                 <div class="row">
                     <div class="col-12">
@@ -314,7 +314,7 @@
                                 "
                             >
                                 <el-input
-                                    v-model="form.unit_price"
+                                    v-model="form.unit_price" decimal
                                     class="currency-container"
                                     :disabled="
                                         !hasPermissionEditItemPrices(
@@ -339,7 +339,7 @@
                             </template>
                             <template v-else>
                                 <el-input
-                                    v-model="form.unit_price"
+                                    v-model="form.unit_price" decimal
                                     class="currency-container"
                                     :disabled="
                                         !hasPermissionEditItemPrices(
@@ -481,9 +481,17 @@
                                 </template>
                             </label>
                             <vue-ckeditor
-                                v-model="form.name_product_pdf"
+                                v-if="showDialog"
+                                ref="namePdfEditor"
+                                :value="form.name_product_pdf"
                                 :editors="editors"
                                 type="classic"
+                                @input="onNameProductPdfInput"
+                                @ready="onNamePdfEditorReady"
+                                @keydown.native="onNamePdfUserEdit"
+                                @mousedown.native="onNamePdfUserEdit"
+                                @focusin.native="onNamePdfUserEdit"
+                                @focusout.native="onNamePdfUserBlur"
                             ></vue-ckeditor>
                         </div>
                     </div>
@@ -524,7 +532,7 @@
                                             <td
                                                 class="text-center align-middle"
                                             >
-                                                {{ row.unit_type_id }}
+                                                {{ row.unit_type_label || row.unit_type_id }}
                                             </td>
                                             <td
                                                 class="text-center align-middle"
@@ -668,7 +676,7 @@
                                                         --></td>
                                                         <td>
                                                             <button
-                                                                class="btn btn-danger"
+                                                                class="btn btn-xs btn-danger btn-shad"
                                                                 type="button"
                                                                 @click.prevent="
                                                                     clickRemoveDiscount(
@@ -676,7 +684,7 @@
                                                                     )
                                                                 "
                                                             >
-                                                                x
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -748,7 +756,7 @@
                                                         </td>
                                                         <td>
                                                             <button
-                                                                class="btn btn-danger"
+                                                                class="btn btn-xs btn-danger btn-shad"
                                                                 type="button"
                                                                 @click.prevent="
                                                                     clickRemoveCharge(
@@ -756,7 +764,7 @@
                                                                     )
                                                                 "
                                                             >
-                                                                x
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -826,7 +834,7 @@
                                                         </td>
                                                         <td>
                                                             <button
-                                                                class="btn btn-danger"
+                                                                class="btn btn-xs btn-danger btn-shad"
                                                                 type="button"
                                                                 @click.prevent="
                                                                     clickRemoveAttribute(
@@ -834,7 +842,7 @@
                                                                     )
                                                                 "
                                                             >
-                                                                x
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -857,19 +865,6 @@
             <!-- @todo: Mejorar evitando duplicar codigo -->
             <!-- Ocultar en cel -->
 
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()"
-                    >Cerrar</el-button
-                >
-                <el-button
-                    v-if="form.item_id"
-                    class="add"
-                    native-type="submit"
-                    type="primary"
-                >
-                    {{ titleAction }}
-                </el-button>
-            </div>
         </form>
         <item-form
             :external="true"
@@ -906,6 +901,20 @@
             :warehouses="warehousesDetail"
         >
         </warehouses-detail>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()"
+                >Cerrar</el-button
+            >
+            <el-button
+                v-if="form.item_id"
+                class="add"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+            >
+                {{ titleAction }}
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -921,6 +930,7 @@
 
 <script>
 import itemForm from "../../items/form.vue";
+import {itemDocumentCurrency} from '@mixins/item-document-currency'
 import LotsGroup from "../../documents/partials/lots_group.vue";
 
 import { calculateRowItem } from "../../../../helpers/functions";
@@ -934,6 +944,8 @@ import {
     ItemSlotTooltip
 } from "../../../../helpers/modal_item";
 import { checkPermissionEditPrices } from "@mixins/check-permission-edit-prices";
+import { ensureActiveAffectationIgvType } from "@mixins/ensure-active-affectation-igv-type";
+import { nameProductPdfEditor } from "@mixins/name-product-pdf-editor";
 import HistorySalesForm from "../../../../../../modules/Pos/Resources/assets/js/views/history/sales.vue";
 
 export default {
@@ -959,9 +971,11 @@ export default {
         LotsGroup,
         HistorySalesForm
     },
-    mixins: [checkPermissionEditPrices],
+    mixins: [itemDocumentCurrency, checkPermissionEditPrices, ensureActiveAffectationIgvType, nameProductPdfEditor],
     data() {
         return {
+            loading_tables: false,
+            tables_promise: null,
             selected_price_id: null,
             showDiscounts: true,
             extra_temp: undefined,
@@ -1010,6 +1024,7 @@ export default {
             various_item: false,
             various_item_barcode: "VARIOUS_ITEM",
             itemSearchTerm: '',
+            namePdfEditorKey: 0,
             showDialogHistorySales: false,
             history_item_id: null
 
@@ -1035,16 +1050,13 @@ export default {
             }
         }
         this.$eventHub.$on("reloadDataItems", item_id => {
+            // sin catalogos cargados el modal aun no se abrio: al abrirlo trae la lista fresca
+            if (!this.tables_promise) return;
             this.reloadDataItems(item_id);
             this.itemSearchTerm = ''
         });
     },
     mounted() {
-        this.getTables();
-        this.$eventHub.$on("reloadDataItems", item_id => {
-            this.reloadDataItems(item_id);
-        });
-
         this.$eventHub.$on("selectWarehouseId", warehouse_id => {
             this.form.warehouse_id = warehouse_id;
         });
@@ -1121,6 +1133,8 @@ export default {
     methods: {
         async addItemQuickSale(item, operation_type_id) {
             // console.log("addItemQuickSale NV", item.id)
+            // se invoca por $refs sin abrir el modal
+            await this.ensureTables();
             this.form.item_id = item.id;
             this.items = [{ ...item }];
 
@@ -1151,17 +1165,33 @@ export default {
         ItemOptionDescriptionView(item) {
             return ItemOptionDescription(item);
         },
+        // Catalogos al primer open (o primer uso por $refs); se reintenta si falla
+        ensureTables() {
+            if (!this.tables_promise) {
+                this.loading_tables = true;
+                this.tables_promise = this.getTables()
+                    .catch(error => {
+                        this.tables_promise = null;
+                        console.log(error);
+                    })
+                    .finally(() => {
+                        this.loading_tables = false;
+                    });
+            }
+            return this.tables_promise;
+        },
         getTables() {
             let params = {};
             if (this.item_search_extra_parameters !== undefined) {
+                // Solo servicios cuando se pide explícitamente (1 / true); con 0 se aceptan productos
                 if (
-                    this.item_search_extra_parameters.only_service !== undefined
+                    Number(this.item_search_extra_parameters.only_service) === 1
                 ) {
                     params.only_service = 1;
                 }
             }
 
-            this.$http
+            return this.$http
                 .get(`/${this.resource}/item/tables`, { params })
                 .then(response => {
                     let data = response.data;
@@ -1243,8 +1273,7 @@ export default {
                 };
                 if (this.item_search_extra_parameters !== undefined) {
                     if (
-                        this.item_search_extra_parameters.only_service !==
-                        undefined
+                        Number(this.item_search_extra_parameters.only_service) === 1
                     ) {
                         params.only_service = 1;
                     }
@@ -1384,6 +1413,7 @@ export default {
                 ? " Editar Producto o Servicio"
                 : " Agregar Producto o Servicio";
             this.titleAction = this.recordItem ? " Editar" : " Agregar";
+            await this.ensureTables();
             if (this.operation_types !== undefined) {
                 let operation_type = await _.find(this.operation_types, {
                     id: this.operationTypeId
@@ -1410,33 +1440,37 @@ export default {
                 }
 
                 this.form.quantity = this.recordItem.quantity;
-                this.form.unit_price = this.recordItem.unit_price;
-                this.form.unit_price_value = this.recordItem.input_unit_price_value;
-                if (
-                    !this.configuration.enable_list_product &&
-                    this.selectedOptionPrice !== 1
-                ) {
-                    if (this.form.item_unit_types.length) {
-                        let first_list = this.form.item_unit_types[0];
-                        let priceSelected =
-                            first_list[this.selectedOptionPrice];
-                        this.form.unit_price_value = priceSelected;
-                    } else {
-                        this.form.unit_price_value = "0";
-                    }
-                }
-                // this.form.unit_price_value = this.recordItem.input_unit_price_value
-                // if (this.recordItem.item.has_igv == false) {
-                //     this.form.unit_price = this.recordItem.total_base_igv
-                // }
+                // Precio de la cotización (no el del catálogo que setea changeItem).
+                // input_unit_price_value no siempre viene del API al editar.
+                const editUnitPrice = this.resolveEditUnitPrice(this.recordItem);
+                this.form.unit_price = editUnitPrice;
+                this.form.unit_price_value = editUnitPrice;
+                this.form.input_unit_price_value = editUnitPrice;
 
                 this.setHasIgvUpdate();
                 this.form.has_plastic_bag_taxes =
                     this.recordItem.total_plastic_bag_taxes > 0 ? true : false;
                 this.form.warehouse_id = this.recordItem.warehouse_id;
-                if (this.recordItem.item.name_product_pdf) {
+                this.form.discounts = (this.recordItem.discounts || []).map(discount => {
+                    const row = { ...discount };
+                    row.discount_type = _.find(this.discount_types, { id: row.discount_type_id }) || row.discount_type || null;
+                    row.base = 0;
+                    row.amount_exact = 0;
+                    delete row.amount_without_rounded;
+                    return row;
+                });
+                this.form.charges = this.recordItem.charges
+                    ? [...this.recordItem.charges]
+                    : [];
+                if (this.recordItem.attributes && this.recordItem.attributes.length) {
+                    this.form.attributes = [...this.recordItem.attributes];
+                }
+                if (this.recordItem.name_product_pdf) {
+                    this.form.name_product_pdf = this.recordItem.name_product_pdf;
+                } else if (this.recordItem.item && this.recordItem.item.name_product_pdf) {
                     this.form.name_product_pdf = this.recordItem.item.name_product_pdf;
                 }
+                this.applyNamePdfEditor();
                 if (this.recordItem.item.change_free_affectation_igv) {
                     this.form.affectation_igv_type_id = "15";
                     this.form.item.change_free_affectation_igv = true;
@@ -1461,6 +1495,27 @@ export default {
                 if (this.form.item)
                     this.form.item.has_igv = this.recordItem.item.has_igv;
             }
+        },
+        /**
+         * Precio unitario a mostrar al editar una línea ya guardada.
+         * Prioriza el valor ingresado; si no existe, usa unit_price/unit_value de la cotización.
+         */
+        resolveEditUnitPrice(record) {
+            const parsePrice = (value) => {
+                if (value === undefined || value === null || value === '') return null;
+                const n = Number(value);
+                return isNaN(n) ? null : n;
+            };
+
+            const input = parsePrice(record.input_unit_price_value);
+            if (input !== null) return input;
+
+            const hasIgv = !(record.item && record.item.has_igv === false);
+            const fromRow = parsePrice(hasIgv ? record.unit_price : record.unit_value);
+            if (fromRow !== null) return fromRow;
+
+            const fallback = parsePrice(record.unit_price);
+            return fallback !== null ? fallback : 0;
         },
         async regularizeLots() {
             if (this.form.document_item_id && this.form.item.lots.length > 0) {
@@ -1574,11 +1629,13 @@ export default {
             this.$emit("update:showDialog", false);
         },
         async changeItem() {
+            // la presentación elegida pertenece al producto anterior: no debe sobrevivir al cambio
+            this.item_unit_type = {};
+            this.form.item_unit_type_id = null;
             this.form.item = _.find(this.items, { id: this.form.item_id });
+            if (!this.recordItem) this.form.item = this.itemInDocumentCurrency(this.form.item);
             this.item_unit_types = this.form.item.item_unit_types;
-            this.form.item_unit_types = _.find(this.items, {
-                id: this.form.item_id
-            }).item_unit_types;
+            this.form.item_unit_types = this.form.item.item_unit_types;
 
             this.form.unit_price = this.form.item.sale_unit_price;
             this.form.unit_price_value = this.form.item.sale_unit_price;
@@ -1614,6 +1671,7 @@ export default {
             this.form.has_igv = this.form.item.has_igv;
             this.form.has_plastic_bag_taxes = this.form.item.has_plastic_bag_taxes;
             this.form.affectation_igv_type_id = this.form.item.sale_affectation_igv_type_id;
+            this.ensureActiveAffectationIgvType();
             this.form.quantity = 1;
             this.item_unit_types.length > 0
                 ? (this.has_list_prices = true)
@@ -1638,28 +1696,27 @@ export default {
 
             this.form.lots_group = this.form.item.lots_group;
 
-            if (
-                this.form.item.name_product_pdf &&
-                this.config.item_name_pdf_description
-            ) {
-                this.form.name_product_pdf = this.form.item.name_product_pdf;
-            }
-
-            this.addDescriptionToDocumentItem();
+            this.syncNameProductPdf();
             this.getLastPriceItem();
             this.readonly_total = this.form.unit_price_value;
         },
         addDescriptionToDocumentItem() {
             if (this.canAddDescriptionToDocumentItem) {
                 const name = this.form.item.description
-                    ? `<p>${this.form.item.description}</p>`
+                    ? `<p>${this.escapePdfText(this.form.item.description)}</p>`
                     : "";
                 const description = this.form.item.name
-                    ? `<p>${this.form.item.name}</p>`
+                    ? `<p>${this.escapePdfText(this.form.item.name)}</p>`
                     : "";
 
                 this.form.name_product_pdf = `${name}${description}`;
             }
+        },
+        escapePdfText(value) {
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
         },
         focusTotalItem(change) {
             if (!change && this.form.item.calculate_quantity) {
@@ -1675,10 +1732,8 @@ export default {
                     this.total_item / this.form.unit_price,
                     4
                 );
-                this.calculateTotal()
-                return true;
             }
-            return false
+            this.calculateTotal();
         },
         calculateTotal() {
             this.readonly_total = _.round(
@@ -1690,6 +1745,9 @@ export default {
             this.total_item = null;
         },
         async clickAddItem() {
+            this.commitNameProductPdf();
+            if (!(await this.ensureActiveAffectationIgvType())) return false;
+
             if (
                 !this.form.item.description ||
                 !this.form.item.description.trim().length
@@ -1737,14 +1795,59 @@ export default {
             this.form.item.extra_attr_name = this.form.extra_attr_name;
             this.form.item.extra_attr_value = this.form.extra_attr_value;
             this.form.unit_price_value = this.form.unit_price;
-            this.form.item.presentation = this.item_unit_type;
+            // solo se envía la presentación si es del producto de la línea; se copia el item
+            // para no compartir la referencia con el catálogo ni con otras filas
+            const own_unit_types = this.form.item.item_unit_types;
+            const is_own_presentation = _.isEmpty(this.item_unit_type) || !Array.isArray(own_unit_types) ||
+                own_unit_types.some(row => String(row.id) === String(this.item_unit_type.id));
+            this.form.item = { ...this.form.item, presentation: is_own_presentation ? this.item_unit_type : {} };
             this.form.affectation_igv_type = _.find(
                 this.affectation_igv_types,
                 { id: affectation_igv_type_id }
             );
 
-            // let IdLoteSelected = this.form.IdLoteSelected
-            // let document_item_id = this.form.document_item_id
+            const igv_factor = 1 + this.percentageIgv;
+            const quantity = parseFloat(this.form.quantity);
+            const is_taxed = affectation_igv_type_id === "10";
+            const unit_value = is_taxed ? unit_price / igv_factor : unit_price;
+            const total_value_partial = unit_value * quantity;
+            const aux_total_line = unit_price * quantity;
+            const item_currency = this.form.item.currency_type_id || this.currencyTypeIdActive;
+            let doc_factor = 1;
+
+            if (item_currency !== this.currencyTypeIdActive && this.exchangeRateSale) {
+                doc_factor = item_currency === "PEN"
+                    ? 1 / this.exchangeRateSale
+                    : this.exchangeRateSale;
+            }
+
+            this.form.discounts.forEach(discount => {
+                const affects_base = (discount.discount_type && discount.discount_type.base) || discount.discount_type_id === "00";
+                const base = (affects_base ? total_value_partial : aux_total_line) * doc_factor;
+
+                if (discount.is_amount) {
+                    const amount = (parseFloat(discount.amount) || 0) * doc_factor;
+                    const factor = base > 0 ? amount / base : 0;
+
+                    discount.base = _.round(base, 2);
+                    const amount_base = affects_base ? amount / igv_factor : amount;
+                    discount.amount = Number(amount_base.toFixed(2));
+                    discount.amount_without_rounded = affects_base ? amount / igv_factor : amount;
+                    discount.factor = _.round(factor, 5);
+                    discount.percentage = _.round(factor * 100, 5);
+                } else {
+                    const percentage = parseFloat(discount.percentage) || 0;
+                    const factor = percentage / 100;
+                    const amount_base = Number((affects_base ? base * factor : (discount.amount * doc_factor) / igv_factor).toFixed(2));
+
+                    discount.base = _.round(base, 2);
+                    discount.factor = _.round(factor, 5);
+                    discount.percentage = percentage;
+                    discount.amount = amount_base;
+                    discount.amount_without_rounded = affects_base ? base * factor : discount.amount / igv_factor;
+                }
+            });
+
             this.row = calculateRowItem(
                 this.form,
                 this.currencyTypeIdActive,
@@ -1767,14 +1870,19 @@ export default {
             }
 
              */
+
+            // Capturar lote ANTES de initForm (limpia el formulario)
+            const IdLoteSelected = this.form.IdLoteSelected;
+            this.row.IdLoteSelected = IdLoteSelected;
+            if (this.row.item) {
+                this.row.item.IdLoteSelected = IdLoteSelected;
+            }
+
             this.initForm();
 
             if (this.recordItem) {
                 this.row.indexi = this.recordItem.indexi;
             }
-
-            // this.row.IdLoteSelected = IdLoteSelected
-            // this.row.document_item_id = document_item_id
 
             this.$emit("add", this.row);
 
@@ -1811,7 +1919,7 @@ export default {
             let params = {};
             if (this.item_search_extra_parameters !== undefined) {
                 if (
-                    this.item_search_extra_parameters.only_service !== undefined
+                    Number(this.item_search_extra_parameters.only_service) === 1
                 ) {
                     params.only_service = 1;
                 }
@@ -1858,6 +1966,7 @@ export default {
             this.form.unit_price = price;
             this.form.unit_price_value = price;
             this.form.item.unit_type_id = this.item_unit_type.unit_type_id;
+            this.$set(this.form.item, 'unit_type_label', this.item_unit_type.unit_type_label || this.item_unit_type.unit_type_id);
         },
         selectedPrice(row, price = null) {
             if (this.isSelectedPrice(row) && !price) {
@@ -1866,6 +1975,7 @@ export default {
                 this.form.unit_price = this.form.item.sale_unit_price;
                 this.form.unit_price_value = this.form.item.sale_unit_price;
                 this.form.item.unit_type_id = this.form.item.original_unit_type_id;
+                this.$set(this.form.item, 'unit_type_label', this.form.item.original_unit_type_label || this.form.item.original_unit_type_id);
                 this.selected_price_id = null;
             } else {
                 let value = null;
@@ -1893,6 +2003,7 @@ export default {
                 this.form.unit_price = value;
                 this.form.unit_price_value = value;
                 this.form.item.unit_type_id = row.unit_type_id;
+                this.$set(this.form.item, 'unit_type_label', row.unit_type_label || row.unit_type_id);
             }
             if (!this.calculateQuantity()) {
                 this.calculateTotal();
@@ -1951,9 +2062,10 @@ export default {
                         .get(`/items/last-sale`, { params })
                         .then(response => {
                             if (response.data.unit_price) {
-                                this.itemLastPrice = `Último precio de venta: ${
-                                    response.data.unit_price
-                                }`;
+                                this.itemLastPrice = `Último precio de venta: ${this.lastSalePriceText(
+                                    response.data.unit_price,
+                                    response.data.currency_type_id
+                                )}`;
                             }
                         });
                 }

@@ -46,7 +46,7 @@
 
           <!-- Aviso correo -->
           <p v-if="email" class="crd-note" style="margin-top:8px;">
-            Se envió una copia de su reclamo a <strong>{{ email }}</strong>.
+            Enviaremos una copia de su reclamo a <strong>{{ email }}</strong>. Si no la recibe, descargue la constancia desde esta pantalla.
           </p>
         </template>
 

@@ -1,7 +1,6 @@
 {{-- Estilos y herencia de tema compartidos por login / recuperar / restablecer contraseña --}}
 
-{{-- Iconos Tabler.io --}}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css" />
+<link rel="stylesheet" href="{{ asset('porto-light/vendor/tabler-icons/tabler-icons.min.css') }}" />
 
 {{-- Hereda el color/tema elegido en el theme-sidebar del admin.
      Normaliza la estructura anidada de themes.json (ej. "white" -> {light, default})

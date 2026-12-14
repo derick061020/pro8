@@ -2,10 +2,13 @@
 
 namespace Modules\Purchase\Http\Resources;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class PurchaseOrderCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -14,13 +17,25 @@ class PurchaseOrderCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // Relaciones y conteos que cada fila lee al transformarse: se cargan una sola vez
+        $models = $this->loadCollectionRelations(['state_type', 'sale_opportunity']);
+
+        if ($models->isNotEmpty()) {
+            $models->loadCount([
+                'purchases',
+                'purchases as accepted_purchases_count' => function ($query) {
+                    $query->whereStateTypeAccepted();
+                },
+            ]);
+        }
+
         return $this->collection->transform(function ($row, $key) {
 
             return [
 
                 'id' => $row->id,
                 // 'purchases' => $row->purchases,
-                'has_purchases' => ($row->purchases->count()) ? true : false,
+                'has_purchases' => (isset($row->purchases_count) ? $row->purchases_count : $row->purchases->count()) ? true : false,
                 'soap_type_id' => $row->soap_type_id,
                 'external_id' => $row->external_id,
                 'date_of_issue' => $row->date_of_issue->format('d-m-Y'),
@@ -30,12 +45,12 @@ class PurchaseOrderCollection extends ResourceCollection
                 'supplier_number' => $row->supplier->number,
                 'currency_type_id' => $row->currency_type_id,
                 'total_exportation' => $row->total_exportation,
-                'total_free' => number_format($row->total_free, 2),
-                'total_unaffected' => number_format($row->total_unaffected, 2),
-                'total_exonerated' => number_format($row->total_exonerated, 2),
-                'total_taxed' => number_format($row->total_taxed, 2),
-                'total_igv' => number_format($row->total_igv, 2),
-                'total' => number_format($row->total, 2),
+                'total_free' => $row->total_free,
+                'total_unaffected' => $row->total_unaffected,
+                'total_exonerated' => $row->total_exonerated,
+                'total_taxed' => $row->total_taxed,
+                'total_igv' => $row->total_igv,
+                'total' => $row->total,
                 'state_type_id' => $row->state_type_id,
                 'state_type_description' => $row->state_type->description,
                 // 'payment_method_type_description' => isset($row->purchase_payments['payment_method_type']['description'])?$row->purchase_payments['payment_method_type']['description']:'-',

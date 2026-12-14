@@ -1,5 +1,5 @@
 /node_modules
-.claude/settings.local.json
+/.claude/
 /public/hot
 /public/downloads
 public/cookie.txt
@@ -11,6 +11,12 @@ public/cookie.txt
 /storage/framework/laravel-excel/*
 /vendor
 /vendor_
+# Clientes generados por scripts/generate-api-sdks.sh. openapi.yaml y los scripts sí se versionan.
+/sdks
+# Efectos locales del generador y de Python; no forman parte de la spec.
+/openapitools.json
+__pycache__/
+*.pyc
 /.idea
 /.vscode
 /.vagrant
@@ -19,6 +25,7 @@ Homestead.yaml
 npm-debug.log
 yarn-error.log
 .env
+.env.local
 .phpunit.result.cache
 access_log
 error_log
@@ -30,6 +37,8 @@ docker-compose.yml
 
 /ssh
 /.project
+# Generado por win-centrifugo.bat: config.json lleva la API key y bin/ el .exe
+/centrifugo
 app/CoreFacturalo/Templates/pdf/personalizada*
 public/templates/pdf/personalizada*
 supervisor.conf
@@ -37,9 +46,23 @@ supervisor.conf
 
 
 **/.DS_Store
+*-backup.zip
 public/porto-light/js/bloquear_cliente.js
 .codegpt
 
 .github/copilot-instructions.md
 
 .antigravitycli
+/storage/framework/views/*
+/docker/
+# Entorno local para capturas de la documentación
+.env.docs
+
+# PHP CS Fixer configuration
+/.php-cs-fixer.cache
+/.php-cs-fixer.php
+
+
+/tools/
+# Salida temporal de la herramienta de capturas del manual
+/scripts/docs-screenshots/out/

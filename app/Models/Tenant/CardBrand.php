@@ -2,11 +2,16 @@
 
 namespace App\Models\Tenant;
 
+use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
 use Illuminate\Database\Eloquent\Builder;
 
 
 class CardBrand extends ModelTenant
 {
+    use CachesCatalogQueries;
+
+    protected $catalogCacheTtl = 3600;
+
     public $incrementing = false;
     public $timestamps = false;
 

@@ -1,14 +1,24 @@
 <template>
-    <div v-if="isPharmacyActive">
-        <hr>
-        <h4 class="mt-0 mb-2">Datos de farmacia</h4>
+    <div v-if="isPharmacyActive" class="bt-section">
+        <div class="bt-section__head">
+            <TablerIcon name="settings" :size="18"></TablerIcon>
+            <h4 class="bt-section__title">Datos de farmacia</h4>
+        </div>
+        <p class="bt-section__text">
+            Es el código con el que DIGEMID identifica a tu establecimiento; se envía en cada
+            exportación del catálogo.
+        </p>
+
         <div class="row mx-0">
-            <div class="col-12 col-sm-4 ps-0">
+            <div class="col-12 col-sm-5 col-lg-4 ps-0">
                 <div :class="{'has-danger': errorsPharmacy.cod_digemid}"
-                     class="form-group">
-                    <label class="control-label">Código de observación DIGEMID</label>
+                     class="form-group mb-2">
+                    <label class="control-label">Código de establecimiento DIGEMID</label>
                     <el-input v-model="formPharmacy.cod_digemid"
-                              placeholder="Ingrese el código DIGEMID de la empresa"></el-input>
+                              placeholder="Ej.: 0000123"
+                              @focus="$event.target.select()">
+                        <TablerIcon slot="prefix" name="barcode" :size="16" class="bt-input-icon"></TablerIcon>
+                    </el-input>
                     <small v-if="errorsPharmacy.cod_digemid"
                            class="form-control-feedback d-block"
                            v-text="errorsPharmacy.cod_digemid[0]"></small>
@@ -26,7 +36,12 @@
 </template>
 
 <script>
+import TablerIcon from './icon.vue'
+
 export default {
+    components: {
+        TablerIcon
+    },
     props: {
         records: {
             type: Array,

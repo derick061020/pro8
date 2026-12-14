@@ -1,0 +1,10 @@
+{
+    "label": "Plugins e integraciones",
+    "position": 9,
+    "icon": "plug",
+    "link": {
+        "type": "generated-index",
+        "slug": "plugins",
+        "description": "Plugin de WooCommerce para emitir comprobantes desde una tienda WordPress."
+    }
+}

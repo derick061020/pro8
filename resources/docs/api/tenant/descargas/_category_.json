@@ -1,0 +1,10 @@
+{
+  "label": "Descargas",
+  "icon": "download",
+  "position": 19,
+  "link": {
+    "type": "generated-index",
+    "slug": "descargas",
+    "description": "Descarga el PDF, el XML firmado y el CDR de SUNAT de un comprobante."
+  }
+}

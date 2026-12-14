@@ -83,7 +83,7 @@
             <th align="left">Producto</th>
             <th align="center">Stock sistema</th>
             <th align="center">Stock escaneado</th>
-            <th align="center">Diferencia Stock</th>
+            <th align="center">Diferencia (contado − sistema)</th>
         </tr>
     </thead>
     <tbody>

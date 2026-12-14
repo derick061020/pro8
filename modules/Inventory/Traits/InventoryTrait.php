@@ -24,6 +24,7 @@ use Modules\Item\Models\ItemLotsGroup;
 use Modules\Order\Models\OrderNote;
 use App\Models\Tenant\ItemSupply;
 use App\Http\Controllers\Tenant\PurchaseController;
+use Illuminate\Support\Facades\DB;
 
 
 /**
@@ -50,7 +51,8 @@ trait InventoryTrait
      */
     public function optionsItem()
     {
-        $records = Item::where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ']])->whereNotIsSet()->get();
+        // solo se usan id y descripcion: no se cargan las relaciones por defecto del producto
+        $records = Item::where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ']])->whereNotIsSet()->whereFilterWithOutRelations()->get();
         return collect($records)->transform(function ($row) {
             return [
                 'id' => $row->id,
@@ -61,7 +63,8 @@ trait InventoryTrait
 
     public function optionsItemProduction()
     {
-        $records = Item::where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ'], ['is_for_production', 1]])->whereNotIsSet()->get();
+        // solo se usan id y descripcion: no se cargan las relaciones por defecto del producto
+        $records = Item::where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ'], ['is_for_production', 1]])->whereNotIsSet()->whereFilterWithOutRelations()->get();
         return collect($records)->transform(function ($row) {
             return [
                 'id' => $row->id,
@@ -167,22 +170,24 @@ trait InventoryTrait
         $query = Item::query()
             ->with([
                 'item_lots' => function ($q) {
-                    $q->with('warehouse'); // Cargar la relación con el almacén
+                    $q->with(['warehouse', 'item_loteable']); // Cargar la relación con el almacén y el origen de la serie (lot_code)
                 },
                 'lots_group'
             ])
             ->where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ']])
-            ->whereNotIsSet();
+            ->whereNotIsSet()
+            ->whereDoesntHave('variations');
 
         if($search)
         {
+            $search_service = app(\App\Services\Items\ItemSearchService::class);
             if($search_item_by_barcode)
             {
-                $query->filterByBarcode($search);
+                $search_service->applyBarcode($query, $search);
             }
             else
             {
-                $query = func_filter_items($query, $search);
+                $search_service->applyTextMatch($query, $search);
             }
         }
 
@@ -213,6 +218,7 @@ trait InventoryTrait
             return [
                 'id' => $row->id,
                 'description' => $description,
+                'unit_type_id' => $row->unit_type_id,
                 'text_filter' => $row->text_filter,
                 'lots_enabled' => (bool)$row->lots_enabled,
                 'series_enabled' => (bool)$row->series_enabled,
@@ -241,39 +247,6 @@ trait InventoryTrait
         });
     }
 
-    public function optionsItemFullProduction($search = null, $take = null)
-    {
-        $query = Item::query()
-            ->with('item_lots', 'item_lots.item_loteable', 'lots_group','supplies')
-            ->where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ'], ['is_for_production', 1]])
-            ->whereNotIsSet();
-        if ($search) {
-            $query->where('description', 'like', "%{$search}%")
-                ->orWhere('barcode', 'like', "%{$search}%")
-                ->orWhere('internal_id', 'like', "%{$search}%");
-        }
-        if ($take) {
-            $query->take($take);
-        }
-        return $query->get()->transform(function (Item $row) {
-            return $row->getCollectionData();
-            $description = $row->description;
-            if($row->internal_id) {
-                $description .= " | {$row->internal_id}";
-            }
-            if($row->barcode) {
-                $description .= " | {$row->barcode}";
-            }
-            return [
-
-                'id' => $row->id,
-                'description' => $description,
-                'lots_enabled' => (bool)$row->lots_enabled,
-                'series_enabled' => (bool)$row->series_enabled,
-            ];
-        });
-    }
-
     /**
      * @param $id
      *
@@ -291,8 +264,15 @@ trait InventoryTrait
      */
     public function optionsInventoryTransaction($type)
     {
-        $records = InventoryTransaction::where('type', $type)->get();
-        return $records;
+        // El catálogo tiene motivos con el mismo nombre y distinto código (p. ej. 50 y 93
+        // "Ingreso temporal"); en el selector se muestra uno solo, el de código menor.
+        return InventoryTransaction::where('type', $type)
+            ->orderBy('id')
+            ->get()
+            ->unique(function ($row) {
+                return mb_strtolower(trim($row->name));
+            })
+            ->values();
     }
 
     /**
@@ -327,7 +307,8 @@ trait InventoryTrait
     public function findWarehouse($establishment_id = null)
     {
         if ($establishment_id) {
-            $establishment = Establishment::find($establishment_id);
+            // Solo se usan el id y la descripción del establecimiento.
+            $establishment = Establishment::query()->setEagerLoads([])->find($establishment_id);
         } else {
             $establishment = auth()->user()->establishment;
         }
@@ -385,7 +366,21 @@ trait InventoryTrait
     {
         $inventory_configuration = InventoryConfiguration::firstOrFail();
         $item_warehouse = ItemWarehouse::firstOrNew(['item_id' => $item_id, 'warehouse_id' => $warehouse_id]);
-        $item_warehouse->stock = $item_warehouse->stock + $quantity;
+
+        // Relee con bloqueo por clave primaria: la lectura normal devuelve la
+        // foto inicial de la transacción (REPEATABLE READ) y el stock guardado
+        // pisaba el movimiento de otra venta simultánea del mismo producto.
+        if ($item_warehouse->exists) {
+            $item_warehouse = ItemWarehouse::whereKey($item_warehouse->getKey())->lockForUpdate()->first() ?: $item_warehouse;
+        }
+
+        // Misma precisión que inventory_kardex.quantity: así stock y saldo del kardex no se separan
+        $item_warehouse->stock = round($item_warehouse->stock + $quantity, 4);
+
+        // Para validar el stock solo se usan campos del producto.
+        if (!$item_warehouse->relationLoaded('item')) {
+            $item_warehouse->setRelation('item', Item::findWithoutRelations($item_id));
+        }
         // dd($item_warehouse->item->unit_type_id);
         if ($quantity < 0 && $item_warehouse->item->unit_type_id !== 'ZZ') {
             if (($inventory_configuration->stock_control) && ($item_warehouse->stock < 0)) {
@@ -399,6 +394,212 @@ trait InventoryTrait
             }
         }
         $item_warehouse->save();
+    }
+
+    /**
+     * Ledger de stock: registra el movimiento en inventory_kardex y, si afecta stock, lo aplica
+     * a item_warehouse en la misma operación. Invariante:
+     *   item_warehouse.stock = SUM(inventory_kardex.quantity WHERE affects_stock = 1)
+     *
+     * @param mixed    $model          dueño del kardex (Document, SaleNote, Purchase, Dispatch, Inventory...)
+     * @param bool     $affects_stock  false = fila informativa (el stock lo movió el documento de origen)
+     * @param int|null $line_id        id de la línea del documento (document_items, sale_note_items...)
+     * @param bool     $validate_stock false en reversiones: no se bloquean por stock_control
+     */
+    private function recordStockMovement($model, $item_id, $quantity, $warehouse_id, bool $affects_stock = true, $line_id = null, bool $validate_stock = true)
+    {
+        // Se redondea una sola vez a la precisión de las columnas (decimal 12,4): si MySQL
+        // redondea la fila del kardex y el stock resultante por separado, se descuadran
+        $quantity = round((float) $quantity, 4);
+
+        // Kardex y stock juntos: si falla el stock (stock_control, bloqueo...) no queda la fila
+        // de kardex sola, también en caminos sin transacción (cron, API, importaciones).
+        // Dentro de otra transacción es un savepoint.
+        return DB::connection('tenant')->transaction(function () use ($model, $item_id, $quantity, $warehouse_id, $affects_stock, $line_id, $validate_stock) {
+            $kardex = $model->inventory_kardex()->create([
+                'date_of_issue' => date('Y-m-d'),
+                'item_id' => $item_id,
+                'warehouse_id' => $warehouse_id,
+                'quantity' => $quantity,
+                'affects_stock' => $affects_stock,
+                'line_id' => $line_id,
+            ]);
+
+            if ($affects_stock) {
+                if ($validate_stock) {
+                    $this->updateStock($item_id, $quantity, $warehouse_id);
+                } else {
+                    $this->updateStockPurchase($item_id, $quantity, $warehouse_id);
+                }
+            }
+
+            return $kardex;
+        });
+    }
+
+    /**
+     * Revierte exactamente lo que registró el kardex del modelo (o de una de sus líneas): crea las
+     * mismas filas con signo contrario, en el mismo almacén y con el mismo affects_stock.
+     * No recalcula almacén, presentación, sets, fusionados ni modificadores.
+     * Si ya está revertido (suma 0 por grupo) no hace nada, así que repetirlo es seguro.
+     *
+     * @return bool false si no hay filas que revertir y la línea es anterior al ledger
+     */
+    private function reverseStockMovements($model, $line_id = null): bool
+    {
+        $query = $model->inventory_kardex();
+        if ($line_id !== null) {
+            $query->where('line_id', $line_id);
+        }
+
+        $rows = $query->get(['item_id', 'warehouse_id', 'quantity', 'affects_stock', 'line_id']);
+        if ($rows->isEmpty()) {
+            // Una línea del ledger sin filas no movió nada (p. ej. NC sin devolución de mercadería):
+            // solo es antigua si el documento tiene filas anteriores al ledger
+            return $line_id !== null && !$this->hasLegacyStockMovements($model);
+        }
+
+        // Agrupa también por línea: el espejo de una anulación queda ligado a cada línea, así una
+        // edición posterior (p. ej. CPE rechazado que se corrige) no vuelve a revertirla
+        $groups = [];
+        foreach ($rows as $row) {
+            $affects = is_null($row->affects_stock) ? $this->legacyAffectsStock($model) : (bool) $row->affects_stock;
+            $key = $row->item_id . '|' . $row->warehouse_id . '|' . (int) $affects . '|' . $row->line_id;
+            $groups[$key] = ($groups[$key] ?? 0) + (float) $row->quantity;
+        }
+
+        foreach ($groups as $key => $sum) {
+            $sum = round($sum, 4);
+            if (abs($sum) < 0.0001) {
+                continue;
+            }
+            [$item_id, $warehouse_id, $affects, $row_line_id] = explode('|', $key);
+            $this->recordStockMovement($model, (int) $item_id, -$sum, (int) $warehouse_id, (bool) $affects, $row_line_id === '' ? null : (int) $row_line_id, false);
+        }
+
+        return true;
+    }
+
+    /**
+     * Inverso de reverseStockMovements(): un documento revertido (09/11) que vuelve a vigente
+     * registra otra vez lo que movió al crearse. Por cada grupo que hoy suma 0 toma las filas
+     * iniciales hasta el primer cambio de signo (el alta) y las vuelve a registrar; no recalcula
+     * almacén, presentación ni sets desde el catálogo. Un grupo que no suma 0 sigue vigente y no
+     * se toca, así que repetirlo es seguro.
+     *
+     * @param array|null $line_ids solo estas líneas (las que siguen existiendo); null = todas
+     */
+    private function reapplyStockMovements($model, ?array $line_ids = null): void
+    {
+        $query = $model->inventory_kardex()->orderBy('id');
+        if ($line_ids !== null) {
+            $query->whereIn('line_id', $line_ids);
+        }
+        $rows = $query->get(['item_id', 'warehouse_id', 'quantity', 'affects_stock', 'line_id']);
+
+        $groups = [];
+        foreach ($rows as $row) {
+            $affects = is_null($row->affects_stock) ? $this->legacyAffectsStock($model) : (bool) $row->affects_stock;
+            $key = $row->item_id . '|' . $row->warehouse_id . '|' . (int) $affects . '|' . $row->line_id;
+            $group = $groups[$key] ?? ['sum' => 0, 'initial' => 0, 'closed' => false];
+            $quantity = (float) $row->quantity;
+
+            if (!$group['closed'] && ($group['initial'] == 0 || ($group['initial'] > 0) === ($quantity > 0))) {
+                $group['initial'] += $quantity;
+            } else {
+                $group['closed'] = true;
+            }
+
+            $group['sum'] += $quantity;
+            $groups[$key] = $group;
+        }
+
+        foreach ($groups as $key => $group) {
+            if (abs(round($group['sum'], 4)) >= 0.0001 || abs($group['initial']) < 0.0001) {
+                continue;
+            }
+            [$item_id, $warehouse_id, $affects, $row_line_id] = explode('|', $key);
+            $this->recordStockMovement($model, (int) $item_id, round($group['initial'], 4), (int) $warehouse_id, (bool) $affects, $row_line_id === '' ? null : (int) $row_line_id, false);
+        }
+    }
+
+    /**
+     * true si el modelo tiene filas de kardex registradas antes del ledger (affects_stock NULL).
+     */
+    private function hasLegacyStockMovements($model): bool
+    {
+        return $model->inventory_kardex()->whereNull('affects_stock')->exists();
+    }
+
+    /**
+     * Regla de los listeners para un CPE: no mueve stock si el origen (NV, pedido, NV relacionadas
+     * o guía que descuenta) ya lo hizo, ni si el comprobante es solo un pago anticipado.
+     */
+    private function documentAffectsStock($document): bool
+    {
+        if ($document->has_prepayment) {
+            return false;
+        }
+
+        if (!$document->sale_note_id && !$document->order_note_id && !$document->dispatch_id && !$document->sale_notes_relateds) {
+            return true;
+        }
+
+        $dispatch = $document->dispatch;
+
+        return $dispatch && $dispatch->transfer_reason_type && !$dispatch->transfer_reason_type->discount_stock;
+    }
+
+    /**
+     * Regla de los listeners para una guía: no mueve stock si referencia un CPE, NV o pedido.
+     */
+    private function dispatchAffectsStock($dispatch): bool
+    {
+        return !$dispatch->reference_sale_note_id && !$dispatch->reference_order_note_id && !$dispatch->reference_document_id;
+    }
+
+    /**
+     * Filas de kardex anteriores al ledger (affects_stock NULL): se deduce con la regla que usaba
+     * el listener al crearlas. En CPE se lee sale_notes_relateds en crudo porque antes un '[]'
+     * contaba como "viene de NV".
+     */
+    private function legacyAffectsStock($model): bool
+    {
+        if ($model instanceof Document) {
+            if ($model->has_prepayment) {
+                return false;
+            }
+
+            if (!$model->sale_note_id && !$model->order_note_id && !$model->dispatch_id && !$model->getRawOriginal('sale_notes_relateds')) {
+                return true;
+            }
+            $dispatch = $model->dispatch;
+            return $dispatch && $dispatch->transfer_reason_type && !$dispatch->transfer_reason_type->discount_stock;
+        }
+
+        if ($model instanceof SaleNote) {
+            return !$model->order_note_id;
+        }
+
+        if ($model instanceof Dispatch) {
+            return $this->dispatchAffectsStock($model);
+        }
+
+        return true;
+    }
+
+    /**
+     * Movimiento de nota de venta: no mueve stock si viene de un pedido; enlaza el kardex al ítem.
+     */
+    private function recordSaleNoteMovement(SaleNoteItem $sale_note_item, $item_id, $quantity, $warehouse_id)
+    {
+        $sale_note = $sale_note_item->sale_note;
+        $kardex = $this->recordStockMovement($sale_note, $item_id, $quantity, $warehouse_id, !$sale_note->order_note_id, $sale_note_item->id);
+
+        $sale_note_item->inventory_kardex_id = $kardex->id;
+        $sale_note_item->update();
+
+        return $kardex;
     }
     /**
      * Verifica el inventario
@@ -534,14 +735,10 @@ trait InventoryTrait
 
             }
         }
-        if (isset($document_item->item->lots)) {
-            foreach ($document_item->item->lots as $it) {
-                if ($it->has_sale == true) {
-                    $r = ItemLot::find($it->id);
-                    $r->has_sale = false;
-                    $r->save();
-                }
-            }
+        if (isset($document_item->item->lots) || isset($document_item->item->lots_selected)) {
+            // Liberar por id: las series en el JSON del ítem son las usadas en el documento/guía.
+            // No exigir has_sale en el payload (refuerzo vs guías históricas / payloads incompletos).
+            ItemLot::markAvailableFromItemData($document_item->item, false);
         }
     }
 
@@ -618,7 +815,7 @@ trait InventoryTrait
      *
      * @throws Exception
      */
-    public function voidedDocumentItemSet($detail)
+    public function voidedDocumentItemSet($detail, $factor = 1)
     {
         $document_item = $detail;
         $item = Item::findOrFail($document_item->item_id);
@@ -627,11 +824,36 @@ trait InventoryTrait
             $item_set_quantity = ($it->quantity) ? $it->quantity : 1;
             $presentationQuantity = 1;
             $document = $document_item->document;
-            $factor = 1;
             $warehouse = $this->findWarehouse();
-            $this->createInventoryKardex($document_item->document, $ind_item->id, ($factor * ($document_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id);
-            if (!$document_item->document->sale_note_id && !$document_item->document->order_note_id && !$document_item->document->sale_notes_relateds) $this->updateStock($ind_item->id, ($factor * ($document_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id);
+            $this->recordStockMovement($document, $ind_item->id, ($factor * ($document_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id, $this->shouldRestoreStockOnVoidedDocumentItemSet($document), null, false);
         }
+    }
+
+    /**
+     * Misma regla que InventoryVoidedServiceProvider::shouldRestoreStockOnDocumentVoid
+     * para productos compuestos (sets).
+     */
+    private function shouldRestoreStockOnVoidedDocumentItemSet($document): bool
+    {
+        if ($document->sale_note_id || $document->order_note_id || $document->sale_notes_relateds) {
+            return false;
+        }
+
+        if (!$document->dispatch_id) {
+            return true;
+        }
+
+        $dispatch = $document->dispatch;
+        if (!$dispatch) {
+            return true;
+        }
+
+        $transferReason = $dispatch->transfer_reason_type;
+        if (!$transferReason || !$transferReason->discount_stock) {
+            return true;
+        }
+
+        return !in_array($dispatch->state_type_id, ['09', '11'], true);
     }
     /**
      * Verifica si el producto ha tenido series en venta
@@ -643,7 +865,8 @@ trait InventoryTrait
     public function verifyHasSaleLots($purchase_item)
     {
         $validated = true;
-        $items = $purchase_item->lots;
+        // PurchaseSettlementItem no tiene series (relación lots): null rompía el borrado de la línea
+        $items = $purchase_item->lots ?? [];
         foreach ($items as $element) {
             //$lot_has_sale = collect($element->lots)->firstWhere('has_sale', 1);
             if ($element->has_sale == 1) {
@@ -718,7 +941,7 @@ trait InventoryTrait
      */
     public static function deleteItemSeriesAndGroup($purchase_item)
     {
-        $series = $purchase_item->lots;
+        $series = $purchase_item->lots ?? [];
         foreach ($series as $row) {
             $it = ItemLot::findOrFail($row->id);
             $it->delete();
@@ -760,9 +983,14 @@ trait InventoryTrait
      */
     private function updateStockPurchase($item_id, $quantity, $warehouse_id)
     {
-        $inventory_configuration = InventoryConfiguration::firstOrFail();
         $item_warehouse = ItemWarehouse::firstOrNew(['item_id' => $item_id, 'warehouse_id' => $warehouse_id]);
-        $item_warehouse->stock = $item_warehouse->stock + $quantity;
+
+        // Mismo bloqueo que updateStock(): sin él una venta simultánea se perdía
+        if ($item_warehouse->exists) {
+            $item_warehouse = ItemWarehouse::whereKey($item_warehouse->getKey())->lockForUpdate()->first() ?: $item_warehouse;
+        }
+
+        $item_warehouse->stock = round($item_warehouse->stock + $quantity, 4);
         $item_warehouse->save();
     }
 
@@ -779,19 +1007,7 @@ trait InventoryTrait
         $document = $document_item->document;
         $warehouse = ($document_item->warehouse_id) ? $this->findWarehouse($this->findWarehouseById($document_item->warehouse_id)->establishment_id) : $this->findWarehouse();
 
-        $this->createInventoryKardex($document_item->document, $document_item->item_id, ($factor * ($document_item->quantity * $presentationQuantity)), $warehouse->id);
-
-        if (!$document_item->document->sale_note_id && !$document_item->document->order_note_id && !$document_item->document->dispatch_id && !$document_item->document->sale_notes_relateds)
-        {
-            $this->updateStock($document_item->item_id, ($factor * ($document_item->quantity * $presentationQuantity)), $warehouse->id);
-        } else
-        {
-            if ($document_item->document->dispatch) {
-                if (!$document_item->document->dispatch->transfer_reason_type->discount_stock) {
-                    $this->updateStock($document_item->item_id, ($factor * ($document_item->quantity * $presentationQuantity)), $warehouse->id);
-                }
-            }
-        }
+        $this->recordStockMovement($document, $document_item->item_id, ($factor * ($document_item->quantity * $presentationQuantity)), $warehouse->id, $this->documentAffectsStock($document), null, false);
 
     }
 

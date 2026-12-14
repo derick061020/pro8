@@ -1,0 +1,10 @@
+{
+    "label": "Empezar",
+    "position": 10,
+    "icon": "player-play",
+    "link": {
+        "type": "generated-index",
+        "slug": "empezar",
+        "description": "Crea tu cuenta en Lite o entra con tu cuenta Pro y conoce el inicio de la app."
+    }
+}

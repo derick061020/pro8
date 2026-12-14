@@ -61,7 +61,7 @@
                     </div>
 
                     <div class="col-lg-7 col-md-7 col-md-7 col-sm-12" style="margin-top:29px">
-                        <el-button :loading="loading_submit" class="submit me-2" icon="el-icon-search"
+                        <el-button :loading="loading_submit" class="me-2" icon="el-icon-search"
                                    type="primary" @click.prevent="getRecordsByFilter">Buscar
                         </el-button>
 
@@ -71,7 +71,7 @@
                                        @click.prevent="clickDownload('pdf')">Exportar PDF
                             </el-button>-->
 
-                            <el-button :loading="loading_submit" class="submit" type="success"
+                            <el-button :loading="loading_submit" type="success"
                                        @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel"></i> Exportar
                                                                                                                 Excel
                             </el-button>
@@ -120,14 +120,13 @@
                         <el-table-column
                             label="Fecha"
                             prop="date_of_payment"
-                            sortable
-                            type="date"
+                            sortable="custom"
                         >
                         </el-table-column>
                         <el-table-column
                             label="Adquiriente"
                             prop="person_name"
-                            sortable>
+                            sortable="custom">
                             <template slot-scope="scope">
                                 <span>{{ scope.row.person_name }}
                                     <br/>
@@ -139,7 +138,7 @@
                         <el-table-column
                             label="Documento/Transacción"
                             prop="document_type_description"
-                            sortable>
+                            sortable="custom">
                             <template slot-scope="scope">
                                 <span>
                                     {{ scope.row.number_full }}<br/>
@@ -179,13 +178,13 @@
                             label="Destino"
                             prop="destination_name"
                             v-if="showDestination!== true"
-                            sortable>
+                            sortable="custom">
                         </el-table-column>
                         <el-table-column
                             label="Tipo"
                             prop="instance_type_description"
                             v-if="showDestination!== false"
-                            sortable>
+                            sortable="custom">
                         </el-table-column>
                         <el-table-column
                             :formatter="MonedaFormater"
@@ -264,8 +263,10 @@
 
 import moment from 'moment'
 import queryString from 'query-string'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     props: {
         resource: String,
         filter: {
@@ -374,37 +375,21 @@ export default {
 
     },
     methods: {
-        getSummaries(param) {
-            const {columns, data} = param;
-            const sums = [];
-            columns.forEach((column, index) => {
-                if (index < 6) {
-                    sums[index] = '';
-                    return;
-                }
+        getSummaries({columns}) {
+            // Totales de todo el periodo cargado, no solo de la pagina visible
+            const sum = (prop) => _.sumBy(this.records, (row) => {
+                const value = parseFloat(row[prop])
+                return isNaN(value) ? 0 : value
+            })
+            const input = sum('input')
+            const output = sum('output')
+            const totals = {input, output, balance: input - output}
 
-                const values = data.map(item => Number(item[column.property]));
-                if (!values.every(value => isNaN(value))) {
-                    let valor = values.reduce((prev, curr) => {
-                        const value = Number(curr);
-                        if (!isNaN(value)) {
-                            return prev + curr;
-                        } else {
-                            return prev;
-                        }
-                    }, 0);
-
-                    sums[index] = 'S/ ' + valor.toLocaleString('es')
-                } else {
-                    sums[index] = 'N/A';
-                }
-            });
-
-            let inputSum = sums[6].split(" ").length > 1 ? parseFloat(sums[6].split(" ")[1].replace(',', '.')) : 0
-            let outputSum = sums[7].split(" ").length > 1 ? parseFloat(sums[7].split(" ")[1].replace(',', '.')) : 0
-            sums[8] = 'S/ ' + (inputSum - outputSum).toLocaleString('es')
-
-            return sums;
+            return columns.map((column, index) => {
+                if (index === 0) return 'Total del periodo'
+                if (column.property in totals) return 'S/ ' + this.formatDecimal(totals[column.property])
+                return ''
+            })
         },
         DetailFormater: (row, col, value, index) => {
             let text = '';
@@ -422,10 +407,10 @@ export default {
         personFormater: (row, col, value, index) => {
             return `${row.person_name}<br/><small>${row.person_number}</small> `;
         },
-        MonedaFormater: (row, col, value, index) => {
+        MonedaFormater(row, col, value, index) {
             if (value === null) return '-';
             if (isNaN(parseFloat(value))) return '-';
-            return `S/ ${value}`
+            return `S/ ${this.formatDecimal(value)}`
         },
         handleCurrentChange() {
             this.currentTableData = this.records.slice(
@@ -582,7 +567,7 @@ export default {
                     }).catch(() => {
                         // Si existe el error, habilita la busqueda
                         this.pagination.current_page = 0;
-                        this.currentTableData = this.records.slice(0, this.itemsPerPage)
+                        this.applyRunningBalance()
                     })
                     .finally(() => {
                         this.loading_submit = false;
@@ -591,13 +576,32 @@ export default {
             } else {
                 this.pagination.current_page = 0;
                 this.loading_submit = false;
-                this.currentTableData = this.currentTableData.filter((item, index, self) =>
-                    index === self.findIndex((t) => (
-                        t.id === item.id
-                    ))
-                )
-                this.currentTableData = this.records.slice(0, this.itemsPerPage)
+                this.applyRunningBalance()
             }
+        },
+        applyRunningBalance() {
+            // El servidor entrega el saldo por pagina; con todo el periodo cargado
+            // se recalcula en orden de fecha, como el libro de caja
+            this.records = _.uniqBy(this.records, 'id')
+            this.records.sort((a, b) => this.compareRows(a, b, 'sort_date') || a.id - b.id)
+            let balance = 0
+            this.records.forEach((row, index) => {
+                balance += (parseFloat(row.input) || 0) - (parseFloat(row.output) || 0)
+                row.index = index + 1
+                row.balance = _.round(balance, 2).toFixed(2)
+            })
+            this.currentPage = 1
+            this.currentTableData = this.records.slice(0, this.itemsPerPage)
+        },
+        compareRows(a, b, prop) {
+            const x = a[prop]
+            const y = b[prop]
+            const nx = parseFloat(x)
+            const ny = parseFloat(y)
+            if (['input', 'output', 'balance'].includes(prop)) {
+                return (isNaN(nx) ? 0 : nx) - (isNaN(ny) ? 0 : ny)
+            }
+            return String(x || '').localeCompare(String(y || ''), 'es', {numeric: true})
         },
         getTotals(records) {
 
@@ -656,32 +660,18 @@ export default {
             }
             // this.loadAll();
         },
-        changeTableSort(column) {
-            var fieldName = column.prop;
-            var sortingType = column.order;
-            if (sortingType == null) {
-                sortingType = 'ascending';
-            }
+        changeTableSort({prop, order}) {
+            // Se ordena todo el periodo; el saldo de cada fila no cambia
+            const field = prop === 'date_of_payment' ? 'sort_date' : prop
             this.filterdata = {
-                order: fieldName,
-                prop: sortingType,
+                column: prop,
+                order: order,
             };
-            if (fieldName == "date_of_payment") {
-                this.records.map(item => {
-                    item.date_of_payment = moment(item.date_of_payment).valueOf();
-                });
-            }
-            if (sortingType == "descending") {
-                this.records = this.records.sort((a, b) => b[fieldName] - a[fieldName]);
+            if (order) {
+                const sign = order === 'descending' ? -1 : 1
+                this.records.sort((a, b) => sign * (this.compareRows(a, b, field) || a.id - b.id))
             } else {
-                this.records = this.records.sort((a, b) => a[fieldName] - b[fieldName]);
-            }
-            if (fieldName == "date_of_payment") {
-                this.records.map(item => {
-                    item.date_of_payment = moment(item.date_of_payment).format(
-                        "YYYY-MM-DD HH:mm:ss"
-                    );
-                });
+                this.records.sort((a, b) => this.compareRows(a, b, 'sort_date') || a.id - b.id)
             }
             this.currentTableData = this.records.slice(
                 (this.currentPage - 1) * this.itemsPerPage,

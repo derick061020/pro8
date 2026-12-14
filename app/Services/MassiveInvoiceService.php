@@ -23,8 +23,19 @@ class MassiveInvoiceService
         $worksheet = $spreadsheet->getActiveSheet();
         $rows = $worksheet->toArray();
         
-        array_shift($rows); // Eliminar encabezados
-        
+        $headers = array_shift($rows); // Eliminar encabezados
+
+        // Formatos antiguos traían columnas de detracción: se descartan para no desplazar los índices
+        $detraccionColumns = array_keys(array_filter((array) $headers, function ($header) {
+            return stripos((string) $header, 'detrac') !== false;
+        }));
+
+        if ($detraccionColumns) {
+            $rows = array_map(function ($row) use ($detraccionColumns) {
+                return array_values(array_diff_key($row, array_flip($detraccionColumns)));
+            }, $rows);
+        }
+
         return $this->transformToJsonRequests($rows);
     }
 
@@ -47,9 +58,9 @@ class MassiveInvoiceService
 
             // Procesamiento de datos
             $tipoComprobante = strtolower($row[3]) === 'boleta' ? '03' : '01';
-            $tipoAfectacion = $this->getTipoAfectacion($row[19] ?? '10');
-            $cantidad = floatval($row[17] ?? 1);
-            $precio = floatval($row[20] ?? 0);
+            $tipoAfectacion = $this->getTipoAfectacion($row[16] ?? '10');
+            $cantidad = floatval($row[14] ?? 1);
+            $precio = floatval($row[17] ?? 0);
             $incluyeIgv = strtolower(trim($row[11] ?? '')) === 'si';
             
             // Cálculos de montos según tipo de afectación e IGV incluido
@@ -98,10 +109,10 @@ class MassiveInvoiceService
                     ],
                     
                     'items' => [[
-                        'codigo_interno' => $row[15] ?? '',
-                        'descripcion' => $row[16] ?? '',
+                        'codigo_interno' => $row[12] ?? '',
+                        'descripcion' => $row[13] ?? '',
                         'codigo_producto_sunat' => '51121703',
-                        'unidad_de_medida' => $this->normalizeUnidadMedida($row[18] ?? 'NIU'),
+                        'unidad_de_medida' => $this->normalizeUnidadMedida($row[15] ?? 'NIU'),
                         'cantidad' => $cantidad,
                         'valor_unitario' => $montos['valorUnitario'],
                         'codigo_tipo_precio' => '01',
@@ -121,6 +132,16 @@ class MassiveInvoiceService
                         'total_item' => $montos['total']
                     ]],
                     
+                    // Todo se emite al contado: sin la fila de pago el comprobante
+                    // quedaba con saldo igual al total y se veía "Pendiente de pago".
+                    'codigo_condicion_de_pago' => '01',
+                    'pagos' => [[
+                        'codigo_metodo_pago' => '01', // Efectivo
+                        'codigo_destino_pago' => 'cash',
+                        'referencia' => null,
+                        'monto' => $montos['total'],
+                    ]],
+
                     'informacion_adicional' => "Forma de pago:{$row[8]}|{$row[9]}",
                 ]
             ];
@@ -182,7 +203,7 @@ class MassiveInvoiceService
         return $unidades[strtoupper($unidad)] ?? 'NIU';
     }
 
-    private function getReceptorData($numero, $tipoComprobante) 
+    protected function getReceptorData($numero, $tipoComprobante) 
     {
         $data = [
             'apellidos_y_nombres_o_razon_social' => 'CLIENTE GENERAL',

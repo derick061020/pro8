@@ -23,7 +23,7 @@
                 <cbc:ID>{{ $company->number }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
             </cac:PartyName>
         </cac:SignatoryParty>
         <cac:DigitalSignatureAttachment>
@@ -40,11 +40,11 @@
             <cbc:ID schemeID="6">{{ $company->number }}</cbc:ID>
         </cac:PartyIdentification>
         <cac:PartyName>
-            <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+            <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
         </cac:PartyName>
         <cac:PostalAddress>
             <cbc:ID>{{ $establishment->district_id }}</cbc:ID>
-            <cbc:StreetName><![CDATA[{{ $establishment->address }}]]></cbc:StreetName>
+            <cbc:StreetName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($establishment->address) !!}]]></cbc:StreetName>
             <cbc:CityName>{{ $establishment->department->description }}</cbc:CityName>
             <cbc:CountrySubentity>{{ $establishment->province->description }}</cbc:CountrySubentity>
             <cbc:District>{{ $establishment->district->description }}</cbc:District>
@@ -53,7 +53,7 @@
             </cac:Country>
         </cac:PostalAddress>
         <cac:PartyLegalEntity>
-            <cbc:RegistrationName><![CDATA[{{ $company->name }}]]></cbc:RegistrationName>
+            <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->name) !!}]]></cbc:RegistrationName>
         </cac:PartyLegalEntity>
     </cac:AgentParty>
     <cac:ReceiverParty>
@@ -61,13 +61,13 @@
             <cbc:ID schemeID="{{ $document->supplier->identity_document_type_id }}">{{ $document->supplier->number }}</cbc:ID>
         </cac:PartyIdentification>
         <cac:PartyLegalEntity>
-            <cbc:RegistrationName><![CDATA[{{ $document->supplier->name }}]]></cbc:RegistrationName>
+            <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document->supplier->name) !!}]]></cbc:RegistrationName>
         </cac:PartyLegalEntity>
     </cac:ReceiverParty>
     <sac:SUNATRetentionSystemCode>{{ $document->retention_type_id }}</sac:SUNATRetentionSystemCode>
     <sac:SUNATRetentionPercent>{{ $document->retention_type->percentage }}</sac:SUNATRetentionPercent>
     @if($document->observations)
-        <cbc:Note><![CDATA[{{ $document->observations }}]]></cbc:Note>
+        <cbc:Note><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document->observations) !!}]]></cbc:Note>
     @endif
     <cbc:TotalInvoiceAmount currencyID="PEN">{{ $document->total_retention }}</cbc:TotalInvoiceAmount>
     <sac:SUNATTotalPaid currencyID="PEN">{{ $document->total }}</sac:SUNATTotalPaid>

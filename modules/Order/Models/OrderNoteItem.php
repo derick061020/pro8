@@ -8,6 +8,7 @@
     use App\Models\Tenant\Item;
     use App\Models\Tenant\ModelTenant;
     use App\Traits\AttributePerItems;
+    use App\Traits\SanitizesItemPresentation;
     use Eloquent;
     use Illuminate\Database\Eloquent\Builder;
     use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -67,6 +68,7 @@
     class OrderNoteItem extends ModelTenant
     {
         use AttributePerItems;
+        use SanitizesItemPresentation;
 
         public $timestamps = false;
         protected $with = [

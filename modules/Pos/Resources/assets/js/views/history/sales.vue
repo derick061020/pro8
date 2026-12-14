@@ -1,9 +1,9 @@
 <template>
-    <el-dialog :title="titleDialog"   :visible="showDialog"  @open="create"  :close-on-click-modal="false" :close-on-press-escape="false" :show-close="false" append-to-body top="7vh">
+    <el-dialog :title="titleDialog" :visible="showDialog" @open="create" @close="close" append-to-body top="7vh">
         <div class="form-body">
             <div class="row" >
                 <div class="col-lg-12">
-                    <button v-show="type" class="btn btn-danger"
+                    <button v-show="type" class="btn btn-danger me-2"
                             type="button"
                             @click.prevent="clickUser()"> Ventas por usuario
                         </button>
@@ -34,9 +34,9 @@
             </div>
         </div>
         
-        <div class="form-actions text-right pt-2">
-            <el-button @click.prevent="close()">Cerrar</el-button>
-        </div>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+        </span>
     </el-dialog>
 </template> 
 

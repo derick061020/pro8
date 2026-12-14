@@ -83,14 +83,13 @@
                                                 <el-select
                                                     v-model="p.rent_payment.payment_method_type_id"
                                                     filterable
-                                                    :disabled="p.is_registered"
-                                                >
+                                                    :disabled="p.is_registered" @change="onPaymentMethodChange(p.rent_payment)">
                                                     <el-option
-                                                        v-for="option in payment_method_types"
+                                                        v-for="option in collectable_payment_methods"
                                                         :key="option.id"
                                                         :value="option.id"
                                                         :label="option.description"
-                                                    ></el-option>
+                                                    ><span class="pm-badge"><img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo"><span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span><span>{{ option.description }}</span></span></el-option>
                                                 </el-select>
 
                                                 <small
@@ -109,10 +108,9 @@
                                                 <el-select
                                                     v-model="p.rent_payment.payment_destination_id"
                                                     filterable
-                                                    :disabled="p.is_registered"
-                                                >
+                                                    :disabled="p.is_registered || destinationLockedForRow(p.rent_payment)" @change="onPaymentDestinationChange(p.rent_payment)">
                                                     <el-option
-                                                        v-for="option in payment_destinations"
+                                                        v-for="option in destinationsForRow(p.rent_payment)"
                                                         :key="option.id"
                                                         :value="option.id"
                                                         :label="option.description"
@@ -129,11 +127,11 @@
                                     </td>
 
                                     <td>
-                                        <el-button type="danger"
-                                            :disabled="p.is_registered"
+                                        <button type="button" class="btn btn-xs btn-danger btn-shad"
+                                            :disabled="!canDeleteProduct(p)"
                                             @click="onDeleteProduct(index)">
-                                            <i class="fa fa-trash"></i>
-                                        </el-button>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                        </button>
                                     </td>
                                 </tr>
                                 </tbody>
@@ -167,7 +165,7 @@
                             </table>
                         </div>
                         <div class="d-flex align-items-center flex-column-mb" style="justify-content: space-between;">
-                            <div class="form-control-feedback">
+                            <div class="form-control-feedback text-muted">
                                 <p>El valor total es del último pedido que esta realizando</p>
                             </div>
                             <div v-if="errors.products"
@@ -216,20 +214,6 @@
                                         <i class="fa fa-save"></i>
                                         <span class="ms-2">Guardar</span>
                                 </el-button>
-                                <div v-if="this.products.length>0 && form.products.length  < 1"
-                                    class="pull-right">
-                                    <el-button
-                                        :disabled="loading"
-                                        :loading="loading"
-                                        type="primary"
-                                        class="btn m-1"
-                                        style="min-width: 180px;"
-                                        @click="onTotalDeleteProduct"
-                                    >
-                                        <i class="fa fa-save"></i>
-                                        <span class="ms-2">Guardar</span>
-                                    </el-button>
-                                </div>
                             </template>
                         </div>
                         <!-- <template v-else>
@@ -277,6 +261,8 @@
 </template>
 
 <script>
+
+    import {paymentDestinations} from '@mixins/payment-destinations'
 // import DocumentFormItem from "@views/documents/partials/item.vue";
 import {functions} from "@mixins/functions";
 import moment from "moment";
@@ -289,8 +275,7 @@ export default {
         SaleNoteOptions,
     },
     mixins: [
-        functions
-    ],
+        functions, paymentDestinations],
     props: {
         rent: {
             type: Object,
@@ -341,6 +326,7 @@ export default {
             series: [],
             form_cash_document: {},
             showDialogSaleNoteOptions: false,
+            removed_ids: [],
         };
     },
     computed: {
@@ -348,10 +334,10 @@ export default {
             'config',
         ]),
         canMakePayment: function () {
-            if (this.form.sale_note_id!=null || !this.isAtLeastOneNotRegister()) {
+            if (this.form.sale_note_id!=null) {
                 return false;
             }
-            return true;
+            return this.isAtLeastOneNotRegister() || this.removed_ids.length > 0;
         },
     },
     async mounted() {
@@ -382,16 +368,22 @@ export default {
     methods: {
         changePaymentStatus(index)
         {
-            this.form.products[index].rent_payment.payment_destination_id = null
-            this.form.products[index].rent_payment.payment_method_type_id = null
+            const rent_payment = this.form.products[index].rent_payment
+            const methods = this.collectable_payment_methods
+            rent_payment.payment_method_type_id = methods.length > 0 ? methods[0].id : null
+            this.initPaymentDestination(rent_payment)
+        },
+        /**
+         * Lo cargado a la habitación se puede quitar mientras no se cobre; lo
+         * pagado ya tiene su nota de venta y se corrige anulándola.
+         */
+        canDeleteProduct(row)
+        {
+            return !row.is_registered || row.payment_status === 'DEBT'
         },
         isPaid(row)
         {
             return row.payment_status === 'PAID'
-        },
-        isAtLeastOnePaid(items)
-        {
-            return items.some(item => item.payment_status === "PAID");
         },
         isAtLeastOneNotRegister()
         {
@@ -410,49 +402,68 @@ export default {
                             })
         },
         async onSubmit() {
-
-            this.form.products = this.form.products
-                .filter((item) => item.is_registered === false);
-
-            if (this.isAtLeastOnePaid(this.form.products)) {
-                const paidProducts = this.form.products.filter(item => item.payment_status === "PAID");
-                this.document.items.push(...paidProducts);
-                await this.onGoToInvoice();
-            }
+            // Solo se envían los productos nuevos; los registrados se quitan con
+            // removed_ids. Antes se filtraba form.products y, si algo fallaba,
+            // los ya registrados desaparecían de la tabla.
+            const pending = this.form.products.filter((item) => item.is_registered === false);
+            const paidProducts = pending.filter(item => item.payment_status === "PAID");
+            const payload = {
+                ...this.form,
+                products: pending,
+                removed_ids: this.removed_ids,
+            };
 
             this.loading = true;
-            this.$http
-                .post(
-                    `/hotels/reception/${this.rent.id}/rent/products/store`,
-                    this.form
-                )
-                .then((response) => {
-                    if(this.form.sale_note_id == null){
-                        window.location.href = "/hotels/reception";
-                    }
-                    this.$message({
-                        message: response.data.message,
-                        type: "success",
-                    });
-                })
-                .catch((error) => this.axiosError(error))
-                .finally(() => (this.loading = false));
-        },
-        onTotalDeleteProduct() {
-            this.$confirm(
-                "¿Estás seguro de eliminar todos los productos?",
-                "Cuidado",
-                {
-                    confirmButtonText: "Si",
-                    cancelButtonText: "No",
-                    type: "warning",
+            this.errors = {};
+            try {
+                // Se valida antes de cobrar: si el guardado fallaba después de
+                // emitir la nota, el cobro quedaba sin producto en la habitación.
+                await this.$http.post(`/hotels/reception/${this.rent.id}/rent/products/validate`, payload);
+
+                // Si la nota ya se emitió en un intento anterior, no se cobra otra vez.
+                if (paidProducts.length > 0 && !this.form.sale_note_id) {
+                    this.document.items = [...paidProducts];
+                    const emitted = await this.onGoToInvoice();
+                    if (!emitted) return;
+                    payload.sale_note_id = this.form.sale_note_id;
                 }
-            )
-                .then(() => {
-                    this.onSubmit()
-                })
-                .catch(() => {
+
+                this.loading = true;
+                const response = await this.$http.post(
+                    `/hotels/reception/${this.rent.id}/rent/products/store`,
+                    payload
+                );
+
+                if (this.form.sale_note_id == null) {
+                    window.location.href = "/hotels/reception";
+                }
+                this.$message({
+                    message: response.data.message,
+                    type: "success",
                 });
+            } catch (error) {
+                this.onRequestError(error);
+            } finally {
+                this.loading = false;
+            }
+        },
+        /**
+         * Los rechazos con mensaje (reglas de caja, nota de venta faltante)
+         * llegan como 422 con `message`; axiosError solo pintaba errores de campo.
+         */
+        onRequestError(error) {
+            const data = error.response && error.response.data;
+
+            if (error.response && error.response.status === 422 && data && data.success === false) {
+                if (!error.cashRuleShown) this.$message.error(data.message);
+                return;
+            }
+
+            if (error.response) {
+                this.axiosError(error);
+            } else {
+                this.$message.error(error.message || "Error inesperado");
+            }
         },
         onDeleteProduct(index) {
             this.$confirm(
@@ -465,7 +476,10 @@ export default {
                 }
             )
             .then(() => {
-                this.form.products.splice(index, 1);
+                const [removed] = this.form.products.splice(index, 1);
+                if (removed && removed.is_registered && removed.id) {
+                    this.removed_ids.push(removed.id);
+                }
                 this.onCalculateTotals();
             })
             .catch(() => {});
@@ -487,24 +501,17 @@ export default {
         },
         getDefaultValuesRentPayment()
         {
-            let payment_method_type_id = null
-            let payment_destination_id = null
-
-            if(this.payment_method_types.length > 0)
-            {
-                payment_method_type_id = this.payment_method_types[0].id
+            const methods = this.collectable_payment_methods
+            const rent_payment = {
+                payment_method_type_id: methods.length > 0 ? methods[0].id : null,
+                payment_destination_id: null,
             }
 
-            if(this.payment_destinations.length > 0)
-            {
-                const exist_cash = _.find(this.payment_destinations, { id : 'cash'})
-                payment_destination_id = (exist_cash) ? exist_cash.id : this.payment_destinations[0].id
-            }
+            // El destino sigue al método: antes se ponía la caja aunque el
+            // método fuera una transferencia.
+            this.initPaymentDestination(rent_payment)
 
-            return {
-                payment_method_type_id,
-                payment_destination_id
-            }
+            return rent_payment
         },
         async onAddItem(product) {
 
@@ -631,9 +638,18 @@ export default {
                 hotel: {},
                 hotel_data_persons: [],
                 source_module: 'HOTEL',
-                hotel_rent_id: null
+                // Sin el vínculo el reporte del hotel no encontraba la nota.
+                hotel_rent_id: this.rent.id
             };
         },
+        /**
+         * Emite la nota de venta de los productos pagados.
+         *
+         * Devuelve si se emitió: antes no lo decía y los productos se guardaban
+         * como pagados aunque la nota se rechazara, con el dinero fuera de caja.
+         *
+         * @return {Promise<boolean>}
+         */
         async onGoToInvoice() {
             try {
                 await this.onCalculateTotalsDocument();
@@ -641,28 +657,29 @@ export default {
 
                 let validate_payment_destination = this.validatePaymentDestination();
                 if (validate_payment_destination.error_by_item > 0) {
-                    return this.$message.error("El destino del pago es obligatorio");
+                    this.$message.error("El destino del pago es obligatorio");
+                    return false;
                 }
 
                 this.loading = true;
 
                 const response = await this.$http.post(`/${this.resource_documents}`, this.document);
 
-                if (response.data.success) {
-                    this.form.sale_note_id = response.data.data.id;
-                    this.successGoToInvoice();
-                    this.$emit("update:showDialog", false);
-                    this.saveCashDocument();
-                } else {
+                if (!response.data.success) {
                     this.$message.error(response.data.message);
+                    return false;
                 }
+
+                this.form.sale_note_id = response.data.data.id;
+                this.successGoToInvoice();
+                this.$emit("update:showDialog", false);
+                this.saveCashDocument();
+
+                return true;
             } catch (error) {
-                console.error("Error en onGoToInvoice:", error);
-                if (error.response) {
-                    this.errors = error.response.data;
-                } else {
-                    this.$message.error(error.response.data.message || "Error inesperado");
-                }
+                this.onRequestError(error);
+
+                return false;
             } finally {
                 this.loading = false;
             }

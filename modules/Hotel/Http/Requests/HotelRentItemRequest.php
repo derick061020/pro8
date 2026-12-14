@@ -15,7 +15,9 @@ class HotelRentItemRequest extends FormRequest
 	{
 		return [
 			// 'products'                  => 'required|array',
-			// 'products.*.payment_status' => 'required|in:PAID,DEBT',
+			'products.*.payment_status' => 'required|in:PAID,DEBT',
+			'removed_ids'               => 'nullable|array',
+			'removed_ids.*'             => 'integer',
 
             'products.*.rent_payment.payment_method_type_id' => 'required_if:products.*.payment_status,"PAID"',
             'products.*.rent_payment.payment_destination_id' => 'required_if:products.*.payment_status,"PAID"',

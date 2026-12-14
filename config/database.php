@@ -149,6 +149,16 @@ return [
             'username' => 'default',
         ],
 
+        // Contadores de límites del reseller (app/Support/ResellerLimits). Base propia para que
+        // cache:clear, que hace flushdb sobre la conexión del cache, no los borre.
+        'limits' => [
+            'host' => env('REDIS_HOST', '127.0.0.1'),
+            'password' => env('REDIS_PASSWORD', null),
+            'port' => env('REDIS_PORT', 6379),
+            'database' => env('REDIS_LIMITS_DB', 2),
+            'username' => 'default',
+        ],
+
         // Conexión dedicada a Pub/Sub — sin prefijo para que los canales
         // sean legibles directamente por BuhoPrinter.
         'pubsub' => [
@@ -157,6 +167,8 @@ return [
             'port'     => env('REDIS_PORT', 6379),
             'database' => 0,
             'prefix'   => '',
+            // Puerto publicado en el host (docker "${REDIS_PUBLIC_PORT}:6379"); lo usa BuhoPrinter para conectarse desde fuera.
+            'public_port' => env('REDIS_PUBLIC_PORT', env('REDIS_PORT', 6379)),
         ],
 
     ],

@@ -5,7 +5,7 @@
     $customer = $document->customer;
     $accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
 
-    $tittle = $document->prefix.'-'.str_pad($document->id, 8, '0', STR_PAD_LEFT);
+    $tittle = $document->pdf_title;
 
     $logo = "storage/uploads/logos/{$company->logo}";
     if($establishment->logo) {
@@ -29,9 +29,11 @@
     } elseif (!empty($company->logo)) {
         $logo = "storage/uploads/logos/{$company->logo}";
     }
+
+    $exists_logo = \App\CoreFacturalo\Helpers\Template\TemplateHelper::existsFileInUploads($logo);
 @endphp
 
-@if($logo)
+@if($exists_logo)
     <div class="item_watermark" style="
         position: absolute;
         top: 25%;
@@ -41,19 +43,19 @@
         text-align: center;
     ">
         <img style="width: 100%; height: auto; object-fit: contain; opacity: 0.1;"
-             src="data:{{ mime_content_type(public_path($logo)) }};base64,{{ base64_encode(file_get_contents(public_path($logo))) }}"
+             src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri($logo) }}"
              alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}">
     </div>
 @endif
 <table class="full-width">
     <tr>
-        @if($company->logo)
+        @if($exists_logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("{$logo}"))}};base64, {{base64_encode(file_get_contents(public_path("{$logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
-            <td width="50%" class="text-center">
+            <td width="50%" class="text-left pl-3">
                 <div class="text-left">
                     @include('pdf.partials.company_document_header_names')
                     <h5>{{ 'RUC '.$company->number }}</h5>
@@ -264,7 +266,15 @@
                     </td>
                     <td class="font-sm" width="8px">:</td>
                     <td class="font-sm">
-                        {{ $document->date_of_due->format('d-m-Y') }}
+                        @php
+                            $validity = $document->date_of_due;
+                            if ($validity instanceof \DateTimeInterface) {
+                                $validity = $validity->format('d-m-Y');
+                            } elseif (is_string($validity) && preg_match('/^\d{4}-\d{2}-\d{2}/', $validity)) {
+                                $validity = \Carbon\Carbon::parse($validity)->format('d-m-Y');
+                            }
+                        @endphp
+                        {{ $validity }}
                     </td>
                 </tr>
                 @endif
@@ -281,7 +291,7 @@
                     @endif
                 </tr>
                 @endif
-                @if ($document->payment_method_type)
+                @if ($document->payment_method_type && $document->payments->count())
                 <tr>
                     <td class="font-sm" width="100px">
                         <strong>T. Pago</strong>
@@ -290,7 +300,10 @@
                     <td class="font-sm">
                         {{ $document->payment_method_type->description }}
                     </td>
-                    @if($document->sale_opportunity)
+                </tr>
+                @endif
+                @if($document->sale_opportunity)
+                <tr>
                     <td class="font-sm" width="100px">
                         <strong>O. Venta</strong>
                     </td>
@@ -298,7 +311,6 @@
                     <td class="font-sm">
                         {{ $document->sale_opportunity->number_full }}
                     </td>
-                    @endif
                 </tr>
                 @endif
                 @if ($document->shipping_address)
@@ -407,7 +419,7 @@
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-center align-top desc cell-solid-rl p-1">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center align-top desc cell-solid-rl p-1">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left align-top desc cell-solid-rl p-1">
                 @if($row->name_product_pdf)
                     {!!$row->name_product_pdf!!}
@@ -432,7 +444,9 @@
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
 
@@ -458,6 +472,12 @@
                     <br>
                     <span
                         style="font-size: 9px">*** Canjeado por {{$row->item->used_points_for_exchange}}  puntos ***</span>
+                @endif
+
+                @if($row->item->points_redeemed ?? false)
+                    <br>
+                    <span
+                        style="font-size: 9px">*** Desc. por {{$row->item->points_redeemed}} puntos ***</span>
                 @endif
 
                 @if($document->has_prepayment)
@@ -587,6 +607,7 @@
     </tr>
 </table>
 @endif
+@if($document->payments->count())
 <br>
 <table class="full-width">
 <tr>
@@ -604,5 +625,6 @@
         <tr><td><strong>SALDO:</strong> {{ $document->currency_type->symbol }} {{ number_format($document->total - $payment, 2) }}</td>
     </tr>
 </table>
+@endif
 </body>
 </html>

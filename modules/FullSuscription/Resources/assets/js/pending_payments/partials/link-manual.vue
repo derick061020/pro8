@@ -31,19 +31,13 @@
                         </div>
                     </nav>
                 </div>
-
-                <div class="col-12 row">
-                    <div class="col-8">
-                    </div>
-
-                    <div class="col-4 d-flex justify-content-end">
-                        <el-button type="primary" class="mt-2" @click="saveMessage" :disabled="sending">Guardar mensaje</el-button>
-                        <el-button type="danger" class="mt-2" @click="sendNotify" :disabled="sending" :loading="sending">
-                            {{ sending ? `Enviando ${sentCount}/${totalCount}` : 'Enviar links' }}
-                        </el-button>
-                    </div>
-                </div>
         </div>
+        <span slot="footer" class="dialog-footer">
+            <el-button type="primary" @click="saveMessage" :disabled="sending" :loading="saving">Guardar mensaje</el-button>
+            <el-button type="danger" @click="sendNotify" :disabled="sending" :loading="sending">
+                {{ sending ? `Enviando ${sentCount}/${totalCount}` : 'Enviar links' }}
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <script>
@@ -64,6 +58,7 @@ export default {
                 classic: ClassicEditor
             },
             sending: false,
+            saving: false,
             sentCount: 0,
             totalCount: 0,
             editorInstance: null,
@@ -84,6 +79,7 @@ export default {
     },
     methods: {
         saveMessage() {
+            this.saving = true;
             this.$http.post(`${this.resource}/save-message`, {
                 message: this.message,
             }).then( response => {
@@ -92,6 +88,8 @@ export default {
                     message: 'Mensaje guardado correctamente'
                 });
                 this.close();
+            }).finally(() => {
+                this.saving = false;
             });
         },
         close() {
@@ -118,12 +116,15 @@ export default {
                     await this.$http.post(`${this.resource}/${id}/send-notify`);
                     this.sentCount++;
                 } catch (e) {
-                    this.$message.error(`Error al enviar notificación de la orden #${id}`);
+                    const message = e.response && e.response.data && e.response.data.message;
+                    this.$message.error(message || `Error al enviar notificación de la orden #${id}`);
                 }
             }
 
             this.sending = false;
-            this.$message.success(`${this.sentCount} notificaciones enviadas correctamente`);
+            if (this.sentCount > 0) {
+                this.$message.success(`${this.sentCount} de ${this.totalCount} notificaciones enviadas`);
+            }
             this.$eventHub.$emit('refresh-records');
             this.close();
         },

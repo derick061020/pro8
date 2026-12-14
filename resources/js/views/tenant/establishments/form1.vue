@@ -1,6 +1,6 @@
 <template>
     <el-dialog :title="titleDialog" :visible="showDialog" @close="close" @open="create" :close-on-click-modal="false">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <el-tabs v-model="activeName">
                     <el-tab-pane class name="first">
@@ -16,7 +16,7 @@
                             <div class="col-md-4">
                                 <div class="form-group" :class="{'has-danger': errors.code}">
                                     <label class="control-label">Código Domicilio Fiscal</label>
-                                    <el-input v-model="form.code" :maxlength="4"></el-input>
+                                    <el-input v-model="form.code" :maxlength="4" :disabled="!!recordId"></el-input>
                                     <small class="form-control-feedback" v-if="errors.code" v-text="errors.code[0]"></small>
                                 </div>
                             </div>
@@ -130,14 +130,73 @@
 
                                 </div>
                             </div>
-                            <div class="col-lg-6 col-md-6 form-group" style="padding-top: 29px;">
-                                <img v-if="preview" :src="preview" alt="Vista previa" class="img-fluid img-thumbnail mb-2">
-                                <input type="file" ref="inputFile" class="hidden" @change="onSelectImage" accept="image/png, image/jpeg, image/jpg, image/webp">
-                                <span class="text-muted">Se recomienda resoluciones 700x300</span>
-                                <el-button class="btn-add-logo" @click="onOpenFileLogo">Cambiar logo del sucursal</el-button>
+                            <div class="col-lg-6 col-md-6 mt-2">
+                                <div class="form-group">
+                                    <label class="control-label">Logo de la sucursal</label>
+                                    <div v-if="loading_establishment_record"
+                                         class="img-thumbnail w-100 d-flex align-items-center justify-content-center bg-light image-skeleton">
+                                        <i class="el-icon-loading me-2"></i>
+                                        <span>Cargando…</span>
+                                    </div>
+                                    <div v-else class="image-container image-container-fluid position-relative">
+                                        <div v-if="preview">
+                                            <img
+                                                :src="preview"
+                                                alt="Vista previa"
+                                                class="img-fluid img-fluid-light img-thumbnail w-100"
+                                            />
+                                            <div class="overlay">
+                                                <el-button
+                                                    class="me-2 btn btn-sm"
+                                                    @click="onOpenFileLogo"
+                                                >
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-upload" style="margin-top: -2px"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></svg>
+                                                    Cambiar
+                                                </el-button>
+                                                <el-button v-if="preview"
+                                                    @click="deleteLogoEstablishment"
+                                                    size="mini"
+                                                    type="danger"
+                                                    class="delete-logo-btn btn btn-sm"
+                                                    plain>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                                </el-button>
+                                            </div>
+                                        </div>
+                                        <div
+                                            v-else
+                                            class="d-flex flex-column justify-content-center align-items-center gap-2 p-2 drop-zone"
+                                            :class="{'drop-zone-active': isDraggingLogo}"
+                                            @dragover="onDragOverEstablishment"
+                                            @dragleave="onDragLeaveEstablishment"
+                                            @drop="onDropEstablishment"
+                                        >
+                                            <div class="p-2 bg-light rounded">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tabler-icon tabler-icon-photo h-8 w-8 text-muted"><path d="M15 8h.01"></path><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z"></path><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"></path><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"></path></svg>
+                                            </div>
+                                            <div class="">
+                                                <p class="text-center">Arrastra una imagen aquí o haz clic para seleccionar</p>
+                                                <p class="text-muted text-center">PNG, JPG, GIF o SVG · Máx. 2 MB</p>
+                                            </div>
+                                            <el-button
+                                                @click="onOpenFileLogo"
+                                                class="btn btn-sm"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-upload" style="margin-top: -2px"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></svg>
+                                                Seleccionar imagen
+                                            </el-button>
+                                        </div>
+                                    </div>
+                                    <input type="file" ref="inputFile" class="hidden" @change="onSelectImage" accept="image/png, image/jpeg, image/jpg, image/webp">
+                                    <div class="d-flex justify-content-between align-items-center mt-2">
+                                        <div class="sub-title text-muted">
+                                            <small>Se recomienda resoluciones 700x300</small>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="col-12">
-                                <div class="form-comtrol">
+                            <div class="col-12 mt-2">
+                                <div class="form-group">
                                     <el-checkbox v-model="form.has_igv_31556">
                                         Sujeto al IGV - Ley 31556
                                     </el-checkbox>
@@ -223,21 +282,46 @@
                     </el-tab-pane>
                 </el-tabs>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit">Guardar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit">Guardar</el-button>
+        </span>
     </el-dialog>
 
 </template>
-
+<style scoped>
+.overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(255, 255, 255, 0.908);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.image-container:hover .overlay {
+    opacity: 1;
+}
+.img-fluid {
+    max-height: 120px;
+    object-fit: contain;
+}
+.image-skeleton {
+    height: 120px;
+}
+</style>
 <script>
 
     export default {
         props: ['showDialog', 'recordId'],
         data() {
             return {
+                loading_establishment_record: true,
                 loading_submit: false,
                 titleDialog: null,
                 resource: 'establishments',
@@ -258,30 +342,32 @@
                 locations: [],
                 codeExists: false,
                 existingCodes: [],
+                isDraggingLogo: false,
+                delete_logo: false,
             }
         },
         async created() {
             await this.initForm()
-            await this.loadExistingCodes()
-            await this.$http.get(`/${this.resource}/tables`)
-                .then(response => {
-                    this.countries = response.data.countries
-                    this.all_departments = response.data.departments
-                    this.all_provinces = response.data.provinces
-                    this.all_districts = response.data.districts
-                    this.all_customers = response.data.customers
-                    this.locations = response.data.locations;
-                })
-
+            await this.loadTables()
             await this.filterCustomers()
         },
         methods: {
+            async loadTables() {
+                const response = await this.$http.get(`/${this.resource}/tables`)
+                this.countries = response.data.countries
+                this.all_departments = response.data.departments
+                this.all_provinces = response.data.provinces
+                this.all_districts = response.data.districts
+                this.all_customers = response.data.customers
+                this.locations = response.data.locations
+            },
             onSelectImage(event) {
                 const files = event.target.files;
-                if (files) {
+                if (files && files.length) {
                     const file = files[0];
                     this.preview = URL.createObjectURL(file);
                     this.file = file;
+                    this.delete_logo = false;
                 } else {
                     this.preview = null;
                     this.file = null;
@@ -336,43 +422,56 @@
                 }
                 this.file = null;
                 this.preview = null;
+                this.delete_logo = false;
+                this.loading_establishment_record = true;
             },
             async create() {
-                this.titleDialog = (this.recordId)? 'Editar Sucursal':'Nuevo Sucursal'
-                if (this.recordId) {
-                    await this.$http.get(`/${this.resource}/record/${this.recordId}`)
-                        .then(response => {
-                            if (response.data !== '') {
-                                this.form = response.data.data;
-                                this.preview = this.form.logo;
-                                delete this.form.logo;
-                                this.filterProvinces()
-                                this.filterDistricts()
-                                this.searchRemoteCustomers(this.form.customer_number)
-                            }
-                        })
+                this.titleDialog = (this.recordId) ? 'Editar Sucursal' : 'Nuevo Sucursal';
+
+                this.loading_establishment_record = true;
+
+                try {
+                    if (this.countries.length === 0) {
+                        await this.loadTables()
+                    }
+
+                    if (this.recordId) {
+                        await this.$http.get(`/${this.resource}/record/${this.recordId}`)
+                            .then(response => {
+                                if (response.data !== '') {
+                                    this.form = response.data.data;
+                                    this.preview = this.form.logo;
+                                    delete this.form.logo;
+                                    this.filterProvinces();
+                                    this.filterDistricts();
+                                    this.searchRemoteCustomers(this.form.customer_number);
+                                }
+                            });
+                    }
+                } finally {
+                    this.loading_establishment_record = false;
                 }
             },
-            async loadExistingCodes() {
-                await this.$http.get(`/${this.resource}/codes`)
-                    .then(response => {
-                        this.existingCodes = response.data;
-                    })
-                    .catch(error => {
-                        console.error('Error al cargar códigos existentes:', error);
-                    });
-            },
-            validateCodeUniqueness() {
-                if (!this.form.code) return;
+            // async loadExistingCodes() {
+            //     await this.$http.get(`/${this.resource}/codes`)
+            //         .then(response => {
+            //             this.existingCodes = response.data;
+            //         })
+            //         .catch(error => {
+            //             console.error('Error al cargar códigos existentes:', error);
+            //         });
+            // },
+            // validateCodeUniqueness() {
+            //     if (!this.form.code) return;
                 
-                this.codeExists = false;
+            //     this.codeExists = false;
                 
-                const exists = this.existingCodes.find(item => 
-                    item.code === this.form.code && item.id !== this.form.id
-                );
+            //     const exists = this.existingCodes.find(item => 
+            //         item.code === this.form.code && item.id !== this.form.id
+            //     );
                 
-                this.codeExists = !!exists;
-            },
+            //     this.codeExists = !!exists;
+            // },
             submit() {
 
                 if (this.form.telephone && !/^[\d\-]+$/.test(this.form.telephone)) {
@@ -380,12 +479,11 @@
                     return;
                 }
 
-                this.validateCodeUniqueness();
-                
-                if (this.codeExists) {
-                    this.$message.error('El código de domicilio fiscal ingresado ya existe. Por favor ingrese uno nuevo');
-                    return;
-                }
+                // this.validateCodeUniqueness();
+                // if (this.codeExists) {
+                //     this.$message.error('El código de domicilio fiscal ingresado ya existe. Por favor ingrese uno nuevo');
+                //     return;
+                // }
 
                 const data = new FormData();
                 for (var key in this.form) {
@@ -409,6 +507,9 @@
                 }
                 if (this.file) {
                     data.append('file', this.file);
+                }
+                if (this.delete_logo) {
+                    data.append('delete_logo', 'true');
                 }
                 this.loading_submit = true
                 this.$http.post(`/${this.resource}`, data)
@@ -476,7 +577,76 @@
                     this.form[field] = this.form[field].replace(/[^\d-]/g, '');
                 }
             },
-
+            deleteLogoEstablishment() {
+                if (!this.form.id) {
+                    this.preview = null;
+                    this.file = null;
+                    this.delete_logo = true;
+                    return;
+                }
+            
+                this.$confirm('¿Está seguro de eliminar el logo?', 'Confirmar', {
+                    confirmButtonText: 'Eliminar',
+                    cancelButtonText: 'Cancelar',
+                    type: 'warning',
+                }).then(() => {
+                    this.loading_delete_logo = true;
+                
+                    this.$http.delete(`/establishments/${this.form.id}/logo`)
+                        .then(r => {
+                            if (r.data.success) {
+                                this.$message.success(r.data.message);
+                                this.preview = null;
+                                this.file = null;
+                            } else {
+                                this.$message.error(r.data.message);
+                            }
+                        })
+                        .catch(() => this.$message.error('Error al eliminar el logo'))
+                        .finally(() => {
+                            this.loading_delete_logo = false;
+                        });
+                }).catch(() => {});
+            },
+            onDragOverEstablishment(event) {
+                event.preventDefault();
+                event.stopPropagation();
+                this.isDraggingLogo = true;
+            },
+            onDragLeaveEstablishment(event) {
+                event.preventDefault();
+                event.stopPropagation();
+                this.isDraggingLogo = false;
+            },
+            onDropEstablishment(event) {
+                event.preventDefault();
+                event.stopPropagation();
+                this.isDraggingLogo = false;
+            
+                const files = event.dataTransfer?.files;
+                if (!files || !files.length) return;
+            
+                const file = files[0];
+            
+                if (!file.type.startsWith('image/')) {
+                    this.$message.error('Solo se permiten archivos de imagen');
+                    return;
+                }
+            
+                if (file.size > 2 * 1024 * 1024) {
+                    this.$message.error('El archivo no debe superar los 2 MB');
+                    return;
+                }
+            
+                const fileReader = new FileReader();
+                fileReader.addEventListener('load', () => {
+                    this.preview = fileReader.result;
+                });
+                fileReader.readAsDataURL(file);
+            
+                this.file = file;
+                this.delete_logo = false;
+            },
         }
     }
 </script>

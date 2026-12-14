@@ -41,8 +41,11 @@ use App\Models\Tenant\Consigned;
 use Modules\Dispatch\Models\DispatchAddress;
 use App\Models\Tenant\PersonAddress;
 use App\Models\Tenant\PriceLabel;
+use App\Models\Tenant\SaleNote;
+use Illuminate\Database\Eloquent\Collection;
 use Modules\QrApi\Http\Controllers\QrApiController;
 use Modules\BusinessTurn\Models\BusinessTurn;
+use Modules\MobileApp\Http\Controllers\Api\BankAccountController;
 
 class MobileController extends Controller
 {
@@ -60,11 +63,17 @@ class MobileController extends Controller
 
         $company = Company::active();
         $configuration = Configuration::first();
+        /** @var Collection */
+        $business_turn = BusinessTurn::all();
+        $configuration_tap = DB::connection('tenant')->table('configuration_taps')->first();
+
         $business_turn_tap = BusinessTurn::where('value','tap')->first();
 
         $user = $request->user();
+        $establishment = $user->establishment;
         return [
             'success' => true,
+            'api_level' => \App\Support\ApiVersion::LEVEL,
             'name' => $user->name,
             'email' => $user->email,
             'establishment_id' => auth()->user()->establishment->id,
@@ -73,8 +82,13 @@ class MobileController extends Controller
             'restaurant_role_id' => $user->restaurant_role_id,
             'restaurant_role_code' => $user->restaurant_role_id ? $user->restaurant_role->code : null,
             'ruc' => $company->number,
-            'app_logo' => $company->app_logo,
-            'app_logo_base64' => '',//base64_encode(file_get_contents(config('app.url').'/storage/uploads/logos/'.$company->app_logo)),
+            'app_logo' => $company->logo,
+            'app_logo_base64' => '',//base64_encode(file_get_contents(config('app.url').'/storage/uploads/logos/'.$company->logo)),
+            // El logo del establecimiento manda sobre el de la empresa. Ojo: aqui la ruta
+            // ya viene completa (storage/uploads/logos/...), a diferencia de company->logo.
+            'app_url_logo' => filled(optional($establishment)->logo)
+                ? asset($establishment->logo)
+                : Company::getAppUrlLogo(),
             'company' => [
                 'name' => $company->name,
                 'address' => auth()->user()->establishment->department->description.', '.auth()->user()->establishment->province->description.', '.auth()->user()->establishment->district->description.', '.auth()->user()->establishment->address,
@@ -86,9 +100,20 @@ class MobileController extends Controller
                 'qr_api_key_ws' => $configuration->qr_api_apiKey,
                 'url_logo' => ($company->logo)?asset('storage/uploads/logos/'.$company->logo):'',
                 'logo_base64' => $company->logo ? 'data:image/png;base64,' . base64_encode(file_get_contents(public_path('storage/uploads/logos/' . $company->logo))) : '',
+                'business_turn' => [
+                    'tap'  => [
+                        'active' => $business_turn->where('value','tap')->first()?->active,
+                        'save_plates_client' => $configuration_tap->save_plates_client
+                    ],  
+                    'hotel'  => ['active' => $business_turn->where('value','hotel')->first()?->active],  
+                    'transport'  => ['active' =>$business_turn->where('value','transport')->first()?->active],  
+                    'pharmarcy'  => [ 'active' => $business_turn->where('value','pharmarcy')->first()?->active],  
+                    'restaurant'  => [ 'active' =>$business_turn->where('value','restaurant')->first()?->active ],  
+                ],
                 'is_business_turn_tap' => ($business_turn_tap)?$business_turn_tap->active:0,
             ],
             'app_configuration' => $this->getAppConfiguration(),
+            'pdf_configuration' => $this->getPdfConfiguration($configuration),
             'permission_edit_item_prices' => $user->permission_edit_item_prices,
             'sellerId' => $user->id,
         ];
@@ -107,9 +132,83 @@ class MobileController extends Controller
         return optional(AppConfiguration::first())->getRowResource();
     }
 
+    /**
+     *
+     * Configuracion del PDF
+     *
+     * Solo se exponen las claves que realmente afectan el render de la plantilla
+     * default/invoice_a4.blade.php. Las demas opciones de la pestania PDF aplican
+     * a tickets, cotizaciones o etiquetas y no se envian a la app.
+     *
+     * @param  Configuration|null $configuration
+     * @return array
+     */
+    public function getPdfConfiguration(?Configuration $configuration = null)
+    {
+        $configuration = $configuration ?: Configuration::first();
+
+        if (!$configuration) {
+            return [];
+        }
+
+        return [
+            // Footer / Pie de pagina
+            // legend_footer alimenta $document->legends (Facturalo::549, 784) que se
+            // imprime en invoice_a4:1078
+            'legend_footer' => (bool) $configuration->legend_footer,
+            // texto libre del pie, se imprime siempre que no este vacio en
+            // partials/footer.blade.php:12. Es independiente de legend_footer,
+            // que solo controla la leyenda de amazonia.
+            'legend_footer_sale' => $configuration->legend_footer_sale,
+
+            // Terminos y condiciones
+            // se copia a $document->terms_condition (DocumentInput::196) e se imprime
+            // en invoice_a4:1284
+            'show_terms_condition' => (bool) $configuration->terms_condition_sale,
+            'terms_condition_sale' => $configuration->terms_condition_sale,
+
+            // Informacion que aparece en el PDF
+            'show_bank_accounts_in_pdf' => (bool) $configuration->show_bank_accounts_in_pdf, // invoice_a4:1126
+            // cuentas impresas en el pdf, mismo criterio de invoice_a4:15
+            'bank_accounts' => $this->getBankAccountsForPdf(),
+            'show_seller_in_pdf' => (bool) $configuration->show_seller_in_pdf, // invoice_a4:1262
+
+            // Productos y contenido
+            // las tres definen el valor de $row->name_product_pdf impreso en invoice_a4:724
+            'show_pdf_name' => (bool) $configuration->show_pdf_name,
+            'edit_name_product' => (bool) $configuration->edit_name_product,
+            'item_name_pdf_description' => (bool) $configuration->item_name_pdf_description,
+
+            // Decimales del precio unitario
+            'change_decimal_quantity_unit_price_pdf' => (bool) $configuration->change_decimal_quantity_unit_price_pdf, // invoice_a4:835
+            'decimal_quantity_unit_price_pdf' => (int) $configuration->decimal_quantity_unit_price_pdf, // invoice_a4:837
+
+            // Comportamiento
+            // TemplateHelper::canShowNewLineOnObservation() usado en invoice_a4:1117
+            'print_new_line_to_observation' => (bool) $configuration->print_new_line_to_observation,
+        ];
+    }
+
+    /**
+     *
+     * Cuentas bancarias que se imprimen en el pdf del comprobante
+     *
+     * Reutiliza el endpoint bank-accounts/for-pdf para no duplicar el criterio
+     * (show_in_documents y establecimiento del usuario autenticado)
+     *
+     * @return array
+     */
+    public function getBankAccountsForPdf()
+    {
+        $response = app(BankAccountController::class)->forPdf();
+
+        return $response['data']->resolve();
+    }
+
+
     public function customers()
     {
-        $customers = Person::whereType('customers')->orderBy('name')->take(20)->get()->transform(function($row) {
+        $customers = Person::whereType('customers')->with('addresses')->orderBy('name')->take(20)->get()->transform(function($row) {
             return [
                 'id' => $row->id,
                 'description' => $row->number.' - '.$row->name,
@@ -124,9 +223,8 @@ class MobileController extends Controller
                 'district_id' => $row->district_id,
                 'email' => $row->email,
                 'selected' => false,
-                'addresses' => PersonAddress::where('person_id',$row->id)
-                                ->get()
-                                ->transform(function ($row) {
+                'addresses' => $row->addresses
+                                ->map(function ($row) {
                                     $location_id = [$row->department_id,$row->province_id,$row->district_id];
                                     return [
                                         'id' => $row->id,
@@ -164,7 +262,7 @@ class MobileController extends Controller
         $configuration =  Configuration::first();
         $decimal_units = (int)$configuration->decimal_quantity;
 
-        $items = Item::with(['brand', 'category', 'item_unit_types.prices.priceLabel'])
+        $items = Item::with(['brand', 'category', 'item_unit_types.prices.priceLabel', 'lots'])
                     ->whereWarehouse()
                     ->whereHasInternalId()
                     // ->whereNotIsSet()
@@ -204,12 +302,7 @@ class MobileController extends Controller
                             'stock' => $row->getWarehouseCurrentStock($warehouse),
                             // 'stock' => $row->unit_type_id!='ZZ' ? ItemWarehouse::where([['item_id', $row->id],['warehouse_id', $warehouse->id]])->first()->stock : '0',
                             'image' => $row->image != "imagen-no-disponible.jpg" ? url("/storage/uploads/items/" . $row->image) : url("/logo/" . $row->image),
-                            'warehouses' => collect($row->warehouses)->transform(function ($row) {
-                                return [
-                                    'warehouse_description' => $row->warehouse->description,
-                                    'stock' => $row->stock,
-                                ];
-                            }),
+                            'warehouses' => Item::transformWarehousesForApi($row->warehouses),
                             'favorite' => (bool) $row->favorite,
                         ];
                     });
@@ -471,7 +564,7 @@ class MobileController extends Controller
         $category_id = $request->category_id ?? null;
         $limit = $request->limit ?? null;
 
-        $item_query = Item::with(['brand', 'category', 'item_unit_types.prices.priceLabel']);
+        $item_query = Item::with(['brand', 'category', 'item_unit_types.prices.priceLabel', 'lots']);
 
         if($search_by_barcode)
         {
@@ -524,13 +617,7 @@ class MobileController extends Controller
                             'stock' => $row->getWarehouseCurrentStock($warehouse),
                             // 'stock' => $row->unit_type_id!='ZZ' ? ItemWarehouse::where([['item_id', $row->id],['warehouse_id', $warehouse->id]])->first()->stock : '0',
                             'image' => $row->image != "imagen-no-disponible.jpg" ? url("/storage/uploads/items/" . $row->image) : url("/logo/" . $row->image),
-                            'warehouses' => collect($row->warehouses)->transform(function($row) {
-                                return [
-                                    'warehouse_description' => $row->warehouse->description,
-                                    'stock' => $row->stock,
-                                    'warehouse_id' => $row->warehouse_id,
-                                ];
-                            }),
+                            'warehouses' => Item::transformWarehousesForApi($row->warehouses),
                             'item_unit_types' => $this->transformMobileItemUnitTypes($row->item_unit_types),
                             'has_isc' => (bool)$row->has_isc,
                             'system_isc_type_id' => $row->system_isc_type_id,
@@ -554,6 +641,7 @@ class MobileController extends Controller
                             ->orWhere('number','like', "%{$request->input}%")
                             ->whereType('customers')
                             ->whereIn('identity_document_type_id', $identity_document_type_id)
+                            ->with('addresses')
                             ->orderBy('name')
                             ->get()
                             ->transform(function($row) {
@@ -571,9 +659,8 @@ class MobileController extends Controller
                                     'country_id' => $row->country_id,
                                     'district_id' => $row->district_id,
                                     'selected' => false,
-                                    'addresses' => PersonAddress::where('person_id',$row->id)
-                                        ->get()
-                                        ->transform(function ($row) {
+                                    'addresses' => $row->addresses
+                                        ->map(function ($row) {
                                             $location_id = [$row->department_id,$row->province_id,$row->district_id];
                                             return [
                                                 'id' => $row->id,
@@ -813,5 +900,53 @@ class MobileController extends Controller
             'message' => '¡Producto eliminado con éxito.!'
         ];
     }
-}
 
+    public function stats($startDate = null, $endDate = null)
+    {
+        // Sin orderBy: la consulta solo devuelve agregados y no lleva GROUP BY, asi que
+        // ordenar por una columna normal hace que MySQL responda el error 1140. Ojo:
+        // whereTypeUser() agrega latest() para usuarios no admin; por eso el reorder() abajo.
+        $documents = Document::whereTypeUser()->whereStateTypeAccepted();
+        // Las notas de venta anuladas (11) no suman, igual que en el dashboard
+        $sale_notes = SaleNote::whereTypeUser()->whereStateTypeAccepted();
+
+        if ($startDate != null)
+        {
+            $documents->whereBetween('date_of_issue', [$startDate, $endDate]);
+            $sale_notes->whereBetween('date_of_issue', [$startDate, $endDate]);
+        }
+
+        // Igual que el dashboard: facturas, boletas y notas de debito suman; notas de credito descuentan
+        $documents = $documents
+                ->reorder()
+                ->selectRaw("
+                    COUNT(CASE WHEN document_type_id = '01' THEN 1 END) AS facturas,
+                    COUNT(CASE WHEN document_type_id = '03' THEN 1 END) AS boletas,
+                    COUNT(CASE WHEN document_type_id = '07' THEN 1 END) AS notasCredito,
+                    COUNT(CASE WHEN document_type_id = '08' THEN 1 END) AS notasDebito,
+                    COALESCE(SUM(CASE
+                        WHEN document_type_id IN ('01', '03', '08') THEN total
+                        WHEN document_type_id = '07' THEN -total
+                        ELSE 0
+                    END), 0) AS total,
+                    COUNT(*) AS count
+                ")->first();
+
+        $sale_notes = $sale_notes
+                ->reorder()
+                ->selectRaw("
+                    COUNT(*) AS notasVenta,
+                    COALESCE(SUM(total), 0) AS total
+                ")->first();
+
+        return [
+            'total' => round((float) $documents->total + (float) $sale_notes->total, 2),
+            'count' => (int) $documents->count + (int) $sale_notes->notasVenta,
+            'facturas' => (int) $documents->facturas,
+            'boletas' => (int) $documents->boletas,
+            'notasCredito' => (int) $documents->notasCredito,
+            'notasDebito' => (int) $documents->notasDebito,
+            'notasVenta' => (int) $sale_notes->notasVenta,
+        ];
+    }
+}

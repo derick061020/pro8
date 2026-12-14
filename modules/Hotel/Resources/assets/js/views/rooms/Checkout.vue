@@ -16,7 +16,7 @@
                         type="button"
                         @click="onGotoBack"
                     >
-                        <i class="fa fa-arrow-left"></i> Atras
+                        <i class="fa fa-arrow-left"></i> Atrás
                     </button>
                 </div>
             </div>
@@ -76,28 +76,24 @@
                                         <td>Comprobante</td>
                                         <td>Total</td>
                                     </tr>
-                                    <tr>
-                                        <td>1</td>
-                                        <td class="text-start">{{ room.item.unit_price | toDecimals }}</td>
-                                        <td>{{ room.item.quantity }}</td>
+                                    <!-- Una fila por tramo: las noches extra de una habitación ya
+                                         pagada son otra línea, con su propio estado. -->
+                                    <tr v-for="(it, i) in rentRoomItems"
+                                        :key="`room-${i}`"
+                                        :class="{ 'text-danger': it.payment_status === 'DEBT' }">
+                                        <td>{{ i + 1 }}</td>
+                                        <td class="text-start">{{ it.item.unit_price | toDecimals }}</td>
+                                        <td>{{ it.item.quantity }}</td>
                                         <td class="float-right">
-                                            <div class="d-d-inline-block"
+                                            <div v-if="i === 0"
+                                                class="d-d-inline-block"
                                                 style="max-width: 120px">
                                                 <el-input v-model="arrears"
                                                         type="number"></el-input>
                                             </div>
                                         </td>
-                                        <td>{{ room.document }}</td>
-                                        <td class="float-right">
-                                            <div class="d-d-inline-block"
-                                                style="max-width: 120px">
-                                                <el-input
-                                                    v-model="total"
-                                                    readonly
-                                                    type="number"
-                                                ></el-input>
-                                            </div>
-                                        </td>
+                                        <td>{{ it.payment_status === 'PAID' ? it.document : 'DEBE' }}</td>
+                                        <td>{{ (parseFloat(it.item.total) + (i === 0 ? (parseFloat(arrears) || 0) : 0)) | toDecimals }}</td>
                                     </tr>
                                     <tr class="text-start" v-if="rentPaidItems.length > 0">
                                         <td colspan="6"><b class="h6">
@@ -298,9 +294,11 @@
                                     :key="index">
                                     <td>
                                         <div class="form-group mb-2 me-2">
-                                            <el-select v-model="row.payment_method_type_id">
+                                            <el-select v-model="row.payment_method_type_id"
+                                                       filterable
+                                                       @change="onPaymentMethodChange(row)">
                                                 <el-option
-                                                    v-for="option in paymentMethodTypes"
+                                                    v-for="option in collectable_payment_methods"
                                                     :key="option.id"
                                                     :label="option.description"
                                                     :value="option.id"
@@ -312,11 +310,12 @@
                                         <div class="form-group mb-2 me-2">
                                             <el-select
                                                 v-model="row.payment_destination_id"
-                                                :disabled="row.payment_destination_disabled"
+                                                :disabled="destinationLockedForRow(row)"
                                                 filterable
+                                                @change="onPaymentDestinationChange(row)"
                                             >
                                                 <el-option
-                                                    v-for="option in paymentDestinations"
+                                                    v-for="option in destinationsForRow(row)"
                                                     :key="option.id"
                                                     :label="option.description"
                                                     :value="option.id"
@@ -336,11 +335,11 @@
                                     </td>
                                     <td class="series-table-actions text-center">
                                         <button
-                                            class="btn waves-effect waves-light btn-xs btn-danger"
+                                            class="btn btn-xs btn-danger btn-shad"
                                             type="button"
                                             @click.prevent="clickCancel(index)"
                                         >
-                                            <i class="fa fa-trash"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                         </button>
                                     </td>
                                     <br/>
@@ -379,7 +378,7 @@
                 <div class="card text-center">
                    <div>
                     <svg  xmlns="http://www.w3.org/2000/svg"  width="96"  height="96"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="1.5"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-rosette-discount-check text-success"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -.64l.7 -.7a2.2 2.2 0 0 1 3.12 0l.7 .7c.412 .41 .97 .64 1.55 .64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58 .23 1.138 .64 1.55l.7 .7a2.2 2.2 0 0 1 0 3.12l-.7 .7a2.2 2.2 0 0 0 -.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 .64l-.7 .7a2.2 2.2 0 0 1 -3.12 0l-.7 -.7a2.2 2.2 0 0 0 -1.55 -.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -.64 -1.55l-.7 -.7a2.2 2.2 0 0 1 0 -3.12l.7 -.7a2.2 2.2 0 0 0 .64 -1.55v-1" /><path d="M9 12l2 2l4 -4" /></svg>
-                    <h2>Checkout éxitoso en {{this.currentRent.room.name}}</h2>
+                    <h2>Checkout exitoso en {{this.currentRent.room.name}}</h2>
                     <p class="text-sm">Ya se finalizó el proceso y puede volver a recepción.</p>
                     <el-button
                         @click="onExitPage"
@@ -418,6 +417,7 @@ import SaleNoteOptions from "@views/sale_notes/partials/options.vue";
 import {calculateRowItem} from "@helpers/functions";
 import {exchangeRate, functions} from "@mixins/functions";
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
+import {paymentDestinations} from '@mixins/payment-destinations'
 
 export default {
     components: {
@@ -426,7 +426,8 @@ export default {
     },
     mixins: [
         exchangeRate,
-        functions
+        functions,
+        paymentDestinations
     ],
     props: {
         rent: {
@@ -492,13 +493,32 @@ export default {
         {
             return this.totalDebt > 0
         },
+        // Nombres que espera el mixin de destinos de pago.
+        payment_method_types()
+        {
+            return this.paymentMethodTypes
+        },
+        payment_destinations()
+        {
+            return this.paymentDestinations
+        },
+        // Un ítem sin datos (guardado a medias por un error anterior) dejaba la
+        // pantalla en blanco: se omite.
+        validRentItems()
+        {
+            return this.rentItems.filter(it => it.item)
+        },
+        rentRoomItems()
+        {
+            return this.validRentItems.filter(it => it.type === 'HAB')
+        },
         rentPaidItems()
         {
-            return this.rentItems.filter(it => it.type === 'PRO' && it.payment_status === 'PAID')
+            return this.validRentItems.filter(it => it.type === 'PRO' && it.payment_status === 'PAID')
         },
         rentDebtItems()
         {
-            return this.rentItems.filter(it => it.type === 'PRO' && it.payment_status === 'DEBT')
+            return this.validRentItems.filter(it => it.type === 'PRO' && it.payment_status === 'DEBT')
         }
     },
     created() {
@@ -531,6 +551,7 @@ export default {
             documentNewId: null,
             form_cash_document: {},
             showDialogSaleNoteOptions: false,
+            debtRows: [],
             form: {
                 establishment_id: null,
                 date_of_issue: null
@@ -552,29 +573,26 @@ export default {
         this.title = this.currentRent.room.name;
         this.total = this.room.item.total;
 
-        this.document.items = await this.currentRent.items
-            .filter(it => it.payment_status === 'DEBT')
+        // Base del comprobante: se arma de nuevo en cada intento con
+        // buildDocumentItems, para no sumar dos veces el cargo por salir tarde.
+        this.debtRows = this.currentRent.items
+            .filter(it => it.payment_status === 'DEBT' && it.item)
             .map(i => {
                 if (!i.item.affectation_igv_type || _.isEmpty(i.item.affectation_igv_type)) {
                     i.item.affectation_igv_type = _.find(this.affectationIgvTypes, { id: i.item.affectation_igv_type_id });
                 }
-                return calculateRowItem(i.item, "PEN", 3, this.percentage_igv);
+                return {
+                    type: i.type,
+                    row: calculateRowItem(i.item, "PEN", 3, this.percentage_igv),
+                };
             });
+        this.document.items = this.debtRows.map(debt => _.cloneDeep(debt.row));
 
         await this.onCalculateTotals();
         await this.onCalculatePaidAndDebts();
 
         if(this.totalDebt > 0){
-            let cash = _.find(this.paymentDestinations, {id: 'cash'})
-            this.document.payments.push({
-                id: null,
-                document_id: null,
-                date_of_payment: moment().format("YYYY-MM-DD"),
-                payment_method_type_id: "01",
-                payment_destination_id: (cash)? cash.id : null,
-                reference: null,
-                payment: this.totalDebt,
-            });
+            this.clickAddPayment();
         }
 
         this.validateIdentityDocumentType();
@@ -592,6 +610,11 @@ export default {
                 const total = parseFloat(this.room.item.total) + parseFloat(value);
                 this.total = total;
                 this.onCalculatePaidAndDebts();
+                // Con un solo pago, el monto sigue a la deuda: si no, el cargo
+                // por salir tarde se facturaba pero no se cobraba.
+                if (this.document.payments.length === 1) {
+                    this.document.payments[0].payment = this.totalDebt;
+                }
             }
         },
     },
@@ -649,16 +672,20 @@ export default {
                 }
             }
 
-            let cash = _.find(this.paymentDestinations, {id: 'cash'})
-            this.document.payments.push({
+            const methods = this.collectable_payment_methods
+            const cash_method = methods.find(method => method.goes_to_cash_drawer)
+            const row = {
                 id: null,
                 document_id: null,
                 date_of_payment: moment().format("YYYY-MM-DD"),
-                payment_method_type_id: "01",
-                payment_destination_id: (cash)? cash.id : null,
+                payment_method_type_id: cash_method ? cash_method.id : (methods.length > 0 ? methods[0].id : null),
+                payment_destination_id: null,
                 reference: null,
                 payment: payment,
-            });
+            }
+            // El destino sigue al método, como en el resto de formularios.
+            this.initPaymentDestination(row)
+            this.document.payments.push(row);
         },
         onExitPage() {
             window.location.href = "/hotels/reception";
@@ -676,9 +703,14 @@ export default {
         },
         validateTotalPayments()
         {
-            const total_payments = _.sumBy(this.document.payments, 'payment')
+            // El monto llega como texto desde el input: sumBy lo concatenaba.
+            const total_payments = _.round(_.sumBy(this.document.payments, row => parseFloat(row.payment) || 0), 2)
+            const total_debt = _.round(this.totalDebt, 2)
 
-            if(total_payments > (this.totalDebt)) return this.getResponseValidations(false, 'El total de los pagos agregados es superior al monto.')
+            if(total_payments > total_debt) return this.getResponseValidations(false, 'El total de los pagos agregados es superior al monto.')
+
+            // El comprobante sale al contado: lo que falte no se cobraría nunca.
+            if(total_payments < total_debt) return this.getResponseValidations(false, `Los pagos suman ${total_payments.toFixed(2)} y la deuda es ${total_debt.toFixed(2)}: registra el pago completo.`)
 
             return this.getResponseValidations()
         },
@@ -733,13 +765,14 @@ export default {
                     });
                     window.location.href = "/hotels/reception";
                 })
+                .catch((error) => this.axiosError(error))
                 .finally(() => {
                     this.loading = false
                 });
         },
         async onGoToInvoice() {
 
-            await this.onUpdateItemsWithExtras();
+            await this.buildDocumentItems();
             await this.onCalculateTotals();
             let validate_payment_destination = this.validatePaymentDestination();
 
@@ -763,8 +796,12 @@ export default {
                         this.$emit("update:showDialog", false);
                         this.saveCashDocument();
 
+                        // El servidor comprueba que este comprobante cubra la
+                        // deuda antes de cerrar la estadía.
                         const payloadFinalizedRent = {
                             arrears: this.arrears,
+                            document_id: this.form_cash_document.document_id,
+                            sale_note_id: this.form_cash_document.sale_note_id,
                         };
                         this.loading = true;
                         this.$http
@@ -776,6 +813,7 @@ export default {
                                 this.response = response.data;
                                 this.currentRent = responseFinalize.data.currentRent
                             })
+                            .catch((error) => this.axiosError(error))
                             .finally(() => {
                                 this.loading = false
                             });
@@ -784,34 +822,72 @@ export default {
                     }
                 })
                 .catch((error) => {
-                    if (error.response.status === 422) {
-                        this.errors = error.response.data;
+                    const data = error.response && error.response.data;
+                    if (error.response && error.response.status === 422) {
+                        this.errors = data;
+                        // Las reglas de caja ya las muestra el interceptor.
+                        if (data && data.message && !error.cashRuleShown) this.$message.error(data.message);
                     } else {
-                        this.$message.error(error.response.data.message);
+                        this.$message.error((data && data.message) || error.message || "Error inesperado");
                     }
                 })
                 .finally(() => {
                     this.loading = false;
                 });
         },
-        onUpdateItemsWithExtras() {
-            this.document.items = this.document.items.map((it) => {
-                if (it.item_id === this.room.item_id) {
-                    let dayQuantity = it.quantity;
-                    const name = `${it.item.name} x ${dayQuantity} noche(s)`;
-                    it.item.description = name;
-                    it.item.full_description = name;
-                    it.name_product_pdf = name;
-                    it.quantity = 1;
-                    const newTotal = parseFloat(it.total) + parseFloat(this.arrears);
-                    it.input_unit_price_value = parseFloat(newTotal);
-                    it.item.unit_price = parseFloat(newTotal);
-                    it.unit_value = parseFloat(newTotal);
-                    const newItem = calculateRowItem(it, "PEN", 3, this.percentage_igv);
-                    return newItem;
+        /**
+         * Ítems del comprobante a partir de las deudas de la renta.
+         *
+         * Se parte siempre de la base: antes se modificaban los ítems en cada
+         * intento y, si el primero se rechazaba, el segundo volvía a sumar el
+         * cargo por salir tarde.
+         */
+        buildDocumentItems() {
+            const arrears = parseFloat(this.arrears) || 0;
+            let arrears_applied = arrears <= 0;
+
+            const items = this.debtRows.map((debt) => {
+                const it = _.cloneDeep(debt.row);
+
+                if (debt.type !== 'HAB') {
+                    return it;
                 }
-                return it;
+
+                // El ítem guardado no siempre trae `name`: el PDF decía "null x N noche(s)".
+                const name = `${it.item.name || it.item.description} x ${it.quantity} noche(s)`;
+                it.item.description = name;
+                it.item.full_description = name;
+                it.name_product_pdf = name;
+                it.quantity = 1;
+
+                let newTotal = parseFloat(it.total);
+                if (!arrears_applied) {
+                    newTotal += arrears;
+                    arrears_applied = true;
+                }
+                it.input_unit_price_value = newTotal;
+                it.item.unit_price = newTotal;
+                it.unit_value = newTotal;
+
+                return calculateRowItem(it, "PEN", 3, this.percentage_igv);
             });
+
+            // Habitación ya pagada: el cargo por salir tarde va en su propia línea.
+            // Antes se sumaba a la deuda pero no entraba al comprobante.
+            if (!arrears_applied) {
+                const it = _.cloneDeep(this.room.item);
+                const name = `Cargo por salir tarde - ${this.currentRent.room.name}`;
+                it.item.description = name;
+                it.item.full_description = name;
+                it.name_product_pdf = name;
+                it.quantity = 1;
+                it.input_unit_price_value = arrears;
+                it.item.unit_price = arrears;
+                it.unit_value = arrears;
+                items.push(calculateRowItem(it, "PEN", 3, this.percentage_igv));
+            }
+
+            this.document.items = items;
         },
         // async getItemsForSaleNote()
         // {
@@ -830,7 +906,8 @@ export default {
                 });
         },
         onCalculatePaidAndDebts() {
-            this.totalPaid = this.currentRent.items
+            const items = this.currentRent.items.filter(i => i.item);
+            this.totalPaid = items
                 .map((i) => {
                     if (i.payment_status === "PAID") {
                         return i.item.total;
@@ -838,7 +915,7 @@ export default {
                     return 0;
                 })
                 .reduce((a, b) => a + b, 0);
-            const totalDebt = this.currentRent.items
+            const totalDebt = items
                 .map((i) => {
                     if (i.payment_status === "DEBT") {
                         return i.item.total;

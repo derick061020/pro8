@@ -17,7 +17,8 @@ class HotelRoomRequest extends FormRequest
 		$rules = [
             'name' => [
                 'required', 
-                'max:50', 
+                // La columna es de 25 caracteres: con max:50 un nombre largo daba error 500.
+                'max:25',
                 Rule::unique('tenant.hotel_rooms', 'name')
                     ->where(function ($query){
                         $query->where('establishment_id', $this->establishment_id);

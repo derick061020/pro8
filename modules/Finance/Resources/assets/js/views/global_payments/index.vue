@@ -56,7 +56,7 @@
                                     </template>
                                 </td>
                                 <td>{{row.user_name}}</td>
-                                <td>{{row.total}}</td>
+                                <td>{{ formatDecimal(row.total) }}</td>
                             </tr>
                         </data-table>
     
@@ -71,8 +71,10 @@
 <script>
 
     import DataTable from '../../components/DataTableGlobalPayment.vue'
+    import {decimalQuantity} from '@mixins/decimal-quantity'
 
     export default {
+        mixins: [decimalQuantity],
         components: {DataTable},
         data() {
             return {

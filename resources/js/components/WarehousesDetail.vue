@@ -23,10 +23,10 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-right pt-2">
-                <el-button @click.prevent="close()">Cerrar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+        </span>
     </el-dialog>
 </template>
 

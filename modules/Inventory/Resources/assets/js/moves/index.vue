@@ -20,9 +20,9 @@
                         <th>Fecha</th>
                         <th>Producto</th>
                         <th >Cantidad</th>
-                        <th>Almacen Inicial</th>
-                        <th>Almacen Destino</th>
-                        <th class="text-right">Acciones</th>
+                        <th>Almacén Inicial</th>
+                        <th>Almacén Destino</th>
+                        <th class="text-end">Acciones</th>
                     <tr>
                     <tr slot-scope="{ index, row }">
                         <td>{{ index }}</td>
@@ -31,8 +31,8 @@
                         <td >{{ row.quantity }}</td>
                         <td>{{ row.warehouse }}</td>
                         <td>{{ row.warehouse_destination }}</td>
-                        <td class="text-right">
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-warning"
+                        <td class="text-end">
+                            <button type="button" class="btn btn-xs btn-warning btn-shad btn-shad-text"
                                     @click.prevent="clickRemove(row.id)">Remover</button>
                         </td>
                     </tr>

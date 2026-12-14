@@ -6,6 +6,10 @@ use App\Models\Tenant\Item;
 use Illuminate\Support\ServiceProvider;
 // use Illuminate\Database\Eloquent\Factory;
 use Modules\Item\Observers\ItemObserver;
+use Modules\Item\Observers\ItemTextFilterSourceObserver;
+use Modules\Item\Models\Brand;
+use Modules\Item\Models\Category;
+use Modules\Item\Models\ProductVariableValue;
 
 class ItemServiceProvider extends ServiceProvider
 {
@@ -23,6 +27,9 @@ class ItemServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
 
         Item::observe(ItemObserver::class);
+        Brand::observe(ItemTextFilterSourceObserver::class);
+        Category::observe(ItemTextFilterSourceObserver::class);
+        ProductVariableValue::observe(ItemTextFilterSourceObserver::class);
     }
 
     /**

@@ -3,12 +3,15 @@
 namespace Modules\Inventory\Http\Resources;
 
 use App\Models\Tenant\Item;
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Modules\Inventory\Models\InventoryTransaction;
 use Modules\Inventory\Helpers\InventoryValuedKardex;
 
 class ReportValuedKardexCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -17,6 +20,8 @@ class ReportValuedKardexCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // Relaciones que getReportValuedKardexCollection() lee por cada producto
+        $this->loadCollectionRelations(['category', 'brand', 'warehousePrices']);
 
         return $this->collection->transform(function($row, $key){
             /**
@@ -39,6 +44,7 @@ class ReportValuedKardexCollection extends ResourceCollection
                 'category_description' => optional($row->category)->name,
                 'brand_description' => optional($row->brand)->name,
                 'unit_type_id' => $row->unit_type_id,
+                'unit_type_label' => func_unit_type_display($row->unit_type_id),
                 'quantity_sale' => number_format($quantity_sale,2, ".", ""),
                 'purchase_unit_price' => number_format($row->purchase_unit_price,2, ".", ""),
                 'total_sales' => number_format($total_sales,2, ".", ""),

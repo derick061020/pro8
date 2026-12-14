@@ -41,7 +41,7 @@
                                 </el-switch>
                                 <small class="form-control-feedback" v-if="errors.enable_whatsapp" v-text="errors.enable_whatsapp[0]"></small>
                                 <br>
-                                <small class="form-control-feedback">Se mostrará el botón de Whatsapp en la parte inferior derecha en el sistema del cliente.</small>
+                                <small class="form-control-feedback text-muted">Se mostrará el botón de Whatsapp en la parte inferior derecha en el sistema del cliente.</small>
                             </div>
                         </div>
                         <div class="col-12">
@@ -53,7 +53,7 @@
                                     v-model="form.introduction"
                                     :config="editorConfig"
                                 />
-                                <small class="form-control-feedback">Agrega detalles sobre el soporte. Puede indicar algún mensaje corto sobre como es la atención o el  horario o forma de comunicarse con soporte.</small>
+                                <small class="form-control-feedback text-muted">Agrega detalles sobre el soporte. Puede indicar algún mensaje corto sobre como es la atención o el  horario o forma de comunicarse con soporte.</small>
                                 <small class="form-control-feedback" v-if="errors.introduction" v-text="errors.introduction[0]"></small>
                             </div>
                         </div>

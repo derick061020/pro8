@@ -158,11 +158,16 @@
         .public-code-bar strong { font-size: 13px; color: #155724; }
 
         /* ── Pie ── */
-        .footer {
-            margin-top: 20px;
+        .legal-notice {
             border-top: 1px solid #ddd;
-            padding-top: 8px;
-            font-size: 9px;
+            padding-top: 6px;
+            font-size: 8.5px;
+            color: #555;
+            line-height: 1.4;
+        }
+        .footer {
+            margin-top: 4px;
+            font-size: 8px;
             color: #aaa;
             text-align: center;
         }
@@ -179,6 +184,24 @@
     </style>
 </head>
 <body>
+
+    <htmlpagefooter name="claimFooter">
+        <div class="legal-notice">
+            <div>La formulación de la queja o reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI.</div>
+            <div>El proveedor debe dar respuesta al reclamo o queja en un plazo no mayor a quince (15) días hábiles, el cual es improrrogable.</div>
+            <div>Si no se consigna de manera adecuada toda la información mínima obligatoria, la queja o el reclamo se considerará no presentado.</div>
+        </div>
+        <div class="footer">
+            Generado el {{ now()->format('d/m/Y H:i:s') }}
+            &nbsp;·&nbsp;
+            Código: {{ $claim->code }}
+            &nbsp;·&nbsp;
+            {{ config('app.name') }}
+            &nbsp;·&nbsp;
+            Página {PAGENO} de {nbpg}
+        </div>
+    </htmlpagefooter>
+    <sethtmlpagefooter name="claimFooter" value="on" />
 
     {{-- Encabezado empresa --}}
     <div class="company-header">
@@ -200,7 +223,7 @@
                 @endphp
                 <td class="company-logo-cell">
                     <div class="company-logo-box">
-                        <img src="data:{{ mime_content_type($logoPath) }};base64,{{ base64_encode(file_get_contents($logoPath)) }}"
+                        <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri($logoPath) }}"
                              width="{{ $displayW }}" height="{{ $displayH }}" alt="{{ $company->name }}">
                     </div>
                 </td>
@@ -310,6 +333,43 @@
                         <span class="field-value">{{ $claim->address ?? '—' }}</span>
                     </td>
                 </tr>
+                @if($claim->is_minor)
+                @php $guardianLabel = \Modules\ClaimsBook\Models\Tenant\Claim::GUARDIAN_TYPES[$claim->guardian_type] ?? 'Representante'; @endphp
+                <tr>
+                    <td class="full" colspan="2">
+                        <span class="field-label">Menor de edad · Datos del {{ mb_strtolower($guardianLabel) }}</span>
+                        <span class="field-value">{{ $claim->guardian_name ?? '—' }}</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="field-label">Tipo de documento</span>
+                        <span class="field-value">
+                            {{ $claim->guardianIdentityDocumentType ? $claim->guardianIdentityDocumentType->description : ($claim->guardian_identity_document_type ?? '—') }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="field-label">N° de documento</span>
+                        <span class="field-value">{{ $claim->guardian_document_number ?? '—' }}</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="field-label">Teléfono</span>
+                        <span class="field-value">{{ $claim->guardian_phone ?? '—' }}</span>
+                    </td>
+                    <td>
+                        <span class="field-label">Email</span>
+                        <span class="field-value">{{ $claim->guardian_email ?? '—' }}</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="full" colspan="2">
+                        <span class="field-label">Domicilio</span>
+                        <span class="field-value">{{ $claim->guardian_address ?? '—' }}</span>
+                    </td>
+                </tr>
+                @endif
             </table>
         </div>
     </div>
@@ -339,7 +399,12 @@
                 <tr>
                     <td>
                         <span class="field-label">N° de comprobante</span>
-                        <span class="field-value">{{ $claim->receipt_series }}-{{ $claim->receipt_number }}</span>
+                        <span class="field-value">
+                            @if(isset(\Modules\ClaimsBook\Models\Tenant\Claim::RECEIPT_DOCUMENT_TYPES[$claim->receipt_document_type]))
+                                {{ \Modules\ClaimsBook\Models\Tenant\Claim::RECEIPT_DOCUMENT_TYPES[$claim->receipt_document_type] }}
+                            @endif
+                            {{ $claim->receipt_series }}-{{ $claim->receipt_number }}
+                        </span>
                     </td>
                     <td>
                         <span class="field-label">Monto reclamado</span>
@@ -474,23 +539,15 @@
     </div>
 
     {{-- Sección 5: Resolución (si existe) --}}
-    @if($claim->resolution)
+    @if($claim->resolution_text)
     <div class="section">
         <div class="section-title">5. Resolución adoptada</div>
         <div class="section-body">
-            <div class="resolution-block">{{ $claim->resolution }}</div>
+            <div class="resolution-block">{!! nl2br(e($claim->resolution_text)) !!}</div>
         </div>
     </div>
     @endif
 
-    {{-- Pie de página --}}
-    <div class="footer">
-        Generado el {{ now()->format('d/m/Y H:i:s') }}
-        &nbsp;·&nbsp;
-        Código: {{ $claim->code }}
-        &nbsp;·&nbsp;
-        {{ config('app.name') }}
-    </div>
 
 </body>
 </html>

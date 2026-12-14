@@ -1,10 +1,7 @@
 <?php
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($hostname) 
-{
-    Route::domain($hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
 
         Route::get('client-errors/records', 'ClientErrorController@records');
          
@@ -17,5 +14,4 @@ if($hostname)
         });
 
     });
-}
 

@@ -17,7 +17,8 @@ class LockedAdmin
      */
     public function handle($request, Closure $next)
     {
-        $configuration = Configuration::first();
+        // Corre en cada petición web: solo la columna que se evalúa
+        $configuration = Configuration::query()->select('locked_admin')->first();
 
         // 1. Verificación global de panel bloqueado
         if ($configuration && $configuration->locked_admin) {

@@ -91,4 +91,20 @@ class PurchaseQuotation extends ModelTenant
     {
         return $this->hasMany(PurchaseOrder::class);
     }
+
+    /**
+     * True si existe al menos una OC vinculada que no esté anulada/rechazada.
+     * Las OC anuladas no deben bloquear editar ni volver a generar.
+     */
+    public function hasActivePurchaseOrders(): bool
+    {
+        // si el listado ya trajo el conteo (loadCount) no se consulta por cada fila
+        if (array_key_exists('active_purchase_orders_count', $this->attributes)) {
+            return $this->attributes['active_purchase_orders_count'] > 0;
+        }
+
+        return $this->purchase_orders()
+            ->whereNotIn('state_type_id', PurchaseOrder::VOIDED_REJECTED_IDS)
+            ->exists();
+    }
 }

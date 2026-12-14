@@ -14,6 +14,7 @@ use App\Models\Tenant\SaleNote;
 use App\Models\Tenant\Company;
 use Carbon\Carbon;
 use App\Http\Resources\Tenant\SaleNoteCollection;
+use Modules\Report\Helpers\ReportPreloadHelper;
 
 class ReportSaleNoteController extends Controller
 {
@@ -72,6 +73,7 @@ class ReportSaleNoteController extends Controller
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
         $records = $this->getRecords($request->all(), SaleNote::class)->get();
+        $this->preloadRecordsForFormat($records);
         $filters = $request->all();
         $pdf = PDF::loadView('report::sale_notes.report_pdf', compact("records", "company", "establishment", "filters"))->setPaper('a4', 'landscape');
         $filename = 'Reporte_Nota_Ventas_'.date('YmdHis');
@@ -90,6 +92,7 @@ class ReportSaleNoteController extends Controller
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
 
         $records = $this->getRecords($request->all(), SaleNote::class)->get();
+        $this->preloadRecordsForFormat($records);
         $filters = $request->all();
         $SaleNoteExport = new SaleNoteExport();
 
@@ -101,5 +104,25 @@ class ReportSaleNoteController extends Controller
 
         return $SaleNoteExport->download('Reporte_Nota_Ventas_' . Carbon::now() . '.xlsx');
 
+    }
+
+
+    /**
+     * Lo que las vistas pdf/excel leen por cada fila se carga una sola vez
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection $records
+     * @return void
+     */
+    private function preloadRecordsForFormat($records)
+    {
+        $records->loadMissing([
+            'documents' => function ($query) {
+                $query->whereFilterWithOutRelations();
+            },
+            'quotation.sale_opportunity',
+            'agent',
+        ]);
+
+        ReportPreloadHelper::loadWebPlatforms($records);
     }
 }

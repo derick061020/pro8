@@ -1,6 +1,7 @@
 <template>
     <el-dialog title="Crear Orden de Pago Manual" :visible="showDialogOrder" @open="open" @close="close">
         <form
+            :id="'dialog-form-' + _uid"
             autocomplete="off"
             @submit.prevent="submit"
         >
@@ -65,13 +66,13 @@
                     <div class="sub-title text-muted my-3">
                         <small>Recuerda que las órdenes manuales le ayudaran a dar seguimiento de pagos como cotizaciones u otros de forma interna. Estas NO generan bloqueos automáticos en las cuentas de tus clientes.</small>
                     </div>
-                    <div class="col-md-12 text-end pt-2">
-                        <el-button type="primary" native-type="submit" @click="form.notify = false" :loading="loading_submit">Crear orden</el-button>
-                        <el-button type="primary" native-type="submit" @click="form.notify = true" :loading="loading_submit">Crear y notificar Orden</el-button>
-                    </div>
                 </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" @click="form.notify = false" :loading="loading_submit">Crear orden</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" @click="form.notify = true" :loading="loading_submit">Crear y notificar Orden</el-button>
+        </span>
     </el-dialog>
 </template>
 

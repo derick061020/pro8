@@ -130,6 +130,8 @@ class Income extends ModelTenant
                 'document_type'=> function($q){
                     $q->select('id', 'description');
                 }, 
+                'income_type',
+                'items',
             ]);
     }
     

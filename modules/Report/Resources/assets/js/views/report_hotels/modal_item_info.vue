@@ -32,22 +32,24 @@
                     :key="index">
                     <td>{{ getDescription(row) }}</td>
                     <td v-if="from_documents === false">{{ getPaymentStatus(row)  }}</td>
-                    <td>{{ getTotal(row) }}</td>
+                    <td>{{ formatDecimal(getTotal(row)) }}</td>
                 </tr>
                 </tbody>
             </table>
 
 
         </div>
-        <div class="form-actions text-right pt-2">
-            <el-button @click.prevent="close()">Cerrar</el-button>
-        </div>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+        </span>
     </el-dialog>
 </template>
 <script>
 import {mapActions, mapState} from "vuex";
+import {decimalQuantity} from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     props: [
         'from_documents',
         'item',

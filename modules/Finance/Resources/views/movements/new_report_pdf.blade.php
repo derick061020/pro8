@@ -123,10 +123,12 @@ $i = 0
                     $payments = !isset($value['payments']) ? 0 : (float)$value['payments'];
                     $type_movement = $value['type_movement'] ?? '';
                     $destination = $value['destination_description'] ?? '';
-                    $balance = ($type_movement == 'input') ? $balance + $payments : $balance - $payments;
-
-                    $total_input += ($type_movement == 'input') ? $payments : 0;
-                    $total_output += ($type_movement == 'output') ? $payments : 0;
+                    // Ingresos y gastos ya vienen en soles, y en el orden de fecha del listado
+                    $input = (isset($value['input']) && $value['input'] !== '-') ? (float)$value['input'] : 0;
+                    $output = (isset($value['output']) && $value['output'] !== '-') ? (float)$value['output'] : 0;
+                    $balance += $input - $output;
+                    $total_input += $input;
+                    $total_output += $output;
                     /*
 
                     if(in_array($value->instance_type, ['expense', 'income'])){
@@ -157,9 +159,9 @@ $i = 0
                         <td class="celda"> {{$destination_array['cci'] . " "}} &nbsp;</td>
                         <td class="celda">{{$value['instance_type_description']}}</td>
 
-                        <td class="celda"> {{ ($type_movement == 'input') ? "S/".number_format($payments, 2, ".", "") : '-' }}</td>
-                        <td class="celda"> {{ ($type_movement == 'output') ? "S/".number_format($payments, 2, ".", "") : '-' }}</td>
-                        <td class="celda">S/{{ $balance }}</td>
+                        <td class="celda"> {{ $input ? "S/".number_format($input, 2, ".", "") : '-' }}</td>
+                        <td class="celda"> {{ $output ? "S/".number_format($output, 2, ".", "") : '-' }}</td>
+                        <td class="celda">S/{{ number_format($balance, 2, ".", "") }}</td>
                     </tr>
 
 
@@ -167,11 +169,11 @@ $i = 0
                 </tbody>
                 <tfoot>
                 <tr>
-                    <td colspan="8"
+                    <td colspan="10"
                         class="celda"></td>
-                    <td class="celda">S/{{$total_input}}</td>
-                    <td class="celda">S/{{$total_output}}</td>
-                    <td class="celda">S/{{$total_input - $total_output}}</td>
+                    <td class="celda">S/{{ number_format($total_input, 2, ".", "") }}</td>
+                    <td class="celda">S/{{ number_format($total_output, 2, ".", "") }}</td>
+                    <td class="celda">S/{{ number_format($total_input - $total_output, 2, ".", "") }}</td>
                 </tr>
                 </tfoot>
             </table>

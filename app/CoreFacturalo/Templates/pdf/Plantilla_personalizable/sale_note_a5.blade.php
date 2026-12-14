@@ -7,7 +7,7 @@
     $left =  ($document->series) ? $document->series : $document->prefix;
     $tittle = $left.'-'.str_pad($document->number, 8, '0', STR_PAD_LEFT);
     $payments = $document->payments;
-    // $accounts = \App\Models\Tenant\BankAccount::all();
+    // $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
     $accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
     $configurationInPdf= App\CoreFacturalo\Helpers\Template\TemplateHelper::getConfigurationInPdf();
     
@@ -50,7 +50,7 @@
             <td width="20%">
                 <div class="company_logo_box">
                     <img
-                        src="data:{{mime_content_type(public_path("{$logo}"))}};base64, {{base64_encode(file_get_contents(public_path("{$logo}")))}}"
+                        src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}"
                         alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
@@ -287,7 +287,7 @@ foreach ($document->items as $row) {
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td> @endif
-            @if($showColumns['unidad'])<td class="text-center align-top">{{ $row->item->unit_type_id }}</td> @endif
+            @if($showColumns['unidad'])<td class="text-center align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td> @endif
             @if($showColumns['descripcion'])<td class="text-left">
 
                 @if($row->name_product_pdf)
@@ -303,7 +303,9 @@ foreach ($document->items as $row) {
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
                 @if($row->item->is_set == 1)
@@ -332,8 +334,8 @@ foreach ($document->items as $row) {
             @endif
             @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
             @php
-                $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+                $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+                $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
             @endphp
 
             @if($showColumns['lote'] && $showLoteColumn)

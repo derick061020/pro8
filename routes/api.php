@@ -2,19 +2,62 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Tenant\ConfigurationImageController;
 
-Route::get('generate_token', 'Tenant\Api\MobileController@getSeries');
+// Versión de la API para que las apps verifiquen compatibilidad antes del
+// login (sin auth ni tenant), ver App\Support\ApiVersion.
+Route::get('version', 'Api\VersionController')->name('api.version');
+
+// Mismo uso que document/series: sin auth:api el usuario era null y siempre daba 500.
+Route::get('generate_token', 'Tenant\Api\MobileController@getSeries')
+    ->middleware(['tenant.required', 'auth:api', 'locked.tenant']);
 Route::post('consultas/search', 'System\PublicDocumentSearchController@searchApi')
     ->middleware('throttle:30,1')
     ->name('api.public_search.search');
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
-if ($hostname) {
-    Route::domain($hostname->fqdn)->group(function () {
+// Envío de WhatsApp desde el número conectado al superadmin, para servicios
+// externos. Auth propia por token (Authorization: Bearer), ver
+// System\Api\WhatsAppNotifyApiController.
+Route::prefix('whatsapp-notify')->middleware('throttle:30,1')->group(function () {
+    Route::post('text', 'System\Api\WhatsAppNotifyApiController@text')->name('api.whatsapp_notify.text');
+    Route::post('media', 'System\Api\WhatsAppNotifyApiController@media')->name('api.whatsapp_notify.media');
+    Route::post('pdf', 'System\Api\WhatsAppNotifyApiController@pdf')->name('api.whatsapp_notify.pdf');
+});
+
+    Route::domain(config('tenant.system_domain'))->group(function () {
+
+        Route::post('login', 'System\Api\AuthController@login');
+        Route::get('plans', 'System\Api\PlanController@records');
+
+        Route::middleware(['auth:system_api'])->group(function () {
+
+            //Resellers
+            Route::post('reseller/detail', 'System\Api\ResellerController@resellerDetail');
+            Route::post('reseller/lockedAdmin', 'System\Api\ResellerController@lockedAdmin');
+            Route::post('reseller/lockedTenant', 'System\Api\ResellerController@lockedTenant');
+            Route::get('reseller/detailsLimitReseller', 'System\Api\ResellerController@detailsLimitReseller');
+            Route::get('reseller/limits', 'System\Api\ResellerController@limits');
+            Route::put('reseller/limits', 'System\Api\ResellerController@updateLimits');
+            Route::delete('reseller/limits', 'System\Api\ResellerController@destroyLimits');
+            Route::post('reseller/limits/recalcular', 'System\Api\ResellerController@recalculateLimits');
+
+            //Tenants
+            Route::post('/tenants', 'System\Api\TenantController@store');
+
+            Route::get('restaurant/partner/list', 'System\Api\RestaurantPartnerController@list');
+            Route::post('restaurant/partner/store', 'System\Api\RestaurantPartnerController@store');
+            Route::post('restaurant/partner/search', 'System\Api\RestaurantPartnerController@search');
+
+        });
+
+    });
+
+    Route::middleware('tenant.required')->group(function () {
         Route::post('configurations/default-image', [ConfigurationImageController::class, 'upload']);
         Route::post('login', 'Tenant\Api\MobileController@login');
 
         Route::middleware(['auth:api', 'locked.tenant'])->group(function () {
             //MOBILE
+            
+            Route::get('stats/{startDate}/{endDate}', 'Tenant\Api\MobileController@stats');
             Route::get('record/qrapi', 'Tenant\Api\MobileController@record_qrapi');
             Route::get('document/series', 'Tenant\Api\MobileController@getSeries');
             Route::get('document/series-dispatch', 'Tenant\Api\MobileController@getSeriesDispatch');
@@ -25,6 +68,7 @@ if ($hostname) {
             Route::post('sale-note', 'Tenant\Api\SaleNoteController@store');
             Route::get('sale-note/series', 'Tenant\Api\SaleNoteController@series');
             Route::get('sale-note/lists', 'Tenant\Api\SaleNoteController@lists');
+            Route::get('sale-note/find/{id}', 'Tenant\Api\SaleNoteController@record');
             Route::post('item', 'Tenant\Api\MobileController@item');
             Route::post('items/{id}/update', 'Tenant\Api\MobileController@updateItem');
             Route::get('item/destroy/{item}', 'Tenant\Api\MobileController@destroyItem');
@@ -42,6 +86,15 @@ if ($hostname) {
             Route::post('documents', 'Tenant\Api\DocumentController@store');
             Route::get('documents/lists', 'Tenant\Api\DocumentController@lists');
             Route::get('documents/lists/{startDate}/{endDate}', 'Tenant\Api\DocumentController@lists');
+            // "documents/record/{id}" ya lo registra el modulo MobileApp, que gana por
+            // orden de registro; por eso este endpoint usa "find".
+            Route::get('documents/find/{id}', 'Tenant\Api\DocumentController@record');
+
+            // Mismo contrato que documents/find y sale-note/find: un registro por id,
+            // envuelto en "data", con 404 cuando no existe o no pertenece al vendedor.
+            Route::get('quotation/find/{id}', 'Tenant\Api\QuotationController@record');
+            Route::get('purchase/find/{id}', 'Tenant\Api\PurchaseController@record');
+            Route::get('dispatch/find/{id}', 'Tenant\Api\DispatchController@record');
             Route::post('documents/updatedocumentstatus', 'Tenant\Api\DocumentController@updatestatus');
             Route::post('summaries', 'Tenant\Api\SummaryController@store');
             Route::post('voided', 'Tenant\Api\VoidedController@store');
@@ -58,7 +111,8 @@ if ($hostname) {
 
             Route::post('dispatches/send', 'Tenant\Api\DispatchController@send');
             Route::post('dispatches/status_ticket', 'Tenant\Api\DispatchController@statusTicket');
-            Route::get('dispatches/tables', 'Tenant\Api\DispatchController@tables');
+            Route::get('dispatches/table-legacy', 'Tenant\Api\DispatchController@tables');
+            Route::get('dispatches/tables-legacy', 'Tenant\Api\DispatchController@tables');
             Route::get('dispatches/records', 'Tenant\Api\DispatchController@records');
 
             Route::post('documents_server', 'Tenant\Api\DocumentController@storeServer');
@@ -73,6 +127,7 @@ if ($hostname) {
 
             //Company
             Route::get('company', 'Tenant\Api\CompanyController@record');
+            Route::get('company/customers', 'Tenant\Api\CompanyController@searchCustomers');
 
             // Cotizaciones
             Route::get('quotations/list', 'Tenant\Api\QuotationController@list');
@@ -94,6 +149,7 @@ if ($hostname) {
                 Route::get('/items', 'Tenant\Api\SellnowController@items');
                 Route::get('/categories', 'Tenant\Api\SellnowController@categories');
                 Route::post('/favoriteitem', 'Tenant\Api\SellnowController@setFavoriteItem');
+                Route::get('/customers', 'Tenant\Api\CompanyController@searchCustomers');
             });
 
             Route::prefix('consigneds')->group(function () {
@@ -107,6 +163,12 @@ if ($hostname) {
                 Route::get('/addresses', 'Tenant\Api\ConsignedController@consignedAddresses');
             });
             Route::get('price-labels/active', 'Tenant\Api\MobileController@priceLabels');
+
+            // Placas por cliente - giro de negocio grifo/taps (equivalente movil de
+            // bussiness_turns/plates del modulo BusinessTurn).
+            Route::get('plates/{person_id}', 'Tenant\Api\PlateController@records');
+            Route::post('plates', 'Tenant\Api\PlateController@store');
+            Route::post('plates/{plate}/destroy', 'Tenant\Api\PlateController@destroy');
         });
         Route::get('documents/search/customers', 'Tenant\DocumentController@searchCustomers');
 
@@ -120,29 +182,3 @@ if ($hostname) {
         Route::get('certificates-qztray/digital', 'Tenant\CertificateQzTrayController@digital');
 
     });
-} else {
-    Route::domain(env('APP_URL_BASE'))->group(function () {
-
-        Route::post('login', 'System\Api\AuthController@login');
-        // Route::get('plans', 'System\Api\PlanController@records');
-
-        Route::middleware(['auth:system_api'])->group(function () {
-
-            //Resellers
-            Route::post('reseller/detail', 'System\Api\ResellerController@resellerDetail');
-            Route::post('reseller/lockedAdmin', 'System\Api\ResellerController@lockedAdmin');
-            Route::post('reseller/lockedTenant', 'System\Api\ResellerController@lockedTenant');
-            Route::get('reseller/detailsLimitReseller', 'System\Api\ResellerController@detailsLimitReseller');
-
-            //Tenants
-            Route::post('/tenants', 'System\Api\TenantController@store');
-
-            Route::get('restaurant/partner/list', 'System\Api\RestaurantPartnerController@list');
-            Route::post('restaurant/partner/store', 'System\Api\RestaurantPartnerController@store');
-            Route::post('restaurant/partner/search', 'System\Api\RestaurantPartnerController@search');
-
-        });
-
-    });
-
-}

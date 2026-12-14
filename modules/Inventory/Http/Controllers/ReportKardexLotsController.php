@@ -56,7 +56,7 @@ class ReportKardexLotsController extends Controller
             $data = $data->where('item_id', $item_id);
         }
 
-        return $data;
+        return $data->withItemForList();
 
     }
 

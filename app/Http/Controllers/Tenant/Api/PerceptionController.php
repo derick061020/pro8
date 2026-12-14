@@ -19,7 +19,7 @@ class PerceptionController extends Controller
         
         $fact = DB::connection('tenant')->transaction(function () use($request) {
         // $fact = DB::transaction(function () use($request) {
-            $facturalo = new Facturalo();
+            $facturalo = app(Facturalo::class);
             $facturalo->save($request->all());
             $facturalo->createXmlUnsigned();
             $facturalo->signXmlUnsigned();

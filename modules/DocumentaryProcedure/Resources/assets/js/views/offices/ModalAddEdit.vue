@@ -8,7 +8,7 @@
         @close="onClose"
         @open="onCreate"
     >
-        <form autocomplete="off" @submit.prevent="onSubmit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="onSubmit">
             <div class="form-body row">
                 <div class="form-group col-md-12">
                     <label class="control-label" for="name">
@@ -48,16 +48,15 @@
                     <el-color-picker
                         id="color"
                         v-model="form.color"
-                        :color-format="'true'"
+                        :color-format="'hex'"
                         :predefine="predefineColors"
                         :size="'medium'"
-                        show-alpha
                     >
                     </el-color-picker>
 
                     <div v-if="errors.color"
                          class="invalid-feedback">
-                        {{ errors.name[0] }}
+                        {{ errors.color[0] }}
                     </div>
 
                 </div>
@@ -71,28 +70,46 @@
                 </div>
 
 
+                <div class="form-group col-md-12">
+                    <label class="control-label">
+                        Usuarios asignados
+                    </label>
+                    <el-select
+                        v-model="form.users"
+                        multiple
+                        filterable
+                        clearable
+                        placeholder="Usuarios que pueden ver los expedientes de esta etapa"
+                    >
+                        <el-option
+                            v-for="worker in workers"
+                            :key="worker.id"
+                            :label="worker.name"
+                            :value="worker.id"
+                        ></el-option>
+                    </el-select>
+                    <div v-if="errors.users" class="invalid-feedback">
+                        {{ errors.users[0] }}
+                    </div>
+                </div>
                 <div class="form-group col-md-6">
                     <label>Activo</label>
                     <el-switch v-model="form.active"></el-switch>
                 </div>
-                <div class="row text-center col-md-12">
-                    <div class="col-6">
-                        <el-button
-                            :disabled="loading"
-                            :loading="loading"
-                            class="btn-block"
-                            native-type="submit"
-                            type="primary"
-                        >Guardar
-                        </el-button
-                        >
-                    </div>
-                    <div class="col-6">
-                        <el-button class="btn-block second-buton" @click="onClose">Cancelar</el-button>
-                    </div>
-                </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click="onClose">Cancelar</el-button>
+            <el-button
+                :disabled="loading"
+                :loading="loading"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+            >Guardar
+            </el-button
+            >
+        </span>
     </el-dialog>
 </template>
 
@@ -224,11 +241,16 @@ export default {
             this.color = null;
             if (this.office && this.office.id) {
                 this.form = this.office;
+                // Usuarios asignados a la etapa
+                if (!Array.isArray(this.form.users)) {
+                    this.$set(this.form, 'users', []);
+                }
                 this.title = "Editar Etapa";
             } else {
                 this.title = "Crear Etapa";
                 this.form = {
                     active: true,
+                    users: [],
                 };
             }
         },

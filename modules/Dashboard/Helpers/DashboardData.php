@@ -11,7 +11,6 @@ use Carbon\Carbon;
 use App\Models\Tenant\Person;
 use App\Models\Tenant\Item;
 use App\Models\Tenant\Purchase;
-use App\Models\Tenant\Establishment;
 use Modules\Inventory\Models\ItemWarehouse;
 use Modules\Expense\Models\Expense;
 use Modules\Dashboard\Traits\TotalsTrait;
@@ -80,58 +79,7 @@ class DashboardData
 
     private function resolveFilters(array $request = [])
     {
-        $period = $request['period'] ?? 'last_week';
-        $date_start = $request['date_start'] ?? Carbon::now()->subDays(7)->format('Y-m-d');
-        $date_end = $request['date_end'] ?? Carbon::now()->format('Y-m-d');
-        $month_start = $request['month_start'] ?? Carbon::now()->format('Y-m');
-        $month_end = $request['month_end'] ?? Carbon::now()->format('Y-m');
-
-        $d_start = null;
-        $d_end = null;
-
-        switch ($period) {
-            case 'month':
-                $d_start = Carbon::parse($month_start.'-01')->format('Y-m-d');
-                $d_end = Carbon::parse($month_start.'-01')->endOfMonth()->format('Y-m-d');
-                break;
-            case 'between_months':
-                $d_start = Carbon::parse($month_start.'-01')->format('Y-m-d');
-                $d_end = Carbon::parse($month_end.'-01')->endOfMonth()->format('Y-m-d');
-                break;
-            case 'date':
-                $d_start = $date_start;
-                $d_end = $date_start;
-                break;
-            case 'between_dates':
-            case 'last_week':
-                $d_start = $date_start;
-                $d_end = $date_end;
-                break;
-            case 'all':
-                break;
-            default:
-                $d_start = $date_start;
-                $d_end = $date_end;
-                break;
-        }
-
-        return [
-            'establishment_id' => $request['establishment_id'] ?? null,
-            'period' => $period,
-            'date_start' => $d_start,
-            'date_end' => $d_end,
-            'month_start' => $month_start,
-            'month_end' => $month_end,
-        ];
-    }
-
-    private function applyEstablishment($query, $establishment_id, $table = null)
-    {
-        if ($establishment_id) {
-            $query->where(($table ? "{$table}." : '').'establishment_id', $establishment_id);
-        }
-
-        return $query;
+        return DashboardFilterHelper::resolve($request);
     }
 
     private function applyDateRange($query, $date_start, $date_end, $column = 'date_of_issue')
@@ -169,6 +117,9 @@ class DashboardData
         $current = [];
 
         if (!empty($filters['date_start']) && !empty($filters['date_end']) && (($filters['period'] ?? null) !== 'month')) {
+            $previous = $this->previousRange($filters['date_start'], $filters['date_end']);
+            $this->preloadDailyKpis($previous['start'], $filters['date_end'], $filters['establishment_id'] ?? null);
+
             $current = $this->kpisForRange($filters['date_start'], $filters['date_end'], $filters['establishment_id'] ?? null);
             $previous = $this->previousRange($filters['date_start'], $filters['date_end']);
             $previous_data = $this->kpisForRange($previous['start'], $previous['end'], $filters['establishment_id'] ?? null);
@@ -183,6 +134,12 @@ class DashboardData
         }
 
         $base = !empty($filters['date_start']) ? Carbon::parse($filters['date_start'])->startOfMonth() : Carbon::now()->startOfMonth();
+
+        $this->preloadDailyKpis(
+            $base->copy()->subMonths($months - 1)->format('Y-m-d'),
+            $base->copy()->endOfMonth()->format('Y-m-d'),
+            $filters['establishment_id'] ?? null
+        );
 
         for ($i = $months - 1; $i >= 0; $i--) {
             $ref = $base->copy()->subMonths($i);
@@ -199,7 +156,7 @@ class DashboardData
 
     /**
      * KPIs de un rango (todas las sucursales), normalizado a PEN.
-     * net_utility es aproximado: ventas - compras - gastos (no usa costo por producto).
+     * net_utility: ventas - costo de productos vendidos - gastos (por item).
      */
     private function previousRange($date_start, $date_end)
     {
@@ -241,124 +198,197 @@ class DashboardData
         return $this->previousRange($filters['date_start'], $filters['date_end']);
     }
 
-    private function kpisForRange($date_start, $date_end, $establishment_id = null)
+    /**
+     * Componentes diarios ya leídos, por sucursal: [est => [fecha => componentes]].
+     * Varias series (KPIs, ventas del periodo, flujo de caja, meta) piden
+     * rangos que se solapan; cada día se lee de la BD una sola vez.
+     */
+    private $daily_kpis = [];
+
+    /** Rangos ya leídos por sucursal: [est => [[inicio, fin], ...]]. */
+    private $daily_kpis_ranges = [];
+
+    private static $empty_day = [
+        'documents_sales' => 0.0,
+        'documents_note_credit' => 0.0,
+        'documents_payment' => 0.0,
+        'documents_count' => 0,
+        'sale_notes_total' => 0.0,
+        'sale_notes_payment' => 0.0,
+        'sale_notes_count' => 0,
+        'document_cost' => 0.0,
+        'sale_note_cost' => 0.0,
+        'expenses' => 0.0,
+    ];
+
+    /**
+     * Precarga los componentes diarios de un rango completo para que las
+     * llamadas posteriores a kpisForRange() sobre sub-rangos no consulten.
+     */
+    private function preloadDailyKpis($date_start, $date_end, $establishment_id = null)
     {
-        $documents = Document::query()
-            ->whereBetween('date_of_issue', [$date_start, $date_end])
-            ->whereIn('state_type_id', ['01', '03', '05', '07', '13'])
-            ->when($establishment_id, function ($query) use ($establishment_id) {
-                $query->where('establishment_id', $establishment_id);
-            })->get();
+        $key = (string) $establishment_id;
 
-        $documents_sales_total = 0;
-        $documents_note_credit = 0;
-        $documents_payment = 0;
-        $documents_count = 0;
-
-        foreach ($documents as $doc) {
-            $factor = ($doc->currency_type_id == 'USD') ? $doc->exchange_rate_sale : 1;
-
-            if (in_array($doc->document_type_id, ['01', '03', '08'])) {
-                $documents_sales_total += $doc->total * $factor;
-                $documents_payment += collect($doc->payments)->sum('payment') * $factor;
-                $documents_count++;
-            } elseif ($doc->document_type_id == '07') {
-                $documents_note_credit += $doc->total * $factor;
+        foreach ($this->daily_kpis_ranges[$key] ?? [] as $range) {
+            if ($range[0] <= $date_start && $range[1] >= $date_end) {
+                return;
             }
         }
 
-        $documents_total = $documents_sales_total - $documents_note_credit;
+        $days = [];
+        $touch = function ($date) use (&$days) {
+            $date = substr($date, 0, 10);
+            if (!isset($days[$date])) {
+                $days[$date] = static::$empty_day;
+            }
 
-        $sale_notes = SaleNote::query()
-            ->where('changed', false)
-            ->whereStateTypeAccepted()
+            return $date;
+        };
+
+        $factor = "(CASE WHEN currency_type_id = 'USD' THEN exchange_rate_sale ELSE 1 END)";
+        $paid = 'LEAST(IFNULL((SELECT SUM(payment) FROM %s p WHERE p.%s = %s.id), 0), total)';
+
+        $documents = DB::connection('tenant')->table('documents')
             ->whereBetween('date_of_issue', [$date_start, $date_end])
+            ->whereIn('state_type_id', ['01', '03', '05', '07', '13'])
+            ->whereIn('document_type_id', ['01', '03', '07', '08'])
             ->when($establishment_id, function ($query) use ($establishment_id) {
                 $query->where('establishment_id', $establishment_id);
-            })->get();
+            })
+            ->groupBy('date_of_issue', 'document_type_id')
+            ->selectRaw('date_of_issue, document_type_id, COUNT(*) as quantity, '
+                . "SUM(total * {$factor}) as total, "
+                . 'SUM(' . sprintf($paid, 'document_payments', 'document_id', 'documents') . " * {$factor}) as payment")
+            ->get();
 
-        $sale_notes_total = 0;
-        $sale_notes_payment = 0;
-        $sale_notes_count = $sale_notes->count();
+        foreach ($documents as $row) {
+            $date = $touch($row->date_of_issue);
 
-        foreach ($sale_notes as $sn) {
-            $factor = ($sn->currency_type_id == 'USD') ? $sn->exchange_rate_sale : 1;
-            $sale_notes_total += $sn->total * $factor;
-            $sale_notes_payment += collect($sn->payments)->sum('payment') * $factor;
+            if ($row->document_type_id === '07') {
+                $days[$date]['documents_note_credit'] += (float) $row->total;
+                continue;
+            }
+
+            $days[$date]['documents_sales'] += (float) $row->total;
+            $days[$date]['documents_payment'] += (float) $row->payment;
+            $days[$date]['documents_count'] += (int) $row->quantity;
         }
 
-        $purchases = Purchase::query()
+        $sale_notes = DB::connection('tenant')->table('sale_notes')
+            ->where('changed', false)
             ->whereIn('state_type_id', ['01', '03', '05', '07', '13'])
             ->whereBetween('date_of_issue', [$date_start, $date_end])
             ->when($establishment_id, function ($query) use ($establishment_id) {
                 $query->where('establishment_id', $establishment_id);
-            })->get();
+            })
+            ->groupBy('date_of_issue')
+            ->selectRaw('date_of_issue, COUNT(*) as quantity, '
+                . "SUM(total * {$factor}) as total, "
+                . 'SUM(' . sprintf($paid, 'sale_note_payments', 'sale_note_id', 'sale_notes') . " * {$factor}) as payment")
+            ->get();
 
-        $purchases_total = 0;
-        foreach ($purchases as $purchase) {
-            $factor = ($purchase->currency_type_id == 'USD') ? $purchase->exchange_rate_sale : 1;
-            $purchases_total += ($purchase->total + $purchase->total_perception) * $factor;
+        foreach ($sale_notes as $row) {
+            $date = $touch($row->date_of_issue);
+            $days[$date]['sale_notes_total'] += (float) $row->total;
+            $days[$date]['sale_notes_payment'] += (float) $row->payment;
+            $days[$date]['sale_notes_count'] += (int) $row->quantity;
         }
 
-        $expenses = Expense::query()
-            ->where('state_type_id', '05')
-            ->whereBetween('date_of_issue', [$date_start, $date_end])
-            ->when($establishment_id, function ($query) use ($establishment_id) {
-                $query->where('establishment_id', $establishment_id);
-            })->get();
+        $costs = (new DashboardUtility())->costsByDay($establishment_id, $date_start, $date_end);
 
-        $expenses_total = 0;
-        foreach ($expenses as $expense) {
-            $factor = ($expense->currency_type_id == 'USD') ? $expense->exchange_rate_sale : 1;
-            $expenses_total += $expense->total * $factor;
+        foreach ($costs as $date => $cost) {
+            $date = $touch($date);
+            foreach ($cost as $field => $value) {
+                $days[$date][$field] += $value;
+            }
         }
 
-        $monthly_sales = $documents_total + $sale_notes_total;
-        $sales_count = $documents_count + $sale_notes_count;
+        // Días sin movimiento del rango quedan marcados como leídos (en cero).
+        $this->daily_kpis_ranges[$key][] = [$date_start, $date_end];
+        $this->daily_kpis[$key] = array_merge($this->daily_kpis[$key] ?? [], $days);
+    }
+
+    /**
+     * KPIs de un rango, normalizado a PEN.
+     * net_utility: ventas - costo de productos vendidos - gastos (por item).
+     * Mismo resultado que calcularlo con DashboardUtility::calculateUtilityTotals()
+     * (redondeos incluidos), pero a partir de los componentes diarios.
+     */
+    private function kpisForRange($date_start, $date_end, $establishment_id = null)
+    {
+        $this->preloadDailyKpis($date_start, $date_end, $establishment_id);
+
+        $sum = static::$empty_day;
+
+        foreach ($this->daily_kpis[(string) $establishment_id] ?? [] as $date => $day) {
+            if ($date < $date_start || $date > $date_end) {
+                continue;
+            }
+            foreach ($day as $field => $value) {
+                $sum[$field] += $value;
+            }
+        }
+
+        $documents_total = $sum['documents_sales'] - $sum['documents_note_credit'];
+        $monthly_sales = $documents_total + $sum['sale_notes_total'];
+        $sales_count = $sum['documents_count'] + $sum['sale_notes_count'];
         $average_ticket = $sales_count > 0 ? ($monthly_sales / $sales_count) : 0;
-        $accounts_receivable = max($monthly_sales - ($documents_payment + $sale_notes_payment), 0);
-        $net_utility = $monthly_sales - $purchases_total - $expenses_total;
+        $accounts_receivable = max($monthly_sales - ($sum['documents_payment'] + $sum['sale_notes_payment']), 0);
+
+        // Mismos redondeos que DashboardUtility::calculateUtilityTotals()
+        $total_income = round($documents_total + $sum['sale_notes_total'], 2);
+        $total_egress = round($sum['document_cost'], 2) + round($sum['sale_note_cost'], 2) + round($sum['expenses'], 2);
+        $utility = $total_income - $total_egress;
 
         return [
             'monthly_sales' => round($monthly_sales, 2),
             'average_ticket' => round($average_ticket, 2),
             'accounts_receivable' => round($accounts_receivable, 2),
-            'net_utility' => round($net_utility, 2),
+            'net_utility' => round((float) number_format($utility, 2, '.', ''), 2),
             'income' => round($monthly_sales, 2),
-            'egress' => round($purchases_total + $expenses_total, 2),
+            'egress' => (float) number_format($total_egress, 2, '.', ''),
         ];
     }
 
     public function lowStock(array $request = [])
     {
         $filters = $this->resolveFilters($request);
-        $establishment_id = $filters['establishment_id'] ?: optional(Establishment::select('id')->first())->id;
+        $establishment_id = $filters['establishment_id'];
         $stock_limit = 10;
 
-        $rows = ItemWarehouse::with('item:id,description,stock_min')
-            ->whereHas('item', function ($query) {
-                $query->whereNotIsSet()
-                      ->where('status', true)
-                      ->where('unit_type_id', '!=', 'ZZ');
+        // Stock sumado por producto en SQL (antes se hidrataba cada item_warehouse).
+        // El orden de desempate replica el groupBy anterior: primera aparición.
+        $low = DB::connection('tenant')->table('item_warehouse')
+            ->join('items', 'items.id', '=', 'item_warehouse.item_id')
+            ->where('items.is_set', false)
+            ->where('items.status', true)
+            ->where('items.unit_type_id', '!=', 'ZZ')
+            ->when($establishment_id, function ($query) use ($establishment_id) {
+                $query->whereExists(function ($query) use ($establishment_id) {
+                    $query->select(DB::raw(1))
+                        ->from('warehouses')
+                        ->whereColumn('warehouses.id', 'item_warehouse.warehouse_id')
+                        ->where('warehouses.establishment_id', $establishment_id);
+                });
             })
-            ->whereHas('warehouse', function ($query) use ($establishment_id) {
-                $query->where('establishment_id', $establishment_id);
-            })
-            ->get();
+            ->groupBy('item_warehouse.item_id', 'items.description', 'items.stock_min')
+            ->havingRaw('SUM(item_warehouse.stock) <= ?', [$stock_limit])
+            ->orderByRaw('SUM(item_warehouse.stock)')
+            ->orderByRaw('MIN(item_warehouse.id)')
+            ->get([
+                'items.description',
+                'items.stock_min',
+                DB::raw('SUM(item_warehouse.stock) as stock'),
+            ])
+            ->map(function ($row) {
+                return [
+                    'product' => Item::clean($row->description),
+                    'stock' => (float) $row->stock,
+                    'stock_min' => (float) $row->stock_min,
+                ];
+            });
 
-        $low = $rows->filter(function ($row) use ($stock_limit) {
-            return $row->item && (float) $row->stock <= $stock_limit;
-        })->sortBy(function ($row) {
-            return (float) $row->stock;
-        });
-
-        $items = $low->map(function ($row) {
-            return [
-                'product' => $row->item->description,
-                'stock' => (float) $row->stock,
-                'stock_min' => (float) $row->item->stock_min,
-            ];
-        })->values();
+        $items = $low->values();
 
         return [
             'items' => $items,
@@ -628,7 +658,7 @@ class DashboardData
 
         $totals = [];
 
-        $documents = Document::query()
+        $documents = $this->leanQuery(Document::class, 'payments', true)
             ->whereBetween('date_of_issue', [$date_start, $date_end])
             ->whereIn('state_type_id', ['01', '03', '05', '07', '13'])
             ->whereIn('document_type_id', ['01', '03', '08'])
@@ -645,7 +675,7 @@ class DashboardData
             }
         }
 
-        $sale_notes = SaleNote::query()
+        $sale_notes = $this->leanQuery(SaleNote::class, 'payments', true)
             ->where('changed', false)
             ->whereStateTypeAccepted()
             ->whereBetween('date_of_issue', [$date_start, $date_end])
@@ -692,11 +722,13 @@ class DashboardData
 
         if (($filters['period'] ?? null) !== 'all' && !empty($filters['date_start']) && !empty($filters['date_end'])) {
             $previous = $this->previousComparisonRange($filters);
+            $this->preloadDailyKpis(min($previous['start'], $filters['date_start']), $filters['date_end'], $filters['establishment_id']);
             $labels = $this->rangeLabels($filters['date_start'], $filters['date_end']);
             $points = count($labels);
 
             return [
                 'labels' => $labels,
+                'previous_labels' => $this->rangeLabels($previous['start'], $previous['end']),
                 'current' => $this->salesByRange($filters['date_start'], $filters['date_end'], $filters['establishment_id'], $points),
                 'previous' => $this->salesByRange($previous['start'], $previous['end'], $filters['establishment_id'], $points),
                 'subtitle' => 'Barras solidas = periodo filtrado - gris = periodo anterior',
@@ -704,11 +736,18 @@ class DashboardData
         }
 
         $start_current = Carbon::now()->startOfWeek(Carbon::MONDAY);
+        $start_previous = $start_current->copy()->subWeek();
+
+        $previous_labels = [];
+        for ($i = 0; $i < 7; $i++) {
+            $previous_labels[] = $start_previous->copy()->addDays($i)->format('d/m');
+        }
 
         return [
             'labels' => ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+            'previous_labels' => $previous_labels,
             'current' => $this->dailySales($start_current, $filters['establishment_id']),
-            'previous' => $this->dailySales($start_current->copy()->subWeek(), $filters['establishment_id']),
+            'previous' => $this->dailySales($start_previous, $filters['establishment_id']),
             'subtitle' => 'Barras solidas = esta semana - gris = semana anterior',
         ];
     }
@@ -718,7 +757,7 @@ class DashboardData
         $date_start = $week_start->format('Y-m-d');
         $date_end = $week_start->copy()->addDays(6)->format('Y-m-d');
 
-        $documents = Document::query()
+        $documents = $this->leanQuery(Document::class)
             ->whereBetween('date_of_issue', [$date_start, $date_end])
             ->whereIn('state_type_id', ['01', '03', '05', '07', '13'])
             ->when($establishment_id, function ($query) use ($establishment_id) {
@@ -726,7 +765,7 @@ class DashboardData
             })
             ->get();
 
-        $sale_notes = SaleNote::query()
+        $sale_notes = $this->leanQuery(SaleNote::class)
             ->where('changed', false)
             ->whereStateTypeAccepted()
             ->whereBetween('date_of_issue', [$date_start, $date_end])
@@ -785,6 +824,8 @@ class DashboardData
 
     private function salesByRange($date_start, $date_end, $establishment_id = null, $points = null)
     {
+        $this->preloadDailyKpis($date_start, $date_end, $establishment_id);
+
         $start = Carbon::parse($date_start);
         $end = Carbon::parse($date_end);
         $days = $start->diffInDays($end) + 1;
@@ -859,6 +900,7 @@ class DashboardData
 
         if (($filters['period'] ?? null) !== 'all' && !empty($filters['date_start']) && !empty($filters['date_end'])) {
             $labels = $this->rangeLabels($filters['date_start'], $filters['date_end']);
+            $this->preloadDailyKpis($filters['date_start'], $filters['date_end'], $filters['establishment_id']);
             $start = Carbon::parse($filters['date_start']);
             $end = Carbon::parse($filters['date_end']);
             $days = $start->diffInDays($end) + 1;
@@ -891,6 +933,12 @@ class DashboardData
 
         $base = !empty($filters['date_start']) ? Carbon::parse($filters['date_start'])->startOfMonth() : Carbon::now()->startOfMonth();
 
+        $this->preloadDailyKpis(
+            $base->copy()->subMonths($months - 1)->format('Y-m-d'),
+            $base->copy()->endOfMonth()->format('Y-m-d'),
+            $filters['establishment_id']
+        );
+
         for ($i = $months - 1; $i >= 0; $i--) {
             $ref = $base->copy()->subMonths($i);
             $kpis = $this->kpisForRange($ref->format('Y-m-d'), $ref->copy()->endOfMonth()->format('Y-m-d'), $filters['establishment_id']);
@@ -915,12 +963,12 @@ class DashboardData
     {
 
         if($date_start && $date_end){
-            $sale_notes = SaleNote::query()->where('establishment_id', $establishment_id)
+            $sale_notes = $this->filterEstablishment($this->leanQuery(SaleNote::class, 'payments'), $establishment_id)
                                            ->where('changed', false)
                                            ->whereStateTypeAccepted()
                                            ->whereBetween('date_of_issue', [$date_start, $date_end])->get();
         }else{
-            $sale_notes = SaleNote::query()->where('establishment_id', $establishment_id)
+            $sale_notes = $this->filterEstablishment($this->leanQuery(SaleNote::class, 'payments'), $establishment_id)
                                            ->where('changed', false)
                                            ->whereStateTypeAccepted()
                                            ->get();
@@ -942,12 +990,12 @@ class DashboardData
 
             if($sale_note->currency_type_id == 'PEN'){
 
-                $sale_note_total_payment_pen += collect($sale_note->payments)->sum('payment');
+                $sale_note_total_payment_pen += min((float) collect($sale_note->payments)->sum('payment'), (float) $sale_note->total);
 
             }else{
 
                 $sale_note_total_usd += $sale_note->total * $sale_note->exchange_rate_sale;
-                $sale_note_total_payment_usd += collect($sale_note->payments)->sum('payment') * $sale_note->exchange_rate_sale;
+                $sale_note_total_payment_usd += min((float) collect($sale_note->payments)->sum('payment'), (float) $sale_note->total) * $sale_note->exchange_rate_sale;
 
             }
         }
@@ -998,7 +1046,7 @@ class DashboardData
      */
     public function sale_note_totals_global($start_date = null, $end_date = null)
     {
-        $sale_notes_query = SaleNote::without(['user', 'soap_type', 'state_type', 'currency_type', 'items'])
+        $sale_notes_query = SaleNote::query()->setEagerLoads([])
             ->where('changed', false)
             ->whereStateTypeAccepted()
             ->select('id', 'currency_type_id', 'total', 'exchange_rate_sale');
@@ -1026,12 +1074,9 @@ class DashboardData
 
             if($sale_note->currency_type_id == 'PEN'){
 
-                $sale_note_total_payment_pen += collect($sale_note->payments)->sum('payment');
-
             }else{
 
                 $sale_note_total_usd += $sale_note->total * $sale_note->exchange_rate_sale;
-                $sale_note_total_payment_usd += collect($sale_note->payments)->sum('payment') * $sale_note->exchange_rate_sale;
 
             }
         }
@@ -1052,14 +1097,12 @@ class DashboardData
     {
 
         if($date_start && $date_end){
-            $documents = Document::query()
-                ->where('establishment_id', $establishment_id)
+            $documents = $this->filterEstablishment($this->leanQuery(Document::class, 'payments'), $establishment_id)
                 ->whereBetween('date_of_issue', [$date_start, $date_end])
                 ->whereIn('state_type_id', ['01','03','05','07','13'])
                 ->get();
         }else{
-            $documents = Document::query()
-                ->where('establishment_id', $establishment_id)
+            $documents = $this->filterEstablishment($this->leanQuery(Document::class, 'payments'), $establishment_id)
                 ->whereIn('state_type_id', ['01','03','05','07','13'])
                 ->get();
         }
@@ -1092,7 +1135,7 @@ class DashboardData
 
                 if(in_array($document->state_type_id,['01','03','05','07','13'])){
 
-                    $document_total_payment_pen += collect($document->payments)->sum('payment');
+                    $document_total_payment_pen += min((float) collect($document->payments)->sum('payment'), (float) $document->total);
                     $document_total_note_credit_pen += ($document->document_type_id == '07') ? $document->total:0; //nota de credito
 
                 }
@@ -1102,7 +1145,7 @@ class DashboardData
 
                 if(in_array($document->state_type_id,['01','03','05','07','13'])){
 
-                    $document_total_payment_usd += collect($document->payments)->sum('payment') * $document->exchange_rate_sale;
+                    $document_total_payment_usd += min((float) collect($document->payments)->sum('payment'), (float) $document->total) * $document->exchange_rate_sale;
                     $document_total_note_credit_usd += ($document->document_type_id == '07') ? $document->total * $document->exchange_rate_sale:0; //nota de credito
 
                 }
@@ -1162,7 +1205,7 @@ class DashboardData
      */
     public function document_totals_globals($start_date = null, $end_date = null)
     {
-        $documents_query = Document::without(['user', 'soap_type', 'state_type', 'document_type', 'currency_type', 'group', 'items', 'invoice', 'note'])
+        $documents_query = Document::query()->setEagerLoads([])
                                     ->select('id', 'state_type_id', 'document_type_id', 'currency_type_id', 'total', 'exchange_rate_sale');
 
 
@@ -1201,8 +1244,6 @@ class DashboardData
             if($document->currency_type_id == 'PEN'){
 
                 if(in_array($document->state_type_id,['01','03','05','07','13'])){
-
-                    $document_total_payment_pen += collect($document->payments)->sum('payment');
                     $document_total_note_credit_pen += ($document->document_type_id == '07') ? $document->total:0; //nota de credito
 
                 }
@@ -1211,8 +1252,6 @@ class DashboardData
             }else{
 
                 if(in_array($document->state_type_id,['01','03','05','07','13'])){
-
-                    $document_total_payment_usd += collect($document->payments)->sum('payment') * $document->exchange_rate_sale;
                     $document_total_note_credit_usd += ($document->document_type_id == '07') ? $document->total * $document->exchange_rate_sale:0; //nota de credito
 
                 }
@@ -1241,8 +1280,7 @@ class DashboardData
      */
     public function salesTotalByRange($establishment_id, $date_start, $date_end)
     {
-        $documents_query = Document::query()
-            ->where('establishment_id', $establishment_id)
+        $documents_query = $this->filterEstablishment($this->leanQuery(Document::class), $establishment_id)
             ->whereIn('state_type_id', ['01','03','05','07','13']);
 
         if ($date_start && $date_end) {
@@ -1263,8 +1301,7 @@ class DashboardData
         }
         $documents_total = round($document_total - $document_note_credit, 2);
 
-        $sale_notes_query = SaleNote::query()
-            ->where('establishment_id', $establishment_id)
+        $sale_notes_query = $this->filterEstablishment($this->leanQuery(SaleNote::class), $establishment_id)
             ->where('changed', false)
             ->whereStateTypeAccepted();
 
@@ -1301,21 +1338,21 @@ class DashboardData
     {
 
         if($date_start && $date_end){
-            $sale_notes = SaleNote::query()->where('establishment_id', $establishment_id)
+            $sale_notes = $this->filterEstablishment($this->leanQuery(SaleNote::class), $establishment_id)
                                            ->where('changed', false)
                                            ->whereBetween('date_of_issue', [$date_start, $date_end])
                                            ->whereStateTypeAccepted()
                                            ->get();
 
-            $documents = Document::query()->where('establishment_id', $establishment_id)->whereBetween('date_of_issue', [$date_start, $date_end])->get();
+            $documents = $this->filterEstablishment($this->leanQuery(Document::class), $establishment_id)->whereBetween('date_of_issue', [$date_start, $date_end])->get();
 
         }else{
-            $sale_notes = SaleNote::query()->where('establishment_id', $establishment_id)
+            $sale_notes = $this->filterEstablishment($this->leanQuery(SaleNote::class), $establishment_id)
                                            ->where('changed', false)
                                            ->whereStateTypeAccepted()
                                            ->get();
 
-            $documents = Document::query()->where('establishment_id', $establishment_id)->get();
+            $documents = $this->filterEstablishment($this->leanQuery(Document::class), $establishment_id)->get();
         }
 
 
@@ -1478,22 +1515,27 @@ class DashboardData
         $h_start = 0;
         $h_end = 23;
 
+        $sale_notes_by_hour = $sale_notes->groupBy(function ($row) {
+            return substr($row->time_of_issue, 0, 2);
+        });
+        $documents_by_hour = $documents->groupBy(function ($row) {
+            return substr($row->time_of_issue, 0, 2);
+        });
+
         for ($h = $h_start; $h <= $h_end; $h++)
         {
             $h_format = str_pad($h, 2, '0', STR_PAD_LEFT);
+            $hour_sale_notes = $sale_notes_by_hour->get($h_format, collect());
+            $hour_documents = $documents_by_hour->get($h_format, collect());
 
             //SALE NOTE
             $sale_note_total_pen = 0;
             $sale_note_total_col_usd = [];
             $sale_note_total_usd = 0;
 
-            $sale_note_total_pen = $sale_notes->filter(function ($row) use($h_format) {
-                return substr($row->time_of_issue, 0, 2) === $h_format;
-            })->where('currency_type_id', 'PEN')->sum('total');
+            $sale_note_total_pen = $hour_sale_notes->where('currency_type_id', 'PEN')->sum('total');
 
-            $sale_note_total_col_usd = $sale_notes->filter(function ($row) use($h_format) {
-                return substr($row->time_of_issue, 0, 2) === $h_format;
-            })->where('currency_type_id', 'USD');
+            $sale_note_total_col_usd = $hour_sale_notes->where('currency_type_id', 'USD');
 
             foreach ($sale_note_total_col_usd as $sn) {
                 $sale_note_total_usd += $sn->total * $sn->exchange_rate_sale;
@@ -1512,26 +1554,18 @@ class DashboardData
             $document_total_nc_col_usd = [];
             $document_total_note_credit_usd = 0;
 
-            $document_total_pen = $documents->filter(function ($row) use($h_format) {
-                return substr($row->time_of_issue, 0, 2) === $h_format;
-            })->whereIn('state_type_id', ['01','03','05','07','13'])->where('currency_type_id', 'PEN')->whereIn('document_type_id', ['01','03','08'])->sum('total');
+            $document_total_pen = $hour_documents->whereIn('state_type_id', ['01','03','05','07','13'])->where('currency_type_id', 'PEN')->whereIn('document_type_id', ['01','03','08'])->sum('total');
 
-            $document_total_col_usd = $documents->filter(function ($row) use($h_format) {
-                return substr($row->time_of_issue, 0, 2) === $h_format;
-            })->whereIn('state_type_id', ['01','03','05','07','13'])->where('currency_type_id', 'USD')->whereIn('document_type_id', ['01','03','08']);
+            $document_total_col_usd = $hour_documents->whereIn('state_type_id', ['01','03','05','07','13'])->where('currency_type_id', 'USD')->whereIn('document_type_id', ['01','03','08']);
 
             foreach ($document_total_col_usd as $doc) {
                 $document_total_usd += $doc->total * $doc->exchange_rate_sale;
             }
 
             //NC
-            $document_total_note_credit_pen = $documents->filter(function ($row) use($h_format) {
-                return substr($row->time_of_issue, 0, 2) === $h_format;
-            })->whereIn('state_type_id', ['01','03','05','07','13'])->where('document_type_id', '07')->where('currency_type_id', 'PEN')->sum('total');
+            $document_total_note_credit_pen = $hour_documents->whereIn('state_type_id', ['01','03','05','07','13'])->where('document_type_id', '07')->where('currency_type_id', 'PEN')->sum('total');
 
-            $document_total_nc_col_usd = $documents->filter(function ($row) use($h_format) {
-                return substr($row->time_of_issue, 0, 2) === $h_format;
-            })->whereIn('state_type_id', ['01','03','05','07','13'])->where('document_type_id', '07')->where('currency_type_id', 'USD');
+            $document_total_nc_col_usd = $hour_documents->whereIn('state_type_id', ['01','03','05','07','13'])->where('document_type_id', '07')->where('currency_type_id', 'USD');
 
             foreach ($document_total_nc_col_usd as $docnc) {
                 $document_total_note_credit_usd += $docnc->total * $docnc->exchange_rate_sale;
@@ -1562,13 +1596,23 @@ class DashboardData
         $d_start = Carbon::parse($date_start);
         $d_end = Carbon::parse($date_end);
 
+        // Se agrupa una sola vez por fecha; antes cada día recorría toda la colección.
+        $sale_notes_by_day = $sale_notes->groupBy(function ($row) {
+            return Carbon::parse($row->date_of_issue)->format('Y-m-d');
+        });
+        $documents_by_day = collect($documents)->groupBy(function ($row) {
+            return Carbon::parse($row->date_of_issue)->format('Y-m-d');
+        });
+
         while ($d_start <= $d_end)
         {
+            $day_sale_notes = $sale_notes_by_day->get($d_start->format('Y-m-d'), collect());
+            $day_documents = $documents_by_day->get($d_start->format('Y-m-d'), collect());
 
             //SALE NOTE
-            $sale_note_total_pen = collect($sale_notes->where('currency_type_id', 'PEN'))->where('date_of_issue', $d_start)->sum('total');
+            $sale_note_total_pen = $day_sale_notes->where('currency_type_id', 'PEN')->sum('total');
 
-            $sale_note_total_usd = collect($sale_notes->where('currency_type_id', 'USD'))->where('date_of_issue', $d_start)->map(function ($item, $key) {
+            $sale_note_total_usd = $day_sale_notes->where('currency_type_id', 'USD')->map(function ($item, $key) {
                 return $item->total * $item->exchange_rate_sale;
             })->sum();
 
@@ -1576,29 +1620,25 @@ class DashboardData
             $sale_notes_array[$d_start->format('d').'d'] = $sale_note_total;
 
             //DOCUMENT
-            $document_total_pen = collect($documents)->whereIn('state_type_id', ['01','03','05','07','13'])
+            $document_total_pen = $day_documents->whereIn('state_type_id', ['01','03','05','07','13'])
                                                  ->whereIn('document_type_id', ['01','03','08'])
-                                                 ->where('currency_type_id', 'PEN')
-                                                 ->where('date_of_issue', $d_start)->sum('total');
+                                                 ->where('currency_type_id', 'PEN')->sum('total');
 
-            $document_total_usd = collect($documents)->whereIn('state_type_id', ['01','03','05','07','13'])
+            $document_total_usd = $day_documents->whereIn('state_type_id', ['01','03','05','07','13'])
                                                  ->whereIn('document_type_id', ['01','03','08'])
                                                  ->where('currency_type_id', 'USD')
-                                                 ->where('date_of_issue', $d_start)
                                                  ->map(function ($item, $key) {
                                                     return $item->total * $item->exchange_rate_sale;
                                                  })->sum();
 
-            $document_total_note_credit_pen = collect($documents)->where('document_type_id', '07')
+            $document_total_note_credit_pen = $day_documents->where('document_type_id', '07')
                                                             ->whereIn('state_type_id', ['01','03','05','07','13'])
                                                             ->where('currency_type_id', 'PEN')
-                                                            ->where('date_of_issue', $d_start)
                                                             ->sum('total');
 
-            $document_total_note_credit_usd = collect($documents)->where('document_type_id', '07')
+            $document_total_note_credit_usd = $day_documents->where('document_type_id', '07')
                                                             ->whereIn('state_type_id', ['01','03','05','07','13'])
                                                             ->where('currency_type_id', 'USD')
-                                                            ->where('date_of_issue', $d_start)
                                                             ->map(function ($item, $key) {
                                                                 return $item->total * $item->exchange_rate_sale;
                                                             })->sum();
@@ -1630,22 +1670,27 @@ class DashboardData
         $m_start = (int) substr($month_start, 5, 2);
         $m_end = (int) substr($month_end, 5, 2);
 //        dd($m_start);
+        $sale_notes_by_month = $sale_notes->groupBy(function ($row) {
+            return $row->date_of_issue->format('m');
+        });
+        $documents_by_month = $documents->groupBy(function ($row) {
+            return $row->date_of_issue->format('m');
+        });
+
         for ($m = $m_start; $m <= $m_end; $m++)
         {
             $m_format = str_pad($m, 2, '0', STR_PAD_LEFT);
+            $month_sale_notes = $sale_notes_by_month->get($m_format, collect());
+            $month_documents = $documents_by_month->get($m_format, collect());
 
             //SALE NOTE
             $sale_note_total_pen = 0;
             $sale_note_total_col_usd = [];
             $sale_note_total_usd = 0;
 
-            $sale_note_total_pen = $sale_notes->where('currency_type_id', 'PEN')->filter(function ($row) use($m_format) {
-                return $row->date_of_issue->format('m') === $m_format;
-            })->sum('total');
+            $sale_note_total_pen = $month_sale_notes->where('currency_type_id', 'PEN')->sum('total');
 
-            $sale_note_total_col_usd = $sale_notes->filter(function ($row) use($m_format) {
-                return $row->date_of_issue->format('m') === $m_format;
-            })->where('currency_type_id', 'USD');
+            $sale_note_total_col_usd = $month_sale_notes->where('currency_type_id', 'USD');
 
             foreach ($sale_note_total_col_usd as $sn) {
                 $sale_note_total_usd += $sn->total * $sn->exchange_rate_sale;
@@ -1663,27 +1708,19 @@ class DashboardData
             $document_total_nc_col_usd = [];
             $document_total_note_credit_usd = 0;
 
-            $document_total_pen = $documents->filter(function ($row) use($m_format) {
-                return $row->date_of_issue->format('m') === $m_format;
-            })->whereIn('state_type_id', ['01','03','05','07','13'])->where('currency_type_id', 'PEN')
+            $document_total_pen = $month_documents->whereIn('state_type_id', ['01','03','05','07','13'])->where('currency_type_id', 'PEN')
             ->whereIn('document_type_id', ['01','03','08'])->sum('total');
 
-            $document_total_col_usd = $documents->filter(function ($row) use($m_format) {
-                return $row->date_of_issue->format('m') === $m_format;
-            })->whereIn('state_type_id', ['01','03','05','07','13'])->where('currency_type_id', 'USD')->whereIn('document_type_id', ['01','03','08']);
+            $document_total_col_usd = $month_documents->whereIn('state_type_id', ['01','03','05','07','13'])->where('currency_type_id', 'USD')->whereIn('document_type_id', ['01','03','08']);
 
             foreach ($document_total_col_usd as $doc) {
                 $document_total_usd += $doc->total * $doc->exchange_rate_sale;
             }
 
             //NC
-            $document_total_note_credit_pen = $documents->filter(function ($row) use($m_format) {
-                return $row->date_of_issue->format('m') === $m_format;
-            })->whereIn('state_type_id', ['01','03','05','07','13'])->where('document_type_id', '07')->where('currency_type_id', 'PEN')->sum('total');
+            $document_total_note_credit_pen = $month_documents->whereIn('state_type_id', ['01','03','05','07','13'])->where('document_type_id', '07')->where('currency_type_id', 'PEN')->sum('total');
 
-            $document_total_nc_col_usd = $documents->filter(function ($row) use($m_format) {
-                return $row->date_of_issue->format('m') === $m_format;
-            })->whereIn('state_type_id', ['01','03','05','07','13'])->where('document_type_id', '07')->where('currency_type_id', 'USD');
+            $document_total_nc_col_usd = $month_documents->whereIn('state_type_id', ['01','03','05','07','13'])->where('document_type_id', '07')->where('currency_type_id', 'USD');
 
             foreach ($document_total_nc_col_usd as $docnc) {
                 $document_total_note_credit_usd += $docnc->total * $docnc->exchange_rate_sale;

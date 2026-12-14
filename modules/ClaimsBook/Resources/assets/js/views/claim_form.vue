@@ -14,8 +14,8 @@
       <!-- Nombre y datos de empresa -->
       <template v-if="showCompany && tables.company">
         <p class="cf-subtitle" style="margin-bottom:16px;">
-          <span v-if="tables.company.trade_name && tables.company.name !== tables.company.trade_name">{{ tables.company.name }}</span>
-          <span v-if="tables.company.trade_name && tables.company.name !== tables.company.trade_name && tables.company.ruc" style="margin:0 5px;">·</span>
+          <span v-if="tables.company.name">{{ tables.company.name }}</span>
+          <span v-if="tables.company.name && tables.company.ruc" style="margin:0 5px;">·</span>
           <span v-if="tables.company.ruc">RUC {{ tables.company.ruc }}</span>
         </p>
       </template>
@@ -30,14 +30,16 @@
     <!-- Código de reclamo previo -->
     <div v-if="showPrevCodeSection" class="cf-prev-code-card">
       <p class="cf-prev-code-hint" style="cursor:pointer; user-select:none; display:flex; align-items:center; justify-content:space-between; margin:0;" @click="showPrevCodeForm = !showPrevCodeForm">
-        <span>¿Ya presentó un reclamo? Consulte su estado aqui</span>
+        <span>¿Ya presentó un reclamo? Consulte su estado aquí</span>
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" :style="showPrevCodeForm ? 'transform:rotate(180deg)' : ''">
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
       </p>
       <div v-if="showPrevCodeForm" class="cf-inline" style="margin-top:12px;">
-        <el-input v-model="form.previous_code" placeholder="Ej: RJL76KQ2WO37U" size="small"
+        <el-input v-model="form.previous_code" placeholder="Código (ej: K7MXR)" size="small"
           :disabled="lookingUp"></el-input>
+        <el-input v-model="lookupDocument" placeholder="N° de documento del reclamante" size="small"
+          :disabled="lookingUp" @keyup.enter.native="lookupPreviousCode"></el-input>
         <button class="cf-btn cf-btn-primary" :disabled="lookingUp" @click="lookupPreviousCode">
           <span v-if="lookingUp" class="cf-spinner"></span>
           <span v-else>Verificar</span>
@@ -127,7 +129,7 @@
         <!-- Resolución (solo cuando está cerrado) -->
         <div v-if="previousClaim.is_closed" class="cf-resolution-box" style="margin-top:12px">
           <p class="cf-resolution-label">Resolución de la empresa</p>
-          <div v-if="previousClaim.resolution" class="cf-resolution-text cf-resolution-html" v-html="previousClaim.resolution"></div>
+          <div v-if="previousClaim.resolution" class="cf-resolution-text" style="white-space:pre-wrap">{{ previousClaim.resolution }}</div>
           <p v-else class="cf-resolution-text">Sin resolución registrada.</p>
         </div>
 
@@ -280,6 +282,66 @@
                 placeholder="Seleccione su ubicación" filterable clearable style="width:100%"></el-cascader>
             </el-form-item>
           </el-col>
+          <el-col :span="24">
+            <el-form-item>
+              <div class="cf-switch-row">
+                <el-switch v-model="form.is_minor"></el-switch>
+                <span class="cf-switch-label">Soy menor de edad</span>
+              </div>
+            </el-form-item>
+          </el-col>
+
+          <template v-if="form.is_minor">
+            <el-col :span="24">
+              <div class="cf-receipt-section">
+                <p class="cf-receipt-section-title">Datos del padre, madre o representante</p>
+                <el-row :gutter="16">
+                  <el-col :span="8" :xs="24">
+                    <el-form-item label="Vínculo" prop="guardian_type">
+                      <el-select v-model="form.guardian_type" placeholder="Seleccione" style="width:100%">
+                        <el-option value="padre" label="Padre"></el-option>
+                        <el-option value="madre" label="Madre"></el-option>
+                        <el-option value="representante" label="Representante"></el-option>
+                      </el-select>
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="8" :xs="24">
+                    <el-form-item label="Tipo de documento" prop="guardian_identity_document_type">
+                      <el-select v-model="form.guardian_identity_document_type" placeholder="Seleccione" style="width:100%">
+                        <el-option v-for="item in tables.identity_document_types" :key="item.id" :label="item.description"
+                          :value="item.id"></el-option>
+                      </el-select>
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="8" :xs="24">
+                    <el-form-item label="N° de documento" prop="guardian_document_number">
+                      <el-input v-model="form.guardian_document_number" placeholder="12345678"></el-input>
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="24">
+                    <el-form-item label="Nombre completo" prop="guardian_name">
+                      <el-input v-model="form.guardian_name" placeholder="Nombres y apellidos"></el-input>
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="16" :xs="24">
+                    <el-form-item label="Correo electrónico" prop="guardian_email">
+                      <el-input v-model="form.guardian_email" placeholder="correo@ejemplo.com" type="email"></el-input>
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="8" :xs="24">
+                    <el-form-item label="Teléfono" prop="guardian_phone">
+                      <el-input v-model="form.guardian_phone" placeholder="987654321"></el-input>
+                    </el-form-item>
+                  </el-col>
+                  <el-col :span="24">
+                    <el-form-item label="Domicilio" prop="guardian_address">
+                      <el-input v-model="form.guardian_address" placeholder="Av. Ejemplo 123..."></el-input>
+                    </el-form-item>
+                  </el-col>
+                </el-row>
+              </div>
+            </el-col>
+          </template>
         </el-row>
       </el-form>
       <div class="cf-step-actions">
@@ -471,7 +533,7 @@
     </div>
     <div>
         <small class="cf-prev-code-hint">
-            Este libro de reclamaciones virtual es un servicio proporcionado por <a href="https://buho.la" target="_blank">Digital Buho</a> en cumplimiento de la Ley N° 29571, Código de Protección y Defensa del Consumidor.
+            Este libro de reclamaciones virtual<template v-if="tables.system_domain"> es un servicio proporcionado por <a :href="'https://' + tables.system_domain" target="_blank">{{ tables.system_domain }}</a></template> en cumplimiento de la Ley N° 29571, Código de Protección y Defensa del Consumidor.
         </small>
     </div>
     <!-- ──────────── Modal de resultado (éxito / error) ──────────── -->
@@ -908,15 +970,6 @@
   padding-top: 2px;
 }
 
-/* ── Receipt section ── */
-.cf-receipt-section {
-  border: 1px solid var(--cf-border);
-  border-radius: var(--cf-radius);
-  padding: 16px;
-  background: var(--cf-muted);
-  margin-bottom: 8px;
-}
-
 .cf-receipt-section-title {
   font-size: 12px;
   font-weight: 600;
@@ -1096,6 +1149,16 @@
 <script>
 import ClaimResultDialog from './partials/ClaimResultDialog.vue'
 
+const GUARDIAN_FIELDS = [
+  'guardian_type',
+  'guardian_identity_document_type',
+  'guardian_document_number',
+  'guardian_name',
+  'guardian_email',
+  'guardian_phone',
+  'guardian_address',
+]
+
 function hexToOklch(hex) {
   const r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255
   const toLinear = c => c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4
@@ -1154,9 +1217,11 @@ export default {
       resultPdfUrl: '',
       resultEmail: '',
       lookingUp: false,
+      // Número de documento del reclamante: la consulta lo exige junto al código
+      lookupDocument: '',
       previousClaim: null,
       fileList: [],
-      attachmentFile: null,
+      attachmentFiles: [],
 
       // Tablas auxiliares
       tables: {
@@ -1177,6 +1242,14 @@ export default {
         phone: '',
         location_cascade: [],
         address: '',
+        is_minor: false,
+        guardian_type: '',
+        guardian_identity_document_type: '',
+        guardian_name: '',
+        guardian_document_number: '',
+        guardian_address: '',
+        guardian_phone: '',
+        guardian_email: '',
         // Paso 2
         asset_type: '',
         asset_description: '',
@@ -1204,6 +1277,16 @@ export default {
           { required: true, message: 'Ingrese su email', trigger: 'blur' },
           { type: 'email', message: 'Formato de email inválido', trigger: 'blur' },
         ],
+        guardian_type: [{ required: true, validator: this.requiredIfMinor('Seleccione el vínculo'), trigger: 'change' }],
+        guardian_name: [{ required: true, validator: this.requiredIfMinor('Ingrese el nombre del padre, madre o representante'), trigger: 'blur' }],
+        guardian_identity_document_type: [{ required: true, validator: this.requiredIfMinor('Seleccione un tipo de documento'), trigger: 'change' }],
+        guardian_document_number: [{ required: true, validator: this.requiredIfMinor('Ingrese el número de documento'), trigger: 'blur' }],
+        guardian_email: [
+          { required: true, validator: this.requiredIfMinor('Ingrese el correo electrónico'), trigger: 'blur' },
+          { type: 'email', message: 'Formato de email inválido', trigger: 'blur' },
+        ],
+        guardian_phone: [{ required: true, validator: this.requiredIfMinor('Ingrese el teléfono'), trigger: 'blur' }],
+        guardian_address: [{ required: true, validator: this.requiredIfMinor('Ingrese el domicilio'), trigger: 'blur' }],
       },
       rulesStep2: {
         asset_type: [{ required: true, message: 'Seleccione el tipo de bien', trigger: 'change' }],
@@ -1297,8 +1380,13 @@ export default {
         this.previousClaim = null
         return
       }
+      const documentNumber = (this.lookupDocument || '').trim()
+      if (!documentNumber) {
+        this.$message.warning('Ingrese el número de documento con el que registró el reclamo')
+        return
+      }
       this.lookingUp = true
-      this.$http.get(`/claims/lookup/${encodeURIComponent(code)}`)
+      this.$http.get(`/claims/lookup/${encodeURIComponent(code)}`, { params: { document: documentNumber } })
         .then(response => {
           this.previousClaim = response.data
           const d = response.data
@@ -1310,6 +1398,10 @@ export default {
           if (d.email)                    this.form.email                    = d.email
           if (d.phone)                    this.form.phone                    = d.phone
           if (d.address)                  this.form.address                  = d.address
+          this.form.is_minor = !!d.is_minor
+          if (d.is_minor) {
+            GUARDIAN_FIELDS.forEach(key => { this.form[key] = d[key] || '' })
+          }
           // Reconstruir cascada de ubicación (ubigeo 6 dígitos)
           if (d.district_id) {
             const distStr = String(d.district_id)
@@ -1342,10 +1434,13 @@ export default {
             this.currentStep = 0
           }
         })
-        .catch(() => {
+        .catch((error) => {
           this.previousClaim = null
           if (this.currentStep === 0) this.currentStep = 1
-          this.$message.warning('Código no encontrado')
+          const status = error && error.response ? error.response.status : null
+          this.$message.warning(status === 429
+            ? 'Demasiados intentos. Espere un minuto y vuelva a intentarlo.'
+            : 'El código y el número de documento no coinciden con ningún reclamo')
         })
         .finally(() => { this.lookingUp = false })
     },
@@ -1373,8 +1468,8 @@ export default {
     clearForm() {
       this.previousClaim  = null
       this.lookingUp      = false
-      this.fileList       = []
-      this.attachmentFile = null
+      this.fileList        = []
+      this.attachmentFiles = []
       this.currentStep    = 1
       this.form = {
         previous_code: '',
@@ -1385,6 +1480,14 @@ export default {
         phone: '',
         location_cascade: [],
         address: '',
+        is_minor: false,
+        guardian_type: '',
+        guardian_identity_document_type: '',
+        guardian_name: '',
+        guardian_document_number: '',
+        guardian_address: '',
+        guardian_phone: '',
+        guardian_email: '',
         asset_type: '',
         asset_description: '',
         asset_date: '',
@@ -1406,6 +1509,13 @@ export default {
       if (this.$refs.formStep3) this.$refs.formStep3.clearValidate()
     },
 
+    requiredIfMinor(message) {
+      return (rule, value, callback) => {
+        if (this.form.is_minor && !String(value || '').trim()) callback(new Error(message))
+        else callback()
+      }
+    },
+
     // Valida el formulario del paso actual antes de avanzar
     validateAndNext(refName) {
       this.$refs[refName].validate(valid => {
@@ -1413,20 +1523,18 @@ export default {
       })
     },
 
-    onFileChange(file) {
-      // Verificar tamaño: máx. 1 MB
+    onFileChange(file, fileList) {
+      // Verificar tamaño: máx. 1 MB por archivo; solo se quita el que lo supera
       if (file.size > 1024 * 1024) {
-        this.$message.error('El archivo no debe superar 1 MB')
-        this.$refs.uploader.clearFiles()
-        this.attachmentFile = null
-        this.fileList = []
-        return false
+        this.$message.error(`"${file.name}" supera 1 MB`)
+        const idx = fileList.findIndex(f => f.uid === file.uid)
+        if (idx !== -1) fileList.splice(idx, 1)
       }
-      this.attachmentFile = file.raw
+      this.attachmentFiles = fileList.map(f => f.raw).filter(Boolean)
     },
 
-    onFileRemove() {
-      this.attachmentFile = null
+    onFileRemove(file, fileList) {
+      this.attachmentFiles = fileList.map(f => f.raw).filter(Boolean)
     },
 
     // Construye FormData y envía el reclamo al backend
@@ -1491,6 +1599,10 @@ export default {
       if (this.form.phone) fd.append('phone', this.form.phone)
       if (this.districtId) fd.append('district_id', this.districtId)
       if (this.form.address) fd.append('address', this.form.address)
+      fd.append('is_minor', this.form.is_minor ? '1' : '0')
+      if (this.form.is_minor) {
+        GUARDIAN_FIELDS.forEach(key => fd.append(key, this.form[key]))
+      }
 
       // Paso 2
       fd.append('asset_type', this.form.asset_type)
@@ -1513,9 +1625,9 @@ export default {
       if (this.form.channel) fd.append('channel', this.form.channel)
       fd.append('terms_accepted', '1')
 
-      if (this.attachmentFile) {
-        fd.append('attachment', this.attachmentFile)
-      }
+      this.attachmentFiles.slice(0, 5).forEach((file, i) => {
+        fd.append(`attachments[${i}]`, file)
+      })
 
       return fd
     },
@@ -1611,7 +1723,7 @@ export default {
       this.currentStep = 1
       this.previousClaim = null
       this.fileList = []
-      this.attachmentFile = null
+      this.attachmentFiles = []
       this.form = {
         previous_code: '',
         identity_document_type: '',
@@ -1621,6 +1733,14 @@ export default {
         phone: '',
         location_cascade: [],
         address: '',
+        is_minor: false,
+        guardian_type: '',
+        guardian_identity_document_type: '',
+        guardian_name: '',
+        guardian_document_number: '',
+        guardian_address: '',
+        guardian_phone: '',
+        guardian_email: '',
         asset_type: '',
         asset_description: '',
         asset_date: '',

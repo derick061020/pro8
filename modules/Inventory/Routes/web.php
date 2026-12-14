@@ -2,16 +2,14 @@
 
 use Illuminate\Support\Facades\Route;
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if ($hostname) {
-    Route::domain($hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth', 'redirect.module', 'locked.tenant','check.email.verified'])->group(function () {
 
             Route::get('advanced-items-search', 'ItemController@advancedItemsSearch');
             Route::post('validate-current-item-stock', 'ItemController@validateCurrentItemStock');
 
-            
+
             Route::prefix('items')->group(function () {
                 Route::post('import-item-lots-group', 'ItemController@importItemLotsGroup');
                 Route::post('import-item-lots', 'ItemController@importItemLots');
@@ -158,14 +156,12 @@ if ($hostname) {
                  * inventory/moves
                  * inventory/remove
                  * inventory/initialize
-                 * inventory/regularize_stock
                  * inventory/search_items
                  */
                 Route::get('moves', 'MovesController@index')->name('inventory.moves.index');
 
                 Route::post('remove', 'InventoryController@remove');
                 Route::get('initialize', 'InventoryController@initialize');
-                Route::get('regularize_stock', 'InventoryController@regularize_stock');
 
                 Route::post('search_items', 'InventoryController@searchItems');
                 /**
@@ -316,6 +312,8 @@ if ($hostname) {
                 Route::post('/', 'DevolutionController@store');
                 Route::get('create', 'DevolutionController@create')->name('devolutions.create');
                 Route::get('search-items', 'DevolutionController@searchItems');
+                Route::get('search-suppliers', 'DevolutionController@searchSuppliers');
+                Route::get('supplier-purchases', 'DevolutionController@supplierPurchases');
                 Route::get('download/{external_id}/{format?}', 'DevolutionController@download');
 
             });
@@ -332,4 +330,3 @@ if ($hostname) {
 
         });
     });
-}

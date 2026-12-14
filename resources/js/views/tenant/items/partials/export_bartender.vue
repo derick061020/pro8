@@ -7,7 +7,7 @@
                width="60%"
                @close="close"
                >
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="submit">
             <div class="form-body">
                 <div class="row mb-4">
@@ -69,14 +69,14 @@
                                         <td>{{ index + 1 }}</td>
                                         <td>{{ row.id }}</td>
                                         <td>{{ row.internal_id }}</td>
-                                        <td>{{ row.unit_type_id }}</td>
+                                        <td>{{ row.unit_type_label || row.unit_type_id }}</td>
                                         <td>{{ row.description }}</td>
                                         <td>
                                             <el-input-number v-model="row.quantity_printer" :min="1"></el-input-number>
                                         </td>
                                         <td class="text-right">{{row.currency_type_symbol}}{{ row.sale_unit_price }}</td>
                                         <td>
-                                            <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickDelete(index)">X</button>
+                                            <button type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickDelete(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                                         </td>
                                     </tr>
                                     </tbody>
@@ -89,7 +89,7 @@
                         <el-select
                             v-model="form.columns"
                             multiple
-                            placeholder="Select"
+                            placeholder="Seleccionar"
                             style="width:100%"
                         >
                         <el-option
@@ -101,15 +101,16 @@
                         </el-select>
                     </div>
                 </div>
-                <div class="form-actions text-end mt-4">
-                    <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                    <el-button :loading="loading_submit"
-                               native-type="submit"
-                               type="primary">Generar archivo TXT
-                    </el-button>
-                </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Generar archivo TXT
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>

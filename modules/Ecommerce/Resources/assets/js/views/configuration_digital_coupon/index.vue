@@ -2,8 +2,8 @@
     <div class="coupon-list">
 
         <!-- Tarjeta principal -->
-        <div class="card tab-content-default row-new mb-0">
-            <div class="card-body">
+        <div class="card tab-content-default mb-0">
+            <div>
                 <coupons-data-table>
                     <tr slot="heading">
                         <th class="text-start">Código</th>
@@ -30,18 +30,18 @@
                             </el-tag>
                         </td>
                         <!-- Descuento -->
-                        <td class="text-end fw-bold">{{ row.amount_formatted }}</td>
+                        <td class="text-end fw-bold">{{ row.type === 'percentage' ? row.amount_formatted : formatDecimalText(row.amount_formatted) }}</td>
                         <!-- Compra mínima -->
                         <td class="text-end">
                             <template v-if="row.has_purchase_limits && row.min_amount">
-                                S/ {{ row.min_amount | toDecimals(2) }}
+                                S/ {{ formatDecimal(row.min_amount) }}
                             </template>
                             <template v-else>&mdash;</template>
                         </td>
                         <!-- Compra máxima -->
                         <td class="text-end">
                             <template v-if="row.has_purchase_limits && row.max_amount">
-                                S/ {{ row.max_amount | toDecimals(2) }}
+                                S/ {{ formatDecimal(row.max_amount) }}
                             </template>
                             <template v-else>&mdash;</template>
                         </td>
@@ -128,9 +128,10 @@
 import CouponsDataTable from './CouponsDataTable.vue';
 import CouponForm       from './form.vue';
 import { deletable } from '@mixins/deletable';
+import { decimalQuantity } from '@mixins/decimal-quantity';
 
 export default {
-    mixins: [deletable],
+    mixins: [deletable, decimalQuantity],
     components: {
         CouponsDataTable,
         CouponForm,

@@ -14,7 +14,7 @@
                                     <el-radio label="content">Contenido propio</el-radio>
                                     <el-radio label="url">URL externa</el-radio>
                                 </el-radio-group>
-                                <small class="form-control-feedback d-block">
+                                <small class="form-control-feedback text-muted d-block">
                                     Si está <strong>desactivado</strong>, la página pública no muestra nada (redirige al login).
                                     Solo puede usarse una fuente a la vez.
                                 </small>
@@ -31,7 +31,7 @@
                                     v-model="form.terms_content"
                                     :config="editorConfig"
                                 />
-                                <small class="form-control-feedback">Redacta aquí los términos y condiciones que verán los usuarios.</small>
+                                <small class="form-control-feedback text-muted">Redacta aquí los términos y condiciones que verán los usuarios.</small>
                                 <small class="form-control-feedback" v-if="errors.terms_content" v-text="errors.terms_content[0]"></small>
                             </div>
                         </div>
@@ -46,7 +46,7 @@
                         </div>
 
                         <div class="col-12" v-if="form.terms_mode !== 'disabled'">
-                            <small class="form-control-feedback">
+                            <small class="form-control-feedback text-muted">
                                 Página pública: <a :href="publicUrl" target="_blank" v-text="publicUrl"></a>
                             </small>
                         </div>

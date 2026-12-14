@@ -4,14 +4,42 @@
     $defaultImagePath = $defaultImage === 'imagen-no-disponible.jpg'
         ? asset('logo/imagen-no-disponible.jpg')
         : asset('storage/defaults/' . $defaultImage);
+    $storefrontExchangeRateSale = 1;
+    try {
+        $exchangeRate = app(\App\Http\Controllers\Tenant\Api\ServiceController::class)->exchangeRateTest(date('Y-m-d'));
+        if (is_array($exchangeRate) && !empty($exchangeRate['sale'])) {
+            $storefrontExchangeRateSale = (float) $exchangeRate['sale'];
+        }
+    } catch (\Throwable $e) {
+        $storefrontExchangeRateSale = 1;
+    }
 @endphp
+<script>
+    window.__storefront_exchange_rate_sale = {{ json_encode($storefrontExchangeRateSale) }};
+</script>
 
 <style>
 /* ── Dropdown panel ── */
+@media (max-width: 575.98px) {
+    .header .header-right {
+        position: relative;
+    }
+
+    .header .header-right .minicart-dropdown {
+        position: static;
+    }
+
+    .header .header-right .minicart-dropdown > .dropdown-menu {
+        right: 0 !important;
+        left: auto !important;
+        width: calc(100vw - 30px);
+        max-width: 340px;
+    }
+}
 
 </style>
 
-<div class="dropdown cart-dropdown">
+<div class="dropdown cart-dropdown minicart-dropdown">
     <a href="#"
        class="dropdown-toggle"
        role="button"
@@ -50,7 +78,7 @@
                     </svg>
                     Mi Carrito
                 </span>
-                <span id="cart-dd-count-badge"></span>
+                <span id="cart-dd-count-badge" class="cart-dd-count-badge"></span>
             </div>
 
             {{-- Productos --}}
@@ -67,7 +95,7 @@
             </div>
 
             {{-- Total --}}
-            <div class="dropdown-cart-total m-0">
+            <div class="dropdown-cart-total m-0 cart-dd-total-row" id="cart-dd-total-row">
                 <span>Total</span>
                 <span class="cart-total-price">S/ 0.00</span>
             </div>
@@ -85,24 +113,56 @@
 @push('scripts')
 <script type="text/javascript">
 
+    function storefrontShowsPrices() {
+        return window.__storefront_show_prices !== false && window.__storefront_show_prices !== 0;
+    }
+
+    function getElementPriceInSoles(element) {
+        if (typeof cartUnitPriceInSoles === 'function') {
+            return cartUnitPriceInSoles(element);
+        }
+        const price = parseFloat(element && element.sale_unit_price) || 0;
+        const isUsd = (element && element.currency_type_id === 'USD') ||
+            (element && element.currency_type_symbol === '$') ||
+            (element && element.currency_type && element.currency_type.id === 'USD');
+        if (isUsd) {
+            const rate = parseFloat(window.__storefront_exchange_rate_sale) || 1;
+            return Math.round(price * rate * 100) / 100;
+        }
+        return price;
+    }
+
     function remove(id) {
         let array = localStorage.getItem('products_cart');
-        array = JSON.parse(array);
+        try { array = array ? JSON.parse(array) : []; } catch (e) { array = []; }
         let indexFound = array.findIndex(x => x.id == id);
-        array.splice(indexFound, 1);
-        localStorage.setItem('products_cart', JSON.stringify(array));
+        if (indexFound !== -1) {
+            array.splice(indexFound, 1);
+            localStorage.setItem('products_cart', JSON.stringify(array));
+        }
         populate();
         calculatetotal();
+        try {
+            window.dispatchEvent(new Event('cartUpdated'));
+            window.dispatchEvent(new Event('productAddedToCart'));
+        } catch (e) {
+            console.error('Error dispatching cart events in remove:', e);
+        }
     }
 
     function calculatetotal() {
+        let $totalRow = $(".cart-dd-total-row, #cart-dd-total-row");
+        if (!storefrontShowsPrices()) {
+            $totalRow.hide();
+            return;
+        }
+        $totalRow.show();
         let array = localStorage.getItem('products_cart');
-        array = JSON.parse(array);
+        try { array = array ? JSON.parse(array) : []; } catch (e) { array = []; }
         let total = 0;
         array.forEach(element => {
-            let qty   = parseInt(element.quantity) || 1;
-            let price = parseFloat(element.sale_unit_price) || 0;
-            total += price * qty;
+            let qty = parseInt(element.quantity) || 1;
+            total += getElementPriceInSoles(element) * qty;
         });
         $(".cart-total-price").text('S/ ' + total.toFixed(2));
     }
@@ -112,8 +172,9 @@
         $(".cart-count").empty();
 
         let array = localStorage.getItem('products_cart');
-        array = JSON.parse(array);
+        try { array = array ? JSON.parse(array) : []; } catch (e) { array = []; }
         let count = array.length;
+        const showPrices = storefrontShowsPrices();
 
         const defaultImagePath = '{{ $defaultImagePath }}';
 
@@ -131,14 +192,19 @@
                     <p>Tu carrito está vacío</p>
                 </div>
             `);
-            $('#cart-dd-count-badge').hide();
+            $('.cart-dd-count-badge, #cart-dd-count-badge').hide();
         } else {
-            $('#cart-dd-count-badge').text(totalUnits + (totalUnits === 1 ? ' artículo' : ' artículos')).show();
+            $('.cart-dd-count-badge, #cart-dd-count-badge').text(totalUnits + (totalUnits === 1 ? ' artículo' : ' artículos')).show();
             array.forEach(element => {
                 let qty = parseInt(element.quantity) || 1;
                 const imagePath = (element.image_small && element.image_small !== 'imagen-no-disponible.jpg')
                     ? `/storage/uploads/items/${element.image_small}`
                     : defaultImagePath;
+                const symbol = element.currency_type_symbol || (element.currency_type && element.currency_type.symbol) || 'S/';
+                const unitPrice = parseFloat(element.sale_unit_price) || 0;
+                const priceHtml = showPrices
+                    ? `<span class="cart-product-info"><span class="cart-product-qty">${qty}</span> × ${symbol} ${unitPrice.toFixed(2)}</span>`
+                    : `<span class="cart-product-info"><span class="cart-product-qty">${qty}</span> und.</span>`;
                 $(".dropdown-cart-products").append(`
                     <div class="product cart-product-row">
                         <figure class="product-image-container">
@@ -156,9 +222,7 @@
                             <h4 class="product-title">
                                 <a href="#">${element.description}</a>
                             </h4>
-                            <span class="cart-product-info">
-                                <span class="cart-product-qty">${qty}</span> × S/ ${parseFloat(element.sale_unit_price).toFixed(2)}
-                            </span>
+                            ${priceHtml}
                         </div>
                     </div>
                 `);
@@ -166,11 +230,14 @@
         }
 
         if (count > 0) {
-            $(".cart-count").append(count).show();
+            $(".cart-count").text(count).show();
         } else {
             $(".cart-count").hide();
         }
     }
+
+    window.populate = populate;
+    window.calculatetotal = calculatetotal;
 
     $(function() {
         'use strict';
@@ -180,6 +247,18 @@
         window.addEventListener('productAddedToCart', function() {
             populate();
             calculatetotal();
+        });
+
+        window.addEventListener('cartUpdated', function() {
+            populate();
+            calculatetotal();
+        });
+
+        window.addEventListener('storage', function(e) {
+            if (!e || e.key === 'products_cart') {
+                populate();
+                calculatetotal();
+            }
         });
     });
 </script>

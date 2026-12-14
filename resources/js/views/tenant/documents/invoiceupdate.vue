@@ -223,8 +223,8 @@
                                  class="form-group col-sm-6 mb-0">
                                 <label class="control-label font-weight-bold text-info">Dirección</label>
                                 <el-select v-model="form.customer_address_id">
-                                    <el-option v-for="option in customer_addresses"
-                                               :key="option.id"
+                                    <el-option v-for="(option, addressIndex) in customer_addresses"
+                                               :key="option.id != null ? option.id : 'principal-' + addressIndex"
                                                :label="option.address"
                                                :value="option.id"></el-option>
                                 </el-select>
@@ -265,9 +265,9 @@
                                             {{ row.total_plastic_bag_taxes }}</small>
                                         </template>
 
-                                        <br/><small>{{ row.affectation_igv_type.description }}</small>
+                                        <br/><small>{{ row.affectation_igv_type ? row.affectation_igv_type.description : '' }}</small>
                                     </td>
-                                    <td class="text-center">{{ row.item.unit_type_id }}</td>
+                                    <td class="text-center">{{ row.item.unit_type_label || row.item.unit_type_id }}</td>
 
                                     <td class="text-right">{{ row.quantity }}</td>
 
@@ -445,8 +445,6 @@
                                                                    popper-class="el-select-document_type"
                                                                    style="max-width: 200px;"
                                                                    @change="changePaymentCondition">
-                                                            <el-option label="Crédito con cuotas"
-                                                                       value="03"></el-option>
                                                             <el-option label="Crédito"
                                                                        value="02"></el-option>
                                                             <el-option label="Contado"
@@ -581,7 +579,15 @@
                                                                         <el-input v-model="row.amount"></el-input>
                                                                     </td>
                                                                 </tr>
-                                                                </tbody>
+                                                                                                                                <tr>
+                                                                    <td colspan="4">
+                                                                        <label class="control-label">
+                                                                            <a href="#" @click.prevent="clickAddFee"><i class="fa fa-plus font-weight-bold text-info"></i>
+                                                                                <span style="color: #777777">Agregar cuota</span></a>
+                                                                        </label>
+                                                                    </td>
+                                                                </tr>
+</tbody>
                                                             </table>
                                                         </div>
                                                         <!-- Contado -->
@@ -624,16 +630,24 @@
                                                                                 v-for="option in cash_payment_metod"
                                                                                 :key="option.id"
                                                                                 :label="option.description"
-                                                                                :value="option.id"></el-option>
+                                                                                :value="option.id">
+                                                                                <span class="pm-badge">
+                                                                                    <img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo">
+                                                                                    <span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span>
+                                                                                    <span>{{ option.description }}</span>
+                                                                                </span>
+                                                                            </el-option>
                                                                         </el-select>
                                                                     </td>
                                                                     <template v-if="enabled_payments">
                                                                         <td>
                                                                             <el-select
                                                                                 v-model="row.payment_destination_id"
-                                                                                filterable>
+                                                                                filterable
+                                                                                :disabled="destinationLockedForRow(row)"
+                                        @change="markDestinationChosen(row)">
                                                                                 <el-option
-                                                                                    v-for="option in payment_destinations"
+                                                                                    v-for="option in destinationsForPayment(row)"
                                                                                     :key="option.id"
                                                                                     :label="option.description"
                                                                                     :value="option.id"></el-option>
@@ -808,8 +822,6 @@
                                                        popper-class="el-select-document_type"
                                                        style="max-width: 200px;"
                                                        @change="changePaymentCondition">
-                                                <el-option label="Crédito con cuotas"
-                                                           value="03"></el-option>
                                                 <el-option label="Crédito"
                                                            value="02"></el-option>
                                                 <el-option label="Contado"
@@ -937,7 +949,15 @@
                                                             <el-input v-model="row.amount"></el-input>
                                                         </td>
                                                     </tr>
-                                                    </tbody>
+                                                                                                                    <tr>
+                                                                    <td colspan="4">
+                                                                        <label class="control-label">
+                                                                            <a href="#" @click.prevent="clickAddFee"><i class="fa fa-plus font-weight-bold text-info"></i>
+                                                                                <span style="color: #777777">Agregar cuota</span></a>
+                                                                        </label>
+                                                                    </td>
+                                                                </tr>
+</tbody>
                                                 </table>
                                             </div>
                                             <!-- Contado -->
@@ -979,14 +999,22 @@
                                                                     v-for="option in cash_payment_metod"
                                                                     :key="option.id"
                                                                     :label="option.description"
-                                                                    :value="option.id"></el-option>
+                                                                    :value="option.id">
+                                                                    <span class="pm-badge">
+                                                                        <img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo">
+                                                                        <span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span>
+                                                                        <span>{{ option.description }}</span>
+                                                                    </span>
+                                                                </el-option>
                                                             </el-select>
                                                         </td>
                                                         <template v-if="enabled_payments">
                                                             <td>
                                                                 <el-select v-model="row.payment_destination_id"
-                                                                           filterable>
-                                                                    <el-option v-for="option in payment_destinations"
+                                                                           filterable
+                                                                           :disabled="destinationLockedForRow(row)"
+                                        @change="markDestinationChosen(row)">
+                                                                    <el-option v-for="option in destinationsForPayment(row)"
                                                                                :key="option.id"
                                                                                :label="option.description"
                                                                                :value="option.id"></el-option>
@@ -1443,6 +1471,7 @@
             :total="form.total"
             :isUpdateDocument="isUpdateDocument"
             :detractionDecimalQuantity="detractionDecimalQuantity"
+            :configuration="configuration"
             @addDocumentDetraction="addDocumentDetraction"></document-detraction>
     </div>
 </template>
@@ -1475,11 +1504,12 @@
 </style>
 
 <script>
+    import {collectableMethods, destinationsFor, defaultDestinationFor, destinationAfterMethodChange, destinationIsLocked} from '../../../helpers/payment-destinations'
 import DocumentFormItem from './partials/item.vue'
 import PersonForm from '../persons/form.vue'
 import DocumentOptions from '../documents/partials/options.vue'
 import {exchangeRate, functions} from '../../../mixins/functions'
-import {calculateRowItem, showNamePdfOfDescription} from '../../../helpers/functions'
+import {calculateRowItem, showNamePdfOfDescription, getRetentionBase} from '../../../helpers/functions'
 import Logo from '../companies/logo.vue'
 import DocumentHotelForm from '../../../../../modules/BusinessTurn/Resources/assets/js/views/hotels/form.vue'
 import DocumentTransportForm from '../../../../../modules/BusinessTurn/Resources/assets/js/views/transports/form.vue'
@@ -1605,7 +1635,9 @@ export default {
             return _.filter(this.payment_method_types, {'is_credit': true})
         },
         cash_payment_metod: function () {
-            return _.filter(this.payment_method_types, {'is_credit': false})
+            // Solo medios de cobro: las condiciones de pago (Contado, A 30
+            // dias, Credito) dicen cuando se cobra, no por donde entro el dinero.
+            return collectableMethods(this.payment_method_types, this.payment_destinations, this.form.currency_type_id)
         },
         existDiscountsNoBase: function () {
             return this.total_discount_no_base > 0 ? true : false
@@ -1617,7 +1649,8 @@ export default {
             return ['02', '03'].includes(this.form.payment_condition_id)
         },
         detractionDecimalQuantity: function () {
-            return (this.configuration.detraction_amount_rounded_int) ? 0 : 2
+            // la detracción siempre va en soles enteros (RS 183-2004/SUNAT)
+            return 0
         },
         filteredSellers() {
             
@@ -1792,6 +1825,51 @@ export default {
 
     },
     methods: {
+        normalizeAddressText(address) {
+            return (address || '').trim().toLowerCase();
+        },
+        buildCustomerAddresses(customer) {
+            if (!customer) {
+                return [];
+            }
+
+            const seen = new Set();
+            const result = [];
+
+            (customer.addresses || [])
+                .filter(el => !el.has_consigned)
+                .forEach(addressRow => {
+                    const normalized = this.normalizeAddressText(addressRow.address);
+                    if (!normalized || seen.has(normalized)) {
+                        return;
+                    }
+
+                    seen.add(normalized);
+                    result.push(addressRow);
+                });
+
+            if (customer.address) {
+                const normalizedPrincipal = this.normalizeAddressText(customer.address);
+                if (normalizedPrincipal && !seen.has(normalizedPrincipal)) {
+                    result.unshift({
+                        id: null,
+                        address: customer.address
+                    });
+                }
+            }
+
+            return result;
+        },
+        selectDefaultCustomerAddress() {
+            if (this.customer_addresses.length === 0) {
+                this.form.customer_address_id = null;
+                return;
+            }
+
+            const mainAddress = _.find(this.customer_addresses, { main: 1 });
+            const defaultAddress = mainAddress || this.customer_addresses[0];
+            this.form.customer_address_id = defaultAddress.id;
+        },
         ...mapActions([
             'loadConfiguration',
         ]),
@@ -1874,6 +1952,9 @@ export default {
                 stock: item.stock,
                 unit_price: item.sale_unit_price,
                 unit_type_id: item.unit_type_id,
+                unit_type_label: item.unit_type_label,
+                original_unit_type_id: item.original_unit_type_id,
+                original_unit_type_label: item.original_unit_type_label,
                 warehouses: item.warehouses,
             };
             item.IdLoteSelected = null;
@@ -1937,6 +2018,8 @@ export default {
             this.form.note = data.note;
             this.form.plate_number = data.plate_number;
             this.form.payments = data.payments;
+            // Los pagos incluyen la propina cobrada en el POS.
+            this.form.collected_tip = Number(data.collected_tip || 0);
             this.form.prepayments = data.prepayments || [];
             this.form.legends = [];
             // this.form.detraction = data.detraction;
@@ -2024,18 +2107,14 @@ export default {
         },
         async prepareDataCustomer() {
 
-            this.customer_addresses = [];
             let customer = await _.find(this.customers, {'id': this.form.customer_id})
             if (!customer) return;
-            this.customer_addresses = customer.addresses || []
 
+            this.customer_addresses = this.buildCustomerAddresses(customer);
             this.form.customer_address_id = this.form.customer ? this.form.customer.address_id : null
 
-            if (customer.address) {
-                this.customer_addresses.unshift({
-                    id: null,
-                    address: customer.address
-                })
+            if (!this.form.customer_address_id && this.customer_addresses.length > 0) {
+                this.selectDefaultCustomerAddress();
             }
 
         },
@@ -2197,6 +2276,41 @@ export default {
             // this.readonly_date_of_due = false
             // this.form.payment_method_type_id = null
         },
+        destinationLockedForRow(row) {
+            return destinationIsLocked(this.paymentMethodOf(row))
+        },
+        refreshPaymentDestinations() {
+            // Cada cuenta recibe solo su moneda: al cambiar la moneda del
+            // comprobante, un destino en soles deja de valer para un cobro en
+            // dolares. Lo elegido a mano se conserva si sigue valiendo.
+            ((this.form && this.form.payments) || []).forEach(row => {
+                const previous = row.payment_destination_id
+                const chosen = row.payment_destination_chosen === true
+
+                row.payment_destination_id = destinationAfterMethodChange(
+                    previous,
+                    this.payment_destinations,
+                    this.paymentMethodOf(row),
+                    chosen,
+                    this.form.currency_type_id
+                )
+
+                if (!(chosen && row.payment_destination_id === previous)) {
+                    this.$set(row, 'payment_destination_chosen', false)
+                }
+            })
+        },
+        markDestinationChosen(row) {
+            // A partir de aqui el destino es suyo: cambiar de metodo ya no lo
+            // pisa, salvo que el metodo nuevo tenga uno fijo.
+            this.$set(row, 'payment_destination_chosen', true)
+        },
+        destinationsForPayment(row) {
+            return destinationsFor(this.payment_destinations, this.paymentMethodOf(row), this.form.currency_type_id)
+        },
+        paymentMethodOf(row) {
+            return _.find(this.payment_method_types, {'id': row.payment_method_type_id})
+        },
         changePaymentMethodType(index) {
 
             let id = '01';
@@ -2208,6 +2322,21 @@ export default {
                 id = this.form.fee[index].payment_method_type_id;
             }
             let payment_method_type = _.find(this.payment_method_types, {'id': id});
+
+            // El destino sigue al metodo: si el metodo nuevo tiene uno fijo,
+            // manda ese. Solo se conserva lo que el usuario eligio a mano.
+            if (this.form.payments[index] !== undefined) {
+                const row = this.form.payments[index]
+
+                row.payment_destination_id = destinationAfterMethodChange(
+                    row.payment_destination_id,
+                    this.payment_destinations,
+                    payment_method_type,
+                    row.payment_destination_chosen === true,
+                    this.form.currency_type_id
+                )
+                this.$set(row, 'payment_destination_chosen', false)
+            }
 
             if (payment_method_type.number_days) {
 
@@ -2298,24 +2427,33 @@ export default {
                 sum_total_prepayment += parseFloat(item.total)
             })
 
-            // let base = (this.form.affectation_type_prepayment == 10) ? parseFloat(this.form.total_taxed):parseFloat(this.form.total_exonerated)
+            // Base del descuento por anticipo (04/05/06): valor de venta de los
+            // productos. En este punto el anticipo aun no se ha restado de
+            // total_taxed/exonerated/unaffected (se resta mas abajo), por eso no
+            // se le suma: sumarlo lo contaba dos veces y en ventas grandes
+            // base x factor se alejaba del monto en mas de 1 y SUNAT rechazaba.
+            // parseInt: al recuperar un documento la afectacion puede venir
+            // como texto y el switch es estricto.
             let base = 0
 
-            switch (this.form.affectation_type_prepayment) {
+            switch (parseInt(this.form.affectation_type_prepayment, 10)) {
                 case 10:
-                    base = parseFloat(this.form.total_taxed) + global_discount
-                    // base = parseFloat(this.form.total_taxed)
-                    break;
+                    base = parseFloat(this.form.total_taxed) || 0
+                    break
                 case 20:
-                    base = parseFloat(this.form.total_exonerated) + global_discount
-                    break;
+                    base = parseFloat(this.form.total_exonerated) || 0
+                    break
                 case 30:
-                    base = parseFloat(this.form.total_unaffected) + global_discount
-                    break;
+                    base = parseFloat(this.form.total_unaffected) || 0
+                    break
             }
 
+            base = _.round(base, 2)
+
             let amount = _.round(global_discount, 2)
-            let factor = _.round(amount / base, 5)
+            // SUNAT admite hasta 5 decimales en el factor. Sin base (no hay
+            // operaciones de esa afectacion) el factor seria NaN o Infinity.
+            let factor = base > 0 ? _.round(amount / base, 5) : 0
 
             this.form.total_prepayment = _.round(sum_total_prepayment, 2)
             // this.form.total_prepayment = _.round(global_discount, 2)
@@ -2722,7 +2860,7 @@ export default {
 
             if (this.form.has_retention) {
 
-                let base = this.form.total
+                let base = getRetentionBase(this.form)
                 let percentage = _.round(parseFloat(this.config.igv_retention_percentage) / 100, 5)
                 let amount = _.round(base * percentage, 2)
 
@@ -2816,17 +2954,25 @@ export default {
 
             if (this.form.detraction) {
 
+                // 1004: si el valor referencial del servicio es mayor, es la base de la detracción
+                let is_transport = this.form.operation_type_id == '1004'
+                let reference_value_service = parseFloat(this.form.detraction.reference_value_service) || 0
+                let percentage = parseFloat(this.form.detraction.percentage) / 100
+                let total = this.form.total
+
                 if (this.form.currency_type_id == 'PEN') {
 
-                    // this.form.detraction.amount = _.round(parseFloat(this.form.total) * (parseFloat(this.form.detraction.percentage) / 100), 2)
-                    this.form.detraction.amount = _.round(parseFloat(this.form.total) * (parseFloat(this.form.detraction.percentage) / 100), this.detractionDecimalQuantity)
+                    total = (is_transport && reference_value_service > this.form.total) ? reference_value_service : this.form.total
 
-                    this.form.total_pending_payment = this.form.total - this.form.detraction.amount
+                    this.form.detraction.amount = _.round(parseFloat(total) * percentage, this.detractionDecimalQuantity)
+
+                    this.form.total_pending_payment = _.round(this.form.total - this.form.detraction.amount, 2)
 
                 } else {
 
-                    // this.form.detraction.amount = _.round((parseFloat(this.form.total) * this.form.exchange_rate_sale) * (parseFloat(this.form.detraction.percentage) / 100), 2)
-                    this.form.detraction.amount = _.round((parseFloat(this.form.total) * this.form.exchange_rate_sale) * (parseFloat(this.form.detraction.percentage) / 100), this.detractionDecimalQuantity)
+                    total = (is_transport && reference_value_service > parseFloat(this.form.total) * this.form.exchange_rate_sale) ? reference_value_service : parseFloat(this.form.total) * this.form.exchange_rate_sale
+
+                    this.form.detraction.amount = _.round(total * percentage, this.detractionDecimalQuantity)
 
                     this.form.total_pending_payment = _.round(this.form.total - (this.form.detraction.amount / this.form.exchange_rate_sale), 2)
 
@@ -3047,6 +3193,7 @@ export default {
             this.calculateTotal()
         },
         changeCurrencyType() {
+            this.refreshPaymentDestinations()
             this.currency_type = _.find(this.currency_types, {'id': this.form.currency_type_id})
             let items = []
             this.form.items.forEach((row) => {
@@ -3469,7 +3616,7 @@ export default {
                 this.form.payments = []
             } else {
                 let validate = await this.validate_payments()
-                if (validate.acum_total > parseFloat(this.form.total) || validate.error_by_item > 0) {
+                if (validate.acum_total > parseFloat(this.form.total) + Number(this.form.collected_tip || 0) || validate.error_by_item > 0) {
                     return this.$message.error('Los montos ingresados superan al monto a pagar o son incorrectos');
                 }
 
@@ -3584,6 +3731,7 @@ export default {
             // forzamos la re-selección una vez que las opciones estan montadas.
             this.$nextTick(() => {
                 if (this.$refs.select_customer) this.$refs.select_customer.setSelected()
+                this.changeCustomer();
             })
         },
         changeCustomer() {
@@ -3592,13 +3740,12 @@ export default {
             this.form.customer_address_id = null;
 
             let customer = _.find(this.customers, {'id': this.form.customer_id});
-            this.customer_addresses = customer.addresses;
-            if (customer.address) {
-                this.customer_addresses.unshift({
-                    id: null,
-                    address: customer.address
-                })
+            if (!customer) {
+                return;
             }
+
+            this.customer_addresses = this.buildCustomerAddresses(customer);
+            this.selectDefaultCustomerAddress();
 
 
             let seller = this.sellers.find(element => element.id == customer.seller_id)
@@ -3609,11 +3756,6 @@ export default {
 
             // retencion para clientes con ruc
             this.validateCustomerRetention(customer.identity_document_type_id)
-
-            /*if(this.customer_addresses.length > 0) {
-                let address = _.find(this.customer_addresses, {'main' : 1});
-                this.form.customer_address_id = address.id;
-            }*/
         },
         validateCustomerRetention(identity_document_type_id) {
 
@@ -3713,7 +3855,8 @@ export default {
         calculatePayments() {
             let payment_count = this.form.payments.length;
             // let total = this.form.total;
-            let total = this.getTotal()
+            // La propina cobrada en el POS va dentro de los pagos.
+            let total = _.round(Number(this.getTotal()) + Number(this.form.collected_tip || 0), 2)
 
             let payment = 0;
             let amount = _.round(total / payment_count, 2);

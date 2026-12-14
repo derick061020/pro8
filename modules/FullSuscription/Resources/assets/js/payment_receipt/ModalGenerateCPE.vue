@@ -55,7 +55,7 @@
                     </el-date-picker>
                 </div>
                 <div class="col-2 form-group">
-                    <el-button class="btn-block"
+                    <el-button class="w-100"
                                type="primary"
                                @click="onFindNotes">
                         <i class="fa fa-search"></i>
@@ -96,21 +96,21 @@
                     </tr>
                     </tbody>
                 </table>
-                <div class="text-center">
-                    <el-button
-                        v-if="form.selecteds.length > 0"
-                        :disabled="loading"
-                        type="primary"
-                        @click="onFetchNoteItems"
-                    >Generar CPE
-                    </el-button
-                    >
-                    <el-button :disabled="loading"
-                                class="second-buton"
-                               @click="onClose">Cerrar
-                    </el-button>
-                </div>
             </div>
+            <span slot="footer" class="dialog-footer" v-if="notes">
+                <el-button :disabled="loading"
+                            class="second-buton"
+                           @click="onClose">Cerrar
+                </el-button>
+                <el-button
+                    v-if="form.selecteds.length > 0"
+                    :disabled="loading"
+                    type="primary" :loading="loading"
+                    @click="onFetchNoteItems"
+                >Generar CPE
+                </el-button
+                >
+            </span>
         </el-dialog>
     </div>
 </template>

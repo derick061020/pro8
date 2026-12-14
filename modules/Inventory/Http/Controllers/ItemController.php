@@ -32,12 +32,18 @@ class ItemController extends Controller
     public function advancedItemsSearch(Request $request)
     {
 
-        $items = Item::whereFilterReportKardex()->latest();
+        // solo se leen id, codigo, descripcion, categoria y marca
+        $items = Item::whereFilterReportKardex()->whereFilterWithOutRelations()->with(['category', 'brand'])->latest();
 
-        if($request->has('search_value'))
+        if($request->filled('search_value'))
         {
-            $items->whereAdvancedRecordsSearch('description', $request->search_value)
-                    ->orWhere('internal_id', $request->search_value);
+            $search_value = $request->search_value;
+            $items->where(function ($query) use ($search_value) {
+                $query->whereAdvancedRecordsSearch('description', $search_value)
+                    ->orWhere('internal_id', $search_value)
+                    ->orWhere('barcode', $search_value);
+            });
+            app(\App\Services\Items\ItemSearchService::class)->applyLimit($items, $search_value);
         }
         else
         {
@@ -163,11 +169,7 @@ class ItemController extends Controller
                 $import = new ItemLotsGroupImport();
                 $import->import($request->file('file'), null, Excel::XLSX);
                 $data = $import->getData();
-                return [
-                    'success' => true,
-                    'message' => __('app.actions.upload.success'),
-                    'data' => $data
-                ];
+                return $this->importResponse($data);
             }
             catch (Exception $e) 
             {
@@ -200,11 +202,7 @@ class ItemController extends Controller
                 $import = new ItemLotsImport();
                 $import->import($request->file('file'), null, Excel::XLSX);
                 $data = $import->getData();
-                return [
-                    'success' => true,
-                    'message' => __('app.actions.upload.success'),
-                    'data' => $data
-                ];
+                return $this->importResponse($data);
             }
             catch (Exception $e) 
             {
@@ -220,4 +218,38 @@ class ItemController extends Controller
         ];
     }
 
+
+    /**
+     * Respuesta de importación de lotes/series: si alguna fila falló, se informa al usuario
+     * en lugar de dejarlo solo en el log.
+     *
+     * @param  array $data
+     * @return array
+     */
+    private function importResponse($data)
+    {
+        $errors = $data['errors'] ?? [];
+
+        if (empty($errors)) {
+            return [
+                'success' => true,
+                'message' => __('app.actions.upload.success'),
+                'data' => $data
+            ];
+        }
+
+        $shown = array_slice($errors, 0, 5);
+        $rest = count($errors) - count($shown);
+
+        $message = "Se registraron {$data['registered']} de {$data['total']}. No se registraron: " . implode(' | ', $shown);
+        if ($rest > 0) {
+            $message .= " | y {$rest} más.";
+        }
+
+        return [
+            'success' => false,
+            'message' => $message,
+            'data' => $data
+        ];
+    }
 }

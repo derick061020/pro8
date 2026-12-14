@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Listeners\FlushCatalogCacheAfterMigrations;
+use App\Listeners\FlushCatalogCacheOnWrite;
+use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
@@ -18,6 +22,12 @@ class EventServiceProvider extends ServiceProvider
         Registered::class => [
             SendEmailVerificationNotification::class,
         ],
+        MigrationsEnded::class => [
+            FlushCatalogCacheAfterMigrations::class,
+        ],
+        QueryExecuted::class => [
+            FlushCatalogCacheOnWrite::class,
+        ],
     ];
 
     /**
@@ -29,6 +39,7 @@ class EventServiceProvider extends ServiceProvider
     {
         parent::boot();
 
-        //
+        // Se dispara en cada consulta SQL: evitar resolverlo del contenedor cada vez
+        $this->app->singleton(FlushCatalogCacheOnWrite::class);
     }
 }

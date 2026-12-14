@@ -207,7 +207,10 @@ JS;
      */
     public function file($folder, $filename)
     {
-        // Sanitize filename to avoid directory traversal
+        // Solo las carpetas del módulo; el nombre sin rutas (evita salir de claims/)
+        if (! in_array($folder, ['pdf', 'attachments', 'responses'], true)) {
+            abort(404, 'File not found');
+        }
         $filename = ltrim($filename, '/');
         $filename = basename($filename);
 
@@ -235,14 +238,9 @@ JS;
      */
     public function publicTables($slug)
     {
-        // Resolver contexto de tenant por slug para acceder a sus tablas
-        $hostname = Hostname::where('fqdn', 'like', "%{$slug}%")->first();
-
-        if (! $hostname) {
+        if (! $this->switchToPublicTenant($slug)) {
             return response()->json(['message' => 'Empresa no encontrada'], 404);
         }
-
-        app(Environment::class)->tenant($hostname->website);
 
         $claim_channels          = $this->buildEnrichedChannels();
         $identity_document_types = IdentityDocumentType::where('active', true)
@@ -250,12 +248,14 @@ JS;
             ->get(['id', 'description']);
         $locations               = $this->buildLocationCascade();
         $company                 = $this->getCompanyData();
+        $system_domain           = config('tenant.app_url_base');
 
         return response()->json(compact(
             'claim_channels',
             'identity_document_types',
             'locations',
-            'company'
+            'company',
+            'system_domain'
         ));
     }
 
@@ -279,6 +279,7 @@ JS;
 
         $companyRow              = Company::withOut(['identity_document_type'])->first();
         $widget_custom_url       = $companyRow ? $companyRow->claims_widget_custom_url : null;
+        $system_domain           = config('tenant.app_url_base');
 
         return response()->json(compact(
             'status_claims',
@@ -286,7 +287,8 @@ JS;
             'identity_document_types',
             'locations',
             'company',
-            'widget_custom_url'
+            'widget_custom_url',
+            'system_domain'
         ));
     }
 
@@ -422,7 +424,7 @@ JS;
      */
     public function records(Request $request)
     {
-        $query = Claim::with('statusClaim', 'identityDocumentType')
+        $query = Claim::with('statusClaim', 'identityDocumentType', 'assignedUser')
             ->orderBy('created_at', 'desc');
 
         // Búsqueda por `code` — puede contener `code` interno o `public_code`.
@@ -486,8 +488,8 @@ JS;
             $query->where('channel', $request->channel);
         }
 
-        // Ocultar cerrados por defecto; enviar show_closed=1 para incluirlos
-        if (!$request->boolean('show_closed')) {
+        // Los cerrados se listan (el panel no tiene un filtro para verlos); show_closed=0 los oculta
+        if ($request->has('show_closed') && !$request->boolean('show_closed')) {
             $query->where('is_closed', false);
         }
 
@@ -519,14 +521,9 @@ JS;
             'tenant_slug' => 'required|string',
         ]);
 
-        // Resolver contexto de tenant por slug
-        $hostname = Hostname::where('fqdn', 'like', "%{$request->tenant_slug}%")->first();
-
-        if (! $hostname) {
+        if (! $this->switchToPublicTenant($request->tenant_slug)) {
             return response()->json(['message' => 'Empresa no encontrada'], 404);
         }
-
-        app(Environment::class)->tenant($hostname->website);
 
         return $this->processSave($request);
     }
@@ -546,6 +543,15 @@ JS;
             'address'                  => 'nullable|string|max:300',
             'email'                    => 'required|email|max:150',
             'phone'                    => 'nullable|string|max:20',
+            'is_minor'                 => 'boolean',
+            'guardian_type'            => 'required_if:is_minor,1|nullable|in:' . implode(',', array_keys(Claim::GUARDIAN_TYPES)),
+            // Art. 5 del Reglamento: nombre, domicilio, documento, teléfono y correo del padre o representante
+            'guardian_identity_document_type' => 'required_if:is_minor,1|nullable|string|max:10',
+            'guardian_name'            => 'required_if:is_minor,1|nullable|string|max:200',
+            'guardian_document_number' => 'required_if:is_minor,1|nullable|string|max:20',
+            'guardian_address'         => 'required_if:is_minor,1|nullable|string|max:300',
+            'guardian_phone'           => 'required_if:is_minor,1|nullable|string|max:20',
+            'guardian_email'           => 'required_if:is_minor,1|nullable|email|max:150',
 
             // Paso 2
             'asset_type'               => 'required|in:producto,servicio',
@@ -556,6 +562,7 @@ JS;
             'receipt_number'           => 'nullable|string|max:20',
             'receipt_amount'           => 'nullable|numeric|min:0',
             'receipt_currency'         => 'nullable|in:PEN,USD',
+            'receipt_document_type'    => 'nullable|in:' . implode(',', array_keys(Claim::RECEIPT_DOCUMENT_TYPES)),
 
             // Paso 3
             'claim_type'               => 'required|in:queja,reclamo',
@@ -563,6 +570,8 @@ JS;
             'expected_result'          => 'required|string',
             'channel'                  => 'nullable|string|max:100',
             'attachment'               => 'nullable|file|max:1024|mimes:jpg,jpeg,png,pdf',
+            'attachments'              => 'nullable|array|max:5',
+            'attachments.*'            => 'file|max:1024|mimes:jpg,jpeg,png,pdf',
             'terms_accepted'           => 'required|accepted',
 
             // Reclamo previo (opcional)
@@ -601,13 +610,18 @@ JS;
                 $assignedUserId = $firstUser ? $firstUser->id : null;
             }
 
-            // Store initial attachment (if any) preserving original filename.
+            $isMinor = $request->boolean('is_minor');
+
+            // Adjuntos del reclamante (hasta 5; 'attachment' suelto por compatibilidad)
+            $files = $request->file('attachments', []);
+            if ($request->hasFile('attachment')) {
+                $files[] = $request->file('attachment');
+            }
             $attachments = [];
-            if ($request->hasFile('attachment') && $request->file('attachment')->isValid()) {
-                $orig = $request->file('attachment')->getClientOriginalName();
-                $safe = $this->makeSafeFilename($orig);
-                $filename = "{$code}_{$safe}";
-                $stored = $request->file('attachment')->storeAs('claims/attachments', $filename, 'tenant');
+            foreach (array_slice($files, 0, 5) as $i => $file) {
+                if (! $file || ! $file->isValid()) continue;
+                $safe = $this->makeSafeFilename($file->getClientOriginalName());
+                $stored = $file->storeAs('claims/attachments', "{$code}_" . ($i + 1) . "_{$safe}", 'tenant');
                 if ($stored) $attachments[] = $stored;
             }
 
@@ -623,8 +637,16 @@ JS;
                 'address'                  => $request->address,
                 'email'                    => $request->email,
                 'phone'                    => $request->phone,
+                'is_minor'                 => $isMinor,
+                'guardian_type'            => $isMinor ? $request->guardian_type : null,
+                'guardian_identity_document_type' => $isMinor ? $request->guardian_identity_document_type : null,
+                'guardian_name'            => $isMinor ? $request->guardian_name : null,
+                'guardian_document_number' => $isMinor ? $request->guardian_document_number : null,
+                'guardian_address'         => $isMinor ? $request->guardian_address : null,
+                'guardian_phone'           => $isMinor ? $request->guardian_phone : null,
+                'guardian_email'           => $isMinor ? $request->guardian_email : null,
 
-                'asset_type'               => $request->asset_type,
+                'asset_type'             => $request->asset_type,
                 'asset_description'        => $request->asset_description,
                 'asset_date'               => $request->asset_date,
                 'has_receipt'              => $request->boolean('has_receipt'),
@@ -632,6 +654,7 @@ JS;
                 'receipt_number'           => $request->receipt_number,
                 'receipt_amount'           => $request->receipt_amount,
                 'receipt_currency'         => $request->receipt_currency,
+                'receipt_document_type'    => $request->boolean('has_receipt') ? $request->receipt_document_type : null,
 
                 'claim_type'               => $request->claim_type,
                 'detail'                   => $request->detail,
@@ -653,8 +676,8 @@ JS;
             Log::error('ClaimPdfService generate error on store: ' . $e->getMessage());
         }
 
-        // Notificar al cliente si el estado inicial tiene acción de correo configurada
-        if ($initialStatus && $initialStatus->action_send_email) {
+        // Copia de la constancia al reclamante: siempre al registrar (la pantalla final lo anuncia)
+        if ($initialStatus) {
             try {
                 dispatch(new SendClaimStatusEmail(
                     $claim->id,
@@ -746,6 +769,8 @@ JS;
             ]);
         }
 
+        $statusChanged = (int) $claim->status_claim_id !== (int) $status->id;
+
         $claim->status_claim_id = $status->id;
         $claim->is_closed       = $status->is_final;
         if ($status->is_final && !$claim->closed_at) {
@@ -767,8 +792,8 @@ JS;
             Log::error('ClaimPdfService generate error on updateStatus: ' . $e->getMessage());
         }
 
-        // Notificación por correo DESPUÉS del PDF (ya actualizado)
-        if ($status->action_send_email) {
+        // Notificación por correo DESPUÉS del PDF (ya actualizado), solo si cambió el estado
+        if ($statusChanged && $status->action_send_email) {
             try {
                 dispatch(new SendClaimStatusEmail(
                     $claim->id,
@@ -827,8 +852,9 @@ JS;
                 $claim->closed_at = null;
             }
 
-            // Capturar si hay que enviar email (se despachará después del PDF)
-            if ($status->action_send_email) {
+            // Correo después del PDF, solo si el estado cambió: "Guardar cambios" reenvía
+            // el estado actual y no debe repetir el correo
+            if ($status->action_send_email && (int) $claim->getOriginal('status_claim_id') !== (int) $status->id) {
                 $shouldSendEmail = true;
                 $emailStatusId   = $status->id;
             }
@@ -848,8 +874,9 @@ JS;
                     return response()->json(['message' => 'Usuario no encontrado'], 422);
                 }
             }
-            $claim->assigned_user_id = $userId;
+            $claim->assigned_user_id = $userId ?: null;
         }
+        $assigneeChanged = $claim->isDirty('assigned_user_id') && $claim->assigned_user_id;
 
         // Agregar nuevos archivos adjuntos de respuesta (sin reemplazar los existentes)
         if ($request->hasFile('response_attachments')) {
@@ -888,6 +915,10 @@ JS;
             }
         }
 
+        if ($assigneeChanged) {
+            $this->notifyAssignee($claim);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Reclamo actualizado correctamente',
@@ -917,8 +948,13 @@ JS;
             }
         }
 
-        $claim->assigned_user_id = $userId;
+        $claim->assigned_user_id = $userId ?: null;
+        $assigneeChanged = $claim->isDirty('assigned_user_id') && $claim->assigned_user_id;
         $claim->save();
+
+        if ($assigneeChanged) {
+            $this->notifyAssignee($claim);
+        }
 
         return response()->json([
             'success' => true,
@@ -936,14 +972,17 @@ JS;
      * Retorna estado y resolución, o 404 si no existe.
      * Usado por el formulario de widget para precargar datos de un reclamo previo.
      */
-    public function lookupCode($code)
+    public function lookupCode(Request $request, $code)
     {
-        $claim = Claim::with('statusClaim', 'identityDocumentType')
+        // Devuelve datos personales: además del código se pide el documento del reclamante
+        $document = trim((string) $request->query('document', ''));
+        $claim = $document === '' ? null : Claim::with('statusClaim', 'identityDocumentType')
             ->where('public_code', $code)
+            ->where('identity_document_number', $document)
             ->first();
 
         if (! $claim) {
-            return response()->json(['message' => 'Código no encontrado'], 404);
+            return response()->json(['message' => 'El código y el número de documento no coinciden con ningún reclamo'], 404);
         }
         // Reutilizar el helper del modelo para obtener URLs públicas de adjuntos
         $detail = $claim->getDetailData();
@@ -959,6 +998,14 @@ JS;
             'phone'                    => $detail['phone'] ?? $claim->phone,
             'district_id'              => $detail['district_id'] ?? $claim->district_id,
             'address'                  => $detail['address'] ?? $claim->address,
+            'is_minor'                 => $detail['is_minor'] ?? false,
+            'guardian_type'            => $detail['guardian_type'] ?? null,
+            'guardian_identity_document_type' => $detail['guardian_identity_document_type'] ?? null,
+            'guardian_name'            => $detail['guardian_name'] ?? null,
+            'guardian_document_number' => $detail['guardian_document_number'] ?? null,
+            'guardian_address'         => $detail['guardian_address'] ?? null,
+            'guardian_phone'           => $detail['guardian_phone'] ?? null,
+            'guardian_email'           => $detail['guardian_email'] ?? null,
             // Paso 2 — Bien o servicio (necesario para auto-rellenar cuando el reclamo fue cerrado)
             'asset_type'               => $detail['asset_type'] ?? $claim->asset_type,
             'asset_description'        => $detail['asset_description'] ?? $claim->asset_description,
@@ -968,6 +1015,7 @@ JS;
             'receipt_number'           => $detail['receipt_number'] ?? $claim->receipt_number,
             'receipt_amount'           => $detail['receipt_amount'] ?? $claim->receipt_amount,
             'receipt_currency'         => $detail['receipt_currency'] ?? $claim->receipt_currency,
+            'receipt_document_type'    => $claim->receipt_document_type,
             // Paso 3 — Detalle (para mostrar en paso 0 y auto-rellenar en cerrado)
             'detail'                   => $detail['detail'] ?? $claim->detail,
             'expected_result'          => $detail['expected_result'] ?? $claim->expected_result,
@@ -975,7 +1023,7 @@ JS;
             'claim_type'               => $detail['claim_type'] ?? $claim->claim_type,
             'channel'                  => $detail['channel'] ?? $claim->channel,
             'status'                   => $detail['status_claim'] ?? ($claim->statusClaim ? $claim->statusClaim->getCollectionData() : null),
-            'resolution'               => $detail['resolution'] ?? $claim->resolution,
+            'resolution'               => $claim->resolution_text,
             'is_closed'                => $detail['is_closed'] ?? $claim->is_closed,
             // Adjuntos: ya convertidos a URLs públicas por getDetailData()
             'attachments'              => $detail['attachments'] ?? [],
@@ -1044,6 +1092,36 @@ JS;
     }
 
     /**
+     * Activa el negocio de las rutas públicas: el del dominio por el que llegó la petición o,
+     * si no lo hay, el de coincidencia exacta del dominio (la parcial podía llevar a otro negocio).
+     */
+    private function switchToPublicTenant(?string $slug): bool
+    {
+        $hostname = app(CurrentHostname::class);
+        if (! $hostname && $slug) {
+            $hostname = Hostname::where('fqdn', strtolower(trim($slug)))->first();
+        }
+        if (! $hostname || ! $hostname->website) {
+            return false;
+        }
+
+        app(Environment::class)->tenant($hostname->website);
+        return true;
+    }
+
+    /**
+     * Avisa al nuevo responsable cuando se le asigna (o reasigna) un reclamo.
+     */
+    private function notifyAssignee(Claim $claim): void
+    {
+        try {
+            dispatch(new SendClaimAssignedEmail($claim->id));
+        } catch (\Throwable $e) {
+            Log::error("SendClaimAssignedEmail dispatch error on reassign: {$e->getMessage()}");
+        }
+    }
+
+    /**
      * Construye la URL absoluta al listado de reclamos para incluir en el email de notificación.
      */
     private function buildClaimListUrl(): string
@@ -1080,7 +1158,8 @@ JS;
     private function buildLocationCascade(): array
     {
         $locations   = [];
-        $departments = Department::where('active', true)->get();
+        // provincias y distritos en una sola carga (antes: una consulta por departamento y por provincia)
+        $departments = Department::where('active', true)->with('provinces.districts')->get();
 
         foreach ($departments as $department) {
             $provinces = [];

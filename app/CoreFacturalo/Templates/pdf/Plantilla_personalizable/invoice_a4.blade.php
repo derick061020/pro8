@@ -2,7 +2,7 @@
 use Modules\Template\Helpers\TemplatePdf;
 
 $establishment = $document->establishment;
-$customer = $document->customer;
+$customer = \App\CoreFacturalo\Helpers\Template\TemplateHelper::syncCustomerUbigeo($document->customer);
 $invoice = $document->invoice;
 $document_base = ($document->note) ? $document->note : null;
 $itinerant = $document->itinerant;  
@@ -10,7 +10,7 @@ $itinerant = $document->itinerant;
 
 //$path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style.css');
 $document_number = $document->series.'-'.str_pad($document->number, 8, '0', STR_PAD_LEFT);
-// $accounts = \App\Models\Tenant\BankAccount::where('show_in_documents', true)->get();
+// $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->where('show_in_documents', true)->get();
 $accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
 
 if($document_base) {
@@ -28,12 +28,14 @@ $payments = $document->payments;
 $document->load('reference_guides');
 
 $total_payment = $document->payments->sum('payment');
-$balance = ($document->total - $total_payment) - $document->payments->sum('change');
+$balance = ($document->total + (method_exists($document, 'collectedTipAmount') ? $document->collectedTipAmount() : 0) - $total_payment) - $document->payments->sum('change');
 
 $logo = "storage/uploads/logos/{$company->logo}";
 if($establishment->logo) {
 $logo = "{$establishment->logo}";
 }
+
+$exists_logo = \App\CoreFacturalo\Helpers\Template\TemplateHelper::existsFileInUploads($logo);
 
 $configuration_decimal_quantity= App\CoreFacturalo\Helpers\Template\TemplateHelper::getConfigurationDecimalQuantity();
 $configurationInPdf= App\CoreFacturalo\Helpers\Template\TemplateHelper::getConfigurationInPdf();
@@ -71,43 +73,34 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
 </head>
 
 <body>
-    @if ($type->soap_type_id === '01')
-    <table class="full-width">
-        <tr>
-            <td style="width: 100%;text-align: center">
-                <span style="color: red; font-weight: bold; font-size: 1.6rem;">Esta factura es solo de prueba</span>
-            </td>
-        </tr>
-    </table>
-    @endif
     @if($document->state_type->id == '11') 
     <div class="company_logo_box" style="position: absolute; text-align: center; top:30%;">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."anulado.png") }}"
             alt="anulado" class="" style="opacity: 0.6;">
     </div>
     @endif
     @if($document->state_type->id == '09')
     <div class="company_logo_box" style="position: absolute; text-align: center; top:30%;">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."rechazado.png") }}"
             alt="rechazado" class="" style="opacity: 0.6;">
     </div>
     @endif
-    @if(isset($configuration['is_preview']) && $configuration['is_preview'])
+    @if(\App\CoreFacturalo\Helpers\Template\TemplateHelper::isTestDocument($document, $configuration ?? null))
         <div style="position: absolute; width: 100%; text-align: center; top:30%; left: 0; right: 0; margin: auto;">
             <img
-                src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."vista_previa.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."vista_previa.png")))}}"
+                src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri(\App\CoreFacturalo\Helpers\Template\TemplateHelper::testDocumentStampPath($configuration ?? null)) }}"
                 alt="vista previa" class="" style="opacity: 0.6; width: 50%;">
         </div>
     @endif
     <table class="full-width">
         <tr>
-            @if($company->logo)
+            @if($exists_logo)
                 <td width="20%">
                     <div class="company_logo_box">
                         <img
-                            src="data:{{ mime_content_type(public_path($logo)) }};base64, {{ base64_encode(file_get_contents(public_path($logo))) }}"
+                            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri($logo) }}"
                             alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                     </div>
                 </td>
@@ -143,7 +136,7 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
                 <td colspan="2" width="70%" class="pl-1 text-left">
                     <div>
                         @include('pdf.partials.company_document_header_names')
-                        <h5>{{ 'RUCs '.$company->number }}</h5>
+                        <h5>{{ 'RUC '.$company->number }}</h5>
                         <h6 style="text-transform: uppercase;">
                             {{ ($establishment->address !== '-') ? $establishment->address : '' }}
                             {{ ($establishment->district_id !== '-') ? ', '.$establishment->district->description : '' }}
@@ -175,13 +168,14 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
         <tr>
             <td width="120px">FECHA DE EMISIÓN</td>
             <td width="8px">:</td>
-            <td>{{$document->date_of_issue->format('Y-m-d')}} / {{ $document->time_of_issue }}</td>
+            <td @if($document->detraction) width="250px" @endif>{{$document->date_of_issue->format('Y-m-d')}} / {{ $document->time_of_issue }}</td>
 
             @if ($document->detraction)
 
-            <td width="120px">N. CTA DETRACCIONES</td>
+            <td width="130px">N. CTA DETRACCIONES</td>
             <td width="8px">:</td>
-            <td>{{ $document->detraction->bank_account}}</td>
+            <td width="155px">{{ $document->detraction->bank_account}}</td>
+            <td></td>
             @endif
         </tr>
         @if($invoice)
@@ -193,10 +187,10 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
         @endif
 
         @if ($document->detraction)
-        <td width="140px">B/S SUJETO A DETRACCIÓN</td>
+        <td width="130px">B/S SUJETO A DETRACCIÓN</td>
         <td width="8px">:</td>
         @inject('detractionType', 'App\Services\DetractionTypeService')
-        <td width="220px">{{$document->detraction->detraction_type_id}}
+        <td width="155px">{{$document->detraction->detraction_type_id}}
             - {{ $detractionType->getDetractionTypeDescription($document->detraction->detraction_type_id ) }}</td>
 
         @endif
@@ -214,7 +208,7 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
             @if ($document->detraction)
             <td width="120px">MÉTODO DE PAGO</td>
             <td width="8px">:</td>
-            <td width="220px">{{ $detractionType->getPaymentMethodTypeDescription($document->detraction->payment_method_id ) }}</td>
+            <td width="155px">{{ $detractionType->getPaymentMethodTypeDescription($document->detraction->payment_method_id ) }}</td>
             @endif
 
         </tr>
@@ -263,6 +257,7 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
                     {{ $itinerant->address->address  }}
                 @endif
             </td>
+            @include('pdf.partials.detraction_amount_currency')
         </tr>
             
         @else
@@ -272,22 +267,11 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
             <td style="text-transform: uppercase;">
                 {{ $fullAddress ?: 'No disponible' }}
             </td>
+            @include('pdf.partials.detraction_amount_currency')
         </tr>
 
         @endif
-        @if ($customer->address !== '')
-        <tr>
-
-            {{-- @php
-                dd($document->currency_type->toArray());
-            @endphp --}}
-            @if ($document->detraction)
-            <td width="120px">MONTO DETRACCIÓN {{ $document->currency_type->id == 'USD' ? 'SOLES' : ''  }}
-            </td>
-            <td width="8px">:</td>
-            <td> S/ {{ $document->detraction->amount}}</td>
-            @endif
-        </tr>
+        @if ($customer->address !== '' && !$document->detraction)
         <tr>
             <td class="align-top">MONEDA</td>
             <td>:</td>
@@ -386,11 +370,11 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
             <td>{{ $document->detraction->delivery_address }}</td>
         </tr>
         <tr>
-            <td class="align-top" width="170px">Valor referencial servicio de transporte</td>
+            <td class="align-top">Valor referencial servicio de transporte</td>
             <td>:</td>
             <td>{{ $document->detraction->reference_value_service }}</td>
 
-            <td width="170px">Valor referencia carga efectiva</td>
+            <td width="130px">Valor referencia carga efectiva</td>
             <td width="8px">:</td>
             <td>{{ $document->detraction->reference_value_effective_load }}</td>
         </tr>
@@ -449,7 +433,7 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
 
             <td width="140px">PUNTOS POR LA COMPRA</td>
             <td width="8px">:</td>
-            <td>{{ $document->getPointsBySale() }}</td>
+            <td>{{ $document->getPointsBySale() }}@if(($document->point_system_data->redemption->points ?? 0) > 0) / Canjeados: {{ $document->point_system_data->redemption->points }}@endif</td>
         </tr>
     </table>
     @endif
@@ -580,7 +564,7 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
             @isset($document->quotation->delivery_date)
             <td width="120px">F. ENTREGA</td>
             <td width="8px">:</td>
-            <td>{{ $document->date_of_issue->addDays($document->quotation->delivery_date)->format('d-m-Y') }}</td>
+            <td>{{ $document->quotation->getFormattedDeliveryDate($document->date_of_issue) }}</td>
             @endisset
         </tr>
 
@@ -703,6 +687,9 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
                 if($showColumns['precio_unitario']) $colspan_total++;
                 if($showColumns['descuento']) $colspan_total++;
                 if($showColumns['total']) $colspan_total++;
+
+                $total_items = $document->items->sum('quantity');
+                $total_items_display = ((int)$total_items == $total_items) ? (int)$total_items : $total_items;
             @endphp
             @foreach($document->items as $row)
             <tr>
@@ -716,7 +703,7 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
                     @endif
                 </td>
                 @endif
-                @if($showColumns['unidad']) <td class="text-center align-top">{{ $row->item->unit_type_id }}</td> @endif
+                @if($showColumns['unidad']) <td class="text-center align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td> @endif
                 @if($showColumns['descripcion'])
                 <td class="text-left align-top">
                     @if($row->name_product_pdf)
@@ -746,7 +733,9 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
 
                     @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                    <br /><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                    @if(!($dtos->from_global_distribution ?? false))
+                        <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                    @endif
                     @endforeach
                     @endif
 
@@ -768,6 +757,12 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
                     <br>
                     <span
                         style="font-size: 9px">*** Canjeado por {{$row->item->used_points_for_exchange}} puntos ***</span>
+                    @endif
+
+                    @if($row->item->points_redeemed ?? false)
+                    <br>
+                    <span
+                        style="font-size: 9px">*** Desc. por {{$row->item->points_redeemed}} puntos ***</span>
                     @endif
 
                     @if($document->has_prepayment)
@@ -799,8 +794,8 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
                 @endif
                 @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
                 @php
-                    $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                    $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+                    $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+                    $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
                 @endphp
 
                 @if($showColumns['lote'] && $showLoteColumn)
@@ -848,7 +843,19 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
                     @endif
                 </td>
                 @endif
-                @if($showColumns['total']) <td class="text-right align-top">{{ number_format($row->total, 2) }}</td> @endif
+                @if($showColumns['total'])
+                @php
+                    $global = collect($row->discounts)->where('from_global_distribution', true)->first();
+                @endphp
+                @if ($global)
+                    @php
+                        $global_discount_amount = $global->discount_type_id == "00" ? ($global->amount_without_rounded ?? $global->amount) * 1.18 : $global->amount;
+                    @endphp
+                    <td class="text-right align-top">{{ number_format($row->total + $global_discount_amount, 2) }}</td>
+                @else
+                    <td class="text-right align-top">{{ number_format($row->total, 2) }}</td>
+                @endif
+                @endif
             </tr>
             <tr>
                 <td colspan="{{ $colspan_total }}" class="border-bottom"></td>
@@ -938,10 +945,14 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
             </tr>
             @endif
 
-            @if($document->total_discount_with_igv > 0 && $document->subtotal > 0)
+            @if($document->subtotal > 0)
+                @php
+                    $labelSubtotal = $document->total_discount_with_igv > 0 ? 'SUMA DE IMPORTES' : 'SUBTOTAL';
+                    $subtotal = $document->total_discount_with_igv > 0 ? $document->subtotal + $document->total_discount_with_igv : $document->subtotal;
+                @endphp
             <tr>
-                <td colspan="{{ $colspan_total - 1 }}" class="text-right font-bold pr-2">SUBTOTAL: {{ $document->currency_type->symbol }}</td>
-                <td class="text-right font-bold">{{ number_format($document->subtotal, 2) }}</td>
+                <td colspan="{{ $colspan_total - 1 }}" class="text-right font-bold pr-2">{{ $labelSubtotal }}: {{ $document->currency_type->symbol }}</td>
+                <td class="text-right font-bold">{{ number_format($subtotal, 2) }}</td>
             </tr>
             @endif
 
@@ -985,7 +996,8 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
                 <td class="text-right font-bold">{{ number_format($document->perception->amount, 2) }}</td>
             </tr>
             <tr>
-                <td colspan="{{ $colspan_total - 1 }}" class="text-right font-bold pr-2">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
+                <td colspan="{{ max(1, ceil($colspan_total / 2) - 1) }}" class="text-left font-bold" style="white-space: nowrap;">Productos: {{ rtrim(rtrim(number_format(collect($document->items)->sum(function ($item) { return (float) data_get($item, 'quantity', 0); }), 2, '.', ''), '0'), '.') }}</td>
+                <td colspan="{{ max(1, floor($colspan_total / 2)) }}" class="text-right font-bold pr-2">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold">{{ number_format(($document->total + $document->perception->amount), 2) }}</td>
             </tr>
             @elseif($document->retention)
@@ -1005,7 +1017,8 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
             </tr>
             @else
             <tr>
-                <td colspan="{{ $colspan_total - 1 }}" class="text-right font-bold pr-2">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
+                <td colspan="{{ max(1, ceil($colspan_total / 2) - 1) }}" class="text-left font-bold" style="white-space: nowrap;">Productos: {{ rtrim(rtrim(number_format(collect($document->items)->sum(function ($item) { return (float) data_get($item, 'quantity', 0); }), 2, '.', ''), '0'), '.') }}</td>
+                <td colspan="{{ max(1, floor($colspan_total / 2)) }}" class="text-right font-bold pr-2">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold">{{ number_format($document->total, 2) }}</td>
             </tr>
             @endif

@@ -118,7 +118,7 @@
                                 if($quantity_visit > 0){
                                     foreach ($documents as $doc) {
                                         foreach ($doc->items as $it) {
-                                            $item = App\Models\Tenant\Item::findOrFail($it->item_id);
+                                            $item = $items->get($it->item_id) ?: App\Models\Tenant\Item::findOrFail($it->item_id);
                                             // Por defecto si agrega la Clase categoria y con todo vacio
                                             if(collect($item->category)->every(function ($value, $key) {return !empty($value);})){
                                                 $name_category = strtoupper($item->category->name);

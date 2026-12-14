@@ -13,6 +13,15 @@ class StatusController extends Controller
         // dd($this->getServerMemoryUsage(true));
         // Memory usage: 4.55 GiB / 23.91 GiB (19.013557664178%)
         $memUsage = $this->getServerMemoryUsage(false);
+        
+        if (is_null($memUsage)) {
+            return [
+                'free' => 0,
+                'used' => 0,
+                'total' => 0
+            ];
+        }
+
         $memory = [
             'free' => $this->getNiceFileSize($memUsage["free"], $prefix),
             'used' => $this->getNiceFileSize($memUsage["total"] - $memUsage["free"], $prefix),

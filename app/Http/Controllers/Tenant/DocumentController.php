@@ -6,6 +6,7 @@ use App\CoreFacturalo\Facturalo;
 use App\CoreFacturalo\Helpers\Storage\StorageDocument;
 use App\CoreFacturalo\Helpers\Template\ReportHelper;
 use App\Exports\PaymentExport;
+use App\Helpers\CacheHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\SearchItemController;
 use App\Http\Requests\Tenant\DocumentEmailRequest;
@@ -19,6 +20,7 @@ use App\Imports\DocumentsImportTwoFormat;
 use App\Mail\Tenant\DocumentEmail;
 use App\Models\Tenant\Catalogs\AffectationIgvType;
 use App\Models\Tenant\Catalogs\AttributeType;
+use App\CoreFacturalo\Requests\Inputs\Common\ItemAttributeInput;
 use App\Models\Tenant\Catalogs\CatColorsItem;
 use App\Models\Tenant\Catalogs\CatItemMoldCavity;
 use App\Models\Tenant\Catalogs\CatItemMoldProperty;
@@ -48,6 +50,7 @@ use App\Models\Tenant\Person;
 use App\Models\Tenant\SaleNote;
 use App\Models\Tenant\Series;
 use App\Services\SeriesResolver;
+use App\Services\Crud\DocumentUpdateService;
 use App\Models\Tenant\StateType;
 use App\Models\Tenant\User;
 use App\Traits\OfflineTrait;
@@ -57,6 +60,7 @@ use GuzzleHttp\Client;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Excel;
@@ -127,7 +131,7 @@ class DocumentController extends Controller
     {
         $auth_id = auth()->user()->id;
         $cacheParams = [
-            'category_id' => $request->category_ido,
+            'category_id' => $request->category_id,
             'page' => $request->page,
             'customer_id' => $request->customer_id,
             'd_end' => $request->d_end,
@@ -140,6 +144,9 @@ class DocumentController extends Controller
             'pending_payment' => $request->pending_payment,
             'series' => $request->series,
             'state_type_id' => $request->state_type_id,
+            'purchase_order' => $request->purchase_order,
+            'guides' => $request->guides,
+            'plate_numbers' => $request->plate_numbers,
         ];
         $cacheKey = 'document_list_' . "user-$auth_id" . "_" . md5(json_encode($cacheParams));
         if ($this->pingCache()) {
@@ -228,6 +235,7 @@ class DocumentController extends Controller
                 ->where('document_type_id', $document_type_id)
                 ->whereBetween('date_of_issue', [$start, $end])
                 ->selectRaw("COALESCE(SUM(CASE WHEN currency_type_id = 'PEN' THEN total ELSE total * exchange_rate_sale END), 0) as s")
+                ->toBase() // evita el eager load de Document::$with (items, payments, etc.)
                 ->value('s');
         };
 
@@ -244,41 +252,35 @@ class DocumentController extends Controller
         }
 
         // Cuentas por cobrar: saldo pendiente de facturas/boletas no canceladas.
-        $receivable_total = 0;
-        $por_cobrar_30    = 0;
-        $vencidas         = 0;
-        $today = Carbon::now()->startOfDay();
-        $due_limit_30 = $today->copy()->addDays(30)->endOfDay();
+        // Se agrega todo en SQL: antes se traían todos los documentos (documents.*)
+        // a PHP para sumar fila por fila.
+        $today = Carbon::now()->toDateString();
+        $due_limit_30 = Carbon::now()->addDays(30)->toDateString();
 
-        Document::query()
+        $pending = Document::query()
             ->where(fn ($q) => $q->whereTypeUser())
             ->whereIn('state_type_id', $valid_states)
             ->whereIn('document_type_id', ['01', '03'])
             ->where('total_canceled', false)
-            ->with(['invoice:id,document_id,date_of_due'])
-            ->withSum('payments as payments_sum', 'payment')
-            ->get(['id', 'document_type_id', 'currency_type_id', 'exchange_rate_sale', 'total', 'retention'])
-            ->each(function ($row) use (&$receivable_total, &$por_cobrar_30, &$vencidas, $today, $due_limit_30) {
-                $retention = $row->retention ? $row->retention->amount : 0;
-                $balance = $row->total - $retention - ($row->payments_sum ?? 0);
+            ->selectRaw("
+                (documents.total
+                    - COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(documents.retention, '$.amount')) AS DECIMAL(16, 6)), 0)
+                    - COALESCE((SELECT SUM(dp.payment) FROM document_payments dp WHERE dp.document_id = documents.id), 0)
+                ) * (CASE WHEN documents.currency_type_id = 'PEN' THEN 1 ELSE documents.exchange_rate_sale END) as balance_pen,
+                (SELECT i.date_of_due FROM invoices i WHERE i.document_id = documents.id LIMIT 1) as date_of_due
+            ");
 
-                if ($balance <= 0) {
-                    return;
-                }
+        $totals = $pending->getQuery()->newQuery()
+            ->fromSub($pending, 'p')
+            ->where('balance_pen', '>', 0)
+            ->selectRaw('COALESCE(SUM(balance_pen), 0) as receivable_total')
+            ->selectRaw('COALESCE(SUM(CASE WHEN date_of_due < ? THEN balance_pen ELSE 0 END), 0) as vencidas', [$today])
+            ->selectRaw('COALESCE(SUM(CASE WHEN date_of_due >= ? AND date_of_due <= ? THEN balance_pen ELSE 0 END), 0) as por_cobrar_30', [$today, $due_limit_30])
+            ->first();
 
-                $balance_pen = ($row->currency_type_id === 'PEN')
-                    ? $balance
-                    : $balance * $row->exchange_rate_sale;
-
-                $receivable_total += $balance_pen;
-
-                $date_of_due = optional($row->invoice)->date_of_due;
-                if ($date_of_due && Carbon::parse($date_of_due)->lt($today)) {
-                    $vencidas += $balance_pen;
-                } elseif ($date_of_due && Carbon::parse($date_of_due)->lte($due_limit_30)) {
-                    $por_cobrar_30 += $balance_pen;
-                }
-            });
+        $receivable_total = (float) $totals->receivable_total;
+        $vencidas         = (float) $totals->vencidas;
+        $por_cobrar_30    = (float) $totals->por_cobrar_30;
 
         return [
             'sales' => [
@@ -303,16 +305,19 @@ class DocumentController extends Controller
         $identity_document_type_id = $this->getIdentityDocumentTypeId($request->document_type_id, $request->operation_type_id);
 //        $operation_type_id_id = $this->getIdentityDocumentTypeId($request->operation_type_id);
 
-        $customers = Person::where('number', 'like', "%{$request->input}%")
-            ->orWhere('name', 'like', "%{$request->input}%")
+        $customers = Person::where(function ($query) use ($request) {
+            $query->where('number', 'like', "%{$request->input}%")
+                ->orWhere('name', 'like', "%{$request->input}%");
+        })
             ->whereType('customers')
             ->orderBy('name')
             ->whereIn('identity_document_type_id', $identity_document_type_id)
             ->whereIsEnabled()
             ->whereFilterCustomerBySeller('customers')
+            ->with(['addresses.consigned', 'person_type', 'seller', 'zone'])
             ->get()->transform(function ($row) {
                 /** @var  Person $row */
-                return $row->getCollectionData();
+                return $row->getCollectionData(true);
                 /* Movido al modelo */
                 return [
                     'id' => $row->id,
@@ -333,6 +338,16 @@ class DocumentController extends Controller
 
     public function create()
     {
+        return $this->renderDocumentCreateForm();
+    }
+
+    public function createFromTable($table, $table_id)
+    {
+        return $this->renderDocumentCreateForm($table, $table_id);
+    }
+
+    private function renderDocumentCreateForm($table = null, $table_id = null)
+    {
         if (auth()->user()->type == 'integrator')
             return redirect('/documents');
 
@@ -347,7 +362,8 @@ class DocumentController extends Controller
 
         $configuration = Configuration::first();
         $is_contingency = 0;
-        return view('tenant.documents.form', compact('is_contingency', 'configuration'));
+
+        return view('tenant.documents.form', compact('is_contingency', 'configuration', 'table', 'table_id'));
     }
 
     public function create_tensu()
@@ -370,6 +386,13 @@ class DocumentController extends Controller
 
     private function userCanAccessCash(): bool
     {
+        // /cash es del módulo Finanzas: sin él, RedirectModule devolvía a /documents/create
+        // y se formaba un bucle de redirecciones (misma regla: sin módulos asignados no hay restricción)
+        $user = auth()->user();
+        if (count($user->getModules() ?? []) > 0 && !$user->searchModule('finance')) {
+            return false;
+        }
+
         // Simula una petición GET a /cash con el usuario actual
         $cashRequest = \Illuminate\Http\Request::create('cash', 'GET');
         $cashRequest->setUserResolver(fn () => auth()->user());
@@ -417,15 +440,14 @@ class DocumentController extends Controller
             });
         $payment_method_types = $this->table('payment_method_types');
         $business_turns = BusinessTurn::where('active', true)->get();
-        $enabled_discount_global = config('tenant.enabled_discount_global');
+        $enabled_discount_global = Configuration::isGlobalDiscountEnabled();
         $is_client = $this->getIsClient();
         $select_first_document_type_03 = config('tenant.select_first_document_type_03');
         $payment_conditions = PaymentCondition::all();
         $restaurant_tip_factor = optional(Configuration::first())->restaurant_tip_factor;
-        $is_restaurant_active = DB::connection('tenant')->table('business_turns')
-        ->where('id', 3)
-        ->where('active', 1)
-        ->exists();
+        $is_restaurant_active = $business_turns->contains(function ($row) {
+            return (int) $row->id === 3;
+        });
 
         $document_types_guide = DocumentType::whereIn('id', ['09', '31'])->get()->transform(function ($row) {
             return [
@@ -452,6 +474,12 @@ class DocumentController extends Controller
         $user = $userType;
         $global_discount_types = ChargeDiscountType::whereIn('id', ['02', '03'])->whereActive()->get();
         $enable_consigned = Configuration::first()->enable_consigned;
+        // Price labels e IGV del local por defecto, antes en viajes aparte.
+        // Si price labels falla va null y el formulario cae a /price-labels/active.
+        $price_labels = rescue(fn () => \App\Models\Tenant\PriceLabel::active()->ordered()->get()->map->getCollectionData(), null);
+        $percentage_igv_date = now()->format('Y-m-d');
+        $percentage_igv = \Modules\Store\Http\Controllers\StoreController::resolveIgv(optional($establishments->first())->id, $percentage_igv_date);
+        $form_layout = $this->getInvoiceFormLayout();
 
         return compact(
             'document_id',
@@ -483,9 +511,81 @@ class DocumentController extends Controller
             'affectation_igv_types',
             'restaurant_tip_factor',
             'is_restaurant_active',
-            'enable_consigned'
+            'enable_consigned',
+            'price_labels',
+            'percentage_igv',
+            'percentage_igv_date',
+            'form_layout'
         );
 
+    }
+
+    /**
+     * Mismo payload que DocumentFormLayoutController@show('invoice'). Si el
+     * módulo está deshabilitado o falla, pinned_fields vacío => el formulario
+     * usa el layout por defecto (igual que cuando la ruta falla).
+     */
+    private function getInvoiceFormLayout()
+    {
+        $pinned_fields = [];
+        try {
+            if (\Nwidart\Modules\Facades\Module::isEnabled('DocumentFormLayout')) {
+                $record = \Modules\DocumentFormLayout\Models\DocumentFormLayout::where('variant', 'invoice')->first();
+                $pinned_fields = $record ? $record->pinned_fields : [];
+            }
+        } catch (\Throwable $e) {
+            $pinned_fields = [];
+        }
+
+        return [
+            'variant' => 'invoice',
+            'pinned_fields' => $pinned_fields,
+        ];
+    }
+
+    /**
+     * Atributos obligatorios por tipo de operación (p. ej. 0202 hospedaje), con su
+     * estado en el catálogo para avisar si están desactivados.
+     */
+    private function operationRequiredAttributes(): array
+    {
+        $codes = collect(ItemAttributeInput::REQUIRED_BY_OPERATION)->flatten()->unique()->values()->all();
+        $types = AttributeType::whereIn('id', $codes)->get(['id', 'description', 'active'])->keyBy('id');
+
+        return collect(ItemAttributeInput::REQUIRED_BY_OPERATION)->map(function ($operation_codes) use ($types) {
+            return collect($operation_codes)->map(function ($code) use ($types) {
+                $type = $types->get($code);
+
+                return [
+                    'id' => $code,
+                    'description' => $type ? $type->description : $code,
+                    'active' => $type ? (bool) $type->active : false,
+                    'exists' => (bool) $type,
+                    'input' => in_array($code, ItemAttributeInput::START_DATE_CODES, true)
+                        || in_array($code, ItemAttributeInput::END_DATE_CODES, true)
+                        ? 'date'
+                        : (in_array($code, ItemAttributeInput::DURATION_CODES, true) ? 'number' : 'text'),
+                ];
+            })->values()->all();
+        })->all();
+    }
+
+    /** Activa en el catálogo los atributos obligatorios de un tipo de operación. */
+    public function activateRequiredAttributes(Request $request)
+    {
+        $codes = ItemAttributeInput::requiredCodes($request->input('operation_type_id'));
+        if (!$codes) {
+            return $this->generalResponse(false, 'El tipo de operación no tiene atributos obligatorios.');
+        }
+
+        AttributeType::whereIn('id', $codes)->update(['active' => true]);
+
+        return [
+            'success' => true,
+            'message' => 'Atributos activados.',
+            'attribute_types' => AttributeType::whereActive()->orderByDescription()->get(),
+            'operation_required_attributes' => $this->operationRequiredAttributes(),
+        ];
     }
 
     public function item_tables()
@@ -500,6 +600,7 @@ class DocumentController extends Controller
         $discount_types = ChargeDiscountType::whereType('discount')->whereLevel('item')->get();
         $charge_types = ChargeDiscountType::whereType('charge')->whereLevel('item')->get();
         $attribute_types = AttributeType::whereActive()->orderByDescription()->get();
+        $operation_required_attributes = $this->operationRequiredAttributes();
         $is_client = $this->getIsClient();
         $validate_stock_add_item = InventoryConfiguration::getRecordIndividualColumn('validate_stock_add_item');
 
@@ -541,6 +642,7 @@ class DocumentController extends Controller
             'discount_types',
             'charge_types',
             'attribute_types',
+            'operation_required_attributes',
             'is_client',
             'colors',
             'CatItemSize',
@@ -557,7 +659,7 @@ class DocumentController extends Controller
     public function table($table)
     {
         if ($table === 'customers') {
-            $customers = Person::with('addresses')
+            $customers = Person::with(['addresses', 'person_type', 'seller', 'zone'])
                 ->whereType('customers')
                 ->whereIsEnabled()
                 ->orderBy('name')
@@ -635,6 +737,7 @@ class DocumentController extends Controller
                 ->take(10)
                 ->get();
             $items = $items_u->merge($items_s);
+            Item::preloadDataToItemModal($items, $warehouse);
 
             return collect($items)->transform(function ($row) use ($warehouse) {
                 /** @var Item $row */
@@ -739,18 +842,34 @@ class DocumentController extends Controller
 
     public function record($id)
     {
-        if ($this->pingCache()) {
-            return $this->cacheWithTagKey(
-                "document_detail_{$id}", // Clave de caché específica para el detalle del item
-                ['document_detail'], // Etiqueta para el detalle del item
-                3600, // 1 hora (el detalle cambia menos frecuentemente que las listas)
-                fn() => new DocumentResource(Document::findOrFail($id)) ,
-                [ 'section' => 'Document Detail', 'item_id' => $id ] // Contexto adicional para logging
-            );
+        $this->forgetLegacyDocumentDetailCache($id);
 
-        } else {
-            $record = new DocumentResource(Document::findOrFail($id));
-            return $record;
+        $document = Document::with([
+            'items',
+            'payments.payment_method_type',
+            'payments.global_payment',
+            'payments.payment_file',
+            'state_type',
+            'document_type',
+            'user',
+            'seller',
+            'person.identity_document_type',
+        ])->findOrFail($id);
+
+        return new DocumentResource($document);
+    }
+
+    /**
+     * Elimina claves de caché obsoletas del detalle (respuestas serializadas sin ítems).
+     */
+    protected function forgetLegacyDocumentDetailCache($id): void
+    {
+        foreach ([
+            "document_detail_{$id}",
+            "document_detail_v2_{$id}",
+            "document_detail_v3_{$id}",
+        ] as $cacheKey) {
+            CacheHelper::forget(['document_detail'], $cacheKey);
         }
     }
 
@@ -777,16 +896,41 @@ class DocumentController extends Controller
             $validate = $this->validateDocument($request);
             if (!$validate['success']) return $validate;
 
+            $validate = $this->validateSuscriptionSaleNote($request);
+            if (!$validate['success']) return $validate;
+
             if(!$this->validationOpenCash($request)) return $this->generalResponse(false, 'Ocurrió un error: Caja seleccionada en métodos de pago se encuentra cerrada');
 
             if (Facturalo::validateCertificate()) return $this->generalResponse(false, 'Ocurrió un error: Certificado digital no encontrado.');
 
-            $res = $this->storeWithData($request->all());
+            $data = $request->all();
+            $data['payments'] = $this->transferSaleNotePayments($data);
+            $data['payments'] = $this->transferQuotationPayments($data);
+            if (empty($data['source_module'])) {
+                $data['source_module'] = 'WEB';
+            }
+
+            $res = $this->storeWithData($data);
             $document_id = $res['data']['id'];
-            $this->associateDispatchesToDocument($request, $document_id);
-            $this->associateSaleNoteToDocument($request, $document_id);
+
+            // El comprobante ya quedó registrado: un fallo al asociarlo se deja en el
+            // log y no se responde como error (el usuario reintentaba y lo duplicaba).
+            $this->runAfterStore('asociar guías', $document_id, function () use ($request, $document_id) {
+                $this->associateDispatchesToDocument($request, $document_id);
+            });
+            $this->runAfterStore('asociar notas de venta', $document_id, function () use ($request, $document_id) {
+                $this->associateSaleNoteToDocument($request, $document_id);
+            });
+            $this->runAfterStore('marcar recibo de suscripción', $document_id, function () use ($request) {
+                $this->markSuscriptionSaleNoteChanged($request);
+            });
 
             return $res;
+        }
+        catch(\Illuminate\Http\Exceptions\HttpResponseException $e)
+        {
+            // Guardas de cobro (vuelto sin efectivo...): su texto va en la respuesta.
+            return $this->generalResponse(false, optional($e->getResponse()->getData())->message ?? 'No se pudo registrar el cobro.');
         }
         catch(Exception $e)
         {
@@ -794,6 +938,167 @@ class DocumentController extends Controller
 
             return $this->generalResponse(false, 'Ocurrió un error: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Ejecuta un paso posterior a la emisión: si falla se registra en el log sin
+     * afectar la respuesta, porque el comprobante ya existe.
+     *
+     * @param  string   $step
+     * @param  int      $document_id
+     * @param  callable $callback
+     * @return void
+     */
+    private function runAfterStore(string $step, int $document_id, callable $callback)
+    {
+        try {
+            $callback();
+        } catch (\Throwable $e) {
+            Log::error("Comprobante {$document_id} emitido, pero falló al {$step}: {$e->getMessage()}", [
+                'document_id' => $document_id,
+                'exception' => $e,
+            ]);
+        }
+    }
+
+    /**
+     * Nota de venta del request si es un recibo de suscripción (escolar o completa).
+     *
+     * @param  Request $request
+     * @return object|null id y user_rel_suscription_plan_id
+     */
+    private function getSuscriptionSaleNote(Request $request)
+    {
+        $sale_note_id = $request->input('sale_note_id');
+        if (empty($sale_note_id)) return null;
+
+        // toBase(): sin el eager load de SaleNote::$with
+        $sale_note = SaleNote::query()
+            ->whereKey($sale_note_id)
+            ->toBase()
+            ->first(['id', 'user_rel_suscription_plan_id']);
+
+        if (!$sale_note || (int) $sale_note->user_rel_suscription_plan_id <= 0) return null;
+
+        return $sale_note;
+    }
+
+    /**
+     * Un recibo de suscripción solo admite un comprobante vigente (no anulado ni
+     * rechazado): evita la doble emisión al reintentar desde el recibo.
+     *
+     * @param  Request $request
+     * @return array
+     */
+    private function validateSuscriptionSaleNote(Request $request)
+    {
+        $sale_note = $this->getSuscriptionSaleNote($request);
+
+        if ($sale_note) {
+            $document = Document::query()
+                ->where('sale_note_id', $sale_note->id)
+                ->whereNotIn('state_type_id', ['09', '11'])
+                ->toBase()
+                ->first(['id', 'series', 'number']);
+
+            if ($document) {
+                return [
+                    'success' => false,
+                    'message' => "El recibo ya tiene el comprobante {$document->series}-{$document->number}",
+                ];
+            }
+        }
+
+        return [
+            'success' => true,
+            'message' => '',
+        ];
+    }
+
+    /**
+     * Marca el recibo de suscripción como facturado (lo mismo que GET
+     * sale-notes/changed/{id}) sin depender de ese segundo request del front.
+     *
+     * @param  Request $request
+     * @return void
+     */
+    private function markSuscriptionSaleNoteChanged(Request $request)
+    {
+        $sale_note = $this->getSuscriptionSaleNote($request);
+
+        if ($sale_note) {
+            SaleNote::where('id', $sale_note->id)->update(['changed' => true]);
+        }
+    }
+
+    /**
+     * Pagos de un comprobante generado desde notas de venta ya cobradas: lo ya
+     * cobrado en las notas se marca from_sale_note para que el libro de caja no
+     * lo repita (ver DocumentUpdateService::transferSaleNotePayments).
+     *
+     * @param  array $data
+     * @param  bool  $deduct_tips
+     * @return array
+     */
+    private function transferSaleNotePayments(array $data, $deduct_tips = true)
+    {
+        return DocumentUpdateService::transferSaleNotePayments($data, $deduct_tips);
+    }
+
+    /**
+     * Pagos de un comprobante generado desde una cotizacion con adelantos.
+     *
+     * El formulario copia los pagos de la cotizacion al comprobante. El
+     * adelanto ya entr\u00f3 a caja como QuotationPayment, por lo que la parte
+     * transferida se conserva para cuadrar el documento, pero se marca para no
+     * volver a registrarla como dinero nuevo. Cualquier excedente es un cobro
+     * nuevo de la factura.
+     *
+     * @param array $data
+     * @return array
+     */
+    private function transferQuotationPayments(array $data)
+    {
+        $payments = $data['payments'] ?? [];
+        $quotation_id = $data['quotation_id'] ?? null;
+
+        if (!$payments || !$quotation_id) {
+            return $payments;
+        }
+
+        $already_paid = round((float) \Modules\Sale\Models\QuotationPayment::where('quotation_id', $quotation_id)->sum('payment'), 2);
+
+        if ($already_paid <= 0) {
+            return $payments;
+        }
+
+        $result = [];
+
+        foreach ($payments as $row) {
+            $amount = round((float) ($row['payment'] ?? 0), 2);
+
+            if ($already_paid <= 0 || $amount <= 0) {
+                $result[] = $row;
+                continue;
+            }
+
+            $transferred = min($amount, $already_paid);
+            $already_paid = round($already_paid - $transferred, 2);
+
+            $result[] = array_merge($row, [
+                'payment' => $transferred,
+                'from_quotation' => true,
+            ]);
+
+            if ($amount > $transferred) {
+                $result[] = array_merge($row, [
+                    'payment' => round($amount - $transferred, 2),
+                    'from_quotation' => false,
+                ]);
+            }
+        }
+
+        return array_values(array_filter($result, fn ($row) => empty($row['from_quotation']) || (float) $row['payment'] > 0));
     }
 
     public function validationOpenCash($request)
@@ -911,17 +1216,28 @@ class DocumentController extends Controller
         {
             $this->aplicarItineranciaSiCorresponde($data);
             self::setChildrenToData($data);
-            $fact = DB::connection('tenant')->transaction(function () use ($data) {
-                $facturalo = new Facturalo();
-                $facturalo->save($data);
-                $facturalo->createXmlUnsigned();
-                $service_pse_xml = $facturalo->servicePseSendXml();
-                $facturalo->signXmlUnsigned($service_pse_xml['xml_signed']);
-                $facturalo->updateHash($service_pse_xml['hash']);
-                $facturalo->updateQr();
-                $facturalo->createPdf();
-                return $facturalo;
+            // La transacción cubre solo el registro y la firma: mientras está
+            // abierta retiene los bloqueos de la emisión (serie, productos), y
+            // generar el PDF dentro dejaba en fila a las demás cajas.
+            $fact = new Facturalo();
+
+            $fact->measure('registro', function () use ($data, $fact) {
+                DB::connection('tenant')->transaction(function () use ($data, $fact) {
+                    $fact->save($data);
+                    $fact->createXmlUnsigned();
+                    $service_pse_xml = $fact->servicePseSendXml();
+                    $fact->signXmlUnsigned($service_pse_xml['xml_signed']);
+                    $fact->updateHash($service_pse_xml['hash']);
+                    $fact->updateQr();
+                });
             });
+
+            $fact->measure('pdf', function () use ($fact) {
+                $fact->afterCommit(function () use ($fact) {
+                    $fact->createPdf();
+                });
+            });
+            $fact->logSlowEmission();
 
             $document = $fact->getDocument();
             $response = $fact->getResponse();
@@ -987,17 +1303,16 @@ class DocumentController extends Controller
             foreach ($dispatches_relateds as $dispatch) {
                 $dispatchToArray = explode('-', $dispatch);
                 if (count($dispatchToArray) === 2) {
-                    Dispatch::where('series', $dispatchToArray[0])
-                        ->where('number', $dispatchToArray[1])
-                        ->update([
-                            'reference_document_id' => $documentId,
-                        ]);
-
                     $document = Dispatch::where('series', $dispatchToArray[0])
                         ->where('number', $dispatchToArray[1])
                         ->first();
 
                     if ($document) {
+                        // Por el modelo (no update masivo): el evento revierte la salida de la
+                        // guía, porque este CPE se emitió sin dispatch_id y ya descontó
+                        $document->reference_document_id = $documentId;
+                        $document->save();
+
                         $facturalo = new Facturalo();
                         $facturalo->createPdf($document, 'dispatch', 'a4');
                     }
@@ -1026,23 +1341,23 @@ class DocumentController extends Controller
      */
     public function update(DocumentUpdateRequest $request, $id)
     {
+        $service = app(DocumentUpdateService::class);
+
+        // Mismas reglas que el botón "Editar" del listado (antes solo las
+        // aplicaba la pantalla): solo Registrado (01), editable y con permiso.
+        $document = Document::find($id);
+        if (!$document) {
+            return $this->generalResponse(false, 'El comprobante no existe.');
+        }
+        if ($denial = $service->editDenial($document, auth()->user())) {
+            return $this->generalResponse(false, $denial[1]);
+        }
 
         $validate = $this->validateDocument($request);
         if (!$validate['success']) return $validate;
         if (Facturalo::validateCertificate()) return $this->generalResponse(false, 'Ocurrió un error: Certificado digital no encontrado.');
 
-        $fact = DB::connection('tenant')->transaction(function () use ($request, $id) {
-            $facturalo = new Facturalo();
-            $facturalo->update($request->all(), $id);
-            $facturalo->createXmlUnsigned();
-            $service_pse_xml = $facturalo->servicePseSendXml();
-            $facturalo->signXmlUnsigned($service_pse_xml['xml_signed']);
-            $facturalo->updateHash($service_pse_xml['hash']);
-            $facturalo->updateQr();
-            $facturalo->createPdf();
-
-            return $facturalo;
-        });
+        $fact = $service->update($request->all(), $id);
 
         $document = $fact->getDocument();
         $response = $fact->getResponse();
@@ -1058,7 +1373,7 @@ class DocumentController extends Controller
 
     public function show($documentId)
     {
-        $document = Document::findOrFail($documentId);
+        $document = Document::with('items')->findOrFail($documentId);
         foreach ($document->items as &$item) {
             $discounts = [];
             if($item->discounts) {
@@ -1078,6 +1393,10 @@ class DocumentController extends Controller
             }
             $item->discounts = $discounts;
         }
+
+        // Los pagos guardados incluyen la propina cobrada: el formulario de
+        // edicion la necesita para no rechazarlos como sobrepago.
+        $document->collected_tip = $document->collectedTipAmount();
 
         return response()->json([
             'data' => $document,
@@ -1266,11 +1585,11 @@ class DocumentController extends Controller
     public function searchCustomerById($id)
     {
 
-        $customers = Person::with('addresses')->whereType('customers')
+        $customers = Person::with(['addresses', 'person_type', 'seller', 'zone'])->whereType('customers')
             ->where('id', $id)
             ->get()->transform(function ($row) {
                 /** @var  Person $row */
-                return $row->getCollectionData();
+                return $row->getCollectionData(true);
                 /* Movido al modelo */
                 return [
                     'id' => $row->id,
@@ -1538,9 +1857,8 @@ class DocumentController extends Controller
     public function getDataTableItem(Request $request)
     {
 
-        $items = Item::where('description', 'like', "%{$request->input}%")
-            ->orWhere('internal_id', 'like', "%{$request->input}%")
-            ->orderBy('description')
+        $items = app(\App\Services\Items\ItemSearchService::class)
+            ->reportFilterQuery($request->input)
             ->get()->transform(function ($row) {
                 return [
                     'id' => $row->id,
@@ -1580,6 +1898,8 @@ class DocumentController extends Controller
                 // 'date' =>  $row->date_of_issue,
                 'date' => $row->date_of_issue->format('d/m/Y'),
                 'invoice' => $row->number_full,
+                'state_type_id' => $row->state_type_id,
+                'document_type_id' => $row->document_type_id,
                 'comercial_name' => $row->customer->trade_name,
                 'business_name' => $row->customer->name,
                 'zone' => $row->customer->department->description,
@@ -1611,11 +1931,11 @@ class DocumentController extends Controller
     {
         // $month_format = Carbon::parse($month)->format('m');
 
-        if ($request->anulled == 'true') {
-            $records = Document::whereBetween('date_of_issue', [$request->date_start, $request->date_end])->get();
-        } else {
-            $records = Document::whereBetween('date_of_issue', [$request->date_start, $request->date_end])->where('state_type_id', '!=', '11')->get();
+        $records = Document::whereBetween('date_of_issue', [$request->date_start, $request->date_end])->with('person.person_type');
+        if ($request->anulled != 'true') {
+            $records->where('state_type_id', '!=', '11');
         }
+        $records = $records->get();
 
         $source = $this->transformReportPayment($records);
 
@@ -1644,6 +1964,10 @@ class DocumentController extends Controller
             ];
 
         } catch (Exception $e) {
+
+            if ($e instanceof \App\Exceptions\CashRuleException) {
+                return ['success' => false, 'message' => $e->getMessage()];
+            }
 
             return ($e->getCode() == '23000') ? ['success' => false, 'message' => 'El Documento esta siendo usada por otros registros, no puede eliminar'] : ['success' => false, 'message' => 'Error inesperado, no se pudo eliminar el Documento'];
 
@@ -1771,10 +2095,17 @@ class DocumentController extends Controller
             $temp_path = $request->input('temp_path');
 
             if($temp_path) {
-                $file_name_old_array = explode('.', $voucher_filename);
+                $allowed_mimes = 'jpg,jpeg,png,gif,svg,webp,pdf';
+                $extension = UploadFileHelper::resolveExtensionFromFile($voucher_filename, $temp_path, $allowed_mimes);
+                $base_name = pathinfo($voucher_filename, PATHINFO_FILENAME);
                 $file_content = file_get_contents($temp_path);
-                $extension = $file_name_old_array[1];
-                $voucher_filename = Str::slug('r_'.$file_name_old_array[0]).'_'.date('YmdHis').'.'.$extension;
+                $voucher_filename = Str::slug('r_'.$base_name).'_'.date('YmdHis').'.'.$extension;
+
+                $allowed_file_types_images = ['image/jpg', 'image/jpeg', 'image/png', 'image/gif', 'image/svg', 'image/webp'];
+                $is_image = UploadFileHelper::getIsImage($temp_path, $allowed_file_types_images);
+                $allowed_file_types = ['image/jpg', 'image/jpeg', 'image/png', 'image/gif', 'image/svg', 'image/webp', 'application/pdf'];
+                UploadFileHelper::checkIfValidFile($voucher_filename, $temp_path, $is_image, $allowed_mimes, $allowed_file_types);
+
                 Storage::disk('tenant')->put('document_payment'.DIRECTORY_SEPARATOR.$voucher_filename, $file_content);
             }
 

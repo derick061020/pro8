@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tenant;
 
+use App\Models\Tenant\Person;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,19 +18,30 @@ class PersonRequest extends FormRequest
         $id = $this->input('id');
         $type = $this->input('type');
         $email = $this->input('email');
+
+        // La unicidad solo compite entre registros habilitados: un cliente inhabilitado con el
+        // mismo número/nombre no debe bloquear al habilitado. Si el que se edita está
+        // inhabilitado tampoco se valida; el cruce se revisa al habilitarlo (PersonController@enabled).
+        $editing_disabled = $id && Person::where('id', $id)->where('enabled', false)->exists();
+
+        $unique = function ($column, $by_type = true) use ($id, $type, $editing_disabled) {
+            if ($editing_disabled) {
+                return [];
+            }
+
+            return [
+                Rule::unique('tenant.persons', $column)->where(function ($query) use ($type, $by_type) {
+                    $query->where('enabled', true);
+                    if ($by_type) {
+                        $query->where('type', $type);
+                    }
+                })->ignore($id, 'id')
+            ];
+        };
+
         return [
-            'number' => [
-                'required',
-                Rule::unique('tenant.persons', 'number')->where(function ($query) use($id, $type) {
-                    $query->where('type', $type);
-                })->ignore($id, 'id')
-            ],
-            'name' => [
-                'required',
-                Rule::unique('tenant.persons', 'name')->where(function ($query) use($id, $type) {
-                    $query->where('type', $type);
-                })->ignore($id, 'id')
-            ],
+            'number' => array_merge(['required'], $unique('number')),
+            'name' => array_merge(['required'], $unique('name')),
             'identity_document_type_id' => [
                 'required',
             ],
@@ -51,12 +63,10 @@ class PersonRequest extends FormRequest
             'address' => [
                 'required_if:identity_document_type_id,"066"',
             ],
-            'email' => [
+            'email' => array_merge([
                 isset($email) ? 'required' : 'nullable',
                 'email',
-                Rule::unique('tenant.persons', 'email')->ignore($id, 'id')
-            ]
-            ,
+            ], $unique('email', false)),
             'internal_code' => 'max:100'
         ];
     }

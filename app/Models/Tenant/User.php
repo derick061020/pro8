@@ -218,6 +218,9 @@ class User extends Authenticatable
         'permission_edit_item_prices',
         'restaurant_pin',
         'from_guest_register',
+        'pinned_items',
+        'menu_order',
+        'show_only_active_menu',
 
     ];
 
@@ -250,6 +253,9 @@ class User extends Authenticatable
         'is_multi_user' => 'boolean',
         'permission_edit_item_prices' => 'boolean',
         'from_guest_register' => 'boolean',
+        'pinned_items' => 'array',
+        'menu_order' => 'array',
+        'show_only_active_menu' => 'boolean',
     ];
 
     public function modules()
@@ -490,6 +496,7 @@ class User extends Authenticatable
      */
     public function setModuleAndLevelModule($modules= [],
 $modules_levels = []){
+        $modules = $this->discardModulesWithoutSelectedLevels($modules, $modules_levels);
         $user_array = [
             'user_id' => $this->id,
 
@@ -502,14 +509,14 @@ $modules_levels = []){
                   ->table('module_user')
                   ->where($user_array);
 
-        $deletes = $work
+        $deletes = (clone $work)
             ->whereNotIn('module_id',
  $module_array)
             ->delete();
         $total_modules = count($module_array);
         for ($i = 0; $i < $total_modules; $i++) {
             $item = (int)$module_array[$i];
-            $module_ = $work
+            $module_ = (clone $work)
                 ->where([
                             'module_id' => $item,
 
@@ -527,7 +534,7 @@ $modules_levels = []){
                  ->table('module_level_user')
                  ->where($user_array)
         ;
-        $deletes = $work->whereNotIn('module_level_id',
+        $deletes = (clone $work)->whereNotIn('module_level_id',
  $levels_array)
                         ->delete();
 
@@ -537,7 +544,7 @@ $modules_levels = []){
             $item = (int)$levels_array[$i];
 
 
-            $module_ = $work
+            $module_ = (clone $work)
                 ->where([
                             'module_level_id' => $item,
 
@@ -547,7 +554,66 @@ $modules_levels = []){
                 $work->insert($user_array);
             }
         }
+
+        if ((int) $this->id === \Modules\BusinessTurn\Models\BusinessTurn::TENANT_ADMIN_USER_ID) {
+            \Modules\BusinessTurn\Models\BusinessTurn::syncWithModules();
+        }
+
         return $this;
+    }
+
+    /**
+     * Si un módulo tiene submódulos y no quedó ninguno marcado, el módulo tampoco se guarda.
+     *
+     * @param  array  $modules
+     * @param  array  $levels
+     * @return array<int, int>
+     */
+    private function discardModulesWithoutSelectedLevels(array $modules, array $levels): array
+    {
+        $modules = array_values(array_unique(array_map('intval', $modules)));
+        $levels = array_values(array_filter(array_map('intval', $levels)));
+
+        if (empty($modules)) {
+            return [];
+        }
+
+        $collapsibleIds = DB::connection('tenant')
+            ->table('modules')
+            ->whereIn('id', $modules)
+            ->whereIn('value', \App\Support\CollapsibleModules::VALUES)
+            ->pluck('id')
+            ->map(function ($id) {
+                return (int) $id;
+            });
+
+        $parentsWithLevels = DB::connection('tenant')
+            ->table('module_levels')
+            ->whereIn('module_id', $collapsibleIds)
+            ->distinct()
+            ->pluck('module_id')
+            ->map(function ($id) {
+                return (int) $id;
+            });
+
+        $selectedParents = empty($levels)
+            ? collect()
+            : DB::connection('tenant')
+                ->table('module_levels')
+                ->whereIn('id', $levels)
+                ->distinct()
+                ->pluck('module_id')
+                ->map(function ($id) {
+                    return (int) $id;
+                });
+
+        return array_values(array_filter($modules, function ($id) use ($collapsibleIds, $parentsWithLevels, $selectedParents) {
+            if (!$collapsibleIds->contains($id) || !$parentsWithLevels->contains($id)) {
+                return true;
+            }
+
+            return $selectedParents->contains($id);
+        }));
     }
 
     /**
@@ -942,11 +1008,16 @@ $modules_levels = []){
      *
      * @return User[]|Builder[]|Collection|\Illuminate\Database\Query\Builder[]|\Illuminate\Support\Collection
      */
-    public static function  getSellersToNvCpe($establishment_id =0,$userId=0){
-        return  self::where('establishment_id',$establishment_id)
-            ->whereIn('type', ['seller', 'admin'])->orWhere('id', $userId)
+    public static function getSellersToNvCpe($establishment_id = 0, $userId = 0)
+    {
+        return self::where(function ($query) use ($establishment_id) {
+            $query->where('establishment_id', $establishment_id)
+                ->whereIn('type', ['seller', 'admin']);
+        })
+            ->when($userId, function ($query) use ($userId) {
+                $query->orWhere('id', $userId);
+            })
             ->get();
-
     }
 
 
@@ -1165,6 +1236,7 @@ $modules_levels = []){
     public function getDataOnlyAuthUser()
     {
         return [
+            'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
             'password' => $this->password,

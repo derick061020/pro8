@@ -283,78 +283,6 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-6 mt-3">
-                                <div class="form-group">
-                                    <label class="">Logo APP</label>
-                                    <div v-if="loading_company_record" class="img-thumbnail w-100 d-flex align-items-center justify-content-center bg-light image-skeleton image-skeleton-small">
-                                        <i class="el-icon-loading me-2"></i>
-                                        <span>Cargando…</span>
-                                    </div>
-                                    <div v-else class="image-container image-container-fluid">
-                                        <div v-if="form.app_logo">
-                                            <img
-                                                :src="appLogoPreviewUrl"
-                                                @error="onImageError('app_logo')"
-                                                alt="Vista previa"
-                                                class="img-fluid img-fluid-dashed img-small img-thumbnail w-100"
-                                            />
-                                            <div class="overlay">
-                                                <el-button
-                                                    class="me-2 btn btn-sm"
-                                                    @click="onShowFilePicker('app_logo')"
-                                                    :loading="loading_app_logo"
-                                                    :disabled="loading_app_logo"
-                                                >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-upload" style="margin-top: -2px"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></svg>
-                                                    Cambiar
-                                                </el-button>
-                                                <el-button v-if="form.app_logo"
-                                                    @click="deleteLogo('app_logo')"
-                                                    :loading="loading_delete_app_logo"
-                                                    size="mini"
-                                                    type="danger"
-                                                    class="delete-logo-btn btn btn-sm"
-                                                    plain>
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
-                                                </el-button>
-                                            </div>
-                                        </div>
-                                        <div
-                                            v-else
-                                            class="d-flex flex-column justify-content-center align-items-center gap-2 p-2 drop-zone"
-                                            :class="{'drop-zone-active': isDraggingAppLogo}"
-                                            @dragover="onDragOver($event, 'app_logo')"
-                                            @dragleave="onDragLeave($event, 'app_logo')"
-                                            @drop="onDrop($event, 'app_logo')"
-                                        >
-                                            <div class="p-2 bg-light rounded">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tabler-icon tabler-icon-photo h-8 w-8 text-muted"><path d="M15 8h.01"></path><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z"></path><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"></path><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"></path></svg>
-                                            </div>
-                                            <div class="">
-                                                <p class="text-center">Arrastra una imagen aquí o haz clic para seleccionar</p>
-                                                <p class="text-muted text-center">PNG, JPG, GIF o SVG · Máx. 2 MB</p>
-                                            </div>
-                                            <el-button
-                                                @click="onShowFilePicker('app_logo')"
-                                                :loading="loading_app_logo"
-                                                :disabled="loading_app_logo"
-                                                class="btn btn-sm"
-                                            >
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-upload" style="margin-top: -2px"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></svg>
-                                                Seleccionar imagen
-                                            </el-button>
-                                        </div>
-                                    </div>
-                                    <input
-                                        type="file"
-                                        @change="onGeneratePreview($event, 'app_logo')"
-                                        ref="inputAppLogo"
-                                        class="hidden"
-                                        accept="image/*"
-                                    />
-                                    <div class="sub-title text-muted mt-2"><small>Se recomienda color blanco</small></div>
-                                </div>
-                            </div>
                             <!-- <div class="col-md-6">
                                 <div class="form-group">
                                     <label class="control-label">Logo Tienda Virtual</label>
@@ -372,7 +300,7 @@
                                 </div>
                             </div> -->
 
-                            <div v-if="form.soap_type_id == '02'"
+                            <div v-if="form.soap_type_id == '02' && !environment.send_document_to_pse"
                                  class="col-md-6">
                                 <div :class="{'has-danger': errors.certificate_due}"
                                      class="form-group">
@@ -409,8 +337,7 @@
                             <div class="col-md-6">
                                 <div :class="{'has-danger': errors.mtc_code}"
                                      class="form-group">
-                                    <label class="control-label">MTC
-                                        <span class="text-danger">*</span></label>
+                                    <label class="control-label">MTC</label>
                                     <el-input v-model="form.mtc_code"></el-input>
                                     <small v-if="errors.mtc_code"
                                            class="form-control-feedback"
@@ -513,86 +440,14 @@
                 </form>
             </div>
         </div>
-        <div class="card card-config">
-            <div class="card-header bg-info">
-                <h3 class="my-0">Guías electrónicas</h3>
-            </div>
-            <div class="card-body">
-                <form autocomplete="off"
-                      @submit.prevent="submit('integrated')">
-                    <div class="form-body">
-                        <div class="row">
-                            <div class="col-md-12">
-                                <h4 class="border-bottom">Usuario Secundario Sunat</h4>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div :class="{'has-danger': errors.soap_sunat_username}"
-                                     class="form-group">
-                                    <label class="control-label">SOAP Usuario</label>
-                                    <el-input v-model="form.soap_sunat_username"
-                                              :disabled="!form.config_system_env"></el-input>
-                                    <div class="sub-title text-muted"><small>RUC + Usuario. Ejemplo:
-                                        01234567890ELUSUARIO</small></div>
-                                    <small v-if="errors.soap_sunat_username"
-                                           class="form-control-feedback"
-                                           v-text="errors.soap_sunat_username[0]"></small>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div :class="{'has-danger': errors.soap_sunat_password}"
-                                     class="form-group">
-                                    <label class="control-label">SOAP Password</label>
-                                    <el-input v-model="form.soap_sunat_password"
-                                              :disabled="!form.config_system_env"></el-input>
-                                    <small v-if="errors.soap_sunat_password"
-                                           class="form-control-feedback"
-                                           v-text="errors.soap_sunat_password[0]"></small>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div :class="{'has-danger': errors.api_sunat_id}"
-                                     class="form-group">
-                                    <label class="control-label">Client ID</label>
-                                    <el-input v-model="form.api_sunat_id"></el-input>
-                                    <small v-if="errors.api_sunat_id"
-                                           class="form-control-feedback"
-                                           v-text="errors.api_sunat_id[0]"></small>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div :class="{'has-danger': errors.api_sunat_secret}"
-                                     class="form-group">
-                                    <label class="control-label">Client Secret (Clave)</label>
-                                    <el-input v-model="form.api_sunat_secret"></el-input>
-                                    <small v-if="errors.api_sunat_secret"
-                                           class="form-control-feedback"
-                                           v-text="errors.api_sunat_secret[0]"></small>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-actions text-end pt-2">
-                        <el-button :loading="loading_submit.integrated"
-                                   native-type="submit"
-                                   type="primary">Guardar
-                        </el-button>
-                    </div>
-                </form>
-            </div>
-        </div>
         <TokenRucDni></TokenRucDni>
-        <SireConfiguration></SireConfiguration>
     </div>
 </template>
 
 <script>
 import {mapActions, mapState} from "vuex";
 import TokenRucDni from './token_ruc_dni.vue'
-import SireConfiguration from '../sire/partials/configuration.vue'
+import {companyEnvironment, loadCompanyEnvironment} from './environment_state'
 
 const PLACEHOLDER_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-polaroid img-default"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z" /><path /><path d="M4 12l3 -3c.928 -.893 2.072 -.893 3 0l4 4" /><path d="M13 12l2 -2c.928 -.893 2.072 -.893 3 0l2 2" /><path d="M14 7l.01 0" /></svg>`
 const PLACEHOLDER_IMAGE_DATA_URI = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(PLACEHOLDER_IMAGE_SVG)}`
@@ -601,7 +456,6 @@ const PLACEHOLDER_IMAGE_DATA_URI = `data:image/svg+xml;charset=UTF-8,${encodeURI
 export default {
     components: {
         TokenRucDni,
-        SireConfiguration,
     },
     computed: {
         ...mapState([
@@ -615,18 +469,15 @@ export default {
             loading_submit: {
                 company: false,
                 smtp: false,
-                integrated: false,
                 guia: false,
                 cpe: false,
             },
             loading_delete_logo: false,
             loading_delete_logo_dark: false,
             loading_delete_favicon: false,
-            loading_delete_app_logo: false,
             loading_logo: false,
             loading_logo_dark: false,
             loading_favicon: false,
-            loading_app_logo: false,
             loading_test: false,
             headers: headers_token,
             resource: 'companies',
@@ -635,15 +486,18 @@ export default {
             logoLightPreviewUrl: '/logo/tulogo.png',
             logoDarkPreviewUrl: '/logo/tulogo.png',
             faviconPreviewUrl: PLACEHOLDER_IMAGE_DATA_URI,
-            appLogoPreviewUrl: PLACEHOLDER_IMAGE_DATA_URI,
+            // El backend guarda siempre con el mismo nombre (logo_<ruc>.ext), por lo que
+            // sin este parámetro el navegador seguiría mostrando la imagen anterior en caché.
+            previewCacheBust: null,
             isDraggingLogo: false,
             isDraggingLogoDark: false,
             isDraggingFavicon: false,
-            isDraggingAppLogo: false,
+            environment: companyEnvironment,
         }
     },
     async created() {
         this.loading_company_record = true
+        loadCompanyEnvironment(this.$http)
 
         await this.initForm()
         await this.$http.get(`/${this.resource}/record`)
@@ -691,32 +545,32 @@ export default {
             this.logoLightPreviewUrl = this.getCompanyImageUrl('logo', this.form.logo)
             this.logoDarkPreviewUrl = this.getCompanyImageUrl('logo_dark', this.form.logo_dark)
             this.faviconPreviewUrl = this.getCompanyImageUrl('favicon', this.form.favicon)
-            this.appLogoPreviewUrl = this.getCompanyImageUrl('app_logo', this.form.app_logo)
         },
         getCompanyImageUrl(type, value) {
-            const defaultUrl = (type === 'favicon' || type === 'app_logo')
+            const defaultUrl = (type === 'favicon')
                 ? PLACEHOLDER_IMAGE_DATA_URI
                 : '/logo/tulogo.png'
             if (!value) return defaultUrl
             if (typeof value !== 'string') return defaultUrl
-            if (value.startsWith('http://') || value.startsWith('https://')) return value
-            if (value.startsWith('/')) return value
+            if (value.startsWith('http://') || value.startsWith('https://')) return this.withCacheBust(value)
+            if (value.startsWith('/')) return this.withCacheBust(value)
 
             // En algunos campos (p.ej. favicon) el backend guarda "storage/...".
-            if (value.startsWith('storage/')) return `/${value}`
+            if (value.startsWith('storage/')) return this.withCacheBust(`/${value}`)
 
-            if (type === 'logo' || type === 'logo_dark' || type === 'app_logo') {
-                return `/storage/uploads/logos/${value}`
+            if (type === 'logo' || type === 'logo_dark') {
+                return this.withCacheBust(`/storage/uploads/logos/${value}`)
             }
 
-            return value
+            return this.withCacheBust(value)
+        },
+        withCacheBust(url) {
+            if (!this.previewCacheBust) return url
+            return url + (url.includes('?') ? '&' : '?') + `v=${this.previewCacheBust}`
         },
         onImageError(type) {
             if (type === 'favicon') {
                 this.faviconPreviewUrl = PLACEHOLDER_IMAGE_DATA_URI
-            }
-            if (type === 'app_logo') {
-                this.appLogoPreviewUrl = PLACEHOLDER_IMAGE_DATA_URI
             }
         },
         onShowFilePicker(type) {
@@ -728,9 +582,6 @@ export default {
             }
             if (type === 'favicon') {
                 this.$refs.inputFavicon && this.$refs.inputFavicon.click()
-            }
-            if (type === 'app_logo') {
-                this.$refs.inputAppLogo && this.$refs.inputAppLogo.click()
             }
         },
         onGeneratePreview(event, type) {
@@ -749,9 +600,6 @@ export default {
                 if (type === 'favicon') {
                     this.faviconPreviewUrl = fileReader.result
                 }
-                if (type === 'app_logo') {
-                    this.appLogoPreviewUrl = fileReader.result
-                }
             })
             fileReader.readAsDataURL(file)
 
@@ -768,7 +616,6 @@ export default {
             if (type === 'logo') this.loading_logo = true
             if (type === 'logo_dark') this.loading_logo_dark = true
             if (type === 'favicon') this.loading_favicon = true
-            if (type === 'app_logo') this.loading_app_logo = true
 
             this.$http
                 .post('/companies/uploads', payload, { headers: this.headers })
@@ -776,6 +623,8 @@ export default {
                     const data = response?.data
                     if (data && data.success) {
                         this.successUpload(data)
+                        // Nueva versión de la imagen: fuerza al navegador a re-descargarla.
+                        this.previewCacheBust = Date.now()
                         if (type === 'logo') {
                             this.logoLightPreviewUrl = this.getCompanyImageUrl('logo', data.name)
                         }
@@ -784,9 +633,6 @@ export default {
                         }
                         if (type === 'favicon') {
                             this.faviconPreviewUrl = this.getCompanyImageUrl('favicon', data.name)
-                        }
-                        if (type === 'app_logo') {
-                            this.appLogoPreviewUrl = this.getCompanyImageUrl('app_logo', data.name)
                         }
                     } else {
                         this.$message.error((data && data.message) ? data.message : 'Error al subir el archivo')
@@ -802,7 +648,6 @@ export default {
                     if (type === 'logo') this.loading_logo = false
                     if (type === 'logo_dark') this.loading_logo_dark = false
                     if (type === 'favicon') this.loading_favicon = false
-                    if (type === 'app_logo') this.loading_app_logo = false
                 })
         },
         initForm() {
@@ -832,11 +677,6 @@ export default {
                 cod_digemid: null,
                 integrated_query_client_id: null,
                 integrated_query_client_secret: null,
-                app_logo: null,
-                soap_sunat_username: null,
-                soap_sunat_password: null,
-                api_sunat_id: null,
-                api_sunat_secret: null,
                 title_web: null,
                 /** Mail */
                 smtp_host: null,
@@ -887,8 +727,7 @@ export default {
             const logoNames = {
                 'logo': 'Logo (modo claro)',
                 'logo_dark': 'Logo (modo oscuro)',
-                'favicon': 'Favicon (ícono web)',
-                'app_logo': 'Logo APP'
+                'favicon': 'Favicon (ícono web)'
             };
 
             this.$confirm(`¿Está seguro de eliminar el ${logoNames[type]}?`, 'Confirmar eliminación', {
@@ -899,9 +738,7 @@ export default {
                 // Determinar qué variable de loading usar
                 const loadingVar = type === 'logo'
                     ? 'loading_delete_logo'
-                    : (type === 'logo_dark'
-                        ? 'loading_delete_logo_dark'
-                        : (type === 'favicon' ? 'loading_delete_favicon' : 'loading_delete_app_logo'));
+                    : (type === 'logo_dark' ? 'loading_delete_logo_dark' : 'loading_delete_favicon');
 
                 this[loadingVar] = true;
 
@@ -920,9 +757,6 @@ export default {
                         }
                         if (type === 'favicon') {
                             this.faviconPreviewUrl = this.getCompanyImageUrl('favicon', null)
-                        }
-                        if (type === 'app_logo') {
-                            this.appLogoPreviewUrl = this.getCompanyImageUrl('app_logo', null)
                         }
                     } else {
                         this.$message.error(response.data.message);
@@ -949,7 +783,6 @@ export default {
             if (type === 'logo') this.isDraggingLogo = true
             if (type === 'logo_dark') this.isDraggingLogoDark = true
             if (type === 'favicon') this.isDraggingFavicon = true
-            if (type === 'app_logo') this.isDraggingAppLogo = true
         },
         onDragLeave(event, type) {
             event.preventDefault()
@@ -957,7 +790,6 @@ export default {
             if (type === 'logo') this.isDraggingLogo = false
             if (type === 'logo_dark') this.isDraggingLogoDark = false
             if (type === 'favicon') this.isDraggingFavicon = false
-            if (type === 'app_logo') this.isDraggingAppLogo = false
         },
         onDrop(event, type) {
             event.preventDefault()
@@ -966,7 +798,6 @@ export default {
             if (type === 'logo') this.isDraggingLogo = false
             if (type === 'logo_dark') this.isDraggingLogoDark = false
             if (type === 'favicon') this.isDraggingFavicon = false
-            if (type === 'app_logo') this.isDraggingAppLogo = false
 
             const files = event.dataTransfer?.files
             if (!files || !files.length) return
@@ -1002,9 +833,6 @@ export default {
                 if (type === 'favicon') {
                     this.faviconPreviewUrl = fileReader.result
                 }
-                if (type === 'app_logo') {
-                    this.appLogoPreviewUrl = fileReader.result
-                }
             })
             fileReader.readAsDataURL(file)
 
@@ -1032,9 +860,6 @@ export default {
             }).then(() => {
                 this.loading_test = false;
             });
-        },
-        openMailManual() {
-            window.open('https://manual.pro8.uio.la/guias-adicionales/Configuracion/configuracion-smtp-segura', '_blank');
         }
     }
 }

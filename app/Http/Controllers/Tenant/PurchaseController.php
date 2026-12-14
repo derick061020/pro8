@@ -25,11 +25,13 @@
     use App\Models\Tenant\GuideFile;
     use App\Models\Tenant\Item;
     use App\Models\Tenant\ItemUnitType;
+    use App\Models\Tenant\ItemUnitTypePrice;
     use App\Models\Tenant\ItemWarehouse;
     use App\Models\Tenant\PaymentMethodType;
     use App\Models\Tenant\Person;
     use App\Models\Tenant\Purchase;
     use App\Models\Tenant\PurchaseItem;
+    use App\Services\Purchases\PurchaseXmlImportService;
     use App\Traits\OfflineTrait;
     use DOMDocument;
     use Exception;
@@ -39,6 +41,7 @@
     use Modules\Finance\Http\Controllers\PaymentFileController;
     use Modules\Finance\Traits\FinanceTrait;
     use Modules\Inventory\Models\Warehouse;
+use Modules\Inventory\Services\StockMovementService;
     use Modules\Item\Models\ItemLotsGroup;
     use Modules\Purchase\Models\PurchaseOrder;
     use Mpdf\Config\ConfigVariables;
@@ -67,16 +70,13 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
 
 
         /**
-         * Este $purchase_order_id puede ser de los modelos Purchase o PurchaseOrder.
+         * Crea una nueva compra. Si se recibe un ID de orden de compra, precarga el formulario.
          */
         public function create($purchase_order_id = null)
         {
-
-            $_po = PurchaseOrder::find($purchase_order_id);
-            $purchase_order_id = optional($_po)->id;
-
-            $_p = Purchase::find($purchase_order_id);
-            $purchase_id = optional($_p)->id;
+            $purchaseOrder = PurchaseOrder::find($purchase_order_id);
+            $purchase_order_id = optional($purchaseOrder)->id;
+            $purchase_id = null;
 
             return view('tenant.purchases.form', compact('purchase_order_id', 'purchase_id'));
         }
@@ -156,7 +156,7 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
             $affectation_igv_types = AffectationIgvType::whereActive()->get();
             $company = Company::active();
             $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
-            // $payment_method_types = PaymentMethodType::all();
+            // $payment_method_types = PaymentMethodType::getPaymentMethodTypes()->filter(fn ($m) => $m->use_for_expense)->values();
             $payment_destinations = $this->getPaymentDestinations();
             $customers = $this->getPersons('customers');
             $configuration = Configuration::first();
@@ -169,12 +169,42 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                 'charge_types', 'document_types_invoice', 'company', 'payment_method_types', 'payment_destinations', 'customers', 'warehouses','permissions', 'global_discount_types');
         }
 
+        /**
+         * IDs de proveedores que deben listarse aunque estén inhabilitados:
+         * el de la compra o la orden de compra que se está editando/usando.
+         */
+        private function supplierIdsToKeep()
+        {
+            $ids = [];
+
+            if ($purchaseId = (int) request('purchase_id')) {
+                $ids[] = Purchase::query()->whereKey($purchaseId)->value('supplier_id');
+            }
+
+            if ($purchaseOrderId = (int) request('purchase_order_id')) {
+                $ids[] = PurchaseOrder::query()->whereKey($purchaseOrderId)->value('supplier_id');
+            }
+
+            return array_values(array_filter($ids));
+        }
+
         public function table($table)
         {
             switch ($table) {
                 case 'suppliers':
 
-                    $suppliers = Person::whereType('suppliers')->orderBy('name')->get()->transform(function ($row) {
+                    // Solo proveedores habilitados; se conserva el de la compra u orden
+                    // que se está editando aunque esté inhabilitado, para no perderlo.
+                    $keepSupplierIds = $this->supplierIdsToKeep();
+
+                    $suppliers = Person::whereType('suppliers')
+                        ->where(function ($query) use ($keepSupplierIds) {
+                            $query->where('enabled', true);
+                            if (!empty($keepSupplierIds)) {
+                                $query->orWhereIn('id', $keepSupplierIds);
+                            }
+                        })
+                        ->orderBy('name')->get()->transform(function ($row) {
                         return [
                             'id' => $row->id,
                             'description' => $row->number . ' - ' . $row->name,
@@ -208,6 +238,7 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                             'sale_unit_price' => $row->sale_unit_price,
                             'purchase_unit_price' => $row->purchase_unit_price,
                             'unit_type_id' => $row->unit_type_id,
+                            'unit_type_label' => func_unit_type_display($row->unit_type_id),
                             'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                             'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                             'purchase_has_igv' => (bool)$row->purchase_has_igv,
@@ -307,6 +338,14 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
 
         public function store(PurchaseRequest $request)
         {
+            $parent_items_message = Item::getParentItemsMessage($request->items);
+            if ($parent_items_message) {
+                return [
+                    'success' => false,
+                    'message' => $parent_items_message,
+                ];
+            }
+
             $data = self::convert($request);
             try {
                 $purchase = DB::connection('tenant')->transaction(function () use ($data) {
@@ -350,25 +389,21 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                             }
                             Item::where('id', $row['item_id'])
                                 ->update(['sale_unit_price' => floatval($row['sale_unit_price'])]);
+                            $this->updateItemUnitTypePrices((int)$row['item_id'], $row['item']['item_unit_types'] ?? []);
+
+                            foreach ($row['item']['item_warehouse_prices'] ?? [] as $prices) {
+                                Item::setStaticItemWarehousePrice(
+                                    (int)$row['item_id'],
+                                    (int)$prices['id'],
+                                    (int)$prices['warehouse_id'],
+                                    $prices['price']
+                                );
+                            }
                         }
 
                         if (isset($row['update_purchase_price']) && $row['update_purchase_price']) {
                             Item::query()->where('id', $row['item_id'])
                                 ->update(['purchase_unit_price' => floatval($row['unit_price'])]);
-                            // actualizacion de precios
-                            $item = $row['item'];
-                            if (isset($item['item_warehouse_prices'])) {
-                                $warehouse_prices = $item['item_warehouse_prices'];
-                                foreach ($warehouse_prices as $prices) {
-                                    Item::setStaticItemWarehousePrice(
-                                        (int)$row['item_id'],
-                                        (int)$prices['id'],
-                                        (int)$prices['warehouse_id'],
-                                        $prices['price']
-                                    );
-                                }
-                            }
-
                         }
 
                         if (isset($row['update_date_of_due'], $row['date_of_due']) && $row['update_date_of_due'] && !empty($row['date_of_due'])) {
@@ -425,9 +460,10 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                     foreach ($data['payments'] as $payment) {
 
                         $record_payment = $doc->purchase_payments()->create($payment);
+                        $payment = $this->defaultPaymentDestination($payment);
 
                         if (isset($payment['payment_destination_id'])) {
-                            $this->createGlobalPayment($record_payment, $payment);
+                            $this->createGlobalPayment($record_payment, $payment + ['is_expense' => true]);
                         }
                     }
 
@@ -459,6 +495,41 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
         {
             foreach ($fee as $row) {
                 $purchase->fee()->create($row);
+            }
+        }
+
+        private function updateItemUnitTypePrices($item_id, $item_unit_types)
+        {
+            $own_ids = ItemUnitType::where('item_id', $item_id)
+                ->whereIn('id', collect($item_unit_types)->pluck('id')->filter())
+                ->pluck('id');
+
+            foreach ($item_unit_types as $item_unit_type) {
+                if (!$own_ids->contains($item_unit_type['id'] ?? null)) continue;
+
+                foreach ($item_unit_type['prices'] ?? [] as $row_price) {
+                    if (empty($row_price['price_label_id']) || !is_numeric($row_price['price'] ?? null)) continue;
+
+                    $new_price = (float)$row_price['price'];
+                    if ($new_price < 0) continue;
+
+                    $price = ItemUnitTypePrice::where('item_unit_type_id', $item_unit_type['id'])
+                        ->where('price_label_id', $row_price['price_label_id'])
+                        ->first();
+
+                    if ($price) {
+                        if ($new_price == (float)number_format($price->price, 2, '.', '')) continue;
+                        $price->price = $new_price;
+                        $price->save();
+                    } elseif ($new_price > 0) {
+                        ItemUnitTypePrice::create([
+                            'item_unit_type_id' => $item_unit_type['id'],
+                            'price_label_id' => $row_price['price_label_id'],
+                            'price' => $new_price,
+                            'is_active' => true,
+                        ]);
+                    }
+                }
             }
         }
 
@@ -494,6 +565,24 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                     $supply->stock += $effectiveQuantity;
                     $supply->save();
                 }
+            }
+        }
+
+        /**
+         * Resta de supplies.stock lo que la compra sumó (processSupplies), con la misma merma.
+         * purchase_supplies no guarda la cantidad efectiva: se usa la merma actual del insumo.
+         */
+        public static function revertSupplies($purchase)
+        {
+            foreach ($purchase->purchaseSupplies()->get() as $purchaseSupply) {
+                $supply = \Modules\Restaurant\Models\Supply::query()->lockForUpdate()->find($purchaseSupply->supply_id);
+                if (!$supply) {
+                    continue;
+                }
+
+                $wastePercentage = $supply->waste_percentage ?? 0;
+                $supply->stock -= $purchaseSupply->quantity * (1 - ($wastePercentage / 100));
+                $supply->save();
             }
         }
 
@@ -547,37 +636,90 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
             $company = Company::active();
             $filename = ($filename != null) ? $filename : $this->purchase->filename;
 
-            $base_template = Establishment::find($document->establishment_id)->template_pdf;
+            $establishment = Establishment::find($document->establishment_id);
+            $base_template = $establishment->template_pdf;
+            if ($format_pdf === 'ticket') {
+                $base_template = !empty($establishment->template_ticket_pdf)
+                    ? $establishment->template_ticket_pdf
+                    : 'default';
+            }
 
             $html = $template->pdf($base_template, "purchase", $company, $document, $format_pdf);
 
+            if ($format_pdf === 'ticket') {
+                $width = config('tenant.enabled_template_ticket_80') ? 76 : 78;
+                if (config('tenant.enabled_template_ticket_70')) {
+                    $width = 70;
+                }
 
-            $pdf_font_regular = config('tenant.pdf_name_regular');
-            $pdf_font_bold = config('tenant.pdf_name_bold');
-
-            if ($pdf_font_regular != false) {
-                $defaultConfig = (new ConfigVariables())->getDefaults();
-                $fontDirs = $defaultConfig['fontDir'];
-
-                $defaultFontConfig = (new FontVariables())->getDefaults();
-                $fontData = $defaultFontConfig['fontdata'];
+                $supplier = $document->supplier;
+                $company_logo = ($company->logo) ? 40 : 0;
+                $company_name = (strlen((string) $company->name) / 20) * 10;
+                $company_address = (strlen((string) optional($document->establishment)->address) / 30) * 10;
+                $company_number = optional($document->establishment)->telephone != '' ? 10 : 0;
+                $supplier_name = ($supplier && strlen((string) ($supplier->name ?? '')) > 25) ? 10 : 0;
+                $supplier_address = ($supplier && !empty($supplier->address)) ? (strlen((string) $supplier->address) / 200) * 10 : 0;
+                $quantity_rows = $document->items->count() + $document->purchaseSupplies->count();
+                $payments = $document->payments()->count() * 2;
+                $fees = $document->fee()->count() * 2;
+                $extra_by_item_description = 0;
+                foreach ($document->items as $it) {
+                    $description = $it->name_product_pdf ?: data_get($it->item, 'description');
+                    if (strlen(strip_tags((string) $description)) > 100) {
+                        $extra_by_item_description += 24;
+                    }
+                }
 
                 $pdf = new Mpdf([
-                    'fontDir' => array_merge($fontDirs, [
-                        app_path('CoreFacturalo' . DIRECTORY_SEPARATOR . 'Templates' .
-                            DIRECTORY_SEPARATOR . 'pdf' .
-                            DIRECTORY_SEPARATOR . $base_template .
-                            DIRECTORY_SEPARATOR . 'font')
-                    ]),
-                    'fontdata' => $fontData + [
-                            'custom_bold' => [
-                                'R' => $pdf_font_bold . '.ttf',
-                            ],
-                            'custom_regular' => [
-                                'R' => $pdf_font_regular . '.ttf',
-                            ],
-                        ]
+                    'mode' => 'utf-8',
+                    'format' => [
+                        $width,
+                        160 +
+                        ($quantity_rows * 8) +
+                        $company_logo +
+                        $payments +
+                        $fees +
+                        $company_name +
+                        $company_address +
+                        $company_number +
+                        $supplier_name +
+                        $supplier_address +
+                        $extra_by_item_description,
+                    ],
+                    'margin_top' => 2,
+                    'margin_right' => 5,
+                    'margin_bottom' => 0,
+                    'margin_left' => 5,
+                    'default_font' => 'monospace',
                 ]);
+            } else {
+                $pdf_font_regular = config('tenant.pdf_name_regular');
+                $pdf_font_bold = config('tenant.pdf_name_bold');
+
+                if ($pdf_font_regular != false) {
+                    $defaultConfig = (new ConfigVariables())->getDefaults();
+                    $fontDirs = $defaultConfig['fontDir'];
+
+                    $defaultFontConfig = (new FontVariables())->getDefaults();
+                    $fontData = $defaultFontConfig['fontdata'];
+
+                    $pdf = new Mpdf([
+                        'fontDir' => array_merge($fontDirs, [
+                            app_path('CoreFacturalo' . DIRECTORY_SEPARATOR . 'Templates' .
+                                DIRECTORY_SEPARATOR . 'pdf' .
+                                DIRECTORY_SEPARATOR . $base_template .
+                                DIRECTORY_SEPARATOR . 'font')
+                        ]),
+                        'fontdata' => $fontData + [
+                                'custom_bold' => [
+                                    'R' => $pdf_font_bold . '.ttf',
+                                ],
+                                'custom_regular' => [
+                                    'R' => $pdf_font_regular . '.ttf',
+                                ],
+                            ]
+                    ]);
+                }
             }
 
             $path_css = app_path('CoreFacturalo' . DIRECTORY_SEPARATOR . 'Templates' .
@@ -614,7 +756,7 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
             $this->reloadPDF($purchase, $format, $purchase->filename);
             $temp = tempnam(sys_get_temp_dir(), 'purchase');
 
-            file_put_contents($temp, $this->getStorage($purchase->filename, 'purchase'));
+            file_put_contents($temp, $this->getGeneratedPdf($purchase->filename, 'purchase'));
 
             /*
             $headers = [
@@ -633,6 +775,13 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
 
         public function update(PurchaseRequest $request)
         {
+            $parent_items_message = Item::getParentItemsMessage($request->items);
+            if ($parent_items_message) {
+                return [
+                    'success' => false,
+                    'message' => $parent_items_message,
+                ];
+            }
 
             $purchase = DB::connection('tenant')->transaction(function () use ($request) {
 
@@ -702,7 +851,11 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                     }
                 }
 
-                // Actualizar supplies: eliminar los anteriores y crear los nuevos
+                // Actualizar supplies: revertir y eliminar los anteriores y crear los nuevos
+                // (antes se borraban sin restar: cada edición sumaba el insumo otra vez)
+                if ($doc->state_type_id !== '11') {
+                    self::revertSupplies($doc);
+                }
                 $doc->purchaseSupplies()->delete();
 
                 if (count($supplies) > 0) {
@@ -714,9 +867,10 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                 foreach ($request['payments'] as $payment) {
 
                     $record_payment = $doc->purchase_payments()->create($payment);
+                    $payment = $this->defaultPaymentDestination($payment);
 
                     if (isset($payment['payment_destination_id'])) {
-                        $this->createGlobalPayment($record_payment, $payment);
+                        $this->createGlobalPayment($record_payment, $payment + ['is_expense' => true]);
                     }
 
                     if (isset($payment['payment_filename'])) {
@@ -893,6 +1047,12 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
         public function anular($id)
         {
             $obj = Purchase::find($id);
+            if ($obj->state_type_id === '11') {
+                return [
+                    'success' => false,
+                    'message' => 'La compra ya se encuentra anulada'
+                ];
+            }
             $validated = self::verifyHasSaleItems($obj->items);
             if (!$validated['success']) {
                 return [
@@ -912,21 +1072,15 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                 $obj->state_type_id = 11;
                 $obj->save();
 
+                // Espejo exacto del kardex del ingreso: mismo almacén y misma cantidad
+                // (con factor de presentación); también revierte ediciones previas
+                app(StockMovementService::class)->reverse($obj);
+
+                // Insumos del restaurante (supplies.stock, sin kardex)
+                self::revertSupplies($obj);
+
                 foreach ($obj->items as $item)
                 {
-                    $item_warehouse_id = $item->warehouse_id ?? $obj->establishment->getCurrentWarehouseId();
-
-                    $item->purchase->inventory_kardex()->create([
-                        'date_of_issue' => date('Y-m-d'),
-                        'item_id' => $item->item_id,
-                        'warehouse_id' => $item_warehouse_id,
-                        'quantity' => -$item->quantity,
-                    ]);
-
-                    $wr = ItemWarehouse::where([['item_id', $item->item_id], ['warehouse_id', $item_warehouse_id]])->first();
-                    $wr->stock = $wr->stock - $item->quantity;
-                    $wr->save();
-
                     self::voidedItemLotsGroup($item);
 
                     (new WeightedAverageCostHelper)->processWeightedAverageCost($item, -1);
@@ -1060,6 +1214,7 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                         'sale_unit_price' => $row->sale_unit_price,
                         'purchase_unit_price' => $row->purchase_unit_price,
                         'unit_type_id' => $row->unit_type_id,
+                        'unit_type_label' => func_unit_type_display($row->unit_type_id),
                         'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                         'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                         'purchase_has_igv' => (bool)$row->purchase_has_igv,
@@ -1072,6 +1227,7 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                                 'description' => "{$row->description}",
                                 'item_id' => $row->item_id,
                                 'unit_type_id' => $row->unit_type_id,
+                                'unit_type_label' => func_unit_type_display($row->unit_type_id),
                                 'quantity_unit' => $row->quantity_unit,
                                 'price1' => $row->price1,
                                 'price2' => $row->price2,
@@ -1106,6 +1262,7 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                         'sale_unit_price' => $row->sale_unit_price,
                         'purchase_unit_price' => $row->purchase_unit_price,
                         'unit_type_id' => $row->unit_type_id,
+                        'unit_type_label' => func_unit_type_display($row->unit_type_id),
                         'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                         'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                         'purchase_has_igv' => (bool)$row->purchase_has_igv,
@@ -1124,6 +1281,7 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
                                 'description' => "{$row->description}",
                                 'item_id' => $row->item_id,
                                 'unit_type_id' => $row->unit_type_id,
+                                'unit_type_label' => func_unit_type_display($row->unit_type_id),
                                 'quantity_unit' => $row->quantity_unit,
                                 'price1' => $row->price1,
                                 'price2' => $row->price2,
@@ -1154,6 +1312,20 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
 
                     $row = Purchase::findOrFail($id);
                     $this->deleteAllPayments($row->purchase_payments);
+
+                    // purchase_items se borra en cascada por FK sin disparar eventos: el stock
+                    // ingresado se quedaba y el kardex apuntaba a una compra inexistente.
+                    // Borrado individual → PurchaseItem::deleted revierte stock (y valida lotes/series).
+                    if ($row->state_type_id !== '11') {
+                        foreach ($row->items as $item) {
+                            $item->delete();
+                        }
+                        // Insumos del restaurante: la anulación ya los restó
+                        self::revertSupplies($row);
+                    }
+                    $row->purchaseSupplies()->delete();
+                    app(StockMovementService::class)->deleteKardexOf($row);
+
                     $row->delete();
 
                 });
@@ -1255,63 +1427,80 @@ use Modules\Purchase\Helpers\WeightedAverageCostHelper;
             ];
         }*/
 
-        public function import(PurchaseImportRequest $request)
+        /**
+         * Vista previa de la importación: lee el XML y propone producto y proveedor para cada
+         * línea. No guarda nada.
+         */
+        public function importPreview(Request $request, PurchaseXmlImportService $service)
+        {
+            $request->validate([
+                'file' => 'required_without:xml|file|max:5120',
+                'xml' => 'required_without:file|string',
+            ], [
+                'file.required_without' => 'Selecciona el archivo XML de la factura.',
+                'file.max' => 'El archivo no debe pesar más de 5 MB.',
+            ]);
+
+            $xml = $request->hasFile('file')
+                ? file_get_contents($request->file('file')->getRealPath())
+                : (string) $request->input('xml');
+
+            try {
+                return [
+                    'success' => true,
+                    'data' => $service->preview($xml),
+                    'xml' => $xml,
+                ];
+            } catch (Throwable $e) {
+                return [
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ];
+            }
+        }
+
+        /**
+         * Registra la compra con las decisiones de la vista previa. Los importes se vuelven a
+         * leer del XML.
+         */
+        public function import(PurchaseImportRequest $request, PurchaseXmlImportService $service)
         {
             try {
-                $model = $request->all();
-                $supplier = Person::whereType('suppliers')->where('number', $model['supplier_ruc'])->first();
-                if (!$supplier) {
-                    return [
-                        'success' => false,
-                        'data' => 'Supplier not exist.',
-                        'message' => 'Supplier not exist.'
-                    ];
-                }
-                $model['supplier_id'] = $supplier->id;
-                $company = Company::active();
-                $values = [
-                    'user_id' => auth()->id(),
-                    'external_id' => Str::uuid()->toString(),
-                    'supplier' => PersonInput::set($model['supplier_id']),
-                    'soap_type_id' => $company['soap_type_id'],
-                    'group_id' => ($model['document_type_id'] === '01') ? '01' : '02',
-                    'state_type_id' => '01',
-                    'time_of_issue' => Carbon::parse($model['time_of_issue'])->format('H:i:s'),
-                ];
+                $result = DB::connection('tenant')->transaction(function () use ($request, $service) {
+                    $result = $service->import($request->all());
 
-                $data = array_merge($model, $values);
+                    $this->setFilename($result['purchase']);
+                    $this->createPdf($result['purchase'], 'a4', $result['purchase']->filename);
 
-                $purchase = DB::connection('tenant')->transaction(function () use ($data) {
-                    $doc = Purchase::create($data);
-                    foreach ($data['items'] as $row) {
-                        $doc->items()->create($row);
-                    }
-
-                    $doc->purchase_payments()->create([
-                        'date_of_payment' => $data['date_of_issue'],
-                        'payment_method_type_id' => $data['payment_method_type_id'],
-                        'payment' => $data['total'],
-                    ]);
-
-                    return $doc;
+                    return $result;
                 });
+
+                $purchase = $result['purchase'];
 
                 return [
                     'success' => true,
-                    'message' => 'Xml cargado correctamente.',
+                    'message' => "Compra {$purchase->series}-{$purchase->number} registrada.",
                     'data' => [
                         'id' => $purchase->id,
+                        'number_full' => "{$purchase->series}-{$purchase->number}",
+                        'items_count' => $purchase->items()->count(),
+                        'supplier_created' => $result['supplier_created'],
+                        'created_items' => collect($result['created_items'])->map(function ($item) {
+                            return [
+                                'id' => $item->id,
+                                'description' => $item->description,
+                                'internal_id' => $item->internal_id,
+                                'sale_unit_price' => (float) $item->sale_unit_price,
+                            ];
+                        })->values(),
                     ],
                 ];
-
-
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 return [
                     'success' => false,
-                    'message' => $e->getMessage()
+                    'message' => $e->getMessage(),
                 ];
             }
-
         }
 
         public function destroy_purchase_item($id)

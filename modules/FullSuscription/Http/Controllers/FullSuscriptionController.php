@@ -201,7 +201,7 @@
             $currency_types = CurrencyType::whereActive()->orderByDescription()->get();
             $affectation_igv_types = AffectationIgvType::whereActive()->get();
 
-            $payments_credit = PaymentMethodType::select('id')->NonCredit()->get()->toArray();
+            $payments_credit = PaymentMethodType::select('id')->NonCredit()->pluck('id')->toArray();
             $payments_credit = PaymentMethodType:: getPaymentMethodTypes($payments_credit);
             $startDate = Carbon::createFromFormat('Y-m-d', date('Y-m-d'))->format('Y-m-d');
 
@@ -228,7 +228,8 @@
         public function getLocationCascade()
         {
             $locations = [];
-            $departments = Department::where('active', true)->get();
+            // provincias y distritos en una sola carga (antes: una consulta por departamento y por provincia)
+            $departments = Department::where('active', true)->with('provinces.districts')->get();
             foreach ($departments as $department) {
                 $children_provinces = [];
                 foreach ($department->provinces as $province) {

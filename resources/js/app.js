@@ -1,4 +1,5 @@
 import './bootstrap';
+import './mobile-app-behavior';
 
 import Vue from 'vue'
 import store from './store'
@@ -6,6 +7,13 @@ import ElementUI from 'element-ui'
 
 import lang from 'element-ui/lib/locale/lang/es'
 import locale from 'element-ui/lib/locale'
+
+// Agrega remote-search (input con debounce) a el-input, antes de Vue.use(ElementUI)
+import './vendor/element-input-remote-search'
+// el-input-number acepta coma decimal (la cambia por punto), antes de Vue.use(ElementUI)
+import './vendor/element-input-number-decimal'
+// Atributo decimal en el-input (coma → punto, sin letras); después de remote-search
+import './vendor/element-input-decimal'
 
 // Cargar Bootstrap PRIMERO
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -15,6 +23,7 @@ import 'bootstrap/dist/js/bootstrap.bundle.js'; // Incluye Popper
 import '../sass/element-ui.scss';
 import 'element-ui/lib/theme-chalk/index.css';
 import { MessageBox } from 'element-ui'
+import { notifyHiddenErrors } from './helpers/hidden-errors-notice'
 import Swal from 'sweetalert2'
 
 // Personalizar textos del idioma español
@@ -32,12 +41,19 @@ ElementUI.Select.computed.readonly = function () {
     return !(this.filterable || this.multiple || !isIE) && !this.visible;
 };
 
+ElementUI.Tooltip.props.transition.default = '';
+ElementUI.Tooltip.methods.hide = function () {
+    this.setExpectedState(false);
+    this.handleClosePopper();
+};
+
 export default ElementUI;
 
 Vue.use(ElementUI, { size: 'small' })
 // Interceptor global: sesión vencida por inactividad (419)
 let sessionExpiredShown = false;
 Vue.prototype.$eventHub = new Vue()
+window.$eventHub = Vue.prototype.$eventHub
 
 // Tenant app: only tenant components here
 import './tenant-components'
@@ -58,6 +74,15 @@ if (Vue.prototype.$http) {
                 }).then(() => window.location.reload());
                 return new Promise(() => {});
             }
+            // Reglas de caja (caja cerrada, sobrepago, efectivo insuficiente,
+            // metodo o cuenta que no corresponde): el mensaje es para el usuario
+            // y varias pantallas solo pintaban errores de campo o lo mandaban a
+            // la consola. Se muestra aqui, una sola vez.
+            if (error.response && error.response.data && error.response.data.cash_rule) {
+                Vue.prototype.$message.error(error.response.data.message)
+                error.cashRuleShown = true
+            }
+            notifyHiddenErrors(error);
             return Promise.reject(error);
         }
     );
@@ -83,9 +108,9 @@ import VueClipboard from 'vue-clipboard2'
 Vue.use(VueClipboard)
 
 
-import VueApexCharts from 'vue-apexcharts'
-Vue.use(VueApexCharts)
-Vue.component('apexchart', VueApexCharts)
+// Asíncrono: ApexCharts solo se descarga en las vistas que tienen <apexchart>.
+// No se usa Vue.use(): nadie lee this.$apexcharts ni window.ApexCharts.
+Vue.component('apexchart', () => import('vue-apexcharts'))
 
 
 import moment from 'moment';
@@ -167,9 +192,21 @@ Vue.mixin({
     methods: {
         axiosError(error) {
             const response = error.response;
+            if (!response) {
+                this.$message.error(error.message || 'Error inesperado');
+                return;
+            }
             const status = response.status;
             if (status === 422) {
                 this.errors = response.data
+                // Rechazos con mensaje para el usuario ({success: false, message}),
+                // no errores de campo: antes no se mostraban en ningún lado.
+                if (response.data && response.data.success === false && response.data.message && !error.cashRuleShown) {
+                    this.$message.error(response.data.message);
+                }
+            }
+            if (status === 403 && response.data && response.data.message) {
+                this.$message.error(response.data.message);
             }
             if (status === 500) {
                 this.$message({
@@ -205,6 +242,46 @@ if (sidebarMultiUserRoots && sidebarMultiUserRoots.length) {
             store: store,
             el: el
         });
+    });
+}
+
+const sidebarSearchRoot = document.getElementById('sidebar-search-root');
+if (sidebarSearchRoot) {
+    new Vue({
+        store: store,
+        el: '#sidebar-search-root',
+        template: '<tenant-sidebar-search />',
+    });
+}
+
+const sidebarMenuConfigRoot = document.getElementById('sidebar-menu-config-root');
+if (sidebarMenuConfigRoot) {
+    new Vue({
+        store: store,
+        el: '#sidebar-menu-config-root',
+        template: '<tenant-sidebar-menu-config />',
+    });
+}
+
+const mozoAccessModalRoot = document.getElementById('mozo-access-modal-root');
+if (mozoAccessModalRoot) {
+    new Vue({
+        store: store,
+        el: '#mozo-access-modal-root',
+        data() {
+            return {
+                showMozoAccessDialog: false,
+            };
+        },
+        created() {
+            this.$eventHub.$on('openMozoAccessModal', () => {
+                this.showMozoAccessDialog = true;
+            });
+            this.$eventHub.$on('closeMozoAccessModal', () => {
+                this.showMozoAccessDialog = false;
+            });
+        },
+        template: '<tenant-restaurant-mozo-access-modal :show-dialog.sync="showMozoAccessDialog" />',
     });
 }
 // Mantener viva la sesión mientras la pestaña esté abierta

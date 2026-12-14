@@ -6,6 +6,7 @@
     use App\Models\Tenant\Catalogs\PriceType;
     use App\Models\Tenant\Catalogs\SystemIscType;
     use App\Traits\AttributePerItems;
+    use App\Traits\SanitizesItemPresentation;
     use Carbon\Carbon;
     use Eloquent;
     use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +41,7 @@
     class DocumentItem extends ModelTenant
     {
         use AttributePerItems;
+        use SanitizesItemPresentation;
 
         public $timestamps = false;
         protected $with = ['affectation_igv_type', 'system_isc_type', 'price_type'];
@@ -88,11 +90,12 @@
         {
             parent::boot();
             static::creating(function (self $item) {
-                $document = $item->document;
+                $document = $item->documentWithoutRelations();
                 if ($document !== null && empty($item->warehouse_id)) {
-                    $warehouse = Warehouse::find($document->establishment_id);
+                    // Almacen del establecimiento del documento, no el que tenga su mismo id.
+                    $warehouse = Warehouse::forEstablishment($document->establishment_id);
                     if ($warehouse !== null) {
-                        $item->warehouse_id = $document->establishment_id;
+                        $item->warehouse_id = $warehouse->id;
                     }
                 }
             });
@@ -213,7 +216,20 @@
 
         public function getItemAttribute($value)
         {
-            return (is_null($value)) ? null : (object)json_decode($value);
+            if (is_null($value)) {
+                return null;
+            }
+
+            $item = (object) json_decode($value);
+
+            if (isset($item->unit_type_id)) {
+                $item->unit_type_label = func_unit_type_display($item->unit_type_id);
+            }
+            if (isset($item->original_unit_type_id)) {
+                $item->original_unit_type_label = func_unit_type_display($item->original_unit_type_id);
+            }
+
+            return $item;
         }
 
         public function setItemAttribute($value)
@@ -336,19 +352,22 @@
             }
 
             /**
-             * Con este filtro se ajsuta reportes por campo user_id y seller_id para modulos que no lo tengan, esto es
-             * si el envio de la peticion tiene user_type y user_id se considera qomo parte del filtro de creador/vendedor
-             *
-             * Este filtro es compartido por app/Models/Tenant/SaleNoteItem.php
-             *
-             * @var \Illuminate\Http\Request $rquest
+             * Filtro de creador/vendedor: prioriza $params (listado HTTP y jobs de bandeja).
+             * Solo usa request() global como respaldo; en cola request() suele ir vacío y
+             * no debe pisar los filtros ya enviados en $params.
              */
-            $request = request();
-            $userType = ($request !== null && $request->has('user_type')&& !empty($request->user_type))?$request->user_type:null;
-            $userId =  ($request !== null && $request->has('user_id')&& !empty($request->user_id))?$request->user_id:null;
+            $httpRequest = request();
+            if (empty($params['user_type']) && $httpRequest && $httpRequest->filled('user_type')) {
+                $params['user_type'] = $httpRequest->input('user_type');
+            }
+            if (
+                (empty($params['user_id']) || $params['user_id'] === '[]')
+                && $httpRequest
+                && $httpRequest->filled('user_id')
+            ) {
+                $params['user_id'] = $httpRequest->input('user_id');
+            }
 
-            $params['user_type'] = $userType;
-            $params['user_id'] = $userId;
             $query->whereHas('document', function ($q) use ($params) {
                 $q->whereBetween($params['date_range_type_id'], [$params['date_start'], $params['date_end']])
                     ->whereStateTypeAccepted()
@@ -605,10 +624,35 @@
             $this->attributes['additional_data'] = (is_null($value)) ? null : json_encode($value);
         }
 
+        /**
+         * Comprobante del ítem sin precargar sus relaciones ($with). Se deja
+         * asignado como relación para que los procesos de la emisión (kardex,
+         * inventario, movimientos) no lo vuelvan a consultar por cada ítem.
+         *
+         * @return Document|null
+         */
+        public function documentWithoutRelations()
+        {
+            if (!$this->relationLoaded('document')) {
+                $this->setRelation(
+                    'document',
+                    $this->document_id ? Document::findWithoutRelations($this->document_id) : null
+                );
+            }
+
+            return $this->getRelation('document');
+        }
+
         public function getUnitPrice($isPreview = false, $document = null) 
         {
             $unit_price = optional($this->item)->unit_price ? $this->item->unit_price : $this->unit_price;
-            $currency_type_id = isset($this->item->currency_type_id) ? $this->item->currency_type_id : Item::find($this->item_id)->currency_type_id;
+            $currency_type_id = isset($this->item->currency_type_id) ? $this->item->currency_type_id : Item::findWithoutRelations($this->item_id)->currency_type_id;
+
+            // El ítem se imprime desde su comprobante: si no vino en $document,
+            // se consulta sin relaciones en vez de recargarlo completo por ítem.
+            if (!$isPreview) {
+                $this->documentWithoutRelations();
+            }
 
             if($isPreview)
             {

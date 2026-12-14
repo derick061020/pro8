@@ -96,7 +96,7 @@
         </el-form>
 
         <span slot="footer" class="dialog-footer">
-            <el-button @click="close">Cancelar</el-button>
+            <el-button class="second-buton" @click="close">Cancelar</el-button>
             <el-button
                 type="primary"
                 @click="submit"

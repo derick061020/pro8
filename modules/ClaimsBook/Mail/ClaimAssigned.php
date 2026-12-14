@@ -28,10 +28,22 @@ class ClaimAssigned extends Mailable
      */
     public function build(): static
     {
-        $claimCode  = $this->data['claim']['code'] ?? '';
-        $claimType  = $this->data['claim']['claim_type'] === 'queja' ? 'Queja' : 'Reclamo';
+        $claimCode = $this->data['claim']['code'] ?? '';
+        $isQueja   = ($this->data['claim']['claim_type'] ?? null) === 'queja';
+        $claimType = $isQueja ? 'Queja' : 'Reclamo';
 
-        return $this->subject("Nuevo {$claimType} asignado: {$claimCode}")
+        switch ($this->data['reminder'] ?? null) {
+            case 'overdue':
+                $subject = "{$claimType} " . ($isQueja ? 'vencida' : 'vencido') . " sin respuesta: {$claimCode}";
+                break;
+            case 'due_soon':
+                $subject = "{$claimType} por vencer: {$claimCode}";
+                break;
+            default:
+                $subject = ($isQueja ? 'Nueva queja asignada' : 'Nuevo reclamo asignado') . ": {$claimCode}";
+        }
+
+        return $this->subject($subject)
                     ->from(config('mail.username'))
                     ->view('claimsbook::emails.claim_assigned');
     }

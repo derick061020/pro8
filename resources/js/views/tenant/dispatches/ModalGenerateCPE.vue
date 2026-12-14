@@ -80,17 +80,17 @@
           </tbody>
         </table>
         </div>
-        <div class="text-center">
-          <el-button
-            v-if="form.selecteds.length > 0"
-            type="primary"
-            :disabled="loading"
-            @click="onFetchDispatchItems"
-            >Generar CPE</el-button
-          >
-          <el-button :disabled="loading" @click="onClose">Cerrar</el-button>
-        </div>
       </div>
+      <span slot="footer" class="dialog-footer" v-if="dispatches">
+        <el-button class="second-buton" :disabled="loading" @click="onClose">Cerrar</el-button>
+        <el-button
+          v-if="form.selecteds.length > 0"
+          type="primary" :loading="loading"
+          :disabled="loading"
+          @click="onFetchDispatchItems"
+          >Generar CPE</el-button
+        >
+      </span>
     </el-dialog>
   </div>
 </template>
@@ -143,10 +143,19 @@ export default {
             }
           });
           const items = response.data.data;
+          const lots = [];
+          items.forEach((row) => {
+            if (row.item && row.item.lots && row.item.lots.length > 0) {
+              row.item.lots.forEach((lot) => {
+                lots.push(lot);
+              });
+            }
+          });
           const client = this.clients.find((c) => c.id === this.form.client_id);
           localStorage.setItem("client", JSON.stringify(client));
           localStorage.setItem("items", JSON.stringify(items));
           localStorage.setItem("dispatches", JSON.stringify(dispatches));
+          localStorage.setItem("lotsItems", JSON.stringify(lots));
           this.onClose();
           window.location.href = "/documents/create";
         })

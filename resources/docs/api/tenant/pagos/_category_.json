@@ -1,0 +1,10 @@
+{
+  "label": "Pagos de comprobantes",
+  "icon": "credit-card",
+  "position": 32,
+  "link": {
+    "type": "generated-index",
+    "slug": "pagos",
+    "description": "Pagos de comprobantes (saldo, registro y eliminación) y bandeja de pagos recibidos por Yape o Plin."
+  }
+}

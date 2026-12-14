@@ -83,7 +83,7 @@
                                 <tr>
                                     <td class="celda">{{ $loop->iteration }}</td>
                                     <td class="celda">{{ $item['customer'] }}</td>
-                                    <td class="celda">{{ $item['number'] }}</td>
+                                    <td class="celda">{{ $item['number'] }}@if(!empty($item['voided_label']))<span style="color:#FF0000"> ({{ $item['voided_label'] }})</span>@endif</td>
                                     <td class="celda">{{ $item['payment_method_type_description'] }}</td>
                                     <td class="celda">{{ $item['destination_description'] }}</td>
                                     <td class="celda">{{ $item['reference'] }}</td>

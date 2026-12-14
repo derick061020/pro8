@@ -81,21 +81,19 @@
             </div>
             <div class="col-lg-7 col-md-7 col-sm-12 mt-3">
                 <el-button :loading="loading_submit"
-                    class="submit"
                     icon="el-icon-search"
                     type="primary"
                     @click.prevent="getRecordsByFilter">Buscar
                 </el-button>
                 <template v-if="records && records.length > 0">
                     <el-button
-                        class="submit"
+                        class="me-2"
                         type="success"
                         @click.prevent="clickDownload('excel')"
                     >
                         <i class="fa fa-file-excel"></i> Exportar Excel
                     </el-button>
                     <el-button
-                        class="submit"
                         type="danger"
                         icon="el-icon-tickets"
                         @click.prevent="clickDownload('pdf')"

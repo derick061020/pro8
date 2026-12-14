@@ -10,7 +10,7 @@
             <div class="form-body">
                 <el-tabs v-model="tabActive">
                     <el-tab-pane class name="first">
-                        <span slot="label">Datos del Tramite</span>
+                        <span slot="label">Datos del Trámite</span>
                         <div class="row">
                             <div class="form-group col-6">
                                 <label>Etapa</label>
@@ -26,7 +26,7 @@
                                         <div slot="content">
                                             Dias: {{ item.days }} <br>
                                             Fecha de inicio: {{ item.start_date }} <br>
-                                            Fecha de finalizacion: {{ item.end_date }}
+                                            Fecha de finalización: {{ item.end_date }}
                                             <br>
                                         </div>
 
@@ -138,17 +138,13 @@
                         <table-observation></table-observation>
 
                     </el-tab-pane>
-
-                    <div class="col-12 text-center p-t-20">
-
-                        <el-button type="danger" @click.prevent="BackStep">Devolver</el-button>
-                        <el-button type="primary" @click.prevent="NextStep">Avanzar</el-button>
-                        <!-- <el-button native-type="submit" type="primary">Guardar</el-button> -->
-                        <!-- <el-button @click="onClose">Cerrar</el-button> -->
-                    </div>
                 </el-tabs>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button type="danger" @click.prevent="BackStep">Devolver</el-button>
+            <el-button type="primary" @click.prevent="NextStep">Avanzar</el-button>
+        </span>
     </el-dialog>
 </template>
 

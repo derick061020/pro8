@@ -8,9 +8,13 @@ use Illuminate\Routing\Controller;
 use Modules\Hotel\Models\HotelCategory;
 use Modules\Hotel\Http\Requests\HotelCategoryRequest;
 use App\Models\Tenant\Establishment;
+use Modules\Hotel\Traits\FindsByUserEstablishment;
+use Modules\Hotel\Models\HotelRoom;
 
 class HotelCategoryController extends Controller
 {
+	use FindsByUserEstablishment;
+
 	/**
 	 * Display a listing of the resource.
 	 * @return Response
@@ -95,7 +99,7 @@ class HotelCategoryController extends Controller
 	 */
 	public function update(HotelCategoryRequest $request, $id)
 	{
-		$category = HotelCategory::findOrFail($id);
+		$category = $this->findForUser(HotelCategory::class, $id);
 		$category->fill($request->only('description', 'active','establishment_id'));
 		$category->save();
 
@@ -112,9 +116,19 @@ class HotelCategoryController extends Controller
 	 */
 	public function destroy($id)
 	{
+		$category = $this->findForUser(HotelCategory::class, $id);
+
+		// Las habitaciones se borraban en cascada, incluso las ocupadas.
+		$rooms = HotelRoom::where('hotel_category_id', $category->id)->count();
+		if ($rooms > 0) {
+			return response()->json([
+				'success' => false,
+				'message' => "La categoría tiene {$rooms} habitación(es): muévelas o elimínalas primero.",
+			], 422);
+		}
+
 		try {
-			HotelCategory::where('id', $id)
-				->delete();
+			$category->delete();
 
 			return response()->json([
 				'success' => true,

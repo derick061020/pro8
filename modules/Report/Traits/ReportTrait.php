@@ -9,6 +9,7 @@ use App\Models\Tenant\Establishment;
 use App\Models\Tenant\Item;
 use App\Models\Tenant\Person;
 use App\Models\Tenant\PurchaseItem;
+use App\Models\Tenant\Quotation;
 use App\Models\Tenant\SaleNote;
 use App\Models\Tenant\Series;
 use App\Models\Tenant\StateType;
@@ -29,6 +30,30 @@ use Modules\Item\Models\WebPlatform;
  */
 trait ReportTrait
 {
+
+    /**
+     * Tipos de documento elegidos en el filtro, venga como lista, JSON
+     * ('["01","03"]', '"01"', 'null') o texto suelto ('01').
+     */
+    public static function reportDocumentTypeIds($value): array
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            $value = (json_last_error() === JSON_ERROR_NONE) ? $decoded : $value;
+        }
+
+        return collect(is_array($value) ? $value : [$value])
+            ->map(function ($id) {
+                return trim(str_replace('"', '', (string) $id));
+            })
+            ->reject(function ($id) {
+                return in_array($id, ['', 'null', 'undefined'], true);
+            })
+            ->unique()
+            ->values()
+            ->all();
+    }
+
 
 
     /**
@@ -138,26 +163,32 @@ trait ReportTrait
         $session_user_id = false
     ) {
         $web_platform = (int)$web_platform;
-        $document_type_id = ($document_type_id == 'null')?null:$document_type_id;
-        // En unas vistas esta consultando "01" en vez 01
-        $document_type_id = str_replace('"','',$document_type_id);
+        // Llega suelto ('01', '"01"') o como lista ('["01","03"]'). Con un solo
+        // tipo se filtra como siempre; con varios, por whereIn mas abajo.
+        $document_type_ids = self::reportDocumentTypeIds($document_type_id);
+        $document_type_id = count($document_type_ids) === 1 ? $document_type_ids[0] : null;
 
         if($model !== PurchaseItem::class) {
 
             $data = $model::whereBetween('date_of_issue', [$date_start, $date_end])
                             ->latest();
 
-            //usado para reporte en cola (ProcessDocumentReport)
-            if($session_user_id)
-            {
-                $data->whereTypeUser([
-                    'user_id' => $session_user_id
-                ]);
-            }
-            else
-            {
-                $data->whereTypeUser();
-            }
+            // Agrupado: el scope de Document arma "user_id = ? OR seller_id = ?"
+            // sin paréntesis, y suelto anulaba el rango de fechas y los demás
+            // filtros para el vendedor.
+            $data->where(function ($query) use ($session_user_id) {
+                //usado para reporte en cola (ProcessDocumentReport)
+                if($session_user_id)
+                {
+                    $query->whereTypeUser([
+                        'user_id' => $session_user_id
+                    ]);
+                }
+                else
+                {
+                    $query->whereTypeUser();
+                }
+            });
 
         }else{
             $data = PurchaseItem::whereNotNull('id');
@@ -190,6 +221,10 @@ trait ReportTrait
         } elseif ($establishment_id) {
             // $data->where('establishment_id', 'like', '%'.$establishment_id.'%');
             $data->where('establishment_id', $establishment_id);
+        }
+
+        if (count($document_type_ids) > 1 && $model !== SaleNote::class) {
+            $data->whereIn('document_type_id', $document_type_ids);
         }
 
 
@@ -239,7 +274,12 @@ trait ReportTrait
              $data->where('state_type_id', $state_type_id);
         }
         if($purchase_order){
-             $data->where('purchase_order', $purchase_order);
+            if ($model === Quotation::class) {
+                // La cotización no lleva orden de compra: no hay coincidencias
+                $data->whereRaw('1 = 0');
+            } else {
+                $data->where('purchase_order', $purchase_order);
+            }
         }
         if($model == 'App\Models\Tenant\Document'){
             if(!empty($guides)){
@@ -356,22 +396,35 @@ trait ReportTrait
      * @return mixed
      */
     public function getDataTablePerson($type, $request) {
+        $input = trim((string) $request->input('input', ''));
 
-        $persons = Person::where('number','like', "%{$request->input}%")
-                            ->orWhere('name','like', "%{$request->input}%")
-                            ->whereType($type)->orderBy('name')
-                            ->get()->transform(function($row) {
-                                return [
-                                    'id' => $row->id,
-                                    'description' => $row->number.' - '.$row->name,
-                                    'name' => $row->name,
-                                    'number' => $row->number,
-                                    'identity_document_type_id' => $row->identity_document_type_id,
-                                ];
-                            });
+        $persons = Person::whereType($type)
+            // Compras pide solo habilitados; los reportes siguen viendo a todos
+            ->when($request->boolean('only_enabled'), function ($query) {
+                $query->where('enabled', true);
+            })
+            ->when($input !== '', function ($query) use ($input) {
+                $query->where(function ($q) use ($input) {
+                    $q->where('number', 'like', "%{$input}%")
+                        ->orWhere('name', 'like', "%{$input}%");
+                });
+            })
+            ->orderBy('name')
+            ->take(20)
+            ->get()
+            ->transform(function ($row) {
+                return [
+                    'id' => $row->id,
+                    'description' => $row->number.' - '.$row->name,
+                    'name' => $row->name,
+                    'number' => $row->number,
+                    'identity_document_type_id' => $row->identity_document_type_id,
+                    'perception_agent' => (bool) $row->perception_agent,
+                    'credit_days' => (int) $row->credit_days,
+                ];
+            });
 
         return $persons;
-
     }
 
     /**
@@ -405,9 +458,8 @@ trait ReportTrait
      */
     public function getDataTableItem($request) {
 
-        $items = Item::where('description', 'like', "%{$request->input}%")
-            ->orWhere('internal_id', 'like', "%{$request->input}%")
-            ->orderBy('description')
+        $items = app(\App\Services\Items\ItemSearchService::class)
+            ->reportFilterQuery($request->input)
             ->get()
             ->transform(function ($row) {
                 /** @var Item $row */

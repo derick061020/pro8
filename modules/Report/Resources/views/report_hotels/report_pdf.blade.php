@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta http-equiv="Content-Type" content="application/pdf; charset=utf-8" />
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
-        <title>Nota de ventas</title>
+        <title>Reporte de Habitaciones</title>
         <style>
             html {
                 font-family: sans-serif;
@@ -53,7 +53,7 @@
     </head>
     <body>
         <div>
-            <p align="center" class="title"><strong>Reporte Nota de Venta</strong></p>
+            <p align="center" class="title"><strong>Reporte de Habitaciones</strong></p>
         </div>
         <div style="margin-top:20px; margin-bottom:20px;">
             <table>
@@ -67,13 +67,13 @@
                 </tr>
                 <tr>
                     <td>
-                        <p><strong>Ruc: </strong>{{$company->number}}</p>
+                        <p><strong>Ruc: </strong>{{ optional($company)->number }}</p>
                     </td>
 
                 </tr>
             </table>
         </div>
-        @if(!empty($records))
+        @if(count($records) > 0)
             <div class="">
                 <div class=" ">
                     <table class="">
@@ -102,8 +102,8 @@
                             <tr>
 
                                 <td>{{ $key+1 }}</td>
-                                <td>{{$customer->description}}</td>
-                                <td>{{$room->name}}</td>
+                                <td>{{ $customer->description ?? ($customer->name ?? '') }}</td>
+                                <td>{{ $room->name ?? '' }}</td>
                                 <td>{{ $value ->payment_status === "PAID" ? "Pagado" : "Debe" }}</td>
                                 <td>{{$value ->status}}</td>
                                 <td>{{$value ->input_date}}</td>

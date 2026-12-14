@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\DemoLoginPreserver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Exception;
@@ -84,6 +85,15 @@ class DemoRestoreTemporaryBackupDatabase extends Command
                     return;
                 }
 
+                $preserver = new DemoLoginPreserver();
+                try {
+                    $logins = $preserver->capture($this->host, $this->username, $this->password, $database);
+                } catch (Exception $e) {
+                    Log::error("No se pudieron leer los accesos de {$database} antes de restaurar la demo: " . $e->getMessage());
+                    $this->error("No se pudieron leer los accesos de {$database}. Se omitió para no cambiar el correo ni la contraseña.");
+                    continue;
+                }
+
                 $this->dropAndRecreateDatabase($database);
 
                 $command = sprintf(
@@ -97,6 +107,10 @@ class DemoRestoreTemporaryBackupDatabase extends Command
 
                 exec($command, $output, $returnVar);
 
+                // La base se reescribió fuera de Laravel: lo cacheado en Redis (empresa, series,
+                // establecimientos…) ya no corresponde, haya terminado bien o no la restauración.
+                \App\Models\Tenant\Catalogs\Cache\CatalogCache::flushTenant($database);
+
                 if ($returnVar !== 0) {
                     Log::error("Error al restaurar la base de datos {$database}.");
                     $this->error("Error al restaurar la base de datos {$database}.");
@@ -104,6 +118,14 @@ class DemoRestoreTemporaryBackupDatabase extends Command
                 }
 
                 $this->restoreImagesZip($restore_type , $restore_dbname);
+
+                try {
+                    $preserver->restore($this->host, $this->username, $this->password, $database, $logins);
+                } catch (Exception $e) {
+                    Log::error("La demo {$database} se restauró, pero no se pudieron conservar los accesos: " . $e->getMessage());
+                    $this->error("La demo {$database} se restauró, pero no se pudieron conservar los accesos.");
+                    continue;
+                }
 
                 Log::info("Base de datos {$database} restaurada correctamente.");
                 $this->info("Base de datos {$database} restaurada correctamente.");
@@ -119,9 +141,10 @@ class DemoRestoreTemporaryBackupDatabase extends Command
 
     private function initDbConfig()
     {
-        $dbConfig = config('database.connections.mysql');
+        $dbConfig = config('database.connections.' . config('tenancy.db.system-connection-name', 'system'));
 
-        $this->host = $dbConfig['host'];
+        $host = $dbConfig['host'] ?? '';
+        $this->host = is_array($host) ? reset($host) : $host;
         $this->username = $dbConfig['username'];
         $this->password = $dbConfig['password'];
     }

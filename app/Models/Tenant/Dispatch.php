@@ -2,6 +2,8 @@
 
 namespace App\Models\Tenant;
 
+use App\Traits\ApiResourceFindTrait;
+
 use App\CoreFacturalo\Facturalo;
 use App\Http\Controllers\Tenant\DownloadController;
 use App\Models\Tenant\Catalogs\DocumentType;
@@ -66,6 +68,8 @@ use App\Models\Tenant\Catalogs\IdentityDocumentType;
  */
 class Dispatch extends ModelTenant
 {
+    use ApiResourceFindTrait;
+
     protected $with = ['user', 'soap_type', 'state_type', 'document_type', 'unit_type', 'transport_mode_type','transfer_reason_type', 'items', 'reference_document'];
 
     protected $fillable = [
@@ -149,7 +153,8 @@ class Dispatch extends ModelTenant
         'reference_documents',
         'buyer_id',
         'buyer',
-        'custom_fields_data'
+        'custom_fields_data',
+        'sunat_error_response'
     ];
 
     protected $casts = [
@@ -168,6 +173,7 @@ class Dispatch extends ModelTenant
         'payer' => 'array',
         'reference_documents' => 'array',
         'custom_fields_data' => 'array',
+        'sunat_error_response' => 'array',
     ];
 
     public function getAdditionalDataAttribute($value)
@@ -232,7 +238,23 @@ class Dispatch extends ModelTenant
 
     public function getDriverAttribute($value)
     {
-        return (is_null($value)) ? null : (object)json_decode($value);
+        if (is_null($value)) {
+            return null;
+        }
+
+        // Guías antiguas guardaron el conductor sin "name" (ni "telephone"); las plantillas PDF
+        // los leen directo y fallan con "Undefined property: stdClass::$name" al regenerar.
+        $defaults = [
+            'identity_document_type_id' => null,
+            'number' => null,
+            'name' => null,
+            'license' => null,
+            'telephone' => null,
+        ];
+
+        $driver = json_decode($value, true);
+
+        return (object)array_merge($defaults, is_array($driver) ? $driver : []);
     }
 
     public function setDriverAttribute($value)
@@ -383,6 +405,69 @@ class Dispatch extends ModelTenant
     /**
      * @return HasMany
      */
+    /**
+     * Datos esenciales de la guia de remision para consumo por API.
+     *
+     * A diferencia de document / sale-note / quotation / purchase, la guia no tiene
+     * importes: lo relevante es el traslado (motivo, fechas, pesos, bultos, origen,
+     * destino y transporte). Por eso las lineas solo llevan cantidad y descripcion.
+     *
+     * @return array
+     */
+    public function getApiResourceFind()
+    {
+        $person = $this->customer_id ? Person::find($this->customer_id) : null;
+        $person_ubigeo = $this->resolvePersonUbigeo($person);
+
+        $items = collect($this->items)->map(function ($row) {
+            return [
+                'quantity'     => (float) $row->quantity,
+                'unit_type_id' => optional($row->item)->unit_type_id,
+                'description'  => $row->name_product_pdf ?: optional($row->item)->description,
+            ];
+        })->values()->all();
+
+        return [
+            'series'                      => $this->series,
+            'number'                      => $this->number,
+            'document_type_id'            => $this->document_type_id,
+            'date_of_issue'               => optional($this->date_of_issue)->format('Y-m-d'),
+            'time_of_issue'               => $this->time_of_issue,
+            'date_of_shipping'            => optional($this->date_of_shipping)->format('Y-m-d'),
+
+            'customer_name'               => optional($this->customer)->name,
+            'customer_number'             => optional($this->customer)->number,
+            'customer_address'            => $this->buildApiResourcePersonAddress($this->customer, $person_ubigeo),
+            'department_id'               => $person_ubigeo['department_id'],
+            'province_id'                 => $person_ubigeo['province_id'],
+            'district_id'                 => $person_ubigeo['district_id'],
+
+            // Datos del traslado
+            'transfer_reason_type_id'     => $this->transfer_reason_type_id,
+            'transfer_reason_description' => $this->transfer_reason_description,
+            'transport_mode_type_id'      => $this->transport_mode_type_id,
+            'unit_type_id'                => $this->unit_type_id,
+            'total_weight'                => (float) $this->total_weight,
+            'packages_number'             => $this->packages_number,
+            'container_number'            => $this->container_number,
+            'origin'                      => $this->origin,
+            'delivery'                    => $this->delivery,
+            'license_plate'               => $this->license_plate,
+            'driver'                      => $this->driver,
+            'dispatcher'                  => $this->dispatcher,
+
+            'items'                       => $items,
+            // clave unificada con purchase/find y sale-note/find; en dispatches la
+            // columna se llama observations (plural).
+            'observations'                => $this->observations,
+            'terms_condition'             => $this->terms_condition,
+            'legends'                     => $this->legends,
+            // La guia electronica no genera 'qr' como Document; expone qr_url y hash.
+            'qr_url'                      => $this->qr_url,
+            'hash'                        => $this->hash,
+        ];
+    }
+
     public function items()
     {
         return $this->hasMany(DispatchItem::class);
@@ -430,7 +515,7 @@ class Dispatch extends ModelTenant
      */
     public function getDownloadExternalXmlAttribute()
     {
-        return route('tenant.download.external_id', ['model' => 'dispatch', 'type' => 'xml', 'external_id' => $this->external_id]);
+        return $this->buildDownloadExternalUrl('xml');
     }
 
     /**
@@ -438,7 +523,7 @@ class Dispatch extends ModelTenant
      */
     public function getDownloadExternalPdfAttribute()
     {
-        return route('tenant.download.external_id', ['model' => 'dispatch', 'type' => 'pdf', 'external_id' => $this->external_id]);
+        return $this->buildDownloadExternalUrl('pdf');
     }
 
     /**
@@ -446,7 +531,24 @@ class Dispatch extends ModelTenant
      */
     public function getDownloadExternalCdrAttribute()
     {
-        return route('tenant.download.external_id', ['model' => 'dispatch', 'type' => 'cdr', 'external_id' => $this->external_id]);
+        return $this->buildDownloadExternalUrl('cdr');
+    }
+
+    /**
+     * En jobs/cola no hay hostname HTTP: las rutas tenant de web.php no se registran.
+     * Evita "Route [tenant.download.external_id] not defined" al exportar reportes.
+     */
+    protected function buildDownloadExternalUrl(string $type): string
+    {
+        if (!\Illuminate\Support\Facades\Route::has('tenant.download.external_id')) {
+            return '';
+        }
+
+        return route('tenant.download.external_id', [
+            'model' => 'dispatch',
+            'type' => $type,
+            'external_id' => $this->external_id,
+        ]);
     }
 
     /**
@@ -503,7 +605,9 @@ class Dispatch extends ModelTenant
         } else {
             $user = auth()->user();
         }
-        return ($user->type === 'admin') ? null : $query->where('user_id', $user->id)->orWhere('seller_id', $user->id)->latest();
+        // La tabla dispatches no tiene seller_id: el vendedor ve las guías que registró.
+        // Sin orWhere, el filtro no se mezcla con otras condiciones de la consulta.
+        return ($user->type === 'admin') ? null : $query->where('user_id', $user->id)->latest();
     }
 
     /**
@@ -546,6 +650,111 @@ class Dispatch extends ModelTenant
 
 
     /**
+     * Indica si la guía descontó stock físico al crearse.
+     * Misma regla que InventoryKardexServiceProvider::dispatch() (catálogo actual).
+     */
+    public function discountsPhysicalStock(): bool
+    {
+        if ($this->document_type_id !== '09') {
+            return false;
+        }
+
+        $transferReason = $this->getRelationValue('transfer_reason_type');
+        if (!$transferReason || !$transferReason->discount_stock) {
+            return false;
+        }
+
+        return !$this->reference_sale_note_id
+            && !$this->reference_order_note_id
+            && !$this->reference_document_id;
+    }
+
+    /**
+     * ¿Esta guía ya descontó stock (cualquier ítem) según el kardex histórico?
+     * No depende del switch actual de "descuento de stock" del motivo de traslado.
+     */
+    public function hasDiscountedPhysicalStock(): bool
+    {
+        if ($this->document_type_id !== '09') {
+            return false;
+        }
+
+        if ($this->reference_sale_note_id || $this->reference_order_note_id || $this->reference_document_id) {
+            return false;
+        }
+
+        if (in_array($this->state_type_id, ['09', '11'], true)) {
+            return false;
+        }
+
+        $net = \Modules\Inventory\Models\InventoryKardex::query()
+            ->where('inventory_kardexable_type', self::class)
+            ->where('inventory_kardexable_id', $this->id)
+            ->sum('quantity');
+
+        return (float) $net < 0;
+    }
+
+    /**
+     * La guía ya consumió stock (switch activo o kardex histórico).
+     * Usar para no copiar series al CPE y para sanar has_sale.
+     */
+    public function hasConsumedPhysicalStock(): bool
+    {
+        return $this->discountsPhysicalStock() || $this->hasDiscountedPhysicalStock();
+    }
+
+    /**
+     * ¿Esta guía ya descontó stock de un ítem según el kardex histórico?
+     * No depende del switch actual de "descuento de stock" del motivo de traslado.
+     */
+    public function hasDiscountedPhysicalStockForItem(int $itemId): bool
+    {
+        if ($this->document_type_id !== '09') {
+            return false;
+        }
+
+        if ($this->reference_sale_note_id || $this->reference_order_note_id || $this->reference_document_id) {
+            return false;
+        }
+
+        // Anulada/rechazada: el reingreso ya compensó la salida.
+        if (in_array($this->state_type_id, ['09', '11'], true)) {
+            return false;
+        }
+
+        $net = \Modules\Inventory\Models\InventoryKardex::query()
+            ->where('inventory_kardexable_type', self::class)
+            ->where('inventory_kardexable_id', $this->id)
+            ->where('item_id', $itemId)
+            ->sum('quantity');
+
+        return (float) $net < 0;
+    }
+
+    /**
+     * Marca como vendidas todas las series adjuntas en los ítems de la guía.
+     * No exige has_sale en el JSON (refuerzo producción).
+     *
+     * @return int Filas actualizadas
+     */
+    public function markAttachedItemLotsAsSold(): int
+    {
+        if (!$this->relationLoaded('items')) {
+            $this->load('items');
+        }
+
+        $ids = [];
+        foreach ($this->items as $dispatchItem) {
+            foreach (\Modules\Item\Models\ItemLot::extractLotIdsFromItemData($dispatchItem->item, false) as $id) {
+                $ids[$id] = true;
+            }
+        }
+
+        return \Modules\Item\Models\ItemLot::markAsSoldByIds(array_keys($ids));
+    }
+
+    /**
      * Retorna un standar de nomenclatura para el modelo
      *
      * @return array
@@ -586,6 +795,14 @@ class Dispatch extends ModelTenant
 
         if ($this->state_type_id !== '05') {
             $btn_edit = true;
+        }
+
+        $btn_voided = false;
+        if (
+            $this->discountsPhysicalStock()
+            && !in_array($this->state_type_id, ['09', '11'], true)
+        ) {
+            $btn_voided = true;
         }
 
 //        if(!is_null($this->reference_sale_note_id) || !is_null($this->reference_document_id) ||
@@ -659,7 +876,9 @@ class Dispatch extends ModelTenant
             'btn_pdf' => $btn_pdf,
             'btn_options' => $btn_options,
             'btn_edit' => $btn_edit,
+            'btn_voided' => $btn_voided,
             'has_transport_driver_01'=> $this->has_transport_driver_01,
+            'sunat_error_response' => $this->sunat_error_response,
         ];
     }
 
@@ -680,8 +899,49 @@ class Dispatch extends ModelTenant
 
     }
 
+    /**
+     * Tipo de documento del transportista ya consultado por preloadCollectionData().
+     * null = sin precargar (se consulta como siempre). No es un atributo del modelo.
+     */
+    public $preloaded_type_dispatcher = null;
+
+    /**
+     * Carga de una sola vez lo que getCollectionData() lee por cada guia.
+     * Usado por los listados antes de transformar las filas.
+     *
+     * @param  iterable $records
+     * @return void
+     */
+    public static function preloadCollectionData($records)
+    {
+        $records = new \Illuminate\Database\Eloquent\Collection(collect($records)->filter(function ($record) {
+            return $record instanceof self;
+        })->values()->all());
+
+        if ($records->isEmpty()) return;
+
+        $records->loadMissing(['generate_document', 'order_note', 'order_form']);
+
+        $type_ids = $records->map(function ($record) {
+            return optional($record->dispatcher)->identity_document_type_id;
+        })->filter()->unique()->values()->all();
+
+        $types = empty($type_ids)
+            ? new \Illuminate\Database\Eloquent\Collection()
+            : IdentityDocumentType::whereIn('id', $type_ids)->get();
+
+        foreach ($records as $record) {
+            $type_id = optional($record->dispatcher)->identity_document_type_id;
+            $record->preloaded_type_dispatcher = new \Illuminate\Database\Eloquent\Collection($types->filter(function ($type) use ($type_id) {
+                return !is_null($type_id) && $type->id == $type_id;
+            })->values()->all());
+        }
+    }
+
     public function getTypeDispatcher()
     {
+        if ($this->preloaded_type_dispatcher !== null) return $this->preloaded_type_dispatcher;
+
         return IdentityDocumentType::where('id', optional($this->dispatcher)->identity_document_type_id)->get();
     }
 

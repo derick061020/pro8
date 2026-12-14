@@ -159,7 +159,7 @@
                         <div class="col-12 mt-4">
                             <el-button
                                 :loading="loading_submit"
-                                class="submit me-2"
+                                class="me-2"
                                 icon="el-icon-search"
                                 type="primary"
                                 @click.prevent="getRecordsByFilter"
@@ -169,17 +169,16 @@
                             <!--                        <el-button class="submit" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownloadPdf()" >Exportar PDF</el-button>-->
 
                             <el-button
-                                class="submit me-2"
+                                class="me-2"
                                 type="success"
                                 @click.prevent="clickDownloadExcel()"
-                                ><i class="fa fa-file-excel"></i> Exportal Excel
+                                ><i class="fa fa-file-excel"></i> Exportar Excel
                                 (Productos fabricados)
                             </el-button>
                             <el-button
-                                class="submit"
                                 type="success"
                                 @click.prevent="clickDownloadExcel2()"
-                                ><i class="fa fa-file-excel"></i> Exportal Excel
+                                ><i class="fa fa-file-excel"></i> Exportar Excel
                                 (Productos en proceso)
                             </el-button>
                         </div>

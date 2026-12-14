@@ -6,7 +6,7 @@
         @open="create"
     >
         <p>Cree rápidamente un usuario para su restaurante desde aquí. Si necesita darle más permisos para su sistema de facturación entre al <span class="btn btn-link p-0" @click="clickUser()">módulo de usuarios</span></p>
-        <form autocomplete="off" @submit.prevent="submit" v-loading="loading">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit" v-loading="loading">
             <div class="form-body">
                 <el-tabs v-model="activeName">
                     <el-tab-pane class name="first">
@@ -113,14 +113,14 @@
                     </el-tab-pane>
                 </el-tabs>
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
-                <el-button :loading="loading_submit" native-type="submit" type="primary"
-                >Guardar
-                </el-button
-                >
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit" native-type="submit" :form="'dialog-form-' + _uid" type="primary"
+            >Guardar
+            </el-button
+            >
+        </span>
     </el-dialog>
 </template>
 

@@ -34,7 +34,7 @@ class GuestRegisterClientRequest extends FormRequest
             'plan_id' => [
                 'required',
                 'integer',
-                Rule::exists('system.plans', 'id')->where('locked', 0),
+                Rule::exists('system.plans', 'id')->where('locked', 0)->where('is_active', 1),
             ],
         ];
     }

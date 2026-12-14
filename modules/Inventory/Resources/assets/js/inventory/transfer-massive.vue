@@ -8,7 +8,7 @@
         @close="close"
         @open="create"
     >
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-12 form-group" :class="{'has-danger': errors.file}">
@@ -36,18 +36,19 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()"
-                    >Cancelar</el-button
-                >
-                <el-button
-                    type="primary"
-                    native-type="submit"
-                    :loading="loading_submit"
-                    >Aceptar</el-button
-                >
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()"
+                >Cancelar</el-button
+            >
+            <el-button
+                type="primary"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                :loading="loading_submit"
+                >Aceptar</el-button
+            >
+        </span>
     </el-dialog>
 </template>
 
@@ -91,6 +92,14 @@ export default {
                     this.$message.success(response.message)
                     this.$refs.upload.clearFiles()
                     this.close()
+                    if (response.data && response.data.length) {
+                        const h = this.$createElement
+                        this.$msgbox({
+                            title: 'Filas no importadas',
+                            message: h('div', null, response.data.map(line => h('p', null, line))),
+                            type: 'warning'
+                        })
+                    }
                 } else {
                     this.$message({message:response.message, type: 'error'})
                 }

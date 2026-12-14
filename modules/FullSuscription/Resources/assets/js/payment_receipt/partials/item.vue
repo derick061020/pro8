@@ -183,7 +183,7 @@
                         <div :class="{'has-danger': errors.unit_price_value}"
                              class="form-group">
                             <label class="control-label">Precio Unitario</label>
-                            <el-input v-model="form.unit_price_value"
+                            <el-input v-model="form.unit_price_value" decimal
                                       :readonly="!edit_unit_price"
                                       @input="calculateQuantity">
                                 <template v-if="form.item.currency_type_symbol"
@@ -250,9 +250,18 @@
                         <div class="form-group">
                             <label class="control-label">Nombre producto en PDF</label>
                             <vue-ckeditor
-                                v-model="form.name_product_pdf"
+                                v-if="showDialog"
+                                ref="namePdfEditor"
+                                :value="form.name_product_pdf"
                                 :editors="editors"
-                                type="classic"></vue-ckeditor>
+                                type="classic"
+                                @input="onNameProductPdfInput"
+                                @ready="onNamePdfEditorReady"
+                                @keydown.native="onNamePdfUserEdit"
+                                @mousedown.native="onNamePdfUserEdit"
+                                @focusin.native="onNamePdfUserEdit"
+                                @focusout.native="onNamePdfUserBlur"
+                            ></vue-ckeditor>
                         </div>
                     </div>
                     <!--<div class="col-md-6 mt-4" v-if="form.item_id && form.item.series_enabled">
@@ -535,8 +544,12 @@ import ClassicEditor from '@ckeditor/ckeditor5-build-classic'
 import VueCkeditor from 'vue-ckeditor5'
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
 import {ItemOptionDescription, ItemSlotTooltip} from "../../../../helpers/modal_item";
+import { ensureActiveAffectationIgvType } from "@mixins/ensure-active-affectation-igv-type";
+import { itemRemoteSearch } from "@mixins/item-remote-search";
+import { nameProductPdfEditor } from "@mixins/name-product-pdf-editor";
 
 export default {
+    mixins: [ensureActiveAffectationIgvType, nameProductPdfEditor, itemRemoteSearch],
     props: [
         'recordItem',
         'showDialog',
@@ -758,31 +771,7 @@ export default {
             this.form.quantity = parseInt(this.form.quantity + 1)
             this.calculateTotal()
         },
-        async searchRemoteItems(input) {
-            if (input.length > 2) {
-                this.loading_search = true
-                const params = {
-                    'input': input,
-                    'search_by_barcode': this.search_item_by_barcode ? 1 : 0
-                }
-                await this.$http.get(`/${this.resource}/search-items/`, {params})
-                    .then(response => {
-                        this.items = response.data.items
-                        this.loading_search = false
-                        this.enabledSearchItemsBarcode()
-                        this.enabledSearchItemBySeries()
-                        if (this.items.length == 0) {
-                            this.filterItems()
-                        }
-                    })
-            } else {
-                await this.filterItems()
-            }
-
-        },
-        filterItems() {
-            this.items = this.all_items
-        },
+        // searchRemoteItems y filterItems: mixin itemRemoteSearch (@mixins/item-remote-search)
         enabledSearchItemsBarcode() {
             if (this.search_item_by_barcode) {
                 this.$refs.selectBarcode.$data.selectedLabel = '';
@@ -920,6 +909,7 @@ export default {
 
                 if (this.recordItem.item.name_product_pdf) {
                     this.form.name_product_pdf = this.recordItem.item.name_product_pdf
+                    this.applyNamePdfEditor();
                 }
                 // if(this.recordItem.name_product_pdf){
                 //     this.form.name_product_pdf = this.recordItem.name_product_pdf
@@ -1039,6 +1029,9 @@ export default {
             this.$emit('update:showDialog', false)
         },
         async changeItem() {
+            // la presentación elegida pertenece al producto anterior: no debe sobrevivir al cambio
+            this.item_unit_type = {};
+            this.form.item_unit_type_id = null;
             this.form.item = _.find(this.items, {'id': this.form.item_id});
             this.form.item_unit_types = _.find(this.items, {'id': this.form.item_id}).item_unit_types
             this.form.unit_price_value = this.form.item.sale_unit_price;
@@ -1047,6 +1040,7 @@ export default {
             this.form.has_igv = this.form.item.has_igv;
             this.form.has_plastic_bag_taxes = this.form.item.has_plastic_bag_taxes;
             this.form.affectation_igv_type_id = this.form.item.sale_affectation_igv_type_id;
+            this.ensureActiveAffectationIgvType();
             this.form.quantity = 1;
             this.cleanTotalItem();
             this.showListStock = true
@@ -1066,6 +1060,7 @@ export default {
                 })
             }
             this.form.lots_group = this.form.item.lots_group
+            this.syncNameProductPdf();
             // if (!this.recordItem) {
             //     await this.form.item.warehouses.forEach(element => {
             //         if(element.checked){
@@ -1096,6 +1091,9 @@ export default {
             this.total_item = null
         },
         async clickAddItem() {
+            this.commitNameProductPdf();
+            if (!(await this.ensureActiveAffectationIgvType())) return false;
+
 
             // if(this.form.quantity < this.getMinQuantity()){
             //     return this.$message.error(`La cantidad no puede ser inferior a ${this.getMinQuantity()}`);
@@ -1131,7 +1129,12 @@ export default {
 
             this.form.unit_price = unit_price;
             this.form.item.unit_price = unit_price;
-            this.form.item.presentation = this.item_unit_type;
+            // solo se envía la presentación si es del producto de la línea; se copia el item
+            // para no compartir la referencia con el catálogo ni con otras filas
+            const own_unit_types = this.form.item.item_unit_types;
+            const is_own_presentation = _.isEmpty(this.item_unit_type) || !Array.isArray(own_unit_types) ||
+                own_unit_types.some(row => String(row.id) === String(this.item_unit_type.id));
+            this.form.item = { ...this.form.item, presentation: is_own_presentation ? this.item_unit_type : {} };
             this.form.affectation_igv_type = _.find(this.affectation_igv_types, {'id': affectation_igv_type_id});
 
             let IdLoteSelected = this.form.IdLoteSelected

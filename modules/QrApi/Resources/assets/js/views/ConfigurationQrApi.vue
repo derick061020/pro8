@@ -101,11 +101,129 @@
                                 Conectar
                             </el-button>
                         </div>
+
+                        <hr>
+                        <div v-if="!linkMode && !wayaMode" class="text-center link-options">
+                            <el-button type="text" size="small" @click="wayaMode = true">
+                                ¿Tu WhatsApp ya está conectado en Waya o en un panel de QR Api? Conéctalo con URL y token
+                            </el-button>
+                            <br>
+                            <el-button type="text" size="small" @click="linkMode = true">
+                                ¿Ya tienes un canal conectado en ChatBuho? Vincúlalo aquí
+                            </el-button>
+                        </div>
+                        <div v-else-if="wayaMode">
+                            <p class="text-muted small mb-1">
+                                Usa un número que ya está conectado, sin volver a escanear el QR.
+                            </p>
+                            <ul class="text-muted small ps-3">
+                                <li>
+                                    <strong>Waya:</strong> en Ajustes → Bandejas abre tu bandeja de WhatsApp y, en la
+                                    pestaña <strong>Documentación</strong>, copia la <strong>URL del canal</strong> y tu
+                                    <strong>token de acceso</strong>.
+                                </li>
+                                <li>
+                                    <strong>Panel de QR Api:</strong> la URL es la dirección de tu panel. Para el token,
+                                    en el panel haz clic en el número y copia el de la pestaña <strong>API Key</strong>.
+                                </li>
+                            </ul>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <label class="control-label">URL</label>
+                                    <el-input
+                                        v-model="wayaUrl"
+                                        placeholder="URL del canal de Waya o dirección de tu panel de QR Api">
+                                    </el-input>
+                                </div>
+                                <div class="col-md-12 mt-3">
+                                    <label class="control-label">Token</label>
+                                    <el-input v-model="wayaToken" show-password></el-input>
+                                    <small class="text-muted">
+                                        En Waya, el token pertenece a tu usuario: si lo regeneras ahí, vuelve a
+                                        vincular la bandeja.
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="form-actions text-end mt-3">
+                                <el-button class="second-buton me-2" size="small" @click="wayaMode = false">Cancelar</el-button>
+                                <el-button
+                                    size="small"
+                                    type="primary"
+                                    :loading="loading_waya"
+                                    :disabled="!canLinkWaya"
+                                    @click="linkWaya">
+                                    Conectar
+                                </el-button>
+                            </div>
+                        </div>
+                        <div v-else>
+                            <p class="text-muted small">
+                                Vincula un canal que ya está conectado y escaneado en ChatBuho, sin volver a escanear
+                                el QR.
+                            </p>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <label class="control-label">Nombre de canal/instancia</label>
+                                    <el-input v-model="linkInstanceName" placeholder="ej. 51987654321"></el-input>
+                                </div>
+                                <div class="col-md-12 mt-3">
+                                    <label class="control-label">Número de WhatsApp conectado a ese canal</label>
+                                    <div class="d-flex phone-input-group">
+                                        <el-select v-model="linkCountryCode" class="phone-country-select">
+                                            <el-option
+                                                v-for="c in countryCodes"
+                                                :key="c.code"
+                                                :value="c.code"
+                                                :label="`${c.flag} +${c.code}`">
+                                            </el-option>
+                                        </el-select>
+                                        <el-input
+                                            v-model="linkLocalNumber"
+                                            placeholder="987654321"
+                                            @input="linkLocalNumber = linkLocalNumber.replace(/\D/g, '')">
+                                        </el-input>
+                                    </div>
+                                </div>
+                                <div class="col-md-12 mt-3">
+                                    <label class="control-label">Token de la instancia</label>
+                                    <el-input v-model="linkToken" placeholder="ej. 26459C33-29BF-43F4-AE55-E02B23B74483" show-password></el-input>
+                                    <small class="text-muted">
+                                        Cópialo desde el Evolution Manager de esa instancia (no es el número, es el
+                                        código que aparece oculto debajo del nombre del canal). Es necesario para
+                                        confirmar que administras esa instancia.
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="form-actions text-end mt-3">
+                                <el-button class="second-buton me-2" size="small" @click="linkMode = false">Cancelar</el-button>
+                                <el-button
+                                    size="small"
+                                    type="primary"
+                                    :loading="loading_link"
+                                    :disabled="!canLink"
+                                    @click="linkExisting">
+                                    Conectar con ChatBuho
+                                </el-button>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Estado: disconnected -->
                     <div v-else-if="step === 'disconnected'">
-                        <el-alert type="warning" :closable="false" class="mb-3">
+                        <el-alert v-if="isExternal" type="warning" :closable="false" class="mb-3">
+                            <span slot="title">WhatsApp desconectado en {{ externalName }}</span>
+                            <template v-if="form.qr_api_provider === 'qrpanel'">
+                                El número de <strong>{{ form.qr_api_instance }}</strong> sigue vinculado, pero figura en
+                                estado <code>{{ lastState || 'desconocido' }}</code>. Reconéctalo desde el panel: aquí se
+                                actualizará solo.
+                            </template>
+                            <template v-else>
+                                La bandeja <strong>{{ form.qr_api_instance }}</strong> sigue vinculada, pero su WhatsApp
+                                figura en estado <code>{{ lastState || 'desconocido' }}</code>. Reconecta el número desde
+                                Waya: aquí se actualizará solo.
+                            </template>
+                        </el-alert>
+                        <el-alert v-else type="warning" :closable="false" class="mb-3">
                             <span slot="title">Instancia desconectada de WhatsApp</span>
                             Tu instancia <strong>{{ form.qr_api_instance }}</strong> está en estado
                             <code>{{ lastState || 'desconocido' }}</code>.
@@ -114,16 +232,27 @@
                             <el-button size="small" :loading="loading_check" icon="el-icon-view" @click="checkStateManual">
                                 Comprobar estado
                             </el-button>
-                            <el-button size="small" type="primary" :loading="loading" icon="el-icon-link" @click="startReconnect">
+                            <el-button
+                                v-if="!isExternal"
+                                size="small" type="primary" :loading="loading" icon="el-icon-link" @click="startReconnect">
                                 Reconectar instancia
                             </el-button>
-                            <el-button size="small" type="danger" plain :loading="loading_renew" icon="el-icon-refresh-right" @click="confirmRenew">
+                            <el-button
+                                v-if="!instanceAdopted"
+                                size="small" type="danger" plain :loading="loading_renew" icon="el-icon-refresh-right" @click="confirmRenew">
                                 Renovar instancia
                             </el-button>
                             <el-button size="small" type="warning" :loading="loading_disconnect" @click="confirmDisconnect">
-                                Conectar nuevo número
+                                {{ instanceAdopted ? 'Desvincular' : 'Conectar nuevo número' }}
                             </el-button>
                         </div>
+                        <waha-server-switcher
+                            v-if="showWahaSwitcher"
+                            :provider="form.qr_api_provider"
+                            :current-server-key="form.qr_api_waha_server_key"
+                            renew-url="/qrapi/renew"
+                            @switched="onServerSwitched">
+                        </waha-server-switcher>
                     </div>
 
                     <!-- Estado: QR -->
@@ -140,7 +269,7 @@
                             Esperando escaneo… <span v-if="lastState">({{ lastState }})</span>
                         </p>
                         <div>
-                            <el-button @click="cancelReconnect">Volver</el-button>
+                            <el-button class="me-2" @click="cancelReconnect">Volver</el-button>
                             <el-button :loading="loading" icon="el-icon-refresh" @click="refreshQr">
                                 Refrescar QR
                             </el-button>
@@ -154,8 +283,13 @@
                         </el-alert>
                         <div class="row">
                             <div class="col-md-6 mb-2">
-                                <small class="text-muted">Instancia</small>
-                                <div>{{ form.qr_api_instance || '—' }}</div>
+                                <small class="text-muted">{{ connectionLabel }}</small>
+                                <div>
+                                    {{ form.qr_api_instance || '—' }}
+                                    <el-tag size="mini" :type="providerTag.type" class="ms-1">
+                                        {{ providerTag.label }}
+                                    </el-tag>
+                                </div>
                             </div>
                             <div class="col-md-6 mb-2">
                                 <small class="text-muted">Estado</small>
@@ -165,21 +299,59 @@
                                     </el-tag>
                                 </div>
                             </div>
+                            <div v-if="form.qr_api_provider === 'waya' && form.qr_api_connected_phone" class="col-md-12 mb-2">
+                                <small class="text-muted">Número conectado en Waya</small>
+                                <div>
+                                    +{{ form.qr_api_connected_phone }}
+                                    <span v-if="form.qr_api_profile_name" class="text-muted">· {{ form.qr_api_profile_name }}</span>
+                                </div>
+                            </div>
+                            <div v-if="form.instance_token" class="col-md-12 mt-2">
+                                <small class="text-muted d-block mb-1">
+                                    Token de la instancia — cópialo si quieres vincular esta misma instancia desde ChatBuho.
+                                </small>
+                                <div class="d-flex phone-input-group">
+                                    <el-input
+                                        :value="form.instance_token"
+                                        :type="tokenVisible ? 'text' : 'password'"
+                                        readonly>
+                                        <template slot="suffix">
+                                            <i
+                                                class="el-icon-view"
+                                                style="cursor: pointer; padding: 0 8px;"
+                                                @click="tokenVisible = !tokenVisible">
+                                            </i>
+                                        </template>
+                                    </el-input>
+                                    <el-button icon="el-icon-document-copy" @click="copyToken(form.instance_token)"></el-button>
+                                </div>
+                            </div>
                         </div>
                         <div class="qr-action-row mt-3">
                             <el-button size="small" :loading="loading_check" icon="el-icon-view" @click="checkStateManual">
                                 Comprobar estado
                             </el-button>
-                            <el-button size="small" :loading="loading_restart" icon="el-icon-refresh" @click="restart">
+                            <el-button
+                                v-if="!isExternal"
+                                size="small" :loading="loading_restart" icon="el-icon-refresh" @click="restart">
                                 Reiniciar conexión
                             </el-button>
-                            <el-button size="small" type="danger" plain :loading="loading_renew" icon="el-icon-refresh-right" @click="confirmRenew">
+                            <el-button
+                                v-if="!instanceAdopted"
+                                size="small" type="danger" plain :loading="loading_renew" icon="el-icon-refresh-right" @click="confirmRenew">
                                 Renovar instancia
                             </el-button>
                             <el-button size="small" type="warning" :loading="loading_disconnect" @click="confirmDisconnect">
-                                Conectar nuevo número
+                                {{ instanceAdopted ? 'Desvincular' : 'Conectar nuevo número' }}
                             </el-button>
                         </div>
+                        <waha-server-switcher
+                            v-if="showWahaSwitcher"
+                            :provider="form.qr_api_provider"
+                            :current-server-key="form.qr_api_waha_server_key"
+                            renew-url="/qrapi/renew"
+                            @switched="onServerSwitched">
+                        </waha-server-switcher>
                     </div>
                 </div>
             </div>
@@ -188,9 +360,12 @@
 </template>
 
 <script>
+import WahaServerSwitcher from '../../../../../../resources/js/components/whatsapp/WahaServerSwitcher.vue';
+
 const POLL_INTERVAL_MS = 5000;
 
 export default {
+    components: { WahaServerSwitcher },
     data() {
         return {
             form: {
@@ -198,11 +373,18 @@ export default {
                 qr_api_use_bot_instance: false,
                 qr_api_pdf_format: 'ticket',
                 qr_api_instance: null,
+                qr_api_instance_adopted: false,
                 qr_api_connected_phone: null,
                 qr_api_profile_name: null,
+                instance_token: null,
                 qr_api_connection_state: 'disconnected',
+                qr_api_provider: 'evolution',
+                qr_api_waha_server_key: null,
                 evolution_instance: null,
+                evolution_instance_adopted: false,
                 evolution_connected_phone: null,
+                evolution_provider: 'evolution',
+                evolution_waha_server_key: null,
                 whatsapp_messages_used: 0,
                 whatsapp_messages_limit: null,
                 whatsapp_messages_unlimited: false,
@@ -216,6 +398,33 @@ export default {
             loading_restart: false,
             loading_renew: false,
             loading_disconnect: false,
+            loading_link: false,
+            loading_waya: false,
+            tokenVisible: false,
+            linkMode: false,
+            linkInstanceName: '',
+            linkCountryCode: '51',
+            linkLocalNumber: '',
+            linkToken: '',
+            wayaMode: false,
+            wayaUrl: '',
+            wayaToken: '',
+            countryCodes: [
+                { code: '51', flag: '🇵🇪', name: 'Perú' },
+                { code: '57', flag: '🇨🇴', name: 'Colombia' },
+                { code: '52', flag: '🇲🇽', name: 'México' },
+                { code: '56', flag: '🇨🇱', name: 'Chile' },
+                { code: '593', flag: '🇪🇨', name: 'Ecuador' },
+                { code: '591', flag: '🇧🇴', name: 'Bolivia' },
+                { code: '54', flag: '🇦🇷', name: 'Argentina' },
+                { code: '58', flag: '🇻🇪', name: 'Venezuela' },
+                { code: '507', flag: '🇵🇦', name: 'Panamá' },
+                { code: '595', flag: '🇵🇾', name: 'Paraguay' },
+                { code: '598', flag: '🇺🇾', name: 'Uruguay' },
+                { code: '506', flag: '🇨🇷', name: 'Costa Rica' },
+                { code: '1', flag: '🇩🇴', name: 'Rep. Dominicana' },
+                { code: '34', flag: '🇪🇸', name: 'España' },
+            ],
             pollTimer: null,
             resource: 'qrapi',
         };
@@ -229,6 +438,56 @@ export default {
         },
         canStart() {
             return /^[A-Za-z0-9_\-]{3,40}$/.test(this.instanceName);
+        },
+        linkFullNumber() {
+            return `${this.linkCountryCode}${this.linkLocalNumber}`;
+        },
+        canLink() {
+            return /^[A-Za-z0-9_\-]{3,40}$/.test(this.linkInstanceName)
+                && /^\d{6,13}$/.test(this.linkLocalNumber)
+                && this.linkToken.trim().length > 0;
+        },
+        canLinkWaya() {
+            return this.wayaUrl.trim().length > 0 && this.wayaToken.trim().length > 0;
+        },
+        instanceAdopted() {
+            return this.form.qr_api_use_bot_instance
+                ? !!this.form.evolution_instance_adopted
+                : !!this.form.qr_api_instance_adopted;
+        },
+        // Conexión por URL + token a una bandeja de Waya o a un número de un
+        // panel de QR Api: el QR, la reconexión y el reinicio se manejan allá,
+        // aquí solo se consulta el estado y se envía.
+        isExternal() {
+            return !this.form.qr_api_use_bot_instance
+                && ['waya', 'qrpanel'].includes(this.form.qr_api_provider);
+        },
+        externalName() {
+            return this.form.qr_api_provider === 'qrpanel' ? 'el panel de QR Api' : 'Waya';
+        },
+        connectionLabel() {
+            if (!this.isExternal) return 'Instancia';
+            return this.form.qr_api_provider === 'qrpanel' ? 'Panel de QR Api' : 'Bandeja en Waya';
+        },
+        providerTag() {
+            const tags = {
+                waha: { label: 'WAHA', type: 'warning' },
+                waya: { label: 'Waya', type: 'success' },
+                qrpanel: { label: 'Panel QR Api', type: 'success' },
+            };
+            return tags[this.form.qr_api_provider] || { label: 'Evolution', type: 'info' };
+        },
+        // Dónde sigue viva una conexión adoptada después de desvincularla aquí.
+        adoptedOrigin() {
+            return this.isExternal ? this.externalName : 'ChatBuho (no se elimina en Evolution)';
+        },
+        // Igual que en la pestaña del bot: la salvaguarda solo aplica a una
+        // conexión propia de QrApi en WAHA, no a una prestada del bot (esa
+        // vive en la pestaña del bot).
+        showWahaSwitcher() {
+            return !this.form.qr_api_use_bot_instance
+                && this.form.qr_api_provider === 'waha'
+                && (this.step === 'connected' || this.step === 'disconnected');
         },
         whatsappUsagePct() {
             if (this.form.whatsapp_messages_unlimited || !this.form.whatsapp_messages_limit) return 0;
@@ -249,12 +508,24 @@ export default {
         this.stopPolling();
     },
     methods: {
+        async copyToken(token) {
+            try {
+                await navigator.clipboard.writeText(token);
+                this.$message({ message: 'Token copiado', type: 'success' });
+            } catch (e) {
+                this.$message({ message: 'No se pudo copiar el token', type: 'error' });
+            }
+        },
         async getConfig() {
             try {
                 const { data } = await this.$http.get(`/${this.resource}/configuration`);
                 this.form = { ...this.form, ...data };
                 this.lastState = data.qr_api_connection_state;
-                if (this.step === 'connected') {
+                // Con una conexión externa también se sondea estando desconectado:
+                // no hay QR que escanear aquí, la reconexión ocurre allá y solo
+                // queda detectarla.
+                if (this.step === 'connected' || (this.isExternal && this.step === 'disconnected')) {
+                    this.checkState();
                     this.startPolling(15000);
                 }
             } catch (e) {
@@ -276,12 +547,16 @@ export default {
         async onToggleUseBot(value) {
             // Si se activa el toggle y ya hay un número conectado, confirmar la desconexión
             if (value && this.form.qr_api_instance) {
+                const message = this.form.qr_api_instance_adopted
+                    ? `Tu número actual (${this.form.qr_api_instance}) se desvinculará de QrApi, pero seguirá conectado en ` +
+                      `${this.adoptedOrigin}. ¿Continuar?`
+                    : `Tu número actual (${this.form.qr_api_instance}) se desconectará y se eliminará. ` +
+                      `Si quieres volver a usarlo, tendrás que escanear un QR nuevo. ¿Continuar?`;
                 try {
                     await this.$confirm(
-                        `Tu número actual (${this.form.qr_api_instance}) se desconectará y se eliminará. ` +
-                        `Si quieres volver a usarlo, tendrás que escanear un QR nuevo. ¿Continuar?`,
+                        message,
                         'Usar el número del Bot',
-                        { confirmButtonText: 'Sí, desconectar y usar el del Bot', cancelButtonText: 'Cancelar', type: 'warning' }
+                        { confirmButtonText: 'Sí, continuar', cancelButtonText: 'Cancelar', type: 'warning' }
                     );
                 } catch {
                     return;
@@ -302,6 +577,7 @@ export default {
             // Si activamos el toggle y se desconectó el número propio, reflejarlo en la UI
             if (value) {
                 this.form.qr_api_instance = null;
+                this.form.qr_api_instance_adopted = false;
                 this.form.qr_api_connected_phone = null;
                 this.form.qr_api_profile_name = null;
                 this.form.qr_api_connection_state = 'disconnected';
@@ -319,6 +595,9 @@ export default {
                 if (data.success) {
                     this.form.qr_api_instance = data.instance_name;
                     this.form.qr_api_connection_state = 'connecting';
+                    this.form.qr_api_instance_adopted = false;
+                    this.form.qr_api_provider = data.provider || 'evolution';
+                    this.form.qr_api_waha_server_key = data.waha_server_key || null;
                     this.reconnecting = true;
                     await this.$nextTick();
                     this.refreshQr();
@@ -330,6 +609,70 @@ export default {
                 this.$message({ message: 'Error al iniciar la conexión', type: 'error' });
             } finally {
                 this.loading = false;
+            }
+        },
+        async linkExisting() {
+            this.loading_link = true;
+            try {
+                const { data } = await this.$http.post(`/${this.resource}/link-existing`, {
+                    instance_name: this.linkInstanceName,
+                    phone_number: this.linkFullNumber,
+                    token: this.linkToken,
+                });
+                if (data.success) {
+                    this.form.qr_api_instance = data.instance_name;
+                    this.form.qr_api_connection_state = 'open';
+                    this.form.qr_api_instance_adopted = true;
+                    this.form.qr_api_use_bot_instance = false;
+                    this.form.qr_api_provider = 'evolution';
+                    this.form.qr_api_waha_server_key = null;
+                    this.lastState = 'open';
+                    this.linkMode = false;
+                    this.linkInstanceName = '';
+                    this.linkLocalNumber = '';
+                    this.linkToken = '';
+                    this.$message({ message: data.message, type: 'success' });
+                    await this.checkState();
+                    this.startPolling(15000);
+                } else {
+                    this.$message({ message: data.message || 'No se pudo vincular la instancia', type: 'error' });
+                }
+            } catch (e) {
+                this.$message({ message: 'Error al vincular la instancia', type: 'error' });
+            } finally {
+                this.loading_link = false;
+            }
+        },
+        async linkWaya() {
+            this.loading_waya = true;
+            try {
+                const { data } = await this.$http.post(`/${this.resource}/link-waya`, {
+                    url: this.wayaUrl.trim(),
+                    token: this.wayaToken.trim(),
+                });
+                if (data.success) {
+                    this.form.qr_api_instance = data.instance_name;
+                    this.form.qr_api_connection_state = data.state;
+                    this.form.qr_api_instance_adopted = true;
+                    this.form.qr_api_use_bot_instance = false;
+                    this.form.qr_api_provider = data.provider || 'waya';
+                    this.form.qr_api_waha_server_key = null;
+                    this.form.qr_api_connected_phone = data.connected_phone || null;
+                    this.form.qr_api_profile_name = null;
+                    this.lastState = data.state;
+                    this.wayaMode = false;
+                    this.wayaUrl = '';
+                    this.wayaToken = '';
+                    this.$message({ message: data.message, type: data.connected ? 'success' : 'warning' });
+                    await this.checkState();
+                    this.startPolling(15000);
+                } else {
+                    this.$message({ message: data.message || 'No se pudo conectar', type: 'error' });
+                }
+            } catch (e) {
+                this.$message({ message: 'Error al conectar con URL y token', type: 'error' });
+            } finally {
+                this.loading_waya = false;
             }
         },
         async refreshQr(attempts = 4) {
@@ -362,6 +705,13 @@ export default {
                 this.pollTimer = null;
             }
         },
+        setInstanceAdopted(value) {
+            if (this.form.qr_api_use_bot_instance) {
+                this.form.evolution_instance_adopted = value;
+            } else {
+                this.form.qr_api_instance_adopted = value;
+            }
+        },
         async checkState() {
             try {
                 const { data } = await this.$http.get(`/${this.resource}/state`);
@@ -369,6 +719,10 @@ export default {
                 this.lastState = data.state;
                 if (data.connected_phone) this.form.qr_api_connected_phone = data.connected_phone;
                 if (data.profile_name) this.form.qr_api_profile_name = data.profile_name;
+                if (data.instance_adopted !== undefined) this.setInstanceAdopted(data.instance_adopted);
+                this.form.instance_token = data.instance_token || null;
+                if (data.provider) this.form.qr_api_provider = data.provider;
+                this.form.qr_api_waha_server_key = data.waha_server_key || null;
                 if (data.connected && this.form.qr_api_connection_state !== 'open') {
                     this.form.qr_api_connection_state = 'open';
                     this.reconnecting = false;
@@ -389,6 +743,17 @@ export default {
                 const { data } = await this.$http.get(`/${this.resource}/state`);
                 if (data.success) {
                     this.lastState = data.state;
+                    if (data.connected_phone) this.form.qr_api_connected_phone = data.connected_phone;
+                    if (data.profile_name) this.form.qr_api_profile_name = data.profile_name;
+                    if (data.instance_adopted !== undefined) this.setInstanceAdopted(data.instance_adopted);
+                    this.form.instance_token = data.instance_token || null;
+                    if (data.provider) this.form.qr_api_provider = data.provider;
+                    this.form.qr_api_waha_server_key = data.waha_server_key || null;
+                    // Una conexión externa se reconecta allá, sin pasar por el QR de
+                    // esta pantalla: esta comprobación es la que refleja el cambio.
+                    if (this.isExternal) {
+                        this.form.qr_api_connection_state = data.connected ? 'open' : (data.state || 'close');
+                    }
                     this.$message({
                         message: data.connected ? `Conectado (${data.state})` : `Estado: ${data.state}`,
                         type: data.connected ? 'success' : 'warning',
@@ -441,6 +806,7 @@ export default {
                 const { data } = await this.$http.post(`/${this.resource}/renew`);
                 if (data.success) {
                     this.form.qr_api_connection_state = 'connecting';
+                    this.form.qr_api_instance_adopted = false;
                     this.qrImage = null;
                     this.lastState = 'connecting';
                     this.reconnecting = true;
@@ -457,11 +823,32 @@ export default {
                 this.loading_renew = false;
             }
         },
+        // Igual que el éxito de renew(), pero disparado desde el switcher de
+        // servidor WAHA — la conexión se movió a otro servidor, hay que
+        // volver a escanear el QR.
+        onServerSwitched(newServerKey) {
+            this.form.qr_api_waha_server_key = newServerKey;
+            this.form.qr_api_connection_state = 'connecting';
+            this.form.qr_api_instance_adopted = false;
+            this.form.qr_api_connected_phone = null;
+            this.form.qr_api_profile_name = null;
+            this.qrImage = null;
+            this.lastState = 'connecting';
+            this.reconnecting = true;
+            this.$nextTick(() => {
+                this.refreshQr();
+                this.startPolling();
+            });
+        },
         confirmDisconnect() {
+            const message = this.instanceAdopted
+                ? `Esto desvinculará QrApi de esta instancia, pero seguirá conectada en ${this.adoptedOrigin}. ¿Continuar?`
+                : 'Esto desconectará el WhatsApp actual y eliminará la instancia. Tendrás que escanear un nuevo QR. ¿Continuar?';
+            const title = this.instanceAdopted ? 'Desvincular' : 'Conectar nuevo número';
             this.$confirm(
-                'Esto desconectará el WhatsApp actual y eliminará la instancia. Tendrás que escanear un nuevo QR. ¿Continuar?',
-                'Conectar nuevo número',
-                { confirmButtonText: 'Sí, desconectar', cancelButtonText: 'Cancelar', type: 'warning' }
+                message,
+                title,
+                { confirmButtonText: this.instanceAdopted ? 'Sí, desvincular' : 'Sí, desconectar', cancelButtonText: 'Cancelar', type: 'warning' }
             ).then(() => this.disconnect()).catch(() => {});
         },
         async disconnect() {
@@ -470,12 +857,22 @@ export default {
                 const { data } = await this.$http.post(`/${this.resource}/disconnect`);
                 if (data.success) {
                     this.form.qr_api_instance = null;
+                    this.form.qr_api_instance_adopted = false;
                     this.form.qr_api_connection_state = 'disconnected';
                     this.form.qr_api_connected_phone = null;
                     this.form.qr_api_profile_name = null;
+                    this.form.qr_api_provider = 'evolution';
+                    this.form.qr_api_waha_server_key = null;
                     this.instanceName = '';
                     this.qrImage = null;
                     this.lastState = null;
+                    this.linkMode = false;
+                    this.linkInstanceName = '';
+                    this.linkLocalNumber = '';
+                    this.linkToken = '';
+                    this.wayaMode = false;
+                    this.wayaUrl = '';
+                    this.wayaToken = '';
                     this.stopPolling();
                     this.$message({ message: data.message, type: 'success' });
                 } else {
@@ -521,5 +918,19 @@ export default {
 }
 .qr-action-row > .el-button {
     margin-left: 0 !important;
+}
+.phone-input-group {
+    gap: 8px;
+}
+.phone-country-select {
+    flex: 0 0 130px;
+}
+/* Las preguntas son largas: en pantallas angostas se cortan en líneas en vez de
+   desbordar la tarjeta. */
+.link-options > .el-button {
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    line-height: 1.4;
 }
 </style>

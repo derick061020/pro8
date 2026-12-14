@@ -17,6 +17,7 @@
     use Modules\Report\Exports\GuidesConsolidatedExport;
     use Modules\Report\Exports\GuidesConsolidatedTotalExport;
     use Modules\Report\Traits\ReportTrait;
+    use Modules\Report\Traits\ConsolidatedReportTrayTrait;
 
 
     /**
@@ -27,6 +28,7 @@
      */
     class ReportGuideController extends Controller {
         use ReportTrait;
+        use ConsolidatedReportTrayTrait;
 
         protected $configuration;
 
@@ -35,7 +37,18 @@
          *
          */
         public function __construct() {
-            $this->configuration = Configuration::first();
+            // En un middleware y no en el constructor: Laravel crea el controlador antes de
+            // correr los middlewares; en un host sin tenant la consulta fallaba con un 500.
+            $this->middleware(function ($request, $next) {
+                // Estas rutas no llevan tenant.required: host sin tenant => 404, como en las demás.
+                if (!app(\Hyn\Tenancy\Contracts\CurrentHostname::class)) {
+                    abort(404);
+                }
+
+                $this->configuration = Configuration::first();
+
+                return $next($request);
+            });
         }
 
         /**
@@ -89,6 +102,11 @@
          * @return \App\Models\Tenant\Configuration|\Illuminate\Database\Eloquent\Model|object|null
          */
         public function getConfiguration() {
+            // Fuera de una petición (jobs que crean el controlador) el middleware no corre.
+            if ($this->configuration === null) {
+                $this->configuration = Configuration::first();
+            }
+
             return $this->configuration;
         }
 
@@ -202,10 +220,31 @@
          */
         public function pdf(Request $request) {
 
+            if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+                $request,
+                'pdf',
+                'detail',
+                'guides',
+                'Consulta de guías por producto',
+                $this->getRecordsDispachesItem($request->all())->count()
+            )) {
+                return $trayResponse;
+            }
+
             $company = Company::first();
             $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id)
                 : auth()->user()->establishment;
-            $records = $this->getRecordsDispachesItem($request->all())->get();
+            $records = $this->getRecordsDispachesItem($request->all())
+                ->with([
+                    'dispatch.person.identity_document_type',
+                    'dispatch.user',
+                    'dispatch.state_type',
+                    'dispatch.transfer_reason_type',
+                    'dispatch.order_note',
+                    'dispatch.order_form',
+                    'relation_item',
+                ])
+                ->get();
             $params = $request->all();
             self::setParams($params);
             /*
@@ -214,7 +253,14 @@
                     */
 
             $pdf = PDF::loadView('report::guides.report_pdf',
-                                 compact('records', 'company', 'establishment', 'params'));
+                                 compact('records', 'company', 'establishment', 'params'))
+                ->setPaper('a4', 'portrait')
+                ->setOptions([
+                    'isHtml5ParserEnabled' => true,
+                    'isRemoteEnabled' => false,
+                    'defaultFont' => 'DejaVu Sans',
+                    'dpi' => 96,
+                ]);
 
             $filename = 'Reporte_Consolidado_Items_Guias_'.date('YmdHis');
 
@@ -240,6 +286,17 @@
          * @return mixed
          */
         public function pdfTotals(Request $request) {
+
+            if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+                $request,
+                'pdf',
+                'totals',
+                'guides',
+                'Consulta de guías por producto - Totales',
+                $this->getRecordsDispachesItem($request->all())->count()
+            )) {
+                return $trayResponse;
+            }
 
             $company = Company::first();
             $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id)
@@ -289,11 +346,32 @@
          */
         public function excel(Request $request) {
 
+            if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+                $request,
+                'xlsx',
+                'detail',
+                'guides',
+                'Consulta de guías por producto',
+                $this->getRecordsDispachesItem($request->all())->count()
+            )) {
+                return $trayResponse;
+            }
+
             $company = Company::first();
             $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id)
                 : auth()->user()->establishment;
 
-            $records = $this->getRecordsDispachesItem($request->all())->get();
+            $records = $this->getRecordsDispachesItem($request->all())
+                ->with([
+                    'dispatch.person.identity_document_type',
+                    'dispatch.user',
+                    'dispatch.state_type',
+                    'dispatch.transfer_reason_type',
+                    'dispatch.order_note',
+                    'dispatch.order_form',
+                    'relation_item',
+                ])
+                ->get();
             $params = $request->all();
             self::setParams($params);
             $filename = 'Reporte_Consolidado_Items_Guias_'.date('YmdHis');
@@ -313,6 +391,17 @@
          * @return \Illuminate\Http\Response|\Symfony\Component\HttpFoundation\BinaryFileResponse
          */
         public function excelTotals(Request $request) {
+
+            if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+                $request,
+                'xlsx',
+                'totals',
+                'guides',
+                'Consulta de guías por producto - Totales',
+                $this->getRecordsDispachesItem($request->all())->count()
+            )) {
+                return $trayResponse;
+            }
 
             $company = Company::first();
             $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id)

@@ -1,7 +1,7 @@
 <template>
-    <el-dialog :title="title" class="text-left" :visible="showDialog"   @opened="create" @close="close" :close-on-click-modal="false">
+    <el-dialog :title="title" class="text-left" :visible="showDialog" @open="ensureTables" @opened="create" @close="close" :close-on-click-modal="false">
         <!-- <p class="text-center">* Se recomienda resoluciones 700x300.</p> -->
-        <form autocomplete="off" @submit.prevent="submit" v-if="detraction">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit" v-if="detraction" v-loading="loading_tables">
             <div class="form-body">
                 <div class="row mb-3" >
                     <div class="col-lg-6 col-md-6">
@@ -58,7 +58,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <div v-if="configuration.enabled_guarantee_fund" class="short-div col-md-12">
+                            <div v-if="configuration && configuration.enabled_guarantee_fund" class="short-div col-md-12">
                                     <div class="form-group">
                                         <label class="control-label">Fondo de garantía
                                         </label>
@@ -66,7 +66,7 @@
                                     </div>
                             </div>
                             <div class="form-group" >
-                                <label class="control-label">Imágen constancia</label>
+                                <label class="control-label">Imagen constancia</label>
                                 <el-upload class="uploader"
                                         :headers="headers"
                                         :action="`/documents/pay-constancy/upload`"
@@ -137,12 +137,12 @@
                         </div>
                     </template>
 
-                <div class="form-actions text-right mt-4">
-                    <el-button class="second-buton" @click.prevent="clickCancel()">Cancelar</el-button>
-                    <el-button type="primary" native-type="submit" >Guardar</el-button>
-                </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer" v-if="detraction">
+            <el-button class="second-buton" @click.prevent="clickCancel()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" >Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -165,16 +165,11 @@
                 locations: [],
                 all_detraction_types: [],
                 detraction_invoice_amount: 0,
+                loading_tables: false,
+                tables_promise: null,
             }
         },
-        async created(){
-
-            await this.$http.get(`/${this.resource}/detraction/tables`)
-                .then(response => {
-                    this.all_detraction_types = response.data.detraction_types
-                    this.cat_payment_method_types = response.data.cat_payment_method_types
-                    this.locations = response.data.locations
-                })
+        created(){
 
             this.initForm()
 
@@ -191,23 +186,25 @@
             ]),
         },
         methods: {
+            getDetractionRound() {
+                // la detracción siempre va en soles enteros (RS 183-2004/SUNAT)
+                return 0
+            },
             async changeDetractionType(){
-                let detraction_type = await _.find(this.detraction_types, {'id':this.detraction.detraction_type_id})
-                // console.log(detraction_type, this.detraction.detraction_type_id)
+                let detraction_type = _.find(this.detraction_types, (item) => String(item.id) === String(this.detraction.detraction_type_id))
 
                 if(detraction_type){
+                    const percentage = parseFloat(detraction_type.percentage) || 0
+                    const total = parseFloat(this.total) || 0
+                    const rate = parseFloat(this.exchangeRateSale) || 1
+                    const round = this.getDetractionRound()
+                    const amount = (this.currencyTypeIdActive == 'PEN')
+                        ? _.round(total * (percentage / 100), round)
+                        : _.round((total * rate) * (percentage / 100), round)
 
-                    this.detraction.percentage = detraction_type.percentage
-                    // this.detraction.amount = (this.currencyTypeIdActive == 'PEN') ? _.round(parseFloat(this.total) * (detraction_type.percentage/100),2): _.round((parseFloat(this.total) * this.exchangeRateSale) * (detraction_type.percentage/100),2)
-                    let round = this.config.detraction_amount_rounded_int ? 0 : 2;
-                    if(this.currencyTypeIdActive == 'PEN')
-                    {
-                        this.detraction.amount = _.round(parseFloat(this.total) * (detraction_type.percentage/100), round)
-                    }else
-                    {
-                        this.detraction.amount = _.round((parseFloat(this.total) * this.exchangeRateSale) * (detraction_type.percentage/100), round)
-                    }
-
+                    // form.detraction nace como {} — en Vue 2 hay que usar $set para que el input se actualice
+                    this.$set(this.detraction, 'percentage', percentage)
+                    this.$set(this.detraction, 'amount', amount)
                 }
             },
             validateDetraction(){
@@ -278,9 +275,30 @@
                     this.$message.error(response.message)
                 }
             },
+            // Catalogos al primer open; se reintenta si falla
+            ensureTables() {
+                if (!this.tables_promise) {
+                    this.loading_tables = true
+                    this.tables_promise = this.$http.get(`/${this.resource}/detraction/tables`)
+                        .then(response => {
+                            this.all_detraction_types = response.data.detraction_types
+                            this.cat_payment_method_types = response.data.cat_payment_method_types
+                            this.locations = response.data.locations
+                        })
+                        .catch(error => {
+                            this.tables_promise = null
+                            console.log(error)
+                        })
+                        .finally(() => {
+                            this.loading_tables = false
+                        })
+                }
+                return this.tables_promise
+            },
             async create(){
 
                 this.$message.warning('Sujeta a detracción');
+                await this.ensureTables()
                 await this.filterDetractionTypes()
                 await this.setDataUpdateDocument()
                 // console.log(this.$refs.select_payment.$el.getElementsByTagName('input')[0])
@@ -350,7 +368,7 @@
 
             },
             changeAmountDetraction(){
-                let round = this.configuration.detraction_amount_rounded_int ? 0 : 2;
+                let round = this.getDetractionRound();
                 if(_.round(this.detraction.reference_value_service*(parseFloat(this.detraction.percentage) / 100), round)> this.detraction.amount ){
                     this.detraction_invoice_amount = this.detraction.amount
                     this.detraction.amount = _.round(this.detraction.reference_value_service*(parseFloat(this.detraction.percentage) / 100), round)

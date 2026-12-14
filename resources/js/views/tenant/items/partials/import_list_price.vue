@@ -1,89 +1,27 @@
 <template>
-    <el-dialog :title="titleDialog" :visible="showDialog" @close="close" @open="create" class="dialog-import">
-        <form autocomplete="off" @submit.prevent="submit">
-            <div class="form-body">
-                <div class="row">
-                    <div class="col-md-12">
-                        <a href="/items/import/download/item-price-lists" target="_new">Descargar formato</a>
-                    </div>
-                    <div class="col-md-12 mt-4">
-                        <div class="form-group text-center" :class="{'has-danger': errors.file}">
-                            <el-upload
-                                    ref="upload"
-                                    :headers="headers"
-                                    action="/items/import/item-price-lists"
-                                    :show-file-list="true"
-                                    :auto-upload="false"
-                                    :multiple="false"
-                                    :on-error="errorUpload"
-                                    :limit="1"
-                                    :on-success="successUpload">
-                                <el-button slot="trigger" type="primary">Seleccione un archivo (xlsx)</el-button>
-                            </el-upload>
-                            <small class="form-control-feedback" v-if="errors.file" v-text="errors.file[0]"></small>
-                        </div>
-                    </div>
-
-                </div>
+    <import-dialog
+        :show-dialog="showDialog"
+        title="Importar listado de precios"
+        format="item_price_lists"
+        action="/items/import/item-price-lists"
+        all-option-label="Todos los productos"
+        destination-hint="Si eliges un establecimiento, solo se actualizarán los productos que ese establecimiento maneja en su almacén."
+        @update:showDialog="$emit('update:showDialog', $event)"
+    >
+        <template slot="notes">
+            <div class="alert alert-light border mb-3" style="font-size:0.8rem;">
+                Las listas de precios se actualizan sobre la presentación del producto.
+                El <strong>Código interno</strong> identifica al producto a modificar.
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit">Procesar</el-button>
-            </div>
-        </form>
-    </el-dialog>
+        </template>
+    </import-dialog>
 </template>
 
 <script>
+import ImportDialog from './import/import_dialog.vue'
 
-    export default {
-        props: ['showDialog'],
-        data() {
-            return {
-                loading_submit: false,
-                headers: headers_token,
-                titleDialog: null,
-                resource: 'items',
-                errors: {},
-                form: {},
-            }
-        },
-        created() {
-            this.initForm()
-        },
-        methods: {
-            initForm() {
-                this.errors = {}
-                this.form = {
-                    file: null,
-                }
-            },
-            create() {
-                this.titleDialog = 'Importar listado de precios'
-            },
-            async submit() {
-                this.loading_submit = true
-                await this.$refs.upload.submit()
-                this.loading_submit = false
-            },
-            close() {
-                this.$emit('update:showDialog', false)
-                this.initForm()
-            },
-            successUpload(response, file, fileList) {
-                if (response.success) {
-                    this.$message.success(response.message)
-                    this.$eventHub.$emit('reloadData')
-                    this.$eventHub.$emit('reloadTables')
-                    this.$refs.upload.clearFiles()
-                    this.close()
-                } else {
-                    this.$message({message:response.message, type: 'error'})
-                }
-            },
-            errorUpload(response) {
-                console.log(response)
-            }
-        }
-    }
+export default {
+    components: {ImportDialog},
+    props: ['showDialog'],
+}
 </script>

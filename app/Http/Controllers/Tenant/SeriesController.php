@@ -27,7 +27,7 @@ class SeriesController extends Controller
             ->with(['series_configurations', 'device_group']);
 
         if ($this->isNrus()) {
-            $query->whereIn('document_type_id', SeriesCodeGenerator::nrusDocumentTypeIds());
+            SeriesCodeGenerator::restrictToNrus($query);
         }
 
         if (!empty($document_type)) {
@@ -36,7 +36,7 @@ class SeriesController extends Controller
 
         $data = $query->get()->map(function (Series $serie) {
             $type = SeriesCodeGenerator::typeByNumber($serie->number, $serie->document_type_id);
-            $correlative = $serie->series_configurations ? (int) $serie->series_configurations->number : 1;
+            $correlative = $serie->series_configurations ? (int) $serie->series_configurations->number : 0;
 
             return [
                 'id'                       => $serie->id,
@@ -95,9 +95,9 @@ class SeriesController extends Controller
         $series->series_device_group_id = $request->input('series_device_group_id');
         $series->save();
 
-        // Correlativo inicial: solo configurable mientras la serie no tenga comprobantes.
+        // Ultimo correlativo: solo configurable mientras la serie no tenga comprobantes.
         if (!$series->in_use) {
-            $this->saveCorrelative($series, (int) $request->input('correlative', 1));
+            $this->saveCorrelative($series, (int) $request->input('correlative', 0));
         }
 
         return [
@@ -107,7 +107,7 @@ class SeriesController extends Controller
     }
 
     /**
-     * Actualizar el correlativo inicial de una serie existente (bloqueado si ya está en uso).
+     * Actualizar el último correlativo de una serie existente (bloqueado si ya está en uso).
      */
     public function updateCorrelative(Request $request, $id)
     {
@@ -117,20 +117,22 @@ class SeriesController extends Controller
             return ['success' => false, 'message' => 'La serie ya tiene comprobantes: no se puede cambiar el correlativo.'];
         }
 
-        $this->saveCorrelative($series, (int) $request->input('correlative', 1));
+        $this->saveCorrelative($series, (int) $request->input('correlative', 0));
 
         return ['success' => true, 'message' => 'Correlativo actualizado'];
     }
 
     /**
-     * Persistir/limpiar el correlativo inicial (SeriesConfiguration). number=1 => sin configuración.
+     * Persistir/limpiar el ÚLTIMO correlativo emitido (SeriesConfiguration): la
+     * primera emisión sale con este número + 1 (declara 99 => emite 100).
+     * number=0 => sin configuración, la serie arranca en 1.
      */
     private function saveCorrelative(Series $series, int $correlative)
     {
-        $correlative = max(1, $correlative);
+        $correlative = max(0, $correlative);
         $config = SeriesConfiguration::firstOrNew(['series_id' => $series->id]);
 
-        if ($correlative > 1) {
+        if ($correlative > 0) {
             $config->series           = $series->number;
             $config->number           = $correlative;
             $config->document_type_id = $series->document_type_id;
@@ -172,8 +174,8 @@ class SeriesController extends Controller
      */
     public function validateSeries(SeriesRequest $request)
     {
-        if ($this->isNrus() && ! in_array($request->document_type_id, SeriesCodeGenerator::nrusDocumentTypeIds(), true)) {
-            return ['success' => false, 'message' => 'Para empresas NRUS solo están disponibles las series de Boleta de venta electrónica y Nota de venta.'];
+        if ($this->isNrus() && ! SeriesCodeGenerator::nrusAllowsSeries($request->document_type_id, $request->number)) {
+            return ['success' => false, 'message' => SeriesCodeGenerator::NRUS_SERIES_ERROR];
         }
 
         $query = Series::where([

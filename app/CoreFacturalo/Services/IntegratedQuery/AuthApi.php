@@ -3,6 +3,7 @@
 namespace App\CoreFacturalo\Services\IntegratedQuery;
  
 use App\Models\Tenant\Company;
+use App\Services\Tenant\SunatCredentials;
 use Exception;
 
 class AuthApi
@@ -18,7 +19,17 @@ class AuthApi
 
             $company = Company::active();
 
-            if(!$company->integrated_query_client_id || !$company->integrated_query_client_secret){
+            // Credenciales propias de la consulta integrada; si no están, las SUNAT unificadas
+            $client_id = trim((string) $company->integrated_query_client_id);
+            $client_secret = trim((string) $company->integrated_query_client_secret);
+
+            if ($client_id === '' || $client_secret === '') {
+                $credentials = SunatCredentials::fromCompany($company);
+                $client_id = (string) $credentials->clientId();
+                $client_secret = (string) $credentials->clientSecret();
+            }
+
+            if($client_id === '' || $client_secret === ''){
                 return [
                     'success' => false,
                     'message' => 'No ha configurado correctamente el campo client_id o client_secret',
@@ -30,16 +41,17 @@ class AuthApi
             $form_params = [
                 'grant_type' => self::GRANT_TYPE,
                 'scope' => self::SCOPE,
-                'client_id' => $company->integrated_query_client_id,
-                'client_secret' => $company->integrated_query_client_secret, 
+                'client_id' => $client_id,
+                'client_secret' => $client_secret,
             ];
 
             curl_setopt_array($curl, array(
-                CURLOPT_URL => "https://api-seguridad.sunat.gob.pe/v1/clientesextranet/{$company->integrated_query_client_id}/oauth2/token",
+                CURLOPT_URL => "https://api-seguridad.sunat.gob.pe/v1/clientesextranet/{$client_id}/oauth2/token",
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_ENCODING => '',
                 CURLOPT_MAXREDIRS => 10,
-                CURLOPT_TIMEOUT => 0,
+                CURLOPT_CONNECTTIMEOUT => 15,
+                CURLOPT_TIMEOUT => 30,
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
                 CURLOPT_CUSTOMREQUEST => 'POST',
@@ -50,10 +62,26 @@ class AuthApi
             ));
 
             $response = curl_exec($curl);
+            $curl_error = curl_error($curl);
+            $http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 
             curl_close($curl);
 
+            if ($response === false || $response === '') {
+                return [
+                    'success' => false,
+                    'message' => 'Error al obtener token - no se pudo conectar con SUNAT: '.($curl_error ?: 'respuesta vacía'),
+                ];
+            }
+
             $data = json_decode($response, true);
+
+            if (!is_array($data)) {
+                return [
+                    'success' => false,
+                    'message' => "Error al obtener token - respuesta inválida de SUNAT (HTTP {$http_code})",
+                ];
+            }
 
             if(array_key_exists('access_token', $data)){
                 

@@ -24,6 +24,7 @@
     use Modules\Report\Exports\DocumentExport;
     use App\Traits\JobReportTrait;
     use Modules\Report\Http\Controllers\ReportDocumentController;
+    use Modules\Report\Helpers\ReportPreloadHelper;
     
 
     class ProcessDocumentReport implements ShouldQueue
@@ -77,7 +78,11 @@
                 $company = $this->getDataCompany();
                 $establishment = $this->getDataEstablishment($this->filters['establishment_id_for_format']);
                 
-                $records = app(ReportDocumentController::class)->getRecords($this->filters, $this->filters['class_type_records'])->get();
+                // Una o varias tablas (comprobantes, notas de venta, cotizaciones)
+                $records = app(ReportDocumentController::class)->getSaleRecords($this->filters);
+
+                // Lo que las vistas leen por cada fila se carga una sola vez
+                ReportPreloadHelper::preloadSaleRecords($records, $format !== 'pdf' && ($this->filters['include_categories'] ?? null) == "1");
 
                 if ($format === 'pdf') 
                 {
@@ -178,6 +183,9 @@
             catch(Exception $e) 
             {
                 $this->showLogInfo('ProcessDocumentReport Error transaction: '. $e->getMessage());
+                $download_tray = $this->findDownloadTray($this->tray_id);
+                $download_tray->status = 'ERROR';
+                $download_tray->save();
             }
 
             $this->showLogInfo('ProcessDocumentReport Finish transaction');
@@ -194,5 +202,8 @@
         public function failed(Exception $exception)
         {
             Log::error($exception->getMessage());
+            $download_tray = $this->findDownloadTray($this->tray_id);
+            $download_tray->status = 'ERROR';
+            $download_tray->save();
         }
     }

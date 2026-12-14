@@ -1,0 +1,10 @@
+{
+    "label": "Certificados y SSL",
+    "position": 2,
+    "icon": "lock",
+    "link": {
+        "type": "generated-index",
+        "slug": "despliegue/seguridad",
+        "description": "Configuración de certificados SSL y seguridad del sitio."
+    }
+}

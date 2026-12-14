@@ -292,7 +292,7 @@
 
                     </div>
 
-                    <div class="form-actions text-right mt-4">
+                    <div class="form-actions text-end mt-4">
                         <el-button
                             class="btn btn-primary btn-submit-default"
                             :loading="loading_submit"

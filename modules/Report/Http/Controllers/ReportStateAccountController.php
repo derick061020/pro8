@@ -20,6 +20,7 @@ use Modules\Report\Traits\ReportTrait;
 use Modules\Report\Http\Resources\StateAccountCollection;
 
 use DB;
+use Modules\Report\Helpers\ReportPreloadHelper;
 
 
 class ReportStateAccountController extends Controller
@@ -240,6 +241,12 @@ class ReportStateAccountController extends Controller
         }
         
         
+        // Lo que la vista lee por cada fila se carga una sola vez
+        ReportPreloadHelper::loadMissing($records, ['person', 'seller', 'payment_condition']);
+        ReportPreloadHelper::loadDocumentType($records);
+        ReportPreloadHelper::loadPaymentsTotal($records);
+        if($request->include_categories == "true") ReportPreloadHelper::loadItemsCategory($records);
+
         $filters = $request->all();
 
         //get categories

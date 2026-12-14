@@ -5,9 +5,9 @@
         @close="close"
         @open="create"
     >
-        <form autocomplete="off" @submit.prevent="submit" v-loading="loading">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit" v-loading="loading">
             <div class="form-body">
-                <div class="text-right mb-2">
+                <div class="text-end mb-2">
                     <el-button
                         type="primary"
                         size="small"
@@ -69,22 +69,19 @@
                                 </el-select>
                             </td>
                             <td class="text-center">
-                                <el-button
-                                    type="danger"
-                                    size="mini"
-                                    icon="el-icon-delete"
+                                <button type="button" class="btn btn-xs btn-danger btn-shad"
                                     @click.prevent="removeRow(index)"
-                                ></el-button>
+                                ><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
-                <el-button :loading="loading_submit" native-type="submit" type="primary">Guardar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit" native-type="submit" :form="'dialog-form-' + _uid" type="primary">Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 

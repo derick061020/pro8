@@ -142,8 +142,9 @@ class SaleOpportunityController extends Controller
         $establishments = Establishment::where('id', auth()->user()->establishment_id)->get();
         $currency_types = CurrencyType::whereActive()->get();
         $company = Company::active();
+        $configuration = Configuration::select('currency_type_id')->first();
 
-        return compact('customers', 'establishments','currency_types','company');
+        return compact('customers', 'establishments','currency_types','company', 'configuration');
     }
 
     public function filter()
@@ -170,7 +171,7 @@ class SaleOpportunityController extends Controller
         $establishment = Establishment::where('id', auth()->user()->establishment_id)->first();
         $series = app(SeriesResolver::class)->applyContext(Series::where('establishment_id',$establishment->id))->get();
         $document_types_invoice = DocumentType::whereIn('id', ['01', '03', '80'])->get();
-        $payment_method_types = PaymentMethodType::all();
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
         $payment_destinations = []; //$this->getPaymentDestinations();
 
         return compact('series', 'document_types_invoice', 'payment_method_types', 'payment_destinations');
@@ -296,7 +297,7 @@ class SaleOpportunityController extends Controller
                 $warehouse = Warehouse::where('establishment_id', auth()->user()->establishment_id)->first();
 
                 $items = Item::orderBy('description')->whereIsActive()->whereNotIsSet()
-                    ->with('item_unit_types.prices')
+                    ->with(['item_unit_types.prices', 'category', 'brand'])
                     // ->with(['warehouses' => function($query) use($warehouse){
                     //     return $query->where('warehouse_id', $warehouse->id);
                     // }])
@@ -368,7 +369,7 @@ class SaleOpportunityController extends Controller
 
         $this->reloadPDF($sale_opportunity, $format, $sale_opportunity->filename);
 
-        return $this->downloadStorage($sale_opportunity->filename, 'sale_opportunity');
+        return $this->downloadGeneratedPdf($sale_opportunity->filename, 'sale_opportunity');
     }
 
 
@@ -380,7 +381,7 @@ class SaleOpportunityController extends Controller
         $this->reloadPDF($sale_opportunity, $format, $sale_opportunity->filename);
         $temp = tempnam(sys_get_temp_dir(), 'sale_opportunity');
 
-        file_put_contents($temp, $this->getStorage($sale_opportunity->filename, 'sale_opportunity'));
+        file_put_contents($temp, $this->getGeneratedPdf($sale_opportunity->filename, 'sale_opportunity'));
 
         /*
         $headers = [

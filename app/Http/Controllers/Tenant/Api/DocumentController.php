@@ -27,23 +27,42 @@ class DocumentController extends Controller
         // dd($request->all());
         $print_result = ['auto_printed' => false, 'print_order_id' => null, 'reason' => null];
 
-        $fact = DB::connection('tenant')->transaction(function () use ($request, &$print_result) {
-            $facturalo = new Facturalo();
-            $facturalo->save($request->all());
-            $facturalo->createXmlUnsigned();
-            $service_pse_xml = $facturalo->servicePseSendXml();
-            $facturalo->signXmlUnsigned($service_pse_xml['xml_signed']);
-            $facturalo->updateHash($service_pse_xml['hash']);
-            $facturalo->updateQr();
-            $facturalo->createPdf();
-            // Impresión automática: se dispara antes del envío a SUNAT para no
-            // hacer esperar al cliente. Solo actúa si actions.auto_print === true.
-            $print_result = $facturalo->generatePrintOrder();
-            $facturalo->senderXmlSignedBill($service_pse_xml['code']);
-            $facturalo->sendEmail();
+        $fact = new Facturalo();
 
-            return $facturalo;
+        // La transacción cubre solo el registro y la firma. Mientras está
+        // abierta retiene los bloqueos de la emisión (serie, productos), así que
+        // el PDF y la espera a SUNAT van después del commit: dentro dejaban en
+        // fila a las demás cajas durante todo ese tiempo.
+        $service_pse_xml = $fact->measure('registro', function () use ($request, $fact) {
+            return DB::connection('tenant')->transaction(function () use ($request, $fact) {
+                $fact->save($request->all());
+                $fact->createXmlUnsigned();
+                $service_pse_xml = $fact->servicePseSendXml();
+                $fact->signXmlUnsigned($service_pse_xml['xml_signed']);
+                $fact->updateHash($service_pse_xml['hash']);
+                $fact->updateQr();
+
+                return $service_pse_xml;
+            });
         });
+
+        $fact->measure('pdf', function () use ($fact) {
+            $fact->afterCommit(function () use ($fact) {
+                $fact->createPdf();
+            });
+        });
+        // Impresión automática: se dispara antes del envío a SUNAT para no
+        // hacer esperar al cliente. Solo actúa si actions.auto_print === true.
+        $print_result = $fact->afterCommit(function () use ($fact) {
+            return $fact->generatePrintOrder();
+        }, $print_result);
+        $fact->measure('envio', function () use ($fact, $service_pse_xml) {
+            $fact->senderXmlSignedBillAfterCommit($service_pse_xml['code']);
+        });
+        $fact->afterCommit(function () use ($fact) {
+            $fact->sendEmail();
+        });
+        $fact->logSlowEmission();
 
         $document = $fact->getDocument();
         $response = $fact->getResponse();
@@ -67,7 +86,7 @@ class DocumentController extends Controller
             // descarga+base64+POST a /print-orders (evita doble impresión).
             'print' => $print_result,
             'data_ws' => [
-                'message_text' => "Su comprobante de pago electrónico {$document->number_full} ha sido generado correctamente, puede revisarlo en el siguiente enlace: ".url('')."/print/document/{$document->external_id}/ticket"."",
+                'message_text' => "Su comprobante de pago electrónico {$document->number_full} ha sido generado correctamente, puede revisarlo en el siguiente enlace: ".url('')."/print/document/{$document->external_id}/".(optional(\App\Models\Tenant\Configuration::first())->qr_api_pdf_format === 'a4' ? 'a4' : 'ticket')."",
                 "pdf_a4_filename" => url('')."/api/document-file/document/{$document->external_id}/a4",
                 "pdf_ticket_filename" => url('')."/api/document-file/document/{$document->external_id}/ticket",
                 "full_filename" => $document->filename.".pdf",
@@ -154,6 +173,14 @@ class DocumentController extends Controller
     {
         $document = Document::where('external_id', $external_id)->first();
 
+        // Antes un external_id inexistente reventaba en 500 al leer el estado de null
+        if (!$document) {
+            return response()->json([
+                'success' => false,
+                'message' => "El documento con código externo {$external_id}, no se encuentra registrado.",
+            ], 404);
+        }
+
         if ($document->state_type_id === '05' && $document->group_id === '01') {
             $file_cdr = base64_encode($this->getStorage($document->filename, 'cdr'));
         } else {
@@ -191,6 +218,30 @@ class DocumentController extends Controller
 
         $records = new DocumentCollection($record);
         return $records;
+    }
+
+    /**
+     * Devuelve un comprobante por su id.
+     *
+     * whereTypeUser() evita que un vendedor pueda leer documentos de otro usuario
+     * pasando ids ajenos; para los demás perfiles no restringe nada.
+     */
+    public function record($id)
+    {
+        $record = Document::whereTypeUser()->find($id);
+
+        if (!$record) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se encontró el comprobante solicitado.',
+            ], 404);
+        }
+
+        // Se conserva el envoltorio "data" que agregaba JsonResource para no cambiar
+        // la forma de la respuesta.
+        return response()->json([
+            'data' => $record->getApiResourceFind(),
+        ]);
     }
 
     public function updatestatus(Request $request)

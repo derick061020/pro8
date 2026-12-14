@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Item;
+use App\Services\Items\ItemSearchService;
 use App\Models\Tenant\Person;
 use App\Models\Tenant\Catalogs\AffectationIgvType;
 use App\Models\Tenant\Establishment;
@@ -19,6 +20,7 @@ use App\Models\Tenant\User;
 use Modules\Inventory\Models\Warehouse;
 use App\Models\Tenant\Cash;
 use App\Models\Tenant\Configuration;
+use App\Models\Tenant\PriceLabel;
 use Modules\Inventory\Models\InventoryConfiguration;
 use Modules\Inventory\Models\ItemWarehouse;
 use Exception;
@@ -27,6 +29,7 @@ use Modules\Finance\Traits\FinanceTrait;
 use App\Models\Tenant\Company;
 use Modules\BusinessTurn\Models\BusinessTurn;
 use App\Http\Resources\Tenant\PosCollection;
+use Modules\Store\Http\Controllers\StoreController;
 use App\Models\Tenant\Catalogs\{
     ChargeDiscountType
 };
@@ -35,6 +38,17 @@ class PosController extends Controller
 {
 
     use FinanceTrait;
+
+    /**
+     * Cuántos clientes devuelve como máximo la búsqueda del selector del POS.
+     */
+    const CUSTOMER_SEARCH_LIMIT = 30;
+
+    /**
+     * Cuántos clientes viajan al abrir el POS para que el selector no arranque
+     * vacío. Es solo la primera pantalla del desplegable: el resto se busca.
+     */
+    const CUSTOMER_SEED_LIMIT = 50;
 
     public function index()
     {
@@ -62,36 +76,59 @@ class PosController extends Controller
 
     public function search_items(Request $request)
     {
-        $configuration = Configuration::first();
+        $search_service = app(ItemSearchService::class);
+        $configuration = $search_service->configuration();
         $search_item_by_barcode_presentation = $request->search_item_by_barcode_presentation == 'true';
 
-        $establishment_id = auth()->user()->establishment_id;
-        $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
+        $warehouse = $search_service->userWarehouse();
 
-        $items_query = Item::where('description', 'like', "%{$request->input_item}%")
-            // ->orWhere('internal_id','like', "%{$request->input_item}%")
-            ->with(['warehouse_prices' => function ($q) use ($warehouse) {
+        $input_item = (string) $request->input_item;
+        // Lectura del escáner (exact=1): solo coincidencias exactas de código,
+        // para que un código no traiga además productos que lo contienen
+        $exact = $request->boolean('exact');
+
+        // Las condiciones de búsqueda van agrupadas: si no, el AND de activo,
+        // almacén y servicios solo aplicaba al último OR y salían, por ejemplo,
+        // productos desactivados con el mismo código de barras
+        $items_query = Item::with(['warehouse_prices' => function ($q) use ($warehouse) {
                 $q->where('warehouse_id', $warehouse->id);
-            }])
-            ->orWhere(function ($query) use ($request) {
-                $query->where('internal_id', 'like', "%{$request->input_item}%")
-                    ->orWhere('barcode', "{$request->input_item}");
-            })
-            ->orWhereHas('category', function ($query) use ($request) {
-                $query->where('name', 'like', '%' . $request->input_item . '%');
-            })
-            ->orWhereHas('brand', function ($query) use ($request) {
-                $query->where('name', 'like', '%' . $request->input_item . '%');
-            })
-            ->whereWarehouse();
+            }, 'item_unit_types.prices.priceLabel', 'brand', 'category', 'sets.individual_item',
+                // usados en el transform: precargados para no consultar por cada producto
+                'currency_type', 'warehouses.warehouse'])
+            ->where(function ($query) use ($input_item, $exact, $search_item_by_barcode_presentation, $search_service) {
+                if ($exact) {
+                    $query->where('barcode', $input_item)
+                        ->orWhere('internal_id', $input_item);
+                } else {
+                    // palabras en cualquier orden sobre text_filter (descripción, códigos, marca,
+                    // categoría y atributos) con el índice FULLTEXT, o barcode/código interno exacto.
+                    // Los LIKE sueltos por descripción/marca/categoría recorrían la tabla entera.
+                    $query->where($search_service->keywordsClosure($input_item));
+                }
+
+                // El código de una presentación encuentra a su producto siempre: el POS
+                // abre el diálogo de precios con esa presentación preseleccionada
+                if ($input_item !== '') {
+                    $query->orFilterItemUnitTypeBarcode($input_item);
+                }
+            });
+        // almacén del usuario (ya resuelto), agrupado con su orWhere de servicios
+        $search_service->restrictToUserWarehouse($items_query);
 
         if ($configuration->isShowServiceOnPos() !== true) {
             $items_query->where('unit_type_id', '!=', 'ZZ');
         }
 
-        if ($search_item_by_barcode_presentation) $items_query->orFilterItemUnitTypeBarcode($request->input_item);
+        if ($input_item !== '') {
+            $items_query->whereNotHiddenSearch();
+        }
+        if (!$exact) {
+            $search_service->applyLimit($items_query, $input_item);
+        }
 
-        $items = $items_query->whereIsActive()->get()->transform(function ($row) use ($configuration, $search_item_by_barcode_presentation, $request) {
+        $all_prices_label = PriceLabel::all();
+
+        $items = $items_query->whereIsActive()->get()->transform(function ($row) use ($configuration, $search_item_by_barcode_presentation, $request, $all_prices_label) {
 
             $full_description = ($row->internal_id) ? $row->internal_id . ' - ' . $row->description : $row->description;
 
@@ -115,6 +152,7 @@ class PosController extends Controller
                 'sale_unit_price' => number_format($sale_unit_price, $configuration->decimal_quantity, ".", ""),
                 'purchase_unit_price' => $row->purchase_unit_price,
                 'unit_type_id' => $row->unit_type_id,
+                'unit_type_label' => func_unit_type_display($row->unit_type_id),
                 'aux_unit_type_id' => $row->unit_type_id,
                 'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                 'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
@@ -137,6 +175,7 @@ class PosController extends Controller
                         'stock' => $row->stock,
                     ];
                 }),
+                'item_unit_types' => $row->getItemUnitTypesForPos($configuration, $all_prices_label),
                 'unit_type' => $row->getItemUnitTypesBarcode($search_item_by_barcode_presentation, $request->input_item),
                 // 'unit_type' => $row->item_unit_types,
                 'category' => ($row->category) ? $row->category->name : null,
@@ -153,6 +192,8 @@ class PosController extends Controller
                 'quantity_of_points' => $row->quantity_of_points,
                 'exchanged_for_points' => false, //para determinar si desea canjear el producto
                 'used_points_for_exchange' => null, //total de puntos
+                'allow_points_discount' => (bool) $row->allow_points_discount, // permite descuento por puntos
+                'points_redeemed' => null, // puntos canjeados como descuento en la fila
                 'original_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                 'restrict_sale_cpe' => $row->restrict_sale_cpe,
                 'prices' => $row->warehouse_prices,
@@ -169,24 +210,34 @@ class PosController extends Controller
         $establishment = Establishment::where('id', auth()->user()->establishment_id)->first();
         $currency_types = CurrencyType::whereActive()->get();
 
-        $customers = $this->table('customers');
+        $customers = $this->seedCustomers($establishment);
         $user = User::findOrFail(auth()->user()->id);
 
-        $items = $this->table('items');
+        // Ningún POS lee 'items' ni 'payment_method_types' de aquí (el listado
+        // va por pos/items y los pagos por payment_tables); se recarga tras
+        // cada venta, así que se deja liviano.
         $config_tap = BusinessTurn::configurationTaps()->first();
 
         $categories = Category::all();
-        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
+
+        // Mismo payload que price-labels/active, para no pedirlo aparte
+        $price_labels = PriceLabel::active()->ordered()->get()->map->getCollectionData();
+
+        // IGV del día (Y-m-d, igual que form.date_of_issue) para no hacer el POST store/get_igv
+        $percentage_igv_date = now()->format('Y-m-d');
+        $percentage_igv = StoreController::resolveIgv(optional($establishment)->id, $percentage_igv_date);
+
         return compact(
-            'items',
             'customers',
             'affectation_igv_types',
             'establishment',
             'user',
             'currency_types',
-            'payment_method_types',
             'categories',
-            'config_tap'
+            'config_tap',
+            'price_labels',
+            'percentage_igv',
+            'percentage_igv_date'
         );
 
     }
@@ -200,7 +251,10 @@ class PosController extends Controller
                 ->where([['establishment_id', auth()->user()->establishment_id], ['contingency', false]])
         )->get();
 
-        $payment_method_types = PaymentMethodType::NotCredit()->get();
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes()
+            ->filter(function ($method) {
+                return $method->is_payment_medium && !$method->is_credit && $method->use_for_income;
+            })->values();
         $cards_brand = CardBrand::all();
         $payment_destinations = $this->getPaymentDestinations();
         $global_discount_types = ChargeDiscountType::whereIn('id', ['02', '03'])->whereActive()->get();
@@ -210,31 +264,121 @@ class PosController extends Controller
 
     }
 
+    /**
+     * Formato que espera el selector de clientes del POS (resources/js/views/tenant/pos).
+     */
+    private function transformCustomers($customers)
+    {
+        return $customers->transform(function ($row) {
+            return [
+                'id' => $row->id,
+                'description' => $row->number . ' - ' . $row->name,
+                'name' => $row->name,
+                'number' => $row->number,
+                'identity_document_type_id' => $row->identity_document_type_id,
+                'identity_document_type_code' => optional($row->identity_document_type)->code,
+                'has_discount' => $row->has_discount,
+                'is_agent_retention' => $row->is_agent_retention,
+                'discount_type' => $row->discount_type,
+                'discount_amount' => $row->discount_amount,
+                'email' => $row->email,
+                'plates' => $row->plates->transform(function ($plate) {
+                    return [
+                        'id' => $plate->id,
+                        'value' => $plate->value,
+                    ];
+                }),
+            ];
+        });
+    }
+
+    /**
+     * Semilla del selector de clientes al abrir el POS.
+     *
+     * Antes se enviaba la cartera completa: con miles de clientes el <el-select>
+     * (que no virtualiza) montaba decenas de miles de nodos y cada medición del
+     * marquee forzaba un reflow por opción. Ahora viajan los primeros
+     * CUSTOMER_SEED_LIMIT por nombre —para que el desplegable no arranque
+     * vacío— más el cliente por defecto; el resto se busca con search_customers.
+     */
+    private function seedCustomers($establishment)
+    {
+        $customers = Person::whereType('customers')->whereIsEnabled()
+            ->with(['plates', 'identity_document_type'])
+            ->orderBy('name')->take(self::CUSTOMER_SEED_LIMIT)->get();
+
+        // El cliente por defecto del establecimiento tiene que estar sí o sí,
+        // aunque alfabéticamente no entre en el tope.
+        $customer_id = $establishment ? $establishment->customer_id : null;
+
+        if ($customer_id && !$customers->contains('id', $customer_id)) {
+            $default = Person::whereType('customers')->whereIsEnabled()
+                ->with(['plates', 'identity_document_type'])
+                ->where('id', $customer_id)->first();
+
+            if ($default) $customers->prepend($default);
+        }
+
+        return $this->transformCustomers($customers);
+    }
+
+    /**
+     * Búsqueda remota del selector de clientes del POS.
+     *
+     * Acepta `input` (nombre o número de documento) o `id` para rehidratar un
+     * cliente concreto (por ejemplo el recién creado desde el modal).
+     */
+    public function search_customers(Request $request)
+    {
+        $id = $request->input('id');
+        $input = trim((string) $request->input('input', ''));
+
+        $query = Person::whereType('customers')->whereIsEnabled();
+
+        if ($id) {
+            $query->whereIn('id', (array) $id);
+        } elseif ($input !== '') {
+            $query->where(function ($q) use ($input) {
+                $q->where('name', 'like', "%{$input}%")
+                    ->orWhere('number', 'like', "%{$input}%");
+            });
+        } else {
+            return ['data' => $this->seedCustomers(
+                Establishment::where('id', auth()->user()->establishment_id)->first()
+            )];
+        }
+
+        $customers = $query->with(['plates', 'identity_document_type'])
+            ->orderBy('name')->take(self::CUSTOMER_SEARCH_LIMIT)->get();
+
+        return ['data' => $this->transformCustomers($customers)];
+    }
+
     public function table($table)
     {
         if ($table === 'customers') {
-            $customers = Person::whereType('customers')->whereIsEnabled()->orderBy('name')->get()->transform(function ($row) {
-                return [
-                    'id' => $row->id,
-                    'description' => $row->number . ' - ' . $row->name,
-                    'name' => $row->name,
-                    'number' => $row->number,
-                    'identity_document_type_id' => $row->identity_document_type_id,
-                    'identity_document_type_code' => $row->identity_document_type->code,
-                    'has_discount' => $row->has_discount,
-                    'is_agent_retention' => $row->is_agent_retention,
-                    'discount_type' => $row->discount_type,
-                    'discount_amount' => $row->discount_amount,
-                    'email' => $row->email,
-                    'plates' => $row->plates->transform(function ($plate) {
-                        return [
-                            'id' => $plate->id,
-                            'value' => $plate->value,
-                        ];
-                    }),
-                ];
-            });
-            return $customers;
+            // Sin tope esto devolvia la cartera completa y pisaba el seed
+            // acotado de tables(); el selector del POS filtra en cliente, asi
+            // que la lista larga solo lo hace pesado. El resto se busca con
+            // search_customers.
+            $customers = Person::whereType('customers')->whereIsEnabled()
+                ->with(['plates', 'identity_document_type'])
+                ->orderBy('name')->take(self::CUSTOMER_SEED_LIMIT)->get();
+
+            // El cliente recien creado puede no entrar en el tope alfabetico, y
+            // quien llama a este endpoint lo selecciona justo despues: sin esto
+            // el selector se quedaria sin la opcion que acaba de elegir.
+            $customer_id = request()->input('customer_id');
+
+            if ($customer_id && !$customers->contains('id', $customer_id)) {
+                $customer = Person::whereType('customers')->whereIsEnabled()
+                    ->with(['plates', 'identity_document_type'])
+                    ->where('id', $customer_id)->first();
+
+                if ($customer) $customers->prepend($customer);
+            }
+
+            return $this->transformCustomers($customers);
         }
 
         if ($table === 'items') {
@@ -249,7 +393,9 @@ class PosController extends Controller
             //$items = $items->where('series_enabled', 0)
             $items = $items->orderBy('description')
                 ->take(100)
-                ->get()
+                ->get();
+            $items->loadMissing(['brand', 'category', 'sets.individual_item']);
+            $items = $items
                 ->transform(function (Item $row) use ($configuration) {
                     $full_description = ($row->internal_id) ? $row->internal_id . ' - ' . $row->description : $row->description;
                     $currency = $row->currency_type;
@@ -267,6 +413,7 @@ class PosController extends Controller
                         'sale_unit_price' => number_format($row->sale_unit_price, $configuration->decimal_quantity, ".", ""),
                         'purchase_unit_price' => $row->purchase_unit_price,
                         'unit_type_id' => $row->unit_type_id,
+                        'unit_type_label' => func_unit_type_display($row->unit_type_id),
                         'aux_unit_type_id' => $row->unit_type_id,
                         'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                         'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
@@ -304,6 +451,8 @@ class PosController extends Controller
                         'quantity_of_points' => $row->quantity_of_points,
                         'exchanged_for_points' => false, //para determinar si desea canjear el producto
                         'used_points_for_exchange' => null, //total de puntos
+                        'allow_points_discount' => (bool) $row->allow_points_discount, // permite descuento por puntos
+                        'points_redeemed' => null, // puntos canjeados como descuento en la fila
                         'original_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                         'restrict_sale_cpe' => $row->restrict_sale_cpe,
                     ];
@@ -335,8 +484,40 @@ class PosController extends Controller
         return $configuration;
     }
 
+    public function save_view_settings(Request $request)
+    {
+        $request->validate([
+            'pos_image_aspect_ratio' => 'required|in:' . implode(',', Configuration::POS_IMAGE_ASPECT_RATIOS),
+            'pos_image_fit' => 'required|in:' . implode(',', Configuration::POS_IMAGE_FITS),
+            'colums_grid_item' => 'required|integer|min:2|max:6',
+        ]);
+
+        $configuration = Configuration::firstOrFail();
+        $configuration->pos_image_aspect_ratio = $request->input('pos_image_aspect_ratio');
+        $configuration->pos_image_fit = $request->input('pos_image_fit');
+        $configuration->colums_grid_item = (int)$request->input('colums_grid_item');
+        $configuration->save();
+
+        return [
+            'success' => true,
+            'message' => 'Configuración de vista actualizada',
+            'data' => [
+                'pos_image_aspect_ratio' => $configuration->getPosImageAspectRatio(),
+                'pos_image_fit' => $configuration->getPosImageFit(),
+                'colums_grid_item' => (int)$configuration->colums_grid_item,
+            ],
+        ];
+    }
+
     public function validate_stock($item_id, $quantity)
     {
+        // La cantidad llega en la URL mientras se escribe (p. ej. "0.."): sin esto, error 500.
+        if (!is_numeric($quantity)) {
+            return [
+                'success' => false,
+                'message' => 'Ingrese una cantidad válida.'
+            ];
+        }
 
         $inventory_configuration = InventoryConfiguration::firstOrFail();
         $warehouse = Warehouse::where('establishment_id', auth()->user()->establishment_id)->first();
@@ -421,11 +602,16 @@ class PosController extends Controller
      */
     public function item(Request $request)
     {
-        $items = Item::whereWarehouse()
+        // whereWarehouse termina en un orWhere sin agrupar; se envuelve para que
+        // los filtros posteriores (activo, agrupado de variaciones) apliquen a todas las ramas
+        $items = Item::query()
+            ->where(function ($query) {
+                $query->whereWarehouse();
+            })
             ->whereIsActive()
             //->where('series_enabled', 0)
             ->orderBy('description');
-        $config = Configuration::first();
+        $config = app(ItemSearchService::class)->configuration();
         if ($config->isShowServiceOnPos() !== true) {
             $items->where('unit_type_id', '!=', 'ZZ');
         }
@@ -434,12 +620,61 @@ class PosController extends Controller
             $items->where('calculate_quantity', 1);
         }
 
+        self::applyVariationsGrouping($items, $request);
+
         self::FilterItem($items, $request);
 
         $items_collection = $items->paginate(50);
 
         return new PosCollection($items_collection);
 
+    }
+
+    /**
+     * Agrupa variaciones bajo su producto principal en la grilla del POS.
+     * Solo actúa con group_variations=1 (lo envían los modos normal y fast);
+     * garage y otros consumidores mantienen el listado plano.
+     *
+     * @param Item $items
+     * @param Request $request
+     */
+    public static function applyVariationsGrouping(&$items, Request $request)
+    {
+        if ($request->group_variations != 1) {
+            return;
+        }
+
+        $input = trim((string) $request->input_item);
+        $warehouse = Warehouse::forEstablishment(auth()->user()->establishment_id);
+
+        $items->where(function ($query) use ($input) {
+            $query->whereNull('parent_item_id');
+            // el código exacto de una variación la muestra directo (escáner / búsqueda por código)
+            if ($input !== '') {
+                $query->orWhere('internal_id', $input)
+                    ->orWhere('barcode', $input);
+            }
+        })
+            ->withCount('variations')
+            ->withVariationsStock($warehouse ? $warehouse->id : null, ['active' => true])
+            ->with(['variations' => function ($query) {
+                $query->whereIsActive()
+                    ->with(['variationValues.value', 'variationValues.variable'])
+                    ->orderBy('id');
+            }]);
+    }
+
+    /**
+     * Fila completa de un item individual con la misma forma que la grilla,
+     * usada al seleccionar una variación desde el modal.
+     *
+     * @param int $id
+     *
+     * @return PosCollection
+     */
+    public function singleItem($id)
+    {
+        return new PosCollection(Item::where('id', $id)->paginate(1));
     }
 
     /**
@@ -459,22 +694,20 @@ class PosController extends Controller
 
         if (!empty($request->input_item)) {
             $input = $request->input_item;
-            $keywords = explode(' ', $input);
+            $search = app(ItemSearchService::class);
+            // con variaciones agrupadas, buscar el valor de una variación ("rojo") trae a su padre
+            $variation_parent_ids = $request->group_variations == 1
+                ? $search->variationParentIds($input)
+                : collect();
 
-            $item->where(function ($query) use ($keywords, $input) {
-                foreach ($keywords as $word) {
-                    $query->where('description', 'like', "%{$word}%");
-                }
-                $query->orWhere('barcode', '=', $input);
-                $query->orWhere('internal_id', 'like', "%{$input}%");
-                $query->orWhereHas('brand', function ($subQuery) use ($input) {
-                    $subQuery->where('name', 'like', "%{$input}%");
-                })->orWhereHas('category', function ($subQuery) use ($input) {
-                    $subQuery->where('name', 'like', "%{$input}%");
-                });
-            });
+            // text_filter ya reúne descripción, códigos, marca y categoría: los LIKE sueltos por
+            // descripción, código interno, marca y categoría recorrían la tabla entera (dos veces,
+            // por el conteo de la paginación) y anulaban el índice FULLTEXT
+            $item->where($search->keywordsClosure($input, false, $variation_parent_ids->all()));
+
+            $item->whereNotHiddenSearch();
         }
-        
+
         $item->whereIsActive();
     }
 
@@ -487,14 +720,18 @@ class PosController extends Controller
      */
     public function search_items_cat(Request $request)
     {
-        $item = Item::whereWarehouse();
+        $item = Item::query()->where(function ($query) {
+            $query->whereWarehouse();
+        });
             // ->whereIsActive()
             //->where('series_enabled', 0);
-            
-        $config = Configuration::first();
+
+        $config = app(ItemSearchService::class)->configuration();
         if ($config->isShowServiceOnPos() !== true) {
             $item->where('unit_type_id', '!=', 'ZZ');
         }
+
+        self::applyVariationsGrouping($item, $request);
 
         self::FilterItem($item, $request);
         return new PosCollection($item->paginate(50));

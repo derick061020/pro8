@@ -164,11 +164,15 @@ class TemplatePdf
     {
         $select_establishment_bank_account = Configuration::getRecordIndividualColumn('select_establishment_bank_account');
 
-        $bank_accounts = BankAccount::query();
+        $bank_accounts = BankAccount::onlyBanks();
 
+        // Una cuenta sin sucursal es general y se imprime en todas. Antes se
+        // comparaba por igualdad y esas cuentas no salian en ningun comprobante.
         if($select_establishment_bank_account)
         {
-            $bank_accounts->where('establishment_id', $establishment_id); 
+            $bank_accounts->where(function ($query) use ($establishment_id) {
+                $query->whereNull('establishment_id')->orWhere('establishment_id', $establishment_id);
+            });
         }
 
         // dd($select_establishment_bank_account, $establishment_id);

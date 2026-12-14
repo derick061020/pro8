@@ -5,144 +5,62 @@ namespace Modules\Dashboard\Helpers;
 use App\Models\Tenant\Document;
 use App\Models\Tenant\DocumentItem;
 use App\Models\Tenant\PurchaseItem;
-use App\Models\Tenant\SaleNoteItem;
-use Carbon\Carbon;
-use Modules\Expense\Models\Expense;
 use App\Models\Tenant\SaleNote;
-
+use App\Models\Tenant\SaleNoteItem;
+use Modules\Expense\Models\Expense;
+use Illuminate\Support\Facades\DB;
 
 class DashboardUtility
 {
     public function data($request)
     {
-
-        $establishment_id = $request['establishment_id'];
-        $period = $request['period'];
-        $date_start = $request['date_start'];
-        $date_end = $request['date_end'];
-        $month_start = $request['month_start'];
-        $month_end = $request['month_end'];
-        $enabled_expense = $request['enabled_expense'];
-        $item_id = $request['item_id'];
-
-        $d_start = null;
-        $d_end = null;
-
-        switch ($period) {
-            case 'month':
-                $d_start = Carbon::parse($month_start.'-01')->format('Y-m-d');
-                $d_end = Carbon::parse($month_start.'-01')->endOfMonth()->format('Y-m-d');
-                break;
-            case 'between_months':
-                $d_start = Carbon::parse($month_start.'-01')->format('Y-m-d');
-                $d_end = Carbon::parse($month_end.'-01')->endOfMonth()->format('Y-m-d');
-                break;
-            case 'date':
-                $d_start = $date_start;
-                $d_end = $date_start;
-                break;
-            case 'between_dates':
-                $d_start = $date_start;
-                $d_end = $date_end;
-                break;
-            case 'last_week':
-                $d_start = $date_start;
-                $d_end = $date_end;
-                break;
-        }
+        $filters = DashboardFilterHelper::resolve($request);
 
         return [
-            'utilities' => $this->utilities_totals($establishment_id, $d_start, $d_end, $enabled_expense, $item_id),
+            'utilities' => $this->calculateUtilityTotals(
+                $filters['establishment_id'],
+                $filters['date_start'],
+                $filters['date_end'],
+                filter_var($request['enabled_expense'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                $request['item_id'] ?? null
+            ),
         ];
-
     }
 
+    public function calculateUtilityTotals($establishment_id, $d_start, $d_end, $enabled_expense = true, $item_id = null)
+    {
+        $document_items = $this->getDocumentItems($establishment_id, $d_start, $d_end, $item_id);
+        $sale_note_items = $this->getSaleNoteItems($establishment_id, $d_start, $d_end, $item_id);
 
+        $document_totals = $this->getTotalDocumentItems($document_items);
+        $sale_note_totals = $this->getTotalSaleNoteItems($sale_note_items);
+        $expenses_total = $this->getTotalExpenses(
+            $this->getExpenses($establishment_id, $d_start, $d_end, $enabled_expense)
+        );
 
-    private function utilities_totals($establishment_id, $d_start, $d_end, $enabled_expense, $item_id){
+        // Sin filtro de producto: mismo total de ventas que el KPI / reporte (cabeceras).
+        // Con filtro de producto: se mantiene la suma por ítems de ese producto.
+        $total_income = $item_id
+            ? $document_totals['document_sale_total'] + $sale_note_totals['sale_note_sale_total']
+            : $this->getSalesIncomeFromHeaders($establishment_id, $d_start, $d_end);
 
-
-        if($d_start && $d_end){
-
-            $document_items = DocumentItem::without(['affectation_igv_type', 'system_isc_type', 'price_type'])
-                                            ->whereHas('document',function($query) use($establishment_id, $d_start, $d_end){
-                                                $query->where('establishment_id', $establishment_id)
-                                                        ->whereIn('state_type_id', ['01','03','05','07','13'])
-                                                        ->whereBetween('date_of_issue', [$d_start, $d_end])
-                                                        ->whereIn('document_type_id', ['01','03','08']);
-                                            })
-                                            ->get();
-
-
-            $sale_note_items = SaleNoteItem::without(['affectation_igv_type', 'system_isc_type', 'price_type'])
-                                            ->whereHas('sale_note', function($query) use($establishment_id, $d_start, $d_end){
-
-                                                $query->where([['establishment_id', $establishment_id],['changed',false]])
-                                                        ->whereIn('state_type_id', ['01','03','05','07','13'])
-                                                        ->whereBetween('date_of_issue', [$d_start, $d_end]);
-                                            })
-                                            ->get();
-
-            $expenses = ($enabled_expense) ? Expense::where('establishment_id', $establishment_id)
-                                            ->whereBetween('date_of_issue', [$d_start, $d_end])
-                                            ->where('state_type_id', '!=', '11')  
-                                            ->get() : null;
-
-
-        }else{
-            $document_items = DocumentItem::without(['affectation_igv_type', 'system_isc_type', 'price_type'])
-                                            ->whereHas('document', function($query) use($establishment_id) {
-                                                $query->where('establishment_id', $establishment_id)
-                                                        ->whereIn('state_type_id', ['01','03','05','07','13']);
-                                            })
-                                            ->get();
-
-
-            $sale_note_items = SaleNoteItem::without(['affectation_igv_type', 'system_isc_type', 'price_type'])
-                                            ->whereHas('sale_note', function($query) use($establishment_id){
-
-                                                $query->where([['establishment_id', $establishment_id],['changed',false]])
-                                                        ->whereIn('state_type_id', ['01','03','05','07','13']);
-                                            })
-                                            ->get();
-
-
-            $expenses = ($enabled_expense) ? Expense::where('establishment_id', $establishment_id)
-                                            ->where('state_type_id', '!=', '11')  
-                                            ->get() : null;
-
-        }
-
-        if($item_id){
-            $document_items = $document_items->where('item_id', $item_id);
-            $sale_note_items = $sale_note_items->where('item_id', $item_id);
-        }
-
-        // dd($document_items);
-        $getTotalDocumentItems = $this->getTotalDocumentItems($document_items);
-        $getTotalSaleNoteItems = $this->getTotalSaleNoteItems($sale_note_items);
-        $getTotalExpenses = $this->getTotalExpenses($expenses);
-
-        // $total_global_discount_sale_note = $this->getTotalGlobalDiscountSaleNote($establishment_id, $d_start, $d_end, $item_id);
-
-        $total_income = $getTotalDocumentItems['document_sale_total'] + $getTotalSaleNoteItems['sale_note_sale_total'];
-
-        $total_egress = $getTotalDocumentItems['document_purchase_total'] + $getTotalSaleNoteItems['sale_note_purchase_total'] + $getTotalExpenses;
+        $total_egress = $document_totals['document_purchase_total']
+            + $sale_note_totals['sale_note_purchase_total']
+            + $expenses_total;
         $utility = $total_income - $total_egress;
-
 
         return [
             'totals' => [
-                'total_income' => number_format($total_income,2, ".", ""),
-                'total_egress' => number_format($total_egress,2, ".", ""),
-                'utility' => number_format($utility,2, ".", ""),
+                'total_income' => number_format($total_income, 2, '.', ''),
+                'total_egress' => number_format($total_egress, 2, '.', ''),
+                'utility' => number_format($utility, 2, '.', ''),
             ],
             'graph' => [
                 'labels' => ['Ingreso', 'Egreso'],
                 'datasets' => [
                     [
                         'label' => 'Utilidades',
-                        'data' => [round($total_income,2), round($total_egress,2)],
+                        'data' => [round($total_income, 2), round($total_egress, 2)],
                         'backgroundColor' => [
                             'rgb(36, 71, 232, .1)',
                             'rgb(254, 0, 108, .1)',
@@ -150,242 +68,385 @@ class DashboardUtility
                         'borderColor' => [
                             'rgb(36, 71, 232)',
                             'rgb(254, 0, 108)',
-                        ]
-                    ]
+                        ],
+                    ],
                 ],
-            ]
+            ],
         ];
-
     }
-
-
-    private function getTotalExpenses($expenses){
-
-        if($expenses){
-
-            $total = 0;
-            foreach ($expenses as $ex) {
-                $total += ($ex->currency_type_id == 'USD') ? $ex->total * $ex->exchange_rate_sale: $ex->total;
-            }
-
-            return number_format($total, 2, ".", "");
-        }
-
-        return 0;
-    }
-
-
-    private function getPurchaseUnitPrice($record){
-
-        $purchase_unit_price = 0;
-
-        if($record->item->unit_type_id != 'ZZ'){
-
-            if(isset($record->item->purchase_unit_price)) {
-                $purchase_unit_price = (float)$record->item->purchase_unit_price;
-            }
-            else if($record->relation_item->purchase_unit_price > 0){ //cambiar por ->item
-
-                $purchase_unit_price = $record->relation_item->purchase_unit_price;
-            }else{
-
-                $purchase_item = PurchaseItem::select('unit_price')->where('item_id', $record->item_id)->latest('id')->first();
-                $purchase_unit_price = ($purchase_item) ? $purchase_item->unit_price : $record->unit_price;
-            }
-
-        }
-
-        return $purchase_unit_price;
-    }
-
 
     /**
-     * 
-     * Obtener total de descuentos globales de nota de venta
-     * @TODO revisar total descuento cuando afecta a la BI
-     * 
-     * @param $establishment_id
-     * @param $d_start
-     * @param $d_end
-     * @param $item_id
-     * @return float
+     * Total de ventas del periodo (cabeceras CPE + NV − NC), alineado con DashboardData::kpisForRange.
      */
-    // private function getTotalGlobalDiscountSaleNote($establishment_id, $d_start, $d_end, $item_id)
-    // {
-    //     return SaleNote::whereFilterDashboardUtility($establishment_id, $d_start, $d_end, $item_id)->sum('total_discount');
-    // }
-
-
-    
-    /**
-     * 
-     * Obtener totales de nota de venta basado en los items filtrados
-     *
-     * @param  $sale_note_items
-     * @return float
-     */
-    private function getTotalSaleNotesByItems($sale_note_items)
+    private function getSalesIncomeFromHeaders($establishment_id, $d_start, $d_end)
     {
-        return SaleNote::whereRecordsByItems($sale_note_items->pluck('sale_note_id')->toArray())
-                                ->get()
-                                ->sum(function($sale_note){
-                                    return $sale_note->getTransformTotal();
-                                });
+        $documents = Document::query()
+            ->whereIn('state_type_id', ['01', '03', '05', '07', '13'])
+            ->when($establishment_id, function ($query) use ($establishment_id) {
+                $query->where('establishment_id', $establishment_id);
+            })
+            ->when($d_start && $d_end, function ($query) use ($d_start, $d_end) {
+                $query->whereBetween('date_of_issue', [$d_start, $d_end]);
+            })
+            ->get(['id', 'document_type_id', 'currency_type_id', 'exchange_rate_sale', 'total']);
+
+        $documents_sales_total = 0.0;
+        $documents_note_credit = 0.0;
+
+        foreach ($documents as $doc) {
+            $factor = ($doc->currency_type_id === 'USD') ? (float) $doc->exchange_rate_sale : 1.0;
+
+            if (in_array($doc->document_type_id, ['01', '03', '08'], true)) {
+                $documents_sales_total += (float) $doc->total * $factor;
+            } elseif ($doc->document_type_id === '07') {
+                $documents_note_credit += (float) $doc->total * $factor;
+            }
+        }
+
+        $sale_notes = SaleNote::query()
+            ->where('changed', false)
+            ->whereStateTypeAccepted()
+            ->when($establishment_id, function ($query) use ($establishment_id) {
+                $query->where('establishment_id', $establishment_id);
+            })
+            ->when($d_start && $d_end, function ($query) use ($d_start, $d_end) {
+                $query->whereBetween('date_of_issue', [$d_start, $d_end]);
+            })
+            ->get(['id', 'currency_type_id', 'exchange_rate_sale', 'total']);
+
+        $sale_notes_total = 0.0;
+
+        foreach ($sale_notes as $sn) {
+            $factor = ($sn->currency_type_id === 'USD') ? (float) $sn->exchange_rate_sale : 1.0;
+            $sale_notes_total += (float) $sn->total * $factor;
+        }
+
+        return round(($documents_sales_total - $documents_note_credit) + $sale_notes_total, 2);
     }
-    
+
+    /**
+     * Ítems de comprobantes del rango en filas planas (sin hidratar modelos ni
+     * relaciones por defecto): lo justo para calcular venta y costo.
+     */
+    private function getDocumentItems($establishment_id, $d_start, $d_end, $item_id)
+    {
+        $rows = DB::connection('tenant')->table('document_items')
+            ->join('documents', 'documents.id', '=', 'document_items.document_id')
+            ->leftJoin('items', 'items.id', '=', 'document_items.item_id')
+            ->whereIn('documents.state_type_id', ['01', '03', '05', '07', '13'])
+            ->whereIn('documents.document_type_id', ['01', '03', '07', '08'])
+            ->when($establishment_id, function ($query) use ($establishment_id) {
+                $query->where('documents.establishment_id', $establishment_id);
+            })
+            ->when($d_start && $d_end, function ($query) use ($d_start, $d_end) {
+                $query->whereBetween('documents.date_of_issue', [$d_start, $d_end]);
+            })
+            ->when($item_id, function ($query) use ($item_id) {
+                $query->where('document_items.item_id', $item_id);
+            })
+            ->orderBy('document_items.id')
+            ->get([
+                'document_items.item_id',
+                'document_items.quantity',
+                'document_items.total',
+                'document_items.item',
+                'documents.date_of_issue',
+                'documents.document_type_id',
+                'documents.currency_type_id',
+                'documents.exchange_rate_sale',
+                'items.id as relation_item_id',
+                'items.purchase_unit_price as relation_purchase_unit_price',
+                'items.unit_type_id as relation_unit_type_id',
+            ]);
+
+        $this->preloadLastPurchaseUnitPrices($rows);
+
+        return $rows;
+    }
+
+    private function getSaleNoteItems($establishment_id, $d_start, $d_end, $item_id)
+    {
+        $rows = DB::connection('tenant')->table('sale_note_items')
+            ->join('sale_notes', 'sale_notes.id', '=', 'sale_note_items.sale_note_id')
+            ->leftJoin('items', 'items.id', '=', 'sale_note_items.item_id')
+            ->where('sale_notes.changed', false)
+            ->whereIn('sale_notes.state_type_id', ['01', '03', '05', '07', '13'])
+            ->when($establishment_id, function ($query) use ($establishment_id) {
+                $query->where('sale_notes.establishment_id', $establishment_id);
+            })
+            ->when($d_start && $d_end, function ($query) use ($d_start, $d_end) {
+                $query->whereBetween('sale_notes.date_of_issue', [$d_start, $d_end]);
+            })
+            ->when($item_id, function ($query) use ($item_id) {
+                $query->where('sale_note_items.item_id', $item_id);
+            })
+            ->orderBy('sale_note_items.id')
+            ->get([
+                'sale_note_items.item_id',
+                'sale_note_items.quantity',
+                'sale_note_items.total',
+                'sale_note_items.item',
+                'sale_notes.date_of_issue',
+                'sale_notes.currency_type_id',
+                'sale_notes.exchange_rate_sale',
+                'items.id as relation_item_id',
+                'items.purchase_unit_price as relation_purchase_unit_price',
+                'items.unit_type_id as relation_unit_type_id',
+            ]);
+
+        $this->preloadLastPurchaseUnitPrices($rows);
+
+        return $rows;
+    }
+
+    /**
+     * Último precio de compra de los productos que no tienen precio de compra
+     * propio, en una sola consulta (antes era una por producto).
+     */
+    private function preloadLastPurchaseUnitPrices($rows)
+    {
+        $missing = [];
+
+        foreach ($rows as $row) {
+            if ($row->relation_item_id && (float) $row->relation_purchase_unit_price > 0) {
+                continue;
+            }
+            if (!is_null($row->item_id) && !array_key_exists($row->item_id, $this->last_purchase_unit_prices)) {
+                $missing[$row->item_id] = true;
+            }
+        }
+
+        if (!$missing) {
+            return;
+        }
+
+        foreach (array_chunk(array_keys($missing), 1000) as $item_ids) {
+            $last_ids = DB::connection('tenant')->table('purchase_items')
+                ->whereIn('item_id', $item_ids)
+                ->groupBy('item_id')
+                ->selectRaw('MAX(id) as id');
+
+            $prices = DB::connection('tenant')->table('purchase_items')
+                ->whereIn('id', $last_ids)
+                ->pluck('unit_price', 'item_id');
+
+            foreach ($item_ids as $id) {
+                $price = $prices[$id] ?? null;
+                $this->last_purchase_unit_prices[$id] = ($price !== null && (float) $price > 0) ? (float) $price : 0.0;
+            }
+        }
+    }
+
+    /**
+     * Costo de venta por día (comprobantes netos de NC + notas de venta) y
+     * gastos por día. Lo usa DashboardData para armar KPIs de varios rangos
+     * con una sola lectura.
+     *
+     * @return array [fecha => ['document_cost' => , 'sale_note_cost' => , 'expenses' => ]]
+     */
+    public function costsByDay($establishment_id, $d_start, $d_end)
+    {
+        $days = [];
+        $empty = ['document_cost' => 0.0, 'sale_note_cost' => 0.0, 'expenses' => 0.0];
+
+        foreach ($this->getDocumentItems($establishment_id, $d_start, $d_end, null) as $row) {
+            $sign = in_array($row->document_type_id, ['01', '03', '08'], true) ? 1 : -1;
+            $date = substr($row->date_of_issue, 0, 10);
+            $days[$date] = $days[$date] ?? $empty;
+            $days[$date]['document_cost'] += $this->getRowCost($row) * $sign;
+        }
+
+        foreach ($this->getSaleNoteItems($establishment_id, $d_start, $d_end, null) as $row) {
+            $date = substr($row->date_of_issue, 0, 10);
+            $days[$date] = $days[$date] ?? $empty;
+            $days[$date]['sale_note_cost'] += $this->getRowCost($row);
+        }
+
+        $expenses = Expense::query()
+            ->where('state_type_id', '!=', '11')
+            ->when($establishment_id, function ($query) use ($establishment_id) {
+                $query->where('establishment_id', $establishment_id);
+            })
+            ->whereBetween('date_of_issue', [$d_start, $d_end])
+            ->groupBy('date_of_issue')
+            ->selectRaw("date_of_issue, SUM(CASE WHEN currency_type_id = 'USD' THEN total * exchange_rate_sale ELSE total END) as total")
+            ->toBase()
+            ->get();
+
+        foreach ($expenses as $expense) {
+            $date = substr($expense->date_of_issue, 0, 10);
+            $days[$date] = $days[$date] ?? $empty;
+            $days[$date]['expenses'] += (float) $expense->total;
+        }
+
+        return $days;
+    }
+
+    private function getRowCost($row)
+    {
+        $purchase_unit_price = $this->getPurchaseUnitPrice($row);
+        $presentation_quantity = $this->getQuantityUnitPresentation($row);
+
+        return $purchase_unit_price * ((float) $row->quantity * $presentation_quantity);
+    }
+
+    private function getExpenses($establishment_id, $d_start, $d_end, $enabled_expense)
+    {
+        if (!$enabled_expense) {
+            return null;
+        }
+
+        $query = Expense::query()
+            ->where('state_type_id', '!=', '11');
+
+        if ($establishment_id) {
+            $query->where('establishment_id', $establishment_id);
+        }
+
+        if ($d_start && $d_end) {
+            $query->whereBetween('date_of_issue', [$d_start, $d_end]);
+        }
+
+        return $query->get();
+    }
+
+    private function getTotalExpenses($expenses)
+    {
+        if (!$expenses) {
+            return 0.0;
+        }
+
+        $total = 0.0;
+
+        foreach ($expenses as $expense) {
+            $total += ($expense->currency_type_id == 'USD')
+                ? $expense->total * $expense->exchange_rate_sale
+                : $expense->total;
+        }
+
+        return round($total, 2);
+    }
+
+    /**
+     * Ultimo precio de compra por producto, ya consultado
+     *
+     * @var array
+     */
+    private $last_purchase_unit_prices = [];
+
+    private function getPurchaseUnitPrice($record)
+    {
+        $unit_type_id = $record->relation_item_id
+            ? $record->relation_unit_type_id
+            : null;
+
+        if (is_null($unit_type_id)) {
+            $unit_type_id = $this->decodedItem($record)->unit_type_id ?? null;
+        }
+
+        if ($unit_type_id === 'ZZ') {
+            return 0.0;
+        }
+
+        if ($record->relation_item_id && (float) $record->relation_purchase_unit_price > 0) {
+            return (float) $record->relation_purchase_unit_price;
+        }
+
+        // el ultimo precio de compra de un producto se consulta una sola vez
+        if (!array_key_exists($record->item_id, $this->last_purchase_unit_prices)) {
+            $purchase_item = PurchaseItem::select('unit_price')
+                ->where('item_id', $record->item_id)
+                ->latest('id')
+                ->first();
+
+            $this->last_purchase_unit_prices[$record->item_id] = ($purchase_item && (float) $purchase_item->unit_price > 0)
+                ? (float) $purchase_item->unit_price
+                : 0.0;
+        }
+
+        return $this->last_purchase_unit_prices[$record->item_id];
+    }
+
+    /**
+     * JSON del ítem guardado en la línea, decodificado una sola vez por fila
+     * (mismo resultado que el accessor getItemAttribute de los modelos).
+     */
+    private function decodedItem($record)
+    {
+        if (!property_exists($record, '_decoded_item')) {
+            $record->_decoded_item = is_null($record->item) ? null : (object) json_decode($record->item);
+        }
+
+        return $record->_decoded_item;
+    }
 
     private function getTotalSaleNoteItems($sale_note_items)
     {
+        $sale_note_sale_total = 0.0;
+        $sale_note_purchase_total = 0.0;
 
-        $purchase_unit_price = 0;
+        foreach ($sale_note_items as $sale_note_item) {
+            $factor = ($sale_note_item->currency_type_id === 'USD')
+                ? (float) $sale_note_item->exchange_rate_sale
+                : 1.0;
 
-        //PEN
-        $sale_note_sale_total_pen = 0;
-        $sale_note_purchase_total_pen = 0;
-        $sale_note_utility_total_pen = 0;
+            $sale_note_sale_total += (float) $sale_note_item->total * $factor;
 
-        //USD
-        $sale_note_sale_total_usd = 0;
-        $sale_note_purchase_total_usd = 0;
-        $sale_note_utility_total_usd = 0;
-
-        //obtener total globales de nv
-        $total_global_sale_notes = $this->getTotalSaleNotesByItems($sale_note_items);
-
-        foreach ($sale_note_items as $sln) 
-        {
-
-            $purchase_unit_price = $this->getPurchaseUnitPrice($sln);
-
-            $presentation_quantity = $this->getQuantityUnitPresentation($sln);
-
-            $sln_total_purchase = $purchase_unit_price * ($sln->quantity * $presentation_quantity);
-            // $sln_total_purchase = $purchase_unit_price * $sln->quantity;
-
-            if($sln->sale_note->currency_type_id === 'PEN'){
-
-                $sale_note_purchase_total_pen += $sln_total_purchase;
-                // $sale_note_sale_total_pen += $sln->total;
-
-            }else{
-
-                $sale_note_purchase_total_usd += $sln_total_purchase;
-                // $sale_note_sale_total_usd += $sln->total * $sln->sale_note->exchange_rate_sale;
-
-            }
-
+            $purchase_unit_price = $this->getPurchaseUnitPrice($sale_note_item);
+            $presentation_quantity = $this->getQuantityUnitPresentation($sale_note_item);
+            $sale_note_purchase_total += $purchase_unit_price * ((float) $sale_note_item->quantity * $presentation_quantity);
         }
 
         return [
-            'sale_note_sale_total' => $total_global_sale_notes,
-            // 'sale_note_sale_total' => $sale_note_sale_total_usd + $sale_note_sale_total_pen,
-            'sale_note_purchase_total' => $sale_note_purchase_total_usd + $sale_note_purchase_total_pen,
+            'sale_note_sale_total' => round($sale_note_sale_total, 2),
+            'sale_note_purchase_total' => round($sale_note_purchase_total, 2),
         ];
-
     }
 
+    private function getTotalDocumentItems($document_items)
+    {
+        $document_sale_total = 0.0;
+        $document_purchase_total = 0.0;
 
-    private function getTotalDocumentItems($document_items) {
-        $purchase_unit_price = 0;
-        $purchase_currency_type = null;
+        foreach ($document_items as $document_item) {
+            $factor = ($document_item->currency_type_id === 'USD')
+                ? (float) $document_item->exchange_rate_sale
+                : 1.0;
 
-        //PEN
-        $document_total_note_credit_pen = 0;
+            $is_sale = in_array($document_item->document_type_id, ['01', '03', '08'], true);
+            $sign = $is_sale ? 1 : -1;
 
-        $document_sale_total_pen = 0;
-        $document_purchase_total_pen = 0;
-        $document_utility_total_pen = 0;
+            $document_sale_total += (float) $document_item->total * $factor * $sign;
 
-        //USD
-        $document_total_note_credit_usd = 0;
-        $document_sale_total_usd = 0;
-        $document_purchase_total_usd = 0;
-        $document_utility_total_usd = 0;
-
-        $documentsIds = $document_items->pluck('document_id')->all();
-        // Obteniendo todos los documentos de los items q recibe la función
-        $documents = Document::without(['user', 'soap_type', 'state_type', 'document_type', 'currency_type', 'group', 'items', 'invoice', 'note', 'payments'])
-            ->whereIn('id', $documentsIds)
-            ->select('id', 'total', 'document_type_id', 'currency_type_id')
-            ->get();
-
-        foreach ($documents as $doc) {
-            if($doc->currency_type_id === 'PEN'){
-                if(in_array($doc->document_type_id,['01','03','08'])){
-                    $document_sale_total_pen += $doc->total;
-                }else{
-                    $document_sale_total_pen -= $doc->total;
-                }
-            } else {
-                if(in_array($doc->document_type_id,['01','03','08'])){
-                    $document_sale_total_usd += $doc->total * $doc->exchange_rate_sale;
-                }else{
-                    $document_sale_total_usd -= $doc->total * $doc->exchange_rate_sale;
-                }
-            }
+            $purchase_unit_price = $this->getPurchaseUnitPrice($document_item);
+            $presentation_quantity = $this->getQuantityUnitPresentation($document_item);
+            $document_purchase_total += $purchase_unit_price * ((float) $document_item->quantity * $presentation_quantity) * $sign;
         }
-
-        foreach ($document_items as $doc_it) 
-        {
-            $purchase_unit_price = $this->getPurchaseUnitPrice($doc_it);
-
-            $presentation_quantity = $this->getQuantityUnitPresentation($doc_it);
-
-            $doc_total_purchase = $purchase_unit_price * ($doc_it->quantity * $presentation_quantity);
-            
-            // $doc_total_purchase = $purchase_unit_price * $doc_it->quantity;
-
-            if($doc_it->document->currency_type_id === 'PEN'){
-                if(in_array($doc_it->document->document_type_id,['01','03','08'])){
-                    $document_purchase_total_pen += $doc_total_purchase;
-                    // $document_sale_total_pen += $doc_it->total;
-                }else{
-                    $document_purchase_total_pen -= $doc_total_purchase;
-                    // $document_sale_total_pen -= $doc_it->total;
-                }
-            } else {
-                if(in_array($doc_it->document->document_type_id,['01','03','08'])){
-                    $document_purchase_total_usd += $doc_total_purchase;
-                    // $document_sale_total_usd += $doc_it->total * $doc_it->document->exchange_rate_sale;
-                }else{
-
-                    $document_purchase_total_usd -= $doc_total_purchase;
-                    // $document_sale_total_usd -= $doc_it->total * $doc_it->document->exchange_rate_sale;
-                }
-            }
-        }
-
-        $document_utility_total_pen = $document_sale_total_pen - $document_purchase_total_pen;
-        $document_utility_total_usd = $document_sale_total_usd - $document_purchase_total_usd;
 
         return [
-
-            'document_sale_total_pen' => round($document_sale_total_pen, 2),
-            'document_purchase_total_pen' => round($document_purchase_total_pen, 2),
-
-            'document_purchase_total_usd' => round($document_purchase_total_usd, 2),
-            'document_sale_total_usd' => round($document_sale_total_usd, 2),
-
-            'document_utility_total_pen' => round($document_utility_total_pen, 2),
-            'document_utility_total_usd' => round($document_utility_total_usd, 2),
-
-            'document_sale_total' => $document_sale_total_usd + $document_sale_total_pen,
-            'document_purchase_total' => $document_purchase_total_usd + $document_purchase_total_pen,
-
+            'document_sale_total' => round($document_sale_total, 2),
+            'document_purchase_total' => round($document_purchase_total, 2),
         ];
     }
 
-
-    /**
-     *
-     * Obtener factor de presentación
-     *
-     * @param  Document|SaleNote $model_item
-     * @return float
-     */
     public function getQuantityUnitPresentation($model_item)
     {
-        return isset($model_item->item->presentation->quantity_unit) ? (float) $model_item->item->presentation->quantity_unit : 1;
-    }
+        // Filas planas (getDocumentItems/getSaleNoteItems) o modelos de ítem.
+        $item = ($model_item instanceof \stdClass)
+            ? $this->decodedItem($model_item)
+            : $model_item->item;
 
+        if ($item && !empty($item->presentation)) {
+            $presentation = $item->presentation;
+            $quantity_unit = is_object($presentation)
+                ? ($presentation->quantity_unit ?? null)
+                : ($presentation['quantity_unit'] ?? null);
+
+            if ($quantity_unit) {
+                return (float) $quantity_unit;
+            }
+        }
+
+        return 1.0;
+    }
 }

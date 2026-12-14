@@ -34,6 +34,11 @@ class PurchaseQuotationController extends Controller
 
     use StorageDocument;
 
+    /**
+     * Máximo de productos devueltos por búsqueda en el modal de agregar producto
+     */
+    const SEARCH_ITEMS_LIMIT = 50;
+
     protected $purchase_quotation;
     protected $company;
 
@@ -80,7 +85,7 @@ class PurchaseQuotationController extends Controller
     {
 
         // $items = $this->table('items');
-        $items = SearchItemController::getItemToPurchaseQuotation();
+        $items = SearchItemController::getItemToPurchaseQuotation(null, 0, self::SEARCH_ITEMS_LIMIT);
 
 
         return compact('items');
@@ -108,6 +113,14 @@ class PurchaseQuotationController extends Controller
 
 
     public function store(Request $request) {
+
+        $parent_items_message = Item::getParentItemsMessage($request->items);
+        if ($parent_items_message) {
+            return [
+                'success' => false,
+                'message' => $parent_items_message,
+            ];
+        }
 
         DB::connection('tenant')->transaction(function () use ($request) {
             $data = $this->mergeData($request);
@@ -212,7 +225,10 @@ class PurchaseQuotationController extends Controller
 
                 $warehouse = Warehouse::where('establishment_id', auth()->user()->establishment_id)->first();
 
+                // category y brand se leen por cada producto (getFullDescription); las relaciones por defecto no se usan
                 $items = Item::orderBy('description')->whereNotIsSet()
+                    ->whereFilterWithOutRelations()
+                    ->with(['category', 'brand'])
                     ->get()->transform(function($row) {
                     $full_description = $this->getFullDescription($row);
                     return [
@@ -242,7 +258,7 @@ class PurchaseQuotationController extends Controller
 
         $this->reloadPDF($purchase_quotation, $format, $purchase_quotation->filename);
 
-        return $this->downloadStorage($purchase_quotation->filename, 'purchase_quotation');
+        return $this->downloadGeneratedPdf($purchase_quotation->filename, 'purchase_quotation');
 
     }
 
@@ -255,7 +271,7 @@ class PurchaseQuotationController extends Controller
         $this->reloadPDF($purchase_quotation, $format, $purchase_quotation->filename);
         $temp = tempnam(sys_get_temp_dir(), 'purchase_quotation');
 
-        file_put_contents($temp, $this->getStorage($purchase_quotation->filename, 'purchase_quotation'));
+        file_put_contents($temp, $this->getGeneratedPdf($purchase_quotation->filename, 'purchase_quotation'));
 
         /*
         $headers = [
@@ -394,7 +410,7 @@ class PurchaseQuotationController extends Controller
      */
     public function searchItems(Request $request)
     {
-        $items = SearchItemController::getItemToPurchaseQuotation($request);
+        $items = SearchItemController::getItemToPurchaseQuotation($request, 0, self::SEARCH_ITEMS_LIMIT);
 
         return compact('items');
     }

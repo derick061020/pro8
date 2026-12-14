@@ -23,23 +23,23 @@
         <span>Formatos disponibles para la descarga del pedido:</span>
         <div class="row print-buttons-container mt-2" v-show="!showGenerate">
             <div class="col text-center font-weight-bold">
-                <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickToPrint('a4')">
+                <button type="button" class="btn btn-lg btn-info w-100" @click="clickToPrint('a4')">
                     A4
                 </button>
             </div>
             <div class="col text-center font-weight-bold">
-                <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickToPrint('a5')">
+                <button type="button" class="btn btn-lg btn-info w-100" @click="clickToPrint('a5')">
                     A5
                 </button>
             </div>
             <div class="col text-center font-weight-bold">
-                <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickToPrint('ticket')">
+                <button type="button" class="btn btn-lg btn-info w-100" @click="clickToPrint('ticket')">
                     Ticket
                 </button>
             </div>
             <template v-if="configuration">
                 <div class="col text-center font-weight-bold" v-if="configuration.ticket_58">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickToPrint('ticket_58')">
+                    <button type="button" class="btn btn-lg btn-info w-100" @click="clickToPrint('ticket_58')">
                         Tk 58MM
                     </button>
                 </div>
@@ -126,7 +126,7 @@
                 </div>
             </div> 
             
-            <template v-if="isInvoiceDocument">
+            <template v-if="showPaymentCondition">
                 <div class="col-lg-6">
                     <div :class="{'has-danger': errors.payment_condition_id}" class="form-group">
                         <label class="control-label">Condición de pago</label>
@@ -145,208 +145,129 @@
             <br>
             
             <div class="col-lg-12 mt-3">
-
-                <template v-if="isInvoiceDocument">
-
-                    <!-- Crédito con cuotas -->
-                    <template v-if="document.payment_condition_id === '03'">
-                        <table v-if="document.fee.length>0" width="100%">
-                            <thead>
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Monto</th>
-                                <th style="width: 30px">
-                                    <a
-                                        class="text-center font-weight-bold text-center text-info"
-                                        href="#"
-                                        style="font-size:18px"
-                                        @click.prevent="clickAddFee"
-                                    >[+]</a>
-                                </th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <tr v-for="(row, index) in document.fee"
-                                :key="index">
-                                <td v-if="document.fee.length>0">
-                                    <div class="form-group mb-2 mr-2">
-                                        <el-date-picker v-model="row.date"
-                                                        :clearable="false"
-                                                        format="dd/MM/yyyy"
-                                                        type="date"
-                                                        value-format="yyyy-MM-dd"></el-date-picker>
-                                    </div>
-                                </td>
-                                <td v-if="document.fee.length>0">
-                                    <div class="form-group mb-2 mr-2">
-                                        <el-input v-model="row.amount"></el-input>
-                                    </div>
-                                </td>
-                                <td class="series-table-actions text-center">
-                                    <button
-                                        class="btn waves-effect waves-light btn-xs btn-danger"
-                                        type="button"
-                                        @click.prevent="clickRemoveFee(index)"
-                                    >
-                                        <i class="fa fa-trash"></i>
+                <div class="checkout-panel__payment">
+                    <div class="table-overflow-x-auto px-1">
+                        <!-- Crédito con cuotas -->
+                        <div v-if="showPaymentCondition && document.payment_condition_id === '03'" class="payment-lines">
+                            <div v-if="document.fee.length > 0" class="payment-lines__head">
+                                <span class="payment-lines__cell">Fecha</span>
+                                <span class="payment-lines__cell payment-lines__cell--amount">Monto</span>
+                                <span class="payment-lines__cell payment-lines__cell--action"></span>
+                            </div>
+                            <div v-for="(row, index) in document.fee" :key="index" class="payment-lines__row">
+                                <div class="payment-lines__cell" data-label="Fecha">
+                                    <el-date-picker v-model="row.date"
+                                                    :clearable="false"
+                                                    format="dd/MM/yyyy"
+                                                    type="date"
+                                                    value-format="yyyy-MM-dd"></el-date-picker>
+                                </div>
+                                <div class="payment-lines__cell payment-lines__cell--amount" data-label="Monto">
+                                    <el-input v-model="row.amount"></el-input>
+                                </div>
+                                <div class="payment-lines__cell payment-lines__cell--action">
+                                    <button type="button" class="btn btn-xs btn-danger btn-shad payment-lines__remove" :class="{ 'payment-lines__remove--hidden': document.fee.length <= 1 }" title="Eliminar cuota" @click.prevent="clickRemoveFee(index)">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                     </button>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </template>
+                                </div>
+                            </div>
+                            <div class="payment-lines__footer">
+                                <button type="button" class="btn btn-sm btn-link text-decoration-none px-0" @click.prevent="clickAddFee">
+                                    <i class="fa fa-plus"></i> Agregar cuota
+                                </button>
+                            </div>
+                        </div>
 
-                    <!-- Credito -->
-                    <template v-if=" document.payment_condition_id === '02'">
-                        <table v-if="document.fee.length>0" width="100%">
-                            <thead>
-                            <tr>
-                                <th>
-                                    Método de pago
-                                </th>
-                                <th>Fecha</th>
-                                <th>Monto</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <tr v-for="(row, index) in document.fee" :key="index">
-                                <td>
-                                    <div class="form-group mb-2 mr-2">
-                                        <el-select
-                                            v-model="row.payment_method_type_id"
-                                            @change="changeCreditPaymentMethodType(index)">
-                                            <el-option
-                                                v-for="option in credit_payment_method_types"
-                                                :key="option.id"
-                                                :label="option.description"
-                                                :value="option.id"
-                                            ></el-option>
-                                        </el-select>
-                                    </div>
-                                </td>
+                        <!-- Crédito -->
+                        <div v-if="showPaymentCondition && document.payment_condition_id === '02'" class="payment-lines pb-1">
+                            <div v-if="document.fee.length > 0" class="payment-lines__head">
+                                <span class="payment-lines__cell">Método de pago</span>
+                                <span class="payment-lines__cell">Fecha</span>
+                                <span class="payment-lines__cell payment-lines__cell--amount">Monto</span>
+                                <span class="payment-lines__cell payment-lines__cell--action"></span>
+                            </div>
+                            <div v-for="(row, index) in document.fee" :key="index" class="payment-lines__row">
+                                <div class="payment-lines__cell" data-label="Método de pago">
+                                    <el-select v-model="row.payment_method_type_id" @change="changeCreditPaymentMethodType(index)">
+                                        <el-option v-for="option in credit_payment_method_types" :key="option.id" :label="option.description" :value="option.id"></el-option>
+                                    </el-select>
+                                </div>
+                                <div class="payment-lines__cell" data-label="Fecha">
+                                    <el-date-picker v-model="row.date"
+                                                    :clearable="false"
+                                                    format="dd/MM/yyyy"
+                                                    type="date"
+                                                    value-format="yyyy-MM-dd"
+                                                :readonly="true"></el-date-picker>
+                                </div>
+                                <div class="payment-lines__cell payment-lines__cell--amount" data-label="Monto">
+                                    <el-input v-model="row.amount"></el-input>
+                                </div>
+                                <div class="payment-lines__cell payment-lines__cell--action"></div>
+                            </div>
+                        </div>
 
-                                <td v-if="document.fee.length>0">
-                                    <div class="form-group mb-2 mr-2">
-                                        <el-date-picker v-model="row.date" :clearable="false"
-                                                        format="dd/MM/yyyy"
-                                                        type="date"
-                                                        value-format="yyyy-MM-dd"
-                                                        readonly></el-date-picker>
-                                    </div>
-                                </td>
-                                <td v-if="document.fee.length>0">
-                                    <div class="form-group mb-2 mr-2">
-                                        <el-input v-model="row.amount"></el-input>
-                                    </div>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </template>
-
-                    
-                    <!-- Contado -->
-                    <template  v-if="document.payment_condition_id == '01'">
-                        <table>
-                            <thead>
-                                <tr width="100%">
-                                    <th v-if="document.payments.length>0">M. Pago</th>
-                                    <th v-if="document.payments.length>0">Destino</th>
-                                    <th v-if="document.payments.length>0">Referencia</th>
-                                    <th v-if="document.payments.length>0">Monto</th>
-                                    <th width="15%">
-                                        <a href="#" @click.prevent="clickAddPayment" class="text-center font-weight-bold text-info">[+ Agregar]</a>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr v-for="(row, index) in document.payments" :key="index">
-                                    <td>
-                                        <div class="form-group mb-2 mr-2">
-                                            <el-select v-model="row.payment_method_type_id">
-                                                <el-option v-for="option in cash_payment_method_types" :key="option.id" :value="option.id" :label="option.description"></el-option>
-                                            </el-select>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="form-group mb-2 mr-2">
-                                            <el-select v-model="row.payment_destination_id" filterable :disabled="row.payment_destination_disabled">
-                                                <el-option v-for="option in payment_destinations" :key="option.id" :value="option.id" :label="option.description"></el-option>
-                                            </el-select>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="form-group mb-2 mr-2">
-                                            <el-input v-model="row.reference"></el-input>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="form-group mb-2 mr-2">
-                                            <el-input v-model="row.payment"></el-input>
-                                        </div>
-                                    </td>
-                                    <td class="series-table-actions text-center">
-                                        <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickCancel(index)">
-                                            <i class="fa fa-trash"></i>
-                                        </button>
-                                    </td>
-                                    <br />
-                                </tr>
-                            </tbody>
-                        </table>
-                    </template>
-
-                </template>
-
-                <template  v-else>
-                    <table>
-                        <thead>
-                            <tr width="100%">
-                                <th v-if="document.payments.length>0">M. Pago</th>
-                                <th v-if="document.payments.length>0">Destino</th>
-                                <th v-if="document.payments.length>0">Referencia</th>
-                                <th v-if="document.payments.length>0">Monto</th>
-                                <th width="15%">
-                                    <a href="#" @click.prevent="clickAddPayment" class="text-center font-weight-bold text-info">[+ Agregar]</a>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="(row, index) in document.payments" :key="index">
-                                <td>
-                                    <div class="form-group mb-2 mr-2">
-                                        <el-select v-model="row.payment_method_type_id">
-                                            <el-option v-for="option in payment_method_types" :key="option.id" :value="option.id" :label="option.description"></el-option>
-                                        </el-select>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="form-group mb-2 mr-2">
-                                        <el-select v-model="row.payment_destination_id" filterable :disabled="row.payment_destination_disabled">
-                                            <el-option v-for="option in payment_destinations" :key="option.id" :value="option.id" :label="option.description"></el-option>
-                                        </el-select>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="form-group mb-2 mr-2">
-                                        <el-input v-model="row.reference"></el-input>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="form-group mb-2 mr-2">
-                                        <el-input v-model="row.payment"></el-input>
-                                    </div>
-                                </td>
-                                <td class="series-table-actions text-center">
-                                    <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickCancel(index)">
-                                        <i class="fa fa-trash"></i>
+                        <!-- Contado -->
+                        <div v-if="!showPaymentCondition || document.payment_condition_id == '01'" class="payment-lines">
+                            <div v-if="document.payments.length > 0" class="payment-lines__head">
+                                <span class="payment-lines__cell">Método de pago</span>
+                                <span class="payment-lines__cell">Destino</span>
+                                <span class="payment-lines__cell">Referencia</span>
+                                <span class="payment-lines__cell payment-lines__cell--amount">Monto</span>
+                                <span class="payment-lines__cell payment-lines__cell--action"></span>
+                            </div>
+                            <div v-for="(row, index) in document.payments" :key="index" class="payment-lines__row">
+                                <div class="payment-lines__cell" data-label="Método de pago">
+                                    <el-select v-model="row.payment_method_type_id" @change="onPaymentMethodChange(row)">
+                                        <span v-if="paymentMethodOf(row)" slot="prefix" class="payment-lines__prefix">
+                                            <img v-if="paymentMethodOf(row).logo_url" :src="paymentMethodOf(row).logo_url" alt="" class="pm-badge__logo">
+                                            <span v-else class="pm-badge__monogram" :style="{ backgroundColor: paymentMethodOf(row).monogram_color }">{{ paymentMethodOf(row).initials }}</span>
+                                        </span>
+                                        <el-option v-for="option in collectable_payment_methods" :key="option.id" :value="option.id" :label="option.description">
+                                            <span class="pm-badge">
+                                                <img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo">
+                                                <span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span>
+                                                <span>{{ option.description }}</span>
+                                            </span>
+                                        </el-option>
+                                    </el-select>
+                                </div>
+                                <div class="payment-lines__cell" data-label="Destino">
+                                    <el-select v-model="row.payment_destination_id" filterable
+                                               :disabled="row.payment_destination_disabled || destinationLockedForRow(row)"
+                                               @change="onPaymentDestinationChange(row)">
+                                        <el-option v-for="option in destinationsForRow(row)" :key="option.id" :value="option.id" :label="option.description"></el-option>
+                                    </el-select>
+                                </div>
+                                <div class="payment-lines__cell" data-label="Referencia">
+                                    <el-input v-model="row.reference" placeholder="Opcional"></el-input>
+                                </div>
+                                <div class="payment-lines__cell payment-lines__cell--amount" data-label="Monto">
+                                    <el-input v-model="row.payment"></el-input>
+                                </div>
+                                <div class="payment-lines__cell payment-lines__cell--action">
+                                    <button type="button" class="btn btn-xs btn-danger btn-shad payment-lines__remove" :class="{ 'payment-lines__remove--hidden': document.payments.length <= 1 }" title="Eliminar pago" @click.prevent="clickCancel(index)">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                     </button>
-                                </td>
-                                <br />
-                            </tr>
-                        </tbody>
-                    </table>
-                </template>
+                                </div>
+                            </div>
+                            <div class="payment-lines__footer">
+                                <button type="button" class="btn btn-sm btn-link text-decoration-none px-0" @click.prevent="clickAddPayment">
+                                    <i class="fa fa-plus"></i> Agregar pago
+                                </button>
+                                <span v-if="document.payments.length > 0" class="payment-lines__balance">
+                                    Pagado <strong>{{ document.currency_type_id }} {{ paymentsBalance.paid.toFixed(2) }}</strong>
+                                    <span v-if="paymentsBalance.diff > 0" class="text-danger">
+                                        · Falta {{ document.currency_type_id }} {{ paymentsBalance.diff.toFixed(2) }}
+                                    </span>
+                                    <span v-else-if="paymentsBalance.diff < 0" class="text-warning">
+                                        · Excede {{ document.currency_type_id }} {{ Math.abs(paymentsBalance.diff).toFixed(2) }}
+                                    </span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <template v-if="fnApplyRestrictSaleItemsCpe">
@@ -376,11 +297,11 @@
 
         <span slot="footer" class="dialog-footer">
             <template v-if="showClose">
-                <el-button @click="clickClose">Cerrar</el-button>
-                <el-button class="submit" type="primary" @click="submit" :loading="loading_submit" v-if="generate">Generar</el-button>
+                <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
+                <el-button type="primary" @click="submit" :loading="loading_submit" v-if="generate">Generar</el-button>
             </template>
             <template v-else>
-                <el-button class="submit" type="primary" plain @click="submit" :loading="loading_submit" v-if="generate">Generar comprobante</el-button>
+                <el-button type="primary" plain @click="submit" :loading="loading_submit" v-if="generate">Generar comprobante</el-button>
                 <el-button @click="clickFinalize" v-else>Ir al listado</el-button>
                 <el-button type="primary" @click="clickNewOrderNote">Nuevo pedido</el-button>
             </template>
@@ -394,6 +315,8 @@
 </template>
 
 <script>
+
+    import {paymentDestinations} from '@mixins/payment-destinations'
 import DocumentOptions from "@views/documents/partials/options.vue";
 import SaleNoteOptions from "@views/sale_notes/partials/options.vue";
 import SetTip from '@components/SetTip.vue'
@@ -408,8 +331,7 @@ export default {
         ListRestrictItems
     },
     mixins: [
-        fnRestrictSaleItemsCpe
-    ],
+        fnRestrictSaleItemsCpe, paymentDestinations],
     props: ["showDialog", "recordId", "showClose", "showGenerate", "type", 'typeUser', 'configuration'],
     data() {
         return {
@@ -451,22 +373,35 @@ export default {
         {
             return ['01', '03'].includes(this.document.document_type_id)
         },
+        // Factura, boleta y nota de venta permiten elegir contado/crédito al generar desde pedido.
+        showPaymentCondition()
+        {
+            return ['01', '03', '80'].includes(this.document.document_type_id)
+        },
         credit_payment_method_types()
         {
             return _.filter(this.payment_method_types, {is_credit: true})
         },
-        cash_payment_method_types()
-        {
-            return _.filter(this.payment_method_types, {is_credit: false})
-        },
         isCreditPaymentCondition: function () {
             return ['02', '03'].includes(this.document.payment_condition_id)
         },
+        paymentsBalance() {
+            const paid = _.round(_.sumBy(this.document.payments || [], row => parseFloat(row.payment) || 0), 2)
+
+            return {
+                paid,
+                diff: _.round((parseFloat(this.document.total) || 0) - paid, 2),
+            }
+        },
     },
-    methods: 
+    methods:
     {
-        clickRemoveFee(index) 
+        clickRemoveFee(index)
         {
+            if (this.document.fee.length <= 1) {
+                this.$message.warning('Debe quedar al menos una cuota')
+                return
+            }
             this.document.fee.splice(index, 1)
             this.calculateFee()
         },
@@ -570,25 +505,22 @@ export default {
             this.document.total_tips = 0
             this.$eventHub.$emit('eventInitTip')
         },
-        clickCancel(index) 
+        clickCancel(index)
         {
+            if (this.document.payments.length <= 1) {
+                this.$message.warning('Debe quedar al menos un pago')
+                return
+            }
             this.document.payments.splice(index, 1);
             this.calculatePayments()
         },
-        clickAddPayment() 
+        clickAddPayment()
         {
-            let payment_method_type_id = null
+            const methods = this.collectable_payment_methods
+            const cash = methods.find(method => method.goes_to_cash_drawer)
+            const payment_method_type_id = cash ? cash.id : (methods.length > 0 ? methods[0].id : null)
 
-            if(this.isInvoiceDocument)
-            {
-                payment_method_type_id = this.cash_payment_method_types.length > 0 ? this.cash_payment_method_types[0].id : null
-            }
-            else
-            {
-                payment_method_type_id = this.payment_method_types.length > 0 ? this.payment_method_types[0].id : null
-            }
-
-            this.document.payments.push({
+            this.document.payments.push(this.initPaymentDestination({
                 id: null,
                 document_id: null,
                 date_of_payment: moment().format("YYYY-MM-DD"),
@@ -596,7 +528,7 @@ export default {
                 payment_destination_id: null,
                 reference: null,
                 payment: 0
-            })
+            }))
 
             this.calculatePayments()
 
@@ -731,11 +663,17 @@ export default {
 
         },
         validatePaymentDestination() {
+            // Condición crédito / métodos crédito: no exigen destino de pago.
+            if (this.isCreditPaymentCondition) {
+                return { error_by_item: 0 }
+            }
 
             let error_by_item = 0
 
             this.document.payments.forEach((item) => {
-                if (item.payment_destination_id == null) error_by_item++;
+                if (!['05', '08', '09'].includes(item.payment_method_type_id)) {
+                    if (item.payment_destination_id == null) error_by_item++;
+                }
             })
 
             return {
@@ -770,6 +708,13 @@ export default {
             const temp_payment_condition_id = this.document.payment_condition_id
             // Condicion de pago Credito con cuota pasa a credito
             if (this.document.payment_condition_id === '03') this.document.payment_condition_id = '02'
+
+            // Crédito: sin pagos al guardar (queda pendiente / no pagado).
+            if (['02', '03'].includes(temp_payment_condition_id)) {
+                this.document.payments = []
+                this.document.paid = false
+                this.document.total_canceled = false
+            }
 
             this.$http
                 .post(`/${this.resource_documents}`, this.document)
@@ -866,7 +811,7 @@ export default {
                 format_pdf: "a4"
             };
             this.document.order_note_id = this.form.id;
-            this.document.seller_id = q.user_id;
+            this.document.seller_id = q.seller_id || q.user_id;
         },
         getSaleLotsGroup(lots_group) {
 
@@ -940,7 +885,8 @@ export default {
                 .get(`/${this.resource}/record2/${this.recordId}`)
                 .then(response => {
                     this.form = response.data.data;
-                    this.form.order_note.seller_id = this.form.order_note.user_id;
+                    this.form.order_note.seller_id = this.form.order_note.seller_id
+                        || this.form.order_note.user_id;
                     // this.validateIdentityDocumentType()
                     this.getCustomer();
                     let type = this.type == "edit" ? "editado" : "registrado";
@@ -987,8 +933,9 @@ export default {
 
             if(this.configuration.enabled_tips_pos && !this.isInvoiceDocument) this.cleanFormTip()
 
-            if(!this.isInvoiceDocument)
-            {
+            // Antes, al elegir NV (!factura/boleta) se forzaba contado + pago y quedaba "pagado".
+            // NV ahora usa showPaymentCondition; no reiniciar condición ni pagos.
+            if (!this.showPaymentCondition) {
                 this.document.fee = []
                 this.document.payments = []
                 this.document.payment_condition_id = '01'
@@ -998,7 +945,7 @@ export default {
         async validateIdentityDocumentType() {
             let identity_document_types = ["0", "1"];
             /*
-            0		Doc.trib.no.dom.sin.ruc
+            0		No Domiciliado sin Ruc
             1		DNI
             */
             let customer = _.find(this.customers, {

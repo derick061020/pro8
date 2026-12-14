@@ -1,0 +1,10 @@
+{
+    "label": "Ajustes",
+    "position": 70,
+    "icon": "settings",
+    "link": {
+        "type": "generated-index",
+        "slug": "ajustes",
+        "description": "Ajusta la app a tu gusto, configura la impresora de tickets, guarda una copia de tus datos de Lite y pasa de Lite a Pro."
+    }
+}

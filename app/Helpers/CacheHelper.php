@@ -58,7 +58,7 @@ class CacheHelper
             return Cache::tags($tags)->remember($key, $ttl, $callback);
         }
 
-        return Cache::remember($key, $ttl, $callback);
+        return Cache::remember(static::keyWithVersion($tags, $key), $ttl, $callback);
     }
 
     /**
@@ -72,7 +72,7 @@ class CacheHelper
         if (static::supportsTags()) {
             Cache::tags($tags)->forget($key);
         } else {
-            Cache::forget($key);
+            Cache::forget(static::keyWithVersion($tags, $key));
         }
     }
 
@@ -87,8 +87,26 @@ class CacheHelper
     {
         if (static::supportsTags()) {
             Cache::tags($tags)->flush();
+            return;
         }
+
+        $versionKey = static::versionKey($tags);
+        Cache::add($versionKey, 1);
+        Cache::increment($versionKey);
         // En drivers sin tags no hay entradas etiquetadas que vaciar.
         // La caché se invalida naturalmente por TTL o por forget() individual.
+    }
+
+    protected static function keyWithVersion(string|array $tags, string $key): string
+    {
+        $versionKey = static::versionKey($tags);
+        Cache::add($versionKey, 1);
+
+        return $key . ':v' . Cache::get($versionKey, 1);
+    }
+
+    protected static function versionKey(string|array $tags): string
+    {
+        return 'cache_tag_version_' . md5(json_encode((array) $tags));
     }
 }

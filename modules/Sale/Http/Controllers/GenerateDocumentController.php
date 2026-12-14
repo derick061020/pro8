@@ -37,7 +37,7 @@
                 ['id' => '03', 'name' => 'Boleta'],
                 ['id' => 'nv', 'name' => 'Nota de venta'],
             ];
-            $payment_method_types = PaymentMethodType::all();
+            $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
             $payment_destinations = $this->getPaymentDestinations();
 
             return compact('series', 'document_types', 'payment_method_types', 'payment_destinations', 'establishment');

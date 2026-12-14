@@ -2,16 +2,24 @@
 
 namespace Modules\Report\Http\Resources;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
+use Modules\Report\Helpers\ReportPreloadHelper;
 use \App\CoreFacturalo\Helpers\Template\ReportHelper;
 use App\CoreFacturalo\Helpers\Template\TemplateHelper;
 
 class DocumentCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
 
 
     public function toArray($request) {
 
+        // Relaciones que cada fila lee al transformarse: se cargan una sola vez
+        $this->loadCollectionRelations([
+            'seller', 'person', 'sale_note', 'agent', 'quotation.sale_opportunity', 'affected_documents.document',
+        ]);
+        ReportPreloadHelper::loadWebPlatforms($this->getCollectionModels());
 
         return $this->collection->transform(function(\App\Models\Tenant\Document $row, $key){
 
@@ -27,7 +35,7 @@ class DocumentCollection extends ResourceCollection
             $signal = $row->document_type_id;
             $state = $row->state_type_id;
 
-            $web_platforms = $row->getPlatformThroughItems();
+            $web_platforms = ReportPreloadHelper::getWebPlatforms($row);
             $seller = $row->getSellerData();
 
             $stablishment_info=ReportHelper::getLocationData($row);
@@ -65,10 +73,11 @@ class DocumentCollection extends ResourceCollection
                 'ruc' => $row->customer->number,
                 'note_sale' => $row->sale_note?$row->sale_note->number_full:'',
                 'date_sale' => $row->sale_note?$row->sale_note->date_of_issue->format('Y-m-d'):'',
-                'payment_form' => ($row->payments()->count() > 0) ? $row->payments()->first()->payment_method_type->description : '',
+                'payment_form' => ($row->payments->count() > 0) ? $row->payments->first()->payment_method_type->description : '',
                 'payment_method' => $payment_description,
                 'series' => $row->series,
                 'establishment_id' => $row->establishment_id,
+                'establishment_description' => ReportPreloadHelper::getEstablishmentName($row),
                 'alone_number' => $row->number,
                 'purchase_order' => $row->purchase_order,
                 'guides' => !empty($row->guides)?(array)$row->guides:null,
@@ -118,6 +127,13 @@ class DocumentCollection extends ResourceCollection
                 'agent_name' => optional($row->agent)->search_description,
                 'reference_data' => $row->reference_data,
                 'plate_number' => $row->getPlateNumberSaleReport(),
+
+                // Columnas compartidas con notas de venta y cotizaciones
+                'time_of_issue' => $row->time_of_issue,
+                'total_canceled' => (bool) $row->total_canceled,
+                'customer_region' => optional(optional($row->customer)->department)->description,
+                'documents' => [],
+                'total_discount' => $row->total_discount,
 
             ];
         });

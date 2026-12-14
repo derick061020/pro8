@@ -132,6 +132,15 @@ class ConsultCdr
         ];
 
         if ($model instanceof Service) {
+            if (!isset($response['cdr'])) {
+                // El PSE respondió sin CDR (aún no disponible o error): se informa al usuario
+                // sin cambiar el estado del comprobante. Antes: "Undefined array key cdr".
+                return [
+                    'success' => false,
+                    'message' => $response['message'] ?? 'El PSE no devolvió el CDR del comprobante.',
+                ];
+            }
+
             $this->validationCodeResponse($code, $response['message'], $response['cdr']);
         } else {
             $this->validationCodeResponseIntegration($code, $response['message'], $response);

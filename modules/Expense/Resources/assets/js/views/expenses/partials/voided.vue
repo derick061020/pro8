@@ -12,11 +12,11 @@
                     </div>
                 </div> -->
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button @click.prevent="close()">Cancelar</el-button>
-                <el-button type="danger" @click.prevent="voided()" :loading="loading_submit">Anular</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button type="danger" @click.prevent="voided()" :loading="loading_submit">Anular</el-button>
+        </span>
     </el-dialog>
 </template>
 

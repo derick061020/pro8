@@ -12,6 +12,8 @@
      * @package App\Http\Resources\Tenant
      */
     class PurchaseItemCollection extends ResourceCollection {
+        use \App\Traits\LoadsCollectionRelations;
+
         /**
          * Transform the resource collection into an array.
          *
@@ -21,6 +23,9 @@
          */
         public function toArray($request) {
             $configuration = Configuration::first();
+
+            // La compra de cada fila (y su cliente) se carga una sola vez
+            $this->loadCollectionRelations(['purchase.customer']);
             return $this->collection->transform(function ($row, $key) use ($configuration) {
 
                 /** @var \App\Models\Tenant\PurchaseItem $row */

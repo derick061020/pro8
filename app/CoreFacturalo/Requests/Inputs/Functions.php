@@ -10,44 +10,45 @@ use Modules\Document\Models\SeriesConfiguration;
 
 class Functions
 {
-    public static function newNumber($soap_type_id, $document_type_id, $series, $number, $model)
+    /**
+     * @param bool $fresh Lee el último número con bloqueo compartido (lectura
+     *                    actual) en vez de la foto de la transacción. Solo tiene
+     *                    sentido con la serie ya bloqueada por el llamador.
+     */
+    public static function newNumber($soap_type_id, $document_type_id, $series, $number, $model, $fresh = false)
     {
         // Marca la serie como en uso al asignarle número en emisión (§4.7).
         Series::markInUse($document_type_id, $series);
 
         if ($number === '#') {
+            // Serie con comprobantes: sigue al ultimo emitido.
+            $query = $model::where('soap_type_id', $soap_type_id)
+                ->where('document_type_id', $document_type_id)
+                ->where('series', $series);
 
-            $document = $model::select('number')
-                                    ->where('document_type_id', $document_type_id)
-                                    ->where('series', $series)
-                                    ->orderBy('number', 'desc')
-                                    ->first();
+            // max() sobre la columna entera evita saltos frente a orderBy sobre
+            // el indice; la lectura con bloqueo no admite agregados, asi que
+            // ordena sobre el indice compuesto del correlativo.
+            $max = $fresh
+                ? $query->toBase()->orderByDesc('number')->sharedLock()->value('number')
+                : $query->max('number');
 
-            if($document){
-
-                return (int)$document->number+1;
-
-            }else{
-
-                $series_configuration = SeriesConfiguration::where([['document_type_id',$document_type_id],['series',$series]])->first();
-                return ($series_configuration) ? (int) $series_configuration->number:1;
-
+            if ($max !== null) {
+                return (int) $max + 1;
             }
 
+            // Serie sin comprobantes: arranca despues del ultimo correlativo
+            // declarado en Series > Correlativo (si declara 99, emite 100).
+            // De ahi en adelante avanza sucesivamente.
+            $series_configuration = SeriesConfiguration::where([
+                ['document_type_id', $document_type_id],
+                ['series', $series],
+            ])->first();
+
+            return ($series_configuration) ? (int) $series_configuration->number + 1 : 1;
         }
 
         return $number;
-
-        // if ($number === '#') {
-        //     $document = $model::select('number')
-        //                         ->where('soap_type_id', $soap_type_id)
-        //                         ->where('document_type_id', $document_type_id)
-        //                         ->where('series', $series)
-        //                         ->orderBy('number', 'desc')
-        //                         ->first();
-        //     return ($document)?(int)$document->number+1:1;
-        // }
-        // return $number;
     }
 
     public static function filename($company, $document_type_id, $series, $number)
@@ -58,6 +59,7 @@ class Functions
     public static function validateUniqueDocument($soap_type_id, $document_type_id, $series, $number, $model)
     {
         $document = $model::where('document_type_id', $document_type_id)
+                        ->where('soap_type_id', $soap_type_id)
                         ->where('series', $series)
                         ->where('number', $number)
                         ->first();

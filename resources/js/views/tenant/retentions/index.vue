@@ -32,16 +32,16 @@
                         <td>
                             <span class="badge bg-secondary text-white" :class="{'bg-secondary': (row.state_type_id === '01'), 'bg-info': (row.state_type_id === '03'), 'bg-success': (row.state_type_id === '05'), 'bg-secondary': (row.state_type_id === '07'), 'bg-dark': (row.state_type_id === '09')}">{{row.state_type_description}}</span>
                         </td>
-                        <td class="text-end">{{ row.total_retention }}</td>
-                        <td class="text-end">{{ row.total }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total_retention) }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total) }}</td>
                         <td class="text-end">
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-info me-1"
+                            <button type="button" class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                     @click.prevent="clickDownload(row.download_external_xml)">XML</button>
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-info me-1"
+                            <button type="button" class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                     @click.prevent="clickDownload(row.download_external_pdf)">PDF</button>
 
                                     
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-info me-1"
+                            <button type="button" class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                     @click.prevent="clickOptions(row.id)"
                                     v-if="row.has_cdr">CDR</button>
 
@@ -74,8 +74,10 @@
 
     import DataTable from '../../../components/DataTable.vue'
     import RetentionOptions from './partials/options.vue'
+    import {decimalQuantity} from '@mixins/decimal-quantity'
 
     export default {
+        mixins: [decimalQuantity],
         components: {DataTable, RetentionOptions},
         data() {
             return {

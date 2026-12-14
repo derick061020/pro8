@@ -77,7 +77,8 @@ class OrderNoteController extends Controller
 
     public function lists(Request $request)
     {
-        $records = OrderNote::where(function($q) use($request){
+        // whereTypeUser(): un vendedor solo ve sus pedidos, como en la web
+        $records = OrderNote::whereTypeUser()->where(function($q) use($request){
                                 $q->where('prefix', 'like', "%{$request->input}%" )
                                     ->orWhere('id','like', "%{$request->input}%");
                             })

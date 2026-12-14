@@ -96,6 +96,10 @@
                         <div class="form-group">
                             <label class="control-label">Tipo de documento</label>
                             <el-select v-model="form.document_type_id"
+                                       :multiple="isSalesReport"
+                                       :collapse-tags="isSalesReport"
+                                       :placeholder="isSalesReport ? 'Todos' : 'Seleccionar'"
+                                       @change="changeDocumentTypes"
                                        clearable>
                                 <el-option v-for="option in document_types"
                                            :key="option.id"
@@ -164,7 +168,7 @@
                                 <el-option key="CREADOR"
                                            label="Registrado por"
                                            value="CREADOR"></el-option>
-                                <el-option v-show="form.document_type_id !== '80'"
+                                <el-option v-show="!isSaleNoteSelection"
                                            key="VENDEDOR"
                                            label="Vendedor asignado"
                                            value="VENDEDOR"></el-option>
@@ -259,10 +263,9 @@
                     </div>
 
 
-                    <div class="col-lg-12 col-md-12 col-md-12 col-sm-12"
+                    <div class="col-lg-12 col-md-12 col-sm-12 report-actions"
                          style="margin-top:29px">
                         <el-button :loading="loading_submit"
-                                   class="submit"
                                    icon="el-icon-search"
                                    type="primary"
                                    @click.prevent="getRecordsByFilter">Buscar
@@ -271,18 +274,18 @@
                         <template v-if="records.length>0 && resource  !== 'reports/document-detractions'">
 
 
-                            <div class="dropdown d-inline ml-1 mr-1">
+                            <div class="dropdown">
                                 
-                                <el-button class="submit"
+                                <el-button
                                         icon="el-icon-tickets"
                                         type="danger"
-                                        id="dropdownMenuButton"
+                                        id="dropdownPdfButton"
                                         data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
                                         >Exportar PDF
                                         <i class="el-icon-arrow-down el-icon--right"></i>
                                 </el-button>
  
-                                <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                <div class="dropdown-menu" aria-labelledby="dropdownPdfButton">
                                     <button class="dropdown-item" @click.prevent="clickDownload('pdf')">
                                         Formato estándar
                                     </button>
@@ -307,7 +310,7 @@
                                        @click.prevent="clickExport('pdf')">Exportar PDF
                             </el-button> -->
 
-                            <el-button  v-if="resource == 'reports/sales'" class="submit"
+                            <el-button  v-if="resource == 'reports/sales'"
                                        icon="el-icon-tickets"
                                        type="danger"
                                        @click.prevent="clickDownload('pdf-simple')">Exportar PDF Simple
@@ -315,11 +318,11 @@
 
 
 
-                            <div class="dropdown d-inline ml-1 mr-1">
+                            <div class="dropdown">
                                 
-                                <el-button class="submit"
+                                <el-button
                                         type="success"
-                                        id="dropdownMenuButton"
+                                        id="dropdownExcelButton"
                                         data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
                                         >
                                         <i class="fa fa-file-excel"></i>
@@ -327,7 +330,7 @@
                                         <i class="el-icon-arrow-down el-icon--right"></i>
                                 </el-button>
  
-                                <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                <div class="dropdown-menu" aria-labelledby="dropdownExcelButton">
                                     <button class="dropdown-item" @click.prevent="clickDownload('excel')">
                                         Formato estándar
                                     </button>
@@ -348,7 +351,7 @@
 
                             <!-- <el-button class="submit"
                                        type="success"
-                                       @click.prevent="clickExport('xlsx')"><i class="fa fa-file-excel"></i> Exportal
+                                       @click.prevent="clickExport('xlsx')"><i class="fa fa-file-excel"></i> Exportar
                                                                                                                 Excel
                             </el-button> -->
 
@@ -357,7 +360,7 @@
                                 content="Disponible para formato dinámico"
                                 placement="top-start">
 
-                                <el-button class="submit"
+                                <el-button
                                         type="info"
                                         @click.prevent="clickEmail()">C. Electrónico
                                 </el-button>
@@ -391,38 +394,12 @@
                         <tfoot v-if="resource == 'reports/sales' || resource == 'reports/purchases' || resource == 'reports/fixed-asset-purchases'">
 
                             <template v-if="resource == 'reports/sales'">
-                                <tr>
-                                    <td :colspan="colspanFootSales"></td>
-                                    <td v-if="visibleColumns.guides.visible"></td>
-                                    <td v-if="visibleColumns.options.visible"></td>
-                                    <td v-if="visibleColumns.web_platforms.visible"></td>
-                                    <td v-if="visibleColumns.total_charge.visible"></td>
-                                    <td><strong>Totales PEN</strong></td>
-                                    <td v-if="visibleColumns.total_exonerated.visible">{{ totals.acum_total_exonerated }}</td>
-                                    <td v-if="visibleColumns.total_unaffected.visible">{{ totals.acum_total_unaffected }}</td>
-                                    <td v-if="visibleColumns.total_free.visible">{{ totals.acum_total_free }}</td>
-
-                                    <td v-if="visibleColumns.total_taxed.visible">{{ totals.acum_total_taxed }}</td>
-                                    <td v-if="visibleColumns.total_igv.visible">{{ totals.acum_total_igv }}</td>
-                                    <td v-if="visibleColumns.total_isc.visible"></td>
-                                    <td v-if="visibleColumns.total.visible">{{ totals.acum_total }}</td>
+                                <tr v-for="currency in ['PEN', 'USD']" :key="currency">
+                                    <td v-for="(key, i) in footColumns" :key="key">
+                                        <strong v-if="i === footLabelIndex">Totales {{ currency }}</strong>
+                                        <template v-else-if="footTotal(key, currency) !== null">{{ formatDecimal(footTotal(key, currency)) }}</template>
+                                    </td>
                                 </tr>
-                                <tr>
-                                    <td :colspan="colspanFootSales"></td>
-                                    <td v-if="visibleColumns.guides.visible"></td>
-                                    <td v-if="visibleColumns.options.visible"></td>
-                                    <td v-if="visibleColumns.web_platforms.visible"></td>
-                                    <td v-if="visibleColumns.total_charge.visible"></td>
-                                    <td><strong>Totales USD</strong></td>
-                                    <td v-if="visibleColumns.total_exonerated.visible"></td>
-                                    <td v-if="visibleColumns.total_unaffected.visible"></td>
-                                    <td v-if="visibleColumns.total_free.visible"></td>
-                                    <td v-if="visibleColumns.total_taxed.visible">{{ totals.acum_total_taxed_usd }}</td>
-                                    <td v-if="visibleColumns.total_igv.visible">{{ totals.acum_total_igv_usd }}</td>
-                                    <td v-if="visibleColumns.total_isc.visible"></td>
-                                    <td v-if="visibleColumns.total.visible">{{ totals.acum_total_usd }}</td>
-                                </tr>
-
                             </template>
                             <template v-else>
                                 <!-- mostrar si no se aplica conversion a soles -->
@@ -430,13 +407,13 @@
                                 <tr>
                                     <td :colspan="colspanFootPurchase"></td>
                                     <td><strong>Totales PEN</strong></td>
-                                    <td>{{ totals.acum_total_exonerated }}</td>
-                                    <td>{{ totals.acum_total_unaffected }}</td>
-                                    <td>{{ totals.acum_total_free }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_exonerated) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_unaffected) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_free) }}</td>
 
-                                    <td>{{ totals.acum_total_taxed }}</td>
-                                    <td>{{ totals.acum_total_igv }}</td>
-                                    <td>{{ totals.acum_total }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_taxed) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_igv) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total) }}</td>
                                 </tr>
                                 <tr>
                                     <td :colspan="colspanFootPurchase"></td>
@@ -445,9 +422,9 @@
                                     <td></td>
                                     <td></td>
 
-                                    <td>{{ totals.acum_total_taxed_usd }}</td>
-                                    <td>{{ totals.acum_total_igv_usd }}</td>
-                                    <td>{{ totals.acum_total_usd }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_taxed_usd) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_igv_usd) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_usd) }}</td>
                                 </tr>
                                 </template>
                             </template>
@@ -472,14 +449,36 @@
 .font-custom {
     font-size: 15px !important
 }
+.report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.report-actions .el-button + .el-button {
+    margin-left: 0;
+}
 </style>
 <script>
 
 import moment from 'moment'
 import queryString from 'query-string'
 import EmailOptions from '../views/documents/partials/options.vue'
+import { decimalQuantity } from '@mixins/decimal-quantity'
+
+const FOOT_TOTALS = {
+    total_charge: {},
+    total_exonerated: { PEN: 'acum_total_exonerated' },
+    total_unaffected: { PEN: 'acum_total_unaffected' },
+    total_free: { PEN: 'acum_total_free' },
+    total_taxed: { PEN: 'acum_total_taxed', USD: 'acum_total_taxed_usd' },
+    total_igv: { PEN: 'acum_total_igv', USD: 'acum_total_igv_usd' },
+    total_isc: {},
+    total: { PEN: 'acum_total', USD: 'acum_total_usd' },
+}
 
 export default {
+    mixins: [decimalQuantity],
     components: {
         EmailOptions
     },
@@ -501,10 +500,10 @@ export default {
             required: false,
             default: false
         },
-        colspanFootSales: {
-            type: Number,
+        footColumns: {
+            type: Array,
             required: false,
-            default: 7
+            default: () => []
         },
     },
     data() {
@@ -554,10 +553,23 @@ export default {
         }
     },
     computed: {
+        // En ventas el tipo de documento es de selección múltiple
+        isSalesReport() {
+            return this.resource === 'reports/sales'
+        },
+        isSaleNoteSelection() {
+            const value = this.form.document_type_id
+            return Array.isArray(value) ? (value.length === 1 && value[0] === '80') : value === '80'
+        },
         cantChoiseUserWithUserType(){
             if(this.form.user_type && this.form.user_type.length > 1) return false;
             return true;
-        }
+        },
+        // la etiqueta "Totales" va en la columna anterior al primer total
+        footLabelIndex() {
+            const first = this.footColumns.findIndex(key => FOOT_TOTALS[key])
+            return first > 0 ? first - 1 : -1
+        },
     },
     created() {
         this.initForm()
@@ -598,6 +610,11 @@ export default {
 
     },
     methods: {
+        footTotal(key, currency) {
+            const totals = FOOT_TOTALS[key]
+            const field = totals ? totals[currency] : null
+            return field ? this.totals[field] : null
+        },
         checkScrollShadows() {
             const el = this.$refs.scrollContainer;
             if (!el) return;
@@ -611,8 +628,14 @@ export default {
         toggleInformation(){
             this.isVisible = !this.isVisible;
         },
+        changeDocumentTypes() {
+            // La nota de venta no tiene vendedor asignado
+            if (this.isSaleNoteSelection && this.form.user_type === 'VENDEDOR') {
+                this.form.user_type = 'CREADOR'
+            }
+        },
         ChangedSalesnote(){
-            if(this.form.document_type_id == '80' && this.form.user_type != null ){
+            if(this.isSaleNoteSelection && this.form.user_type != null ){
                 this.form.user_type = 'CREADOR';
             }
 
@@ -736,12 +759,12 @@ export default {
             })
         },
         clickDownload(type) {
+            // user_id y document_type_id van aparte, como JSON
+            const { user_id, document_type_id, ...form } = this.form
             let query = queryString.stringify({
                 columns: JSON.stringify(this.visibleColumns),
-                ...this.form
+                ...form
             });
-            delete(query.user_id)
-            delete(query.document_type_id)
 
             window.open(`/${this.resource}/${type}/?${query}&user_id=${JSON.stringify(this.form.user_id)}&document_type_id=${JSON.stringify(this.form.document_type_id)}`, '_blank');
         },
@@ -752,7 +775,7 @@ export default {
                 establishment_id: null,
                 person_id: null,
                 type_person: null,
-                document_type_id: null,
+                document_type_id: this.isSalesReport ? [] : null,
                 period: 'month',
                 date_start: moment().format('YYYY-MM-DD'),
                 date_end: moment().format('YYYY-MM-DD'),
@@ -801,7 +824,14 @@ export default {
                 this.pagination.per_page = parseInt(response.data.meta.per_page)
                 this.loading_submit = false
                 // this.initTotals()
-                if (this.resource == 'reports/sales' || this.resource == 'reports/purchases' || this.resource == 'reports/fixed-asset-purchases') this.getTotals(response.data.data)
+                if (this.resource == 'reports/sales' || this.resource == 'reports/purchases' || this.resource == 'reports/fixed-asset-purchases') {
+                    // Totales de todo el filtro calculados en el servidor; si no llegan, se suma la página
+                    if (response.data.totals) {
+                        this.totals = response.data.totals
+                    } else {
+                        this.getTotals(response.data.data)
+                    }
+                }
             });
 
 
@@ -810,13 +840,13 @@ export default {
             if(this.users.length  > 0){
                 // delete(this.form.type_person)
             }
+            // user_id y document_type_id van aparte, como JSON
+            const { user_id, document_type_id, ...form } = this.form
             let parameters = queryString.stringify({
                 page: this.pagination.current_page,
                 limit: this.limit,
-                ...this.form
+                ...form
             })
-            delete(parameters.user_id)
-            delete(parameters.document_type_id)
 
             return `${parameters}&user_id=${JSON.stringify(this.form.user_id)}&document_type_id=${JSON.stringify(this.form.document_type_id)}`
 

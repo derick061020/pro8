@@ -1,0 +1,10 @@
+{
+    "label": "Cotizaciones y compras",
+    "position": 30,
+    "icon": "file-invoice",
+    "link": {
+        "type": "generated-index",
+        "slug": "cotizaciones-y-compras",
+        "description": "Cotiza a tus clientes y registra las compras a tus proveedores desde el celular. Solo en Búho Pro."
+    }
+}

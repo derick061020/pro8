@@ -223,7 +223,7 @@
 
                     <div class="col-lg-7 col-md-7 col-md-7 col-sm-12 mt-3">
                         <el-button :loading="loading_submit"
-                                   class="submit me-2"
+                                   class="me-2"
                                    icon="el-icon-search"
                                    type="primary"
                                    @click.prevent="getRecordsByFilter">Buscar
@@ -231,15 +231,15 @@
 
                         <template v-if="records.length>0 && resource  !== 'reports/document-detractions'">
 
-                            <el-button class="submit me-2"
+                            <el-button class="me-2"
                                        icon="el-icon-tickets"
                                        type="danger"
                                        @click.prevent="clickDownload('pdf')">Exportar PDF
                             </el-button>
 
-                            <el-button class="submit"
+                            <el-button
                                        type="success"
-                                       @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel"></i> Exportal
+                                       @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel"></i> Exportar
                                                                                                                 Excel
                             </el-button>
 
@@ -271,8 +271,8 @@
                             <template>
                                 <tr>
                                     <td class="text-end" colspan="10">TOTAL:</td>
-                                    <td class="text-center">{{ totals.acum_unit_gain}}</td>
-                                     <td class="text-center">{{ totals.acum_overall_profit}}</td>
+                                    <td class="text-center">{{ formatDecimal(totals.acum_unit_gain) }}</td>
+                                     <td class="text-center">{{ formatDecimal(totals.acum_overall_profit) }}</td>
                                 </tr>
 
                             </template>
@@ -303,8 +303,10 @@
 
 import moment from 'moment'
 import queryString from 'query-string'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     props: {
         resource: String,
         applyCustomer: {
@@ -469,8 +471,8 @@ export default {
 
             this.initTotals()
 
-            this.totals.acum_unit_gain = records.reduce((accum,item) => accum + Number(item.unit_gain), 0).toFixed(2)
-            this.totals.acum_overall_profit = records.reduce((accum,item) => accum + Number(item.overall_profit), 0).toFixed(2)
+            this.totals.acum_unit_gain = records.reduce((accum,item) => accum + Number(item.unit_gain), 0)
+            this.totals.acum_overall_profit = records.reduce((accum,item) => accum + Number(item.overall_profit), 0)
             
         },
         clickDownload(type) {

@@ -5,7 +5,7 @@
         @close="close"
         @open="create"
     >
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="submit">
             <el-tabs v-model="tabActive">
                 <!--Tipo Doc. Identidad-->
@@ -74,56 +74,13 @@
                                 <label class="control-label">
                                     Número
                                 </label>
-                                <div v-if="api_service_token != false">
-                                    <x-input-service
-                                        v-model="form.number"
-                                        :identity_document_type_id="
-                                            form.identity_document_type_id
-                                        "
-                                        @search="searchNumber"
-                                    ></x-input-service>
-                                </div>
-                                <div v-else>
-                                    <el-input
-                                        v-model="form.number"
-                                        :maxlength="maxLength"
-                                        dusk="number"
-                                    >
-                                        <template
-                                            v-if="
-                                                form.identity_document_type_id ===
-                                                    '6' ||
-                                                    form.identity_document_type_id ===
-                                                        '1'
-                                            "
-                                        >
-                                            <el-button
-                                                slot="append"
-                                                :loading="loading_search"
-                                                icon="el-icon-search"
-                                                type="primary"
-                                                @click.prevent="searchCustomer"
-                                            >
-                                                <template
-                                                    v-if="
-                                                        form.identity_document_type_id ===
-                                                            '6'
-                                                    "
-                                                >
-                                                    SUNAT
-                                                </template>
-                                                <template
-                                                    v-if="
-                                                        form.identity_document_type_id ===
-                                                            '1'
-                                                    "
-                                                >
-                                                    RENIEC
-                                                </template>
-                                            </el-button>
-                                        </template>
-                                    </el-input>
-                                </div>
+                                <x-input-service
+                                    v-model="form.number"
+                                    :identity_document_type_id="
+                                        form.identity_document_type_id
+                                    "
+                                    @search="searchNumber"
+                                ></x-input-service>
 
                                 <small
                                     v-if="errors.number"
@@ -210,7 +167,7 @@
                                 class="form-group"
                             >
                                 <label class="control-label"
-                                    >Dias de crédito</label
+                                    >Días de crédito</label
                                 >
                                 <el-input-number
                                     v-model="form.credit_days"
@@ -1188,19 +1145,16 @@
                                             <td>{{ row.password }}</td>
                                             <td class="text-end">
                                                 <button
-                                                    class="btn waves-effect waves-light btn-xs btn-info"
+                                                    class="btn btn-xs btn-info btn-shad me-1"
                                                     type="button"
                                                     @click="
                                                             ediItem(row, index)
                                                         "
                                                 >
-                                                        <span
-                                                            style="font-size:10px;"
-                                                        >&#9998;</span
-                                                        >
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
                                                 </button>
                                                 <button
-                                                    class="btn waves-effect waves-light btn-xs btn-danger"
+                                                    class="btn btn-xs btn-danger btn-shad"
                                                     type="button"
                                                     @click.prevent="
                                                             clickRemoveItem(
@@ -1208,7 +1162,7 @@
                                                             )
                                                         "
                                                 >
-                                                    x
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
@@ -1222,7 +1176,7 @@
                             <div class="col-12  text-center">
                                 <div class="form-group">
                                     <button
-                                        class="btn waves-effect waves-light btn-primary"
+                                        class="btn btn-primary"
                                         type="button"
                                         @click="clickAddItem"
                                     >
@@ -1234,18 +1188,6 @@
                     </div>
                 </el-tab-pane>
             </el-tabs>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()">
-                    Cancelar
-                </el-button>
-                <el-button
-                    :loading="loading_submit"
-                    native-type="submit"
-                    type="primary"
-                >
-                    Guardar
-                </el-button>
-            </div>
         </form>
 
         <person-form
@@ -1257,6 +1199,19 @@
             @add="addRow"
         >
         </person-form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">
+                Cancelar
+            </el-button>
+            <el-button
+                :loading="loading_submit"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+            >
+                Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 

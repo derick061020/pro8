@@ -1,0 +1,10 @@
+{
+    "label": "Clientes",
+    "position": 6,
+    "icon": "users",
+    "link": {
+        "type": "generated-index",
+        "slug": "clientes",
+        "description": "Todo lo del menú Clientes: registrar, importar y exportar clientes, tipos de clientes con su precio y agentes de ventas."
+    }
+}

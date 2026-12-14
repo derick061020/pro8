@@ -25,9 +25,17 @@ class CompanyController extends Controller
         }
 
         $establishment_id =  $user->establishment_id;
-        $establishments = Establishment::without(['country', 'department', 'province', 'district'])->where('id', $establishment_id)->get();
+        $establishments = Establishment::without(['country', 'department', 'province', 'district'])
+            ->when($establishment_id, fn($q) => $q->where('id', $establishment_id))
+            ->get();
+
+        // Red de seguridad: si el usuario no tiene establishment_id o apunta a uno inexistente.
+        if ($establishments->isEmpty()) {
+            $establishments = Establishment::without(['country', 'department', 'province', 'district'])
+                ->take(1)->get();
+        }
         $series = collect($user->getSeries())->values()->all();
-        $customers = Person::without(['country', 'department', 'province', 'district'])
+        /*$customers = Person::without(['country', 'department', 'province', 'district'])
                                ->whereType('customers')
                                ->whereIsEnabled()
                                ->orderBy('name')
@@ -44,19 +52,102 @@ class CompanyController extends Controller
                                         'telefono'                               => $row->telephone,
                                     ];
 
-                                });
-        $payment_method_types = PaymentMethodType::NotCredit()->
-        where('id', '!=', '07')->get();
+                                });*/
+        // Lista inicial para el login de Vendeya (compatibilidad). La búsqueda
+        // completa usa GET /api/company/customers?input=
+        $customers = $this->customersQuery()
+            ->orderBy('name')
+            ->take(2000)
+            ->get()
+            ->map(fn ($row) => $this->transformCustomer($row))
+            ->values();
+        // Solo medios con los que se puede cobrar: "Contado" y los inactivos o
+        // marcados solo para pagos se rechazan al registrar el cobro.
+        $payment_method_types = PaymentMethodType::active()
+            ->notCredit()
+            ->where(fn ($q) => $q->where('is_payment_medium', true)->orWhereNull('is_payment_medium'))
+            ->forIncome()
+            ->where('id', '!=', '07')
+            ->ordered()
+            ->get()
+            ->each(function ($row) {
+                // Para que el cliente elija el destino que acepta el servidor
+                $row->goes_to_cash_drawer = $row->goesToCashDrawer();
+                $row->allowed_destination_type = $row->getAllowedDestinationType();
+            });
 
-        $payment_destinations = $this->getPaymentDestinations();
+        // Solo cuentas que reciben cobros (la tarjeta de la empresa no)
+        $payment_destinations = $this->getPaymentDestinations()
+            ->filter(fn ($row) => $row['id'] === 'cash' || ($row['receives_income'] ?? true))
+            ->values();
         return [
             'series' => $series,
             'establishments' => $establishments,
-            'company' =>  Company::active(),
+            // Sin credenciales, certificado ni tokens (Mozo/Vendeya usan id,
+            // number, name, trade_name, logo...); la configuración SUNAT sin
+            // secretos está en GET /api/company/sunat-config (solo admin).
+            'company' => optional(Company::active())->makeHidden(Company::SECRET_ATTRIBUTES),
             'customers' => $customers,
             'payment_method_types' => $payment_method_types,
             'payment_destinations' => $payment_destinations
         ];
 
+    }
+
+    /**
+     * Búsqueda de clientes para Vendeya / Mozo.
+     * GET /api/company/customers?input=...&identity_document_type_id=6&limit=30
+     */
+    public function searchCustomers(Request $request)
+    {
+        $input = trim((string) $request->input('input', ''));
+        $identityDocumentTypeId = $request->input('identity_document_type_id');
+        $limit = (int) $request->input('limit', 30);
+        $limit = $limit > 0 ? min($limit, 50) : 30;
+
+        $query = $this->customersQuery();
+
+        if ($input !== '') {
+            $query->where(function ($q) use ($input) {
+                $q->where('number', 'like', "%{$input}%")
+                    ->orWhere('name', 'like', "%{$input}%");
+            });
+        }
+
+        if ($identityDocumentTypeId !== null && $identityDocumentTypeId !== '') {
+            $query->where('identity_document_type_id', (string) $identityDocumentTypeId);
+        }
+
+        $customers = $query->orderBy('name')
+            ->take($limit)
+            ->get()
+            ->map(fn ($row) => $this->transformCustomer($row))
+            ->values();
+
+        return [
+            'success' => true,
+            'customers' => $customers,
+        ];
+    }
+
+    private function customersQuery()
+    {
+        return Person::without(['country', 'department', 'province', 'district'])
+            ->whereType('customers')
+            ->whereIsEnabled();
+    }
+
+    private function transformCustomer(Person $row): array
+    {
+        return [
+            'id'                                 => $row->id,
+            'codigo_tipo_documento_identidad'    => $row->identity_document_type_id,
+            'numero_documento'                   => $row->number,
+            'apellidos_y_nombres_o_razon_social' => $row->name,
+            'codigo_pais'                        => $row->country_id,
+            'direccion'                          => $row->address,
+            'correo_electronico'                 => $row->email,
+            'telefono'                           => $row->telephone,
+        ];
     }
 }

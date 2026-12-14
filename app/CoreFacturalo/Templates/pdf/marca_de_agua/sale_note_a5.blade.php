@@ -8,7 +8,7 @@
     $left =  ($document->series) ? $document->series : $document->prefix;
     $tittle = $left.'-'.str_pad($document->number, 8, '0', STR_PAD_LEFT);
     $payments = $document->payments;
-    // $accounts = \App\Models\Tenant\BankAccount::all();
+    // $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
     $accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
 
     $logo = "storage/uploads/logos/{$company->logo}";
@@ -16,8 +16,7 @@
         $logo = "{$establishment->logo}";
     }
 
-    $logo_path = public_path($logo);
-    $has_logo = !empty($logo) && is_file($logo_path);
+    $has_logo = \App\CoreFacturalo\Helpers\Template\TemplateHelper::existsFileInUploads($logo);
 
     $configurationInPdf= App\CoreFacturalo\Helpers\Template\TemplateHelper::getConfigurationInPdf();
     
@@ -52,7 +51,7 @@
 <body>
 @if($document->state_type->id == '11')
     <div class="company_logo_box" style="position: absolute; text-align: center; top:30%;">
-        <img src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png")))}}" alt="anulado" class="" style="opacity: 0.6;">
+        <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."anulado.png") }}" alt="anulado" class="" style="opacity: 0.6;">
     </div>
 @elseif($has_logo)
     <div class="item_watermark" style="
@@ -64,7 +63,7 @@
         text-align: center;
     ">
         <img 
-            src="data:{{ mime_content_type(public_path("{$logo}")) }};base64,{{ base64_encode(file_get_contents(public_path("{$logo}"))) }}" 
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}" 
             alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" 
             style="width: 100%; height: auto; object-fit: contain; opacity: 0.1;"
         >
@@ -73,7 +72,7 @@
 @if($document->state_type->id == '09')
     <div style="position: absolute; width: 100%; text-align: center; top:30%; left: 0; right: 0; margin: auto;">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."rechazado.png") }}"
             alt="rechazado" class="" style="opacity: 0.6; width: 50%;">
     </div>
 @endif
@@ -82,7 +81,7 @@
         @if($has_logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("{$logo}"))}};base64, {{base64_encode(file_get_contents(public_path("{$logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
         @else
@@ -273,7 +272,7 @@
 
             <td width="140px">PUNTOS POR LA COMPRA</td>
             <td width="8px">:</td>
-            <td>{{ $document->getPointsBySale() }}</td>
+            <td>{{ $document->getPointsBySale() }}@if(($document->point_system_data->redemption->points ?? 0) > 0) / Canjeados: {{ $document->point_system_data->redemption->points }}@endif</td>
         </tr>
     </table>
 @endif
@@ -372,7 +371,7 @@ foreach ($document->items as $row) {
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-center align-top cell-solid-rl">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center align-top cell-solid-rl">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left cell-solid-rl">
                 @if($row->name_product_pdf)
                     {!!$row->name_product_pdf!!}
@@ -388,7 +387,9 @@ foreach ($document->items as $row) {
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
 
@@ -403,6 +404,11 @@ foreach ($document->items as $row) {
                 @if($row->item->used_points_for_exchange ?? false)
                     <br>
                     <span style="font-size: 9px">*** Canjeado por {{$row->item->used_points_for_exchange}}  puntos ***</span>
+                @endif
+
+                @if($row->item->points_redeemed ?? false)
+                    <br>
+                    <span style="font-size: 9px">*** Desc. por {{$row->item->points_redeemed}} puntos ***</span>
                 @endif
             </td>
             @if($showSerieColumn)
@@ -424,8 +430,8 @@ foreach ($document->items as $row) {
             @endif
             @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
             @php
-                $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+                $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+                $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
             @endphp
 
             @if($showLoteColumn)
@@ -562,12 +568,6 @@ foreach ($document->items as $row) {
                 IGV. {{$document->currency_type->symbol}}
             </td>
             <td class="p-1 text-right align-top desc cell-solid font-bold">{{ number_format($document->total_igv, 2) }}</td>
-        </tr>
-        <tr>
-            <td class="p-1 text-left align-top desc cell-solid font-bold" colspan="{{ $colspan_total }}" style="white-space: nowrap;">
-                Productos: {{ rtrim(rtrim(number_format(collect($document->items)->sum(function ($item) { return (float) data_get($item, 'quantity', 0); }), 2, '.', ''), '0'), '.') }}
-            </td>
-            <td class="p-1 text-right align-top desc cell-solid font-bold"></td>
         </tr>
         <tr>
             <td class="p-1 text-right align-top desc cell-solid font-bold" colspan="{{ $colspan_total }}">

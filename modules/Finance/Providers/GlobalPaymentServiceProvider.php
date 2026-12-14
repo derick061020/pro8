@@ -12,6 +12,7 @@ use Modules\Sale\Models\ContractPayment;
 use Modules\Sale\Models\TechnicalServicePayment;
 use Modules\Expense\Models\ExpensePayment;
 use Modules\Finance\Models\IncomePayment;
+use Modules\Payment\Models\PaymentLinkPayment;
 use Modules\Pos\Models\CashTransaction;
 use Illuminate\Support\ServiceProvider;
 use Modules\Hotel\Models\HotelRentItemPayment;
@@ -37,6 +38,9 @@ class GlobalPaymentServiceProvider extends ServiceProvider
         $this->deletingPayment(CashTransaction::class);
         $this->deletingPayment(TechnicalServicePayment::class);
         $this->deletingPayment(HotelRentItemPayment::class);
+        // Faltaban: al borrarlos, su movimiento seguia sumando en la caja.
+        $this->deletingPayment(\App\Models\Tenant\PurchaseSettlementPayment::class);
+        $this->deletingPayment(\Modules\Expense\Models\BankLoanPayment::class);
         
         $this->paymentsPurchases(); 
 
@@ -46,7 +50,15 @@ class GlobalPaymentServiceProvider extends ServiceProvider
     {
 
         $model::deleting(function ($record) {
-            
+
+            // El movimiento de caja se borra aqui y no en un observer de
+            // GlobalPayment porque la linea de abajo hace un delete por query,
+            // que no dispara eventos de modelo.
+            // Un pago de una caja cerrada no se borra: cambiaria su arqueo.
+            app(\App\Services\Tenant\CashLedger::class)->assertNotInClosedCash(get_class($record), $record->id, 'eliminar');
+
+            app(\App\Services\Tenant\CashLedger::class)->forget(get_class($record), $record->id);
+
             if($record->global_payment){
                 $record->global_payment()->delete();
             }
@@ -64,7 +76,36 @@ class GlobalPaymentServiceProvider extends ServiceProvider
                 }
             }
 
+            $this->revertPaymentLinkPayments($record);
+
         });
+
+    }
+
+
+    /**
+     *
+     * Devolver a pendiente el detalle del link de pago cuando se elimina el pago generado
+     *
+     * El link deja de estar pagado porque su pago ya no existe
+     *
+     * @param  mixed $record
+     * @return void
+     */
+    private function revertPaymentLinkPayments($record)
+    {
+
+        $rows = PaymentLinkPayment::where('payment_id', $record->id)
+                    ->where('payment_type', get_class($record))
+                    ->get();
+
+        foreach ($rows as $row) {
+
+            $row->setAsPending();
+
+            if(optional($row->payment_link)->is_paid) $row->payment_link->setAsPending();
+
+        }
 
     }
  

@@ -12,6 +12,7 @@ use Modules\Account\Models\EjbReportConfiguration;
 use Illuminate\Support\Facades\DB;
 use Modules\Account\Exports\ReportAccountingAdsoftExport;
 use Modules\Account\Exports\ReportAccountingConcarExport;
+use Modules\Account\Exports\ReportAccountingStarsoftExport;
 use Modules\Account\Exports\ReportAccountingFoxcontExport;
 use Modules\Account\Exports\ReportAccountingContasisExport;
 use Modules\Account\Exports\ReportAccountingSumeriusExport;
@@ -45,6 +46,17 @@ class AccountController extends Controller
         $filename = 'Reporte_' . ucfirst($type) . '_Ventas_' . date('YmdHis');
 
         switch ($type) {
+            case 'starsoft':
+                $data = [
+                    'records' => $this->getStructureStarsoft($this->getAllDocuments($d_start, $d_end)),
+                ];
+
+                $report = (new ReportAccountingStarsoftExport)
+                    ->data($data)
+                    ->download($filename . '.xls');
+
+                return $report;
+
             case 'concar':
                 $data = [
                     'records' => $this->getStructureConcar($this->getAllDocuments($d_start, $d_end)),
@@ -409,8 +421,13 @@ class AccountController extends Controller
             'transfer' => 104101,
         ];
 
-        return $documents->transform(function ($row) use ($company_account, $account_debit_debit) {
-            $ebj_configuration = EjbReportConfiguration::where('document_type_id', $row->document_type_id)->first();
+        // configuraciones y sus cuentas bancarias: una sola consulta para todos los comprobantes
+        $ebj_configurations = EjbReportConfiguration::with(['bank_account_pen', 'bank_account_usd'])->get();
+
+        return $documents->transform(function ($row) use ($company_account, $account_debit_debit, $ebj_configurations) {
+            $ebj_configuration = $ebj_configurations->first(function ($configuration) use ($row) {
+                return (string) $configuration->document_type_id === (string) $row->document_type_id;
+            });
             $income_account = null;
             $receivable = $ebj_configuration ? ($row->currency_type_id === 'PEN' ? $ebj_configuration->bank_account_pen->number : $ebj_configuration->bank_account_usd->number) : '';
 
@@ -543,6 +560,159 @@ class AccountController extends Controller
         return Carbon::parse($date)->format('d/m/Y');
     }
 
+
+    private function getStarsoftShortDocumentType($document_type_id)
+    {
+        switch ($document_type_id) {
+            case '01':
+                return 'FT';
+            case '03':
+                return 'BV';
+            case '07':
+                return 'NC';
+            case '08':
+                return 'ND';
+        }
+
+        return '';
+    }
+
+    /**
+     * Serie + número a 7 dígitos, sin guion (ej. F001-123 => F0010000123), formato que usa StarSoft.
+     */
+    private function formatStarsoftNumber($number_full)
+    {
+        $parts = explode('-', (string) $number_full);
+        $series = $parts[0] ?? '';
+        $number = $parts[1] ?? '';
+
+        return $series . str_pad($number, 7, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Exportación de ventas para StarSoft (migrada desde la personalización de Pro5 de abatargo).
+     * Cada comprobante genera 3 líneas: total, IGV y subtotal, con las cuentas de CompanyAccount.
+     * En notas de crédito el total va al haber (H) y el IGV y el subtotal al debe (D); en el resto, al revés.
+     */
+    private function getStructureStarsoft($documents)
+    {
+        $company_account = CompanyAccount::first();
+        $rows = [];
+
+        foreach ($documents as $index => $row) {
+            $date_of_issue = Carbon::parse($row->date_of_issue);
+            $is_pen = $row->currency_type_id === 'PEN';
+            $document_type_id = $this->getStarsoftShortDocumentType($row->document_type_id);
+            $number_index = str_pad($index + 1, 4, '0', STR_PAD_LEFT);
+            $main_gloss = 'VENTAS DEL DIA ' . $date_of_issue->format('dmY');
+            $period = $date_of_issue->format('Ym');
+            $date_of_due = ($row->invoice && $row->invoice->date_of_due)
+                ? Carbon::parse($row->invoice->date_of_due)->format('d/m/Y')
+                : '';
+
+            // 09 rechazado, 11 anulado, 13 por anular
+            $is_nulled = in_array($row->state_type_id, ['09', '11', '13']) ? 1 : 0;
+            $is_voided_or_rejected = in_array($row->state_type_id, ['09', '11']);
+            $is_export = $row->total_exportation > 0 ? 1 : 0;
+            $is_exonerated = $row->total_exonerated > 0 ? 1 : 0;
+
+            $reference_document_type_id = '';
+            $reference_number_full = '';
+            $reference_date_of_issue = '';
+
+            if (in_array($row->document_type_id, ['07', '08'])) {
+                $affected_document = optional($row->note)->affected_document;
+
+                if ($affected_document) {
+                    $reference_document_type_id = $this->getStarsoftShortDocumentType($affected_document->document_type_id);
+                    $reference_number_full = $this->formatStarsoftNumber($affected_document->number_full);
+                    $reference_date_of_issue = Carbon::parse($affected_document->date_of_issue)->format('d/m/Y');
+                }
+            }
+
+            $sum_igv = 0;
+            $igv_rate = 0;
+            $sum_total = 0;
+
+            if (!$is_voided_or_rejected) {
+                foreach ($row->items as $item) {
+                    $sum_igv += $item->total_igv;
+                    $igv_rate = $item->percentage_igv;
+                    $sum_total += $item->total;
+                }
+            }
+
+            $nro_doc = $this->formatStarsoftNumber($row->number_full);
+            $customer_number = optional($row->customer)->number;
+            $customer_name = optional($row->customer)->name;
+            $is_credit_note = $row->document_type_id === '07';
+
+            $lines = [
+                [
+                    'account' => $is_pen ? optional($company_account)->total_pen : optional($company_account)->total_usd,
+                    'igv' => $sum_igv,
+                    'igv_rate' => $igv_rate,
+                    'amount' => $sum_total,
+                    'side' => $is_credit_note ? 'H' : 'D',
+                ],
+                [
+                    'account' => $is_pen ? optional($company_account)->igv_pen : optional($company_account)->igv_usd,
+                    'igv' => '',
+                    'igv_rate' => '',
+                    'amount' => $sum_igv,
+                    'side' => $is_credit_note ? 'D' : 'H',
+                ],
+                [
+                    'account' => $is_pen ? optional($company_account)->subtotal_pen : optional($company_account)->subtotal_usd,
+                    'igv' => '',
+                    'igv_rate' => '',
+                    'amount' => $sum_total - $sum_igv,
+                    'side' => $is_credit_note ? 'D' : 'H',
+                ],
+            ];
+
+            foreach ($lines as $line) {
+                $rows[] = [
+                    'col_J' => $line['account'],
+                    'col_C' => $period,
+                    'col_A' => '03',
+                    'col_B' => $number_index,
+                    'col_DATEREG' => $date_of_issue->format('d/m/Y'),
+                    'col_TIPOANEX' => '02', // 02 = clientes
+                    'col_K' => $customer_number,
+                    'col_Q' => $document_type_id,
+                    'col_NRODOC' => $nro_doc,
+                    'col_NDOCFINAL' => '',
+                    'col_S' => $date_of_issue->format('d/m/Y'),
+                    'col_Y' => $reference_document_type_id,
+                    'col_Z' => $reference_number_full,
+                    'col_IGV' => $line['igv'],
+                    'col_VISC' => number_format((float) $row->total_isc, 2, '.', ''),
+                    'col_OTRIB' => '',
+                    'col_TIGV' => $line['igv_rate'],
+                    'col_IMPORTE' => $line['amount'],
+                    'col_CONVTA' => 'VTA',
+                    'col_F' => $row->exchange_rate_sale,
+                    'col_E_AND_V' => $main_gloss . '-' . $document_type_id . '-' . $row->number_full . '--' . $nro_doc,
+                    'col_V' => $document_type_id . '-' . $row->number_full . '--' . $nro_doc,
+                    'col_DOCANUL' => $is_nulled,
+                    'col_M' => $line['side'],
+                    'col_RUCCLI' => $customer_number,
+                    'col_RAZSOC' => $customer_name,
+                    'col_CENTRCOST' => '',
+                    'col_T' => $date_of_due,
+                    'col_AA' => $reference_date_of_issue,
+                    'col_EXPORT' => $is_export,
+                    'col_NROFILE' => '',
+                    'col_EXONER' => $is_exonerated,
+                    'col_OTRCARG' => '',
+                    'col_IMPBOLS' => '',
+                ];
+            }
+        }
+
+        return $rows;
+    }
 
     private function getStructureConcar($documents)
     {
@@ -1374,18 +1544,24 @@ class AccountController extends Controller
         return $rows;
     }
 
+    /**
+     * Establecimientos ya consultados en getIgv
+     *
+     * @var array
+     */
+    private $establishments_igv = [];
+
     private function getIgv($date,$establishment_id)
     {
-        $date_start = config('tenant.igv_31556_start');
-        $date_end = config('tenant.igv_31556_end');
-        $date_percentage = config('tenant.igv_31556_percentage');
-        $establishment = Establishment::query()
-            ->select('id', 'has_igv_31556')
-            ->find($establishment_id);
+        // el establecimiento se consulta una sola vez por id (antes: por cada comprobante)
+        if (!array_key_exists($establishment_id, $this->establishments_igv)) {
+            $this->establishments_igv[$establishment_id] = Establishment::query()
+                ->select('id', 'has_igv_31556')
+                ->find($establishment_id);
+        }
+        $establishment = $this->establishments_igv[$establishment_id];
         if ($establishment->has_igv_31556) {
-            if ($date >= $date_start && $date <= $date_end) {
-                return $date_percentage*100;
-            }
+            return \App\Services\Igv31556Rate::forDate($date) * 100;
         }
         return 0.18*100;
     }
@@ -1560,8 +1736,9 @@ class AccountController extends Controller
     private function getStructureContasis($documents)
     {
 
-        return $documents->transform(function ($row) {
-            $company_account = CompanyAccount::first();
+        $company_account = CompanyAccount::first();
+
+        return $documents->transform(function ($row) use ($company_account) {
             $document_base = ($row->note) ? $row->note : null;
             $payment_condition = '';
             $payment_method = '';

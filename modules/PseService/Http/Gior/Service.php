@@ -9,6 +9,7 @@ use Modules\PseService\Http\Gior\Endpoints;
 use Modules\PseService\Http\Gior\Errors;
 use App\Models\Tenant\Company;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
 use Exception;
 use Illuminate\Support\Facades\Log;
 
@@ -18,10 +19,87 @@ use Illuminate\Support\Facades\Log;
  */
 final class Service
 {
+    /**
+     * Segundos de margen para renovar el token antes de que venza.
+     */
+    private const TOKEN_EXPIRY_MARGIN = 60;
+
+    /**
+     * Tope, en segundos, del tiempo que se conserva un token.
+     */
+    private const TOKEN_MAX_TTL = 3600;
+
+    private $company;
+
+    public function __construct(Company $company = null)
+    {
+        $this->company = $company;
+    }
+
     private function company()
     {
-        $company = Company::first();
-        return $company;
+        return $this->company ?: Company::first();
+    }
+
+    private function client()
+    {
+        return app(Client::class);
+    }
+
+    /**
+     * Opciones comunes de las llamadas al PSE. Sin tiempo máximo, un PSE que
+     * no responde deja la emisión (y su transacción) esperando sin límite.
+     */
+    private function options(array $options)
+    {
+        return array_merge([
+            'verify' => false,
+            'connect_timeout' => 10,
+            'timeout' => (float) config('tenant.pse_timeout', 30),
+        ], $options);
+    }
+
+    /**
+     * La clave incluye proveedor, ambiente y credenciales: un token nunca se
+     * comparte entre empresas, y cambiar las credenciales lo invalida.
+     */
+    private function tokenCacheKey()
+    {
+        $company = $this->company();
+
+        return 'pse_token:'.sha1(join('|', [
+            $company->number,
+            $company->pse_provider_id,
+            $company->soap_type_id,
+            $company->user_pse,
+            $company->password_pse,
+        ]));
+    }
+
+    /**
+     * Llamada autenticada al PSE. Si rechaza un token guardado (401), pide uno
+     * nuevo y reintenta una sola vez.
+     */
+    private function requestWithToken($method, $url, array $options = [])
+    {
+        $send = function ($token) use ($method, $url, $options) {
+            $options['headers'] = array_merge($options['headers'] ?? [], [
+                'Authorization' => 'Bearer ' . $token['token'],
+                'Content-Type' => 'application/json',
+            ]);
+
+            return $this->client()->request($method, $url, $this->options($options));
+        };
+
+        try {
+            return $send($this->getToken());
+        } catch (ClientException $e) {
+            if ($e->getResponse()->getStatusCode() !== 401) {
+                throw $e;
+            }
+
+            return $send($this->getToken(true));
+        }
     }
 
     /*
@@ -29,13 +107,25 @@ final class Service
      * se puede forzar un nuevo token en caso de que haga falta con el parametro force
      * si hay errores se devuelve lo que haya retornado el api con mensajes de su documentacion
      */
-    public function getToken()
+    public function getToken($force = false)
     {
+        $key = $this->tokenCacheKey();
+
+        // Cada emisión hace varias llamadas al PSE: pedir un token nuevo en
+        // cada una sumaba tres llamadas externas por comprobante.
+        if (!$force && ($cached = Cache::get($key))) {
+            return [
+                'success' => true,
+                'token' => $cached
+            ];
+        }
+
         $queryToken = $this->queryToken();
         if (!$queryToken['success']) {
             throw new Exception("PSE - token. Code: {$queryToken['code']}; Description:  {$queryToken['error']}");
         }
         $token = $queryToken['token'];
+        $this->updateToken($key, $token, $queryToken['expira_en']);
 
         return [
             'success' => true,
@@ -54,15 +144,13 @@ final class Service
             $passwordField => $company->password_pse,
         ];
 
-        $client = new Client();
-        $response = $client->request('POST', $url, [
+        $response = $this->client()->request('POST', $url, $this->options([
             'headers' => [
                 'Content-Type' => 'application/json',
                 'Accept' => 'application/json',
             ],
             'body' => json_encode($body),
-            'verify' => false,
-        ]);
+        ]));
         $bodyContents = $response->getBody()->getContents();
         $statusCode = $response->getStatusCode();
         $data = json_decode($bodyContents, true);
@@ -88,9 +176,17 @@ final class Service
         }
     }
 
-    private function updateToken($token, $expire)
+    private function updateToken($key, $token, $expire)
     {
-        Cache::put('pse_token', $token, now()->addSeconds($expire));
+        $ttl = min((int) $expire - self::TOKEN_EXPIRY_MARGIN, self::TOKEN_MAX_TTL);
+
+        // Sin vigencia informada (o demasiado corta) no se guarda.
+        if (empty($token) || $ttl <= 0) {
+            Cache::forget($key);
+            return;
+        }
+
+        Cache::put($key, $token, now()->addSeconds($ttl));
     }
 
     public function sendXml($xmlUnsigned, $filename)
@@ -98,20 +194,13 @@ final class Service
         $company = $this->company();
         $endpoints = $this->getEndpointsByProvider($company->pse_provider_id, $company->soap_type_id);
         $url = $endpoints['generate'];
-        $token = $this->getToken();
         $body = [
             'tipo_integracion' => 0, //xml
             'nombre_archivo' => $filename,
             'contenido_archivo' => base64_encode($xmlUnsigned)
         ];
 
-        $client = new Client();
-        $response = $client->request('POST', $url, [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $token['token'],
-                'Content-Type' => 'application/json',
-            ],
-            'verify' => false,
+        $response = $this->requestWithToken('POST', $url, [
             'body' => json_encode($body),
         ]);
 
@@ -154,15 +243,8 @@ final class Service
             'nombre_xml_firmado' => $filename,
             'contenido_xml_firmado' => base64_encode($xmlSigned)
         ];
-        $token = $this->getToken();
 
-        $client = new Client();
-        $response = $client->request('POST', $url, [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $token['token'],
-                'Content-Type' => 'application/json',
-            ],
-            'verify' => false,
+        $response = $this->requestWithToken('POST', $url, [
             'body' => json_encode($body),
         ]);
 
@@ -261,16 +343,8 @@ final class Service
             $company = $this->company();
             $endpoints = $this->getEndpointsByProvider($company->pse_provider_id, $company->soap_type_id);
             $url = $endpoints['query'];
-            $token = $this->getToken();
 
-            $client = new Client();
-            $response = $client->request('GET', $url.'/'.$filename, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $token['token'],
-                    'Content-Type' => 'application/json',
-                ],
-                'verify' => false,
-            ]);
+            $response = $this->requestWithToken('GET', $url.'/'.$filename);
 
             $statusCode = $response->getStatusCode();
             $data = json_decode($response->getBody(), true);

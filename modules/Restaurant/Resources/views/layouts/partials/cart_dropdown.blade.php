@@ -55,11 +55,11 @@
 		array = JSON.parse(array);
 		let total = 0;
 		array.forEach(element => {
-			total += parseFloat(element.sale_unit_price)
+			total += parseFloat(element.sale_unit_price) * (parseInt(element.quantity, 10) || 1)
 		});
 
 		$(".cart-total-price").empty();
-		$(".cart-total-price").append(total.toFixed(2));
+		$(".cart-total-price").append("S/ " + total.toFixed(2));
 
 	}
 
@@ -82,22 +82,16 @@
 				
 				$(".dropdown-cart-products").append( `
 						<div class="product cart-product-row">
-							<div class="product-details">
-							<h4 class="product-title">
-								<a href="$">${element.description}</a>
-							</h4>
-							<span class="cart-product-info">
-								<span class="cart-product-qty">1</span> x ${element.sale_unit_price}
-							</span>
-							</div>
 							<figure class="product-image-container">
-								<a href="#" class="product-image">
-									<img alt="${element.description}" src="${imagePath}" />
-								</a>
-								<a href="#" onclick="remove(${element.id})" class="btn-remove" title="Remove Product">
-									<i class="icon-cancel"></i>
-								</a>
+								<img alt="${element.description}" src="${imagePath}" />
 							</figure>
+							<div class="product-details">
+								<h4 class="product-title">${element.description}</h4>
+								<span class="cart-product-info"><strong class="cart-product-qty">${parseInt(element.quantity, 10) || 1}x</strong> S/ ${Number(element.sale_unit_price).toFixed(2)}</span>
+							</div>
+							<a href="#" onclick="remove(${element.id}); return false;" class="btn-remove" title="Quitar producto" aria-label="Quitar producto">
+								<i class="icon-cancel"></i>
+							</a>
 						</div>` 
 					);
 			});

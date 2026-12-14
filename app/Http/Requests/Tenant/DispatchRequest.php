@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tenant;
 
+use App\CoreFacturalo\Helpers\Dispatch\DispatchIssueDate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,6 +15,30 @@ class DispatchRequest extends FormRequest
     public function authorize()
     {
         return true;
+    }
+
+    /**
+     * La hora de emisión de una guía de hoy se toma del servidor.
+     */
+    protected function prepareForValidation()
+    {
+        $this->merge([
+            'time_of_issue' => DispatchIssueDate::timeOfIssue($this->input('date_of_issue'), $this->input('time_of_issue')),
+        ]);
+    }
+
+    /**
+     * Fecha de emisión de hoy y traslado no anterior a la emisión: con otra
+     * fecha SUNAT rechaza la guía por fuera de plazo.
+     */
+    public function withValidator($validator)
+    {
+        $validator->after(function ($validator) {
+            $errors = DispatchIssueDate::errors($this->input('date_of_issue'), $this->input('date_of_shipping'));
+            foreach ($errors as $field => $message) {
+                $validator->errors()->add($field, $message);
+            }
+        });
     }
 
     public function rules()

@@ -63,6 +63,8 @@ class GlobalPaymentCollection extends ResourceCollection
                 // 'payment_type' => $row->payment_type,
                 'instance_type' => $row->instance_type,
                 'instance_type_description' => $row->instance_type_description,
+                // input = ingreso, output = egreso; lo usa el pie de totales
+                'type_movement' => $row->type_movement,
                 'user_id' => $row->user_id,
                 'user_name' => optional($row->user)->name,
                 'file_url' => optional($row->payment)->getPaymentFileUrl()
@@ -81,7 +83,7 @@ class GlobalPaymentCollection extends ResourceCollection
             $payment_method_type_description = $row->payment->payment_method_type->description;
 
         } else {
-            $payment_method_type_description = ($row->payment !== null && $row->payment->expense_method_type !== null) ? $row->payment->expense_method_type->description : '';
+            $payment_method_type_description = optional($row->payment)->method_description ?? '';
         }
 
         return $payment_method_type_description;

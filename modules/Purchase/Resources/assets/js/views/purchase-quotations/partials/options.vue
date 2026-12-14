@@ -25,7 +25,7 @@
             <span class="mt-2 col">Formatos disponibles para la descarga de la cotización:</span>
 
             <div class="col-lg-12 col-md-12 col-sm-12 text-center font-weight-bold mt-2">
-                <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickPrint('a4')">
+                <button type="button" class="btn btn-lg btn-info w-100" @click="clickPrint('a4')">
                     Imprimir A4
                 </button>
             </div> 

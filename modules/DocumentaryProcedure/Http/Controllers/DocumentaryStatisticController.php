@@ -54,11 +54,13 @@
             $date_end = null;
             FunctionsHelper::setDateInPeriod($request, $date_start, $date_end);
             $statistic = [];
-            $data = DocumentaryFile::whereBetween('created_at', [$date_start, $date_end])
+            // date_register es varchar Y-m-d: la comparación entre fechas es inclusiva (incluye el último día)
+            $data = DocumentaryFile::whereBetween('date_register', [$date_start, $date_end])
                 ->get()
                 ->transform(function (DocumentaryFile $row) use (&$statistic) {
-                    $m = $row->created_at->format('m');
-                    $y = $row->created_at->format('Y');
+                    // Se agrupa por el mes de la fecha de registro (Y-m)
+                    $y = substr((string)$row->date_register, 0, 4);
+                    $m = substr((string)$row->date_register, 5, 2);
 
                     if (!isset($statistic["$y-$m"])) {
                         $statistic["$y-$m"] = [

@@ -1,0 +1,10 @@
+{
+  "label": "Almacenes",
+  "icon": "building-warehouse",
+  "position": 23,
+  "link": {
+    "type": "generated-index",
+    "slug": "almacenes",
+    "description": "Almacenes de los establecimientos."
+  }
+}

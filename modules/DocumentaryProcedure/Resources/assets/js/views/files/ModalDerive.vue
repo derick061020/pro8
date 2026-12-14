@@ -7,11 +7,11 @@
     width="500px"
     :close-on-click-modal="false"
   >
-    <form autocomplete="off" @submit.prevent="onSubmit">
+    <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="onSubmit">
       <div class="form-body">
         <div class="row">
           <div class="form-group col-6">
-            <label>Tramite</label>
+            <label>Trámite</label>
             <el-select v-model="form.documentary_office_id">
               <el-option
                 v-for="item in offices"
@@ -36,13 +36,13 @@
             <label>Observación</label>
             <el-input type="textarea" v-model="form.observation"></el-input>
           </div>
-          <div class="col-12 text-center">
-            <el-button type="primary" native-type="submit">Guardar</el-button>
-            <el-button @click="onClose">Cerrar</el-button>
-          </div>
         </div>
       </div>
     </form>
+    <span slot="footer" class="dialog-footer">
+      <el-button class="second-buton" @click="onClose">Cerrar</el-button>
+      <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading">Guardar</el-button>
+    </span>
   </el-dialog>
 </template>
 
@@ -94,7 +94,8 @@ export default {
           });
           this.$emit("onAddOffice", response.data.data);
           this.onClose();
-        });
+        })
+        .finally(() => (this.loading = false));
     },
     onOpened() {
       this.title = `Derivar tramite: ${this.file.invoice}`;

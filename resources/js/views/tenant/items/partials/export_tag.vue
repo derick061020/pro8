@@ -4,7 +4,7 @@
                title="Generar Etiquetas de Productos"
                @open="open"
                @close="close">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
@@ -107,13 +107,6 @@
                         Total: {{ total_records }} etiquetas 
                     </span>
                 </div>
-                <div class="form-actions text-end mt-4">
-                    <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                    <el-button :loading="loading_submit"
-                            native-type="submit"
-                            type="primary">Procesar
-                    </el-button>
-                </div>
             </div>
         </form>
         <el-dialog
@@ -125,6 +118,14 @@
         >
             <iframe src="/item-editor-tag" width="100%" height="800px"></iframe>
         </el-dialog>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit"
+                    native-type="submit"
+                    :form="'dialog-form-' + _uid"
+                    type="primary">Procesar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 

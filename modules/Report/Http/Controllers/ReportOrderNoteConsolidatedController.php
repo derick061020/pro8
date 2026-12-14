@@ -12,12 +12,14 @@ use Carbon\Carbon;
 use Modules\Report\Exports\OrderNoteConsolidatedTotalExport;
 use Modules\Report\Http\Resources\OrderNoteConsolidatedCollection;
 use Modules\Report\Traits\ReportTrait;
+use Modules\Report\Traits\ConsolidatedReportTrayTrait;
 use Modules\Order\Models\OrderNoteItem;
 
 
 class ReportOrderNoteConsolidatedController extends Controller
 {
     use ReportTrait;
+    use ConsolidatedReportTrayTrait;
 
     public function filter() {
 
@@ -40,7 +42,34 @@ class ReportOrderNoteConsolidatedController extends Controller
     {
         $records = $this->getRecordsOrderNotes($request->all(), OrderNoteItem::class);
 
-        return new OrderNoteConsolidatedCollection($records->paginate(config('tenant.items_per_page')));
+        // Totales del pie sobre todo el filtro (no solo la página)
+        $totals = $this->getTotalsOrderNotes($records);
+
+        return (new OrderNoteConsolidatedCollection($records->paginate(config('tenant.items_per_page'))))
+            ->additional($totals);
+    }
+
+    /**
+     * Cantidad y total de todo el filtro, con la regla de OrderNoteConsolidatedCollection:
+     * el total de un pedido en USD se convierte con su tipo de cambio.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder $records
+     * @return array
+     */
+    private function getTotalsOrderNotes($records)
+    {
+        $base = (clone $records)->toBase();
+        $row = $base->newQuery()
+            ->fromSub($base, 'consolidated')
+            ->join('order_notes', 'order_notes.id', '=', 'consolidated.order_note_id')
+            ->selectRaw("COALESCE(SUM(consolidated.quantity), 0) as totals, "
+                . "COALESCE(SUM(CASE WHEN order_notes.currency_type_id = 'USD' THEN consolidated.total * order_notes.exchange_rate_sale ELSE consolidated.total END), 0) as totals_amount")
+            ->first();
+
+        return [
+            'totals' => round((float) optional($row)->totals, 4),
+            'totals_amount' => round((float) optional($row)->totals_amount, 2),
+        ];
     }
 
 
@@ -82,15 +111,38 @@ class ReportOrderNoteConsolidatedController extends Controller
 
             default:
                 $data = $model::whereDefaultState($request);
+                // El select envia el id del estado del pedido ('01', '03', ...) o 'all_states'
+                if ($order_state_type_id && $order_state_type_id !== 'all_states') {
+                    $data->whereHas('order_note', function ($q) use ($order_state_type_id) {
+                        $q->where('state_type_id', $order_state_type_id);
+                    });
+                }
                 break;
         }
 
-        return $data;
+        // Pedido y producto de cada linea: los leen el listado, los totales y el pdf
+        return $data->with([
+            'order_note',
+            'relation_item' => function ($query) {
+                $query->whereFilterWithOutRelations();
+            },
+        ]);
 
     }
 
 
     public function pdf(Request $request) {
+
+        if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+            $request,
+            'pdf',
+            'detail',
+            'order_notes',
+            'Consolidado de items de pedidos',
+            $this->getRecordsOrderNotes($request->all(), OrderNoteItem::class)->count()
+        )) {
+            return $trayResponse;
+        }
 
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
@@ -140,6 +192,17 @@ class ReportOrderNoteConsolidatedController extends Controller
      */
     public function pdfTotals(Request $request) {
 
+        if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+            $request,
+            'pdf',
+            'totals',
+            'order_notes',
+            'Consolidado de items de pedidos - totales',
+            $this->totalsByItem($request)->count()
+        )) {
+            return $trayResponse;
+        }
+
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id)
             : auth()->user()->establishment;
@@ -159,6 +222,17 @@ class ReportOrderNoteConsolidatedController extends Controller
      * @return \Illuminate\Http\Response|\Symfony\Component\HttpFoundation\BinaryFileResponse
      */
     public function excelTotals(Request $request) {
+
+        if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+            $request,
+            'xlsx',
+            'totals',
+            'order_notes',
+            'Consolidado de items de pedidos - totales',
+            $this->totalsByItem($request)->count()
+        )) {
+            return $trayResponse;
+        }
 
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id)

@@ -52,6 +52,11 @@
                             >
                             {{row.sunat_state_type_description}}
                             </span>
+                            <template v-if="row.cdr_in_system !== null && row.cdr_in_system !== undefined">
+                                <br/>
+                                <small v-if="row.cdr_in_system" class="text-success">CDR aceptado en el sistema</small>
+                                <small v-else class="text-danger">Sin CDR aceptado en el sistema</small>
+                            </template>
                         </td>
 
                         <!-- <td>

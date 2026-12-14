@@ -1,0 +1,10 @@
+{
+    "label": "Restaurante",
+    "position": 1,
+    "icon": "tools-kitchen-2",
+    "link": {
+        "type": "generated-index",
+        "slug": "restaurante",
+        "description": "Todo lo del menú Restaurante: ambientes y mesas, usuarios de Mozo, tu carta, insumos y recetas, modificadores, impresoras de cocina y pedidos delivery."
+    }
+}

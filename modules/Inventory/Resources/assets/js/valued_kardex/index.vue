@@ -25,8 +25,9 @@
                         <th class="text-center">Unidad</th>
                         <th class="text-center">Unidades físicas vendidas</th>
                         <th class="text-center">Costo unitario</th>
+                        <th class="text-center">Valor de ventas</th>
                         <th class="text-center">Costo de producto</th>
-                        <th class="text-center">Unidad valorizada</th>
+                        <th class="text-center">Utilidad (ventas − costo)</th>
                         <th class="text-center">Costo ponderado</th>
                         <th>Stock</th>
                         <th class="text-center">Exportar</th>
@@ -36,12 +37,13 @@
                         <td>{{ row.item_description }}</td>
                         <td>{{ row.category_description }}</td>
                         <td>{{ row.brand_description }}</td>
-                        <td class="text-center">{{ row.unit_type_id }}</td>
+                        <td class="text-center">{{ row.unit_type_label || row.unit_type_id }}</td>
                         <td class="text-center">{{ row.quantity_sale }}</td>
-                        <td class="text-center">{{ row.purchase_unit_price }}</td>
-                        <td class="text-center">{{ row.item_cost }}</td>
-                        <td class="text-center">{{ row.valued_unit }}</td>
-                        <td class="text-center">{{ row.weighted_cost }}</td>
+                        <td class="text-center">{{ formatDecimal(row.purchase_unit_price) }}</td>
+                        <td class="text-center">{{ formatDecimal(row.total_sales) }}</td>
+                        <td class="text-center">{{ formatDecimal(row.item_cost) }}</td>
+                        <td class="text-center">{{ formatDecimal(row.valued_unit) }}</td>
+                        <td class="text-center">{{ formatDecimal(row.weighted_cost) }}</td>
                         <td>
                             <el-popover
                                 placement="right"
@@ -53,7 +55,8 @@
                                     <el-table-column :style="{ width: 90 }" property="stock"
                                                      label="Stock"></el-table-column>
                                     <el-table-column :style="{ width: 30 }" property="sale_unit_price"
-                                                     label="Precio"></el-table-column>
+                                                     label="Precio"
+                                                     :formatter="(r, c, value) => formatDecimal(value)"></el-table-column>
                                 </el-table>
                                 <el-button slot="reference"><i class="fa fa-eye"></i></el-button>
                             </el-popover>
@@ -86,8 +89,10 @@
 
 
 import DataTable from '../../components/DataTableValuedKardex.vue'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     components: {DataTable},
     data() {
         return {

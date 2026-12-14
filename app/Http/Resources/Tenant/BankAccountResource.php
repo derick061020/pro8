@@ -16,6 +16,12 @@ class BankAccountResource extends JsonResource
 	{
 		return [
 			'id'                => $this->id,
+			// Sin el tipo, al editar una pasarela el formulario la trataba como
+			// cuenta bancaria y le pedia banco.
+			'type'              => $this->getAccountType(),
+			'receives_income'   => $this->receivesIncome(),
+			'allows_payments'   => $this->allowsPayments(),
+			'logo_url'          => $this->logo_url,
 			'bank_id'           => $this->bank_id,
 			'description'       => $this->description,
 			'number'            => $this->number,

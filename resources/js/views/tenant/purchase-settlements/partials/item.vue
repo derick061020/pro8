@@ -7,7 +7,7 @@
             key-event="keyup"
             @success="handleFn112"
         />
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="clickAddItem">
             <div class="form-body row">
                 <div class="col-md-12">
@@ -117,7 +117,7 @@
                                                    value="USD"></el-option>
                                     </el-select>
                                     <el-input v-if="form.item.currency_type_id !== undefined"
-                                              v-model="form.unit_price"
+                                              v-model="form.unit_price" decimal
                                               class="input-with-select"
                                               :filterable="false"
                                     >                                        
@@ -145,7 +145,7 @@
                                         <i class="fa fa-info-circle"></i>
                                     </el-tooltip>
                                 </label>
-                                <el-input v-model="sale_unit_price"></el-input>
+                                <el-input v-model="sale_unit_price" decimal></el-input>
                                 <small v-if="errors.sale_unit_price"
                                        class="form-control-feedback"
                                        v-text="errors.sale_unit_price[0]"></small>
@@ -290,7 +290,7 @@
                                     <tbody>
                                     <tr v-for="(row, index) in form.item_unit_types"
                                         :key="index">
-                                        <td class="text-center">{{ row.unit_type_id }}</td>
+                                        <td class="text-center">{{ row.unit_type_label || row.unit_type_id }}</td>
                                         <td class="text-center">{{ row.description }}</td>
                                         <td class="text-center">{{ row.quantity_unit }}</td>
                                         <td class="text-center">
@@ -320,10 +320,10 @@
                                         </td>
                                         <td class="text-center">Precio {{ row.price_default }}</td>
                                         <td class="series-table-actions text-end">
-                                            <button class="btn waves-effect waves-light btn-xs btn-success"
+                                            <button class="btn btn-xs btn-success btn-shad"
                                                     type="button"
                                                     @click.prevent="selectedPrice(row)">
-                                                <i class="el-icon-check"></i>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l5 5l10 -10" /></svg>
                                             </button>
                                         </td>
                                     </tr>
@@ -432,9 +432,9 @@
                                                 <el-input v-model="row.percentage"></el-input>
                                             </td>
                                             <td>
-                                                <button class="btn btn-danger"
+                                                <button class="btn btn-xs btn-danger btn-shad"
                                                         type="button"
-                                                        @click.prevent="clickRemoveDiscount(index)">x
+                                                        @click.prevent="clickRemoveDiscount(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
@@ -475,9 +475,9 @@
                                                 <el-input v-model="row.percentage"></el-input>
                                             </td>
                                             <td>
-                                                <button class="btn btn-danger"
+                                                <button class="btn btn-xs btn-danger btn-shad"
                                                         type="button"
-                                                        @click.prevent="clickRemoveCharge(index)">x
+                                                        @click.prevent="clickRemoveCharge(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
@@ -515,9 +515,9 @@
                                                 <el-input v-model="row.value"></el-input>
                                             </td>
                                             <td>
-                                                <button class="btn btn-danger"
+                                                <button class="btn btn-xs btn-danger btn-shad"
                                                         type="button"
-                                                        @click.prevent="clickRemoveAttribute(index)">x
+                                                        @click.prevent="clickRemoveAttribute(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
@@ -528,13 +528,6 @@
                         </section>
                     </div>
                 </div>
-            </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cerrar</el-button>
-                <el-button v-if="form.item_id"
-                           native-type="submit"
-                           type="primary">Agregar
-                </el-button>
             </div>
         </form>
         <item-form :external="true"
@@ -547,6 +540,14 @@
             @addRowLot="addRowLot">
         </lots-form>
 
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button v-if="form.item_id"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Agregar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -572,8 +573,10 @@ import Keypress from "vue-keypress";
 import {ItemOptionDescription, ItemSlotTooltip} from "../../../../helpers/modal_item";
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
 import moment from "moment";
+import { ensureActiveAffectationIgvType } from "@mixins/ensure-active-affectation-igv-type";
 
 export default {
+    mixins: [ensureActiveAffectationIgvType],
     props: [
         'showDialog',
         'currencyTypeIdActive',
@@ -711,8 +714,9 @@ export default {
         },
         searchBarCode(input) {
             this.loading_search = true
-            let parameters = `barcode=${input}`
-            this.$http.get(`/${this.resource}/search-items/?${parameters}`)
+            // el backend lee input + search_by_barcode (antes se mandaba barcode=, que no se leía)
+            const params = { input: input, search_by_barcode: 1 }
+            this.$http.get(`/${this.resource}/search-items/`, { params })
                 .then(response => {
                     let items = response.data.items
                     this.items = items
@@ -869,8 +873,12 @@ export default {
             this.form.item_unit_type_id = row.id
             this.item_unit_type = row
             this.form.item.unit_type_id = row.unit_type_id
+            this.$set(this.form.item, 'unit_type_label', row.unit_type_label || row.unit_type_id)
         },
         changeItem() {
+            // la presentación elegida pertenece al producto anterior: no debe sobrevivir al cambio
+            this.item_unit_type = {};
+            this.form.item_unit_type_id = null;
             const item = {..._.find(this.items, {'id': this.form.item_id})};
             this.form.item = item;
             this.form.item = this.setExtraFieldOfitem(this.form.item)
@@ -879,6 +887,7 @@ export default {
             this.sale_unit_price = parseFloat(saleUnitPrice).toFixed(2);
             this.form.unit_price = this.form.item.purchase_unit_price
             this.form.affectation_igv_type_id = this.form.item.purchase_affectation_igv_type_id
+            this.ensureActiveAffectationIgvType()
             this.form.item_unit_types = _.find(this.items, {'id': this.form.item_id}).item_unit_types
             this.prices = this.form.item_unit_types;
             this.date_of_due = this.form.date_of_due;
@@ -918,6 +927,7 @@ export default {
             this.sale_unit_price = parseFloat(saleUnitPrice).toFixed(2);
             this.form.unit_price = this.form.item.purchase_unit_price
             this.form.affectation_igv_type_id = this.form.item.purchase_affectation_igv_type_id
+            this.ensureActiveAffectationIgvType()
             this.form.item_unit_types = item.item_unit_types
             this.prices = this.form.item_unit_types;
             this.date_of_due = this.form.date_of_due;
@@ -927,6 +937,8 @@ export default {
             this.setGlobalIgvToItem()
         },
         async clickAddItem() {
+            if (!(await this.ensureActiveAffectationIgvType())) return false
+
             if (this.form.item.lots_enabled) {
                 if (!this.lot_code)
                     return this.$message.error('Código de lote es requerido');
@@ -959,7 +971,12 @@ export default {
             }
 
             this.form.item.unit_price = unit_price
-            this.form.item.presentation = this.item_unit_type;
+            // solo se envía la presentación si es del producto de la línea; se copia el item
+            // para no compartir la referencia con el catálogo ni con otras filas
+            const own_unit_types = this.form.item.item_unit_types;
+            const is_own_presentation = _.isEmpty(this.item_unit_type) || !Array.isArray(own_unit_types) ||
+                own_unit_types.some(row => String(row.id) === String(this.item_unit_type.id));
+            this.form.item = { ...this.form.item, presentation: is_own_presentation ? this.item_unit_type : {} };
             this.form.affectation_igv_type = _.find(this.affectation_igv_types, {'id': this.form.affectation_igv_type_id})
             this.row = await calculateRowItem(this.form, this.currencyTypeIdActive, this.exchangeRateSale, this.percentageIgv)
             this.row.lot_code = await this.lot_code

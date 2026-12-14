@@ -2,10 +2,13 @@
 
 namespace Modules\Sale\Http\Resources;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class TechnicalServiceCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -14,6 +17,14 @@ class TechnicalServiceCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // Relaciones que cada fila lee al transformarse: se cargan una sola vez
+        $technical_services = $this->loadCollectionRelations(['items', 'payments', 'sale_note']);
+        // el comprobante solo se lee cuando no hay nota de venta asociada
+        $without_sale_note = $technical_services->filter(function ($row) {
+            return !$row->sale_note;
+        });
+        if ($without_sale_note->isNotEmpty()) $without_sale_note->loadMissing('document');
+
         return $this->collection->transform(function($row, $key) {
 
 

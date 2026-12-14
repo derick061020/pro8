@@ -6,7 +6,7 @@
     $tittle_unpaid = str_pad($payments->count(), 8, '0', STR_PAD_LEFT);
     $configuration_decimal_quantity = App\CoreFacturalo\Helpers\Template\TemplateHelper::getConfigurationDecimalQuantity();
     $total_payment = $document->payments->sum('payment');
-    $balance = ($document->total - $total_payment) - $document->payments->sum('change');
+    $balance = ($document->total + (method_exists($document, 'collectedTipAmount') ? $document->collectedTipAmount() : 0) - $total_payment) - $document->payments->sum('change');
     //dd($tittle_unpaid);
 @endphp
 <html>
@@ -18,7 +18,7 @@
         <td class="pt-2">
             @if($company->logo)
                 <div class="text-center company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}" class="company_logo" style="max-width: 60%; margin-left: 20%;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}" class="company_logo" style="max-width: 60%; margin-left: 20%;">
                 </div>
             @endif
         </td>
@@ -109,10 +109,10 @@
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-left desc align-top">{{ $row->item->unit_type_id }}</td>
+            <td class="text-left desc align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left desc align-top text-uppercase">
                 @if($row->name_product_pdf)
-                    {!!$row->name_product_pdf!!}
+                    {!! \App\CoreFacturalo\Helpers\Template\TemplateHelper::formatNameProductPdfForTicket($row->name_product_pdf) !!}
                 @else
                     {!!$row->item->description!!}
                 @endif
@@ -140,7 +140,9 @@
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><small>{{ $dtos->factor * 100 }}% {{$dtos->description }}</small>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><small>{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</small>
+                        @endif
                     @endforeach
                 @endif
 
@@ -242,11 +244,15 @@
         </tr>
         @endif
 
-        @if($document->total_discount_with_igv > 0 && $document->subtotal > 0)
+        @if($document->subtotal > 0)
+            @php
+                $labelSubtotal = $document->total_discount_with_igv > 0 ? 'SUMA DE IMPORTES' : 'SUBTOTAL';
+                $subtotal = $document->total_discount_with_igv > 0 ? $document->subtotal + $document->total_discount_with_igv : $document->subtotal;
+            @endphp
             <tr>
-                <td colspan="3" class="desc-ticket text-uppercase">SUBTOTAL:
+                <td colspan="3" class="desc-ticket text-uppercase">{{ $labelSubtotal }}:
                     {{ $document->currency_type->symbol }}</td>
-                <td colspan="2" class="text-right desc-ticket text-uppercase">{{ number_format($document->subtotal, 2) }}</td>
+                <td colspan="2" class="text-right desc-ticket text-uppercase">{{ number_format($subtotal, 2) }}</td>
             </tr>
         @endif
 

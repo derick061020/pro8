@@ -1,0 +1,1 @@
+import{_ as e}from"./plugin-vue_export-helper.5a098b48.js";import{f as s,g as o,X as t}from"./vendor.3cba43a8.js";const n={},r={class:"page-content-inner"},c=t("h4",null,"posss",-1),a=[c];function _(p,i){return s(),o("div",r,a)}var f=e(n,[["render",_]]);export{f as default};

@@ -1,0 +1,10 @@
+{
+  "label": "Reportes",
+  "icon": "report-analytics",
+  "position": 41,
+  "link": {
+    "type": "generated-index",
+    "slug": "reportes",
+    "description": "Reportes de ventas, comprobantes, productos y cotizaciones."
+  }
+}

@@ -16,6 +16,9 @@ use Modules\Order\Models\OrderNoteItem;
 use Modules\Item\Models\ItemLotsGroup;
 use Modules\Item\Models\ItemLot;
 use Modules\Inventory\Models\DevolutionItem;
+use Modules\Inventory\Models\Inventory;
+use Modules\Inventory\Models\InventoryTransfer;
+use Modules\Inventory\Models\InventoryTransferItem;
 use App\Models\Tenant\DispatchItem;
 
 
@@ -46,6 +49,7 @@ class InventoryKardexServiceProvider extends ServiceProvider
         $this->devolution();
 
         $this->dispatch();
+        $this->dispatch_item_delete();
         $this->document_item_delete();
 
     }
@@ -62,11 +66,7 @@ class InventoryKardexServiceProvider extends ServiceProvider
             // $warehouse = $this->findWarehouse($this->findWarehouseById($purchase_item->warehouse_id)->establishment_id);
             // $warehouse = $this->findWarehouse();
             //$this->createInventory($purchase_item->item_id, $purchase_item->quantity, $warehouse->id);
-            $this->createInventoryKardex($purchase_item->purchase, $purchase_item->item_id, /*$purchase_item->quantity*/ ($purchase_item->quantity * $presentationQuantity), $warehouse->id);
-            $this->updateStock($purchase_item->item_id, ($purchase_item->quantity * $presentationQuantity), $warehouse->id);
-
-            // Sincronizar stock del restaurante
-            $this->syncRestaurantStock($purchase_item->item_id);
+            $this->recordStockMovement($purchase_item->purchase, $purchase_item->item_id, ($purchase_item->quantity * $presentationQuantity), $warehouse->id, true, $purchase_item->id);
         });
     }
 
@@ -82,12 +82,7 @@ class InventoryKardexServiceProvider extends ServiceProvider
             // $warehouse = $this->findWarehouse($this->findWarehouseById($purchase_item->warehouse_id)->establishment_id);
             // $warehouse = $this->findWarehouse();
             //$this->createInventory($purchase_item->item_id, $purchase_item->quantity, $warehouse->id);
-            $inve=$this->createInventoryKardex($purchase_item->purchase_settlement, $purchase_item->item_id, /*$purchase_item->quantity*/ ($purchase_item->quantity * $presentationQuantity), $warehouse->id);
-            /* dd($inve); */
-            $this->updateStock($purchase_item->item_id, ($purchase_item->quantity * $presentationQuantity), $warehouse->id);
-
-            // Sincronizar stock del restaurante
-            $this->syncRestaurantStock($purchase_item->item_id);
+            $this->recordStockMovement($purchase_item->purchase_settlement, $purchase_item->item_id, ($purchase_item->quantity * $presentationQuantity), $warehouse->id, true, $purchase_item->id);
         });
     }
 
@@ -98,8 +93,13 @@ class InventoryKardexServiceProvider extends ServiceProvider
     private function sale() {
 
         DocumentItem::created(function (DocumentItem $document_item) {
-            // si es nota credito tipo 13, no se asocia a inventario
-            if($document_item->document->isCreditNoteAndType13()) return;
+            // nota de credito sin devolucion de mercaderia (descuentos, ajustes...)
+            if($document_item->document->isCreditNoteWithoutStock()) return;
+            // nota de debito: intereses, penalidades... no es una salida de mercaderia
+            if($document_item->document->document_type_id === '08') return;
+
+            // nota de un comprobante de otro sistema: esa venta no salio de este inventario
+            if($document_item->document->isExternalNote()) return;
 
             if (!$document_item->item->is_set)
             {
@@ -107,22 +107,7 @@ class InventoryKardexServiceProvider extends ServiceProvider
                 $document = $document_item->document;
                 $factor = ($document->document_type_id === '07') ? 1 : -1;
                 $warehouse = ($document_item->warehouse_id) ? $this->findWarehouse($this->findWarehouseById($document_item->warehouse_id)->establishment_id) : $this->findWarehouse();
-                //$this->createInventory($document_item->item_id, $factor * $document_item->quantity, $warehouse->id);
-                $this->createInventoryKardex($document_item->document, $document_item->item_id, ($factor * ($document_item->quantity * $presentationQuantity)), $warehouse->id);
-
-                if (!$document_item->document->sale_note_id && !$document_item->document->order_note_id && !$document_item->document->dispatch_id && !$document_item->document->sale_notes_relateds)
-                {
-                    $this->updateStock($document_item->item_id, ($factor * ($document_item->quantity * $presentationQuantity)), $warehouse->id);
-
-                } else
-                {
-                    if ($document_item->document->dispatch)
-                    {
-                        if (!$document_item->document->dispatch->transfer_reason_type->discount_stock) {
-                            $this->updateStock($document_item->item_id, ($factor * ($document_item->quantity * $presentationQuantity)), $warehouse->id);
-                        }
-                    }
-                }
+                $this->recordStockMovement($document, $document_item->item_id, ($factor * ($document_item->quantity * $presentationQuantity)), $warehouse->id, $this->documentAffectsStock($document), $document_item->id);
 
             } else {
 
@@ -135,19 +120,9 @@ class InventoryKardexServiceProvider extends ServiceProvider
                     $presentationQuantity = 1;
                     $document = $document_item->document;
                     $factor = ($document->document_type_id === '07') ? 1 : -1;
-                    $warehouse = $this->findWarehouse();
-                    $this->createInventoryKardex($document_item->document, $ind_item->id, ($factor * ($document_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id);
-
-                    if (!$document_item->document->sale_note_id && !$document_item->document->order_note_id && !$document_item->document->dispatch_id && !$document_item->document->sale_notes_relateds)
-                    {
-                        $this->updateStock($ind_item->id, ($factor * ($document_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id);
-                    } else {
-                        if ($document_item->document->dispatch) {
-                            if (!$document_item->document->dispatch->transfer_reason_type->discount_stock) {
-                                $this->updateStock($ind_item->id, ($factor * ($document_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id);
-                            }
-                        }
-                    }
+                    // Mismo almacén que un producto simple: el de la línea (antes el del usuario)
+                    $warehouse = ($document_item->warehouse_id) ? $this->findWarehouse($this->findWarehouseById($document_item->warehouse_id)->establishment_id) : $this->findWarehouse();
+                    $this->recordStockMovement($document, $ind_item->id, ($factor * ($document_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id, $this->documentAffectsStock($document), $document_item->id);
 
                 }
             }
@@ -169,6 +144,9 @@ class InventoryKardexServiceProvider extends ServiceProvider
                 {
                     if ($document_item->item->IdLoteSelected != null)
                     {
+                        $productName = $document_item->item->description
+                            ?? ($document_item->item->name ?? 'sin nombre');
+
                         if(is_array($document_item->item->IdLoteSelected))
                         {
                             // presentacion - factor de lista de precios
@@ -179,8 +157,21 @@ class InventoryKardexServiceProvider extends ServiceProvider
 
                             foreach ($lotesSelecteds as $item)
                             {
-                                $lot = ItemLotsGroup::query()->find($item->id);
-                                $lot->quantity = $lot->quantity + (($quantity_unit * $item->compromise_quantity) * $document_factor);
+                                $lotId = is_array($item) ? ($item['id'] ?? null) : ($item->id ?? null);
+                                $compromiseQuantity = is_array($item)
+                                    ? ($item['compromise_quantity'] ?? 0)
+                                    : ($item->compromise_quantity ?? 0);
+
+                                if ($lotId === null || $lotId === '') {
+                                    throw new Exception("Lote vacío o sin identificador para el producto [{$productName}]");
+                                }
+
+                                $lot = ItemLotsGroup::query()->find($lotId);
+                                if (!$lot) {
+                                    throw new Exception("Lote no encontrado (id: {$lotId}) para el producto [{$productName}]");
+                                }
+
+                                $lot->quantity = $lot->quantity + (($quantity_unit * $compromiseQuantity) * $document_factor);
                                 $this->validateStockLotGroup($lot, $document_item);
                                 $lot->save();
                             }
@@ -188,7 +179,12 @@ class InventoryKardexServiceProvider extends ServiceProvider
                         }
                         else{
 
-                            $lot = ItemLotsGroup::query()->find($document_item->item->IdLoteSelected);
+                            $lotId = $document_item->item->IdLoteSelected;
+                            $lot = ItemLotsGroup::query()->find($lotId);
+                            if (!$lot) {
+                                throw new Exception("Lote no encontrado (id: {$lotId}) para el producto [{$productName}]");
+                            }
+
                             try {
                                 $quantity_unit = $document_item->item->presentation->quantity_unit;
                             } catch (Exception $e) {
@@ -227,9 +223,6 @@ class InventoryKardexServiceProvider extends ServiceProvider
                 }*/
             }
 
-            // Sincronizar stock del restaurante
-            $this->syncRestaurantStock($document_item->item_id);
-
         });
     }
 
@@ -248,9 +241,7 @@ class InventoryKardexServiceProvider extends ServiceProvider
                 // $warehouse = $this->findWarehouse($sale_note_item->sale_note->establishment_id);
                 $warehouse = ($sale_note_item->warehouse_id) ? $this->findWarehouse($this->findWarehouseById($sale_note_item->warehouse_id)->establishment_id) : $this->findWarehouse($sale_note_item->sale_note->establishment_id);
 
-                // $this->createInventoryKardex($sale_note_item->sale_note, $sale_note_item->item_id, (-1 * ($sale_note_item->quantity * $presentationQuantity)), $warehouse->id);
-                $this->createInventoryKardexSaleNote($sale_note_item->sale_note, $sale_note_item->item_id, (-1 * ($sale_note_item->quantity * $presentationQuantity)), $warehouse->id, $sale_note_item->id);
-                if(!$sale_note_item->sale_note->order_note_id) $this->updateStock($sale_note_item->item_id, (-1 * ($sale_note_item->quantity * $presentationQuantity)), $warehouse->id);
+                $this->recordSaleNoteMovement($sale_note_item, $sale_note_item->item_id, (-1 * ($sale_note_item->quantity * $presentationQuantity)), $warehouse->id);
 
             }else{
 
@@ -261,10 +252,8 @@ class InventoryKardexServiceProvider extends ServiceProvider
                     $ind_item  = $it->individual_item;
                     $item_set_quantity  = ($it->quantity) ? $it->quantity : 1;
                     $presentationQuantity = 1;
-                    $warehouse = $this->findWarehouse($sale_note_item->sale_note->establishment_id);
-                    // $this->createInventoryKardex($sale_note_item->sale_note, $ind_item->id , (-1 * ($sale_note_item->quantity * $presentationQuantity)), $warehouse->id);
-                    $this->createInventoryKardexSaleNote($sale_note_item->sale_note, $ind_item->id , (-1 * ($sale_note_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id, $sale_note_item->id);
-                    if(!$sale_note_item->sale_note->order_note_id) $this->updateStock($ind_item->id , (-1 * ($sale_note_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id);
+                    $warehouse = ($sale_note_item->warehouse_id) ? $this->findWarehouse($this->findWarehouseById($sale_note_item->warehouse_id)->establishment_id) : $this->findWarehouse($sale_note_item->sale_note->establishment_id);
+                    $this->recordSaleNoteMovement($sale_note_item, $ind_item->id, (-1 * ($sale_note_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id);
 
                 }
 
@@ -291,9 +280,6 @@ class InventoryKardexServiceProvider extends ServiceProvider
             }
             // series
 
-            // Sincronizar stock del restaurante
-            $this->syncRestaurantStock($sale_note_item->item_id);
-
         });
     }
 
@@ -319,8 +305,13 @@ class InventoryKardexServiceProvider extends ServiceProvider
 
         SaleNoteItem::deleted(function (SaleNoteItem $sale_note_item) {
 
-            // dd($sale_note_item);
+            // Espejo de lo que registró la línea (incluye sets, fusionados y modificadores)
+            if ($this->reverseStockMovements($sale_note_item->sale_note, $sale_note_item->id)) {
+                $this->deleteItemLots($sale_note_item);
+                return;
+            }
 
+            // Línea registrada antes del ledger
             if(!$sale_note_item->item->is_set){
 
                 $presentationQuantity = (!empty($sale_note_item->item->presentation)) ? $sale_note_item->item->presentation->quantity_unit : 1;
@@ -328,9 +319,8 @@ class InventoryKardexServiceProvider extends ServiceProvider
                 // $warehouse = $this->findWarehouse();
                 $warehouse = ($sale_note_item->warehouse_id) ? $this->findWarehouse($this->findWarehouseById($sale_note_item->warehouse_id)->establishment_id) : $this->findWarehouse($sale_note_item->sale_note->establishment_id);
 
-                $this->createInventoryKardex($sale_note_item->sale_note, $sale_note_item->item_id, ($sale_note_item->quantity * $presentationQuantity), $warehouse->id);
-                // $this->deleteInventoryKardex($sale_note_item->sale_note, $sale_note_item->inventory_kardex_id);
-                $this->updateStock($sale_note_item->item_id, (1 * ($sale_note_item->quantity * $presentationQuantity)), $warehouse->id);
+                // Simétrico con sale_note(): si la NV viene de un pedido, el stock lo movió el pedido
+                $this->recordStockMovement($sale_note_item->sale_note, $sale_note_item->item_id, ($sale_note_item->quantity * $presentationQuantity), $warehouse->id, !$sale_note_item->sale_note->order_note_id, null, false);
 
             }else{
 
@@ -343,10 +333,7 @@ class InventoryKardexServiceProvider extends ServiceProvider
                     $presentationQuantity = 1;
                     $warehouse = $this->findWarehouse();
 
-                    $this->createInventoryKardex($sale_note_item->sale_note, $ind_item->id, ($sale_note_item->quantity * $presentationQuantity * $item_set_quantity), $warehouse->id);
-                    // $this->deleteInventoryKardex($sale_note_item->sale_note, $sale_note_item->inventory_kardex_id);
-
-                    $this->updateStock($ind_item->id , (1 * ($sale_note_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id);
+                    $this->recordStockMovement($sale_note_item->sale_note, $ind_item->id, ($sale_note_item->quantity * $presentationQuantity * $item_set_quantity), $warehouse->id, !$sale_note_item->sale_note->order_note_id, null, false);
 
                 }
 
@@ -363,48 +350,66 @@ class InventoryKardexServiceProvider extends ServiceProvider
      */
     private function sale_document_type_03_delete() {
 
-        Document::deleted(function(Document $document) {
+        // deleting (no deleted): document_items se borra en cascada por FK, así que en
+        // deleted la colección $document->items ya llega vacía y no se restauraba nada.
+        Document::deleting(function(Document $document) {
 
-            if($document->document_type_id === '03' && $document->state_type_id === '01'){
+            if($document->document_type_id !== '03') return;
 
-                foreach ($document->items as $document_item) {
+            // Espejo de todo lo que movió la boleta (en cualquier estado: si ya estaba anulada
+            // no hay neto pendiente y no mueve nada)
+            $this->reverseStockMovements($document);
 
+            // El documento deja de existir: se retira su historial de kardex (neto 0 tras el espejo)
+            $this->deleteAllInventoryKardexByModel($document);
 
-                    if(!$document_item->item->is_set){
+        });
+    }
 
-                        $presentationQuantity = (!empty($document_item->item->presentation)) ? $document_item->item->presentation->quantity_unit : 1;
+    /**
+     * Se dispara al borrar un ítem de guía (edición de guía): revierte lo que hizo dispatch()
+     */
+    private function dispatch_item_delete() {
 
-                        $factor = 1;
-                        $warehouse = $this->findWarehouse();
-
-                        $this->deleteAllInventoryKardexByModel($document);
-
-                        if(!$document->sale_note_id) $this->updateStock($document_item->item_id, ($factor * ($document_item->quantity * $presentationQuantity)), $warehouse->id);
-
+        DispatchItem::deleted(function(DispatchItem $dispatch_item) {
+            $dispatch = $dispatch_item->dispatch;
+            if(!$dispatch || $dispatch->document_type_id !== '09') return;
+            if(!$dispatch->transfer_reason_type || !$dispatch->transfer_reason_type->discount_stock) return;
+            // Motivo 04: traslado (InventoryTransfer). Editar la guía borra y recrea sus líneas:
+            // sin revertir aquí, cada edición trasladaba otra vez. Los Inventory del traslado no
+            // guardan la línea, así que se revierte el traslado completo (las líneas que siguen se
+            // registran de nuevo); el espejo es idempotente, borrar las demás líneas no mueve más
+            if($dispatch->transfer_reason_type_id === '04') {
+                $transfer = InventoryTransfer::query()->where('dispatch_id', $dispatch->id)->first();
+                if ($transfer) {
+                    foreach ($transfer->inventories as $inventory) {
+                        $this->reverseStockMovements($inventory);
                     }
-                    else{
-
-                        $item = Item::findOrFail($document_item->item_id);
-
-                        foreach ($item->sets as $it) {
-
-                            $ind_item  = $it->individual_item;
-                            $item_set_quantity  = ($it->quantity) ? $it->quantity : 1;
-                            $presentationQuantity = 1;
-                            $factor = 1;
-                            $warehouse = $this->findWarehouse();
-
-                            $this->deleteAllInventoryKardexByModel($document);
-                            if(!$document->sale_note_id) $this->updateStock($ind_item->id, ($factor * ($document_item->quantity * $presentationQuantity * $item_set_quantity)), $warehouse->id);
-
-                        }
-
-                    }
-
+                } else {
+                    // Sin destino: descuento simple registrado en la guía
+                    $this->reverseStockMovements($dispatch, $dispatch_item->id);
                 }
+                return;
             }
 
+            if (!$this->reverseStockMovements($dispatch, $dispatch_item->id)) {
+                // Línea registrada antes del ledger: mismo almacén que dispatch(), el del usuario
+                $warehouse = auth()->user() ? $this->findWarehouse() : $this->findWarehouse($dispatch->establishment_id);
+                $this->recordStockMovement($dispatch, $dispatch_item->item_id, $dispatch_item->quantity, $warehouse->id, $this->dispatchAffectsStock($dispatch), null, false);
+            }
 
+            if($this->dispatchAffectsStock($dispatch)){
+
+                if(isset($dispatch_item->item->IdLoteSelected) && $dispatch_item->item->IdLoteSelected != null){
+                    $lot = ItemLotsGroup::query()->find($dispatch_item->item->IdLoteSelected);
+                    if ($lot) {
+                        $lot->quantity = $lot->quantity + $dispatch_item->quantity;
+                        $lot->save();
+                    }
+                }
+
+                ItemLot::markAvailableFromItemData($dispatch_item->item, false);
+            }
         });
     }
 
@@ -434,17 +439,7 @@ class InventoryKardexServiceProvider extends ServiceProvider
                 $warehouse = ($warehouse_id) ?
                     $this->findWarehouse($this->findWarehouseById($warehouse_id)->establishment_id) :
                     $this->findWarehouse();
-                //$this->createInventory($item_id, $factor * $order_note_item->quantity, $warehouse->id);
-                $this->createInventoryKardex($document, $item_id, $quanty, $warehouse->id);
-                if (!$document->sale_note_id && !$document->order_note_id && !$document->dispatch_id) {
-                    $this->updateStock($item_id, ($quanty), $warehouse->id);
-                } else {
-                    if ($document->dispatch) {
-                        if (!$document->dispatch->transfer_reason_type->discount_stock) {
-                            $this->updateStock($item_id, ($quanty), $warehouse->id);
-                        }
-                    }
-                }
+                $this->recordStockMovement($document, $item_id, $quanty, $warehouse->id, true, $order_note_item->id);
 
             } else {
 
@@ -457,20 +452,12 @@ class InventoryKardexServiceProvider extends ServiceProvider
                     $item_set_quantity = ($it->quantity) ?: 1;
                     $presentationQuantity = 1;
 
-                    $warehouse = $this->findWarehouse();
+                    $warehouse = ($warehouse_id) ?
+                        $this->findWarehouse($this->findWarehouseById($warehouse_id)->establishment_id) :
+                        $this->findWarehouse();
                     $quanty = $factor * ($order_note_item->quantity * $presentationQuantity * $item_set_quantity);
 
-                    $this->createInventoryKardex($document, $item_id, ($quanty), $warehouse->id);
-
-                    if (!$document->sale_note_id && !$document->order_note_id && !$document->dispatch_id) {
-                        $this->updateStock($item_id, ($quanty), $warehouse->id);
-                    } else {
-                        if ($document->dispatch) {
-                            if (!$document->dispatch->transfer_reason_type->discount_stock) {
-                                $this->updateStock($item_id, ($quanty), $warehouse->id);
-                            }
-                        }
-                    }
+                    $this->recordStockMovement($document, $item_id, $quanty, $warehouse->id, true, $order_note_item->id);
 
                 }
             }
@@ -543,15 +530,12 @@ class InventoryKardexServiceProvider extends ServiceProvider
 
 
 
-            // dd($order_note_item);
-            $presentationQuantity = (!empty($order_note_item->item->presentation)) ? $order_note_item->item->presentation->quantity_unit : 1;
-
-            // $warehouse = $this->findWarehouse($order_note_item->order_note->establishment_id);
-            $warehouse = ($order_note_item->warehouse_id) ? $this->findWarehouse($this->findWarehouseById($order_note_item->warehouse_id)->establishment_id) : $this->findWarehouse($order_note_item->order_note->establishment_id);
-
-            $this->createInventoryKardex($order_note_item->order_note, $order_note_item->item_id , (1 * ($order_note_item->quantity * $presentationQuantity)), $warehouse->id);
-
-            $this->updateStock($order_note_item->item_id, (1 * ($order_note_item->quantity * $presentationQuantity)), $warehouse->id);
+            if (!$this->reverseStockMovements($order_note_item->order_note, $order_note_item->id)) {
+                // Línea registrada antes del ledger
+                $presentationQuantity = (!empty($order_note_item->item->presentation)) ? $order_note_item->item->presentation->quantity_unit : 1;
+                $warehouse = ($order_note_item->warehouse_id) ? $this->findWarehouse($this->findWarehouseById($order_note_item->warehouse_id)->establishment_id) : $this->findWarehouse($order_note_item->order_note->establishment_id);
+                $this->recordStockMovement($order_note_item->order_note, $order_note_item->item_id, ($order_note_item->quantity * $presentationQuantity), $warehouse->id, true, null, false);
+            }
 
 
             if (isset($order_note_item->item->lots_group)) {
@@ -591,9 +575,10 @@ class InventoryKardexServiceProvider extends ServiceProvider
 
             $this->deleteItemSeriesAndGroup($purchase_item);
 
-            $this->createInventoryKardex($purchase_item->purchase, $purchase_item->item_id, (-1 * ($purchase_item->quantity * $presentationQuantity)), $warehouse->id);
-            // $this->updateStock($purchase_item->item_id, (-1 *($purchase_item->quantity * $presentationQuantity)), $warehouse->id);
-            $this->updateStockPurchase($purchase_item->item_id, (-1 *($purchase_item->quantity * $presentationQuantity)), $warehouse->id);
+            if (!$this->reverseStockMovements($purchase_item->purchase, $purchase_item->id)) {
+                // Línea registrada antes del ledger
+                $this->recordStockMovement($purchase_item->purchase, $purchase_item->item_id, (-1 * ($purchase_item->quantity * $presentationQuantity)), $warehouse->id, true, null, false);
+            }
 
         });
     }
@@ -615,9 +600,10 @@ class InventoryKardexServiceProvider extends ServiceProvider
 
             $this->deleteItemSeriesAndGroup($purchase_item);
 
-            $this->createInventoryKardex($purchase_item->purchase_settlement, $purchase_item->item_id, (-1 * ($purchase_item->quantity * $presentationQuantity)), $warehouse->id);
-            // $this->updateStock($purchase_item->item_id, (-1 *($purchase_item->quantity * $presentationQuantity)), $warehouse->id);
-            $this->updateStockPurchase($purchase_item->item_id, (-1 *($purchase_item->quantity * $presentationQuantity)), $warehouse->id);
+            if (!$this->reverseStockMovements($purchase_item->purchase_settlement, $purchase_item->id)) {
+                // Línea registrada antes del ledger
+                $this->recordStockMovement($purchase_item->purchase_settlement, $purchase_item->item_id, (-1 * ($purchase_item->quantity * $presentationQuantity)), $warehouse->id, true, null, false);
+            }
 
         });
     }
@@ -648,37 +634,62 @@ class InventoryKardexServiceProvider extends ServiceProvider
 
             $warehouse = $this->findWarehouse($devolution_item->devolution->establishment_id);
 
-            //$this->createInventory($devolution_item->item_id, $factor * $devolution_item->quantity, $warehouse->id);
-            $this->createInventoryKardex($devolution_item->devolution, $devolution_item->item_id, -$devolution_item->quantity, $warehouse->id);
+            $this->recordStockMovement($devolution, $devolution_item->item_id, -$devolution_item->quantity, $warehouse->id, true, $devolution_item->id);
 
-            $this->updateStock($devolution_item->item_id, -$devolution_item->quantity, $warehouse->id);
+            // Lotes de vencimiento (cabecera)
+            $lots_group = $devolution_item->item->IdLoteSelected
+                ?? $devolution_item->item->lots_group_selected
+                ?? $devolution_item->item->lots_group
+                ?? null;
 
-            if(isset($devolution_item->item->IdLoteSelected))
-            {
-                if($devolution_item->item->IdLoteSelected != null)
-                {
-                    $lots = json_decode($devolution_item->item->IdLoteSelected, true);
-                    foreach($lots as $item){
+            if (!is_null($lots_group) && $lots_group !== '') {
+                if (is_string($lots_group)) {
+                    $lots_group = json_decode($lots_group, true);
+                }
+
+                if (is_array($lots_group)) {
+                    foreach ($lots_group as $item) {
+                        $item = (array) $item;
+                        if (empty($item['id'])) {
+                            continue;
+                        }
                         $lot = ItemLotsGroup::find($item['id']);
+                        if (!$lot) {
+                            continue;
+                        }
+                        $qty = isset($item['compromise_quantity'])
+                            ? (float) $item['compromise_quantity']
+                            : (float) $devolution_item->quantity;
+                        $lot->quantity = $lot->quantity - $qty;
+                        $lot->save();
+                    }
+                } elseif (is_numeric($lots_group)) {
+                    $lot = ItemLotsGroup::find($lots_group);
+                    if ($lot) {
                         $lot->quantity = $lot->quantity - $devolution_item->quantity;
                         $lot->save();
                     }
                 }
             }
 
-            if(isset($devolution_item->item->lots) )
-            {
-                foreach ($devolution_item->item->lots as $it) {
+            // Series: marcar como inactivas las seleccionadas en la devolución
+            $series = $devolution_item->item->lots
+                ?? $devolution_item->item->lots_selected
+                ?? [];
 
-                    if($it->has_sale == true)
-                    {
-                        $r = ItemLot::find($it->id);
-                        $r->has_sale = true;
-                        $r->state = 'Inactivo';
-                        $r->save();
-                    }
-
+            foreach ((array) $series as $it) {
+                $it = (object) $it;
+                // En el selector de series, las elegidas llegan con has_sale = true
+                if (empty($it->id) || empty($it->has_sale)) {
+                    continue;
                 }
+                $r = ItemLot::find($it->id);
+                if (!$r) {
+                    continue;
+                }
+                $r->has_sale = true;
+                $r->state = 'Inactivo';
+                $r->save();
             }
 
         });
@@ -695,28 +706,203 @@ class InventoryKardexServiceProvider extends ServiceProvider
             if($dispatch->document_type_id === '09') {
                 if($dispatch->transfer_reason_type->discount_stock){
 
+                    // Traslado entre establecimientos: crear registro en Movimiento > Traslados
+                    // (type 2 mueve stock origen→destino; evita el doble descuento del flujo simple)
+                    if ($dispatch->transfer_reason_type_id === '04') {
+                        // Pack: se trasladan sus componentes, como en la guía de venta
+                        if (!empty($dispatch_item->item->is_set)) {
+                            foreach (Item::findOrFail($dispatch_item->item_id)->sets as $it) {
+                                $item_set_quantity = ($it->quantity) ? $it->quantity : 1;
+                                $this->createInventoryTransferFromDispatchItem($dispatch, $dispatch_item, $it->individual_item_id, $dispatch_item->quantity * $item_set_quantity);
+                            }
+                            return;
+                        }
+                        $this->createInventoryTransferFromDispatchItem($dispatch, $dispatch_item);
+                        return;
+                    }
+
                     $warehouse = $this->findWarehouse();
 
-                    $this->createInventoryKardex($dispatch, $dispatch_item->item_id, -$dispatch_item->quantity, $warehouse->id);
+                    $affects_stock = $this->dispatchAffectsStock($dispatch);
 
-                    if(!$dispatch->reference_sale_note_id && !$dispatch->reference_order_note_id && !$dispatch->reference_document_id){
+                    // Pack: salen sus componentes (el CPE desde esta guía es informativo, así que
+                    // si la guía descontaba el pack los componentes nunca bajaban)
+                    if (!empty($dispatch_item->item->is_set)) {
+                        foreach (Item::findOrFail($dispatch_item->item_id)->sets as $it) {
+                            $item_set_quantity = ($it->quantity) ? $it->quantity : 1;
+                            $this->recordStockMovement($dispatch, $it->individual_item_id, -($dispatch_item->quantity * $item_set_quantity), $warehouse->id, $affects_stock, $dispatch_item->id);
+                        }
+                        return;
+                    }
 
-                        $this->updateStock($dispatch_item->item_id, -$dispatch_item->quantity, $warehouse->id);
+                    $this->recordStockMovement($dispatch, $dispatch_item->item_id, -$dispatch_item->quantity, $warehouse->id, $affects_stock, $dispatch_item->id);
+
+                    if($affects_stock){
 
                         if(isset($dispatch_item->item->IdLoteSelected)){
 
                             if($dispatch_item->item->IdLoteSelected != null){
 
                                 $lot = ItemLotsGroup::query()->find($dispatch_item->item->IdLoteSelected);
-                                $lot->quantity = $lot->quantity - $dispatch_item->quantity;
-                                $lot->save();
+                                if ($lot) {
+                                    $lot->quantity = $lot->quantity - $dispatch_item->quantity;
+                                    $lot->save();
+                                }
 
+                            }
+                        }
+
+                        // Marcar series como vendidas (mismo criterio que factura/NV).
+                        // Sin esto el kardex por series sigue en DISPONIBLE aunque la guía ya descontó stock.
+                        if (isset($dispatch_item->item->lots)) {
+                            foreach ((array) $dispatch_item->item->lots as $it) {
+                                $it = (object) $it;
+                                if (empty($it->id) || empty($it->has_sale)) {
+                                    continue;
+                                }
+                                $itemLot = ItemLot::find($it->id);
+                                if ($itemLot) {
+                                    $itemLot->has_sale = true;
+                                    $itemLot->save();
+                                }
                             }
                         }
                     }
                 }
             }
         });
+    }
+
+    /**
+     * Crea/actualiza InventoryTransfer ligado a la guía (motivo 04).
+     * El detalle del traslado muestra el número de la guía (ej. T001-10).
+     */
+    private function createInventoryTransferFromDispatchItem($dispatch, DispatchItem $dispatch_item, $item_id = null, $quantity = null): void
+    {
+        // Componente de un pack: producto y cantidad propios; sin lotes ni series del pack
+        $is_component = $item_id !== null;
+        $item_id = $item_id ?? $dispatch_item->item_id;
+        $quantity = $quantity ?? $dispatch_item->quantity;
+
+        $destinationEstablishmentId = $this->resolveDispatchDestinationEstablishmentId($dispatch);
+        if (!$destinationEstablishmentId || (int) $destinationEstablishmentId === (int) $dispatch->establishment_id) {
+            // Sin destino válido: mantiene el descuento simple en el almacén de origen
+            $warehouse = $this->findWarehouse($dispatch->establishment_id);
+            $this->recordStockMovement($dispatch, $item_id, -$quantity, $warehouse->id, $this->dispatchAffectsStock($dispatch), $dispatch_item->id);
+            return;
+        }
+
+        $warehouseOrigin = $this->findWarehouse($dispatch->establishment_id);
+        $warehouseDestination = $this->findWarehouse($destinationEstablishmentId);
+
+        $transfer = InventoryTransfer::query()->where('dispatch_id', $dispatch->id)->first();
+
+        if (!$transfer) {
+            $series = \App\Models\Tenant\Series::query()
+                ->where('establishment_id', $dispatch->establishment_id)
+                ->where('document_type_id', 'U4')
+                ->first();
+
+            $transfer = InventoryTransfer::query()->create([
+                'description' => $dispatch->number_full,
+                'dispatch_id' => $dispatch->id,
+                'warehouse_id' => $warehouseOrigin->id,
+                'warehouse_destination_id' => $warehouseDestination->id,
+                'quantity' => 0,
+                'document_type_id' => 'U4',
+                'series' => $series ? $series->number : 'NT',
+                'number' => '#',
+            ]);
+        }
+
+        $inventory = new Inventory();
+        $inventory->type = 2;
+        $inventory->description = 'Traslado';
+        $inventory->detail = $dispatch->number_full;
+        $inventory->item_id = $item_id;
+        $inventory->warehouse_id = $warehouseOrigin->id;
+        $inventory->warehouse_destination_id = $warehouseDestination->id;
+        $inventory->quantity = $quantity;
+        $inventory->inventories_transfer_id = $transfer->id;
+        $inventory->save();
+
+        $transfer->quantity = (float) $transfer->inventories()->sum('quantity');
+        $transfer->save();
+
+        if ($is_component) {
+            return;
+        }
+
+        if (isset($dispatch_item->item->IdLoteSelected) && $dispatch_item->item->IdLoteSelected != null) {
+            $lot = ItemLotsGroup::query()->find($dispatch_item->item->IdLoteSelected);
+            if ($lot) {
+                $lot->quantity = $lot->quantity - $dispatch_item->quantity;
+                $lot->save();
+                InventoryTransferItem::query()->create([
+                    'inventory_transfer_id' => $transfer->id,
+                    'item_lots_group_id' => $lot->id,
+                ]);
+            }
+        }
+
+        if (isset($dispatch_item->item->lots) && is_array($dispatch_item->item->lots)) {
+            foreach ($dispatch_item->item->lots as $lotData) {
+                $lotData = (object) $lotData;
+                if (!empty($lotData->has_sale) && !empty($lotData->id)) {
+                    $itemLot = ItemLot::find($lotData->id);
+                    if ($itemLot) {
+                        $itemLot->warehouse_id = $warehouseDestination->id;
+                        $itemLot->update();
+                        InventoryTransferItem::query()->create([
+                            'inventory_transfer_id' => $transfer->id,
+                            'item_lot_id' => $itemLot->id,
+                        ]);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Destino del traslado 04.
+     * Prioriza delivery.establishment_id (el select usa ids ficticios 1,2,3…).
+     */
+    private function resolveDispatchDestinationEstablishmentId($dispatch): ?int
+    {
+        $delivery = $dispatch->delivery;
+        if (is_array($delivery)) {
+            $delivery = (object) $delivery;
+        }
+        if (is_object($delivery) && !empty($delivery->establishment_id)) {
+            return (int) $delivery->establishment_id;
+        }
+
+        // Fallback: coincidir dirección de llegada con otro establecimiento
+        if (is_object($delivery) && !empty($delivery->address)) {
+            $byAddress = \App\Models\Tenant\Establishment::query()
+                ->where('id', '!=', $dispatch->establishment_id)
+                ->where('address', $delivery->address)
+                ->value('id');
+            if ($byAddress) {
+                return (int) $byAddress;
+            }
+        }
+
+        $deliveryId = $dispatch->delivery_address_id;
+        if (!$deliveryId) {
+            return null;
+        }
+
+        if (\App\Models\Tenant\Establishment::query()->whereKey($deliveryId)->exists()) {
+            return (int) $deliveryId;
+        }
+
+        $originAddress = \Modules\Dispatch\Models\OriginAddress::query()->find($deliveryId);
+        if ($originAddress && $originAddress->establishment_id) {
+            return (int) $originAddress->establishment_id;
+        }
+
+        return null;
     }
 
 
@@ -727,18 +913,51 @@ class InventoryKardexServiceProvider extends ServiceProvider
 
         DocumentItem::deleted(function(DocumentItem $document_item) {
 
+            // Espejo de lo que registró la línea (incluye sets, fusionados y modificadores);
+            // en una NC revierte el ingreso en vez de sumar otra vez
+            if ($this->reverseStockMovements($document_item->document, $document_item->id)) {
+                return;
+            }
+
+            // Línea registrada antes del ledger. NC sin devolución de mercadería no movió nada;
+            // la NC sumó al crear, así que al borrar resta
+            $document = $document_item->document;
+            if ($document->isCreditNoteWithoutStock()) return;
+            // Anulado o rechazado: la anulación ya revirtió todo el documento (editar un rechazado
+            // devolvía la línea otra vez)
+            if (in_array($document->state_type_id, ['09', '11'], true)) return;
+            $factor = ($document->document_type_id === '07') ? -1 : 1;
+
             if(!$document_item->item->is_set){
 
-                $this->processIndividualDocumentItem($document_item);
+                $this->processIndividualDocumentItem($document_item, $factor);
 
             }else{
 
-                $this->voidedDocumentItemSet($document_item);
+                $this->voidedDocumentItemSet($document_item, $factor);
 
             }
 
         });
 
+    }
+
+    /**
+     * Cantidad de un producto fusionado que falta mover. Mozo envía "Por consumo" con el id del
+     * primer producto y cantidad 1, y ese producto también va en productosFusionados con su
+     * cantidad real: antes se saltaba y descontaba 1 en vez de su cantidad. La línea cubre
+     * hasta $line_covered unidades del principal (se descuenta de lo que queda por cubrir).
+     */
+    private function mergedQuantityNotCoveredByLine($merged_item_id, float $merged_quantity, $line_item_id, float &$line_covered): float
+    {
+        if ((int) $merged_item_id !== (int) $line_item_id) {
+            return $merged_quantity;
+        }
+
+        $covered = min($line_covered, $merged_quantity);
+        $line_covered -= $covered;
+
+        return $merged_quantity - $covered;
     }
 
     /**
@@ -782,6 +1001,9 @@ class InventoryKardexServiceProvider extends ServiceProvider
             ? $this->findWarehouse($this->findWarehouseById($document_item->warehouse_id)->establishment_id)
             : $this->findWarehouse();
 
+        // La línea "Por consumo" ya movió su cantidad (1) del producto principal
+        $line_covered = (float) $document_item->quantity;
+
         // Procesar cada producto fusionado
         foreach ($item_data->productosFusionados as $merged_product) {
 
@@ -794,34 +1016,13 @@ class InventoryKardexServiceProvider extends ServiceProvider
                 continue;
             }
 
-            // Saltar el producto principal para evitar doble descuento
-            if ($merged_item_id == $document_item->item_id) {
+            $total_quantity = $this->mergedQuantityNotCoveredByLine($merged_item_id, (float) $merged_quantity, $document_item->item_id, $line_covered);
+            if ($total_quantity <= 0) {
                 continue;
             }
 
-            $total_quantity = $merged_quantity;
-
-            // Crear registro en kardex
-            $this->createInventoryKardex(
-                $document,
-                $merged_item_id,
-                ($factor * $total_quantity),
-                $warehouse->id
-            );
-
-            // Actualizar stock si corresponde
-            if (!$document->sale_note_id && !$document->order_note_id && !$document->dispatch_id && !$document->sale_notes_relateds) {
-                $this->updateStock($merged_item_id, ($factor * $total_quantity), $warehouse->id);
-            } else {
-                if ($document->dispatch) {
-                    if (!$document->dispatch->transfer_reason_type->discount_stock) {
-                        $this->updateStock($merged_item_id, ($factor * $total_quantity), $warehouse->id);
-                    }
-                }
-            }
-
-            // Sincronizar stock del restaurante
-            $this->syncRestaurantStock($merged_item_id);
+            // Ligado a la línea: editar o anular el CPE lo revierte con el resto del ítem
+            $this->recordStockMovement($document, $merged_item_id, ($factor * $total_quantity), $warehouse->id, $this->documentAffectsStock($document), $document_item->id);
         }
     }
 
@@ -852,6 +1053,9 @@ class InventoryKardexServiceProvider extends ServiceProvider
             ? $this->findWarehouse($this->findWarehouseById($sale_note_item->warehouse_id)->establishment_id)
             : $this->findWarehouse($sale_note->establishment_id);
 
+        // La línea "Por consumo" ya movió su cantidad (1) del producto principal
+        $line_covered = (float) $sale_note_item->quantity;
+
         // Procesar cada producto fusionado
         foreach ($item_data->productosFusionados as $merged_product) {
 
@@ -863,26 +1067,12 @@ class InventoryKardexServiceProvider extends ServiceProvider
                 continue;
             }
 
-            // Saltar el producto principal para evitar doble descuento
-            if ($merged_item_id == $sale_note_item->item_id) {
+            $total_quantity = $this->mergedQuantityNotCoveredByLine($merged_item_id, (float) $merged_quantity, $sale_note_item->item_id, $line_covered);
+            if ($total_quantity <= 0) {
                 continue;
             }
 
-            $total_quantity = $merged_quantity;
-
-            // Crear registro en kardex
-            $this->createInventoryKardexSaleNote(
-                $sale_note,
-                $merged_item_id,
-                (-1 * $total_quantity),
-                $warehouse->id,
-                $sale_note_item->id
-            );
-
-            // Actualizar stock si no viene de order_note
-            if (!$sale_note->order_note_id) {
-                $this->updateStock($merged_item_id, (-1 * $total_quantity), $warehouse->id);
-            }
+            $this->recordSaleNoteMovement($sale_note_item, $merged_item_id, (-1 * $total_quantity), $warehouse->id);
         }
     }
 
@@ -900,6 +1090,18 @@ class InventoryKardexServiceProvider extends ServiceProvider
         // Obtener data_json del documento
         $data_json = $document->data_json;
         if (!$data_json || !isset($data_json->items)) {
+            return;
+        }
+
+        // data_json->items trae los modificadores de TODO el comprobante y este
+        // evento corre por cada DocumentItem: sin este corte, un comprobante de
+        // N lineas descontaba los modificadores N veces. Se procesan una sola
+        // vez, en la primera linea del documento.
+        $isFirstItem = !DocumentItem::where('document_id', $document_item->document_id)
+            ->where('id', '<', $document_item->id)
+            ->exists();
+
+        if (!$isFirstItem) {
             return;
         }
 
@@ -937,27 +1139,8 @@ class InventoryKardexServiceProvider extends ServiceProvider
                     // Usar quantity del item_data, no del document_item
                     $modifier_quantity = $item_data->cantidad ?? 1;
 
-                    // Crear registro en kardex
-                    $this->createInventoryKardex(
-                        $document,
-                        $modifier_item_id,
-                        ($factor * $modifier_quantity),
-                        $warehouse->id
-                    );
-
-                    // Actualizar stock si corresponde
-                    if (!$document->sale_note_id && !$document->order_note_id && !$document->dispatch_id && !$document->sale_notes_relateds) {
-                        $this->updateStock($modifier_item_id, ($factor * $modifier_quantity), $warehouse->id);
-                    } else {
-                        if ($document->dispatch) {
-                            if (!$document->dispatch->transfer_reason_type->discount_stock) {
-                                $this->updateStock($modifier_item_id, ($factor * $modifier_quantity), $warehouse->id);
-                            }
-                        }
-                    }
-
-                    // Sincronizar stock del restaurante
-                    $this->syncRestaurantStock($modifier_item_id);
+                    // Ligado a la primera línea: editar o anular el CPE lo revierte con ella
+                    $this->recordStockMovement($document, $modifier_item_id, ($factor * $modifier_quantity), $warehouse->id, $this->documentAffectsStock($document), $document_item->id);
                 }
             }
         }
@@ -1005,43 +1188,8 @@ class InventoryKardexServiceProvider extends ServiceProvider
                 $modifier_item_id = $modifierItem->item_id;
                 $modifier_quantity = $sale_note_item->quantity; // Cantidad del producto principal
 
-                // Crear registro en kardex
-                $this->createInventoryKardexSaleNote(
-                    $sale_note,
-                    $modifier_item_id,
-                    (-1 * $modifier_quantity),
-                    $warehouse->id,
-                    $sale_note_item->id
-                );
-
-                // Actualizar stock si no viene de order_note
-                if (!$sale_note->order_note_id) {
-                    $this->updateStock($modifier_item_id, (-1 * $modifier_quantity), $warehouse->id);
-                }
-
-                // Sincronizar stock del restaurante
-                $this->syncRestaurantStock($modifier_item_id);
+                $this->recordSaleNoteMovement($sale_note_item, $modifier_item_id, (-1 * $modifier_quantity), $warehouse->id);
             }
         }
     }
-
-    /**
-     *
-
-    /**
-     * Sincroniza el stock del restaurante cuando se actualiza el inventario
-     *
-     * @param int $item_id
-     * @return void
-     */
-    private function syncRestaurantStock($item_id)
-    {
-        try {
-            $stockService = app(\Modules\Restaurant\Services\RestaurantStockService::class);
-            $stockService->calculateAndUpdateStock($item_id);
-        } catch (\Exception $e) {
-            \Log::warning("No se pudo sincronizar stock del restaurante para item {$item_id}: " . $e->getMessage());
-        }
-    }
-
 }

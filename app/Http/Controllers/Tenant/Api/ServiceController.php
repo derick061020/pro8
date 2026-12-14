@@ -61,7 +61,15 @@
         public function ruc($number)
         {
             $service = new Sunat();
-            $res = $service->get($number);
+            try {
+                $res = $service->get($number);
+            } catch (\Throwable $e) {
+                // La web de SUNAT no respondió o cambió: error de negocio, no 500
+                return [
+                    'success' => false,
+                    'message' => 'No se pudo consultar el RUC en SUNAT. Usa la consulta de RUC o DNI de la plataforma.',
+                ];
+            }
             if ($res) {
                 $province_id = Province::idByDescription($res->provincia);
                 return [
@@ -97,9 +105,14 @@
          */
         public function dni($number)
         {
-            $res = Dni::search($number);
-
-            return $res;
+            try {
+                return Dni::search($number);
+            } catch (\Throwable $e) {
+                return [
+                    'success' => false,
+                    'message' => 'Datos no encontrados.',
+                ];
+            }
         }
 
         public function exchangeRateTest($date)

@@ -1,0 +1,10 @@
+{
+    "label": "Inventario y guías (Pro)",
+    "position": 60,
+    "icon": "packages",
+    "link": {
+        "type": "generated-index",
+        "slug": "inventario-y-guias",
+        "description": "Con Búho Pro: revisa y ajusta el stock de cada almacén, traslada productos, emite guías de remisión y valida comprobantes con SUNAT."
+    }
+}

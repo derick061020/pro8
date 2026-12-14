@@ -1,10 +1,10 @@
 <template>
   <div>
-    <div class="image-container">
+    <div class="image-container" style="max-height: 150px;">
       <img
         :src="imageUrl"
         alt="Vista previa"
-        class="img-fluid img-thumbnail w-100"
+        class="img-fluid img-thumbnail img-thumbnail-system w-100"
       />
       <div class="overlay">
         <el-button
@@ -19,11 +19,12 @@
     </div>
     <input
       type="file"
+      accept=".jpg,.jpeg,.png,.gif,.svg,.webp"
       @change="onGeneratePreview"
       ref="inputFile"
       class="hidden"
     />
-    <small class="form-control-feedback mt-2 d-block"
+    <small class="form-control-feedback text-muted mt-2 d-block"
       >{{ helpText }}</small
     >
   </div>
@@ -52,10 +53,10 @@ export default {
   mounted() {
       if (this.type === 'bg') {
         this.imageUrl = this.config.image;
-        this.helpText = 'Se recomienda una imagen de 1000x1000px con fondo transparente en formato PNG o SVG';
+        this.helpText = 'Se recomienda una imagen de 1000x1000px con fondo transparente en formato PNG o SVG (máximo 2 MB)';
       } else {
           this.imageUrl = this.config.logo || '/logo/tulogo.png';
-          this.helpText = 'Se recomienda una imagen de 600x300px con fondo transparente en formato PNG';
+          this.helpText = 'Se recomienda una imagen de 600x300px con fondo transparente en formato PNG o SVG (máximo 2 MB)';
       }
     if (this.type === 'bg') {
         this.btnText = 'Cambiar imagen de fondo';
@@ -70,11 +71,6 @@ export default {
     onGeneratePreview(event) {
       const files = event.target.files;
       if (files.length > 0) {
-        const fileReader = new FileReader();
-        fileReader.addEventListener("load", () => {
-          this.imageUrl = fileReader.result;
-        });
-        fileReader.readAsDataURL(files[0]);
         const image = files[0];
         const payload = new FormData();
         payload.append("image", image);
@@ -83,17 +79,27 @@ export default {
         this.$http
           .post("/configurations/bg", payload)
           .then((response) => {
+            const fileReader = new FileReader();
+            fileReader.addEventListener("load", () => {
+              this.imageUrl = fileReader.result;
+            });
+            fileReader.readAsDataURL(image);
             this.$message({
               message: response.data.message,
               type: "success",
             });
           })
           .catch(error => {
-              if (error.response.status === 500) {
-                  this.$message.error(error.response.data.message)
-              }
+            const data = error.response && error.response.data;
+            const errors = data && (data.errors || (typeof data.message === 'object' && data.message) || data);
+            const message = errors && errors.image && errors.image[0];
+            const serverMessage = data && typeof data.message === 'string' && data.message;
+            this.$message.error(message || serverMessage || 'No se pudo cargar la imagen. Inténtelo nuevamente.');
           })
-          .finally(() => (this.loading = false));
+          .finally(() => {
+            this.loading = false;
+            this.$refs.inputFile.value = '';
+          });
       }
     },
   },
@@ -128,5 +134,9 @@ export default {
 
 .change-btn:active {
   transform: translateY(0);
+}
+.img-thumbnail-system {
+  height: 160px;
+  object-fit: contain;
 }
 </style>

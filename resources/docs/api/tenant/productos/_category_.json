@@ -1,0 +1,10 @@
+{
+  "label": "Productos",
+  "icon": "package",
+  "position": 13,
+  "link": {
+    "type": "generated-index",
+    "slug": "productos",
+    "description": "Alta, edición y búsqueda de productos."
+  }
+}

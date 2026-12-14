@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use Modules\Sale\Services\PointSystemService;
 use App\CoreFacturalo\Helpers\Storage\StorageDocument;
 use App\CoreFacturalo\Requests\Inputs\Common\EstablishmentInput;
 use App\CoreFacturalo\Requests\Inputs\Common\PersonInput;
@@ -435,7 +436,11 @@ class SaleNoteController extends Controller
     {
         return [
             // Series filtradas por contexto (oculta dedicadas / restringe al grupo activo). Ver SeriesResolver.
-            'series' => app(SeriesResolver::class)->applyContext(Series::whereIn('document_type_id', ['80']))->get(),
+            // Solo series del establecimiento de la sesión (no de otras sucursales).
+            'series' => app(SeriesResolver::class)->applyContext(
+                Series::whereIn('document_type_id', ['80'])
+                    ->where('establishment_id', auth()->user()->establishment_id)
+            )->get(),
 
         ];
     }
@@ -447,13 +452,23 @@ class SaleNoteController extends Controller
      */
     public function records(Request $request)
     {
+        $cacheParams = $request->only(['column', 'value', 'page', 'onlySuscription', 'onlyFullSuscription', 'series', 'number', 'total_canceled', 'purchase_order', 'license_plate', 'observations']);
+        $cacheParams['items_per_page'] = config('tenant.items_per_page');
+        $cacheKey = 'sale_note_list_user-' . auth()->id() . '_' . md5(json_encode($cacheParams));
+        $loadRecords = fn () => new SaleNoteCollection(
+            $this->getRecords($request)->paginate(config('tenant.items_per_page'))
+        );
 
-        $records = $this->getRecords($request);
+        if ($this->pingCache()) {
+            return $this->cacheWithTagKey(
+                $cacheKey,
+                ['sale_note_list'],
+                300, // 5 minutos
+                $loadRecords
+            );
+        }
 
-        /* $records = new SaleNoteCollection($records->paginate(config('tenant.items_per_page')));
-        dd($records); */
-        return new SaleNoteCollection($records->paginate(config('tenant.items_per_page')));
-
+        return $loadRecords();
     }
 
 
@@ -483,8 +498,11 @@ class SaleNoteController extends Controller
                                 ->latest();
 
         }else{
-            $records->where($request->column, 'like', "%{$request->value}%")
-                    ->latest('id');
+            // Sin columna (o con un nombre inválido) no se filtra: antes generaba `where `` like`.
+            if (is_string($request->column) && preg_match('/^[a-z_][a-z0-9_]*$/', $request->column)) {
+                $records->where($request->column, 'like', "%{$request->value}%");
+            }
+            $records->latest('id');
         }
         if($request->series) {
             $records->where('series', 'like', '%' . $request->series . '%');
@@ -511,24 +529,20 @@ class SaleNoteController extends Controller
 
     public function searchCustomers(Request $request)
     {
+        $search = "%{$request->input('input')}%";
 
-        $customers = Person::where('number','like', "%{$request->input}%")
-                            ->orWhere('name','like', "%{$request->input}%")
-                            ->whereType('customers')->orderBy('name')
-                            ->whereIsEnabled()
-                            ->get()->transform(function(Person $row) {
-                                return $row->getCollectionData();
-                                return [
-                                    'id' => $row->id,
-                                    'description' => $row->number.' - '.$row->name,
-                                    'seller_id' => $row->seller_id,
-                                    'seller' => $row->seller,
-                                    'name' => $row->name,
-                                    'number' => $row->number,
-                                    'identity_document_type_id' => $row->identity_document_type_id,
-                                    'identity_document_type_code' => $row->identity_document_type->code
-                                ];
-                            });
+        $customers = Person::whereType('customers')
+            ->whereIsEnabled()
+            ->where(function ($query) use ($search) {
+                $query->where('number', 'like', $search)
+                    ->orWhere('name', 'like', $search);
+            })
+            ->with(['addresses', 'person_type', 'seller.establishment', 'zone'])
+            ->orderBy('name')
+            ->get()
+            ->transform(function (Person $row) {
+                return $row->getCollectionData();
+            });
 
         return compact('customers');
     }
@@ -542,14 +556,13 @@ class SaleNoteController extends Controller
         $establishment_id =  $user->establishment_id;
         $userId =  $user->id;
         $customers = $this->table('customers');
-        logger()->info('sale-notes tables customer', ['customer' => $customers->first()]);
         $establishments = Establishment::where('id', auth()->user()->establishment_id)->get();
         $currency_types = CurrencyType::whereActive()->get();
         $discount_types = ChargeDiscountType::whereType('discount')->whereLevel('item')->get();
         $charge_types = ChargeDiscountType::whereType('charge')->whereLevel('item')->get();
         $global_charge_types = ChargeDiscountType::whereIn('id', ['50'])->get();
         $company = Company::active();
-        $payment_method_types = PaymentMethodType::all();
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
         $series = collect(app(SeriesResolver::class)->applyContext(Series::query())->get())->transform(function($row) {
             return [
                 'id' => $row->id,
@@ -560,13 +573,18 @@ class SaleNoteController extends Controller
             ];
         });
         $payment_destinations = $this->getPaymentDestinations();
-        $configuration = Configuration::select('destination_sale','ticket_58')->first();
         // $sellers = User::GetSellers(false)->get();
         $sellers = User::getSellersToNvCpe($establishment_id,$userId);
         $global_discount_types = ChargeDiscountType::getGlobalDiscounts();
+        // Price labels e IGV del local por defecto, antes en viajes aparte.
+        // Si price labels falla va null y el formulario cae a /price-labels/active.
+        $price_labels = rescue(fn () => \App\Models\Tenant\PriceLabel::active()->ordered()->get()->map->getCollectionData(), null);
+        $percentage_igv_date = now()->format('Y-m-d');
+        $percentage_igv = \Modules\Store\Http\Controllers\StoreController::resolveIgv(optional($establishments->first())->id, $percentage_igv_date);
 
-        return compact('customers', 'establishments','currency_types', 'discount_types', 'configuration',
-                         'charge_types','company','payment_method_types', 'series', 'payment_destinations','sellers', 'global_charge_types', 'global_discount_types');
+        return compact('customers', 'establishments','currency_types', 'discount_types',
+                         'charge_types','company','payment_method_types', 'series', 'payment_destinations','sellers', 'global_charge_types', 'global_discount_types',
+                         'price_labels', 'percentage_igv', 'percentage_igv_date');
     }
 
     public function changed($id)
@@ -638,7 +656,12 @@ class SaleNoteController extends Controller
 
     public function store(SaleNoteRequest $request)
     {
-        return $this->storeWithData($request->all());
+        $data = $request->all();
+        if (empty($data['source_module'])) {
+            $data['source_module'] = 'WEB';
+        }
+
+        return $this->storeWithData($data);
     }
 
 
@@ -709,10 +732,8 @@ class SaleNoteController extends Controller
                     }
                     else {
 
-                        $quantity_unit = 1;
-                        if(isset($row['item']) && isset($row['item']['presentation'])&&isset($row['item']['presentation']['quantity_unit'])){
-                            $quantity_unit = $row['item']['presentation']['quantity_unit'];
-                        }
+                        // factor ya validado al guardar la línea, no el del request
+                        $quantity_unit = isset($sale_note_item->item->presentation->quantity_unit) ? $sale_note_item->item->presentation->quantity_unit : 1;
                         $lot = ItemLotsGroup::find($id_lote_selected);
                         $lot->quantity = ($lot->quantity - ($row['quantity'] * $quantity_unit));
                         $lot->save();
@@ -723,11 +744,14 @@ class SaleNoteController extends Controller
 
             }
 
-            //pagos
-            $this->savePayments($this->sale_note, $data['payments'], $isUpdate);
-            if (isset($data['fee'])) {
-                $this->saveFee($this->sale_note, $data['fee']);
+            // al editar, los puntos se recalculan con el total, el cliente y el canje nuevos
+            if ($isUpdate) {
+                PointSystemService::resyncEditedSale($this->sale_note->fresh(), $inputs);
             }
+
+            //pagos
+            $this->savePayments($this->sale_note, $data['payments'], $isUpdate, filter_var($data['collect_tip'] ?? false, FILTER_VALIDATE_BOOLEAN));
+            $this->saveFee($this->sale_note, $data['fee'] ?? []);
 
             $this->setFilename();
             $this->createPdf($this->sale_note,"a4", $this->sale_note->filename);
@@ -746,6 +770,15 @@ class SaleNoteController extends Controller
             ];
 
         }
+        catch(\Illuminate\Http\Exceptions\HttpResponseException $e)
+        {
+            // Guardas de cobro (vuelto sin efectivo...): su texto va en la respuesta.
+            DB::connection('tenant')->rollBack();
+            return [
+                'success' => false,
+                'message' => optional($e->getResponse()->getData())->message ?? 'No se pudo registrar el cobro.',
+            ];
+        }
         catch(Exception $e)
         {
             $this->generalWriteErrorLog($e);
@@ -760,9 +793,14 @@ class SaleNoteController extends Controller
 
     private function saveFee($document, $fee)
     {
+        // Al editar, reemplazar cuotas (evita acumular historial de crédito en el PDF).
+        $document->fee()->delete();
+
         foreach ($fee as $row) {
             $document->fee()->create($row);
         }
+
+        $document->unsetRelation('fee');
     }
 
     /**
@@ -930,13 +968,27 @@ class SaleNoteController extends Controller
             $values['customer'] = $customer;
         }
 
-        $this->setDataPointSystemToValues($values, $inputs);
+        if (!$isUpdate) {
+            $this->setDataPointSystemToValues($values, $inputs);
+        } else {
+            // al editar se conserva el snapshot guardado; el canje lo recalcula resyncEditedSale
+            unset($inputs['point_system'], $inputs['point_system_data']);
+        }
 
 
         unset($inputs['series_id']);
 
 //        $inputs->merge($values);
         $inputs = array_merge($inputs, $values);
+
+        if (trim(strip_tags(html_entity_decode($inputs['terms_condition'] ?? ''))) === '') {
+            if (!array_key_exists('show_terms_condition', $inputs)
+                || filter_var($inputs['show_terms_condition'], FILTER_VALIDATE_BOOLEAN)) {
+                $configuration = Configuration::select('terms_condition_sale')->first();
+                $inputs['terms_condition'] = $configuration->terms_condition_sale ?? '';
+            }
+        }
+
         return $inputs;
     }
 
@@ -950,19 +1002,8 @@ class SaleNoteController extends Controller
      */
     private function setDataPointSystemToValues(&$values, $inputs)
     {
-        $configuration = Configuration::getDataPointSystem();
-
-        $created_from_pos = $inputs['created_from_pos'] ?? false;
-
-        if($created_from_pos && $configuration->enabled_point_system)
-        {
-            $values['point_system'] = $configuration->enabled_point_system;
-            $values['point_system_data'] = [
-                'point_system_sale_amount' => $configuration->point_system_sale_amount,
-                'quantity_of_points' => $configuration->quantity_of_points,
-                'round_points_of_sale' => $configuration->round_points_of_sale,
-            ];
-        }
+        // aplica a toda nota de venta, no solo a las del POS
+        $values = array_merge($values, PointSystemService::saleNoteData($inputs, Configuration::getDataPointSystem()));
     }
 
 
@@ -992,7 +1033,7 @@ class SaleNoteController extends Controller
         $this->reloadPDF($sale_note, $format, $sale_note->filename);
         $temp = tempnam(sys_get_temp_dir(), 'sale_note');
 
-        file_put_contents($temp, $this->getStorage($sale_note->filename, 'sale_note'));
+        file_put_contents($temp, $this->getGeneratedPdf($sale_note->filename, 'sale_note'));
 
         /*
         $headers = [
@@ -1031,9 +1072,6 @@ class SaleNoteController extends Controller
                 case 'ticket_58':
                     $width = 56;
                     break;
-                case 'ticket_50':
-                    $width = 45;
-                    break;
                 default:
                     $width = 78;
                     break;
@@ -1041,23 +1079,6 @@ class SaleNoteController extends Controller
         }
 
         return $width;
-    }
-
-
-    /**
-     *
-     * Modificar valores del pdf para el formato ticket_50 (ancho, altura, margenes)
-     *
-     * @param  float $pdf_margin_right
-     * @param  float $pdf_margin_left
-     * @param  float $base_height
-     * @return void
-     */
-    public function changeValuesPdfTicket50(&$pdf_margin_right, &$pdf_margin_left, &$base_height)
-    {
-        $pdf_margin_right = 2;
-        $pdf_margin_left = 2;
-        $base_height = 90;
     }
 
 
@@ -1073,7 +1094,7 @@ class SaleNoteController extends Controller
         $this->configuration = Configuration::first();
         // $configuration = $this->configuration->formats;
         $base_template = Establishment::find($this->document->establishment_id)->template_pdf;
-        if (in_array($format_pdf, ['ticket', 'ticket_58', 'ticket_50', 'ticket_80'])) {
+        if (in_array($format_pdf, ['ticket', 'ticket_58', 'ticket_80'])) {
             $base_template = Establishment::find($this->document->establishment_id)->template_ticket_pdf;
         }
 
@@ -1085,7 +1106,7 @@ class SaleNoteController extends Controller
         $pdf_margin_left = 5;
 
         // if (($format_pdf === 'ticket') OR ($format_pdf === 'ticket_58'))
-        if(in_array($format_pdf, ['ticket', 'ticket_58', 'ticket_50']))
+        if(in_array($format_pdf, ['ticket', 'ticket_58']))
         {
             // $width = ($format_pdf === 'ticket_58') ? 56 : 78 ;
             // if(config('tenant.enabled_template_ticket_80')) $width = 76;
@@ -1119,8 +1140,6 @@ class SaleNoteController extends Controller
             $legends = $this->document->legends != '' ? '10' : '0';
             $bank_accounts = BankAccount::count() * 6;
             $base_height = 120;
-
-            if($format_pdf === 'ticket_50') $this->changeValuesPdfTicket50($pdf_margin_right, $pdf_margin_left, $base_height);
 
             $pdf = new Mpdf([
                 'mode' => 'utf-8',
@@ -1257,7 +1276,7 @@ class SaleNoteController extends Controller
         $pdf->WriteHTML($html, HTMLParserMode::HTML_BODY);
 
         if(config('tenant.pdf_template_footer')) {
-            /* if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58') AND ($format_pdf != 'ticket_50')) */
+            /* if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58')) */
                 if ($base_template != 'full_height') {
                     $html_footer = $template->pdfFooter($base_template,$this->document);
                 } else {
@@ -1270,7 +1289,7 @@ class SaleNoteController extends Controller
                     }
                 }
 
-                if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58') || ($format_pdf === 'ticket_50')) {
+                if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58')) {
                     $pdf->WriteHTML($html_footer.$html_footer_legend, HTMLParserMode::HTML_BODY);
                 }else{
                     $pdf->SetHTMLFooter($html_footer.$html_footer_legend);
@@ -1279,7 +1298,7 @@ class SaleNoteController extends Controller
 
         if ($base_template === 'brand') {
 
-            if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58') || ($format_pdf === 'ticket_50')) {
+            if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58')) {
                 $pdf->SetHTMLHeader("");
                 $pdf->SetHTMLFooter("");
             }
@@ -1362,7 +1381,7 @@ class SaleNoteController extends Controller
             case 'customers':
 
                 $customers = Person::whereType('customers')
-                    ->whereIsEnabled()->orderBy('name')->take(20)->get()->transform(function(Person$row) {
+                    ->whereIsEnabled()->orderBy('name')->take(20)->with(['addresses', 'person_type', 'seller', 'zone'])->get()->transform(function(Person$row) {
                     return $row->getCollectionData();
                     return [
                         'id' => $row->id,
@@ -1391,6 +1410,7 @@ class SaleNoteController extends Controller
                 $items_s = Item::where('unit_type_id','ZZ')->whereIsActive()->orderBy('description')->take(10)->get();
 
                 $items = $items_u->merge($items_s);
+                Item::preloadDataToItemModal($items, $warehouse);
 
                 return collect($items)->transform(function($row) use($warehouse){
 
@@ -1627,7 +1647,7 @@ class SaleNoteController extends Controller
         // Series filtradas por contexto (oculta dedicadas / restringe al grupo activo). Ver SeriesResolver.
         $series = app(SeriesResolver::class)->applyContext(Series::where('establishment_id', $establishment->id))->get();
         $document_types_invoice = DocumentType::whereIn('id', ['01', '03'])->get();
-        $payment_method_types = PaymentMethodType::all();
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
         $payment_destinations = $this->getPaymentDestinations();
         $sellers = User::GetSellers(false)->get();
         $configuration = Configuration::select(['restrict_sale_items_cpe', 'global_discount_type_id','restrict_receipt_date', 'shipping_time_days', 'ticket_single_shipment', 'send_auto' ])->first();
@@ -1696,6 +1716,32 @@ class SaleNoteController extends Controller
 
     public function anulate($id)
     {
+        // Convertida en comprobante, el cobro y el stock ya son del comprobante:
+        // anular la nota sacaba la venta de la caja y devolvia el stock aunque el
+        // comprobante siguiera vigente. Se anula el comprobante.
+        $sale_note = SaleNote::find($id);
+        $document = $sale_note ? Document::query()
+            ->where(function ($query) use ($sale_note) {
+                $query->where('sale_note_id', $sale_note->id)
+                    ->when($sale_note->document_id, fn ($q) => $q->orWhere('id', $sale_note->document_id));
+            })
+            ->whereNotIn('state_type_id', Document::VOIDED_REJECTED_IDS)
+            ->first() : null;
+
+        if ($document) {
+            return [
+                'success' => false,
+                'message' => "La nota de venta ya se convirtió en {$document->number_full}. Anula ese comprobante en lugar de la nota.",
+            ];
+        }
+
+        // La ruta es GET: una segunda llamada volvía a sumar el stock
+        if ($sale_note && $sale_note->state_type_id === '11') {
+            return [
+                'success' => false,
+                'message' => 'La nota de venta ya está anulada.',
+            ];
+        }
 
         DB::connection('tenant')->transaction(function () use ($id) {
 
@@ -1703,19 +1749,13 @@ class SaleNoteController extends Controller
             $obj->state_type_id = 11;
             $obj->save();
 
-            // $establishment = Establishment::where('id', auth()->user()->establishment_id)->first();
-            $warehouse = Warehouse::where('establishment_id',$obj->establishment_id)->first();
+            // Espejo del kardex de la NV: si viene de un pedido no devuelve stock (lo movió el pedido);
+            // mismo almacén, presentación, sets, fusionados y modificadores que al crearla
+            $this->reverseStockMovements($obj);
 
             foreach ($obj->items as $sale_note_item) {
-
-                // voided sets
-                $this->voidedSaleNoteItem($sale_note_item, $warehouse);
-                // voided sets
-
                 //habilito las series
-                // ItemLot::where('item_id', $item->item_id )->where('warehouse_id', $warehouse->id)->update(['has_sale' => false]);
                 $this->voidedLots($sale_note_item);
-
             }
 
         });
@@ -1785,9 +1825,9 @@ class SaleNoteController extends Controller
 
         $total_pen = $query->sum('total');
 
-        $sale_notes_id = $query->select('id')->get()->pluck('id')->toArray();
-
-        $total_paid_pen = SaleNotePayment::sumPaymentsBySaleNote($sale_notes_id);
+        // Subconsulta en vez de cargar todos los ids como modelos: con muchas notas agotaba
+        // la memoria (1 GB) al abrir el listado sin filtros.
+        $total_paid_pen = SaleNotePayment::sumPaymentsBySaleNote((clone $query)->reorder()->select('id'));
 
         $total_pending_paid_pen = $total_pen - $total_paid_pen;
 
@@ -1803,33 +1843,67 @@ class SaleNoteController extends Controller
     {
         $document = SaleNote::where('external_id', $external_id)->first();
         $this->reloadPDF($document, $format, null);
-        return $this->downloadStorage($document->filename, 'sale_note');
+        return $this->downloadGeneratedPdf($document->filename, 'sale_note');
 
     }
 
 
-    public function savePayments($sale_note, $payments, $isUpdate = false){
+    public function savePayments($sale_note, $payments, $isUpdate = false, $collectTip = false){
 
-        $total = $sale_note->total;
+        // La propina cobrada por POS se conserva en el pago, no se devuelve.
+        // Al editar, el formulario no reenvía collect_tip: la propina ya
+        // cobrada sigue dentro de los pagos guardados.
+        $collectTip = $collectTip || optional($sale_note->tip)->collected === true;
+        $total =round($sale_note->total + ($collectTip ? max(0, (float) optional($sale_note->tip)->total) : 0), 2);
         $balance = $total - collect($payments)->sum('payment');
 
-        $search_cash = ($balance < 0) ? collect($payments)->firstWhere('payment_method_type_id', '01') : null;
+        // El vuelto solo existe en efectivo, sea cual sea el codigo del metodo.
+        $search_cash = ($balance < 0)
+            ? collect($payments)->first(fn ($row) => \App\Models\Tenant\PaymentMethodType::goesToDrawer($row['payment_method_type_id'] ?? null))
+            : null;
+
+        // Guardas del vuelto: sin efectivo no hay de donde devolver, y el
+        // vuelto no puede superar lo entregado en efectivo. Sin esto una
+        // tarjeta que cubre de mas dejaba un pago en efectivo negativo.
+        if ($balance < 0) {
+            if (!$search_cash) {
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                    'success' => false,
+                    'message' => 'Los pagos superan el total y no hay efectivo para dar vuelto. Corrige los importes.',
+                ], 422));
+            }
+
+            // Todo el efectivo entregado cuenta, no solo la primera fila: 50 +
+            // 50 en efectivo sobre un total de 40 alcanza para el vuelto.
+            $cash_given = collect($payments)
+                ->filter(fn ($row) => \App\Models\Tenant\PaymentMethodType::goesToDrawer($row['payment_method_type_id'] ?? null))
+                ->sum(fn ($row) => (float) $row['payment']);
+
+            if (round($cash_given + $balance, 2) < 0) {
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                    'success' => false,
+                    'message' => 'El vuelto supera lo entregado en efectivo. Corrige los importes.',
+                ], 422));
+            }
+        }
 
         $this->apply_change = false;
 
         if($balance < 0 && $search_cash){
 
-            $payments = collect($payments)->map(function($row) use($balance){
+            // El vuelto sale de las filas de efectivo en orden, hasta cubrirlo.
+            $pending_change = round(abs($balance), 2);
+            $this->apply_change = true;
+
+            $payments = collect($payments)->map(function($row) use(&$pending_change){
 
                 $change = null;
                 $payment = $row['payment'];
 
-                if($row['payment_method_type_id'] == '01' && !$this->apply_change){
-
-                    $change = abs($balance);
-                    $payment = $row['payment'] - abs($balance);
-                    $this->apply_change = true;
-
+                if($pending_change > 0 && \App\Models\Tenant\PaymentMethodType::goesToDrawer($row['payment_method_type_id'] ?? null)){
+                    $change = round(min($pending_change, (float) $row['payment']), 2);
+                    $payment = round($row['payment'] - $change, 2);
+                    $pending_change = round($pending_change - $change, 2);
                 }
 
                 return [
@@ -1852,12 +1926,14 @@ class SaleNoteController extends Controller
 
         foreach ($payments as $row) {
 
+            // Sin efectivo no hay vuelto: una tarjeta cobra el monto exacto, asi
+            // que el excedente no se cobro y solo se ajusta el pago al total.
             if($balance < 0 && !$this->apply_change){
-                $row['change'] = abs($balance);
                 $row['payment'] = $row['payment'] - abs($balance);
                 $this->apply_change = true;
             }
 
+            $row = $this->defaultPaymentDestination($row);
             $record_payment = $sale_note->payments()->create($row);
 
             if(isset($row['payment_destination_id'])){
@@ -1980,27 +2056,16 @@ class SaleNoteController extends Controller
      */
     public function duplicate(Request $request)
     {
-        // return $request->id;
-        $obj = SaleNote::find($request->id);
-        $this->sale_note = $obj->replicate();
-        $this->sale_note->external_id = Str::uuid()->toString();
-        $this->sale_note->state_type_id = '01' ;
-        $this->sale_note->number = SaleNote::getLastNumberByModel($obj) ;
-        $this->sale_note->unique_filename = null;
-        $this->sale_note->date_of_issue = now()->toDateTimeString();
-        $this->sale_note->due_date = now()->toDateTimeString();
-        $this->sale_note->time_of_issue = now()->toTimeString();
-
-        $this->sale_note->changed = false;
-        $this->sale_note->document_id = null;
-
-        $this->sale_note->save();
-
-        foreach($obj->items as $row)
-        {
-            $new = $row->replicate();
-            $new->sale_note_id = $this->sale_note->id;
-            $new->save();
+        // en transacción: si el cliente no tiene puntos para el canje no queda una copia a medias
+        try {
+            DB::connection('tenant')->transaction(function () use ($request) {
+                $this->duplicateSaleNote($request->id);
+            });
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
         }
 
         $this->setFilename();
@@ -2012,6 +2077,37 @@ class SaleNoteController extends Controller
             ],
         ];
 
+    }
+
+    private function duplicateSaleNote($id)
+    {
+        $obj = SaleNote::find($id);
+        $this->sale_note = $obj->replicate();
+        $this->sale_note->external_id = Str::uuid()->toString();
+        $this->sale_note->state_type_id = '01' ;
+        $this->sale_note->number = SaleNote::getLastNumberByModel($obj) ;
+        $this->sale_note->unique_filename = null;
+        $this->sale_note->date_of_issue = now()->toDateTimeString();
+        $this->sale_note->due_date = now()->toDateTimeString();
+        $this->sale_note->time_of_issue = now()->toTimeString();
+
+        $this->sale_note->changed = false;
+        $this->sale_note->document_id = null;
+        // La copia es una venta nueva: con el pedido de origen copiado no descontaba stock
+        // (el pedido ya descontó lo suyo, no lo de esta NV)
+        $this->sale_note->order_note_id = null;
+
+        $this->sale_note->save();
+
+        foreach($obj->items as $row)
+        {
+            $new = $row->replicate();
+            $new->sale_note_id = $this->sale_note->id;
+            $new->save();
+        }
+
+        // al crearse la copia no había items: se cobran ahora los productos canjeados por puntos
+        PointSystemService::syncSale($this->sale_note);
     }
 
 

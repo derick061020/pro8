@@ -23,22 +23,22 @@
                 </div> 
             </div> 
             
-            <div class="form-actions text-right mt-3">
-                <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
-
-                <template v-if="is_available_delete">
-                    <el-button :loading="loading_submit"
-                            @click.prevent="clickDelete()"
-                            type="danger">Eliminar
-                    </el-button>
-                </template>
-                <template v-else>
-                    <el-button type="info" disabled>Eliminar
-                    </el-button>
-                </template>
-            </div>
 
         </div>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+
+            <template v-if="is_available_delete">
+                <el-button :loading="loading_submit"
+                        @click.prevent="clickDelete()"
+                        type="danger">Eliminar
+                </el-button>
+            </template>
+            <template v-else>
+                <el-button type="info" disabled>Eliminar
+                </el-button>
+            </template>
+        </span>
     </el-dialog>
 
 </template>

@@ -31,12 +31,12 @@
                 </li>
             </ol>
             <div v-if="typeUser == 'admin'" class="right-wrapper pull-right">
-                <el-dropdown v-if="hasTransferPermission" :hide-on-click="false" @command="handleRedirect">
-                    <el-button type="button"
-                        class="btn btn-success btn-sm  mt-2 me-2"
+                <el-dropdown v-if="hasTransferPermission" trigger="click" @command="handleRedirect">
+                    <button type="button"
+                        class="btn btn-success btn-sm mt-2 me-2"
                     >
-                        Traslados<i class="el-icon-arrow-down el-icon--right"></i>
-                    </el-button>
+                        Traslados <i class="el-icon-arrow-down el-icon--right"></i>
+                    </button>
                     <el-dropdown-menu slot="dropdown">
                         <el-dropdown-item v-for="(column, index) in routesTransfer " :command="column.route" :key="index">
                             <span>
@@ -141,7 +141,7 @@
                             >Ajustar stock</el-dropdown-item
                         >
                     </el-dropdown-menu>
-                </el-dropdown> 
+                </el-dropdown>
                 <data-table :resource="resource" ref="datatable">
                     <tr slot="heading">
                         <th>
@@ -158,6 +158,7 @@
                     <tr slot-scope="{ index, row }" :key="index">
                         <td>
                             <el-checkbox
+                                v-if="!row.has_variations"
                                 v-model="row.selected"
                                 @change="onChangeSelectedStatus(row)"
                             ></el-checkbox>
@@ -165,16 +166,24 @@
                         <!-- <td>{{ index }}</td> -->
                         <td>{{ row.item_fulldescription }}</td>
                         <td>{{ row.warehouse_description }}</td>
-                        <td
-                            class="text-end"
-                            :class="{ 'text-danger': row.stock < 0 }"
-                        >
-                            {{ row.stock }}
-                        </td>
                         <td class="text-end">
+                            <div
+                                v-if="!row.has_variations"
+                                :class="{ 'text-danger': row.stock < 0 }"
+                            >
+                                {{ row.stock }}
+                            </div>
+                            <small v-if="row.has_variations" class="text-soft">
+                                {{ variationsStockText(row) }}
+                            </small>
+                        </td>
+                        <td v-if="row.has_variations" class="text-end">
+                            <small class="text-soft">Se gestiona por variación</small>
+                        </td>
+                        <td v-else class="text-end">
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="clickMove(row.id)"
                             >
                                 Trasladar
@@ -182,14 +191,14 @@
                             <button
                                 v-if="typeUser == 'admin'"
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-warning me-1"
+                                class="btn btn-xs btn-warning btn-shad btn-shad-text me-1"
                                 @click.prevent="clickRemove(row.id)"
                             >
                                 Remover
                             </button>
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-warning me-1"
+                                class="btn btn-xs btn-warning btn-shad btn-shad-text me-1"
                                 @click.prevent="clickStock(row.id)"
                             >
                                 Ajuste
@@ -382,7 +391,7 @@ export default {
         },
         onChecktAll() {
             this.$refs.datatable.records = this.$refs.datatable.records.map(r => {
-                r.selected = true;
+                r.selected = !r.has_variations;
                 return r;
             });
             this.selectedItems = this.$refs.datatable.records.filter(r => r.selected);
@@ -404,7 +413,15 @@ export default {
             this.onUnCheckAll();
         },
         syncRecordCount() {
-            this.totalRecords = this.$refs.datatable?.records?.length || 0;
+            const records = this.$refs.datatable?.records || [];
+            this.totalRecords = records.filter(r => !r.has_variations).length;
+        },
+        variationsStockText(row) {
+            if (!row.variations_total) {
+                return 'Sin variaciones en este almacén';
+            }
+            const label = row.variations_total === 1 ? 'variación' : 'variaciones';
+            return `${row.variations_stock} en ${row.variations_total} ${label}`;
         },
         clickMove(recordId) {
             this.recordId = recordId;

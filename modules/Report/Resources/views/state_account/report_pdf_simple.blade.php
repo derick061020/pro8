@@ -147,7 +147,7 @@
                     /** @var \App\Models\Tenant\Document|App\Models\Tenant\SaleNote  $value */
                                     $iteration = $loop->iteration;
                                     // $user = $value->user->name;
-                    $document_type = $value->getDocumentType();
+                    $document_type = \Modules\Report\Helpers\ReportPreloadHelper::getDocumentType($value);
                                 $seller = \App\CoreFacturalo\Helpers\Template\ReportHelper::getSellerData($value);
                                 try{
                                     $user = $seller->name;
@@ -189,7 +189,7 @@
 
                                     <td class="celda">{{$value->currency_type_id}}</td>
                                     <td class="celda">
-                                        @foreach ($value->getPlatformThroughItems() as $platform)
+                                        @foreach (\Modules\Report\Helpers\ReportPreloadHelper::getWebPlatforms($value) as $platform)
                                             <label class="d-block">{{$platform->name}}</label>
                                         @endforeach
                                     </td>

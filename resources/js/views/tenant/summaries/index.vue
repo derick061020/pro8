@@ -41,32 +41,32 @@
                         </td>
                         <td>{{ row.ticket }}</td>
                         <td class="text-center">
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-info"
+                            <button type="button" class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                     @click.prevent="clickDownload(row.download_xml)"
                                     v-if="row.has_xml">XML</button> 
                             <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-info"
                                     @click.prevent="clickDownload(row.download_cdr)"
                                     v-if="row.has_cdr">CDR</button> -->
                                     
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-info"
+                            <button type="button" class="btn btn-xs btn-info btn-shad btn-shad-text"
                                     @click.prevent="clickOptions(row.id)"
                                     v-if="row.has_cdr">CDR</button>
                         </td>
                         <td class="text-end">
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-warning"
+                            <button type="button" class="btn btn-xs btn-warning btn-shad btn-shad-text me-1"
                                     @click.prevent="clickTicket(row.id)"
                                     dusk="consult-ticket"
                                     v-if="row.btn_ticket">Consultar</button>
                                     
                             <template v-if="row.unknown_error_status_response">
                                 <!-- <el-tooltip class="item" effect="dark" content="Regularizar comprobantes" placement="top-start"> -->
-                                    <button type="button" class="btn waves-effect waves-light btn-xs btn-danger"
+                                    <button type="button" class="btn btn-xs btn-danger btn-shad btn-shad-text me-1"
                                             @click.prevent="clickValidateSummary(row)"
                                             v-if="row.btn_ticket">Regularizar</button>
                                 <!-- </el-tooltip> -->
                             </template>
                             <!-- <template v-else> -->
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-danger"
+                                <button type="button" class="btn btn-xs btn-danger btn-shad btn-shad-text"
                                         @click.prevent="clickDelete(row.id)"
                                         v-if="row.btn_ticket">Eliminar</button>
                             <!-- </template> -->

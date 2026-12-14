@@ -77,7 +77,7 @@
     <!-- Fontawesome -->
     <link rel="stylesheet" href="{{ asset('porto-ecommerce/assets/font-awesome/css/fontawesome-all.min.css') }}">
 
-    <link rel="stylesheet" href="{{ asset('porto-light/css/styles_orders.css') }}" />
+    <link rel="stylesheet" href="{{ asset('porto-light/css/styles_orders.css') }}?v={{ filemtime(public_path('porto-light/css/styles_orders.css')) }}" />
 </head>
 
 <body>

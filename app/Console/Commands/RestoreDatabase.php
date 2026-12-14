@@ -69,6 +69,10 @@ class RestoreDatabase extends Command
 
             exec($command, $output, $returnVar);
 
+            // La base se reescribió fuera de Laravel: lo cacheado en Redis (empresa, series,
+            // establecimientos…) ya no corresponde, haya terminado bien o no la restauración.
+            \App\Models\Tenant\Catalogs\Cache\CatalogCache::flushTenant($database);
+
             if ($returnVar !== 0) {
                 Log::error("Error al restaurar la base de datos {$database}.");
                 $this->error("Error al restaurar la base de datos {$database}.");

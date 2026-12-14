@@ -44,5 +44,9 @@
     "WhatsAppBot": true,
     "ItemFormLayout": true,
     "DocumentFormLayout": true,
-    "Webhook": true
+    "Webhook": true,
+    "ExtraServices": true,
+    "Marketplace": true,
+    "CashReport": true,
+    "Sync": true
 }

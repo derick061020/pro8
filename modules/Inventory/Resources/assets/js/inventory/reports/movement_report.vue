@@ -17,6 +17,14 @@
                                            :key="option.id"
                                            :value="option.id"
                                            :label="option.description"></el-option>
+                                <template slot="empty">
+                                    <p v-if="loading_search" class="el-select-dropdown__empty">
+                                        Cargando...
+                                    </p>
+                                    <p v-else class="el-select-dropdown__empty">
+                                        No se encontraron resultados
+                                    </p>
+                                </template>
                             </el-select>
                             <small class="form-control-feedback" v-if="errors.item_id"
                                    v-text="errors.item_id[0]"></small>
@@ -87,16 +95,21 @@
                                         value-format="yyyy-MM-dd" format="dd/MM/yyyy" :clearable="true"></el-date-picker>
                     </div>
                     <div class="col-md-9" style="margin-top:29px">
-                        <el-button class="submit" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
+                        <el-button type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
                         <template v-if="records.length>0">
 
-                            <el-button class="submit" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
+                            <el-button class="me-2" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
 
-                            <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
+                            <el-button type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
 
                         </template>
                     </div>
 
+                </div>
+                <div class="row mt-3" v-if="searched && !loading_submit && records.length === 0">
+                    <div class="col-md-12">
+                        <strong>No se encontraron resultados</strong>
+                    </div>
                 </div>
                 <div class="row mt-3" v-if="records.length > 0">
                     <div class="col-md-12">
@@ -126,11 +139,11 @@
                                         <td class="text-end"> {{ row.input }} </td>
                                         <td class="text-end"> {{ row.output }} </td>
                                         <td class="text-end">
-                                            <button class="btn waves-effect waves-light btn-xs btn-info"
+                                            <button class="btn btn-xs btn-info btn-shad"
                                                     type="button"
                                                     @click.prevent="downloadPdfGuide(row.guide_id)"
                                                     v-if="row.guide_id">
-                                                <i class="fa fa-file-pdf"></i>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-type-pdf"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /><path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" /><path d="M17 18h2" /><path d="M20 15h-3v6" /><path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1" /></svg>
                                             </button>
                                         </td>
                                     </tr>
@@ -150,11 +163,11 @@
                 </div>
 
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button @click.prevent="close()">Cerrar</el-button>
-            </div>
         </form>
 
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+        </span>
     </el-dialog>
 
 </template>
@@ -179,6 +192,7 @@ export default {
             items: [],
             warehouses: [],
             records: [],
+            searched: false,
             all_inventory_transactions: [],
             inventory_transactions: [],
             pickerOptionsDates: {
@@ -219,6 +233,7 @@ export default {
                 order_inventory_transaction_id: true,
             }
 
+            this.searched = false
             this.changeMovementType()
         },
         changeDisabledDates() {
@@ -277,6 +292,7 @@ export default {
                     this.records = response.data.data
                     this.pagination = response.data.meta
                     this.pagination.per_page = parseInt(response.data.meta.per_page)
+                    this.searched = true
                 })
                 .catch(error => {
                     if (error.response.status === 422) {

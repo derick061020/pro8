@@ -78,7 +78,7 @@
                         <td class="text-center">
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="clickDownload(row.download_xml)"
                                 v-if="row.has_xml"
                             >
@@ -86,7 +86,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text"
                                 @click.prevent="clickDownload(row.download_cdr)"
                                 v-if="row.has_cdr"
                             >
@@ -100,7 +100,7 @@
                             >
                                 <button
                                     type="button"
-                                    class="btn waves-effect waves-light btn-xs btn-warning"
+                                    class="btn btn-xs btn-warning btn-shad btn-shad-text"
                                     @click.prevent="
                                         clickTicket(row.type, row.id)
                                     "

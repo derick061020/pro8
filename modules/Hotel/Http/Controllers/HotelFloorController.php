@@ -8,9 +8,13 @@ use Illuminate\Routing\Controller;
 use Modules\Hotel\Models\HotelFloor;
 use Modules\Hotel\Http\Requests\HotelFloorRequest;
 use App\Models\Tenant\Establishment;
+use Modules\Hotel\Traits\FindsByUserEstablishment;
+use Modules\Hotel\Models\HotelRoom;
 
 class HotelFloorController extends Controller
 {
+	use FindsByUserEstablishment;
+
 	/**
 	 * Display a listing of the resource.
 	 * @return Response
@@ -93,7 +97,7 @@ class HotelFloorController extends Controller
 	 */
 	public function update(HotelFloorRequest $request, $id)
 	{
-		$floor = HotelFloor::findOrFail($id);
+		$floor = $this->findForUser(HotelFloor::class, $id);
 		$floor->fill($request->only('description', 'active','establishment_id'));
 		$floor->save();
 
@@ -110,9 +114,19 @@ class HotelFloorController extends Controller
 	 */
 	public function destroy($id)
 	{
+		$floor = $this->findForUser(HotelFloor::class, $id);
+
+		// Las habitaciones se borraban en cascada, incluso las ocupadas.
+		$rooms = HotelRoom::where('hotel_floor_id', $floor->id)->count();
+		if ($rooms > 0) {
+			return response()->json([
+				'success' => false,
+				'message' => "La ubicación tiene {$rooms} habitación(es): muévelas o elimínalas primero.",
+			], 422);
+		}
+
 		try {
-			HotelFloor::where('id', $id)
-				->delete();
+			$floor->delete();
 
 			return response()->json([
 				'success' => true,

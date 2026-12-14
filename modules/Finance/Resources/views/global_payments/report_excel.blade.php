@@ -109,7 +109,7 @@
                             $payment_method_type_description = $value->payment->payment_method_type->description;
 
                         } else {
-                            $payment_method_type_description = ($value->payment !== null && $value->payment->expense_method_type !== null) ? $value->payment->expense_method_type->description : '';
+                            $payment_method_type_description = optional($value->payment)->method_description ?? '';
                         }
 
                         $data = [
@@ -121,7 +121,13 @@
                             'payment_method_type_description' => $payment_method_type_description,
                             'reference' => ($payment !== null) ? $value->payment->reference : '',
                             'total' => ($payment !== null) ? $value->payment->payment : 0,
-                            'number_full' => ($payment !== null && $value->payment->associated_record_payment) ? $value->payment->associated_record_payment->number_full : '',
+                            'number_full' => ($payment !== null && $value->payment->associated_record_payment)
+                                ? ($value->payment->associated_record_payment->number_full ?? '') . \App\Exports\VoidedDocumentMark::suffix(
+                                    $value->payment->associated_record_payment->state_type_id ?? null,
+                                    $value->payment->associated_record_payment->document_type_id ?? null,
+                                    $value->instance_type
+                                )
+                                : '',
                             'currency_type_id' => ($payment !== null && $value->payment->associated_record_payment != null) ? $value->payment->associated_record_payment->currency_type_id : '',
                             // 'document_type_description' => ($value->payment->associated_record_payment->document_type) ? $value->payment->associated_record_payment->document_type->description:'NV',
                             'document_type_description' => $document_type,
@@ -157,16 +163,30 @@
                 @endforeach
                 </tbody>
                 <tfoot>
+                @php
+                    $sumActivePayments = function ($currency) use ($records) {
+                        return $records->sum(function ($row) use ($currency) {
+                            $record = optional(optional($row->payment)->associated_record_payment);
+                            if ((string) ($record->state_type_id ?? '') === '11') {
+                                return 0;
+                            }
+                            if (($record->currency_type_id ?? null) !== $currency) {
+                                return 0;
+                            }
+                            return (float) (optional($row->payment)->payment ?? 0);
+                        });
+                    };
+                @endphp
                 <tr>
                     <td class="celda"
                         colspan="12"></td>
                     <td class="celda"><strong>Totales PEN</strong></td>
-                    <td class="celda">{{ $records->where('payment.associated_record_payment.currency_type_id', 'PEN')->sum('payment.payment') }}</td>
+                    <td class="celda">{{ $sumActivePayments('PEN') }}</td>
                 </tr>
                 <tr>
                     <td colspan="12"></td>
                     <td class="celda"><strong>Totales USD</strong></td>
-                    <td class="celda">{{ $records->where('payment.associated_record_payment.currency_type_id', 'USD')->sum('payment.payment') }}</td>
+                    <td class="celda">{{ $sumActivePayments('USD') }}</td>
 
                 </tr>
                 </tfoot>

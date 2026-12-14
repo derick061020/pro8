@@ -34,6 +34,16 @@ class ItemLotsGroup extends ModelTenant
         return $this->belongsTo(Item::class);
     }
 
+    /**
+     * Carga el producto sin sus relaciones por defecto y solo con las columnas que leen los listados/reportes
+     */
+    public function scopeWithItemForList($query)
+    {
+        return $query->with(['item' => function ($q) {
+            $q->whereFilterWithOutRelations()->select('id', 'description', 'unit_type_id', 'internal_id');
+        }]);
+    }
+
     public function inventory_transfer_item()
     {
         return $this->hasMany(InventoryTransferItem::class);

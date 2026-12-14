@@ -1,9 +1,9 @@
 <?php
 namespace App\Http\Controllers\Tenant;
 
-use App\CoreFacturalo\Helpers\Certificate\GenerateCertificate;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Company;
+use App\Services\Crud\CompanySunatConfigService;
 use Exception;
 use Illuminate\Http\Request;
 use App\Models\Tenant\Configuration;
@@ -30,14 +30,8 @@ class CertificateController extends Controller
                 $password = $request->input('password');
                 $file = $request->file('file');
                 $pfx = file_get_contents($file);
-                $pem = GenerateCertificate::typePEM($pfx, $password);
-                $name = 'certificate_'.$company->number.'.pem';
-                if(!file_exists(storage_path('app'.DIRECTORY_SEPARATOR.'certificates'))) {
-                    mkdir(storage_path('app'.DIRECTORY_SEPARATOR.'certificates'));
-                }
-                file_put_contents(storage_path('app'.DIRECTORY_SEPARATOR.'certificates'.DIRECTORY_SEPARATOR.$name), $pem);
-                $company->certificate = $name;
-                $company->save();
+                // Lógica compartida con la API (POST /api/company/certificate)
+                app(CompanySunatConfigService::class)->storeCertificate($company, $pfx, $password, 'web');
 
                 return [
                     'success' => true,
@@ -59,8 +53,7 @@ class CertificateController extends Controller
     public function destroy()
     {
         $company = Company::active();
-        $company->certificate = null;
-        $company->save();
+        app(CompanySunatConfigService::class)->deleteCertificate($company, 'web');
 
         return [
             'success' => true,

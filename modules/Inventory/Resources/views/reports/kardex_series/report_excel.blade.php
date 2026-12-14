@@ -39,7 +39,7 @@
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>Codigo</th>
+                                <th>Código</th>
                                 <th class="text-center">Serie</th>
                                 <th>Nombre</th>
                                 <th>Und</th>

@@ -1,0 +1,10 @@
+{
+    "label": "Finanzas",
+    "position": 9,
+    "icon": "cash",
+    "link": {
+        "type": "generated-index",
+        "slug": "finanzas",
+        "description": "Todo lo del menú Finanzas: caja, movimientos, gastos e ingresos diversos, cuentas por cobrar y por pagar, pagos, balance y crédito bancario."
+    }
+}

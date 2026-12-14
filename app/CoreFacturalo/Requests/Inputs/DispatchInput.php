@@ -125,10 +125,9 @@ class DispatchInput
 
     private static function customer($inputs)
     {
-        if(array_key_exists('customer_id', $inputs)) {
-            return PersonInput::set($inputs['customer_id']);
-        }
-        return null;
+        // En guías el cliente es opcional: la de transportista usa remitente/destinatario y la
+        // de remitente lo deja vacío en los motivos 04 y 09. Solo se valida si viene informado.
+        return PersonInput::setOptional($inputs['customer_id'] ?? null);
     }
 
     private static function customer_id($inputs)
@@ -277,10 +276,10 @@ class DispatchInput
         if ($inputs['document_type_id'] === '31') {
             if (array_key_exists('sender_data', $inputs)) {
                 $sender = $inputs['sender_data'];
-                $identity_document_type_id = $sender['identity_document_type_id'];
-                $identity_document_type_description = $sender['identity_document_type_description'];
-                $number = $sender['number'];
-                $name = $sender['name'];
+                $identity_document_type_id = Functions::valueKeyInArray($sender, 'identity_document_type_id');
+                $identity_document_type_description = Functions::valueKeyInArray($sender, 'identity_document_type_description');
+                $number = Functions::valueKeyInArray($sender, 'number');
+                $name = Functions::valueKeyInArray($sender, 'name');
 
                 return [
                     'identity_document_type_id' => $identity_document_type_id,
@@ -299,10 +298,10 @@ class DispatchInput
         if ($inputs['document_type_id'] === '31') {
             if (array_key_exists('receiver_data', $inputs)) {
                 $receiver = $inputs['receiver_data'];
-                $identity_document_type_id = $receiver['identity_document_type_id'];
-                $identity_document_type_description = $receiver['identity_document_type_description'];
-                $number = $receiver['number'];
-                $name = $receiver['name'];
+                $identity_document_type_id = Functions::valueKeyInArray($receiver, 'identity_document_type_id');
+                $identity_document_type_description = Functions::valueKeyInArray($receiver, 'identity_document_type_description');
+                $number = Functions::valueKeyInArray($receiver, 'number');
+                $name = Functions::valueKeyInArray($receiver, 'name');
 
                 return [
                     'identity_document_type_id' => $identity_document_type_id,
@@ -403,9 +402,9 @@ class DispatchInput
 
     private static function secondary_license_plates($inputs)
     {
-        if (array_key_exists('secondary_license_plates', $inputs)) {
+        if (!empty($inputs['secondary_license_plates']) && is_array($inputs['secondary_license_plates'])) {
             $secondary_license_plates = $inputs['secondary_license_plates'];
-            $semitrailer = $secondary_license_plates['semitrailer'];
+            $semitrailer = $secondary_license_plates['semitrailer'] ?? null;
             return [
                 'semitrailer' => $semitrailer,
             ];
@@ -444,6 +443,12 @@ class DispatchInput
             return $delivery_address_id;
         }
         if ($inputs['document_type_id'] === '09' && $inputs['transport_mode_type_id'] === '01') {
+            // La dirección de llegada es del destinatario (persons). Antes se usaba el id
+            // del transportista (tabla dispatchers) y fallaba la llave foránea a persons.
+            $person_id = self::customer_id($inputs);
+            if (!$person_id) {
+                return null;
+            }
             $delivery = $inputs['delivery'];
 
             $location = $delivery['location_id'];
@@ -453,13 +458,13 @@ class DispatchInput
             }
             $record = DispatchAddress::query()
                 ->where([
-                'person_id' => self::getDispatcherId($inputs),
+                'person_id' => $person_id,
                 'address' => $delivery['address']])
                 ->first();
             if(!$record){
                 $record = DispatchAddress::query()
                     ->create([
-                        'person_id' => self::getDispatcherId($inputs),
+                        'person_id' => $person_id,
                         'location_id' => $location,
                         'address' => $delivery['address']
                     ]);

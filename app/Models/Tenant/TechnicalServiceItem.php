@@ -130,9 +130,10 @@
             static::creating(function (self $item) {
                 $document = $item->document;
                 if ($document !== null && empty($item->warehouse_id)) {
-                    $warehouse = Warehouse::find($document->establishment_id);
+                    // Almacen del establecimiento del documento, no el que tenga su mismo id.
+                    $warehouse = Warehouse::forEstablishment($document->establishment_id);
                     if ($warehouse !== null) {
-                        $item->warehouse_id = $document->establishment_id;
+                        $item->warehouse_id = $warehouse->id;
                     }
                 }
                 if (is_array(($item->item))) {

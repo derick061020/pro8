@@ -3,6 +3,7 @@
 namespace Modules\Store\Helpers;
 
 use App\Models\Tenant\Company;
+use App\CoreFacturalo\Helpers\Storage\StoragePermission;
 use Illuminate\Support\Facades\Storage;
 
 class StorageHelper
@@ -25,7 +26,7 @@ class StorageHelper
 
     public function downloadPayment($filename)
     {
-        return Storage::disk('tenant')->download('payments' . DIRECTORY_SEPARATOR . $filename);
+        return StoragePermission::download('tenant', 'payments' . DIRECTORY_SEPARATOR . $filename);
     }
 
     /*
@@ -88,13 +89,13 @@ class StorageHelper
     public function downloadXmlSigned($filename)
     {
         $folder = $this->getFolder('signed', $filename . '.xml');
-        return Storage::disk('tenant')->download($folder);
+        return StoragePermission::download('tenant', $folder);
     }
 
     public function getXmlSigned($filename)
     {
         $folder = $this->getFolder('signed', $filename . '.xml');
-        return Storage::disk('tenant')->get($folder);
+        return StoragePermission::get('tenant', $folder);
     }
 
     /*
@@ -109,13 +110,13 @@ class StorageHelper
     public function downloadPdf($filename, $format = 'a4')
     {
         $folder = $this->getFolder('pdf_' . $format, $filename . '.pdf');
-        return Storage::disk('tenant')->download($folder);
+        return StoragePermission::download('tenant', $folder);
     }
 
     public function getPdf($filename, $format = 'a4')
     {
         $folder = $this->getFolder('pdf_' . $format, $filename . '.pdf');
-        return Storage::disk('tenant')->get($folder);
+        return StoragePermission::get('tenant', $folder);
     }
 
     public function existPdf($filename, $format = 'a4')
@@ -144,13 +145,13 @@ class StorageHelper
     public function downloadCdr($filename)
     {
         $folder = $this->getFolder('cdr', 'R-' . $filename . '.xml');
-        return Storage::disk('tenant')->download($folder);
+        return StoragePermission::download('tenant', $folder);
     }
 
     public function getCdr($filename)
     {
         $folder = $this->getFolder('cdr', 'R-' . $filename . '.xml');
-        return Storage::disk('tenant')->get($folder);
+        return StoragePermission::get('tenant', $folder);
     }
 
     /*
@@ -174,13 +175,13 @@ class StorageHelper
     public function downloadHtml($filename)
     {
         $folder = $this->getFolder('html', $filename . '.html');
-        return Storage::disk('tenant')->download($folder);
+        return StoragePermission::download('tenant', $folder);
     }
 
     public function getHtml($filename)
     {
         $folder = $this->getFolder('html', $filename . '.html');
-        return Storage::disk('tenant')->get($folder);
+        return StoragePermission::get('tenant', $folder);
     }
 
     public function existHtml($filename)

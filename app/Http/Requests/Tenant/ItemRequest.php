@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tenant;
 
+use App\Traits\SunatItemCodeTrait;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,9 +14,16 @@ use Illuminate\Validation\Rule;
  */
 class ItemRequest extends FormRequest
 {
+    use SunatItemCodeTrait;
+
     public function authorize()
     {
         return true;
+    }
+
+    protected function prepareForValidation()
+    {
+        $this->prepareSunatItemCode();
     }
 
     public function rules()
@@ -26,8 +34,10 @@ class ItemRequest extends FormRequest
                 'nullable',
                 Rule::unique('tenant.items')->ignore($id),
             ],
+            'item_code' => $this->getSunatItemCodeRules(),
             'description' => [
-                'required', 'max:600'
+                'required',
+                'max:600',
             ],
             'name' => [
                 'max:1000'
@@ -94,6 +104,23 @@ class ItemRequest extends FormRequest
                 'numeric',
             ],
             
+            'item_unit_types' => [
+                'nullable',
+                'array',
+            ],
+            'item_unit_types.*.description' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+            'item_unit_types.*.unit_type_id' => [
+                'required',
+            ],
+            'item_unit_types.*.quantity_unit' => [
+                'required',
+                'numeric',
+                'min:0.0001',
+            ],
             // Validación para precios dinámicos en item_unit_types
             'item_unit_types.*.prices' => [
                 'nullable',
@@ -123,10 +150,17 @@ class ItemRequest extends FormRequest
 
     public function messages()
     {
-        return [
+        return array_merge([
             'description.required' => 'El campo nombre es obligatorio.',
             'name.max' => 'La descripción debe ser inferior a 1000 caracteres.',
             'sale_unit_price.gt' => 'El precio unitario de venta debe ser mayor que 0.',
-        ];
+            'item_unit_types.*.description.required' => 'La descripción de la presentación es obligatoria.',
+            'item_unit_types.*.unit_type_id.required' => 'Seleccione la unidad de la presentación.',
+            'item_unit_types.*.quantity_unit.required' => 'El factor de la presentación es obligatorio.',
+            'item_unit_types.*.quantity_unit.min' => 'El factor de la presentación debe ser al menos 0.0001.',
+            'item_unit_types.*.prices.*.price.required_with' => 'Complete todos los precios de la presentación. Ninguno puede quedar vacío.',
+            'item_unit_types.*.prices.*.price.numeric' => 'Los precios de la presentación deben ser numéricos.',
+            'item_unit_types.*.prices.*.price.min' => 'Los precios de la presentación no pueden ser negativos.',
+        ], $this->getSunatItemCodeMessages());
     }
 }

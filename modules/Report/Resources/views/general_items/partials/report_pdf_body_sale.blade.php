@@ -14,9 +14,9 @@ $unit_value = '';
 $total = '';
 $total_value = '';
 /*
-$item = $value->getModelItem();
+$item = ($value->relationLoaded('relation_item') && $value->relation_item) ? $value->relation_item : $value->getModelItem();
 $model = $item->model;
-$platform = $item->getWebPlatformModel();
+$platform = $item->relationLoaded('web_platform') ? $item->web_platform : $item->getWebPlatformModel();
 if ($platform !== null) {
  $platform = $platform->name;
 }*/
@@ -71,7 +71,8 @@ if (!isset($qty)) {
 
 } else {
     /** Item desde un pack */
-    $item = \App\Models\Tenant\Item::find($item->id);
+    // La pieza llega precargada desde la vista (antes Item::find por pieza)
+    $item = $pack_item ?? \App\Models\Tenant\Item::find($item->id);
     $pack_prefix = "(Item de pack) - ";
     $pack_price_prefix = "(pck) ";
     $unit_price = $item->sale_unit_price;
@@ -86,7 +87,7 @@ if (!isset($qty)) {
         $qty = $set->quantity;
     }
     */
-    $item_web_platform = $item->getWebPlatformModel();
+    $item_web_platform = $item->relationLoaded('web_platform') ? $item->web_platform : $item->getWebPlatformModel();
     if ($item_web_platform) {
         $web_platform = $item_web_platform->name;
     }

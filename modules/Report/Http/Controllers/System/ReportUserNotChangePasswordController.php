@@ -63,6 +63,8 @@ class ReportUserNotChangePasswordController extends Controller
             return $change_success;
         });
 
+        $users_not_change_password->loadMissing('establishment');
+
         return new UserCollection($users_not_change_password);
 
     }

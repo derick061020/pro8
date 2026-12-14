@@ -116,7 +116,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
      */
     public function canCreateClients(): bool
     {
-        if ($this->reseller_id === null) {
+        if ($this->reseller_id === null || $this->isResellerSystemMasterAdministrator()) {
             return true;
         }
 
@@ -175,7 +175,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
         $firstPathSegment = $firstPathSegment ?? '';
 
-        if ($firstPathSegment === 'dashboard' || $firstPathSegment === 'clients') {
+        if ($firstPathSegment === 'dashboard' || $firstPathSegment === 'clients' || $firstPathSegment === 'secret-login') {
             return $this->canAccessSystemModule('clients');
         }
 

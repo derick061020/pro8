@@ -1,0 +1,10 @@
+{
+  "label": "Catálogos",
+  "icon": "book",
+  "position": 27,
+  "link": {
+    "type": "generated-index",
+    "slug": "catalogos",
+    "description": "Valores de referencia activos de la empresa: tipos de documento, monedas, unidades, afectaciones, métodos de pago, etc."
+  }
+}

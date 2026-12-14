@@ -147,8 +147,8 @@ class Functions
             return;
         }
 
-        if (! in_array($series->document_type_id, SeriesCodeGenerator::nrusDocumentTypeIds(), true)) {
-            throw new Exception("Para empresas NRUS solo están disponibles las series de Boleta de venta electrónica y Nota de venta.");
+        if (! SeriesCodeGenerator::nrusAllowsSeries($series->document_type_id, $series->number)) {
+            throw new Exception(SeriesCodeGenerator::NRUS_SERIES_ERROR);
         }
     }
 
@@ -157,46 +157,110 @@ class Functions
         return Document::find($inputs['affected_document_id']);
     }
 
+    /**
+     * Total del comprobante en soles: si se emite en otra moneda se convierte con el
+     * tipo de cambio, porque el tope de S/ 700 de la boleta es en soles.
+     *
+     * @param array $inputs
+     * @return float
+     */
+    public static function totalInPen($inputs)
+    {
+        $total = (float) ($inputs['total'] ?? 0);
+        $currency_type_id = $inputs['currency_type_id'] ?? 'PEN';
+
+        if ($currency_type_id === 'PEN') {
+            return $total;
+        }
+
+        $exchange_rate_sale = (float) ($inputs['exchange_rate_sale'] ?? 0);
+
+        if ($exchange_rate_sale <= 0) {
+            throw new Exception('El tipo de cambio es obligatorio para comprobantes en moneda extranjera.');
+        }
+
+        return $total * $exchange_rate_sale;
+    }
+
     public static function DNI($inputs)
     {
 
-        if (($inputs['document_type_id'] == '03') && ($inputs['total']) > 700) {
+        if (($inputs['document_type_id'] == '03') && self::totalInPen($inputs) > 700) {
             $person = Person::query()
                 ->with('identity_document_type')
-                ->find($inputs['customer_id']);
+                ->find($inputs['customer_id'] ?? null);
 
-            if (!in_array($person->identity_document_type_id, ['1', '6', '4', '7'], true)) throw new Exception("El tipo doc. identidad {$person->identity_document_type->description} del cliente no es valido.");
+            if (!$person) {
+                throw new Exception('No se encontró el cliente seleccionado. Verifique que exista y no haya sido eliminado.');
+            }
+
+            if (self::isNonDomiciled($person)) {
+                self::validateNonDomiciledInternalSale($inputs);
+                return;
+            }
+
+            if (!in_array($person->identity_document_type_id, ['1', '6', '4', '7'], true)) {
+                throw new Exception("El tipo doc. identidad {$person->identity_document_type->description} del cliente no es valido.");
+            }
         }
 
+    }
+
+    /**
+     * Cliente no domiciliado sin RUC (tipo doc. identidad 0).
+     *
+     * @param Person $person
+     * @return bool
+     */
+    public static function isNonDomiciled($person)
+    {
+        return (string) $person->identity_document_type_id === '0'
+            && !$person->isVariousClients();
+    }
+
+    /**
+     * La boleta a un no domiciliado puede superar los S/ 700 solo como venta interna (0101).
+     *
+     * @param array $inputs
+     * @return void
+     * @throws Exception
+     */
+    public static function validateNonDomiciledInternalSale($inputs)
+    {
+        if (($inputs['operation_type_id'] ?? null) !== '0101') {
+            throw new Exception('Para un cliente no domiciliado con monto mayor a S/ 700, la boleta debe ser de tipo de operación Venta interna.');
+        }
     }
 
     public static function identityDocumentTypeInvoice($inputs)
     {
 
-        $person = Person::find($inputs['customer_id']);
+        $person = Person::find($inputs['customer_id'] ?? null);
 
-        if ($person) {
+        if (!$person) {
+            throw new Exception('No se encontró el cliente seleccionado. Verifique que exista y no haya sido eliminado.');
+        }
 
-            if (($inputs['operation_type_id'] == '0101')) {
-                if (($inputs['document_type_id'] == '01')) {
-                    if (!in_array($person->identity_document_type_id, ['6'], true)) throw new Exception("El tipo doc. identidad {$person->identity_document_type->description} del cliente no es válido.");
+        if (($inputs['operation_type_id'] == '0101')) {
+            if (($inputs['document_type_id'] == '01')) {
+                if (!in_array($person->identity_document_type_id, ['6'], true)) throw new Exception("El tipo doc. identidad {$person->identity_document_type->description} del cliente no es válido.");
+            }
+        }
+
+        // if ($inputs['document_type_id'] === '01') {
+        //     if (!in_array($person->identity_document_type_id, ['6'], true)) {
+        //         throw new Exception("El tipo doc. identidad {$person->identity_document_type->description} del cliente no es válido.");
+        //     }
+        // }
+
+        if ($inputs['document_type_id'] === '03') {
+            if (self::totalInPen($inputs) >= 700) {
+                if (self::isNonDomiciled($person)) {
+                    self::validateNonDomiciledInternalSale($inputs);
+                } elseif ($person->isVariousClients()) {
+                    throw new Exception("El tipo doc. identidad {$person->identity_document_type->description} del cliente no es válido, el monto supera el monto base.");
                 }
             }
-
-            // if ($inputs['document_type_id'] === '01') {
-            //     if (!in_array($person->identity_document_type_id, ['6'], true)) {
-            //         throw new Exception("El tipo doc. identidad {$person->identity_document_type->description} del cliente no es válido.");
-            //     }
-            // }
-
-            if ($inputs['document_type_id'] === '03') {
-                if ($inputs['total'] >= 700) {
-                    if (in_array($person->identity_document_type_id, ['0'], true)) {
-                        throw new Exception("El tipo doc. identidad {$person->identity_document_type->description} del cliente no es válido, el monto supera el monto base.");
-                    }
-                }
-            }
-
         }
 
     }

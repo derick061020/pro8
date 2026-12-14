@@ -28,6 +28,8 @@ class QuotationPaymentRequest extends FormRequest
             ],
             'payment' => [
                 'required',
+                'numeric',
+                'gt:0',
             ],
         ];
     }

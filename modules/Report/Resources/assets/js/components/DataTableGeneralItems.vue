@@ -17,15 +17,17 @@
                 <div class="row mt-2 mx-0">
                         <div class="col-md-2 form-group">
                             <label class="control-label">Tipo de usuario</label>
-                            <el-select v-model="form.user_type" clearable
+                            <el-select v-model="form.user_type"
                                        @change="ChangedSalesnote">
+                                <el-option :value="null" label="TODOS"></el-option>
                                 <el-option key="CREADOR" value="CREADOR" label="Registrado por"></el-option>
-                                <el-option v-show="form.document_type_id !== '80'" key="VENDEDOR" value="VENDEDOR" label="Vendedor asignado"></el-option>
+                                <el-option v-show="!isSaleNoteSelection" key="VENDEDOR" value="VENDEDOR" label="Vendedor asignado"></el-option>
                             </el-select>
                         </div>
                         <div class="col-md-2 form-group">
                             <label class="control-label">{{ form.user_type === 'CREADOR' ? 'Usuario' : 'Vendedor' }}</label>
-                            <el-select v-model="form.user_id" clearable>
+                            <el-select v-model="form.user_id" filterable>
+                                <el-option :value="null" label="TODOS"></el-option>
                                 <el-option v-for="user in users" :key="user.id" :value="user.id" :label="user.name"></el-option>
                             </el-select>
                         </div>
@@ -94,7 +96,10 @@
                             <div class="form-group">
                                 <label class="control-label">Tipo de documento</label>
                                 <el-select v-model="form.document_type_id"
-                                           @change="ChangedSalesnote"
+                                           multiple
+                                           collapse-tags
+                                           placeholder="Todos"
+                                           @change="changeDocumentTypes"
                                            clearable>
                                     <el-option v-for="option in document_types" :key="option.id" :value="option.id" :label="option.description"></el-option>
                                 </el-select>
@@ -194,12 +199,12 @@
                             </div>
                         </div>
                         <div class="col-12 d-flex flex-wrap" style="margin-top:29px">
-                            <el-button class="submit" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
+                            <el-button type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
 
                             <template v-if="records.length>0">
 
-                                <el-button class="submit ms-2" type="success" @click.prevent="clickDownload('xlsx')"><i class="fa fa-file-excel" ></i>  Exportal Excel</el-button>
-                                <el-button class="submit ms-2" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
+                                <el-button class="ms-2" type="success" @click.prevent="clickDownload('xlsx')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
+                                <el-button class="ms-2" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
 
                             </template>
 
@@ -257,6 +262,8 @@
                 records: [],
                 headers: headers_token,
                 document_types: [],
+                // Seleccion anterior del filtro de tipos, para saber cual se agrego.
+                previous_document_type_ids: [],
                 pagination: {},
                 search: {},
                 totals: {},
@@ -294,6 +301,13 @@
                 showLeftShadow: false,
                 showRightShadow: false,
             }
+        },
+        computed: {
+            // Es el reporte de notas de venta solo si 80 es lo unico elegido.
+            isSaleNoteSelection() {
+                const ids = this.form.document_type_id || []
+                return ids.length === 1 && ids[0] === '80'
+            },
         },
         created() {
 
@@ -365,6 +379,8 @@
             changeDcoumentType() {
                 let not_include_purchase = ['07', '80'];
                 this.document_types = this.document_types.filter( it => !not_include_purchase.includes(it.id));
+                this.form.document_type_id = this.form.document_type_id.filter(id => !not_include_purchase.includes(id));
+                this.previous_document_type_ids = this.form.document_type_id.slice();
                 
 
             },
@@ -440,7 +456,7 @@
                 this.form.format = type
                 let query = queryString.stringify({
                     ...this.form
-                });
+                }, { arrayFormat: 'bracket' });
 
                 this.$http.get(`/${this.resource}/report?${query}`)
                     .then((response) => {
@@ -461,7 +477,8 @@
 
                 this.form = {
                     type: 'sale',
-                    document_type_id:null,
+                    // Vacio = todos los comprobantes; con elegidos, solo esos.
+                    document_type_id: [],
                     item_id: null,
                     period: 'month',
                     user: null,
@@ -474,14 +491,32 @@
                     month_start: moment().format('YYYY-MM'),
                     month_end: moment().format('YYYY-MM'),
                     category_id: '',
-                    user_type: '',
-                    user_id: '',
+                    user_type: null,
+                    user_id: null,
                     apply_conversion_to_pen: this.applyConversionToPen
                 }
+                this.previous_document_type_ids = []
 
             },
+            /**
+             * La nota de venta (80) vive en otra tabla y no se consulta junto con
+             * comprobantes: elegirla deja solo esa, y elegir otro tipo la quita.
+             */
+            changeDocumentTypes(value) {
+                const selected = value || []
+                const added = selected.filter(id => !this.previous_document_type_ids.includes(id))
+
+                if (added.includes('80')) {
+                    this.form.document_type_id = ['80']
+                } else if (added.length && selected.includes('80')) {
+                    this.form.document_type_id = selected.filter(id => id !== '80')
+                }
+
+                this.previous_document_type_ids = this.form.document_type_id.slice()
+                this.ChangedSalesnote()
+            },
             ChangedSalesnote(){
-              if(this.form.document_type_id == '80' && this.form.user_type != null ){
+              if(this.isSaleNoteSelection && this.form.user_type != null ){
                   this.form.user_type = 'CREADOR';
               }
             },
@@ -511,11 +546,13 @@
 
             },
             getQueryParameters() {
+                // bracket: sin esto el array sale como claves repetidas y PHP se
+                // queda solo con la ultima.
                 return queryString.stringify({
                     page: this.pagination.current_page,
                     limit: this.limit,
                     ...this.form
-                })
+                }, { arrayFormat: 'bracket' })
             },
 
             changeDisabledDates() {

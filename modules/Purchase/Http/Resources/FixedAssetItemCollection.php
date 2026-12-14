@@ -20,6 +20,7 @@ class FixedAssetItemCollection extends ResourceCollection
             return [
                 'id' => $row->id,
                 'unit_type_id' => $row->unit_type_id,
+                'unit_type_label' => func_unit_type_display($row->unit_type_id),
                 'description' => $row->description,
                 'name' => $row->name,
                 'internal_id' => $row->internal_id,

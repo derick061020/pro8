@@ -6,7 +6,7 @@
         :close-on-press-escape="false"
         @close="close"
     >
-        <form autocomplete="off" @submit.prevent="addSupply">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="addSupply">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-12">
@@ -128,17 +128,18 @@
                 </div>
             </div>
 
-            <div class="form-actions text-end mt-3">
-                <el-button class="me-2" @click="close">Cancelar</el-button>
-                <el-button
-                    type="primary"
-                    native-type="submit"
-                    :disabled="!canAdd"
-                >
-                    Agregar
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click="close">Cancelar</el-button>
+            <el-button
+                type="primary"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                :disabled="!canAdd"
+            >
+                Agregar
+            </el-button>
+        </span>
     </el-dialog>
 </template><script>
 export default {
@@ -299,9 +300,12 @@ export default {
                 // Campos calculados para el registro contable
                 unit_value: _.round(unit_value, 6),
                 total_value: _.round(total_value, 2),
+                total_value_without_rounding: total_value,
                 total_base_igv: _.round(total_value, 2),
                 total_igv: _.round(total_igv, 2),
+                total_igv_without_rounding: total_igv,
                 total: _.round(total, 2),
+                total_without_rounding: total,
                 effective_quantity: parseFloat(this.effectiveQuantity),
                 // Campos en 0 para compatibilidad con calculateTotal
                 total_discount: 0,
@@ -311,7 +315,7 @@ export default {
                 unit_price: cost, // Alias para compatibilidad
                 warehouse_description: '', // Campo requerido para tabla
                 lot_code: '', // Campo requerido para tabla
-                item: { unit_type_id: this.selectedSupply.unit_type_id }, // Para mostrar unidad
+                item: { unit_type_id: this.selectedSupply.unit_type_id, unit_type_label: this.selectedSupply.unit_type_label || this.selectedSupply.unit_type_id }, // Para mostrar unidad
                 is_supply: true
             };
 

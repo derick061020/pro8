@@ -4,6 +4,7 @@
             <small>Estos datos son utilizados para la generación de las órdenes automáticas, además del envío de notificaciones por correo y WhatsApp. Esto no modifica los datos de la cuenta de la empresa creada.</small>
         </div>
         <form
+            :id="'dialog-form-' + _uid"
             autocomplete="off"
             @submit.prevent="submit"
         >
@@ -122,12 +123,12 @@
                             </el-date-picker>
                     </div>
                 </div>
-                <div class="col-md-12 text-end pt-2">
-                        <el-button type="primary" native-type="submit" :loading="loading_submit">Guardar</el-button>
-                </div>
             </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit">Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 

@@ -17,7 +17,7 @@
                         <tr>
                             <th>Seleccionado</th>
                             <th>
-                                codigo
+                                Código
                             </th>
                             <th>Cantidad</th>
                             <th class="">Fecha vencimiento</th>

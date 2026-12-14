@@ -146,11 +146,16 @@ class DispatchAddressController extends Controller
         $id = $request->input('id');
         $data = $request->all();
         if(is_array($data['location_id']) && count($data['location_id']) === 3) {
-            $person['department_id'] = $data['location_id'][0];
-            $person['province_id'] = $data['location_id'][1];
+            $data['department_id'] = $data['department_id'] ?? $data['location_id'][0];
+            $data['province_id'] = $data['province_id'] ?? $data['location_id'][1];
             $data['district_id'] = $data['location_id'][2];
         }else{
             return ['success' => false,'id' => 0];
+        }
+
+        // Sin esto una persona inexistente terminaba en 500 por la llave foránea.
+        if (!Person::where('id', $data['person_id'] ?? null)->exists()) {
+            return ['success' => false, 'id' => 0, 'message' => 'La persona indicada no existe.'];
         }
 
         $data['country_id'] = "PE";

@@ -43,6 +43,8 @@
 </template>
 
 <script>
+import { sharedGet } from '@helpers/shared-request';
+
 export default {
     data() {
         return {
@@ -64,7 +66,8 @@ export default {
     computed: {},
     methods: {
         async getRecords() {
-            await this.$http.get(`/${this.resource}/records`).then(response => {
+            // Header y sidebar montan hasta 3 instancias: comparten una sola petición
+            await sharedGet(this.$http, `/${this.resource}/records`).then(response => {
                 this.multi_users = response.data;
                 this.$nextTick(() => {
                     try {

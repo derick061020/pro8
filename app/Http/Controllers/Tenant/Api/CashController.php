@@ -82,45 +82,18 @@ class CashController extends Controller
         ];
     }
 
+    /**
+     * Vincula un comprobante o nota de venta a la caja abierta del usuario.
+     *
+     * Delega en el vínculo único de la web (Tenant\CashController::cash_document),
+     * que es idempotente: esta copia usaba create() y, como los eventos del
+     * modelo ya registran el comprobante en la caja, cada llamada duplicaba el
+     * cash_document_payment de cada pago (y el crédito pendiente). Misma
+     * respuesta: {success, message}.
+     */
     public function cash_document(Request $request) {
 
-        $cash = Cash::where([
-            ['user_id', auth()->id()],
-            ['state', true],
-        ])->firstOrFail();
-
-        $isDocument = $request->document_id !== null;
-        $documentModel = $isDocument ? Document::class : SaleNote::class;
-        $documentField = $isDocument ? 'document_id' : 'sale_note_id';
-        $paymentConditionField = $isDocument ? 'payment_condition_id' : 'payment_method_type_id';
-        $creditCondition = $isDocument ? '02' : '09';
-
-        $document = $documentModel::findOrFail((int) $request->$documentField);
-
-        $isCredit = $document->$paymentConditionField === $creditCondition;
-        $cashDocumentCredit = $isCredit ? CashDocumentCredit::create([
-            'cash_id' => $cash->id,
-            $documentField => $document->id,
-        ]) : null;
-        
-        $cashDocument = $cash->cash_documents()->updateOrCreate([
-            'document_id' => $request->document_id,
-            'sale_note_id' => $request->sale_note_id,
-            'quotation_id' => $request->quotation_id,
-        ]);
-        
-        $document->payments->each(function($payment) use($cash,$isDocument,$cashDocument){
-            CashDocumentPayment::create([
-                'cash_id' => $cash->id,
-                $isDocument ? 'document_payment_id' : 'sale_note_payment_id' => $payment->id,
-                'cash_document_id' => optional($cashDocument)->id,
-            ]);
-        });
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Venta con éxito',
-        ]);
+        return app(\App\Http\Controllers\Tenant\CashController::class)->cash_document($request);
     }
 
     public function opening_cash()
@@ -132,6 +105,7 @@ class CashController extends Controller
             'message' => 'Verificar si existe caja abierta',
             'data' => [
                 'cash_id' => ($cash)?$cash->id:null,
+                'cash' => $cash,
                 'description' => ($cash)?$cash->reference_number . " " . $cash->date_opening . " (" . $cash->user->name . ")":'',
             ]
         ];
@@ -170,10 +144,16 @@ class CashController extends Controller
         ];
     }
 
+    /**
+     * Cierre desde la app.
+     *
+     * Esta copia sumaba el TOTAL de cada comprobante en vez de sus pagos, con
+     * lo que una venta al credito entraba entera como efectivo. Delega en el
+     * cierre unico, que toma el saldo del libro de caja y acepta el arqueo.
+     */
     public function close() {
 
-
-        $cash = Cash::where('user_id',auth()->user()->id)->where('state',1)->first();
+        $cash = Cash::where('user_id', auth()->id())->where('state', 1)->first();
 
         if(!$cash){
             return [
@@ -182,66 +162,7 @@ class CashController extends Controller
             ];
         }
 
-        $cash->date_closed = date('Y-m-d');
-        $cash->time_closed = date('H:i:s');
-
-        $final_balance = 0;
-        $income = 0;
-
-        foreach ($cash->cash_documents as $cash_document) {
-
-
-            if($cash_document->sale_note){
-
-                if(in_array($cash_document->sale_note->state_type_id, ['01','03','05','07','13'])){
-                    $final_balance += ($cash_document->sale_note->currency_type_id == 'PEN') ? $cash_document->sale_note->total : ($cash_document->sale_note->total * $cash_document->sale_note->exchange_rate_sale);
-                }
-
-                // $final_balance += $cash_document->sale_note->total;
-
-            }
-            else if($cash_document->document){
-
-                if(in_array($cash_document->document->state_type_id, ['01','03','05','07','13'])){
-                    $final_balance += ($cash_document->document->currency_type_id == 'PEN') ? $cash_document->document->total : ($cash_document->document->total * $cash_document->document->exchange_rate_sale);
-                }
-
-                // $final_balance += $cash_document->document->total;
-
-            }
-            else if($cash_document->expense_payment){
-
-                if($cash_document->expense_payment->expense->state_type_id == '05'){
-                    $final_balance -= ($cash_document->expense_payment->expense->currency_type_id == 'PEN') ? $cash_document->expense_payment->payment:($cash_document->expense_payment->payment  * $cash_document->expense_payment->expense->exchange_rate_sale);
-                }
-
-                // $final_balance -= $cash_document->expense_payment->payment;
-
-            }
-            else if($cash_document->purchase){
-                if(in_array($cash_document->purchase->state_type_id, ['01','03','05','07','13'])){
-                    if($cash_document->purchase->total_canceled == 1) {
-                        $final_balance -= ($cash_document->purchase->currency_type_id == 'PEN') ? $cash_document->purchase->total : ($cash_document->purchase->total * $cash_document->purchase->exchange_rate_sale);
-                    }
-                }
-            }
-            // cotizacion
-            else if($cash_document->quotation)
-            {
-                $final_balance += ($cash_document->quotation->applyQuotationToCash()) ? $cash_document->quotation->getTransformTotal() : 0;
-            }
-
-        }
-
-        $cash->final_balance = round($final_balance + $cash->beginning_balance, 2);
-        $cash->income = round($final_balance, 2);
-        $cash->state = false;
-        $cash->save();
-
-        return [
-            'success' => true,
-            'message' => 'Caja cerrada con éxito',
-        ];
+        return app(\App\Http\Controllers\Tenant\CashController::class)->close($cash->id, request());
 
     }
 

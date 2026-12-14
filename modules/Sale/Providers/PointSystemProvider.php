@@ -5,13 +5,16 @@ namespace Modules\Sale\Providers;
 use Illuminate\Support\ServiceProvider;
 use App\Models\Tenant\{
     Document,
-    SaleNote,
-    Configuration,
-    Person
+    Note,
+    SaleNote
 };
-use Exception;
+use Modules\Sale\Services\PointSystemService;
 
 
+/**
+ * Engancha el sistema de puntos a las ventas. Las reglas y el kardex de puntos están en
+ * PointSystemService.
+ */
 class PointSystemProvider extends ServiceProvider
 {
 
@@ -31,14 +34,15 @@ class PointSystemProvider extends ServiceProvider
      */
     public function boot()
     {
-        $this->setPointsToDocument(); 
-        $this->setPointsToSaleNote(); 
+        $this->setPointsToDocument();
+        $this->setPointsToSaleNote();
+        $this->setPointsToCreditNote();
     }
-    
-    
+
+
     /**
-     * 
-     * Validar si la nota de venta se usara para sistema por puntos y actualizar puntos del cliente
+     *
+     * Puntos de la nota de venta (desde cualquier origen, no solo el POS)
      *
      * @return void
      */
@@ -47,58 +51,60 @@ class PointSystemProvider extends ServiceProvider
         // para registro
         SaleNote::created(function ($sale_note) {
 
-            if($sale_note->isCreatedFromPos() && $sale_note->isPointSystem())
+            if($sale_note->isPointSystem())
             {
-                $customer = $sale_note->person;
-
-                // para items que son intercambiados por puntos
-                $this->exchangePointsFromItems($customer, -1);
-
-                // para incrementar puntos por venta
-                $this->setPointsToCustomer($sale_note, 1, $customer);
+                PointSystemService::registerSale($sale_note, $this->getExchangedPointsFromRequest());
             }
         });
 
 
         // para anulaciones
         SaleNote::updated(function ($sale_note) {
-            
-            if($sale_note->isCreatedFromPos() && $sale_note->isVoidedOrRejected() && $sale_note->isPointSystem())
-            {
-                $customer = $sale_note->person;
-                
-                // para items que son intercambiados por puntos
-                $this->exchangePointsFromItems($customer, 1, $sale_note);
 
-                // para restar puntos por venta si es anulada
-                $this->setPointsToCustomer($sale_note, -1, $customer);
+            if(!$sale_note->isPointSystem()) return;
+
+            if($sale_note->isVoidedOrRejected())
+            {
+                PointSystemService::reverseSale($sale_note);
+            }
+            elseif($this->leftVoidedOrRejected($sale_note))
+            {
+                PointSystemService::syncSale($sale_note, false);
             }
         });
-        
+
+
+        // para eliminaciones
+        SaleNote::deleting(function ($sale_note) {
+
+            PointSystemService::reverseSale($sale_note, 'Eliminación');
+        });
+
     }
 
 
     /**
-     * 
-     * Validar si el documento se usara para sistema por puntos y actualizar puntos del cliente
+     *
+     * Puntos de facturas y boletas
      *
      * @return void
      */
     private function setPointsToDocument()
     {
-        
+
         // para registro del cpe
         Document::created(function ($document) {
 
-            if($document->isDocumentTypeInvoice() && $document->isPointSystem() && !$document->sale_note_id)
+            if($document->isDocumentTypeInvoice() && $document->isPointSystem())
             {
-                $customer = $document->person;
+                // si viene de notas de venta, los puntos ya se registraron en ellas
+                $from_sale_note = PointSystemService::isFromSaleNote($document);
 
-                // para items que son intercambiados por puntos
-                $this->exchangePointsFromItems($customer, -1);
-
-                // para incrementar puntos por venta
-                $this->setPointsToCustomer($document, 1, $customer);
+                PointSystemService::registerSale(
+                    $document,
+                    $from_sale_note ? 0 : $this->getExchangedPointsFromRequest(),
+                    !$from_sale_note
+                );
             }
 
         });
@@ -106,102 +112,122 @@ class PointSystemProvider extends ServiceProvider
 
         // para anulaciones o rechazo del cpe
         Document::updated(function ($document) {
-            
-            if($document->isDocumentTypeInvoice() && $document->isVoidedOrRejected() && $document->isPointSystem() && !$document->sale_note_id)
-            {
-                $customer = $document->person;
-                
-                // para items que son intercambiados por puntos
-                $this->exchangePointsFromItems($customer, 1, $document);
 
-                // para restar puntos por venta si es anulada o rechazada
-                $this->setPointsToCustomer($document, -1, $customer);
+            if($document->document_type_id === '07')
+            {
+                $this->updatedCreditNote($document);
+                return;
+            }
+
+            if(!$document->isDocumentTypeInvoice() || !$document->isPointSystem()) return;
+
+            if($document->isVoidedOrRejected())
+            {
+                PointSystemService::reverseSale($document);
+            }
+            elseif($this->leftVoidedOrRejected($document))
+            {
+                // rechazado que se corrigió y se reenvió: vuelve a registrar sus puntos
+                PointSystemService::syncSale($document, false);
             }
         });
-        
+
+
+        // para eliminaciones del cpe o de la nota de crédito
+        Document::deleting(function ($document) {
+
+            if($document->document_type_id === '07')
+            {
+                PointSystemService::undoCreditNote($document, 'Eliminación');
+            }
+            elseif($document->isDocumentTypeInvoice())
+            {
+                PointSystemService::reverseSale($document, 'Eliminación');
+            }
+        });
+
     }
-    
-    
+
+
     /**
-     * 
-     * Items que son intercambiados por puntos
-     * 
-     * @param  Person $customer
-     * @param  int $factor
-     * @param  Document $document
+     *
+     * Notas de crédito: revierten de forma proporcional los puntos del documento afectado
+     *
      * @return void
      */
-    private function exchangePointsFromItems($customer, $factor, $document = null)
+    private function setPointsToCreditNote()
     {
-        if($document)
+        Note::created(function ($note) {
+
+            $credit_note = $note->document;
+            $affected = $note->affected_document;
+
+            if($credit_note && $affected && $credit_note->document_type_id === '07' && $affected->isDocumentTypeInvoice())
+            {
+                PointSystemService::reverseByCreditNote($credit_note, $affected);
+            }
+        });
+    }
+
+
+    /**
+     *
+     * Nota de crédito rechazada o anulada: devuelve lo que revirtió; si vuelve a quedar vigente,
+     * revierte otra vez
+     *
+     * @param  Document $credit_note
+     * @return void
+     */
+    private function updatedCreditNote($credit_note)
+    {
+        if($credit_note->isVoidedOrRejected())
         {
-            $total_used_points_for_exchange = $document->items->sum(function($row){
-                return $row->item->used_points_for_exchange ?? 0;
-            });
-        } 
-        else
-        {
-            $inputs = request()->all();
-            $total_used_points_for_exchange = collect($inputs['items'])->sum(function($row){
-                return $row['item']['used_points_for_exchange'] ?? 0;
-            });
+            PointSystemService::undoCreditNote($credit_note);
+            return;
         }
 
-        if($total_used_points_for_exchange > 0)
+        if(!$this->leftVoidedOrRejected($credit_note)) return;
+
+        $affected = optional($credit_note->note()->first())->affected_document;
+
+        if($affected && $affected->isDocumentTypeInvoice())
         {
-            $this->calculateAccumulatedPoints($customer, $total_used_points_for_exchange, $factor);
+            PointSystemService::reverseByCreditNote($credit_note, $affected);
         }
     }
 
-    
+
     /**
-     * 
-     * Asignar puntos al cliente
      *
-     * @param  Document $document
-     * @param  int $factor
-     * @param  Person $customer
-     * @return void
+     * El update sacó a la venta de anulada/rechazada (p. ej. SUNAT acepta un rechazado reenviado)
+     *
+     * @param  Document|SaleNote $sale
+     * @return bool
      */
-    private function setPointsToCustomer($document, $factor, $customer)
+    private function leftVoidedOrRejected($sale)
     {
-        $point_system_data = $document->point_system_data;
-
-        $total = $document->total;
-
-        $value_quantity_points = ($total / $point_system_data->point_system_sale_amount) * $point_system_data->quantity_of_points;
-        $calculate_quantity_points = $point_system_data->round_points_of_sale ? intval($value_quantity_points) : round($value_quantity_points, 2);
-
-        $this->calculateAccumulatedPoints($customer, $calculate_quantity_points, $factor);
+        return $sale->wasChanged('state_type_id')
+            && in_array($sale->getOriginal('state_type_id'), Document::VOIDED_REJECTED_IDS);
     }
 
-    
+
     /**
-     * 
-     * Calcular y asignar puntos
      *
-     * @param  Person $customer
-     * @param  float $calculate_quantity_points
-     * @param  int $factor
-     * @return void
+     * Puntos usados en productos canjeados por puntos (se leen del request: al crear la venta
+     * todavía no existen sus items)
+     *
+     * @return float
      */
-    private function calculateAccumulatedPoints($customer, $calculate_quantity_points, $factor)
+    private function getExchangedPointsFromRequest()
     {
-        $customer->accumulated_points = $customer->accumulated_points  + ($calculate_quantity_points * $factor);
-        $customer->save();
+        $items = request()->input('items');
+
+        if(!is_array($items)) return 0;
+
+        // un valor negativo no puede regalar puntos
+        return (float) collect($items)->sum(function($row){
+            return max(0, (float) ($row['item']['used_points_for_exchange'] ?? 0));
+        });
     }
 
- 
-    /**
-     * 
-     * Configuracion del sistema de puntos
-     *
-     * @return Configuration
-     */
-    // private function getConfiguration()
-    // {
-    //     return Configuration::getDataPointSystem();
-    // }
-    
- 
 }

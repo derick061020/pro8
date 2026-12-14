@@ -6,6 +6,7 @@
     namespace Modules\Suscription\Models\Tenant;
 
     use App\Models\Tenant\Catalogs\CurrencyType;
+    use App\Models\Tenant\Item;
     use App\Models\Tenant\ModelTenant;
     use App\Models\Tenant\User;
     use Carbon\Carbon;
@@ -426,6 +427,69 @@
         }
 
         /**
+         * Cantidad de suscripciones del plan, precargada por los listados
+         * (null = se consulta). No es un atributo: no sale en toArray().
+         *
+         * @var int|null
+         */
+        public $preloaded_subscribers = null;
+
+        /**
+         * Trae de una sola vez lo que getCollectionData() consulta por cada plan:
+         * relaciones, productos de los items y cantidad de suscripciones.
+         *
+         * @param iterable $plans
+         *
+         * @return void
+         */
+        public static function preloadCollectionData($plans)
+        {
+            $plans = new Collection(collect($plans)->filter(function ($plan) {
+                return $plan instanceof self;
+            })->values()->all());
+
+            if ($plans->isEmpty()) return;
+
+            // las mismas relaciones que getCollectionData() carga una por una
+            $plans->loadMissing(['currency_type', 'cat_period', 'items']);
+
+            $subscribers = UserRelSuscriptionPlan::whereIn('suscription_plan_id', $plans->pluck('id')->all())
+                ->selectRaw('suscription_plan_id, count(*) as total')
+                ->groupBy('suscription_plan_id')
+                ->pluck('total', 'suscription_plan_id');
+
+            foreach ($plans as $plan) {
+                $plan->preloaded_subscribers = (int)$subscribers->get($plan->id, 0);
+            }
+
+            $plan_items = $plans->pluck('items')->flatten(1)->filter(function ($plan_item) {
+                return $plan_item instanceof ItemRelSuscriptionPlan;
+            });
+            $item_ids = $plan_items->pluck('item_id')->filter()->unique()->values()->all();
+
+            if (empty($item_ids)) return;
+
+            $items = Item::whereIn('id', $item_ids)->get()->keyBy('id');
+            Item::preloadStockByWarehouse($items);
+
+            // el mismo producto puede estar en varios planes: se transforma una sola vez
+            $items_data = [];
+
+            foreach ($plan_items as $plan_item) {
+                $item = $items->get($plan_item->item_id);
+
+                if (!$item) continue;
+
+                if (!array_key_exists($item->id, $items_data)) {
+                    $items_data[$item->id] = $item->getCollectionData();
+                }
+
+                $plan_item->preloaded_relation_item = $item;
+                $plan_item->preloaded_relation_item_data = $items_data[$item->id];
+            }
+        }
+
+        /**
          * @return array
          */
         public function getCollectionData()
@@ -449,7 +513,10 @@
                 'periods' => $this->cat_period->period,
 
             ];
-            $data['hasSuscription'] = (bool)count(UserRelSuscriptionPlan::where('suscription_plan_id',$this->id)->get()) > 0;
+            $subscribers = $this->preloaded_subscribers !== null
+                ? $this->preloaded_subscribers
+                : UserRelSuscriptionPlan::where('suscription_plan_id',$this->id)->count();
+            $data['hasSuscription'] = $subscribers > 0;
             $data = array_merge($data, $this->toArray());
             return $data;
         }

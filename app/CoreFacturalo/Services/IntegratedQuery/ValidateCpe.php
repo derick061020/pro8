@@ -11,6 +11,7 @@ class ValidateCpe
     const BASE_URL = 'https://api.sunat.gob.pe/v1/contribuyente/contribuyentes';
     
     protected $company_number;
+    protected $issuer_number;
     protected $document_type_id;
     protected $series;
     protected $number;
@@ -64,9 +65,10 @@ class ValidateCpe
     ];
 
 
-    public function __construct($token, $company_number, $document_type_id, $series, $number, $date_of_issue, $total)
+    public function __construct($token, $company_number, $document_type_id, $series, $number, $date_of_issue, $total, $issuer_number = null)
     {
         $this->company_number = $company_number;
+        $this->issuer_number = $issuer_number ?: $company_number;
         $this->document_type_id = $document_type_id;
         $this->series = $series;
         $this->number = $number;
@@ -82,7 +84,7 @@ class ValidateCpe
         try {
 
             $form_params = [
-                'numRuc' => $this->company_number,
+                'numRuc' => $this->issuer_number,
                 'codComp' => $this->document_type_id,
                 'numeroSerie' => $this->series,
                 'numero' => $this->number,
@@ -98,7 +100,8 @@ class ValidateCpe
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_ENCODING => '',
                 CURLOPT_MAXREDIRS => 10,
-                CURLOPT_TIMEOUT => 0,
+                CURLOPT_CONNECTTIMEOUT => 15,
+                CURLOPT_TIMEOUT => 30,
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
                 CURLOPT_CUSTOMREQUEST => 'POST',
@@ -117,7 +120,14 @@ class ValidateCpe
 
             // dd($res);
 
-            if($res['success']){
+            if (!is_array($res)) {
+                return [
+                    'success' => false,
+                    'message' => 'Respuesta inválida de SUNAT al validar el comprobante',
+                ];
+            }
+
+            if(!empty($res['success'])){
 
                 return [
                     'success' => $res['success'],

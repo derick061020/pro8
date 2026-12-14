@@ -24,7 +24,7 @@
                 load: false,
                 imageUrl: '',
                 form:{},
-                title:'Imágen - constancia de pago de detracción'
+                title:'Imagen - constancia de pago de detracción'
             }
         },
         created(){
@@ -74,7 +74,7 @@
                 // console.log(response)
 
                 if (response.success) {
-                    await this.$message.success('Imágen registrada temporalmente')
+                    await this.$message.success('Imagen registrada temporalmente')
                     this.form.image = response.data.filename
                     this.form.imageUrl = response.data.temp_image
                     this.form.temp_path = response.data.temp_path

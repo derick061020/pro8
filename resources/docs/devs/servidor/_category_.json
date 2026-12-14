@@ -1,0 +1,10 @@
+{
+    "label": "Servidor y conexión",
+    "position": 2,
+    "icon": "server",
+    "link": {
+        "type": "generated-index",
+        "slug": "servidor",
+        "description": "Conectarse por SSH o WinSCP, puertos, permisos, disco, inodes, recursos de CPU y RAM, limpieza de archivos y actualización de Ubuntu."
+    }
+}

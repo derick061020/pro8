@@ -75,26 +75,16 @@
                             </a>
                         </li>
                         
-                        {{-- Actividades del sistema --}}
                         <li>
-                            <a href="#" data-toggle="collapse" data-target="#system_activity_logs_id">
-                                Actividades del sistema
+                            <a href="{{route('tenant.system_activity_logs.generals.index')}}">
+                                Actividades del sistema - Generales
                             </a>
                         </li>
-
-                        <ul id="system_activity_logs_id" class="collapse">
-                            <li>
-                                <a href="{{route('tenant.system_activity_logs.generals.index')}}">
-                                    Generales
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{route('tenant.system_activity_logs.transactions.index')}}">
-                                    Documentos electrónicos
-                                </a>
-                            </li>
-                        </ul>
-                        {{-- Actividades del sistema --}}
+                        <li>
+                            <a href="{{route('tenant.system_activity_logs.transactions.index')}}">
+                                Actividades del sistema - Documentos electrónicos
+                            </a>
+                        </li>
 
                     </ul>
                 </div>
@@ -165,12 +155,15 @@
                         <li>
                             <a href="{{route('tenant.reports.general_items.index')}}">Productos</a>
                         </li>
+                        {{-- Cotizaciones y Notas de Venta se consultan en "Documentos" (reports/sales),
+                             que ya las combina con los comprobantes. Las rutas siguen activas.
                         <li>
                             <a href="{{route('tenant.reports.quotations.index')}}">Cotizaciones</a>
                         </li>
                         <li>
                             <a href="{{route('tenant.reports.sale_notes.index')}}">Notas de Venta</a>
                         </li>
+                        --}}
                         @if($vc_company->soap_type_id != '03')
                             <li>
                                 <a href="{{route('tenant.reports.document_detractions.index')}}">Detracciones</a>
@@ -190,6 +183,10 @@
                         
                         <li>
                             <a href="{{route('tenant.reports.sales_by_brand.index')}}">Producto - Marca</a>
+                        </li>
+
+                        <li>
+                            <a href="{{route('tenant.reports.stock_running_out.index')}}">Productos por agotarse</a>
                         </li>
                         
                     </ul>
@@ -240,11 +237,11 @@
         <div class="col-6 col-md-4 mb-4">
             <div class="card card-dashboard card-reports">
                 <div class="card-body">
-                    <h6 class="card-title">Guias</h6>
+                    <h6 class="card-title">Guías</h6>
                     <ul class="card-report-links">
                         <li>
                             <a href="{{route('tenant.reports.guides.index')}}">
-                                Consolidado de items
+                                Consulta de guías por producto
                             </a>
                         </li>
                     </ul>

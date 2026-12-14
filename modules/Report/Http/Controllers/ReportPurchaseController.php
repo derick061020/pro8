@@ -13,6 +13,7 @@ use App\Models\Tenant\Purchase;
 use App\Models\Tenant\Company;
 use Carbon\Carbon;
 use Modules\Report\Http\Resources\PurchaseCollection;
+use Modules\Report\Helpers\ReportTotalsHelper;
 
 class ReportPurchaseController extends Controller
 {
@@ -46,9 +47,15 @@ class ReportPurchaseController extends Controller
 
     public function records(Request $request)
     {
-        $records = $this->getRecords($request->all(), Purchase::class);
+        $records = $this->getRecords($request->all(), Purchase::class)->with('customer');
 
-        return new PurchaseCollection($records->paginate(config('tenant.items_per_page')));
+        // Totales del pie sobre todo el filtro (el total incluye la percepción, como la fila)
+        $totals = ReportTotalsHelper::documentTotals($records, [
+            'total_expression' => 'total + COALESCE(total_perception, 0)',
+        ]);
+
+        return (new PurchaseCollection($records->paginate(config('tenant.items_per_page'))))
+            ->additional(['totals' => $totals]);
     }
 
 
@@ -57,7 +64,7 @@ class ReportPurchaseController extends Controller
 
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
-        $records = $this->getRecords($request->all(), Purchase::class)->get();
+        $records = $this->getRecords($request->all(), Purchase::class)->with(['payments', 'customer'])->get();
         $filters = $request->all();
 
         $pdf = PDF::loadView('report::purchases.report_pdf', compact("records", "company", "establishment", "filters"))->setPaper('a4', 'landscape');
@@ -74,7 +81,7 @@ class ReportPurchaseController extends Controller
 
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
-        $records = $this->getRecords($request->all(), Purchase::class)->get();
+        $records = $this->getRecords($request->all(), Purchase::class)->with(['payments', 'customer'])->get();
         $filters = $request->all();
 
         return (new PurchaseExport)

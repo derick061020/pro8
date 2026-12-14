@@ -27,7 +27,7 @@
                                                 {{ room.name }}</b></h4>
                                         </div>
                                         <div class="col-4">
-                                            <span class="text-muted"><svg  xmlns="http://www.w3.org/2000/svg"  width="16"  height="16"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-category-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 4h6v6h-6z" /><path d="M4 14h6v6h-6z" /><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M7 7m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /></svg> Categoria</span>
+                                            <span class="text-muted"><svg  xmlns="http://www.w3.org/2000/svg"  width="16"  height="16"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-category-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 4h6v6h-6z" /><path d="M4 14h6v6h-6z" /><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M7 7m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /></svg> Categoría</span>
                                             <h4 class="mt-0"><b>
                                                 {{ room.category.description }}</b></h4>
                                         </div>
@@ -58,6 +58,7 @@
                                             <label class="control-label" for="rate">Tarifa</label>
                                             <el-select
                                                 v-model="form.hotel_rate_id"
+                                                :disabled="invoiced"
                                                 @change="onSelectedRate"
                                             >
                                                 <el-option
@@ -188,7 +189,7 @@
                                 >
 
                                     <el-button
-                                        class="btn btn-success btn-block position-relative"
+                                        class="btn btn-success position-relative"
                                         @click.prevent="clickAddPerson">
                                         <label
                                             class="badge badge-secondary"
@@ -333,6 +334,7 @@
                                     <el-input-number
                                         v-model="form.rate_price"
                                         controls-position="right"
+                                        :disabled="invoiced || !canEditPrice"
                                         :min="0"
                                         @change="onUpdateTotalToPay"
                                     ></el-input-number>
@@ -353,6 +355,7 @@
                                     <el-input-number
                                         v-model="form.duration"
                                         controls-position="right"
+                                        :disabled="invoiced"
                                         @change="onUpdateTotalToPay"
                                         :min="1"
                                     ></el-input-number>
@@ -386,6 +389,11 @@
                             <div class="row pt-3">
                                 <h4 class="col-12 my-0">
                                     <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-cash-register"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M21 15h-2.5c-.398 0 -.779 .158 -1.061 .439c-.281 .281 -.439 .663 -.439 1.061c0 .398 .158 .779 .439 1.061c.281 .281 .663 .439 1.061 .439h1c.398 0 .779 .158 1.061 .439c.281 .281 .439 .663 .439 1.061c0 .398 -.158 .779 -.439 1.061c-.281 .281 -.663 .439 -1.061 .439h-2.5" /><path d="M19 21v1m0 -8v1" /><path d="M13 21h-7c-.53 0 -1.039 -.211 -1.414 -.586c-.375 -.375 -.586 -.884 -.586 -1.414v-10c0 -.53 .211 -1.039 .586 -1.414c.375 -.375 .884 -.586 1.414 -.586h2m12 3.12v-1.12c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-2" /><path d="M16 10v-6c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-4c-.53 0 -1.039 .211 -1.414 .586c-.375 .375 -.586 .884 -.586 1.414v6m8 0h-8m8 0h1m-9 0h-1" /><path d="M8 14v.01" /><path d="M8 17v.01" /><path d="M12 13.99v.01" /><path d="M12 17v.01" /></svg> Opciones de pago</h4>
+                                <div class="col-12 mb-2" v-if="invoiced">
+                                    <el-alert type="warning" :closable="false" show-icon
+                                        title="La nota de venta ya se emitió y el pago está registrado. Al guardar solo se registrará la habitación, sin volver a cobrar.">
+                                    </el-alert>
+                                </div>
 
                                 <div
                                     class="col-6 col-md-3 form-group mb-3"
@@ -394,6 +402,7 @@
                                     <label class="control-label mt-0">Estado de pago</label>
                                     <el-select
                                         v-model="form.payment_status"
+                                        :disabled="invoiced"
                                         @change="onChangeStatusPayment"
                                     >
                                         <el-option value="PAID" label="Pagado"></el-option>
@@ -436,14 +445,14 @@
 
                                         <el-select
                                             v-model="form.rent_payment.payment_method_type_id"
-                                            filterable
-                                        >
+                                            :disabled="invoiced"
+                                            filterable @change="onPaymentMethodChange(form.rent_payment)">
                                             <el-option
-                                                v-for="option in payment_method_types"
+                                                v-for="option in collectable_payment_methods"
                                                 :key="option.id"
                                                 :value="option.id"
                                                 :label="option.description"
-                                            ></el-option>
+                                            ><span class="pm-badge"><img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo"><span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span><span>{{ option.description }}</span></span></el-option>
                                         </el-select>
 
                                         <small
@@ -460,10 +469,9 @@
 
                                         <el-select
                                             v-model="form.rent_payment.payment_destination_id"
-                                            filterable
-                                        >
+                                            filterable :disabled="invoiced || destinationLockedForRow(form.rent_payment)" @change="onPaymentDestinationChange(form.rent_payment)">
                                             <el-option
-                                                v-for="option in payment_destinations"
+                                                v-for="option in destinationsForRow(form.rent_payment)"
                                                 :key="option.id"
                                                 :value="option.id"
                                                 :label="option.description"
@@ -511,7 +519,7 @@
                     <div class="card mb-0">
                         <div class="d-flex justify-content-between">
                             <template v-if="canMakePayment">
-                                <el-button class="btn btn-default" @click="onToBackPage">Cancelar</el-button>
+                                <el-button class="second-buton btn btn-default" @click="onToBackPage">Cancelar</el-button>
                                 <el-button v-if="Number(rate_unit_value) > 0"
                                     type="primary"
                                     :loading="loading"
@@ -528,7 +536,7 @@
                     <div class="card text-center">
                         <div>
                             <svg  xmlns="http://www.w3.org/2000/svg"  width="96"  height="96"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="1.5"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-rosette-discount-check text-success"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -.64l.7 -.7a2.2 2.2 0 0 1 3.12 0l.7 .7c.412 .41 .97 .64 1.55 .64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58 .23 1.138 .64 1.55l.7 .7a2.2 2.2 0 0 1 0 3.12l-.7 .7a2.2 2.2 0 0 0 -.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 .64l-.7 .7a2.2 2.2 0 0 1 -3.12 0l-.7 -.7a2.2 2.2 0 0 0 -1.55 -.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -.64 -1.55l-.7 -.7a2.2 2.2 0 0 1 0 -3.12l.7 -.7a2.2 2.2 0 0 0 .64 -1.55v-1" /><path d="M9 12l2 2l4 -4" /></svg>
-                            <h2>Registro éxitoso en {{ room.name }}</h2>
+                            <h2>Registro exitoso en {{ room.name }}</h2>
                             <el-button
                                 @click="onToBackPage"
                                 type="primary"
@@ -569,6 +577,8 @@
 
 <script>
 
+    import {paymentDestinations} from '@mixins/payment-destinations'
+
 import PersonForm from "@views/persons/form.vue";
 import moment from "moment";
 import {calculateRowItem} from "@helpers/functions";
@@ -585,8 +595,7 @@ export default {
         SaleNoteOptions,
     },
     mixins: [
-        functions
-    ],
+        functions, paymentDestinations],
     props: {
         room: {
             type: Object,
@@ -600,6 +609,12 @@ export default {
         allSeries: {
             type: Array,
             required: true,
+        },
+        // Admin o "editar precio unitario" para vendedores: el servidor
+        // rechaza otro precio que no sea el de la tarifa.
+        canEditPrice: {
+            type: Boolean,
+            default: false,
         },
     },
     data() {
@@ -634,6 +649,7 @@ export default {
             },
             rate: null,
             rate_unit_value: 0,
+            registered: false,
             loading: false,
             showDialogNewPerson: false,
             showDialogPersons: false,
@@ -688,18 +704,24 @@ export default {
                 return ['10', '20'].includes(item.id)
             })
         },
+        /** La nota de venta ya se emitió en un intento anterior. */
+        invoiced() {
+            return this.form.sale_note_id != null
+        },
         canMakePayment: function () {
-            if (this.form.sale_note_id!=null || this.room.status=== 'OCUPADO') {
+            // Con la nota emitida pero el registro fallido el formulario sigue
+            // abierto: mostraba "Registro exitoso" con la habitación libre.
+            if (this.registered || this.room.status=== 'OCUPADO') {
                 return false;
             }
             return true;
         },
+    },
+    methods: {
         openNewPersonDialog() {
             this.personRecordId = null
             this.showDialogNewPerson = true
         },
-    },
-    methods: {
         async onSubmit() {
             try {
                 this.loading = true;
@@ -741,31 +763,52 @@ export default {
                 );
 
                 this.form.product = product;
+                this.errors = { customer: {} };
 
-                if (this.isPaid) {
-                    this.document.items.push(product);
-                    console.log("PAYMENTS")
-                    await this.onGoToInvoice();
+                // Se valida antes de cobrar: si el registro fallaba después de
+                // emitir la nota, el cobro quedaba hecho y la habitación libre.
+                await this.$http.post(`/hotels/reception/${this.room.id}/rent/validate`, this.form);
+
+                // Si la nota ya se emitió en un intento anterior, no se cobra otra vez.
+                if (this.isPaid && !this.form.sale_note_id) {
+                    this.document.items = [product];
+                    const emitted = await this.onGoToInvoice();
+                    if (!emitted) return;
                 }
 
                 this.form.product.quantity = this.form.duration;
                 const response_reception = await this.$http.post(`/hotels/reception/${this.room.id}/rent/store`, this.form);
-                if(response_reception){
-                    this.$message({
-                        message: response_reception.data.message,
-                        type: "success",
-                    });
+                this.registered = true;
+                this.$message({
+                    message: response_reception.data.message,
+                    type: "success",
+                });
 
-                    if (!this.isPaid) {
-                        this.onToBackPage();
-                    }
+                if (!this.isPaid) {
+                    this.onToBackPage();
                 }
-
-
             } catch (error) {
-                this.axiosError(error);
+                this.onRequestError(error);
             } finally {
                 this.loading = false;
+            }
+        },
+        /**
+         * Los rechazos con mensaje (habitación ocupada, reglas de caja) llegan
+         * como 422 con `message`; axiosError solo pintaba errores de campo.
+         */
+        onRequestError(error) {
+            const data = error.response && error.response.data;
+
+            if (error.response && error.response.status === 422 && data && data.success === false) {
+                if (!error.cashRuleShown) this.$message.error(data.message);
+                return;
+            }
+
+            if (error.response) {
+                this.axiosError(error);
+            } else {
+                this.$message.error(error.message || "Error inesperado");
             }
         },
         onToBackPage() {
@@ -832,6 +875,7 @@ export default {
         },
         async onFetchTables() {
             this.loading = true;
+            const configurationRequest = this.loadAppConfiguration();
             await this.$http
                 .get("/hotels/reception/tables")
                 .then((response) => {
@@ -847,6 +891,7 @@ export default {
                 .finally(() => {
                     this.loading = false;
                 });
+            await configurationRequest;
             this.form.establishment_id = this.room.establishment_id;
             this.series = _.filter(this.allSeries, {
                 document_type_id: '80',
@@ -854,10 +899,21 @@ export default {
 
             await this.getPercentageIgv();
         },
+        async loadAppConfiguration() {
+            await this.$http.get('/configurations/record').then((response) => {
+                const data = response.data && response.data.data;
+                if (data) {
+                    this.$store.commit('setConfiguration', data);
+                }
+            }).catch(() => {});
+        },
         setDefaultDataPayments()
         {
-            this.form.rent_payment.payment_method_type_id = this.payment_method_types.length > 0 ? this.payment_method_types[0].id : null;
-            this.form.rent_payment.payment_destination_id = this.payment_destinations.length > 0 ? this.payment_destinations[0].id : null;
+            const methods = this.collectable_payment_methods;
+            this.form.rent_payment.payment_method_type_id = methods.length > 0 ? methods[0].id : null;
+            // El destino sigue al método: tomar el primero de la lista dejaba el
+            // efectivo apuntando a un banco y la nota de venta se rechazaba.
+            this.initPaymentDestination(this.form.rent_payment);
         },
         setAffectationIgvType() {
 
@@ -979,6 +1035,14 @@ export default {
                 hotel_rent_id: null
             };
         },
+        /**
+         * Emite la nota de venta del check-in.
+         *
+         * Devuelve si se emitió: antes no lo decía y el check-in se guardaba
+         * como pagado aunque la nota se rechazara, con el dinero fuera de caja.
+         *
+         * @return {Promise<boolean>}
+         */
         async onGoToInvoice() {
             try {
                 await this.onUpdateItemsWithExtras();
@@ -987,7 +1051,8 @@ export default {
 
                 let validate_payment_destination = this.validatePaymentDestination();
                 if (validate_payment_destination.error_by_item > 0) {
-                    return this.$message.error("El destino del pago es obligatorio");
+                    this.$message.error("El destino del pago es obligatorio");
+                    return false;
                 }
 
                 this.document.customer_id = this.form.customer_id
@@ -997,21 +1062,21 @@ export default {
 
                 const response = await this.$http.post(`/${this.resource_documents}`, this.document);
 
-                if (response.data.success) {
-                    this.form.sale_note_id = response.data.data.id;
-                    this.successGoToInvoice();
-                    this.$emit("update:showDialog", false);
-                    this.saveCashDocument();
-                } else {
+                if (!response.data.success) {
                     this.$message.error(response.data.message);
+                    return false;
                 }
+
+                this.form.sale_note_id = response.data.data.id;
+                this.successGoToInvoice();
+                this.$emit("update:showDialog", false);
+                this.saveCashDocument();
+
+                return true;
             } catch (error) {
-                console.error("Error en onGoToInvoice:", error);
-                if (error.response) {
-                    this.errors = error.response.data;
-                } else {
-                    this.$message.error(error.response.data.message || "Error inesperado");
-                }
+                this.onRequestError(error);
+
+                return false;
             } finally {
                 this.loading = false;
             }
@@ -1152,6 +1217,8 @@ export default {
             };
         },
         async setDataPayments(){
+            // Se reemplaza: con push, cada reintento sumaba otro pago a la nota.
+            this.document.payments = [];
             this.document.payments.push({
                 id: null,
                 document_id: null,

@@ -10,6 +10,7 @@ use App\Models\Tenant\ModelTenant;
 use App\Models\Tenant\Purchase;
 use App\Models\Tenant\PurchaseSettlement;
 use App\Models\Tenant\SaleNote;
+use Illuminate\Support\Facades\DB;
 use Modules\Order\Models\OrderNote;
 
 /**
@@ -27,6 +28,8 @@ class InventoryKardex extends ModelTenant
 {
     protected $table = 'inventory_kardex';
 
+    public const ZERO_MOVEMENT = '0.00';
+
     protected $fillable = [
         'date_of_issue',
         'item_id',
@@ -34,6 +37,8 @@ class InventoryKardex extends ModelTenant
         'inventory_kardexable_type',
         'warehouse_id',
         'quantity',
+        'affects_stock',
+        'line_id',
     ];
 
     public function inventory_kardexable()
@@ -65,6 +70,13 @@ class InventoryKardex extends ModelTenant
      */
     public function getItemWarehousePriceModel()
     {
+        // si el listado ya trajo los precios del producto, se busca en memoria
+        if ($this->relationLoaded('item_warehouse_prices')) {
+            return $this->item_warehouse_prices->first(function ($row) {
+                return (string) $row->warehouse_id === (string) $this->warehouse_id;
+            });
+        }
+
         return ItemWarehousePrice::where(
             [
                 'warehouse_id' => $this->warehouse_id,
@@ -74,10 +86,22 @@ class InventoryKardex extends ModelTenant
     }
 
     /**
+     * Precios por almacen del producto (todos los almacenes), para cargarlos de una sola vez en los reportes
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function item_warehouse_prices()
+    {
+        return $this->hasMany(ItemWarehousePrice::class, 'item_id', 'item_id')->orderBy('id');
+    }
+
+    /**
      * @return \Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Model|mixed|Warehouse|Warehouse[]|null
      */
     public function getWarehouseModel()
     {
+        if ($this->relationLoaded('warehouse')) return $this->warehouse;
+
         return Warehouse::find($this->warehouse_id);
     }
 
@@ -119,6 +143,29 @@ class InventoryKardex extends ModelTenant
 
 
     /**
+     *
+     * @param  array       $data           fila del reporte, por referencia
+     * @param  float       $quantity       negativa = salida, positiva = entrada
+     * @param  string      $origin_label   'la nota de venta', 'el pedido', 'la guia', 'el comprobante'
+     * @param  string|null $origin_number  number_full del documento de origen
+     * @return void
+     */
+    protected function markStockAlreadyDiscounted(array &$data, $quantity, $origin_label, $origin_number = null)
+    {
+        $column = ($quantity > 0) ? 'input' : 'output';
+        $action = ($quantity > 0) ? 'reingresado' : 'descontado';
+
+        $data[$column] = self::ZERO_MOVEMENT;
+        $data['stock_already_discounted'] = true;
+        $data['stock_discount_column'] = $column;
+        $data['stock_discount_label'] = "Ya {$action}";
+        $data['stock_discount_reason'] = ($origin_number && $origin_number !== '-')
+            ? "Stock {$action} en {$origin_label} {$origin_number}"
+            : "Stock {$action} en {$origin_label}";
+    }
+
+
+    /**
      * Asignar nueva descripcion de la transaccion (document)
      *
      * @param  string $type_transaction_document
@@ -139,9 +186,43 @@ class InventoryKardex extends ModelTenant
 
     /**
      * @param $balance
+     * @param array|null $warehouse_balances saldo acumulado por item-almacén; necesario para
+     *                                       ubicar los ajustes a stock real cuando el reporte es de todos los almacenes
      * @return array
      */
-    public function getKardexReportCollection(&$balance, $selected_warehouse_id = null)
+    public function getKardexReportCollection(&$balance, $selected_warehouse_id = null, ?array &$warehouse_balances = null)
+    {
+        $balance_before = $balance;
+        $data = $this->kardexReportRow($balance, $selected_warehouse_id);
+        $key = $this->item_id.'-'.$this->warehouse_id;
+
+        // Ajuste a stock real: el saldo queda en el stock indicado por el usuario aunque el
+        // historial previo del kardex no cuadre con item_warehouses.stock (la diferencia se
+        // calculó contra la BD, no contra la suma del kardex).
+        $inventory = $this->inventory_kardexable;
+        if ($this->inventory_kardexable_type === Inventory::class
+            && $inventory
+            && !is_null($inventory->real_stock)
+            && (int) $this->warehouse_id === (int) $inventory->warehouse_id) {
+            $real_stock = (float) $inventory->real_stock;
+
+            if ($selected_warehouse_id !== 'all') {
+                $balance = $real_stock;
+            } elseif (is_array($warehouse_balances)) {
+                // Todos los almacenes: solo se reemplaza la parte de este almacén
+                $balance = $balance_before - ($warehouse_balances[$key] ?? 0) + $real_stock;
+            }
+            $data['balance'] = round($balance, 6);
+        }
+
+        if (is_array($warehouse_balances)) {
+            $warehouse_balances[$key] = ($warehouse_balances[$key] ?? 0) + ($balance - $balance_before);
+        }
+
+        return $data;
+    }
+
+    private function kardexReportRow(&$balance, $selected_warehouse_id = null)
     {
         $models = [
             Document::class,
@@ -184,6 +265,12 @@ class InventoryKardex extends ModelTenant
             'type_transaction' => null,
             'date_of_register'=> null,
             'guide_id' => null,
+            // Filas cuyo movimiento no afecta el saldo porque el stock ya se
+            // movio en el documento de origen. Ver markStockAlreadyDiscounted().
+            'stock_already_discounted' => false,
+            'stock_discount_column' => null,
+            'stock_discount_label' => null,
+            'stock_discount_reason' => null,
         ];
         $inventory_kardexable = $this->inventory_kardexable;
         $qty = $this->quantity;
@@ -191,6 +278,22 @@ class InventoryKardex extends ModelTenant
         $output_set = ($qty < 0) ? $qty : "-";
         $data['input'] = $input_set;
         $data['output'] = $output_set;
+
+        // Saldo antes de esta fila: con affects_stock el saldo no depende de las reglas de abajo
+        $balance_before = $balance;
+
+        // Documento eliminado: antes rompía el reporte (->has_prepayment / ->type sobre null)
+        if (!$inventory_kardexable) {
+            $affects = is_null($this->affects_stock) ? true : (bool) $this->affects_stock;
+            $balance = $balance_before + ($affects ? $qty : 0);
+            $data['balance'] = round($balance, 6);
+            $data['type_transaction'] = 'Documento eliminado';
+            if (!$affects) {
+                $this->markStockAlreadyDiscounted($data, $qty, 'el documento de origen');
+            }
+            return $data;
+        }
+
         switch ($this->inventory_kardexable_type) {
 
             case $models[0]: //venta DOCUMENT
@@ -209,9 +312,12 @@ class InventoryKardex extends ModelTenant
                 ): '-';
 
                 if (isset($inventory_kardexable->dispatch)) {
-                    if ($inventory_kardexable->dispatch->transfer_reason_type->discount_stock) {
+                    // Histórico: ¿la guía ya descontó este ítem? (no el switch actual del catálogo)
+                    if ($inventory_kardexable->dispatch->hasDiscountedPhysicalStockForItem((int) $this->item_id)) {
                         $cpe_output = '-';
-                        $cpe_discounted_stock = true;
+                        // La salida del CPE no afecta saldo (ya descontó la guía).
+                        // La anulación del CPE sí, porque ahí se reingresa el stock.
+                        $cpe_discounted_stock = ($qty < 0);
                     }
                     $cpe_doc_asoc = ($cpe_doc_asoc == '-') ? $inventory_kardexable->dispatch->number_full : $cpe_doc_asoc . ' | ' . $inventory_kardexable->dispatch->number_full;
                 }
@@ -238,6 +344,16 @@ class InventoryKardex extends ModelTenant
                 $data['sale_note_asoc'] = $this->getSaleNoteAsoc($inventory_kardexable);
                 $data['doc_asoc'] = $cpe_doc_asoc;
                 $data['order_note_asoc'] = isset($inventory_kardexable->order_note_id) ? optional($inventory_kardexable)->order_note->number_full : "-";
+
+                if (!$inventory_kardexable->has_prepayment) {
+                    if (isset($inventory_kardexable->sale_note_id) || isset($inventory_kardexable->sale_notes_relateds)) {
+                        $this->markStockAlreadyDiscounted($data, $qty, 'la nota de venta', $data['sale_note_asoc']);
+                    } elseif (isset($inventory_kardexable->order_note_id)) {
+                        $this->markStockAlreadyDiscounted($data, $qty, 'el pedido', $data['order_note_asoc']);
+                    } elseif ($cpe_discounted_stock) {
+                        $this->markStockAlreadyDiscounted($data, $qty, 'la guía', optional($inventory_kardexable->dispatch)->number_full);
+                    }
+                }
                 break;
 
             case $models[1]: // PURCHASE
@@ -253,6 +369,8 @@ class InventoryKardex extends ModelTenant
                     $nv_balance = $balance += 0;
                     $data['output'] = '-';
                     $data['order_note_asoc'] = optional($inventory_kardexable)->order_note->number_full;
+
+                    $this->markStockAlreadyDiscounted($data, $qty, 'el pedido', $data['order_note_asoc']);
                 }
                 else
                 {
@@ -272,7 +390,9 @@ class InventoryKardex extends ModelTenant
                 $input = '';
                 $output = '';
                 if (!$inventory_kardexable->type) {
-                    $transaction = InventoryTransaction::findOrFail($inventory_kardexable->inventory_transaction_id);
+                    $transaction = $inventory_kardexable->relationLoaded('inventory_transaction') && $inventory_kardexable->inventory_transaction
+                        ? $inventory_kardexable->inventory_transaction
+                        : InventoryTransaction::findOrFail($inventory_kardexable->inventory_transaction_id);
                 }
                 if ($inventory_kardexable->type != null) {
                     $input = ($inventory_kardexable->type == 1) ? $qty : "-";
@@ -303,7 +423,7 @@ class InventoryKardex extends ModelTenant
                 // $inventory_transfer = InventoryTransfer::query()->where('id', $inventory_kardexable->inventories_transfer_id)->first();
                 $inventory_transfer = $inventory_kardexable->inventories_transfer;
                 if($inventory_transfer) {
-                    $inventory_transfer = $inventory_transfer->first();
+                    // se usa el traslado relacionado: ->first() sobre el modelo consultaba el primer traslado de la tabla
                     $data['number'] = $inventory_transfer->series.'-'.$inventory_transfer->number;
                     $data['date_of_issue'] = $inventory_transfer->created_at->format('Y-m-d');
                 }
@@ -353,11 +473,25 @@ class InventoryKardex extends ModelTenant
                 $data['output'] = ($qty < 0) ? (isset($inventory_kardexable->reference_sale_note_id) || isset($inventory_kardexable->reference_order_note_id) || isset($inventory_kardexable->reference_document_id) ? "-" : $qty) : "-";
                 $data['balance'] = (isset($inventory_kardexable->reference_sale_note_id) || isset($inventory_kardexable->reference_order_note_id) || isset($inventory_kardexable->reference_document_id)) ? $balance += 0 : $balance += $qty;
                 $data['number'] = optional($inventory_kardexable)->number_full;
-                $data['type_transaction'] = isset($inventory_kardexable->transfer_reason_type->description) ? $inventory_kardexable->transfer_reason_type->description : '';
+                $dispatch_reason = isset($inventory_kardexable->transfer_reason_type->description)
+                    ? $inventory_kardexable->transfer_reason_type->description
+                    : 'Guía';
+                // qty > 0 = reingreso por anulación interna de la guía
+                $data['type_transaction'] = ($qty > 0)
+                    ? $dispatch_reason.' (Anulación)'
+                    : $dispatch_reason;
                 $data['date_of_issue'] = isset($inventory_kardexable->date_of_issue) ? $inventory_kardexable->date_of_issue->format('Y-m-d') : '';
                 $data['sale_note_asoc'] = isset($inventory_kardexable->reference_sale_note_id) ? optional($inventory_kardexable)->sale_note->number_full : "-";
                 $data['order_note_asoc'] = isset($inventory_kardexable->reference_order_note_id) ? optional($inventory_kardexable)->order_note->number_full : "-";
                 $data['doc_asoc'] = isset($inventory_kardexable->reference_document_id) ? $inventory_kardexable->reference_document->getNumberFullAttribute() : '-';
+
+                if (isset($inventory_kardexable->reference_sale_note_id)) {
+                    $this->markStockAlreadyDiscounted($data, $qty, 'la nota de venta', $data['sale_note_asoc']);
+                } elseif (isset($inventory_kardexable->reference_order_note_id)) {
+                    $this->markStockAlreadyDiscounted($data, $qty, 'el pedido', $data['order_note_asoc']);
+                } elseif (isset($inventory_kardexable->reference_document_id)) {
+                    $this->markStockAlreadyDiscounted($data, $qty, 'el comprobante', $data['doc_asoc']);
+                }
                 break;
             case $models[7]: // liquidacion de compra
 
@@ -367,9 +501,95 @@ class InventoryKardex extends ModelTenant
                 $data['date_of_issue'] = isset($inventory_kardexable->date_of_issue) ? $inventory_kardexable->date_of_issue->format('Y-m-d') : '';
                 break;
         }
+        // Ledger: la fila guarda si movió stock al registrarse; el saldo la sigue tal cual
+        // (las filas anteriores al ledger, affects_stock NULL, conservan las reglas de arriba)
+        if (!is_null($this->affects_stock)) {
+            $affects = (bool) $this->affects_stock;
+            $balance = $balance_before + ($affects ? $qty : 0);
+            $data['balance'] = $balance;
+
+            if ($this->inventory_kardexable_type !== $models[3]) {
+                $data['input'] = $input_set;
+                $data['output'] = $output_set;
+            }
+
+            if ($affects) {
+                $data['stock_already_discounted'] = false;
+                $data['stock_discount_column'] = null;
+                $data['stock_discount_label'] = null;
+                $data['stock_discount_reason'] = null;
+            } elseif (!$data['stock_already_discounted']) {
+                $this->markStockAlreadyDiscounted($data, $qty, 'el documento de origen');
+            } else {
+                $data[$data['stock_discount_column']] = self::ZERO_MOVEMENT;
+            }
+        }
+
+        // Un pago anticipado no es salida de mercadería. El ledger ya guardó esas
+        // filas como si movieran stock; el saldo del reporte no las cuenta.
+        if ($inventory_kardexable instanceof Document && $inventory_kardexable->has_prepayment) {
+            $balance = $balance_before;
+            $data['balance'] = $balance;
+            if ($qty < 0) {
+                $data['output'] = 0;
+            } elseif ($qty > 0) {
+                $data['input'] = 0;
+            }
+            $data['stock_already_discounted'] = false;
+            $data['stock_discount_column'] = null;
+            $data['stock_discount_label'] = null;
+            $data['stock_discount_reason'] = null;
+        }
+
         $data['date_of_register'] = isset($inventory_kardexable->date_of_issue) ? $inventory_kardexable->date_of_issue->format('Y-m-d') : '';
         $decimalRound = 6; // Cantidad de decimales a aproximar
         $data['balance'] =$data['balance'] ? round( $data['balance'] ,$decimalRound):0;
         return $data;
+    }
+
+    /**
+     * Unidades que un pago anticipado restó del almacén (cantidad negativa) y que el
+     * reporte de inventario debe devolver al stock visible. Las filas nuevas ya no mueven stock.
+     *
+     * @param  array<int, int|string> $item_ids
+     * @return array<string, float> clave item_id|warehouse_id
+     */
+    public static function prepaymentQuantitiesByItemWarehouse(array $item_ids): array
+    {
+        $item_ids = array_values(array_unique(array_filter($item_ids)));
+        if ($item_ids === []) {
+            return [];
+        }
+
+        $rows = DB::connection('tenant')->table('inventory_kardex as ik')
+            ->join('documents as d', function ($join) {
+                $join->on('d.id', '=', 'ik.inventory_kardexable_id')
+                    ->where('ik.inventory_kardexable_type', '=', Document::class);
+            })
+            ->where('d.has_prepayment', 1)
+            ->where(function ($query) {
+                $query->where('ik.affects_stock', 1)->orWhereNull('ik.affects_stock');
+            })
+            ->whereIn('ik.item_id', $item_ids)
+            ->groupBy('ik.item_id', 'ik.warehouse_id')
+            ->get(['ik.item_id', 'ik.warehouse_id', DB::raw('SUM(ik.quantity) as quantity')]);
+
+        $quantities = [];
+        foreach ($rows as $row) {
+            $quantities[$row->item_id . '|' . $row->warehouse_id] = (float) $row->quantity;
+        }
+
+        return $quantities;
+    }
+
+    /**
+     * @param  float|int|string|null $stock
+     * @param  array<string, float>  $prepayment_quantities
+     */
+    public static function stockWithoutPrepayment($stock, $item_id, $warehouse_id, array $prepayment_quantities)
+    {
+        $taken = $prepayment_quantities[$item_id . '|' . $warehouse_id] ?? 0;
+
+        return (float) $stock - (float) $taken;
     }
 }

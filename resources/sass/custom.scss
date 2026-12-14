@@ -35,12 +35,9 @@
         max-width: 600px;
     }
 
-    .el-upload {
-        width: 100%;
-
-        .el-button {
-            width: 100%;
-        }
+    .el-upload,
+    .el-upload .el-button {
+        width: auto;
     }
 }
 

@@ -1,0 +1,10 @@
+{
+  "label": "Catálogos de gastos e ingresos",
+  "icon": "list-details",
+  "position": 36,
+  "link": {
+    "type": "generated-index",
+    "slug": "catalogos-gastos-ingresos",
+    "description": "Motivos, tipos y métodos de gastos e ingresos."
+  }
+}

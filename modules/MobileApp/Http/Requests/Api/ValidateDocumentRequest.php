@@ -16,6 +16,10 @@ class ValidateDocumentRequest extends FormRequest
     {
 
         return [
+            'company_number' => [
+                'nullable',
+                'digits:11',
+            ],
             'series' => [
                 'required',
             ],

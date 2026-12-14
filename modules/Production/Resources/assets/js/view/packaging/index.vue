@@ -57,7 +57,7 @@
                 <div class="row">
                     <div class="col-12">
                         <el-button
-                            class="submit me-2"
+                            class="me-2"
                             type="danger"
                             icon="el-icon-tickets"
                             @click.prevent="clickDownloadPdf()"
@@ -65,10 +65,9 @@
                         >
 
                         <el-button
-                            class="submit"
                             type="success"
                             @click.prevent="clickDownloadExcel()"
-                            ><i class="fa fa-file-excel"></i> Exportal
+                            ><i class="fa fa-file-excel"></i> Exportar
                             Excel</el-button
                         >
                     </div>

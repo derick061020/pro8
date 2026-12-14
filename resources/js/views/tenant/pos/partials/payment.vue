@@ -1,553 +1,442 @@
 <template>
     <div v-loading="loading_submit"
-         class="pos-payment row col-lg-12 m-0 p-0">
+         class="pos-payment pos-checkout row col-lg-12 m-0 p-0">
         <Keypress :key-code="113"
                   key-event="keyup"
                   @success="handleFn113"/>
 
-        <div class="col-lg-4 col-md-6 bg-white m-0 p-0">
-            <div class="h-60 bg-white"
-                 style="overflow-y: auto">
+        <!-- ============ Resumen de la venta ============ -->
+        <aside class="col-lg-4 col-md-6 pos-checkout__summary">
 
-                <div class="card card-body mb-2 pos-client-info">
-                    <span>Cliente:</span>
-                    <b class="mb-2">{{ customer.description }}</b>
+            <header class="pos-checkout__summary-header">
+                <span class="pos-checkout__summary-title">Resumen de la venta</span>
+                <span class="pos-checkout__summary-count">
+                    {{ form.items.length }} {{ form.items.length === 1 ? 'producto' : 'productos' }}
+                </span>
+            </header>
 
-                    <!-- sistema por puntos -->
-                    <div v-if="enabledPointSystem" class="mt-3">
-                        <p class="fs-point-system m-0 exchange-currency">
-                            Puntos acumulados: <span>{{customer_accumulated_points}}</span>
+            <div class="pos-checkout__customer">
+                <span class="pos-checkout__label">Cliente</span>
+                <b class="pos-checkout__customer-name">{{ customer.description }}</b>
+            </div>
 
-                            <template v-if="total_exchange_points > 0">
-                            - <b style="color:red">{{ total_exchange_points }}</b> = <b>{{ calculate_customer_accumulated_points }}</b>
-                            </template>
-                        </p>
-                        <p class="fs-point-system text-success exchange-currency">
-                            Puntos por la compra: <span>{{total_points_by_sale}}</span>
-                        </p>
-                    </div>
-                    <!-- sistema por puntos -->
-                </div>
+            <div class="pos-checkout__items">
+                <div v-for="(item, index) in form.items"
+                     :key="index"
+                     class="pos-checkout__item">
 
-                <template v-for="(item,index) in form.items">
-                    <div :key="index"
-                         class="row py-1 border-bottom m-0 p-0 bg-white">
-                        <div class="col-2 p-r-0 m-l-2">
-                            <p class="m-0">{{ item.quantity }}</p>
+                    <span class="pos-checkout__item-qty">{{ item.quantity }}</span>
 
-                        </div>
-                        <div class="col-6 px-0">
-                            <p class="m-0 m-b-0">{{ item.item.description }}</p>
-                            <!-- <p class="m-b-0">Descripción del producto</p> -->
-                            <!-- <p class="text-muted m-b-0"><small>Descuento 2%</small></p> -->
-                        </div>
-                        <div class="col-4 p-l-0">
-                            <!-- <p class="font-weight-semibold m-b-0">{{currencyTypeActive.symbol}} 240.00</p> -->
-                            <p class="m-0 text-end">
-                                {{ currencyTypeActive.symbol }} {{ (item.total).toFixed(2) }}</p>
-                        </div>
+                    <div class="pos-checkout__item-body">
+                        <p class="pos-checkout__item-name">{{ item.item.description }}</p>
 
                         <!-- sistema por puntos -->
-                        <template v-if="isAvailablePointSystem(item)">
-                            <div class="col-2">
-                            </div>
-                            <div class="col-10 px-0">
-                                <el-checkbox class="mt-2 mb-2" v-model="item.item.exchanged_for_points" @change="changeRowExchangePoints(item, index)"><b>{{ getExchangePointDescription(item) }}</b></el-checkbox>
-                            </div>
-                        </template>
+                        <el-checkbox v-if="isAvailablePointSystem(item)"
+                                     v-model="item.item.exchanged_for_points"
+                                     class="pos-checkout__item-flag"
+                                     @change="changeRowExchangePoints(item, index)">
+                            <b>{{ getExchangePointDescription(item) }}</b>
+                        </el-checkbox>
                         <!-- sistema por puntos -->
-
 
                         <!-- restriccion venta productos -->
-                        <template v-if="isRestrictedForSale(item.item)">
-                            <div class="col-2"></div>
-                            <div class="col-10 px-0">
-                                <span class="text-danger mt-1 mb-2 d-block">Restringido para venta en CPE</span>
-                            </div>
-                        </template>
-
+                        <span v-if="isRestrictedForSale(item.item)"
+                              class="pos-checkout__item-alert">
+                            Restringido para venta en CPE
+                        </span>
+                        <!-- restriccion venta productos -->
                     </div>
-                </template>
 
-
+                    <span class="pos-checkout__item-total">
+                        {{ currencyTypeActive.symbol }} {{ money(item.total) }}
+                    </span>
+                </div>
             </div>
-            <div class="h-40"
-                 style="overflow-y: auto">
-                <template v-if="form.total_plastic_bag_taxes > 0">
-                    <div class="row m-0 p-0 bg-white h-17 d-flex align-items-center">
-                        <div class="col-sm-6 py-1">
-                            <p class="font-weight-semibold mb-0">SUBTOTAL</p>
-                        </div>
-                        <div class="col-sm-6 py-1 text-end">
-                            <p class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }} {{
-                                    form.total_taxed
-                                                                 }}</p>
-                        </div>
-                    </div>
-                    <div class="row m-0 p-0 bg-white h-17 d-flex align-items-center" v-if="!isNrus">
-                        <div class="col-sm-6 py-1">
-                            <p class="font-weight-semibold mb-0">IGV</p>
-                        </div>
-                        <div class="col-sm-6 py-1 text-end">
-                            <p class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }}
-                                                                 {{ form.total_igv }}</p>
-                        </div>
-                    </div>
-                    <div class="row m-0 p-0 bg-white h-17 d-flex align-items-center" v-if="form.total_isc > 0 && !isNrus">
-                        <div class="col-sm-6 py-1">
-                            <p class="font-weight-semibold mb-0">ISC</p>
-                        </div>
-                        <div class="col-sm-6 py-1 text-end">
-                            <p class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }}
-                                                                 {{ form.total_isc }}</p>
-                        </div>
-                    </div>
-                    <div class="row m-0 p-0 bg-white h-17 d-flex align-items-center">
-                        <div class="col-sm-6 py-1">
-                            <p class="font-weight-semibold mb-0">ICBPER</p>
-                        </div>
-                        <div class="col-sm-6 py-1 text-end">
-                            <p class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }}
-                                                                 {{ form.total_plastic_bag_taxes }}</p>
-                        </div>
-                    </div>
-                </template>
-                <template v-else>
-                    <div class="container card card-body pos-client-info mx-0 px-0">
 
-                        <div class="row justify-content-center m-0">
-                            <div class="col-sm-6">
-                                <p class="mb-0">SUBTOTAL</p>
-                            </div>
-                            <div class="col-sm-6 text-end">
-                                <p class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }} {{
-                                        form.total_taxed }}</p>
-                            </div>
-                        </div>
-
-                        <div class="row justify-content-center m-0" v-if="!isNrus">
-                            <div class="col-sm-6">
-                                <p class="mb-0">IGV</p>
-                            </div>
-                            <div class="col-sm-6 text-end">
-                                <p class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }}
-                                                                    {{ form.total_igv }}</p>
-                            </div>
-                        </div>
-
+            <footer class="pos-checkout__summary-footer">
+                <div class="pos-checkout__totals">
+                    <div class="pos-checkout__total-row">
+                        <span>Subtotal</span>
+                        <span>{{ currencyTypeActive.symbol }} {{ money(form.total_taxed) }}</span>
                     </div>
-                    <div class="row m-0 p-0 bg-white d-flex align-items-center" v-if="form.total_isc > 0 && !isNrus">
-                        <div class="col-sm-6">
-                            <p class="mb-0">ISC</p>
-                        </div>
-                        <div class="col-sm-6 text-end">
-                            <p class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }}
-                                                                {{ form.total_isc }}</p>
-                        </div>
+                    <div class="pos-checkout__total-row" v-if="!isNrus">
+                        <span>IGV</span>
+                        <span>{{ currencyTypeActive.symbol }} {{ money(form.total_igv) }}</span>
                     </div>
-                    <template v-if="form.has_retention && form.total > 700 && !isNrus">
-                    <div class="row m-0 p-0 bg-white d-flex align-items-center" v-if="form.has_retention">
-                        <div class="col-sm-6">
-                            <p class="mb-0">IMPORTE TOTAL</p>
-                        </div>
-                        <div class="col-sm-6 text-end">
-                            <p class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }}
-                                                                {{ form.total }}</p>
-                        </div>
+                    <div class="pos-checkout__total-row" v-if="form.total_isc > 0 && !isNrus">
+                        <span>ISC</span>
+                        <span>{{ currencyTypeActive.symbol }} {{ money(form.total_isc) }}</span>
                     </div>
-                    <div class="row m-0 p-0 bg-white d-flex align-items-center" v-if="form.has_retention">
-                        <div class="col-sm-6">
-                            <p class="mb-0">M. RETENCIÓN</p>
-                        </div>
-                        <div class="col-sm-6 text-end">
-                            <p class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }}
-                                                                {{ form.retention.amount }}</p>
-                        </div>
+                    <div class="pos-checkout__total-row" v-if="form.total_plastic_bag_taxes > 0">
+                        <span>ICBPER</span>
+                        <span>{{ currencyTypeActive.symbol }} {{ money(form.total_plastic_bag_taxes) }}</span>
+                    </div>
+                    <div class="pos-checkout__total-row" v-if="form.total_discount > 0">
+                        <span>Descuento</span>
+                        <span>- {{ currencyTypeActive.symbol }} {{ money(form.total_discount) }}</span>
                     </div>
 
+                    <template v-if="showRetentionSummary">
+                        <div class="pos-checkout__total-row">
+                            <span>Importe total</span>
+                            <span>{{ currencyTypeActive.symbol }} {{ money(form.total) }}</span>
+                        </div>
+                        <div class="pos-checkout__total-row">
+                            <span>M. retención</span>
+                            <span>{{ currencyTypeActive.symbol }} {{ money(form.retention.amount) }}</span>
+                        </div>
                     </template>
-
-
-                </template>
-
-                <!-- <div class="row m-0 p-0 bg-white">
-                    <div class="col-sm-6 py-1">
-                        <p class="font-weight-semibold mb-0">DESCUENTO</p>
+                    <div v-if="tipAmount > 0" class="pos-checkout__total-row">
+                        <span>Propina</span>
+                        <span>{{ currencyTypeActive.symbol }} {{ money(tipAmount) }}</span>
                     </div>
-                    <div class="col-sm-6 py-1 text-end">
-                        <p class="font-weight-semibold mb-0">{{currencyTypeActive.symbol}} 4.00</p>
-                    </div>
-                </div> -->
-                <template v-if="form.has_retention && form.total > 700">
-                    <div class="row mt-0 mb-3 justify-content-center m-0 text-secondary card-body pos-client-info">
-                        <div class="col-sm-6 p-0">
-                            <p class="font-weight-semibold text-sm text-secondary mb-0">TOTAL A PAGAR</p>
+                </div>
+
+                <div class="pos-checkout__grand-total">
+                    <span>{{ showRetentionSummary || tipAmount > 0 ? 'TOTAL A PAGAR' : 'TOTAL' }}</span>
+                    <span>{{ currencyTypeActive.symbol }} {{ money(getTotal()) }}</span>
+                </div>
+
+                <button :disabled="button_payment || !!paymentError || loading_submit"
+                        class="pos-checkout__confirm"
+                        type="button"
+                        @click="clickPayment">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" /><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4" /></svg>
+                    <span>CONFIRMAR PAGO</span>
+                </button>
+
+                <p v-if="button_payment && payment_method_type_id != '09'"
+                   class="pos-checkout__confirm-hint">
+                    Falta cubrir {{ currencyTypeActive.symbol }} {{ differenceText }} para completar el pago.
+                </p>
+                <p v-if="paymentError" class="pos-checkout__confirm-hint" role="status">{{ paymentError }}</p>
+
+                <button class="pos-checkout__cancel"
+                        type="button"
+                        @click="clickCancel">Cancelar compra
+                </button>
+            </footer>
+        </aside>
+
+        <!-- ============ Formulario de cobro ============ -->
+        <div class="col-lg-8 col-md-6 pos-checkout__main">
+            <div class="pos-checkout__form">
+
+                <!-- Comprobante -->
+                <section class="pos-card pos-card--voucher">
+                    <button class="pos-checkout__back"
+                            type="button"
+                            @click="back">
+                        <i class="fas fa-angle-left"></i> Volver al carrito
+                    </button>
+                    <button type="button" class="pos-checkout__settings-button"
+                            title="Configuración del POS" aria-label="Configuración del POS" aria-haspopup="dialog"
+                            @click="$emit('open-settings', 'checkout')">
+                        <i class="fas fa-cog" aria-hidden="true"></i>
+                    </button>
+
+                    <div class="pos-card__voucher-fields">
+                        <div class="pos-field">
+                            <el-radio-group v-model="form.document_type_id"
+                                            class="pos-doctype"
+                                            size="small"
+                                            @change="filterSeries">
+                                <el-radio-button v-if="!isNrus" label="01">FACTURA</el-radio-button>
+                                <el-radio-button label="03">BOLETA</el-radio-button>
+                                <el-radio-button label="80">N. VENTA</el-radio-button>
+                            </el-radio-group>
                         </div>
-                        <div class="col-sm-6 p-0 text-end">
-                            <p class="font-weight-semibold text-sm text-secondary mb-0">{{ currencyTypeActive.symbol }} {{getTotal()}}</p>
+
+                        <div class="pos-field pos-field--series">
+                            <el-select v-model="form.series_id" placeholder="Serie">
+                                <el-option v-for="option in series"
+                                           :key="option.id"
+                                           :label="option.number"
+                                           :value="option.id">
+                                </el-option>
+                            </el-select>
                         </div>
                     </div>
+                </section>
 
-                </template>
-                <template v-else>
-                <div class="row mt-0 mb-3 justify-content-center m-0 text-secondary card-body pos-client-info">
-                    <div class="col-sm-6 p-0">
-                        <p class="font-weight-semibold text-sm text-secondary mb-0">TOTAL</p>
+                <!-- Monto a cobrar -->
+                <section class="pos-card pos-card--amount p-0">
+                    <div class="pos-amount">
+                        <span class="pos-amount__label">Monto a cobrar</span>
+                        <span class="pos-amount__value">
+                            {{ currencyTypeActive.symbol }} {{ money(getTotal()) }}
+                        </span>
                     </div>
-                    <div class="col-sm-6 p-0 text-end">
-                        <p class="font-weight-semibold text-sm text-secondary mb-0">{{ currencyTypeActive.symbol }} {{form.total}}</p>
-                    </div>
+                </section>
+
+                <!-- Descuento y propina -->
+                <div class="pos-card-row"
+                     v-if="enableGlobalDiscount || enabledTipsPos">
+
+                    <!-- Descuento -->
+                    <section class="pos-card pos-card--compact" v-if="enableGlobalDiscount">
+                        <div class="pos-card__head">
+                            <h5 class="pos-card__title">Descuento 
+                                <el-tooltip class="item"
+                                            :content="global_discount_type.description || ''"
+                                            effect="dark"
+                                            placement="top">
+                                    <span class="pos-card__hint-inline">
+                                        <i class="fa fa-info-circle"></i>
+                                    </span>
+                                </el-tooltip>
+                            </h5>
+                            <el-switch v-model="enabled_discount"
+                                       @change="changeEnabledDiscount"></el-switch>
+                        </div>
+
+                        <div v-if="enabled_discount" class="pos-card__body">
+                            <div class="pos-money-input pos-money-input--sm">
+                                <el-dropdown trigger="click"
+                                             placement="bottom-start"
+                                             @command="selectDiscountType">
+                                    <button type="button"
+                                            class="pos-money-input__symbol pos-money-input__symbol--select"
+                                            title="Cambiar entre monto y porcentaje">
+                                        {{ is_discount_amount ? currencyTypeActive.symbol : '%' }}
+                                        <i class="el-icon-arrow-down"></i>
+                                    </button>
+                                    <el-dropdown-menu slot="dropdown">
+                                        <el-dropdown-item command="amount"
+                                                          :class="{ 'is-active': is_discount_amount }">
+                                            Monto ({{ currencyTypeActive.symbol }})
+                                        </el-dropdown-item>
+                                        <el-dropdown-item command="percentage"
+                                                          :class="{ 'is-active': !is_discount_amount }">
+                                            Porcentaje (%)
+                                        </el-dropdown-item>
+                                    </el-dropdown-menu>
+                                </el-dropdown>
+                                <el-input v-model="discount_amount"
+                                          inputmode="decimal"
+                                          :disabled="!enabled_discount"
+                                          @focus="valueInputSelect"
+                                          @click.native="valueInputSelect"
+                                          @change="inputDiscountAmount()">
+                                </el-input>
+                            </div>
+                            <p v-if="appliesSellerDiscountRestriction" class="pos-card__hint mt-1 mb-0">
+                                Límite vendedor: {{ sellersDiscountLimit }}%
+                            </p>
+                        </div>
+                        <p v-else class="pos-card__hint">Descuento global sobre el total.</p>
+                    </section>
+
+                    <!-- Propinas -->
+                    <section class="pos-card pos-card--compact" v-if="enabledTipsPos">
+                        <div class="pos-card__head">
+                            <h5 class="pos-card__title">
+                                Propina
+                                <el-tooltip class="item"
+                                            content="Se suma al importe a cobrar y se registra para el empleado, por separado del total del comprobante. Debe indicar el empleado y un monto mayor a 0."
+                                            effect="dark"
+                                            placement="top">
+                                    <i class="fa fa-info-circle"></i>
+                                </el-tooltip>
+                            </h5>
+                        </div>
+
+                        <div class="pos-card__body pos-tip">
+                            <el-input v-model="form.worker_full_name_tips"
+                                      placeholder="Empleado"></el-input>
+                            <div class="pos-money-input pos-money-input--sm pos-tip__amount">
+                                <span class="pos-money-input__symbol">{{ currencyTypeActive.symbol }}</span>
+                                <el-input v-model="form.total_tips"
+                                          inputmode="decimal"
+                                          @focus="valueInputSelect"
+                                          @click.native="valueInputSelect"
+                                          @input="sanitizeTipAmount"></el-input>
+                            </div>
+                        </div>
+                    </section>
                 </div>
-                </template>
-                <div class="row m-0 p-0 d-flex align-items-center">
-                    <div class="col-lg-12">
-                        <button :disabled="button_payment && payment_method_type_id != '09'"
-                                class="btn py-3 btn-block btn-primary w-100"
-                                @click="clickPayment">PAGAR <i class="fas fa-wallet ms-2"></i>
-                        </button>
-                    </div>
-                    <div class="col-lg-12 center">
-                        <button class="btn btn-link text-danger"
-                                @click="clickCancel">Cancelar Compra
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-8 col-md-6 px-4 pt-3 hyo">
-            <div class="row d-flex justify-content-center pt-2">
 
-                <div class="col-lg-8 border-highlight">
-                <div class="card-body">
-
-                <div class="d-flex justify-content-between">
-
-                    <div>
-                        <button class="btn btn-sm btn-block btn-warning"
-                                @click="back"><i class="fas fa-angle-left"></i> Regresar
-                        </button>
+                <!-- sistema por puntos -->
+                <section v-if="enabledPointSystem" class="pos-card pos-checkout__points">
+                    <div class="pos-card__head">
+                        <h5 class="pos-card__title">Puntos</h5>
                     </div>
 
-                    <div>
-                        <el-select v-model="form.series_id"
-                                class="c-width">
-                            <el-option v-for="option in series"
-                                    :key="option.id"
-                                    :label="option.number"
-                                    :value="option.id">
-                            </el-option>
-                        </el-select>
-                    </div>
-
-                    <div>
-                        <el-radio-group v-model="form.document_type_id"
-                                        size="small"
-                                        @change="filterSeries">
-                            <el-radio-button v-if="!isNrus" label="01">FACTURA</el-radio-button>
-                            <el-radio-button label="03">BOLETA</el-radio-button>
-                            <el-radio-button label="80">N. VENTA</el-radio-button>
-                        </el-radio-group>
-                    </div>
-                </div>
-                </div>
-                </div>
-
-
-
-                <div class="col-lg-8 mt-2 border-highlight">
-                    <div class="card card-default">
-
-                        <div class="card-body text-center">
-                            <p class="my-0"><small>Monto a cobrar</small></p>
-                            <!-- <template v-if="enabled_discount && form.total_payable_amount">
-                                <h1 class="mb-2 mt-0">{{ currencyTypeActive.symbol }} {{ form.total_payable_amount }}</h1>
+                    <div class="pos-card__body">
+                        <p class="pos-checkout__point-row">
+                            Puntos acumulados: <b>{{ customer_accumulated_points }}</b>
+                            <template v-if="total_exchange_points > 0">
+                                - <b class="text-danger">{{ total_exchange_points }}</b>
+                                = <b>{{ calculate_customer_accumulated_points }}</b>
                             </template>
-                            <template v-else> -->
-
-                                <h1 class="mb-2 mt-0">{{ currencyTypeActive.symbol }} {{ getTotal() }}</h1>
-                            <!-- </template> -->
-                        </div>
+                        </p>
+                        <p class="pos-checkout__point-row text-success">
+                            Puntos por la compra: <b>{{ total_points_by_sale }}</b>
+                        </p>
+                        <points-discount-panel :form="form"
+                                               :configuration="configuration"
+                                               :balance="calculate_customer_accumulated_points"
+                                               :allow-redeem="!isVariousCustomer(customer)"
+                                               :currency-symbol="currencyTypeActive ? currencyTypeActive.symbol : 'S/'"
+                                               :show-balance="false"
+                                               :show-earned="false"
+                                               @change="changePointsDiscount"></points-discount-panel>
                     </div>
-                </div>
-                <div class="col-lg-8 border-highlight">
-                    <div class="card card-default">
+                </section>
+                <!-- sistema por puntos -->
 
-                        <div class="card-body text-center">
+                <!-- Pagos agregados -->
+                <section class="pos-card">
+                    <div class="pos-card__head">
+                        <div>
+                            <h5 class="pos-card__title">Formas de pago</h5>
+                            <p class="pos-card__hint">{{ splitPayments ? 'Toca cada método con el que paga el cliente y ajusta los importes.' : 'Selecciona cómo paga el cliente.' }}</p>
+                        </div>
+                        <button type="button"
+                                class="pos-btn-outline"
+                                :class="{ 'is-active': splitPayments }"
+                                :disabled="!collectable_payment_methods.length"
+                                @click="toggleSplitPayments()">
+                            <i :class="splitPayments ? 'fas fa-times' : 'fas fa-plus'" aria-hidden="true"></i>
+                            {{ splitPayments ? 'Cancelar división' : 'Dividir pago' }}
+                        </button>
+                    </div>
 
-                            <div class="row col-lg-12">
-                                <div class="col-lg-4 position-relative">
-                                    <span slot="prepend" class="currency-symbol-span">{{ currencyTypeActive.symbol }}</span>
-                                    <div class="form-group amount-container">
-                                        <label class="control-label text-start w-100">Ingrese montos</label>
-                                        <el-input ref="enter_amount"
-                                                  v-model="enter_amount"
-                                                  @input="enterAmount()"
-                                                  @keyup.enter.native="keyupEnterAmount()">
-                                        </el-input>
+                    <div class="pos-method-grid" role="group" aria-label="Métodos de pago activos">
+                        <button v-for="method in collectable_payment_methods" :key="method.id"
+                                type="button" class="pos-method-tile"
+                                :class="{ 'is-selected': highlightedMethodId === method.id }"
+                                :aria-pressed="highlightedMethodId === method.id"
+                                @click="selectPaymentMethod(method)">
+                            <img v-if="method.logo_url" :src="method.logo_url" alt="" class="pos-method-tile__logo">
+                            <span v-else class="pos-method-tile__initials" :style="{ backgroundColor: method.monogram_color }">{{ method.initials }}</span>
+                            <span>{{ method.description }}</span>
+                            <i v-if="highlightedMethodId === method.id" class="fas fa-check pos-method-tile__check" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p v-if="!collectable_payment_methods.length" class="pos-payments__empty">No hay métodos activos para cobrar. Activa uno en Configuración → Métodos de pago.</p>
 
-                                    </div>
-                                </div>
-                                <div class="col-lg-4 descount-container position-relative">
-                                    <template v-if="enabled_discount">
-                                        <span slot="prepend" class="currency-symbol-span" v-if="is_discount_amount">{{ currencyTypeActive.symbol }}</span>
-                                        <span slot="append" class="currency-symbol-span" v-else>%</span>
-                                    </template>
-                                    <h2 v-if="!disabledDiscountForSeller" class="m-0 d-flex align-items-center justify-content-center switch-wrapper">
-                                        <el-switch v-model="enabled_discount"
-                                                   active-text="Descuento"
-                                                   class="control-label font-weight-semibold m-0 text-center m-b-0"
-                                                   @change="changeEnabledDiscount"></el-switch>
-                                    </h2>
-                                    <div v-if="enabled_discount">
-                                        <div class="form-group amount-container">
-                                            <label class="control-label text-start w-100 d-flex align-items-center gap-1">
-                                                <span class="text-truncate" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                                    {{ is_discount_amount ? 'Monto' : 'Porcentaje' }} descuento
-                                                </span>
-
-                                                <el-tooltip
-                                                    class="item"
-                                                    v-if="global_discount_type && global_discount_type.description"
-                                                    :content="global_discount_type.description"
-                                                    effect="dark"
-                                                    placement="top"
-                                                >
-                                                    <i class="fa fa-info-circle ms-1"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <el-input v-model="discount_amount"
-                                                      :disabled="!enabled_discount"
-                                                      @change="inputDiscountAmount()"
-                                                      >
-                                            </el-input>
-                                            <label class="text-start w-100">
-                                                <el-checkbox v-model="is_discount_amount"
-                                                    class="ms-0 me-1"
-                                                    @change="changeTypeDiscount">
-                                                    Aplicar como Monto
-                                                </el-checkbox>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-lg-4">
-                                    <div :class="{'has-danger': difference < 0}"
-                                         class="form-group">
-                                        <div class="turned-container-pos" style="margin-top: 19px;">
-                                            <label class="control-label mt-1"
-                                               v-text="(difference <0) ? 'Faltante' :'Vuelto'"></label>
-                                            <!-- <el-input v-model="difference" :disabled="true">
-                                                <template slot="prepend">{{currencyTypeActive.symbol}}</template>
-                                            </el-input> -->
-                                            <h4 class="control-label font-weight-semibold m-0 text-center m-b-0">
-                                                {{ currencyTypeActive.symbol }} {{ difference }}</h4>
-                                        </div>
-                                    </div>
-                                </div>
+                    <div class="pos-amount__grid pt-3" v-if="activePaymentIsCash && !splitPayments">
+                        <div class="pos-field">
+                            <label class="pos-field__label">Con cuánto paga el cliente</label>
+                            <div class="pos-money-input">
+                                <span class="pos-money-input__symbol">{{ currencyTypeActive.symbol }}</span>
+                                <el-input ref="enter_amount"
+                                          :disabled="!activePayment"
+                                          inputmode="decimal"
+                                          v-model="enter_amount"
+                                          @input="enterAmount()"
+                                          @focus="valueInputSelect"
+                                          @click.native="valueInputSelect"
+                                          @keyup.enter.native="keyupEnterAmount()">
+                                </el-input>
                             </div>
 
-                            <div v-if="form_payment.payment_method_type_id=='01'"
-                                     class="col-lg-12 mt-3">
-                                    <div class="row">
-                                        <div class="col-lg-3">
-                                            <button class="btn btn-block btn-secondary"
-                                                    @click="setAmountCash(10)">{{ currencyTypeActive.symbol }}10
-                                            </button>
-                                        </div>
-                                        <div class="col-lg-3">
-                                            <button class="btn btn-block btn-secondary"
-                                                    @click="setAmountCash(20)">{{ currencyTypeActive.symbol }}20
-                                            </button>
-                                        </div>
-                                        <div class="col-lg-3">
-                                            <button class="btn btn-block btn-secondary"
-                                                    @click="setAmountCash(50)">{{ currencyTypeActive.symbol }}50
-                                            </button>
-                                        </div>
-                                        <div class="col-lg-3">
-                                            <button class="btn btn-block btn-secondary"
-                                                    @click="setAmountCash(100)">{{ currencyTypeActive.symbol }}100
-                                            </button>
-                                        </div>
-                                    </div>
+                            <div class="pos-quick-cash">
+                                <button type="button"
+                                        class="pos-quick-cash__btn"
+                                        @click="setExactAmount()">Importe exacto
+                                </button>
+                                <button v-for="suggestion in suggestedCashAmounts" :key="suggestion.amount" type="button"
+                                        class="pos-quick-cash__btn"
+                                        :aria-label="'Paga con S/' + money(suggestion.amount) + ': ' + cashBreakdownLabel(suggestion.pieces)"
+                                        @click="setSuggestedCashAmount(suggestion.amount)">
+                                    {{ currencyTypeActive.symbol }}{{ money(suggestion.amount) }}
+                                </button>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-
-                <!-- propinas -->
-                <div class="col-lg-8 border-highlight" v-if="enabledTipsPos">
-
-                    <div class="card card-default">
-                        <div class="card-body">
-
-                            <div class="row col-lg-12 mb-2 mt-1">
-
-                                <div class="col-lg-12">
-                                    <h5><strong>Registrar propina</strong>
-                                        <el-tooltip class="item"
-                                                    content="Para registrar la propina debe ingresar los datos del empleado y el monto debe ser mayor a 0"
-                                                    effect="dark"
-                                                    placement="top">
-                                            <i class="fa fa-info-circle"></i>
-                                        </el-tooltip>
-                                    </h5>
-                                </div>
-
-                                <div class="col-lg-8">
-                                    <div class="form-group">
-                                        <label class="control-label">Empleado</label>
-                                        <el-input v-model="form.worker_full_name_tips"></el-input>
-                                    </div>
-                                </div>
-
-                                <div class="col-lg-4">
-                                    <div class="form-group">
-                                        <label class="control-label">Monto</label>
-                                        <el-input-number v-model="form.total_tips" :min="0" controls-position="right"></el-input-number>
-                                    </div>
-                                </div>
-                            </div>
-
+                        <div class="pos-change"
+                             :class="isMissingAmount ? 'is-missing' : 'is-change'">
+                            <span class="pos-change__label"
+                                  v-text="isMissingAmount ? 'Faltante' : 'Vuelto'"></span>
+                            <span class="pos-change__value">
+                                {{ currencyTypeActive.symbol }} {{ differenceText }}
+                            </span>
                         </div>
                     </div>
-                </div>
-                <!-- propinas -->
 
-                <div class="col-lg-8 border-highlight">
-                    <div class="card card-default">
-                        <div class="card-body">
-                            <!-- <p class="text-center">Método de Pago</p> -->
-                            <div class="input-group mb-3">
-                                <div class="col-lg-12 m-bottom">
-                                    <div class="row">
+                    <div v-if="splitPayments" class="pos-payment-splits" aria-label="Pagos de la venta">
+                        <div v-for="(pay, index) in form.payments" :key="index" class="pos-payment-split" :class="{ 'is-selected': activePaymentIndex === index }">
+                            <div class="pos-payment-split__main">
+                                <button type="button" class="pos-payment-split__select" :aria-pressed="activePaymentIndex === index" @click="activatePayment(index)">
+                                    <span>Pago {{ index + 1 }} · {{ getDescriptionPaymentMethodType(pay.payment_method_type_id) }}</span>
+                                    <span v-if="missingDestination(pay)" class="pos-payment-split__warning">
+                                        <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+                                        Falta destino de cobro
+                                    </span>
+                                </button>
+                                <button v-if="fillSuggestions[index]" type="button" class="pos-payment-split__fill"
+                                        :aria-label="'Agregar ' + currencyTypeActive.symbol + ' ' + money(fillSuggestions[index].amount) + ' al pago ' + (index + 1)"
+                                        @click="fillInlinePayment(index)">
+                                    <i class="fas fa-calculator" aria-hidden="true"></i>
+                                    {{ fillSuggestions[index].completes ? 'Agregar restante' : 'Agregar' }} {{ currencyTypeActive.symbol }} {{ money(fillSuggestions[index].amount) }}
+                                </button>
+                            </div>
+                            <div class="pos-money-input pos-payment-split__amount">
+                                <span class="pos-money-input__symbol">{{ currencyTypeActive.symbol }}</span>
+                                <el-input :value="pay.payment" inputmode="decimal"
+                                          :aria-label="'Importe del pago ' + (index + 1)"
+                                          @focus="activatePayment(index); valueInputSelect($event)"
+                                          @input="updateInlinePaymentAmount(pay, $event)"
+                                          @keyup.enter.native="keyupEnterAmount()"></el-input>
+                            </div>
+                            <button v-if="form.payments.length > 1" type="button" class="pos-payment-split__remove" :aria-label="'Eliminar pago ' + (index + 1)" @click="removeInlinePayment(index)"><i class="fas fa-times" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <div v-if="showPaymentDetails" class="pos-payment-details">
+                        <div v-if="activePaymentDestinations.length > 1" class="pos-field">
+                            <label class="pos-field__label">Destino del cobro</label>
+                            <el-select v-model="activePayment.payment_destination_id" placeholder="Selecciona un destino" :disabled="destinationLockedForRow(activePayment)" @change="onPaymentDestinationChange(activePayment); syncInlinePayments()">
+                                <el-option v-for="destination in activePaymentDestinations" :key="destination.id" :value="destination.id" :label="destination.description"></el-option>
+                            </el-select>
+                        </div>
+                        <div v-if="showReferenceField" class="pos-field">
+                            <label class="pos-field__label">Referencia <span class="pos-payment-optional">(opcional)</span></label>
+                            <el-input v-model="activePayment.reference" placeholder="N.º de operación" @input="syncInlinePayments()"></el-input>
+                        </div>
+                    </div>
+                </section>
 
-                                        <div class="col-lg-6">
-                                            <h5><strong>Pagos agregados </strong></h5>
-                                        </div>
-                                        <div class="col-lg-1">
-                                        </div>
-                                        <div class="col-lg-5">
-                                            <el-button class="btn-primary w-100"
-                                                    @click="clickAddPayment()"><i class="fas fa-plus"></i> Agregar
-                                            </el-button>
+                <!-- Datos adicionales -->
+                <section v-if="!hideAdditionalData" class="pos-card">
+                    <div class="pos-card__head">
+                        <div>
+                            <h5 class="pos-card__title">Datos adicionales</h5>
+                            <p class="pos-card__hint">Información opcional que se imprime en el comprobante.</p>
+                        </div>
+                    </div>
 
-                                        </div>
-                                    </div>
-                                </div>
+                    <div class="pos-card__body">
+                        <div class="pos-field mb-2" v-if="configuration.enabled_sales_agents">
+                            <search-agent @changeAgent="changeAgent"></search-agent>
+                        </div>
 
-                                <div class="col-lg-12 m-bottom">
-                                    <div class="row">
-                                        <template v-for="(pay,index) in form.payments">
-                                            <div :key="pay.id"
-                                                 class="col-lg-1">
-                                                <label>{{ index + 1 }}.-</label>
-                                            </div>
-                                            <div :key="pay.id"
-                                                 class="col-lg-6">
-                                                <label>{{ getDescriptionPaymentMethodType(pay.payment_method_type_id) }}</label>
-                                            </div>
-                                            <div :key="pay.id"
-                                                 class="col-lg-5">
-                                                <label><strong>{{ currencyTypeActive.symbol }}
-                                                               {{ pay.payment }}</strong> </label>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </div>
-                                <!-- <div class="col-lg-12 m-bottom">
-                                    <div class="row">
-                                        <div class="col-lg-12">
-                                            <label class="control-label" >Método de Pago</label>
+                        <div :class="{ 'pos-card__body--grid': businessTurns.active }">
+                            <div class="pos-field">
+                                <label class="pos-field__label">Datos de referencia</label>
+                                <el-input v-model="form.reference_data" type="textarea"></el-input>
+                            </div>
 
-                                            <el-select v-model="form_payment.payment_method_type_id" @change="changePaymentMethodType">
-                                                    <el-option v-for="option in payment_method_types" :key="option.id" :value="option.id" :label="option.description"></el-option>
-                                            </el-select>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-lg-12 m-bottom" v-if="has_card">
-                                    <div class="row">
-                                        <div class="col-lg-12">
-                                            <label class="control-label" >Tarjeta
-                                            <a class="text-info" @click.prevent="showDialogNewCardBrand = true" href="#">[+ Nueva]</a>
-                                            </label>
-                                            <el-select v-model="form_payment.card_brand_id">
-                                                    <el-option v-for="option in cards_brand" :key="option.id" :value="option.id" :label="option.description"></el-option>
-                                            </el-select>
-
-                                        </div>
-
-                                    </div>
-                                </div>
-                                <div class="col-lg-12 m-bottom" >
-                                    <div class="row">
-                                        <div class="col-lg-12">
-                                            <label class="control-label"  >Referencia</label>
-                                            <el-input v-model="form_payment.reference" >
-                                            </el-input>
-                                        </div>
-                                    </div>
-                                </div>-->
+                            <div class="pos-field pos-field--narrow" v-if="businessTurns.active">
+                                <label class="pos-field__label">N° Placa</label>
+                                <el-input v-model="form.plate_number" type="text"></el-input>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="col-lg-8 border-highlight">
-                    <div class="card card-default">
-                        <div class="card-body">
-                            <div class="row col-lg-12 m-auto px-0">
-                                <div class="col-md-12 col-lg-12 mb-1" v-if="configuration.enabled_sales_agents">
-                                    <search-agent @changeAgent="changeAgent"></search-agent>
-                                </div>
-
-                                <div
-                                    :class="{
-                                        'col-md-8 col-lg-8': businessTurns.active,
-                                        'col-md-12 col-lg-12': !businessTurns.active
-                                    }"
-                                >
-                                    <div class="form-group">
-                                        <label class="control-label">Datos de referencia</label>
-                                        <el-input v-model="form.reference_data" type="textarea"></el-input>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-4 col-lg-4" v-if="businessTurns.active">
-                                    <div class="form-group">
-                                        <label class="control-label">N° Placa</label>
-                                        <el-input v-model="form.plate_number" type="text"></el-input>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                </section>
 
             </div>
         </div>
+
         <options-form
             :recordId="documentNewId"
             :resource="resource_options"
             :showDialog.sync="showDialogOptions"
             :statusDocument="statusDocument"
             :fromPos="true"
-            :isPrint="isPrint"
+            :isPrint="isPrint && !autoPrintFailed"
         ></options-form>
-
-        <multiple-payment-form
-            :payments="payments"
-            :showDialog.sync="showDialogMultiplePayment"
-            :total="getTotal()"
-            @add="addRow"
-            @setPaymentMethod="setPaymentMethod"
-
-        ></multiple-payment-form>
-
-        <!-- <sale-notes-options :showDialog.sync="showDialogSaleNote"
-                          :recordId="saleNotesNewId"
-                          :showClose="true"></sale-notes-options>  -->
 
         <card-brands-form :external="true"
                           :recordId="null"
@@ -560,38 +449,6 @@
                     @tokenValidated="tokenValidated"></discount-permission-form>
     </div>
 </template>
-<style>
-.c-width {
-    margin-right: 0 !important;
-    padding: 0 !important;
-    width: 80px !important;
-}
-.card {
-    margin-bottom: 2px;
-}
-.card-body {
-    padding: 10px;
-}
-.switch-wrapper .el-switch{
-    position: absolute;
-    top: 35px;
-    transition: 0.2;
-}
-.switch-wrapper .el-switch.is-checked{
-    position: absolute;
-    top: -7px !important;
-    left: 50%;
-    transform: translateX(-50%);
-}
-@media only screen and (max-width: 991px){
-    .descount-container{
-        margin-top: 1.8rem !important;
-    }
-    .switch-wrapper .el-switch{
-        top: -12px !important;
-    }
-}
-</style>
 
 <script>
 import Keypress from 'vue-keypress'
@@ -599,17 +456,21 @@ import Keypress from 'vue-keypress'
 import CardBrandsForm from '../../card_brands/form.vue'
 import SaleNotesOptions from '../../sale_notes/partials/options.vue'
 import OptionsForm from './options.vue'
-import MultiplePaymentForm from './multiple_payment.vue'
+import {paymentDestinations} from '@mixins/payment-destinations'
+import {cashSuggestions, cashBreakdownLabel} from '@helpers/pos-cash-suggestions'
 import {pointSystemFunctions} from '@mixins/functions'
+import {pointsDiscountFunctions, isVariousCustomer} from '@mixins/points-discount'
+import PointsDiscountPanel from '@components/points/PointsDiscountPanel.vue'
 import { buhoprinter } from '@mixins/buhoprinter'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 import {calculateRowItem} from "@helpers/functions"
 import DiscountPermissionForm from './discount_permission.vue'
 import SearchAgent from '@components/SearchAgent.vue'
 
 
 export default {
-    components: {OptionsForm, CardBrandsForm, SaleNotesOptions, MultiplePaymentForm, Keypress, DiscountPermissionForm, SearchAgent},
-    mixins: [pointSystemFunctions, buhoprinter],
+    components: {OptionsForm, CardBrandsForm, SaleNotesOptions, Keypress, DiscountPermissionForm, SearchAgent, PointsDiscountPanel},
+    mixins: [pointSystemFunctions, pointsDiscountFunctions, buhoprinter, decimalQuantity, paymentDestinations],
 
     props: [
         'form',
@@ -619,9 +480,13 @@ export default {
         'is_payment',
         'soapCompany',
         'businessTurns',
+        'hideAdditionalData',
+        'hideReference',
         'isPrint',
         'globalDiscountTypeId',
         'enabledTipsPos',
+        'enabledGlobalDiscount',
+        'defaultPaymentMethodTypeId',
         'hidePdfViewDocuments',
         'enabledPointSystem',
         'affectationIgvTypes',
@@ -639,7 +504,10 @@ export default {
             discount_amount: 0,
             loading_submit: false,
             showDialogOptions: false,
-            showDialogMultiplePayment: false,
+            autoPrintFailed: false,
+            activePaymentIndex: 0,
+            splitPayments: false,
+            payment_destinations: [],
             showDialogSaleNote: false,
             showDialogNewCardBrand: false,
             documentNewId: null,
@@ -680,15 +548,15 @@ export default {
         await this.getTables()
         this.initFormPayment()
         this.inputAmount()
-        this.form.payments = []
+        this.initializeInlinePayments()
+        this.initializeDefaultDiscount()
+        // venta restaurada del localStorage con un canje de puntos que quedó a medias
+        this.clearPointsDiscount()
         this.$eventHub.$on('reloadDataCardBrands', (card_brand_id) => {
             this.reloadDataCardBrands(card_brand_id)
         })
 
-        this.$eventHub.$on('localSPayments', (payments) => {
-            this.payments = payments
 
-        })
 
         await this.setInitialAmount()
 
@@ -704,7 +572,7 @@ export default {
             this.setTotalExchangePoints()
             this.checkUsedPointsByItem()
         }
-        await this.getFormPosLocalStorage()
+
 
 
         this.setTotalPointsBySale(this.configuration)
@@ -715,6 +583,75 @@ export default {
         // console.log(this.currencyTypeActive)
     },
     computed: {
+        tipAmount() {
+            const amount = Number(this.form.total_tips)
+            return this.enabledTipsPos && Number.isFinite(amount) ? _.round(Math.max(0, amount), 2) : 0
+        },
+        suggestedCashAmounts() {
+            return cashSuggestions(this.getTotal(), this.form.currency_type_id || this.currencyTypeActive.id)
+        },
+        activePayment() {
+            return this.form.payments[this.activePaymentIndex] || null
+        },
+        defaultCollectableMethod() {
+            const id = this.defaultPaymentMethodTypeId
+            if (!id) return null
+
+            return this.collectable_payment_methods.find(method => method.id === String(id)) || null
+        },
+        activePaymentIsCash() {
+            const method = this.activePayment && this.paymentMethodOf(this.activePayment)
+            return !!(method && method.goes_to_cash_drawer)
+        },
+        activePaymentDestinations() {
+            return this.activePayment ? this.destinationsForRow(this.activePayment) : []
+        },
+        showReferenceField() {
+            return !!this.activePayment && !this.activePaymentIsCash && !this.hideReference
+        },
+        showPaymentDetails() {
+            if (!this.activePayment) return false
+
+            return this.activePaymentDestinations.length > 1 || this.showReferenceField
+        },
+        highlightedMethodId() {
+            if (this.splitPayments || !this.activePayment) return null
+            return this.activePayment.payment_method_type_id
+        },
+        remainingToPay() {
+            const paid = this.form.payments.reduce((sum, row) => sum + (Number(row.payment) || 0), 0)
+            return Math.max(0, _.round(this.getTotal() - paid, 2))
+        },
+        fillSuggestions() {
+            const none = this.form.payments.map(() => null)
+            const remaining = this.remainingToPay
+            if (!this.splitPayments || remaining <= 0) return none
+            const empty = this.form.payments.filter(row => !(Number(row.payment) > 0))
+            const share = empty.length ? _.round(remaining / empty.length, 2) : remaining
+            if (!(share > 0)) return none
+            return this.form.payments.map(row => {
+                if (empty.length && !empty.includes(row)) return null
+                return { amount: share, completes: share === remaining }
+            })
+        },
+        paymentError() {
+            if (this.tipAmount > 0 && !String(this.form.worker_full_name_tips || '').trim()) return 'Indica el empleado que recibirá la propina.'
+            if (!this.form.payments.length) return 'Selecciona un método de pago para cobrar.'
+            for (const row of this.form.payments) {
+                if (!this.collectable_payment_methods.some(method => method.id === row.payment_method_type_id)) return 'Selecciona un método activo para cada pago.'
+                if (!Number.isFinite(Number(row.payment)) || Number(row.payment) <= 0) return 'Ingresa un importe mayor a cero en cada pago.'
+                if (this.missingDestination(row)) return 'Selecciona un destino válido para cada pago.'
+            }
+            // El servidor descuenta el vuelto de los pagos que entran al cajón.
+            const cashGiven = this.form.payments
+                .filter(row => {
+                    const method = this.paymentMethodOf(row)
+                    return !!(method && method.goes_to_cash_drawer)
+                })
+                .reduce((sum, row) => sum + (Number(row.payment) || 0), 0)
+            if (this.difference > 0 && cashGiven <= this.difference) return 'El excedente debe poder devolverse desde el pago en efectivo.'
+            return ''
+        },
         isNrus: function () {
             return !!(this.config && this.config.is_nrus)
         },
@@ -731,13 +668,146 @@ export default {
 
             return false
         },
-        disabledDiscountForSeller()
+        appliesSellerDiscountRestriction()
         {
-            return this.configuration.restrict_seller_discount && this.typeUser === 'seller';
+            return !!(this.configuration
+                && this.configuration.restrict_seller_discount
+                && this.typeUser !== 'admin')
+        },
+        sellersDiscountLimit()
+        {
+            return parseFloat(this.configuration && this.configuration.sellers_discount_limit) || 0
+        },
+        enableGlobalDiscount()
+        {
+            if (typeof this.enabledGlobalDiscount === 'boolean') return this.enabledGlobalDiscount
+            return !!(this.configuration && this.configuration.enable_global_discount);
+        },
+        /**
+         * El resumen muestra el bloque de retención (importe total + retención).
+         */
+        showRetentionSummary()
+        {
+            return !!(this.form.has_retention && this.form.total > 700 && this.form.retention)
+        },
+        /**
+         * true cuando lo entregado por el cliente no cubre el total.
+         */
+        isMissingAmount()
+        {
+            const difference = parseFloat(this.difference)
+            return !isNaN(difference) && difference < 0
+        },
+        /**
+         * Vuelto/faltante siempre en positivo y con los decimales configurados
+         * (decimal_quantity): la etiqueta indica el signo.
+         */
+        differenceText()
+        {
+            const difference = parseFloat(this.difference)
+            if (isNaN(difference)) return this.formatDecimal(0)
+
+            return this.formatDecimal(Math.abs(difference))
+        },
+    },
+    watch: {
+        enableGlobalDiscount(enabled) {
+            if (enabled || !this.enabled_discount) return
+            this.enabled_discount = false
+            this.changeEnabledDiscount()
+        },
+        tipAmount(amount, previous) {
+            // Si el pago único cubría exactamente el total anterior, acompaña
+            // el nuevo total. Un importe entregado distinto se conserva.
+            const previousTotal = _.round(this.getTotal() - amount + previous, 2)
+            if (this.form.payments.length === 1 && _.round(Number(this.form.payments[0].payment), 2) === previousTotal) {
+                this.form.payments[0].payment = this.getTotal()
+                this.enter_amount = this.getTotal()
+            }
+            this.syncInlinePayments()
         },
     },
     methods:
     {
+        initializeInlinePayments() {
+            const restored = Array.isArray(this.form.payments) ? this.form.payments : []
+            this.form.payments = restored.map(row => {
+                const payment = { ...row }
+                this.onPaymentMethodChange(payment)
+                return payment
+            })
+            this.splitPayments = this.form.payments.length > 1
+            // Sin método por defecto no se agrega ninguna fila: la venta empieza
+            // sin método marcado y el cajero elige al cobrar.
+            if (!this.form.payments.length) this.addInlinePayment()
+            else this.activatePayment(0)
+            this.syncInlinePayments()
+        },
+        addInlinePayment(method = null) {
+            method = method || this.defaultCollectableMethod
+            if (!method) return
+            const paid = this.form.payments.reduce((sum, row) => sum + (Number(row.payment) || 0), 0)
+            const row = this.initPaymentDestination({
+                id: null, document_id: null, sale_note_id: null,
+                date_of_payment: moment().format('YYYY-MM-DD'),
+                payment_method_type_id: method.id, reference: null,
+                payment: Math.max(0, _.round(this.getTotal() - paid, 2)),
+            })
+            this.form.payments.push(row)
+            this.activatePayment(this.form.payments.length - 1)
+            this.syncInlinePayments()
+        },
+        activatePayment(index) {
+            this.activePaymentIndex = index
+        },
+        missingDestination(row) {
+            return !this.destinationsForRow(row).some(destination => destination.id === row.payment_destination_id)
+        },
+        updateInlinePaymentAmount(row, value) {
+            const parts = String(value == null ? '' : value).replace(/,/g, '.').replace(/[^\d.]/g, '').split('.')
+            row.payment = parts[0] + (parts.length > 1 ? '.' + parts.slice(1).join('').slice(0, 2) : '')
+            this.syncInlinePayments()
+        },
+        fillInlinePayment(index) {
+            const row = this.form.payments[index]
+            const suggestion = this.fillSuggestions[index]
+            if (!row || !suggestion) return
+            row.payment = _.round((Number(row.payment) || 0) + suggestion.amount, 2)
+            this.activatePayment(index)
+            this.syncInlinePayments()
+        },
+        selectPaymentMethod(method) {
+            if (this.splitPayments || !this.activePayment) return this.addInlinePayment(method)
+            if (this.activePayment.payment_method_type_id === method.id) return
+            this.activePayment.payment_method_type_id = method.id
+            this.activePayment.reference = null
+            this.onPaymentMethodChange(this.activePayment)
+            this.syncInlinePayments()
+        },
+        toggleSplitPayments() {
+            if (!this.splitPayments) {
+                this.splitPayments = true
+                return
+            }
+            this.splitPayments = false
+            this.form.payments.splice(1)
+            this.activatePayment(0)
+            this.enter_amount = this.getTotal()
+            this.calculatePayments()
+        },
+        removeInlinePayment(index) {
+            this.form.payments.splice(index, 1)
+            this.activatePayment(Math.max(0, Math.min(this.activePaymentIndex, this.form.payments.length - 1)))
+            this.syncInlinePayments()
+            this.enter_amount = this.amount
+        },
+        syncInlinePayments() {
+            this.payments = this.form.payments
+            this.amount = _.round(this.form.payments.reduce((sum, row) => sum + (Number(row.payment) || 0), 0), 2)
+            if (this.form.payments.length > 1) this.enter_amount = this.amount
+            this.form.payment_condition_id = '01'
+            this.inputAmount()
+        },
         setDefaultDocumentType(from_function) {
             this.default_series_type = this.authUser.serie;
             this.default_document_type = this.authUser.document_id;
@@ -776,6 +846,28 @@ export default {
         {
             return (this.enabledPointSystem && this.customer_accumulated_points > 0 && row.item.exchange_points)
         },
+        isVariousCustomer,
+        /**
+         * Descuento por puntos: deja el descuento en las filas y recalcula el cobro.
+         */
+        changePointsDiscount(points_by_index)
+        {
+            this.applyPointsToRows(points_by_index, this.configuration, this.percentageIgv)
+            this.reCalculateTotal()
+        },
+        /**
+         * Quita el descuento por puntos de las filas. Si se queda en la venta, el carrito lo
+         * arrastra como un descuento fijo que no se ve ni se puede quitar desde ahí.
+         */
+        clearPointsDiscount()
+        {
+            const has_points = this.form.items.some(row => {
+                return Number(row.item.points_redeemed || 0) > 0 || (row.discounts || []).some(d => d.from_points)
+            })
+            if (!has_points) return
+
+            this.changePointsDiscount(this.form.items.map(() => 0))
+        },
         changeRowExchangePoints(row, index)
         {
             row.item.used_points_for_exchange = row.item.exchanged_for_points ? this.getUsedPoints(row) : null
@@ -789,6 +881,7 @@ export default {
 
             let new_row = await calculateRowItem(row, this.form.currency_type_id, this.form.exchange_rate_sale, this.percentageIgv)
             new_row['unit_type_id'] = row.unit_type_id
+            new_row['unit_type_label'] = row.unit_type_label || row.unit_type_id
 
             this.form.items[index] = new_row
             await this.reCalculateTotal()
@@ -822,19 +915,81 @@ export default {
             this.clickPayment()
 
         },
+        /**
+         * Formatea un importe para mostrarlo con los decimales configurados (decimal_quantity).
+         */
+        money(value) {
+            let amount = parseFloat(value)
+            if (isNaN(amount)) amount = 0
+
+            return this.formatDecimal(amount)
+        },
+        /**
+         * La propina sólo admite un importe numérico.
+         */
+        sanitizeTipAmount() {
+            const raw = (this.form.total_tips === null || this.form.total_tips === undefined)
+                ? ''
+                : String(this.form.total_tips)
+
+            let clean = raw.replace(/[^\d.]/g, '')
+            const parts = clean.split('.')
+
+            if (parts.length > 2) {
+                clean = parts.shift() + '.' + parts.join('')
+            }
+
+            const decimalParts = clean.split('.')
+            clean = decimalParts[0] + (decimalParts.length > 1 ? '.' + decimalParts[1].slice(0, 2) : '')
+            if (clean !== raw) this.form.total_tips = clean
+        },
+        /**
+         * Coloca en el campo de cobro el importe exacto de la venta.
+         */
+        setExactAmount() {
+            const other = this.form.payments.reduce((sum, row) => sum + (row === this.activePayment ? 0 : (Number(row.payment) || 0)), 0)
+            this.enter_amount = Math.max(0, _.round(this.getTotal() - other, 2))
+            this.enterAmount()
+        },
         async setInitialAmount() {
-            this.enter_amount = this.getTotal()
+            this.enter_amount = this.amount
             // this.form.payments = this.payments
             // this.$eventHub.$emit('eventSetFormPosLocalStorage', this.form)
-            await this.$refs.enter_amount.$el.getElementsByTagName('input')[0].focus()
-            await this.$refs.enter_amount.$el.getElementsByTagName('input')[0].select()
-            // console.log(this.$refs.enter_amount.$el.getElementsByTagName('input')[0])
+            const field = this.$refs.enter_amount
+            const input = field && field.$el.getElementsByTagName('input')[0]
+            if (!input) return
+            await input.focus()
+            await input.select()
+        },
+        valueInputSelect(event) {
+            const target = event && event.target
+            if (!target) return
+            const input = (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
+                ? target
+                : (target.querySelector && target.querySelector('input'))
+            if (!input || typeof input.select !== 'function') return
+            this.$nextTick(() => input.select())
+        },
+        initializeDefaultDiscount() {
+            this.is_discount_amount = this.configuration.default_discount_input_type !== 'percentage';
+            if (!this.enableGlobalDiscount) return;
+            const existing = this.form.discounts.find(row => row.discount_type_id === this.globalDiscountTypeId);
+            if (existing) {
+                this.enabled_discount = true;
+                const amount = Number(existing.amount);
+                this.discount_amount = this.is_discount_amount
+                    ? _.round(this.isGlobalDiscountBase && this.configuration.exact_discount
+                        ? amount * (1 + Number(this.percentageIgv)) : amount, 2)
+                    : _.round(Number(existing.factor) * 100, 2);
+                return;
+            }
         },
         changeEnabledDiscount() {
 
             if (!this.enabled_discount) {
 
                 this.discount_amount = 0
+                this.form.token_validated_for_discount = false
                 this.deleteDiscountGlobal()
                 this.reCalculateTotal()
 
@@ -843,6 +998,53 @@ export default {
         },
         changeTypeDiscount() {
             this.inputDiscountAmount()
+        },
+        /**
+         * Porcentaje efectivo del descuento global ingresado (monto o %).
+         */
+        getPendingDiscountPercentageFromInput()
+        {
+            const value = parseFloat(this.discount_amount)
+            if (!value || isNaN(value) || value <= 0) return 0
+
+            if (!this.is_discount_amount) {
+                return value
+            }
+
+            const current = _.find(this.form.discounts, { discount_type_id: this.globalDiscountTypeId })
+            let base = this.isGlobalDiscountBase
+                ? parseFloat(this.form.total_taxed)
+                : parseFloat(this.form.total)
+
+            if (current) {
+                base = _.round(base + parseFloat(current.amount || 0), 2)
+            }
+
+            if (!base || base <= 0) return 0
+
+            return (value / base) * 100
+        },
+        /**
+         * Si el descuento supera el límite del vendedor, pide token de admin.
+         * @returns {boolean} true si puede continuar aplicando el descuento
+         */
+        assertSellerDiscountWithinLimit()
+        {
+            if (!this.appliesSellerDiscountRestriction) return true
+            if (this.form.token_validated_for_discount) return true
+
+            const percentage = this.getPendingDiscountPercentageFromInput()
+            if (percentage <= this.sellersDiscountLimit) return true
+
+            this.totalDiscountPercentage = _.round(percentage, 2)
+            this.showDialogDiscountPermission = true
+            return false
+        },
+        selectDiscountType(command) {
+            const is_amount = command === 'amount'
+            if (this.is_discount_amount === is_amount) return
+            this.is_discount_amount = is_amount
+            this.changeTypeDiscount()
         },
         inputDiscountAmount() {
 
@@ -854,6 +1056,10 @@ export default {
                     {
                         if (this.discount_amount >= this.form.total)
                             return this.$message.error("El monto de descuento debe ser menor al total de venta")
+                    }
+
+                    if (!this.assertSellerDiscountWithinLimit()) {
+                        return
                     }
 
                     this.deleteDiscountGlobal()
@@ -880,7 +1086,7 @@ export default {
         },
         setConfigGlobalDiscountType()
         {
-            this.global_discount_type = _.find(this.global_discount_types, { id : this.globalDiscountTypeId})
+            this.global_discount_type = _.find(this.global_discount_types, { id : this.globalDiscountTypeId}) || _.first(this.global_discount_types) || {}
         },
         setGlobalDiscount(factor, amount, base, amount_without_rounded)
         {
@@ -1115,22 +1321,9 @@ export default {
 
         },
         calculatePayments() {
-            let payment_count = this.form.payments.length;
-            // let total = this.form.total;
-            let total = this.getTotal()
-
-            let payment = 0;
-            let amount = _.round(total / payment_count, 2);
-
-            _.forEach(this.form.payments, row => {
-                payment += amount;
-                if (total - payment < 0) {
-                    amount = _.round(total - payment + amount, 2);
-                }
-                row.payment = amount;
-                this.$set(row, 'payment', amount)
-                // console.error(row.payment)
-            })
+            if (this.form.payments.length === 1) this.form.payments[0].payment = this.getTotal()
+            this.activatePayment(this.activePaymentIndex)
+            this.syncInlinePayments()
         },
         calculateAmountToPayments() {
             // if(this.form.payments.length > 0){
@@ -1149,11 +1342,11 @@ export default {
                 !_.isEmpty(this.form.retention) &&
                 this.form.total_pending_payment > 0
             ) {
-                return this.form.total_pending_payment;
+                return _.round(Number(this.form.total_pending_payment) + this.tipAmount, 2);
             }
 
             // console.log('2');
-            return _.round(total_pay, 2)
+            return _.round(Number(total_pay) + this.tipAmount, 2)
         },
         deleteDiscountGlobal(kkj) {
 
@@ -1172,6 +1365,8 @@ export default {
 
         },
         back() {
+            // el descuento por puntos solo vive en el cobro: no vuelve al carrito
+            this.clearPointsDiscount()
             this.$emit('update:is_payment', false)
         },
         async initLStoPayment() {
@@ -1189,9 +1384,7 @@ export default {
             }
 
         },
-        clickAddPayment() {
-            this.showDialogMultiplePayment = true
-        },
+
         reloadDataCardBrands(card_brand_id) {
             this.$http.get(`/${this.resource}/table/card_brands`).then((response) => {
                 this.cards_brand = response.data
@@ -1232,59 +1425,59 @@ export default {
             this.enter_amount = parseFloat(amount) //+ parseFloat(amount)
             this.inputAmount()
         },
-        setAmountCash(amount) {
-            let row = _.last(this.payments, {'payment_method_type_id': '01'})
-            row.payment = parseFloat(row.payment) + parseFloat(amount)
-            // console.log(row.payment)
-
-            this.form.payments = this.payments
-            let acum_payment = 0
-
-            this.form.payments.forEach((item) => {
-                acum_payment += parseFloat(item.payment)
-            })
-
-            this.setAmount(acum_payment)
-
+        cashBreakdownLabel,
+        setSuggestedCashAmount(amount) {
+            if (!this.activePaymentIsCash || this.form.payments.length !== 1) return
+            this.enter_amount = amount
+            this.enterAmount()
         },
-        async enterAmount() {
+        /**
+         * Deja en el campo de cobro sólo caracteres válidos de un importe y
+         * devuelve su valor numérico (0 si aún no hay un número escrito).
+         */
+        sanitizeEnterAmount() {
+            const raw = (this.enter_amount === null || this.enter_amount === undefined)
+                ? ''
+                : String(this.enter_amount)
 
-            let r_item = await _.last(this.payments, {'payment_method_type_id': '01'})
-            r_item.payment = await parseFloat(this.enter_amount)
-            // console.log(r_item.payment)
+            let clean = raw.replace(/[^\d.]/g, '')
+            const parts = clean.split('.')
 
-            let ind = this.form.payments.length - 1
-            this.form.payments[ind].payment = parseFloat(this.enter_amount)
-            // this.setAmount(item.payment)
-
-            let acum_payment = 0
-
-            await this.form.payments.forEach((item) => {
-                acum_payment += parseFloat(item.payment)
-            })
-            // console.log(this.form.payments)
-
-            // this.amount = item.payment
-            this.amount = acum_payment
-            // this.amount = this.enter_amount
-            // console.log(this.amount)
-            this.difference = this.amount - this.form.total
-
-            if (isNaN(this.difference)) {
-                this.button_payment = true
-                this.difference = "-"
-            } else if (this.difference >= 0) {
-                this.button_payment = false
-                this.difference = this.amount - this.form.total
-            } else {
-                this.button_payment = true
+            if (parts.length > 2) {
+                clean = parts.shift() + '.' + parts.join('')
             }
-            this.difference = _.round(this.difference, 2)
 
-            this.$eventHub.$emit('eventSetFormPosLocalStorage', this.form)
+            if (clean !== raw) this.enter_amount = clean
 
-            await this.lStoPayment()
+            const amount = parseFloat(clean)
 
+            return isNaN(amount) ? 0 : amount
+        },
+        enterAmount() {
+            if (!this.activePayment || this.form.payments.length > 1) return
+            this.activePayment.payment = this.sanitizeEnterAmount()
+            this.syncInlinePayments()
+        },
+        /**
+         * Actualiza el vuelto/faltante y habilita el botón de cobro sólo si el
+         * importe entregado cubre el total.
+         */
+        setDifference(difference) {
+
+            if (isNaN(difference)) {
+                this.button_payment = true
+                this.difference = 0
+                return
+            }
+
+            this.difference = _.round(difference, 2)
+
+            if (this.payment_method_type_id == '09') {
+                this.button_payment = false
+                return
+            }
+
+            this.button_payment = (this.difference < 0)
         },
         getLocalStoragePayment(key, re_default = null) {
 
@@ -1302,21 +1495,8 @@ export default {
         },
         inputAmount() {
 
-            this.difference = this.amount - this.getTotal()
-            if(this.payment_method_type_id == '09') {
-                this.button_payment = false
-            }
-            else if (isNaN(this.difference)) {
-                this.button_payment = true
-                this.difference = "-"
-            } else if (this.difference >= 0) {
-                this.button_payment = false
-                this.difference = this.amount - this.getTotal()
-            } else {
-                this.button_payment = true
-            }
-            this.difference = _.round(this.difference, 2)
-            // this.form_payment.payment = this.amount
+            const amount = parseFloat(this.amount)
+            this.setDifference((isNaN(amount) ? 0 : amount) - this.getTotal())
 
             this.$eventHub.$emit('eventSetFormPosLocalStorage', this.form)
             this.lStoPayment()
@@ -1417,14 +1597,18 @@ export default {
         tokenValidated()
         {
             this.form.token_validated_for_discount = true
+            this.inputDiscountAmount()
         },
         validateRestrictSellerDiscount()
         {
-            if(this.configuration.restrict_seller_discount && this.typeUser !== 'admin')
+            if (this.appliesSellerDiscountRestriction)
             {
-                const all_percentages = this.getDiscountPercentages()
+                const all_percentages = Math.max(
+                    this.getDiscountPercentages(),
+                    this.getPendingDiscountPercentageFromInput()
+                )
 
-                if(all_percentages > parseFloat(this.configuration.sellers_discount_limit) && !this.form.token_validated_for_discount)
+                if (all_percentages > this.sellersDiscountLimit && !this.form.token_validated_for_discount)
                 {
                     this.totalDiscountPercentage = _.round(all_percentages, 2)
                     this.showDialogDiscountPermission = true
@@ -1485,6 +1669,9 @@ export default {
         },
         async clickPayment()
         {
+            if (this.locked_submit || this.loading_submit) return
+            if (this.paymentError) return this.$message.warning(this.paymentError)
+            if (this.button_payment) return this.$message.warning('El monto a pagar es menor al total')
             // validacion restriccion de productos
             const validate_restrict_sale_items_cpe = this.validateRestrictSaleItemsCpe()
             if(!validate_restrict_sale_items_cpe.success) return this.$message.error(validate_restrict_sale_items_cpe.message)
@@ -1502,6 +1689,9 @@ export default {
             {
                 const validate_exchange_points = this.validateExchangePoints()
                 if(!validate_exchange_points.success) return this.$message.error(validate_exchange_points.message)
+
+                const validate_points_discount = this.validatePointsDiscount(this.calculate_customer_accumulated_points, this.configuration)
+                if(!validate_points_discount.success) return this.$message.error(validate_points_discount.message)
             }
             else
             {
@@ -1509,12 +1699,35 @@ export default {
             }
 
 
-            if (!moment(moment().format("YYYY-MM-DD")).isSame(this.form.date_of_issue)) {
-                return this.$message.error('La fecha de emisión no coincide con la del día actual');
+            // Fecha y hora reales del cobro: el formulario se arma al terminar la venta
+            // anterior (o al abrir la pantalla) y quedaba con esa fecha/hora. Si quedó
+            // abierto desde otro día, se pasa a hoy en vez de bloquear la venta.
+            const issuedAt = moment();
+            const today = issuedAt.format("YYYY-MM-DD");
+            const previousDate = this.form.date_of_issue ? moment(this.form.date_of_issue).format("YYYY-MM-DD") : null;
+            if (previousDate !== today) {
+                this.form.date_of_issue = today;
+                if (!this.form.date_of_due || moment(this.form.date_of_due).format("YYYY-MM-DD") === previousDate) {
+                    this.form.date_of_due = today;
+                }
+                (this.form.payments || []).forEach((row) => {
+                    if (row.date_of_payment && moment(row.date_of_payment).format("YYYY-MM-DD") === previousDate) {
+                        row.date_of_payment = today;
+                    }
+                });
             }
+            this.form.time_of_issue = issuedAt.format("HH:mm:ss");
 
             if (!this.form.series_id) {
                 return this.$message.warning('El sucursal no tiene series disponibles para el comprobante');
+            }
+
+            this.form.created_from_pos = true;
+            this.form.collect_tip = this.tipAmount > 0;
+            this.form.show_terms_condition = true;
+            const cfg = this.config || this.configuration || {};
+            if (cfg.terms_condition_sale) {
+                this.form.terms_condition = cfg.terms_condition_sale;
             }
 
             if (this.form.document_type_id === "80") {
@@ -1541,19 +1754,26 @@ export default {
             await this.$http.post(`/${this.resource_documents}`, this.form).then(async (response) => {
                 if (response.data.success) {
                     let response_sent = null
+                    let shouldSendSunat = false
                     this.responseForm = response.data
 
                     if (this.form.document_type_id === "80") {
                         // this.form_payment.sale_note_id = response.data.data.id;
                         this.form_cash_document.sale_note_id = response.data.data.id;
+                        this.statusDocument = {}
 
                     } else {
-                        if (this.configuration.send_auto && this.form.document_type_id === '01') {
-                            response_sent = await this.sendDocument(response.data.data.id);
-                            this.statusDocument = response_sent.data.response
-                        } else if (this.configuration.ticket_single_shipment && this.form.document_type_id === '03') {
-                            response_sent = await this.sendDocument(response.data.data.id);
-                            this.statusDocument = response_sent.data.response
+                        shouldSendSunat = (this.configuration.send_auto && this.form.document_type_id === '01')
+                            || (this.configuration.ticket_single_shipment && this.form.document_type_id === '03')
+
+                        if (shouldSendSunat) {
+                            this.statusDocument = {
+                                sent: false,
+                                pending: true,
+                                description: 'Comprobante registrado. Esperando respuesta de SUNAT.',
+                            }
+                        } else {
+                            this.statusDocument = {}
                         }
                         // this.form_payment.document_id = response.data.data.id;
                         this.form_cash_document.document_id = response.data.data.id;
@@ -1565,6 +1785,10 @@ export default {
                     // this.showDialogOptions = true;
                     this.autoSendPdfMail();
                     this.showOptionsDialog(response_sent)
+
+                    if (shouldSendSunat) {
+                        this.notifySunatResult(response.data.data.id)
+                    }
 
                     // this.savePaymentMethod();
                     this.saveCashDocument();
@@ -1581,19 +1805,71 @@ export default {
                 }
             }).catch(error => {
                 console.log(error);
-
-                if (error.response.status === 422) {
-                    this.errors = error.response.data;
-                } else {
-                    this.$message.error(error.response.data.message);
-                }
+                this.showPaymentError(error);
             }).then(() => {
                 this.loading_submit = false;
                 this.locked_submit = false
             });
         },
+        showPaymentError(error) {
+            if (error.response && error.response.status === 422) {
+                this.errors = error.response.data;
+                return;
+            }
 
-        showOptionsDialog(response){
+            const message = (error.response && error.response.data && error.response.data.message)
+                || 'No se pudo registrar el comprobante.';
+            this.$message.error(message);
+        },
+        notifySunatResult(id) {
+            this.$http.get(`/documents/send/${id}`, { timeout: 60000 })
+                .then(response => {
+                    const payload = response.data || {};
+
+                    if (payload.response) {
+                        this.statusDocument = Object.assign({ pending: false }, payload.response);
+                        if (!this.statusDocument.description && payload.message) {
+                            this.statusDocument.description = payload.message;
+                        }
+                    } else {
+                        this.statusDocument = {
+                            sent: false,
+                            pending: false,
+                            description: payload.message || 'El comprobante se registró, pero SUNAT no lo aceptó.',
+                        };
+                    }
+
+                    this.announceSunatStatus();
+                })
+                .catch(error => {
+                    const message = (error.response && error.response.data && error.response.data.message)
+                        || 'El comprobante se registró, pero no hubo respuesta de SUNAT. Puede imprimirlo y reenviarlo desde Boletas y Facturas.';
+                    this.statusDocument = { sent: false, pending: false, description: message };
+                    this.$message.error(message);
+                });
+        },
+        announceSunatStatus() {
+            const status = this.statusDocument || {};
+            const hasCode = status.code !== undefined && status.code !== null && status.code !== '';
+            const code = Number(status.code);
+            const text = status.description || 'SUNAT respondió.';
+
+            if (hasCode && code === 0) {
+                this.$message.success(text);
+                return;
+            }
+
+            if (hasCode && code >= 2000 && code < 4000) {
+                this.$message.error(text);
+                return;
+            }
+
+            this.$message.warning(text);
+        },
+
+        async showOptionsDialog(response){
+
+            this.autoPrintFailed = false
 
             if(this.hidePdfViewDocuments)
             {
@@ -1618,11 +1894,15 @@ export default {
 
 
                 if (this.isPrint) {
-                    this.clickCancel()
-                    this.autoPrint();
-                } else {
-                    this.clickCancel()
+                    const printed = await this.autoPrint();
+                    if (!printed) {
+                        // Sin impresión no queda otra forma de obtener el PDF: mostrar las opciones de descarga
+                        this.autoPrintFailed = true
+                        this.showDialogOptions = true
+                        return
+                    }
                 }
+                this.clickCancel()
 
             }
             else
@@ -1632,14 +1912,15 @@ export default {
 
         },
         async autoPrint() {
-            if (!this.isPrint) return;
-            if (!this.responseForm || !this.responseForm.links ) return;
+            if (!this.isPrint) return false;
+            if (!this.responseForm || !this.responseForm.links ) return false;
 
             try {
                 // Centraliza la impresión vía backend → Redis → BuhoPrinter agent
-                await this.printDocument(this.responseForm.links.print_ticket, this.configuration?.printer_name_documents);
+                return await this.printDocument(this.responseForm.links.print_ticket, this.configuration?.printer_name_documents);
             } catch (e) {
                 console.error('payment autoPrint error', e);
+                return false;
             }
         },
 
@@ -1715,10 +1996,11 @@ export default {
                 })
         },
         async getTables() {
-            this.$http.get(`/${this.resource}/payment_tables`)
+            return this.$http.get(`/${this.resource}/payment_tables`)
                 .then(response => {
                     this.all_series = response.data.series
-                    this.payment_method_types = response.data.payment_method_types
+                    this.payment_method_types = (response.data.payment_method_types || []).filter(method => method.is_active !== false)
+                    this.payment_destinations = response.data.payment_destinations || []
                     this.cards_brand = response.data.cards_brand
                     this.global_discount_types = response.data.global_discount_types
                     this.filterSeries()

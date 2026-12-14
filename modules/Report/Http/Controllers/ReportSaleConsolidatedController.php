@@ -17,14 +17,18 @@ use App\Models\Tenant\DocumentItem;
 use Illuminate\Support\Facades\DB;
 use Modules\Report\Exports\SaleConsolidatedExport;
 use Modules\Report\Exports\SaleConsolidatedTotalExport;
-use Modules\Report\Jobs\ProcessReportSalesConsolidated;
-use App\Traits\JobReportTrait;
+use Modules\Report\Traits\ConsolidatedReportTrayTrait;
 
 
 class ReportSaleConsolidatedController extends Controller
 {
     use ReportTrait;
-    use JobReportTrait; 
+    use ConsolidatedReportTrayTrait;
+
+    /**
+     * Relacion en memoria con el producto del que se lee la marca de cada fila
+     */
+    const BRAND_ITEM_RELATION = 'report_brand_item';
 
     public function filter()
     {
@@ -61,7 +65,35 @@ class ReportSaleConsolidatedController extends Controller
     {
         $records = $this->getRecordsSalesConsolidated($request->all());
 
-        return new SaleConsolidatedCollection($records->paginate(config('tenant.items_per_page')));
+        // Totales del pie sobre todo el filtro (no solo la página)
+        $totals = $this->getTotalsSalesConsolidated($records);
+
+        return (new SaleConsolidatedCollection($records->paginate(config('tenant.items_per_page'))))
+            ->additional($totals);
+    }
+
+    /**
+     * Cantidad y total vendido de todo el filtro, con la regla de SaleConsolidatedCollection:
+     * total = item.unit_price * cantidad (unit_price = 1 si la línea no lo tiene).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder $records
+     * @return array
+     */
+    private function getTotalsSalesConsolidated($records)
+    {
+        $unit_price = "CASE WHEN item IS NOT NULL AND JSON_CONTAINS_PATH(item, 'one', '$.unit_price') "
+            . "THEN COALESCE(JSON_UNQUOTE(JSON_EXTRACT(item, '$.unit_price')) + 0, 0) ELSE 1 END";
+
+        $base = $records->toBase();
+        $row = $base->newQuery()
+            ->fromSub($base, 'consolidated')
+            ->selectRaw("COALESCE(SUM(quantity), 0) as totals, COALESCE(SUM(({$unit_price}) * quantity), 0) as totals_sale")
+            ->first();
+
+        return [
+            'totals' => round((float) optional($row)->totals, 4),
+            'totals_sale' => round((float) optional($row)->totals_sale, 2),
+        ];
     }
 
 
@@ -69,7 +101,7 @@ class ReportSaleConsolidatedController extends Controller
     {
 
         // $records = $this->getRecordsSalesConsolidated($request->all())->groupBy('item_id')->get();
-        $records = $this->groupTotalsByItem($this->getRecordsSalesConsolidated($request->all())->get());
+        $records = $this->groupTotalsByItem($this->preloadRecordsSalesConsolidated($this->getRecordsSalesConsolidated($request->all())->get()));
 
 
         return $records->map(function(\Illuminate\Database\Eloquent\Collection $row, $key){
@@ -85,7 +117,9 @@ class ReportSaleConsolidatedController extends Controller
                 $unit_type_id = $first->item->presentation->unit_type_id;
             }
             if($unit_type_id !== 'ZZ'){
-                $item = \App\Models\Tenant\Item::select('brand_id')->where('internal_id',$first->item->internal_id)->first();
+                $item = $first->relationLoaded(self::BRAND_ITEM_RELATION)
+                    ? $first->getRelation(self::BRAND_ITEM_RELATION)
+                    : \App\Models\Tenant\Item::select('brand_id')->where('internal_id',$first->item->internal_id)->first();
                 if(!empty($item)){
                     $brand = $item->brand;
                     $brand = $brand['name'];
@@ -147,6 +181,47 @@ class ReportSaleConsolidatedController extends Controller
     }
 
 
+    /**
+     * Producto de cada linea (con su categoria) y producto del que se lee la marca:
+     * se consultan una sola vez para todos los registros, no por cada fila.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection $records
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function preloadRecordsSalesConsolidated($records)
+    {
+        if ($records->isEmpty()) return $records;
+
+        $records->loadMissing(['relation_item' => function ($query) {
+            $query->whereFilterWithOutRelations()->with('category');
+        }]);
+
+        $internal_ids = $records->map(function ($row) {
+            return data_get($row->item, 'internal_id');
+        })->filter()->unique()->values()->all();
+
+        if (empty($internal_ids)) return $records;
+
+        $items_by_internal_id = \App\Models\Tenant\Item::select('brand_id', 'internal_id')
+                                    ->whereFilterWithOutRelations()
+                                    ->with('brand')
+                                    ->whereIn('internal_id', $internal_ids)
+                                    ->get()
+                                    ->groupBy('internal_id');
+
+        foreach ($records as $row) {
+            $internal_id = data_get($row->item, 'internal_id');
+
+            // si no se encontro, la fila conserva su consulta individual
+            if ($internal_id && $items_by_internal_id->has($internal_id)) {
+                $row->setRelation(self::BRAND_ITEM_RELATION, $items_by_internal_id->get($internal_id)->first());
+            }
+        }
+
+        return $records;
+    }
+
+
     public function getRecordsSalesConsolidated($request){
 
         // dd($request);
@@ -160,7 +235,17 @@ class ReportSaleConsolidatedController extends Controller
     private function dataSalesConsolidated($request)
     {
 
-        $document_types = isset($request['document_type_id']) ? json_decode($request['document_type_id']) : [];
+        $document_types = [];
+        if (isset($request['document_type_id'])) {
+            $raw = $request['document_type_id'];
+            if (is_array($raw)) {
+                $document_types = $raw;
+            } elseif (is_string($raw) && $raw !== '') {
+                $decoded = json_decode($raw, true);
+                $document_types = is_array($decoded) ? $decoded : [];
+            }
+        }
+
         $document_items = DocumentItem::whereDefaultDocumentType($request);
         if (!empty($document_types)) {
             $nota_venta = null;
@@ -204,44 +289,43 @@ class ReportSaleConsolidatedController extends Controller
     }
 
 
-    public function pdf(Request $request)
+    private function consolidatedDetailCount(Request $request): int
     {
-        $UMBRAL = 500;
+        return $this->getRecordsSalesConsolidated($request->all())->count();
+    }
 
-        // count() es barato — NO carga la data, solo decide la ruta
-        $total = $this->getRecordsSalesConsolidated($request->all())->count();
+    private function consolidatedTotalsCount(Request $request): int
+    {
+        return $this->totalsByItem($request)->count();
+    }
 
-        if ($total > $UMBRAL) {
-            // PESADO → bandeja de descargas (async)
-            $user_id = auth()->id();
-            $tray = $this->createDownloadTray($user_id, 'Reporte', 'pdf', 'Consolidado de items de ventas');
-
-            // Resolver website_id (mismo bloque que ReportGeneralItemController)
-            $host = $request->getHost();
-            $hostname = \Hyn\Tenancy\Models\Hostname::where('fqdn', $host)->first();
-            if (empty($hostname)) {
-                $company    = Company::active();
-                $client     = \App\Models\System\Client::where('number', $company->number)->first();
-                $website_id = $client->hostname->website_id;
-            } else {
-                $website_id = $hostname->website_id;
-            }
-
-            ProcessReportSalesConsolidated::dispatch($tray->id, $website_id, $request->all(), $user_id);
-
-            return [
-                'success' => true,
-                'message' => 'El reporte se esta procesando; puede ver el proceso en bandeja de descargas.'
-            ];
-        }
-
-        // LIVIANO → inline como ahora
+    private function consolidatedCompanyAndEstablishment(Request $request): array
+    {
         $company = Company::first();
         $establishment = ($request->establishment_id)
             ? Establishment::findOrFail($request->establishment_id)
             : auth()->user()->establishment;
-        $records = $this->getRecordsSalesConsolidated($request->all())->get();
-        $params  = $request->all();
+
+        return [$company, $establishment];
+    }
+
+
+    public function pdf(Request $request)
+    {
+        if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+            $request,
+            'pdf',
+            'detail',
+            'sales',
+            'Consolidado de items de ventas',
+            $this->consolidatedDetailCount($request)
+        )) {
+            return $trayResponse;
+        }
+
+        [$company, $establishment] = $this->consolidatedCompanyAndEstablishment($request);
+        $records = $this->preloadRecordsSalesConsolidated($this->getRecordsSalesConsolidated($request->all())->get());
+        $params = $request->all();
 
         $pdf = PDF::loadView('report::sales_consolidated.report_pdf', compact('records', 'company', 'establishment', 'params'));
         $filename = 'Reporte_Consolidado_Items_Ventas_'.date('YmdHis');
@@ -251,11 +335,19 @@ class ReportSaleConsolidatedController extends Controller
 
 
     public function excel(Request $request) {
+        if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+            $request,
+            'xlsx',
+            'detail',
+            'sales',
+            'Consolidado de items de ventas',
+            $this->consolidatedDetailCount($request)
+        )) {
+            return $trayResponse;
+        }
 
-        $company = Company::first();
-        $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
-
-        $records = $this->getRecordsSalesConsolidated($request->all())->get();
+        [$company, $establishment] = $this->consolidatedCompanyAndEstablishment($request);
+        $records = $this->preloadRecordsSalesConsolidated($this->getRecordsSalesConsolidated($request->all())->get());
         $params = $request->all();
         $filename = 'Reporte_Consolidado_Items_Ventas_'.date('YmdHis');
 
@@ -265,22 +357,28 @@ class ReportSaleConsolidatedController extends Controller
             ->company($company)
             ->establishment($establishment)
             ->params($params);
-        // return  $saleConsolidatedExport->view();
-        return $saleConsolidatedExport->download($filename.'.xlsx');
 
+        return $saleConsolidatedExport->download($filename.'.xlsx');
     }
 
 
     public function pdfTotals(Request $request) {
+        if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+            $request,
+            'pdf',
+            'totals',
+            'sales',
+            'Consolidado de items de ventas - totales',
+            $this->consolidatedTotalsCount($request)
+        )) {
+            return $trayResponse;
+        }
 
-        $company = Company::first();
-        $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
+        [$company, $establishment] = $this->consolidatedCompanyAndEstablishment($request);
         $records = $this->totalsByItem($request)->sortBy('item_id');
         $params = $request->all();
-        /** @var \Barryvdh\DomPDF\PDF $pdf */
 
         $pdf = PDF::loadView('report::sales_consolidated.report_pdf_totals', compact("records", "company", "establishment", "params"));
-
         $filename = 'Reporte_Consolidado_Items_Ventas_Totales_'.date('YmdHis');
 
         return $pdf->stream($filename.'.pdf');
@@ -288,34 +386,48 @@ class ReportSaleConsolidatedController extends Controller
 
 
     public function pdfTicketsTotal(Request $request) {
+        if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+            $request,
+            'pdf',
+            'ticket',
+            'sales',
+            'Consolidado de items de ventas - totales ticket',
+            $this->consolidatedTotalsCount($request)
+        )) {
+            return $trayResponse;
+        }
 
-        $company = Company::first();
-        $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
+        [$company, $establishment] = $this->consolidatedCompanyAndEstablishment($request);
         $records = $this->totalsByItem($request)->sortBy('item_id');
         $params = $request->all();
-        /** @var \Barryvdh\DomPDF\PDF $pdf */
-        $height =( 5.8 / 2.54) * 72; // Cm a inches
-        $customPaper = [0,0,$height,1440];
+        $height = (5.8 / 2.54) * 72;
+        $customPaper = [0, 0, $height, 1440];
         $pdf = PDF::loadView('report::sales_consolidated.report_pdf_totals_ticket', compact("records", "company", "establishment", "params"))
             ->setPaper($customPaper);
-
         $filename = 'Reporte_Consolidado_Items_Ventas_Totales_'.date('YmdHis');
 
         return $pdf->stream($filename.'.pdf');
     }
-    public function pdfTicketsTotal80(Request $request) {
 
-        $company = Company::first();
-        $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
+    public function pdfTicketsTotal80(Request $request) {
+        if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+            $request,
+            'pdf',
+            'ticket80',
+            'sales',
+            'Consolidado de items de ventas - totales ticket 80',
+            $this->consolidatedTotalsCount($request)
+        )) {
+            return $trayResponse;
+        }
+
+        [$company, $establishment] = $this->consolidatedCompanyAndEstablishment($request);
         $records = $this->totalsByItem($request)->sortBy('item_id');
         $params = $request->all();
-        /** @var \Barryvdh\DomPDF\PDF $pdf */
-        $height =( 8 / 2.54) * 72; // Cm a inches
-        $customPaper = [0,0,$height,1440];
+        $height = (8 / 2.54) * 72;
+        $customPaper = [0, 0, $height, 1440];
         $pdf = PDF::loadView('report::sales_consolidated.report_pdf_totals_ticket_80', compact("records", "company", "establishment", "params"))
             ->setPaper($customPaper);
-
-
         $filename = 'Reporte_Consolidado_Items_Ventas_Totales_'.date('YmdHis');
 
         return $pdf->stream($filename.'.pdf');
@@ -323,9 +435,18 @@ class ReportSaleConsolidatedController extends Controller
 
 
     public function excelTotals(Request $request) {
+        if ($trayResponse = $this->dispatchConsolidatedReportToTray(
+            $request,
+            'xlsx',
+            'totals',
+            'sales',
+            'Consolidado de items de ventas - totales',
+            $this->consolidatedTotalsCount($request)
+        )) {
+            return $trayResponse;
+        }
 
-        $company = Company::first();
-        $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
+        [$company, $establishment] = $this->consolidatedCompanyAndEstablishment($request);
         $records = $this->totalsByItem($request)->sortBy('item_id');
         $params = $request->all();
         $filename = 'Reporte_Consolidado_Items_Ventas_Totales_'.date('YmdHis');
@@ -336,7 +457,6 @@ class ReportSaleConsolidatedController extends Controller
                 ->establishment($establishment)
                 ->params($params)
                 ->download($filename.'.xlsx');
-
     }
 
 }

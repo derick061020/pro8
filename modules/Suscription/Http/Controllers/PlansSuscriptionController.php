@@ -15,8 +15,8 @@
         {
             return [
                 'cat_period_id' => 'Periodos',
-                'name' => 'Descripción',
-                'description' => 'Nombre',
+                'name' => 'Nombre',
+                'description' => 'Descripción',
             ];
 
         }

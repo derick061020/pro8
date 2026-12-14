@@ -4,7 +4,7 @@
                @close="close"
                @open="create"
                class="dialog-import">
-        <form autocomplete="off" @submit.prevent="onSubmit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="onSubmit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-8">
@@ -63,11 +63,11 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button @click.prevent="close()">Cancelar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loadingSubmit">Procesar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loadingSubmit">Procesar</el-button>
+        </span>
     </el-dialog>
 </template>
 

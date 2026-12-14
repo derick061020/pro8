@@ -1,8 +1,59 @@
 <?php
 
 return [
+    'url_base' => env('APP_URL_BASE', 'localhost'),
+
+    /*
+    |-------------------------------------------------------------------------- 
+    | Limite de consultas para resellers
+    |--------------------------------------------------------------------------
+    |
+    | Este valor determina el límite de consultas que un reseller puede realizar
+    | a los servicios extra (consulta de documentos, placa, licencia, etc.)
+    |
+    */
 
     'limite_reseller' => env('LIMITE_RESELLER', 999),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Límite de almacenamiento del reseller (GB)
+    |--------------------------------------------------------------------------
+    |
+    | Espacio total que pueden ocupar los archivos de todas las empresas
+    | (storage/app/tenancy/tenants y storage/app/public). Al superarlo se
+    | bloquea el acceso a todos los tenants. 0 desactiva el límite.
+    |
+    */
+
+    'limite_almacenamiento_gb' => env('LIMITE_ALMACENAMIENTO_GB', 0),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Límite mensual de documentos tributarios del reseller
+    |--------------------------------------------------------------------------
+    |
+    | Total de facturas, boletas, notas, guías, retenciones, percepciones y
+    | liquidaciones de compra que pueden emitir todas las empresas en el mes
+    | calendario. Al llegar al límite se bloquea la emisión hasta el día 1.
+    | 0 desactiva el límite.
+    |
+    */
+
+    'limite_documentos_mensual' => env('LIMITE_DOCUMENTOS_MENSUAL', 0),
+
+    /*
+    |--------------------------------------------------------------------------
+    | API Docs Service URL
+    |--------------------------------------------------------------------------
+    |
+    | URL del servicio de consultas de documentos (DNI, RUC, CE, Placa, Licencia)
+    |
+    */
+
+    'url_apidocs' => env('URL_APIDOCS', 'https://traffic.fastura.co'),
+
+    /*
 
     /*
     |--------------------------------------------------------------------------
@@ -188,8 +239,6 @@ return [
         Rap2hpoutre\LaravelLogViewer\LaravelLogViewerServiceProvider::class,
 
         ZanySoft\Zip\ZipServiceProvider::class,
-        Barryvdh\Debugbar\ServiceProvider::class,
-        
 
     ],
 

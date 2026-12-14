@@ -30,11 +30,14 @@ class Tip extends ModelTenant
         'origin_type',  
         'worker_full_name',  
         'total',  
+        // true: cobrada junto con la venta; false: solo anotada; null: sin dato
+        'collected',
     ];
   
 
     protected $casts = [
         'origin_date_of_issue' => 'date',
+        'collected' => 'boolean',
     ];
 
 
@@ -83,6 +86,8 @@ class Tip extends ModelTenant
             'document_type_description' => $this->document_type_description, 
             'document_number_full' => $this->document_number_full, 
             'state_type_description' => $this->origin->state_type->description ?? null, 
+            // Si se cobro con la venta (esta en la caja) o solo se anoto.
+            'collected_description' => $this->collected === null ? '-' : ($this->collected ? 'Cobrada' : 'Anotada'),
         ];
     }
 

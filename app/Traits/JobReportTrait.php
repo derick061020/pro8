@@ -194,7 +194,7 @@ trait JobReportTrait
     {
         return [
             'success' => $success ?? true,
-            'message' => $message ?? 'El reporte se esta procesando, puede ver el proceso en la bandeja de descargas.'
+            'message' => $message ?? 'El reporte se está procesando, puede ver el proceso en la bandeja de descargas.'
         ];
     }
 
@@ -208,19 +208,19 @@ trait JobReportTrait
         Auth::logout();
     }
 
-    public function jobBatchFinished(Batch $batch, int $trayId, int $website_id,$request)
+    public function jobBatchFinished(Batch $batch, int $trayId, int $website_id, $filename = null, $format)
     {
         $website = $this->findWebsite($website_id);
         $tenancy = app(Environment::class);
         $tenancy->tenant($website);
-        $type = $request['type'];
-        $type_prefix = ($type == 'sale') ? 'ventas_' : 'compras_';
+        // $type = $request['type'];
+        // $type_prefix = ($type == 'sale') ? 'ventas_' : 'compras_';
         $path = $this->getReportPath('zip');
         $disk = Storage::disk('tenant');
         $tray = $this->findDownloadTray($trayId);
 
 
-        $filename = $type_prefix . 'report_general_items_'.date('YmdHis').'-' .$tray->user_id;
+        // $filename = $type_prefix . 'report_general_items_'.date('YmdHis').'-' .$tray->user_id;
 
         $files = JobBatchingTray::where('job_batch_id', $batch->id);
 
@@ -236,7 +236,7 @@ trait JobReportTrait
 
         if ($zip->open($pathZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
             foreach ($files->get() as $file) {
-                $ouput = $disk->get(DIRECTORY_SEPARATOR.$this->getReportPath($request['format']).DIRECTORY_SEPARATOR.$file->generated_filename);
+                $ouput = $disk->get(DIRECTORY_SEPARATOR.$this->getReportPath($format).DIRECTORY_SEPARATOR.$file->generated_filename);
                 $zip->addFromString($file->generated_filename, $ouput);
             }
             $zip->close();
@@ -255,18 +255,22 @@ trait JobReportTrait
 
     public function jobBatchFailed($batch_id, $tray_id)
     {
-        DB::table('job_batches')->where('id', $batch_id)->delete();
+        try {
+            DB::table('job_batching_trays')->where('job_batch_id', $batch_id)->delete();
+            DB::table('job_batches')->where('id', $batch_id)->delete();
 
-        // Borrar los jobs pendientes del batch (si usas base de datos)
-        DB::table('jobs')->where('payload', 'like', "%{$batch_id}%")->delete();
+            DB::table('jobs')->where('payload', 'like', "%{$batch_id}%")->delete();
 
-        // Borrar los jobs fallidos asociados
-        DB::table('failed_jobs')->where('payload', 'like', "%{$batch_id}%")->delete();
+            DB::table('failed_jobs')->where('payload', 'like', "%{$batch_id}%")->delete();
+        } catch (\Throwable $e) {
+            Log::error('Error al limpiar batch fallido: ' . $e->getMessage());
+        }
 
         $tray = $this->findDownloadTray($tray_id);
-        $tray->date_end = date('Y-m-d H:i:s');
-        $tray->status = 'FAILED';
-        $tray->save();
-
+        if ($tray) {
+            $tray->date_end = date('Y-m-d H:i:s');
+            $tray->status = 'FAILED';
+            $tray->save();
+        }
     }
 }

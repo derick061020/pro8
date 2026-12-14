@@ -148,12 +148,18 @@ class DemoEnvironmentController extends Controller
     {
         $client = Client::find($client_id);
 
+        $subdomain = '';
+        if ($client && $client->hostname) {
+            $subdomain = explode('.', $client->hostname->fqdn)[0];
+        }
+
         return [
             'success' => true,
             'data' =>[
                 'enabled_cron_restore_bkdemo' => (bool)$client->enabled_cron_restore_bkdemo,
                 'restore_dbname_bkdemo' => $client->restore_dbname_bkdemo,
-                'restore_type_bkdemo' => $client->restore_type_bkdemo
+                'restore_type_bkdemo' => $client->restore_type_bkdemo,
+                'subdomain' => $subdomain,
             ]
         ];
 

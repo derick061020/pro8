@@ -1,0 +1,10 @@
+{
+    "label": "Farmacia",
+    "position": 3,
+    "icon": "medicine-syrup",
+    "link": {
+        "type": "generated-index",
+        "slug": "farmacia",
+        "description": "Todo lo del menú Farmacia: activa el giro, registra tus medicamentos con su código DIGEMID y genera el archivo de precios para DIGEMID."
+    }
+}

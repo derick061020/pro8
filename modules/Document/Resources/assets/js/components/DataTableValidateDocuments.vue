@@ -27,7 +27,8 @@
                         <div class="form-group"  :class="{'has-danger': errors.start_number}">
                             <label class="control-label">Número inicial<span class="text-danger"> *</span></label> 
                             <el-input placeholder="Ingresar"
-                                v-model="search.start_number">
+                                v-model="search.start_number"
+                                @focus="$event.target.select()">
                             </el-input>
                             <small class="form-control-feedback" v-if="errors.start_number" v-text="errors.start_number[0]"></small>
                         </div>
@@ -36,17 +37,18 @@
                         <div class="form-group"  >
                             <label class="control-label">Número final</label> 
                             <el-input placeholder="Ingresar"
-                                v-model="search.end_number">
+                                v-model="search.end_number"
+                                @focus="$event.target.select()">
                             </el-input>
                         </div>
                     </div> 
                      
                     <div class="col-12 d-flex mt-4"> 
-                        <el-button class="submit me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-check" >Validar documentos</el-button>
-                        <el-button class="submit me-2" type="info" @click.prevent="cleanInputs"  icon="el-icon-delete" >Limpiar </el-button>
+                        <el-button class="me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-check" >Validar documentos</el-button>
+                        <el-button class="me-2" type="info" @click.prevent="cleanInputs"  icon="el-icon-delete" >Limpiar </el-button>
 
                         <template v-if="records.length > 0">
-                            <el-button class="submit" type="danger" @click.prevent="clickRegularizeDocuments" icon="el-icon-edit" >Regularizar documentos</el-button>
+                            <el-button type="danger" @click.prevent="clickRegularizeDocuments" icon="el-icon-edit" >Regularizar documentos</el-button>
                         </template>
 
                     </div>             

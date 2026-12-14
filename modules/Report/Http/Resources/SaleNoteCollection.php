@@ -4,16 +4,23 @@
 
     use App\Models\Tenant\Catalogs\DocumentType;
     use App\Models\Tenant\SaleNote;
+    use App\Traits\LoadsCollectionRelations;
     use Illuminate\Http\Resources\Json\ResourceCollection;
+    use Modules\Report\Helpers\ReportPreloadHelper;
 
     class SaleNoteCollection extends ResourceCollection
     {
+        use LoadsCollectionRelations;
 
 
         public function toArray($request)
         {
 
             $document_type = DocumentType::find('80');
+
+            // Relaciones que cada fila lee al transformarse: se cargan una sola vez
+            $this->loadCollectionRelations(['seller', 'agent', 'quotation.sale_opportunity', 'documents']);
+            ReportPreloadHelper::loadWebPlatforms($this->getCollectionModels());
 
             return $this->collection->transform(function ($row, $key) use ($document_type) {
                 $document_type_id = $document_type->id;
@@ -31,7 +38,7 @@
 
                 $state = $row->state_type_id;
 
-                $web_platforms = $row->getPlatformThroughItems();
+                $web_platforms = ReportPreloadHelper::getWebPlatforms($row);
                 $seller = $row->getSellerData();
 
                 return [
@@ -50,6 +57,7 @@
                     'currency_type_id' => $row->currency_type_id,
                     'series' => $row->series,
                     'establishment_id' => $row->establishment_id,
+                    'establishment_description' => ReportPreloadHelper::getEstablishmentName($row),
                     'alone_number' => $row->number,
                     'purchase_order' => $row->purchase_order,
                     'guides' => !empty($row->guides) ? (array)$row->guides : null,
@@ -96,6 +104,16 @@
                     'agent_name' => optional($row->agent)->search_description,
                     'reference_data' => $row->reference_data,
                     'plate_number' => $row->getPlateNumberSaleReport(),
+
+                    // Columnas compartidas con comprobantes y cotizaciones
+                    'serie' => $row->series,
+                    'time_of_issue' => $row->time_of_issue,
+                    'total_canceled' => (bool) $row->total_canceled,
+                    'customer_region' => optional(optional($row->customer)->department)->description,
+                    'documents' => $row->documents->map(function ($document) {
+                        return ['number_full' => $document->number_full];
+                    }),
+                    'total_discount' => $row->total_discount,
                 ];
             });
         }

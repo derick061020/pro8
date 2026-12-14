@@ -64,7 +64,7 @@
                                 <th  class="text-center">Cod. Interno</th>
                                 <th  class="celda-item">Producto</th>
                                 <th  class="text-center">Unidad</th>
-                                <th  class="text-center">Categoria</th>
+                                <th  class="text-center">Categoría</th>
                                 <th  class="text-center">Cantidad Total</th>
                                 <th  class="text-center">Total de venta</th>
                             </tr>

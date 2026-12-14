@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Configuration;
-use Modules\Finance\Helpers\UploadFileHelper;
+use App\Helpers\LoginImageUpload;
 
 
 class LoginConfigurationController extends Controller
@@ -30,7 +30,7 @@ class LoginConfigurationController extends Controller
             $name = time() . '.' . $ext;
             $path = 'public/uploads/login';
 
-            UploadFileHelper::checkIfValidFile($name, $file->getPathName(), true);
+            LoginImageUpload::validate($name, $file->getPathName());
 
             $file->storeAs($path, $name);
 

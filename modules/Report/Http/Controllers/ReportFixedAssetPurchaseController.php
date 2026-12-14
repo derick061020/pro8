@@ -13,6 +13,7 @@ use App\Models\Tenant\Purchase;
 use App\Models\Tenant\Company;
 use Carbon\Carbon;
 use Modules\Report\Http\Resources\FixedAssetPurchaseCollection;
+use Modules\Report\Helpers\ReportTotalsHelper;
 use Modules\Purchase\Models\FixedAssetPurchase;
 
 class ReportFixedAssetPurchaseController extends Controller
@@ -47,7 +48,13 @@ class ReportFixedAssetPurchaseController extends Controller
     {
         $records = $this->getRecords($request->all(), FixedAssetPurchase::class);
 
-        return new FixedAssetPurchaseCollection($records->paginate(config('tenant.items_per_page')));
+        // Totales del pie sobre todo el filtro (el total incluye la percepción, como la fila)
+        $totals = ReportTotalsHelper::documentTotals($records, [
+            'total_expression' => 'total + COALESCE(total_perception, 0)',
+        ]);
+
+        return (new FixedAssetPurchaseCollection($records->paginate(config('tenant.items_per_page'))))
+            ->additional(['totals' => $totals]);
     }
 
 

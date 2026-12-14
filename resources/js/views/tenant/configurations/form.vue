@@ -7,9 +7,45 @@
                 <li><span class="text-muted">Avanzado</span></li>
             </ol>
         </div>
+        <div class="advanced-settings mb-3 config-search-section">
+            <section class="card-body" aria-label="Buscar configuraciones avanzadas">
+                <div class="advanced-search-copy">
+                    <span class="advanced-search-icon"><i class="fas fa-search" aria-hidden="true"></i></span>
+                    <div>
+                        <strong>Buscar configuraciones</strong>
+                        <small class="text-muted">Filtra por nombre, descripción o términos relacionados.</small>
+                    </div>
+                </div>
+                <el-input
+                    ref="advancedSearchInput"
+                    v-model="advancedSearchQuery"
+                    class="advanced-search-control"
+                    type="search"
+                    inputmode="search"
+                    enterkeyhint="search"
+                    autocapitalize="off"
+                    autocorrect="off"
+                    spellcheck="false"
+                    prefix-icon="el-icon-search"
+                    autocomplete="off"
+                    clearable
+                    placeholder="Ej. sucursal, almacén, stock..."
+                    aria-label="Buscar dentro de configuración avanzada"
+                    @input="scheduleAdvancedFilter"
+                    @clear="clearAdvancedSearch"
+                    @focus.native="ensureAdvancedSearchKeyboard">
+                </el-input>
+                <div v-if="advancedSearchQuery" class="advanced-search-feedback text-muted" aria-live="polite">
+                    <span v-if="advancedSearchMatchCount">
+                        {{ advancedSearchMatchCount }} opción(es) encontrada(s) para “{{ advancedSearchQuery }}”.
+                    </span>
+                    <span v-else>No se encontraron configuraciones relacionadas con “{{ advancedSearchQuery }}”.</span>
+                </div>
+            </section>
+        </div>
         <template>
             <form autocomplete="off">
-                <el-tabs v-model="activeName" type="border-card" class="rounded advanced-settings">                    
+                <el-tabs ref="advancedSettings" v-model="activeName" type="border-card" class="rounded advanced-settings">
                     <el-tab-pane class="mb-3" name="second">
                         <span slot="label">Visual</span>
                         <div class="row switch-configuration-container">
@@ -36,12 +72,13 @@
                                         </div>
                                     </div>
                                     <div class="row mx-0 adv-conf-container">
+                                        <div class="col-12 seller-group">Precios</div>
+
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Editar precio para todos los vendedores
-                                            
+                                                Los vendedores pueden cambiar el precio al vender
                                                 <el-tooltip class="item"
-                                                    content="Para habilitarlo solo a algunos usuarios, desactiva esta opción y configúralo en Usuarios."
+                                                    content="Aplica a todos los vendedores. Para habilitarlo solo a algunos, desactiva esta opción y marca Editar precios de productos en Usuarios."
                                                     effect="dark" placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
@@ -55,31 +92,40 @@
                                         </div>
 
                                         <div class="col-12">
-                                            <label class="control-label">Permitir Ver el saldo en balance de finanzas a
-                                                vendedores</label>
-                                            <div :class="{ 'has-danger': errors.seller_can_view_balance }" class="form-group">
-                                                <el-switch v-model="form.seller_can_view_balance"
+                                            <label class="control-label">
+                                                Limitar el descuento que dan los vendedores en el POS
+                                                <el-tooltip class="item"
+                                                    content="Define el porcentaje máximo de descuento por venta"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.restrict_seller_discount }" class="form-group">
+                                                <el-switch v-model="form.restrict_seller_discount"
                                                             @change="submit"></el-switch>
-                                                <small v-if="errors.seller_can_view_balance" class="form-control-feedback"
-                                                    v-text="errors.seller_can_view_balance[0]"></small>
+                                                <small v-if="errors.restrict_seller_discount" class="form-control-feedback"
+                                                    v-text="errors.restrict_seller_discount[0]"></small>
+                                            </div>
+                                        </div>
+                                        <div v-if="form.restrict_seller_discount" class="inputs-column">
+                                            <label class="control-label">Descuento máximo (%)</label>
+                                            <div :class="{ 'has-danger': errors.sellers_discount_limit }" class="form-group w-50">
+                                                <el-input-number v-model="form.sellers_discount_limit" :min="0.01" :max="95"
+                                                    :precision="2" :step="1" @change="submit"></el-input-number>
+                                                <small v-if="errors.sellers_discount_limit" class="form-control-feedback"
+                                                    v-text="errors.sellers_discount_limit[0]"></small>
                                             </div>
                                         </div>
 
                                         <div class="col-12">
-                                            <label class="control-label">Permitir generar comprobante de pago desde
-                                                cotización a vendedores</label>
-                                            <div :class="{ 'has-danger': errors.quotation_allow_seller_generate_sale }"
-                                                class="form-group">
-                                                <el-switch v-model="form.quotation_allow_seller_generate_sale"
-                                                    @change="submit"></el-switch>
-                                                <small v-if="errors.quotation_allow_seller_generate_sale"
-                                                    class="form-control-feedback"
-                                                    v-text="errors.quotation_allow_seller_generate_sale[0]"></small>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="control-label">Permitir crear productos a vendedores</label>
+                                            <label class="control-label">
+                                                Los vendedores pueden crear productos mientras venden
+                                                <el-tooltip class="item"
+                                                    content="Muestra el botón para crear un producto nuevo en la ventana de agregar productos"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
                                             <div :class="{ 'has-danger': errors.seller_can_create_product }" class="form-group">
                                                 <el-switch v-model="form.seller_can_create_product"
                                                             @change="submit"></el-switch>
@@ -88,42 +134,62 @@
                                             </div>
                                         </div>
 
+                                        <div class="col-12 seller-group">Comprobantes</div>
+
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Permite habilitar las acciones para vendedores
-                                                <el-tooltip class="item" content="Disponible en Oportunidad de Venta y Pedidos"
+                                                Los vendedores solo usan la serie asignada en Usuarios
+                                                <el-tooltip class="item"
+                                                    content="La serie se configura al crear o editar el usuario. En Factura, Boleta, Nota de venta y Guía de remisión"
                                                     effect="dark" placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
                                             </label>
-                                            <div :class="{ 'has-danger': errors.seller_can_generate_sale_opportunities }"
-                                                class="form-group">
-                                                <el-switch v-model="form.seller_can_generate_sale_opportunities"
+                                            <div :class="{ 'has-danger': errors.restrict_series_selection_seller }" class="form-group">
+                                                <el-switch v-model="form.restrict_series_selection_seller"
                                                             @change="submit"></el-switch>
-                                                <small v-if="errors.seller_can_generate_sale_opportunities"
-                                                    class="form-control-feedback"
-                                                    v-text="errors.seller_can_generate_sale_opportunities[0]"></small>
+                                                <small v-if="errors.restrict_series_selection_seller" class="form-control-feedback"
+                                                    v-text="errors.restrict_series_selection_seller[0]"></small>
                                             </div>
                                         </div>
 
-                                        <div class="col-12">
-                                            <label class="control-label">Permitir generar pedidos desde cotización a
-                                                vendedores</label>
-                                            <div :class="{ 'has-danger': errors.generate_order_note_from_quotation }"
-                                                class="form-group">
-                                                <el-switch v-model="form.generate_order_note_from_quotation"
-                                                            @change="submit"></el-switch>
-                                                <small v-if="errors.generate_order_note_from_quotation"
-                                                    class="form-control-feedback"
-                                                    v-text="errors.generate_order_note_from_quotation[0]"></small>
+                                        <!-- Cada casilla guarda su propia configuración -->
+                                        <div class="inputs-column">
+                                            <label class="control-label">Los vendedores pueden convertir:</label>
+                                            <div class="col-12 seller-convert-option">
+                                                <label class="control-label">Cotización → Comprobante</label>
+                                                <el-switch v-model="form.quotation_allow_seller_generate_sale"
+                                                    @change="submit"></el-switch>
                                             </div>
+                                            <div class="col-12 seller-convert-option">
+                                                <label class="control-label">Cotización → Pedido</label>
+                                                <el-switch v-model="form.generate_order_note_from_quotation"
+                                                    @change="submit"></el-switch>
+                                            </div>
+                                            <div class="col-12 seller-convert-option">
+                                                <label class="control-label">
+                                                    Pedido → Comprobante y Oportunidad → Cotización
+                                                    <el-tooltip class="item"
+                                                        content="Muestra Generar comprobante en Pedidos, y Generar Cotización y Generar O. Compra en Oportunidad de venta"
+                                                        effect="dark" placement="top-start">
+                                                        <i class="fa fa-info-circle"></i>
+                                                    </el-tooltip>
+                                                </label>
+                                                <el-switch v-model="form.seller_can_generate_sale_opportunities"
+                                                    @change="submit"></el-switch>
+                                            </div>
+                                            <small v-for="field in ['quotation_allow_seller_generate_sale', 'generate_order_note_from_quotation', 'seller_can_generate_sale_opportunities']"
+                                                v-if="errors[field]" :key="field" class="form-control-feedback text-danger"
+                                                v-text="errors[field][0]"></small>
                                         </div>
+
+                                        <div class="col-12 seller-group">Acceso a información</div>
 
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Filtrar clientes según vendedor asignado
+                                                Cada vendedor ve solo sus clientes asignados
                                                 <el-tooltip class="item"
-                                                    content="Aplica para usuarios con perfil Vendedor - Disponible en Clientes y Ventas/Comprobante electrónico"
+                                                    content="En la lista de Clientes y al buscar el cliente de un comprobante"
                                                     effect="dark" placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
@@ -137,13 +203,89 @@
                                         </div>
 
                                         <div class="col-12">
+                                            <label class="control-label">Los vendedores ven el saldo en Finanzas › Balance</label>
+                                            <div :class="{ 'has-danger': errors.seller_can_view_balance }" class="form-group">
+                                                <el-switch v-model="form.seller_can_view_balance"
+                                                            @change="submit"></el-switch>
+                                                <small v-if="errors.seller_can_view_balance" class="form-control-feedback"
+                                                    v-text="errors.seller_can_view_balance[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
                                             <label class="control-label">
-                                                Habilitar reportes de caja a vendedores
+                                                Los vendedores pueden ver los reportes de su caja
                                             </label>
                                             <div :class="{ 'has-danger': errors.available_cash_report_seller }" class="form-group">
                                                 <el-switch v-model="form.available_cash_report_seller" @change="submit"></el-switch>
                                                 <small v-if="errors.available_cash_report_seller" class="invalid-feedback"
                                                     v-text="errors.available_cash_report_seller[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="control-label">
+                                                Los vendedores hacen el arqueo al cerrar su caja
+                                                <el-tooltip class="item"
+                                                    content="Desactivado, el vendedor cierra sin contar el efectivo: el arqueo se registra automáticamente con el efectivo teórico, bajo responsabilidad de la empresa"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.seller_does_cash_count }" class="form-group">
+                                                <el-switch v-model="form.seller_does_cash_count" @change="submit"></el-switch>
+                                                <small v-if="errors.seller_does_cash_count" class="invalid-feedback"
+                                                    v-text="errors.seller_does_cash_count[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="control-label">
+                                                Los vendedores ven los valores contables de su caja
+                                                <el-tooltip class="item"
+                                                    content="En Finanzas › Caja general: saldo inicial, efectivo teórico, total teórico y resultado del arqueo (sobrante o faltante)"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.seller_can_view_cash_balances }" class="form-group">
+                                                <el-switch v-model="form.seller_can_view_cash_balances" @change="submit"></el-switch>
+                                                <small v-if="errors.seller_can_view_cash_balances" class="invalid-feedback"
+                                                    v-text="errors.seller_can_view_cash_balances[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="control-label">
+                                                Los vendedores ven el historial de costos en el POS
+                                                <el-tooltip class="item"
+                                                    content="Al vender en el POS, pueden consultar los costos de compra del producto"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.pos_cost_price }" class="form-group">
+                                                <el-switch v-model="form.pos_cost_price"
+                                                            @change="submit"></el-switch>
+                                                <small v-if="errors.pos_cost_price" class="form-control-feedback"
+                                                    v-text="errors.pos_cost_price[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="control-label">
+                                                Los vendedores ven el historial de compras del cliente en el POS
+                                                <el-tooltip class="item"
+                                                    content="Al vender en el POS, pueden consultar lo que el cliente compró antes"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.pos_history }" class="form-group">
+                                                <el-switch v-model="form.pos_history"
+                                                            @change="submit"></el-switch>
+                                                <small v-if="errors.pos_history" class="form-control-feedback"
+                                                    v-text="errors.pos_history[0]"></small>
                                             </div>
                                         </div>
                                     </div>
@@ -167,13 +309,11 @@
                                     <div class="row mx-0 adv-conf-container">
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Productos de una ubicación (Stock)
-                                                <el-tooltip class="item" effect="dark" placement="top-start">
+                                                Mostrar solo el stock del almacén del usuario
+                                                <el-tooltip class="item"
+                                                    content="En Productos y en el POS se ve el stock de ese almacén, sin el detalle por almacén"
+                                                    effect="dark" placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
-                                                    <div slot="content">
-                                                        Mostrar stock de los productos de 1 almacén - Disponible en Listado de
-                                                        productos / POS Lista de productos.<br />
-                                                    </div>
                                                 </el-tooltip>
                                             </label>
                                             <div :class="{ 'has-danger': errors.product_only_location }" class="form-group">
@@ -186,26 +326,26 @@
 
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Mostrar costo ponderado
+                                                Mostrar solo los productos del almacén del usuario
                                                 <el-tooltip class="item"
-                                                    content="Muestra el costo ponderado en formulario producto de compras"
+                                                    content="En la lista de Productos se ocultan los que no están en el almacén de la sucursal del usuario"
                                                     effect="dark" placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
                                             </label>
-                                            <div :class="{ 'has-danger': errors.show_weighted_cost_purchase }" class="form-group">
-                                                <el-switch v-model="form.show_weighted_cost_purchase"
+                                            <div :class="{ 'has-danger': errors.list_items_by_warehouse }" class="form-group">
+                                                <el-switch v-model="form.list_items_by_warehouse"
                                                             @change="submit"></el-switch>
-                                                <small v-if="errors.show_weighted_cost_purchase" class="form-control-feedback"
-                                                    v-text="errors.show_weighted_cost_purchase[0]"></small>
+                                                <small v-if="errors.list_items_by_warehouse" class="form-control-feedback"
+                                                    v-text="errors.list_items_by_warehouse[0]"></small>
                                             </div>
                                         </div>
 
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Mostrar cantidad unificada al agregar un mismo producto
+                                                Juntar en una línea el mismo producto agregado varias veces
                                                 <el-tooltip class="item"
-                                                    content="Al agregar un mismo producto más de una vez, se unificará en una sola línea sumando las cantidades - Disponible para Factura, Boleta y Notas de venta"
+                                                    content="Suma las cantidades en una sola línea. En Factura, Boleta y Nota de venta; no aplica a productos con series o lotes"
                                                     effect="dark" placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
@@ -237,26 +377,12 @@
 
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Agregar descripción al producto
+                                                No vender por debajo del precio de compra
                                                 <el-tooltip class="item"
-                                                    content="Asigna el nombre y descripción al campo 'Reemplazar nombre'. Disponible para Factura, Boleta, Cotización y Notas de venta."
+                                                    content="En POS, factura, boleta y nota de venta. El precio de venta con IGV no puede ser menor que el de compra"
                                                     effect="dark" placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
-                                            </label>
-                                        
-                                            <div :class="{ 'has-danger': errors.add_description_to_document_item }"
-                                                class="form-group">
-                                                <el-switch v-model="form.add_description_to_document_item"
-                                                            @change="submit"></el-switch>
-                                                <small v-if="errors.add_description_to_document_item" class="form-control-feedback"
-                                                    v-text="errors.add_description_to_document_item[0]"></small>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="control-label">
-                                                Restringir precio de venta inferior a compra
                                             </label>
                                         
                                             <div :class="{ 'has-danger': errors.condition_sale_purchase_price_to_item }"
@@ -268,30 +394,11 @@
                                                     v-text="errors.condition_sale_purchase_price_to_item[0]"></small>
                                             </div>
                                         </div>
-                            
 
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Listar productos por almacén
-                                                <el-tooltip class="item"
-                                                    content="Filtra los productos disponibles en el almacén relacionado al sucursal asignado al usuario - Disponible en listado de productos"
-                                                    effect="dark" placement="top-start">
-                                                    <i class="fa fa-info-circle"></i>
-                                                </el-tooltip>
-                                            </label>
-                                        
-                                            <div :class="{ 'has-danger': errors.list_items_by_warehouse }" class="form-group">
-                                                <el-switch v-model="form.list_items_by_warehouse"
-                                                            @change="submit"></el-switch>
-                                                <small v-if="errors.list_items_by_warehouse" class="form-control-feedback"
-                                                    v-text="errors.list_items_by_warehouse[0]"></small>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="control-label">
-                                                Restringir venta de productos
-                                                <el-tooltip class="item" content="Disponible para CPE" effect="dark"
+                                                Permitir bloquear productos para factura y boleta
+                                                <el-tooltip class="item" content="Activa en la ficha del producto la casilla Restringir venta en CPE; los productos marcados no se pueden agregar a una factura o boleta" effect="dark"
                                                     placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
@@ -307,7 +414,7 @@
 
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Habilitar opción "Ver" detalles y características completas del producto
+                                                Botón "Ver" con la ficha completa del producto al vender
                                                 <el-tooltip class="item"
                                                     content="Disponible para Factura, Boleta, Cotización y Notas de venta (Productos agregados y Buscar/Agregar productos)"
                                                     effect="dark" placement="top-start">
@@ -380,16 +487,6 @@
                                     </div>
                                     <div class="row mx-0 adv-conf-container">
                                         <div class="col-12">
-                                            <label class="control-label">Restringir fecha de comprobante</label>
-                                            <div :class="{ 'has-danger': errors.restrict_receipt_date }" class="form-group">
-                                                <el-switch v-model="form.restrict_receipt_date"
-                                                    @change="submit"></el-switch>
-                                                <small v-if="errors.restrict_receipt_date" class="form-control-feedback"
-                                                    v-text="errors.restrict_receipt_date[0]"></small>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
                                             <label class="control-label">
                                                 Mostrar totales en el listado de CPE
                                                 <el-tooltip class="item" content="Solo para usuarios tipo admin" effect="dark"
@@ -454,22 +551,6 @@
                                                     @change="submit"></el-switch>
                                                 <small v-if="errors.show_load_voucher" class="form-control-feedback"
                                                     v-text="errors.show_load_voucher[0]"></small>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="control-label">
-                                                Visualizar precio de productos en GRE Remitente
-                                                <el-tooltip class="item"
-                                                    content="Muestra el precio y total de un producto al generar una guía de remisión remitente"
-                                                    effect="dark" placement="top-start">
-                                                    <i class="ri-information-line"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <div :class="{ 'has-danger': errors.enabled_price_items_dispatch }" class="form-group">
-                                                <el-switch v-model="form.enabled_price_items_dispatch" @change="submit"></el-switch>
-                                                <small v-if="errors.enabled_price_items_dispatch" class="invalid-feedback"
-                                                    v-text="errors.enabled_price_items_dispatch[0]"></small>
                                             </div>
                                         </div>
 
@@ -564,6 +645,45 @@
                                     </div>
                                 </div>
                             </div>
+                            <div class="col-md-6 pb-3">
+                                <div class="card-body h-100">
+                                    <div class="d-flex flex-column header-card">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <h5 class="fw-semibold m-0 d-flex align-items-center gap-2">
+                                                <span class="dot"></span>
+                                                <span class="text-primary text-uppercase">Reportes de caja</span>
+                                            </h5>
+                                        </div>
+                                        <div>
+                                            <span class="text-muted">
+                                                Reportes disponibles al generar el reporte de una caja. Los desactivados dejan de mostrarse; no se elimina información.
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="row mx-0 adv-conf-container">
+                                        <div class="col-12" v-for="report in cash_report_catalog" :key="report.type">
+                                            <label class="control-label">
+                                                {{ report.label }}
+                                                <el-tooltip class="item" :content="cashReportTooltip(report)"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div class="form-group">
+                                                <el-switch :value="isCashReportEnabled(report.type)"
+                                                    :disabled="report.toggleable === false"
+                                                    @change="toggleCashReport(report.type, $event)"></el-switch>
+                                                <small v-if="report.legacy_consumers && !isCashReportEnabled(report.type)" class="d-block text-muted">
+                                                    {{ report.legacy_consumers }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div class="col-12" v-if="!cash_report_catalog.length">
+                                            <span class="text-muted">No hay reportes de caja configurados.</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="col-12 pb-3">
                                 <div class="card-body">
                                     <div class="d-flex flex-column header-card">
@@ -594,23 +714,6 @@
                                                     :step="1" @change="submit"></el-input-number>
                                                 <small v-if="errors.new_validator_pagination" class="form-control-feedback"
                                                     v-text="errors.new_validator_pagination[0]"></small>
-                                            </div>
-                                        </div>
-
-                                        <div v-if="typeUser != 'integrator'" class="col-md-6">
-                                            <label class="control-label">
-                                                Días de plazo de envío
-                                                <el-tooltip class="item"
-                                                    content="Validar fecha de emisión en Ventas/Comprobante electrónico"
-                                                    effect="dark" placement="top-start">
-                                                    <i class="fa fa-info-circle"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <div :class="{ 'has-danger': errors.shipping_time_days }" class="form-group w-50">
-                                                <el-input-number v-model="form.shipping_time_days" :min="1" :precision="0"
-                                                    :step="1" @change="submit"></el-input-number>
-                                                <small v-if="errors.shipping_time_days" class="form-control-feedback"
-                                                    v-text="errors.shipping_time_days[0]"></small>
                                             </div>
                                         </div>
 
@@ -852,10 +955,9 @@
                                         <div class="d-flex align-items-center justify-content-between gap-2 ms-3 w-100 flex-wrap">
                                             <div class="d-flex flex-column">
                                                 <h3 class="text-primary fw-bold m-0">Acciones de configuración</h3>
-                                                <p class="text-muted m-0">Pruebe la conexión, consulte el manual o guarde los cambios realizados.</p>
+                                                <p class="text-muted m-0">Pruebe la conexión o guarde los cambios realizados.</p>
                                             </div>
                                             <div class="d-flex flex-wrap gap-2">
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" @click="openMailManual">Ver manual</button>
                                                 <button type="button" class="btn btn-sm btn-outline-success" :disabled="loading_test" @click="testEmail">
                                                     <span v-if="loading_test">Probando...</span>
                                                     <span v-else>Hacer prueba</span>
@@ -890,14 +992,21 @@
                                         </div>
                                     </div>
                                     <div class="row mx-0 adv-conf-container">
-                                        <div v-if="typeUser != 'integrator'" class="inputs-column">
-                                            <label class="control-label">Impuesto bolsa plástica</label>
-                                            <div :class="{ 'has-danger': errors.amount_plastic_bag_taxes }" class="form-group w-50">
-                                                <el-input-number v-model="form.amount_plastic_bag_taxes" :max="0.5" :min="0.1"
-                                                    :precision="2" :step="0.1"
-                                                    @change="changeAmountPlasticBagTaxes"></el-input-number>
-                                                <small v-if="errors.amount_plastic_bag_taxes" class="form-control-feedback"
-                                                    v-text="errors.amount_plastic_bag_taxes[0]"></small>
+                                        <div class="col-12">
+                                            <label class="control-label">Manejo de IGV
+                                                <el-tooltip class="item" effect="dark" placement="top-start">
+                                                    <div slot="content">
+                                                        <strong>Activado (global):</strong> todos los productos se registran con IGV incluido. El checkbox "Incluye Igv" se oculta del formulario de productos.<br />
+                                                        <strong>Desactivado (individual):</strong> el checkbox "Incluye Igv" se muestra y se configura por producto.
+                                                    </div>
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.global_igv_handling }" class="form-group">
+                                                <el-switch v-model="form.global_igv_handling"
+                                                    @change="submit"></el-switch>
+                                                <small v-if="errors.global_igv_handling" class="form-control-feedback"
+                                                    v-text="errors.global_igv_handling[0]"></small>
                                             </div>
                                         </div>
 
@@ -913,6 +1022,17 @@
                                                     @change="submit"></el-switch>
                                                 <small v-if="errors.include_igv" class="form-control-feedback"
                                                     v-text="errors.include_igv[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div v-if="typeUser != 'integrator'" class="inputs-column">
+                                            <label class="control-label">Impuesto bolsa plástica</label>
+                                            <div :class="{ 'has-danger': errors.amount_plastic_bag_taxes }" class="form-group w-50">
+                                                <el-input-number v-model="form.amount_plastic_bag_taxes" :max="0.5" :min="0.1"
+                                                    :precision="2" :step="0.1"
+                                                    @change="changeAmountPlasticBagTaxes"></el-input-number>
+                                                <small v-if="errors.amount_plastic_bag_taxes" class="form-control-feedback"
+                                                    v-text="errors.amount_plastic_bag_taxes[0]"></small>
                                             </div>
                                         </div>
 
@@ -942,6 +1062,7 @@
                                             <div :class="{ 'has-danger': errors.detraction_amount_rounded_int }" class="form-group">
                                                 <el-switch v-model="form.detraction_amount_rounded_int"
                                                             @change="submit"></el-switch>
+                                                <small class="form-text text-muted">Siempre se redondea a entero según SUNAT.</small>
                                                 <small v-if="errors.detraction_amount_rounded_int" class="form-control-feedback"
                                                     v-text="errors.detraction_amount_rounded_int[0]"></small>
                                             </div>
@@ -1044,7 +1165,7 @@
                                     <div class="row mx-0 adv-conf-container">
                                         <div v-if="activeCurrencyTypes.length > 1" class="inputs-column">
                                             <label class="control-label">Moneda predeterminada
-                                                <el-tooltip class="item" content="Solo en Nota de venta y CPE" effect="dark"
+                                                <el-tooltip class="item" content="Moneda con la que se abren los documentos nuevos de ventas, POS, preventa y compras" effect="dark"
                                                     placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
@@ -1092,23 +1213,6 @@
                                                 <small v-if="errors.set_unit_price_dispatch_related_record"
                                                     class="form-control-feedback"
                                                     v-text="errors.set_unit_price_dispatch_related_record[0]"></small>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="control-label">Restringir venta de productos menores al precio de compra
-                                                <el-tooltip class="item"
-                                                    content="Validar que el precio de compra del producto no sea superior al de venta - Disponible Ventas/Comprobante electrónico - Nota de venta"
-                                                    effect="dark" placement="top-start">
-                                                    <i class="fa fa-info-circle"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <div :class="{ 'has-danger': errors.validate_purchase_sale_unit_price }"
-                                                class="form-group">
-                                                <el-switch v-model="form.validate_purchase_sale_unit_price"
-                                                            @change="submit"></el-switch>
-                                                <small v-if="errors.validate_purchase_sale_unit_price" class="form-control-feedback"
-                                                    v-text="errors.validate_purchase_sale_unit_price[0]"></small>
                                             </div>
                                         </div>
 
@@ -1164,24 +1268,40 @@
                                                 </el-select>
                                                 <small v-if="errors.global_discount_type_id" class="form-control-feedback"
                                                     v-text="errors.global_discount_type_id[0]"></small>
-                                            
-                                                    <!-- <div class="col-md-12 mt-2">
-                                                        <div :class="{ 'has-danger': errors.exact_discoutn }"
-                                                        class="form-group" v-if="validateDiscountAffectBase">
-                                                        <label class="control-label"> Ajustar descuento automaticamente
-                                                            <el-tooltip class="item"
-                                                            content="Recalcula el monto del descuento para que el comprobante refleje el descuento de forma adecuada. Si indicas S/5.00 como descuento, el sistema lo ajustará a S/4.24 en la base imponible."
-                                                            effect="dark" placement="top-start">
-                                                            <i class="fa fa-info-circle"></i>
-                                                        </el-tooltip>
-                                                    </label>
-                                                    <div>
-                                                        <el-switch v-model="form.exact_discount"
-                                                                @change="submit"></el-switch>
-                                                        <small v-if="errors.exact_discount" class="form-control-feedback"
-                                                        v-text="errors.exact_discount[0]"></small>
-                                                    </div>
-                                                    </div> -->
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="control-label">
+                                                Habilitar descuento global
+                                                <el-tooltip class="item"
+                                                    content="Permite aplicar descuento global en POS, ventas, cotizaciones y servicios técnicos"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.enable_global_discount }" class="form-group">
+                                                <el-switch v-model="form.enable_global_discount" @change="submit"></el-switch>
+                                                <small v-if="errors.enable_global_discount" class="form-control-feedback"
+                                                    v-text="errors.enable_global_discount[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="inputs-column">
+                                            <label class="control-label">
+                                                Descuento por defecto
+                                                <el-tooltip class="item" effect="dark" placement="top-start"
+                                                    content="Selecciona si el descuento se ingresa por monto o porcentaje en Nuevo comprobante, Punto de venta y Venta rápida.">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.default_discount_input_type }" class="form-group w-50">
+                                                <el-select v-model="form.default_discount_input_type" @change="submit">
+                                                    <el-option label="Monto" value="amount"></el-option>
+                                                    <el-option label="Porcentaje" value="percentage"></el-option>
+                                                </el-select>
+                                                <small v-if="errors.default_discount_input_type" class="form-control-feedback"
+                                                    v-text="errors.default_discount_input_type[0]"></small>
                                             </div>
                                         </div>
 
@@ -1302,7 +1422,7 @@
                                         <div class="col-12">
                                             <label class="control-label">Modificar valores en previsualización del documento
                                                 <el-tooltip class="item"
-                                                    content="Cantidad, precios, totales - Disponible para Factura, Boleta, Cotización y Notas de venta"
+                                                    content="Cantidad, precios, totales - Disponible para Factura, Boleta, Cotización, Notas de venta y Compras"
                                                     effect="dark" placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
@@ -1357,21 +1477,53 @@
                                         <div class="d-flex justify-content-between align-items-center">
                                             <h5 class="fw-semibold m-0 d-flex align-items-center gap-2">
                                                 <span class="dot"></span>
-                                                <span class="text-primary text-uppercase">Comunicación de Baja (RA)</span>
+                                                <span class="text-primary text-uppercase">Plazos de Envío</span>
                                             </h5>
                                         </div>
                                         <div>
                                             <span class="text-muted">
-                                                Reglas para el envío de comunicaciones de baja a SUNAT.
+                                                Plazos para la fecha del comprobante y para el envío de comunicaciones de baja a SUNAT.
                                             </span>
                                         </div>
                                     </div>
                                     <div class="row mx-0 adv-conf-container">
+                                        <div class="col-12">
+                                            <label class="control-label">Restringir fecha de comprobante
+                                                <el-tooltip class="item"
+                                                    content="Validar fecha de emisión en Ventas/Comprobante electrónico"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.restrict_receipt_date }" class="form-group">
+                                                <el-switch v-model="form.restrict_receipt_date"
+                                                    @change="submit"></el-switch>
+                                                <small v-if="errors.restrict_receipt_date" class="form-control-feedback"
+                                                    v-text="errors.restrict_receipt_date[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <template v-if="typeUser != 'integrator' && form.restrict_receipt_date">
+                                            <div class="inputs-column">
+                                                <label class="control-label">
+                                                    Días de plazo de envío
+                                                </label>
+                                                <div :class="{ 'has-danger': errors.shipping_time_days }"
+                                                    class="form-group w-50">
+                                                    <el-input-number v-model="form.shipping_time_days" :min="1"
+                                                        :precision="0" :step="1" @change="submit"></el-input-number>
+                                                    <small v-if="errors.shipping_time_days" class="form-control-feedback"
+                                                        v-text="errors.shipping_time_days[0]"></small>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2"></div>
+                                        </template>
+
                                         <template v-if="typeUser != 'integrator'">
                                             <div class="col-12">
                                                 <label class="control-label">Restringir envío de comunicación de baja (RA)
                                                     <el-tooltip class="item"
-                                                        content="Se validará los días de plazo de envío para la anulación del documento - Disponible para anulaciones de Facturas y Notas relacionadas"
+                                                        content="Se validará los días de plazo de envío para la anulación del documento - Disponible para anulaciones de Facturas, Boletas y Notas relacionadas"
                                                         effect="dark" placement="top-start">
                                                         <i class="fa fa-info-circle"></i>
                                                     </el-tooltip>
@@ -1446,35 +1598,6 @@
                                             </div>
                                         </div>
 
-                                        <div class="col-md-6 col-12">
-                                            <div class="d-flex flex-column align-items-start">
-                                                <div class="d-flex">
-                                                    <div :class="{ 'has-danger': errors.global_igv_handling }" class="form-group">
-                                                        <el-switch v-model="form.global_igv_handling"
-                                                            @change="submit"></el-switch>
-                                                        <small v-if="errors.global_igv_handling" class="form-control-feedback"
-                                                            v-text="errors.global_igv_handling[0]"></small>
-                                                    </div>
-                                                    <label class="control-label ms-2">Manejo de IGV
-                                                        <el-tooltip class="item" effect="dark" placement="top-start">
-                                                            <div slot="content">
-                                                                <strong>Activado (global):</strong> todos los productos se registran con IGV incluido. El checkbox "Incluye Igv" se oculta del formulario de productos.<br />
-                                                                <strong>Desactivado (individual):</strong> el checkbox "Incluye Igv" se muestra y se configura por producto.
-                                                            </div>
-                                                            <i class="fa fa-info-circle"></i>
-                                                        </el-tooltip>
-                                                    </label> 
-                                                </div>
-                                                <div>
-                                                    <span v-if="form.global_igv_handling" class="text-muted small">
-                                                        Todos los productos se registrarán con IGV incluido. El checkbox "Incluye IGV" no aparecerá en el formulario.
-                                                    </span>
-                                                    <span v-else class="text-muted small">
-                                                        El checkbox "Incluye IGV" se mostrará en el formulario y podrás configurarlo producto por producto.
-                                                    </span>
-                                                </div> 
-                                            </div>                              
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1527,25 +1650,6 @@
                                         </div>
 
                                         <div class="col-12">
-                                            <label class="control-label">Mostrar ticket 50mm
-                                                <el-tooltip class="item" effect="dark" placement="top-start">
-                                                    <div slot="content">Disponible para Ventas (Facturas/Boletas/Notas de
-                                                        Crédito-Débito)
-                                                    </div>
-                                                    <i class="fa fa-info-circle"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <div class="form-group">
-                                                <div :class="{ 'has-danger': errors.show_ticket_50 }" class="form-group">
-                                                    <el-switch v-model="form.show_ticket_50"
-                                                               @change="submit"></el-switch>
-                                                    <small v-if="errors.show_ticket_50" class="form-control-feedback"
-                                                        v-text="errors.show_ticket_50[0]"></small>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
                                             <label class="control-label">Mostrar ticket 80mm
                                                 <el-tooltip class="item" effect="dark" placement="top-start">
                                                     <div slot="content">Disponible para Ventas (Facturas/Boletas/Notas de
@@ -1584,7 +1688,7 @@
                                     </div>
                                     <div class="row mx-0 adv-conf-container">
                                         <div class="inputs-column">
-                                            <label class="control-label">Imágen para encabezado - pdf
+                                            <label class="control-label">Imagen para encabezado - pdf
                                                 <el-tooltip class="item"
                                                     content="Disponible para facturas y boletas en formato a4, usando la plantilla header_image_full_width"
                                                     effect="dark" placement="top-start">
@@ -1873,10 +1977,10 @@
 
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Usar la descripcion como nombre del producto PDF
+                                                Usar la descripción como nombre del producto en el PDF
                                                 <el-tooltip class="item" effect="dark" placement="top-start">
                                                     <div slot="content">
-                                                        En factura/boleta, cotizacion y nota de venta, se usará la descripcion
+                                                        En factura/boleta, cotización y nota de venta, se usará la descripción
                                                         como nombre del producto PDF por defecto.
                                                     </div>
                                                     <i class="fa fa-info-circle"></i>
@@ -1889,6 +1993,46 @@
                                                     <small v-if="errors.item_name_pdf_description" class="form-control-feedback"
                                                         v-text="errors.item_name_pdf_description[0]"></small>
                                                 </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="control-label">
+                                                Usar la descripción y el nombre del producto en el PDF
+                                                <el-tooltip class="item"
+                                                    content="Llena Reemplazar nombre con la descripción y el nombre del producto. En Factura, Boleta, Cotización, Nota de venta y Guía de remisión. Si está activa, tiene prioridad sobre la opción anterior"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.add_description_to_document_item }"
+                                                class="form-group">
+                                                <el-switch v-model="form.add_description_to_document_item"
+                                                            @change="submit"></el-switch>
+                                                <small v-if="errors.add_description_to_document_item" class="form-control-feedback"
+                                                    v-text="errors.add_description_to_document_item[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="inputs-column">
+                                            <label class="control-label">
+                                                Visualización de la unidad de medida
+                                                <el-tooltip class="item" effect="dark" placement="top-start">
+                                                    <div slot="content">
+                                                        Define cómo se muestra la unidad de medida en listados, PDF y tickets:<br>
+                                                        Código (NIU), Símbolo (UND) o Nombre completo (Unidades).
+                                                    </div>
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.unit_type_display }" class="form-group w-50">
+                                                <el-select v-model="form.unit_type_display" class="w-100" @change="submit">
+                                                    <el-option label="Código (NIU)" value="code"></el-option>
+                                                    <el-option label="Símbolo (UND)" value="symbol"></el-option>
+                                                    <el-option label="Nombre completo (Unidades)" value="description"></el-option>
+                                                </el-select>
+                                                <small v-if="errors.unit_type_display" class="form-control-feedback"
+                                                    v-text="errors.unit_type_display[0]"></small>
                                             </div>
                                         </div>
 
@@ -2019,6 +2163,31 @@
                                         </div>
                                     </div>
                                     <div class="row mx-0 adv-conf-container">
+                                        <div class="inputs-column">
+                                            <label class="control-label" id="pos-default-payment-method-label">
+                                                Método por defecto
+                                                <el-tooltip class="item" effect="dark" placement="top-start"
+                                                    content="Queda marcado al abrir el cobro. Con Ninguno, la venta empieza sin método seleccionado.">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.pos_default_payment_method_type_id }" class="form-group w-50">
+                                                <el-select :value="form.pos_default_payment_method_type_id || null"
+                                                    class="w-100" placeholder="Ninguno"
+                                                    :loading="loadingPosPaymentMethods"
+                                                    :disabled="savingPosPaymentMethod"
+                                                    no-data-text="No hay métodos activos para cobrar"
+                                                    aria-labelledby="pos-default-payment-method-label"
+                                                    @visible-change="loadPosPaymentMethods"
+                                                    @change="savePosDefaultPaymentMethod">
+                                                    <el-option label="Ninguno" :value="null"></el-option>
+                                                    <el-option v-for="method in posPaymentMethods" :key="method.id"
+                                                        :label="method.description" :value="method.id"></el-option>
+                                                </el-select>
+                                                <small v-if="errors.pos_default_payment_method_type_id" class="form-control-feedback"
+                                                    v-text="errors.pos_default_payment_method_type_id[0]"></small>
+                                            </div>
+                                        </div>
                                         <div class="col-12">
                                             <label class="control-label">Habilitar opciones avanzadas</label>
                                             <div :class="{ 'has-danger': errors.options_pos }" class="form-group">
@@ -2081,9 +2250,6 @@
                                                 <span class="dot"></span>
                                                 <span class="text-primary text-uppercase">Comprobantes por Defecto</span>
                                             </h5>
-                                            <span class="text-muted text-uppercase px-2 options-count">
-                                                3 opciones
-                                            </span>
                                         </div>
                                         <div>
                                             <span class="text-muted">
@@ -2092,15 +2258,15 @@
                                         </div>
                                     </div>
                                     <div class="row mx-0 adv-conf-container">
-                                        <div class="col-12 d-flex align-items-center justify-content-start flex-row" style="flex-direction: row !important; gap: 15px;">
-                                            <label class="control-label mb-0 text-left">
+                                        <div class="inputs-column">
+                                            <label class="control-label">
                                                 Comprobante por defecto
                                                 <el-tooltip class="item" content="Disponible POS y Venta rápida" effect="dark"
                                                     placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
                                             </label>
-                                            <div :class="{ 'has-danger': errors.default_document_type_03 || errors.default_document_type_80 }" class="form-group mb-0 text-right" style="width: 200px;">
+                                            <div :class="{ 'has-danger': errors.default_document_type_03 || errors.default_document_type_80 }" class="form-group w-50">
                                                 <el-select v-model="selectedDefaultDocument" class="w-100">
                                                     <el-option label="Factura" value="01"></el-option>
                                                     <el-option label="Boleta" value="03"></el-option>
@@ -2240,62 +2406,6 @@
                                         </div>
                                     </div>
                                     <div class="row mx-0 adv-conf-container">
-                                        <div class="col-12">
-                                            <label class="control-label">
-                                                Mostrar historial de precio de costos
-                                                <el-tooltip class="item"
-                                                    content="Permite a los usuarios con perfil Vendedor, ver el historial de precio de costos"
-                                                    effect="dark" placement="top-start">
-                                                    <i class="fa fa-info-circle"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <div class="form-group">
-                                                <div :class="{ 'has-danger': errors.pos_cost_price }" class="form-group">
-                                                    <el-switch v-model="form.pos_cost_price"
-                                                               @change="submit"></el-switch>
-                                                    <small v-if="errors.pos_cost_price" class="form-control-feedback"
-                                                        v-text="errors.pos_cost_price[0]"></small>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="control-label">
-                                                Habilitar restricción para descuento
-                                                <el-tooltip class="item" effect="dark" placement="top-start">
-                                                    <div slot="content">
-                                                        Se limitará el porcentaje de descuento que pueden registrar los
-                                                        vendedores por cada venta - Disponible en POS
-                                                    </div>
-                                                    <i class="fa fa-info-circle"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <div class="form-group">
-                                                <div :class="{ 'has-danger': errors.restrict_seller_discount }" class="form-group">
-                                                    <el-switch v-model="form.restrict_seller_discount"
-                                                                @change="submit"></el-switch>
-                                                    <small v-if="errors.restrict_seller_discount" class="form-control-feedback"
-                                                        v-text="errors.restrict_seller_discount[0]"></small>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <template v-if="form.restrict_seller_discount">
-                                            <div class="inputs-column">
-                                                <label class="control-label">
-                                                    Porcentaje límite de descuento
-                                                </label>
-                                                <div :class="{ 'has-danger': errors.sellers_discount_limit }" class="form-group w-50">
-                                                    <el-input-number v-model="form.sellers_discount_limit" :min="0.01" :max="95"
-                                                        :precision="2" :step="1" @change="submit"></el-input-number>
-                                                    <small v-if="errors.sellers_discount_limit" class="form-control-feedback"
-                                                        v-text="errors.sellers_discount_limit[0]"></small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-2">
-                                            </div>
-                                        </template>
-
                                         <div class="col-12">
                                             <label class="control-label">
                                                 Activar descuento por cliente
@@ -2576,23 +2686,6 @@
                                     <div class="row mx-0 adv-conf-container">
                                         <div class="col-12">
                                             <label class="control-label">
-                                                Mostrar historial de compras
-                                                <el-tooltip class="item"
-                                                    content="Permite a los usuarios con perfil Vendedor, ver el historial de compras"
-                                                    effect="dark" placement="top-start">
-                                                    <i class="fa fa-info-circle"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <div :class="{ 'has-danger': errors.pos_history }" class="form-group">
-                                                <el-switch v-model="form.pos_history"
-                                                           @change="submit"></el-switch>
-                                                <small v-if="errors.pos_history" class="form-control-feedback"
-                                                    v-text="errors.pos_history[0]"></small>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="control-label">
                                                 Mostrar nombre completo
                                                 <el-tooltip class="item" effect="dark" placement="top-start">
                                                     <div slot="content">
@@ -2618,12 +2711,12 @@
                                         <div class="d-flex justify-content-between align-items-center">
                                             <h5 class="fw-semibold m-0 d-flex align-items-center gap-2">
                                                 <span class="dot"></span>
-                                                <span class="text-primary text-uppercase">Vendedores y Series</span>
+                                                <span class="text-primary text-uppercase">Agentes de venta</span>
                                             </h5>
                                         </div>
                                         <div>
                                             <span class="text-muted">
-                                                Restricciones aplicables al usuario vendedor.
+                                                Personas que registras en el POS como intermediarias de la venta.
                                             </span>
                                         </div>
                                     </div>
@@ -2646,24 +2739,6 @@
                                                             @change="submit"></el-switch>
                                                 <small v-if="errors.enabled_sales_agents" class="form-control-feedback"
                                                     v-text="errors.enabled_sales_agents[0]"></small>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="control-label">
-                                                Restringir selección de serie para vendedor
-                                                <el-tooltip class="item"
-                                                    content="Configurar la serie por defecto en el registro de usuarios - Disponible en Nuevo CPE y Notas de venta"
-                                                    effect="dark" placement="top-start">
-                                                    <i class="fa fa-info-circle"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <div :class="{ 'has-danger': errors.restrict_series_selection_seller }"
-                                                class="form-group">
-                                                <el-switch v-model="form.restrict_series_selection_seller"
-                                                            @change="submit"></el-switch>
-                                                <small v-if="errors.restrict_series_selection_seller" class="form-control-feedback"
-                                                    v-text="errors.restrict_series_selection_seller[0]"></small>
                                             </div>
                                         </div>
                                     </div>
@@ -2880,7 +2955,7 @@
                                         <div class="inputs-column" v-if="form.finances.apply_arrears">
                                             <label class="control-label">Cantidad a aplicar por día</label>
                                             <div class="form-group w-50 d-flex">
-                                                <el-input v-model="form.finances.arrears_amount" class="input-with-select" placeholder="Please input">
+                                                <el-input v-model="form.finances.arrears_amount" class="input-with-select" placeholder="Monto por día">
                                                 </el-input>
                                                 <button class="btn btn-sm btn-primary ms-2" @click="submit">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-device-floppy"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2" /><path d="M10 14a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M14 4l0 4l-6 0l0 -4" /></svg>
@@ -3118,13 +3193,32 @@
                                             </div>
                                         </div>
 
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 pb-3">
+                                <div class="card-body h-100">
+                                    <div class="d-flex flex-column header-card">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <h5 class="fw-semibold m-0 d-flex align-items-center gap-2">
+                                                <span class="dot"></span>
+                                                <span class="text-primary text-uppercase">Sistema por puntos</span>
+                                            </h5>
+                                        </div>
+                                        <div>
+                                            <span class="text-muted">
+                                                Puntos que acumulan los clientes por sus compras y canje de puntos como descuento.
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="row mx-0 adv-conf-container">
                                         <div class="col-12">
                                             <label class="control-label ms-1 mt-0">
                                                 Habilitar sistema por puntos
                                                 <el-tooltip class="item" effect="dark" placement="top-start">
                                                     <i class="fa fa-info-circle"></i>
                                                     <div slot="content">
-                                                        <strong>Disponible en Nuevo cpe y POS</strong><br /><br />
+                                                        <strong>Disponible en Nuevo cpe, Nota de venta y POS</strong><br /><br />
                                                         El monto de venta equivale a X N° de puntos<br /><br />
                                                         Ejemplo: Si tiene configurado como monto S/1, y este es equivalente a 1 punto,
                                                         al realizar una venta por S/100 a cliente X, este acumularía 100 puntos.<br />
@@ -3158,31 +3252,57 @@
                                                 </div>
                                             </div>
                                             <div class="col-12">
-                                                <label class="control-label">Redondear al obtener puntos</label>
-                                                <div :class="{ 'has-danger': errors.round_points_of_sale }" class="form-group">
-                                                    <el-switch v-model="form.round_points_of_sale" @change="submit"></el-switch>
-                                                    <small v-if="errors.round_points_of_sale" class="form-control-feedback"
-                                                        v-text="errors.round_points_of_sale[0]"></small>
+                                                <small class="text-muted">Los puntos ganados se redondean siempre hacia abajo (ej. 9.99 → 9).</small>
+                                            </div>
+
+                                            <!-- descuento por puntos -->
+                                            <div class="col-12 mt-3">
+                                                <label class="control-label font-weight-bold">
+                                                    Descuento por puntos
+                                                    <el-tooltip class="item" effect="dark" placement="top-start">
+                                                        <div slot="content">
+                                                            <strong>Disponible en POS, Nota de venta y Nuevo cpe</strong><br /><br />
+                                                            X puntos equivalen a S/ Y de descuento. Con S/ 0 el canje queda deshabilitado.<br />
+                                                            Solo se descuenta en productos con el check "Permite descuento por puntos".
+                                                        </div>
+                                                        <i class="fa fa-info-circle"></i>
+                                                    </el-tooltip>
+                                                </label>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="control-label">Puntos</label>
+                                                <div :class="{ 'has-danger': errors.points_discount_points }" class="form-group">
+                                                    <el-input-number v-model="form.points_discount_points" :min="1" :precision="0"
+                                                        :step="1" @change="submit"></el-input-number>
+                                                    <small v-if="errors.points_discount_points" class="form-control-feedback"
+                                                        v-text="errors.points_discount_points[0]"></small>
                                                 </div>
                                             </div>
-                                        </template>
-
-                                        <div class="col-12">
-                                            <label class="control-label">
-                                                Revisión de inventario
-                                                <el-tooltip class="item"
-                                                    content="Revisión del inventario del sistema con el escaneado/registrado de forma manual - Disponible en módulo Inventario"
-                                                    effect="dark" placement="top-start">
-                                                    <i class="fa fa-info-circle"></i>
-                                                </el-tooltip>
-                                            </label>
-                                            <div class="form-group" :class="{ 'has-danger': errors.inventory_review }">
-                                                <el-switch v-model="form.inventory_review" @change="submitInventoryConfig"></el-switch>
-                                                <small class="form-control-feedback" v-if="errors.inventory_review"
-                                                    v-text="errors.inventory_review[0]"></small>
+                                            <div class="col-md-6">
+                                                <label class="control-label">Equivalen a S/</label>
+                                                <div :class="{ 'has-danger': errors.points_discount_amount }" class="form-group">
+                                                    <el-input-number v-model="form.points_discount_amount" :min="0" :precision="2"
+                                                        :step="1" @change="submit"></el-input-number>
+                                                    <small v-if="errors.points_discount_amount" class="form-control-feedback"
+                                                        v-text="errors.points_discount_amount[0]"></small>
+                                                </div>
                                             </div>
-                                        </div>
-
+                                            <div class="col-md-6">
+                                                <label class="control-label">Mínimo de puntos para canjear</label>
+                                                <div :class="{ 'has-danger': errors.points_discount_minimum }" class="form-group">
+                                                    <el-input-number v-model="form.points_discount_minimum" :min="0" :precision="0"
+                                                        :step="1" @change="submit"></el-input-number>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="control-label">Tope de descuento por venta (%)</label>
+                                                <div :class="{ 'has-danger': errors.points_discount_max_percent }" class="form-group">
+                                                    <el-input-number v-model="form.points_discount_max_percent" :min="1" :max="100"
+                                                        :precision="2" :step="5" @change="submit"></el-input-number>
+                                                </div>
+                                            </div>
+                                            <!-- descuento por puntos -->
+                                        </template>
                                     </div>
                                 </div>
                             </div>
@@ -3219,7 +3339,7 @@
                                             </div>
 
                                             <div class="col-md-6 col-12">
-                                                <label class="control-label">Generar automáticamente codigo interno del producto</label>
+                                                <label class="control-label">Generar automáticamente código interno del producto</label>
                                                 <div class="form-group" :class="{ 'has-danger': errors.generate_internal_id }">
                                                     <el-switch v-model="form.generate_internal_id" @change="submitInventoryConfig"></el-switch>
                                                     <small class="form-control-feedback" v-if="errors.generate_internal_id"
@@ -3242,9 +3362,100 @@
                                                 </div>
                                             </div>
                                         </template>
+
+                                        <div class="col-md-6 col-12">
+                                            <label class="control-label">
+                                                Revisión de inventario
+                                                <el-tooltip class="item"
+                                                    content="Revisión del inventario del sistema con el escaneado/registrado de forma manual - Disponible en módulo Inventario"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div class="form-group" :class="{ 'has-danger': errors.inventory_review }">
+                                                <el-switch v-model="form.inventory_review" @change="submitInventoryConfig"></el-switch>
+                                                <small class="form-control-feedback" v-if="errors.inventory_review"
+                                                    v-text="errors.inventory_review[0]"></small>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
+                            
+                            <div class="col-md-6 pb-3">
+                                <div class="card-body h-100">
+                                    <div class="d-flex flex-column header-card">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <h5 class="fw-semibold m-0 d-flex align-items-center gap-2">
+                                                <span class="dot"></span>
+                                                <span class="text-primary text-uppercase">Ayuda y Onboarding</span>
+                                            </h5>
+                                            <span class="text-muted text-uppercase px-2 options-count">
+                                                3 opciones
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span class="text-muted">
+                                                Configuración de manuales, tours y resúmenes de ayuda.
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="row mx-0 adv-conf-container">
+                                        
+                                        <div class="col-12">
+                                            <label class="control-label mt-0 ms-1">
+                                                Centro de ayuda
+                                                <el-tooltip class="item"
+                                                    content="Agrega la opción de Centro de Ayuda al menú de la barra superior"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.enable_help_center }" class="form-group">
+                                                <el-switch v-model="form.enable_help_center" @change="submit"></el-switch>
+                                                <small v-if="errors.enable_help_center" class="form-control-feedback"
+                                                    v-text="errors.enable_help_center[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="control-label mt-0 ms-1">
+                                                Resúmenes Contextuales (Burbujas)
+                                                <el-tooltip class="item"
+                                                    content="Habilita pequeñas burbujas que resumen la función de la pantalla actual"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.enable_interactive_tours }" class="form-group">
+                                                <el-switch v-model="form.enable_interactive_tours" @change="submit"></el-switch>
+                                                <small v-if="errors.enable_interactive_tours" class="form-control-feedback"
+                                                    v-text="errors.enable_interactive_tours[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <!--
+                                        <div class="col-12">
+                                            <label class="control-label mt-0 ms-1">
+                                                Tours Interactivos Guiados
+                                                <el-tooltip class="item"
+                                                    content="Habilita guías paso a paso oscureciendo la pantalla para facilitar el aprendizaje de los módulos"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div :class="{ 'has-danger': errors.enable_guided_tours }" class="form-group">
+                                                <el-switch v-model="form.enable_guided_tours" @change="submit"></el-switch>
+                                                <small v-if="errors.enable_guided_tours" class="form-control-feedback"
+                                                    v-text="errors.enable_guided_tours[0]"></small>
+                                            </div>
+                                        </div>
+                                        -->
+
+                                    </div>
+                                </div>
+                            </div>
+                            
                             <div class="col-12 pb-3">
                                 <div class="card-body h-100">
                                     <div class="d-flex flex-column header-card border-0">
@@ -3302,10 +3513,104 @@
 </template>
 
 <style>
+/* Títulos de bloque dentro de la tarjeta Gestión de vendedores */
+.adv-conf-container > .seller-group {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #8a94a6;
+    padding: 0;
+    margin: 18px 0 0;
+}
+.adv-conf-container > .seller-group:first-child {
+    margin-top: 6px;
+}
+.adv-conf-container div.col-12.seller-convert-option {
+    padding: 6px 0 6px 16px;
+}
 .el-tabs__header,
 .el-tabs__nav-wrap {
     border-top-right-radius: 5px;
     border-top-left-radius: 5px;
+}
+.advanced-search-panel {
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid #e3e8f2;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 14px rgba(22, 34, 51, .05);
+}
+.advanced-search-copy {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.advanced-search-copy strong,
+.advanced-search-copy small {
+    display: block;
+}
+.advanced-search-copy small {
+    margin-top: -5px;
+}
+.advanced-search-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 6%, #ffffff00);
+}
+.advanced-search-control.el-input .el-input__inner {
+    height: 40px;
+    line-height: 40px;
+    padding-left: 38px;
+}
+.advanced-search-control.el-input .el-input__prefix {
+    left: 12px;
+}
+.advanced-search-control.el-input .el-input__icon {
+    line-height: 40px;
+    font-size: 15px;
+}
+.advanced-search-feedback {
+    margin-top: 9px;
+    font-size: 12px;
+}
+.advanced-settings.is-filtering > .el-tabs__header {
+    display: none;
+}
+.advanced-settings.is-filtering > .el-tabs__content > .el-tab-pane {
+    display: block !important;
+    margin-bottom: 16px;
+}
+.advanced-settings.is-filtering > .el-tabs__content > .el-tab-pane.advanced-pane-empty {
+    display: none !important;
+}
+.advanced-filter-hidden {
+    display: none !important;
+}
+html.dark .advanced-search-panel,
+html.sidebarMode-dark .advanced-search-panel {
+    color: #eef2f7;
+    background: #202938;
+    border-color: #364154;
+}
+html.dark .advanced-search-control.el-input .el-input__inner,
+html.sidebarMode-dark .advanced-search-control.el-input .el-input__inner {
+    color: #eef2f7;
+    background: #202938;
+    border-color: #364154;
+}
+html.dark .advanced-search-control.el-input .el-input__prefix,
+html.sidebarMode-dark .advanced-search-control.el-input .el-input__prefix,
+html.dark .advanced-search-control.el-input .el-input__suffix,
+html.sidebarMode-dark .advanced-search-control.el-input .el-input__suffix {
+    color: #aab4c4;
 }
 </style>
 
@@ -3322,6 +3627,7 @@ import SessionLifetime from '@viewsModuleLevelAccess/configurations/SessionLifet
 import PriceLabelsManager from './partials/price_labels_manager.vue';
 import PrintConfig from '../../../../../modules/Restaurant/Resources/assets/js/views/configuration/partials/print-config.vue';
 import { buhoprinter } from '@mixins/buhoprinter';
+import { collectableMethods } from '../../../helpers/payment-destinations';
 
 
 export default {
@@ -3343,6 +3649,9 @@ export default {
     },
     mixins: [buhoprinter],
     computed: {
+        posPaymentMethods() {
+            return collectableMethods(this.posPaymentMethodTypes, this.posPaymentDestinations, this.form.currency_type_id);
+        },
         ...mapState([
             'config',
         ]),
@@ -3357,13 +3666,16 @@ export default {
             get() {
                 if (this.form.default_document_type_03) return '03';
                 if (this.form.default_document_type_80) return '80';
-                return '01'; // Default to Factura if neither Boleta nor Nota de Venta are selected
+                return '01';
             },
             set(value) {
                 this.form.default_document_type_03 = value === '03';
                 this.form.default_document_type_80 = value === '80';
                 this.submit();
             }
+        },
+        publicDocsAppUrl() {
+            return window.location.origin + '/docs/app';
         }
     },
     data() {
@@ -3376,9 +3688,16 @@ export default {
             showDialogAllowanceCharge: false,
             showDialogPriceLabels: false,
             loading_submit: false,
+            posPaymentMethodTypes: [],
+            posPaymentDestinations: [],
+            loadingPosPaymentMethods: false,
+            posPaymentMethodsLoaded: false,
+            savingPosPaymentMethod: false,
+            docsAppUrlCopied: false,
             loading_test: false,
             resource: 'configurations',
             errors: {},
+            cash_report_catalog: [],
             form: {
                 finances: {},
                 visual: {},
@@ -3396,8 +3715,34 @@ export default {
             loadingPrinters: false,
             placeholder: '',
             activeName: 'second',
-            loading_save_mail: false
+            loading_save_mail: false,
+            advancedSearchQuery: '',
+            advancedSearchMatchCount: 0,
+            advancedSearchFrame: null
         }
+    },
+    watch: {
+        // El botón Ayuda abre la guía en la sección de la pestaña activa
+        activeName: {
+            immediate: true,
+            handler(tab) {
+                const sections = {
+                    second: 'visual',
+                    mail: 'correo',
+                    third: 'contable',
+                    fourth: 'pdf',
+                    seven: 'compras',
+                    eight: 'pos',
+                    ten: 'reportes',
+                    impresion: 'buhoprinter',
+                    extra: 'extra',
+                }
+                this.$eventHub.helpSection = sections[tab] || null
+            },
+        },
+    },
+    beforeDestroy() {
+        this.$eventHub.helpSection = null
     },
     created() {
         this.$store.commit('setConfiguration', this.configuration)
@@ -3406,7 +3751,9 @@ export default {
         this.form = this.config;
     },
     mounted() {
+        this.loadPosPaymentMethods(true)
         this.loadTables()
+        this.loadCashReportCatalog()
         this.initForm();
         this.$http.get(`/${this.resource}/record`).then(response => {
             if (response.data !== '') {
@@ -3429,12 +3776,188 @@ export default {
         if (tab) {
             this.activeName = tab;
         }
+        this.$nextTick(() => this.ensureAdvancedSearchKeyboard())
     },
     methods: {
+        async loadPosPaymentMethods(visible) {
+            if (!visible || this.posPaymentMethodsLoaded || this.loadingPosPaymentMethods) return;
+            this.loadingPosPaymentMethods = true;
+            try {
+                const { data } = await this.$http.get('/pos/payment_tables');
+                this.posPaymentMethodTypes = (data.payment_method_types || []).filter(method => method.is_active !== false);
+                this.posPaymentDestinations = data.payment_destinations || [];
+                this.posPaymentMethodsLoaded = true;
+            } catch (error) {
+                this.$message.error('No se pudieron cargar los métodos de pago.');
+            } finally {
+                this.loadingPosPaymentMethods = false;
+            }
+        },
+        async savePosDefaultPaymentMethod(value) {
+            this.savingPosPaymentMethod = true;
+            this.$delete(this.errors, 'pos_default_payment_method_type_id');
+            try {
+                const { data } = await this.$http.post('/configurations/pos-default-payment-method', {
+                    pos_default_payment_method_type_id: value || null,
+                });
+                if (!data.success) {
+                    this.$message.error(data.message || 'No se pudo guardar el método de pago por defecto.');
+                    return;
+                }
+                this.$set(this.form, 'pos_default_payment_method_type_id', data.pos_default_payment_method_type_id || null);
+                this.$store.commit('setConfiguration', this.form);
+                this.$message.success(data.message);
+            } catch (error) {
+                if (error.response && error.response.status === 422) {
+                    this.errors = error.response.data.errors || {};
+                }
+                this.$message.error('No se pudo guardar el método de pago por defecto. Inténtalo de nuevo.');
+            } finally {
+                this.savingPosPaymentMethod = false;
+            }
+        },
 
         ...mapActions([
             'loadConfiguration',
         ]),
+        /**
+         * En móvil el teclado a veces abre en modo numérico (por campos number
+         * cercanos / heurística del navegador). Forzamos teclado de búsqueda.
+         */
+        ensureAdvancedSearchKeyboard() {
+            const component = this.$refs.advancedSearchInput
+            const input = component && (component.$refs.input || (component.$el && component.$el.querySelector('input')))
+            if (!input) return
+
+            input.setAttribute('type', 'search')
+            input.setAttribute('inputmode', 'search')
+            input.setAttribute('enterkeyhint', 'search')
+            input.removeAttribute('pattern')
+            input.removeAttribute('min')
+            input.removeAttribute('max')
+            input.removeAttribute('step')
+        },
+        normalizeAdvancedSearch(value) {
+            return (value || '')
+                .toString()
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+        },
+        advancedSynonymGroups() {
+            return [
+                ['sucursal', 'sede', 'establecimiento', 'local', 'tienda', 'agencia', 'punto de venta', 'almacen'],
+                ['almacen', 'bodega', 'deposito', 'inventario', 'stock', 'existencia', 'existencias', 'kardex', 'disponibilidad', 'saldo', 'ubicacion', 'lote'],
+                ['producto', 'articulo', 'item', 'mercaderia', 'mercancia', 'genero', 'bien', 'catalogo', 'existencia'],
+                ['venta', 'facturacion', 'comercializacion', 'transaccion', 'operacion', 'transferencia', 'ingreso', 'pedido'],
+                ['comprobante', 'documento', 'factura', 'boleta', 'ticket', 'recibo', 'cpe', 'nota de credito', 'nota de debito'],
+                ['cliente', 'comprador', 'consumidor', 'adquirente', 'contacto'],
+                ['compra', 'adquisicion', 'abastecimiento', 'aprovisionamiento', 'pedido de compra'],
+                ['proveedor', 'suministrador', 'abastecedor', 'acreedor'],
+                ['usuario', 'cuenta', 'operador', 'perfil', 'acceso', 'credencial'],
+                ['vendedor', 'asesor', 'comercial', 'ejecutivo de ventas', 'representante'],
+                ['pago', 'abono', 'paga', 'cobro', 'reembolso', 'reintegro', 'amortizacion', 'cancelacion'],
+                ['caja', 'efectivo', 'dinero', 'tesoreria', 'arqueo', 'apertura', 'cierre', 'turno'],
+                ['reporte', 'informe', 'estadistica', 'resumen', 'consulta', 'listado', 'analisis'],
+                ['cotizacion', 'presupuesto', 'proforma', 'propuesta', 'oferta', 'estimacion'],
+                ['guia', 'guia de remision', 'despacho', 'envio', 'traslado', 'transporte', 'transportista', 'remitente'],
+                ['devolucion', 'retorno', 'reintegro', 'nota de credito', 'anulacion', 'reversion'],
+                ['serie', 'numeracion', 'correlativo', 'secuencia', 'folio'],
+                ['moneda', 'divisa', 'tipo de cambio', 'cambio', 'conversion'],
+                ['banco', 'entidad financiera', 'cuenta bancaria', 'banca'],
+                ['credito', 'financiamiento', 'cuota', 'pago diferido', 'dias de credito', 'plazo'],
+                ['trabajador', 'empleado', 'personal', 'vendedor', 'colaborador'],
+                ['configuracion', 'ajuste', 'preferencia', 'parametro', 'opcion', 'personalizacion'],
+                ['puntos', 'sistema por puntos', 'canje', 'canjear', 'fidelizacion', 'lealtad', 'recompensa', 'acumulados']
+            ].map(group => group.map(this.normalizeAdvancedSearch))
+        },
+        advancedQueryGroups(query) {
+            const synonymGroups = this.advancedSynonymGroups()
+            return this.normalizeAdvancedSearch(query).split(' ').filter(Boolean).map(token => {
+                // une todos los grupos que coinciden: "punto" debe encontrar tanto "punto de venta" como "puntos"
+                const terms = synonymGroups
+                    .filter(group => group.some(term => term === token || term.includes(token) || token.includes(term)))
+                    .reduce((all, group) => all.concat(group), [token])
+                return _.uniq(terms)
+            })
+        },
+        advancedTextMatches(text, queryGroups) {
+            const normalizedText = this.normalizeAdvancedSearch(text)
+            return queryGroups.every(group => group.some(term => normalizedText.includes(term)))
+        },
+        scheduleAdvancedFilter() {
+            if (this.advancedSearchFrame) cancelAnimationFrame(this.advancedSearchFrame)
+            this.advancedSearchFrame = requestAnimationFrame(() => {
+                this.advancedSearchFrame = null
+                this.applyAdvancedFilter()
+            })
+        },
+        applyAdvancedFilter() {
+            const tabsComponent = this.$refs.advancedSettings
+            const root = tabsComponent && tabsComponent.$el ? tabsComponent.$el : tabsComponent
+            if (!root) return
+
+            const query = this.normalizeAdvancedSearch(this.advancedSearchQuery)
+            const panes = Array.from(root.querySelectorAll(':scope > .el-tabs__content > .el-tab-pane'))
+            root.querySelectorAll('.advanced-filter-hidden').forEach(element => element.classList.remove('advanced-filter-hidden'))
+            panes.forEach(pane => pane.classList.remove('advanced-pane-empty'))
+
+            if (!query) {
+                root.classList.remove('is-filtering')
+                this.advancedSearchMatchCount = 0
+                return
+            }
+
+            root.classList.add('is-filtering')
+            const queryGroups = this.advancedQueryGroups(query)
+            let matchCount = 0
+
+            panes.forEach(pane => {
+                let paneMatches = 0
+                const containers = Array.from(pane.querySelectorAll('.adv-conf-container'))
+                    .filter(container => !container.closest('.el-dialog__wrapper'))
+
+                containers.forEach(container => {
+                    const cardBody = container.closest('.card-body')
+                    const card = cardBody ? cardBody.parentElement : container.parentElement
+                    const header = cardBody ? cardBody.querySelector('.header-card') : null
+                    const headerMatchesLiteral = header
+                        ? this.normalizeAdvancedSearch(header.textContent).includes(query)
+                        : false
+                    const options = Array.from(container.children).filter(child => child.nodeType === 1)
+                    let cardMatches = 0
+
+                    options.forEach(option => {
+                        const matches = headerMatchesLiteral || this.advancedTextMatches(option.textContent, queryGroups)
+                        option.classList.toggle('advanced-filter-hidden', !matches)
+                        if (matches) {
+                            cardMatches++
+                            paneMatches++
+                            matchCount++
+                        }
+                    })
+                    if (card) card.classList.toggle('advanced-filter-hidden', cardMatches === 0)
+                })
+
+                // Algunos paneles usan componentes o formularios sin adv-conf-container.
+                // Se evalúan como un único bloque para no excluir configuraciones válidas.
+                if (!containers.length) {
+                    const matches = this.advancedTextMatches(pane.textContent, queryGroups)
+                    paneMatches = matches ? 1 : 0
+                    if (matches) matchCount++
+                }
+                pane.classList.toggle('advanced-pane-empty', paneMatches === 0)
+            })
+
+            this.advancedSearchMatchCount = matchCount
+        },
+        clearAdvancedSearch() {
+            this.advancedSearchQuery = ''
+            this.$nextTick(this.applyAdvancedFilter)
+        },
         events() {
 
             this.$eventHub.$on('submitFormConfigurations', (form) => {
@@ -3502,11 +4025,13 @@ export default {
                 affectation_igv_type_id: '10',
                 global_igv_handling: true,
                 global_discount_type_id: '02',
+                enable_global_discount: false,
+                default_discount_input_type: 'amount',
                 terms_condition: null,
                 header_image: null,
                 legend_footer: false,
                 default_document_type_03: false,
-                default_document_type_80: false,
+                default_document_type_80: true,
                 search_item_by_barcode: false,
                 destination_sale: false,
                 quotation_allow_seller_generate_sale: false,
@@ -3518,7 +4043,6 @@ export default {
                 visual: {},
                 show_ticket_80: true,
                 show_ticket_58: false,
-                show_ticket_50: false,
                 update_document_on_dispaches: false,
                 auto_send_dispatchs_to_sunat: true,
                 is_pharmacy: false,
@@ -3545,7 +4069,7 @@ export default {
                 customer_filter_by_seller: false,
                 checked_global_igv_to_purchase: false,
                 checked_update_purchase_price: false,
-                set_global_purchase_currency_items: false,
+                set_global_purchase_currency_items: true,
                 set_unit_price_dispatch_related_record: false,
                 restrict_voided_send: false,
                 shipping_time_days_voided: 0,
@@ -3582,6 +4106,10 @@ export default {
                 round_points_of_sale: false,
                 point_system_sale_amount: 0,
                 quantity_of_points: 0,
+                points_discount_points: 1,
+                points_discount_amount: 0,
+                points_discount_minimum: 0,
+                points_discount_max_percent: 100,
 
                 show_complete_name_pos: false,
                 enable_categories_products_view: false,
@@ -3607,6 +4135,7 @@ export default {
                 show_all_item_details: false,
                 add_description_to_document_item: false,
                 show_item_description_pack: false,
+                edit_name_product: false,
                 show_weighted_cost_purchase: false,
                 show_unify_amount_items: false,
                 enabled_dispatch_ticket_pdf_individual: false,
@@ -3624,6 +4153,11 @@ export default {
                 generate_internal_id: false,
                 inventory_review: false,
                 validate_stock_add_item: false,
+                
+                enable_help_center: false,
+                enable_public_docs: true,
+                enable_interactive_tours: false,
+                enable_guided_tours: false,
             };
         },
         UpdateFormPurchase(e) {
@@ -3732,6 +4266,27 @@ export default {
                 this.loadingPrinters = false
             }
         },
+        loadCashReportCatalog() {
+            this.$http.get('/cash-reports/catalog', { params: { all: 1 } }).then(response => {
+                const categories = Array.isArray(response.data) ? response.data : []
+                this.cash_report_catalog = categories.flatMap(category => category.reports || [])
+            }).catch(() => {
+                this.cash_report_catalog = []
+            })
+        },
+        isCashReportEnabled(type) {
+            return !(this.form.disabled_cash_reports || []).includes(type)
+        },
+        cashReportTooltip(report) {
+            if (report.toggleable === false) return 'Siempre disponible: respalda el arqueo y se imprime al cerrar la caja.'
+            return report.question || report.description || ''
+        },
+        toggleCashReport(type, enabled) {
+            const disabled = (this.form.disabled_cash_reports || []).filter(item => item !== type)
+            if (!enabled) disabled.push(type)
+            this.$set(this.form, 'disabled_cash_reports', disabled)
+            this.submit()
+        },
         submit() {
             this.loading_submit = true;
 
@@ -3776,9 +4331,6 @@ export default {
             }).then(() => {
                 this.loading_test = false;
             });
-        },
-        openMailManual() {
-            globalThis.open('https://manual.pro8.uio.la/guias-adicionales/Configuracion/configuracion-smtp-segura', '_blank', 'noopener');
         },
         changeAmountPlasticBagTaxes() {
             this.loading_submit = true;

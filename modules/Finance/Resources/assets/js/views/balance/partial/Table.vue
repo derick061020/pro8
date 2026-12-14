@@ -109,7 +109,6 @@
                         </label>
 
                         <el-button
-                            class="submit"
                             type="info"
                             @click.prevent="ShowTransferModal()">
                             <i class="fa fa-cash-register"></i>
@@ -120,23 +119,22 @@
                          style="margin-top:29px">
                         <el-button
                             :loading="loading_submit"
-                            class="submit me-2"
+                            class="me-2"
                             icon="el-icon-search"
                             type="primary"
                             @click.prevent="getRecordsByFilter">Buscar
                         </el-button>
                         <template v-if="records.length>0">
                             <el-button
-                                class="submit me-2"
+                                class="me-2"
                                 icon="el-icon-tickets"
                                 type="danger"
                                 @click.prevent="clickDownload('pdf')">Exportar PDF
                             </el-button>
                             <el-button
-                                class="submit"
                                 type="success"
                                 @click.prevent="clickDownload('excel')">
-                                <i class="fa fa-file-excel"></i> Exportal Excel
+                                <i class="fa fa-file-excel"></i> Exportar Excel
                             </el-button>
                         </template>
                     </div>
@@ -168,28 +166,36 @@
                             <th class="text-end">Gastos</th>
                             <th class="text-end">P. Bancarios</th>
                             <th class="text-end">Pago P. Bancarios</th>
+                            <th class="text-end">Traspasos</th>
                             <th class="text-end">Saldo</th>
 
                         </tr>
                         </thead>
                         <tbody>
-                        <tr v-for="(row, index) in records">
+                        <tr v-for="(row, index) in records"
+                            :key="row.id"
+                            :class="{ 'text-muted': row.excluded_from_totals }"
+                            :title="row.excluded_from_totals ? 'Cobros que no son efectivo pero se registraron con destino caja. No suman: corrige el destino del pago.' : null">
                             <td class=""><!-- {{ index + 1 }} --></td>
-                            <td class="text-start ps-0">{{ row.description }}</td>
+                            <td class="text-start ps-0">
+                                {{ row.description }}
+                                <i v-if="row.excluded_from_totals" class="fa fa-exclamation-triangle text-warning"></i>
+                            </td>
                             <td v-if="resource !== 'finances/payment-method-types'"
                                 class="text-end">
-                                {{ row.initial_balance | DecimalText }}
+                                {{curencySymbol}} {{ row.initial_balance | DecimalText }}
                             </td>
-                            <td class="text-end">{{ row.document_payment | DecimalText }}</td>
-                            <td class="text-end">{{ row.sale_note_payment | DecimalText }}</td>
-                            <td class="text-end">{{ row.quotation_payment | DecimalText }}</td>
-                            <td class="text-end">{{ row.contract_payment | DecimalText }}</td>
-                            <td class="text-end">{{ row.technical_service_payment | DecimalText }}</td>
-                            <td class="text-end">{{ row.income_payment | DecimalText }}</td>
-                            <td class="text-end">{{ row.purchase_payment | DecimalText }}</td>
-                            <td class="text-end">{{ row.expense_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ row.document_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ row.sale_note_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ row.quotation_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ row.contract_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ row.technical_service_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ row.income_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ row.purchase_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ row.expense_payment | DecimalText }}</td>
                             <td class="text-end">{{curencySymbol}} {{ row.bank_loan | DecimalText }}</td>
                             <td class="text-end">{{curencySymbol}} {{ row.bank_loan_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ row.transfer_beween_account | DecimalText }}</td>
                             <td class="text-end">{{curencySymbol}} {{ row.balance | DecimalText }}</td>
                         </tr>
                         </tbody>
@@ -199,7 +205,7 @@
                                 colspan="2">Totales
                             </td>
                             <td v-if="resource !== 'finances/payment-method-types'"
-                                class="end">{{curencySymbol}} {{
+                                class="text-end">{{curencySymbol}} {{
                                     totals.t_initial_balance | DecimalText
                                                     }}
                             </td>
@@ -213,6 +219,7 @@
                             <td class="text-end">{{curencySymbol}} {{ totals.t_expenses | DecimalText }}</td>
                             <td class="text-end">{{curencySymbol}} {{ totals.t_bank_loan | DecimalText }}</td>
                             <td class="text-end">{{curencySymbol}} {{ totals.t_bank_loan_payment | DecimalText }}</td>
+                            <td class="text-end">{{curencySymbol}} {{ totals.t_transfers | DecimalText }}</td>
                             <td class="text-end">{{curencySymbol}} {{ totals.t_balance | DecimalText }}</td>
                         </tr>
                         </tfoot>
@@ -358,6 +365,7 @@ export default {
             this.totals.t_purchases = 0;
             this.totals.t_expenses = 0;
             this.totals.t_balance = 0;
+            this.totals.t_transfers = 0;
 
             return this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`)
                 .then((response) => {

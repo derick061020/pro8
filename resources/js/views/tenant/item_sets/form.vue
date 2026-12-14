@@ -1,6 +1,6 @@
 <template>
     <el-dialog width="65%" :title="titleDialog" :visible="showDialog" :close-on-click-modal="false" @close="close" @open="create" append-to-body top="7vh">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
 
@@ -110,6 +110,7 @@
                                         <th class="font-weight-bold">Descripción</th>
                                         <th class="text-center font-weight-bold">Precio Unitario</th>
                                         <th class="text-end font-weight-bold">Cantidad</th>
+                                        <th class="text-end font-weight-bold">Stock</th>
                                         <th class="text-end font-weight-bold">Total</th>
                                         <th></th>
                                     </tr>
@@ -125,26 +126,30 @@
                                             @change="changeQuantity"
                                             :min="0"/>
                                     </td>
+                                    <td class="text-end">{{ row.stock != null ? row.stock : '—' }}</td>
                                     <td class="text-center">{{row.sale_unit_price * row.quantity | toDecimals }}</td>
                                     <td class="text-end">
-                                        <button class="btn waves-effect waves-light btn-xs btn-danger" type="button"
-                                                @click.prevent="clickRemoveItem(index)">x
+                                        <button class="btn btn-xs btn-danger btn-shad" type="button"
+                                                @click.prevent="clickRemoveItem(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                         </button>
                                     </td>
                                 </tr>
                                 </tbody>
                                 <tfoot>
                                 <tr>
-                                    <th></th>
-                                    <th class="font-weight-bold"></th>
-                                    <th class="text-center font-weight-bold"></th>
-                                    <th class="text-end font-weight-bold">Total</th>
+                                    <th colspan="5" class="text-end font-weight-bold">Total</th>
                                     <th class="text-center font-weight-bold">{{ total | toDecimals}}</th>
+                                    <th></th>
+                                </tr>
+                                <tr>
+                                    <th colspan="5" class="text-end font-weight-bold">Packs disponibles</th>
+                                    <th class="text-center font-weight-bold">{{ availablePacks }}</th>
                                     <th></th>
                                 </tr>
                                 </tfoot>
                             </table>
                         </div>
+                        <p class="text-muted small mb-0">El stock del pack no se registra. Es la cantidad de packs que se pueden armar con el producto que menos alcance.</p>
                     </div>
 
 
@@ -154,7 +159,7 @@
                     <div class="row col-md-12">
                         <div class="col-md-3">
                             <div class="form-group" >
-                                <label class="control-label">Imágen <span class="text-danger"></span></label>
+                                <label class="control-label">Imagen <span class="text-danger"></span></label>
                                 <el-upload class="avatar-uploader"
                                         :data="{'type': 'items'}"
                                         :headers="headers"
@@ -365,11 +370,11 @@
 
                 </div>
             </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit">Guardar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit">Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -424,6 +429,24 @@ import ItemSetFormItem from './partials/item.vue'
                 },
                 total_purchase: 0,
             }
+        },
+        computed: {
+            availablePacks() {
+                const rows = this.form.individual_items || [];
+                let min = null;
+
+                rows.forEach((row) => {
+                    const qty = parseFloat(row.quantity);
+                    const stock = parseFloat(row.stock);
+                    if (!qty || qty <= 0 || isNaN(stock)) {
+                        return;
+                    }
+                    const packs = Math.max(0, Math.floor(stock / qty));
+                    min = min === null ? packs : Math.min(min, packs);
+                });
+
+                return min === null ? '—' : min;
+            },
         },
         created() {
             this.initForm()

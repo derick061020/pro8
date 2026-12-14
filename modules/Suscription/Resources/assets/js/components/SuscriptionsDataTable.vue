@@ -21,7 +21,7 @@
                             </div>
                             <el-select
                                 v-model="search.column"
-                                placeholder="Select"
+                                placeholder="Seleccionar"
                                 @change="changeClearInput"
                             >
                                 <el-option
@@ -58,7 +58,7 @@
                                 placeholder="Buscar"
                                 prefix-icon="el-icon-search"
                                 style="width: 100%;"
-                                @input="getRecords"
+                                @input="searchDebounced('getRecords', $event)"
                             >
                             </el-input>
                         </template>
@@ -99,10 +99,12 @@
 </template>
 
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 import queryString from "query-string";
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
 
 export default {
+    mixins: [searchDebounce],
     props: {
         extraquery: {
             type: Object,

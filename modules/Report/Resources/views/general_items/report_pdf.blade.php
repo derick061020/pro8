@@ -88,14 +88,14 @@
                             $total_item_purchase = \Modules\Report\Http\Resources\GeneralItemCollection::getPurchaseUnitPrice($value);
                             $utility_item = $value->total - $total_item_purchase;
                             /** @var \App\Models\Tenant\Item $item */
-                            $item = $value->getModelItem();
+                            $item = ($value->relationLoaded('relation_item') && $value->relation_item) ? $value->relation_item : $value->getModelItem();
                             $model = $item->model;
                             $document = $value->sale_note;
-                            $platform = $item->getWebPlatformModel();
+                            $platform = $item->relationLoaded('web_platform') ? $item->web_platform : $item->getWebPlatformModel();
                             if ($platform !== null) {
                                 $platform = $platform->name;
                             }
-                            $pack = $item->getSetItems();
+                            $pack = $item->is_set ? ($item->relationLoaded('sets') ? $item->sets : $item->getSetItems()) : null;
                             ?>
                             @include('report::general_items.partials.report_pdf_body_sale',[
                                       'document_type_id'=>$document_type_id,
@@ -121,6 +121,7 @@
                                                                           'value'=>$value,
                                                                           'key'=>$key,
                                                                           'item'=>$item,
+                                                                          'pack_item'=>$item_pack->individual_item,
                                                                        ])
                                 @endforeach
                             @endif
@@ -137,18 +138,18 @@
                             }
                             $total_item_purchase = \Modules\Report\Http\Resources\GeneralItemCollection::getPurchaseUnitPrice($value);
                             $utility_item = $value->total - $total_item_purchase;
-                            $item = $value->getModelItem();
+                            $item = ($value->relationLoaded('relation_item') && $value->relation_item) ? $value->relation_item : $value->getModelItem();
                             $model = $item->model;
                             /** @var  \App\Models\Tenant\Document $document */
                             $document = $value->document;
                             $purchseOrder = $document->purchase_order;
-                            $platform = $item->getWebPlatformModel();
+                            $platform = $item->relationLoaded('web_platform') ? $item->web_platform : $item->getWebPlatformModel();
                             if ($platform !== null) {
                                 $platform = $platform->name;
                             }
-                            $pack = $item->getSetItems();
+                            $pack = $item->is_set ? ($item->relationLoaded('sets') ? $item->sets : $item->getSetItems()) : null;
                             $item = $value->item;
-                            $stablihsment = \App\CoreFacturalo\Helpers\Template\ReportHelper::getLocationData($value); ;
+                            $stablihsment = \App\CoreFacturalo\Helpers\Template\ReportHelper::getLocationData($document);
                             ?>
                             @include('report::general_items.partials.report_pdf_body_sale',[
                                                                   'document_type_id'=>$document_type_id,
@@ -178,6 +179,7 @@
                                                                            'key'=>$key,
                                                                            'item'=>$item,
                                                                            'qty'=>$qty,
+                                                                           'pack_item'=>$item_pack->individual_item,
                                                                            'stablihsment'=>$stablihsment,
                                                                        ])
                                 @endforeach

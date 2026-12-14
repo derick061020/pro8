@@ -124,7 +124,7 @@ class PadronController extends Controller
                     @status,
                     @created_at,
                     @updated_at)
-            SET status=1,created_at=NOW(),updated_at=null";
+            SET status=1,created_at='" . now()->format('Y-m-d H:i:s') . "',updated_at=null";
             DB::connection('tenant')->getpdo()->exec($query);
 
 
@@ -182,7 +182,7 @@ class PadronController extends Controller
                     @status,
                     @created_at,
                     @updated_at)
-            SET status=1,created_at=NOW(),updated_at=null";
+            SET status=1,created_at='" . now()->format('Y-m-d H:i:s') . "',updated_at=null";
             DB::connection('tenant')->getPdo()->exec($query);
     
             return 'ok';

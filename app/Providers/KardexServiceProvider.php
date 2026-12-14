@@ -41,7 +41,9 @@ class KardexServiceProvider extends ServiceProvider
     private function sale()
     {
         DocumentItem::created(function (DocumentItem $document_item) {
-            $document = Document::whereIn('document_type_id',['01','03'])->find($document_item->document_id);
+            // Solo se consulta el tipo y el estado: no hace falta cargar el
+            // comprobante con todas sus relaciones por cada ítem.
+            $document = Document::query()->setEagerLoads([])->whereIn('document_type_id',['01','03'])->find($document_item->document_id);
             if($document){
 
                 $kardex = $this->saveKardex('sale', $document_item->item_id, $document_item->document_id, $document_item->quantity, 'document');

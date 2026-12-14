@@ -96,16 +96,20 @@ class ItemUnitType extends ModelTenant
      *
      * @return array
      */
-    public function getCollectionData($decimal_units = 2){
+    public function getCollectionData($decimal_units = 2, $price_labels = null){
+        // En listados las etiquetas se consultan una sola vez y se reciben por parametro
+        $price_labels = $price_labels ?? PriceLabel::all();
         return [
             'id'            => $this->id,
             'description'   => "{$this->description}",
             'item_id'       => $this->item_id,
             'unit_type_id'  => $this->unit_type_id,
+            // Unidad formateada según configuración (código/símbolo/nombre completo)
+            'unit_type_label' => func_unit_type_display($this->unit_type_id),
             'quantity_unit' => number_format($this->quantity_unit, $decimal_units, '.', ''),
             'price_default' => $this->price_default,
             'barcode'       => $this->barcode,
-            'prices'        => PriceLabel::all()->map(function($price_label) use ($decimal_units) {
+            'prices'        => $price_labels->map(function($price_label) use ($decimal_units) {
                 $price = $this->prices->firstWhere('price_label_id', $price_label->id);
                 return [
                     'id'             => $price ? $price->id : null,

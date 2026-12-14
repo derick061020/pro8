@@ -17,7 +17,7 @@ class PurchasePaymentController extends Controller
 
     public function records($purchase_id)
     {
-        $records = PurchasePayment::where('purchase_id', $purchase_id)->get();
+        $records = PurchasePayment::with(['global_payment.destination', 'payment_file'])->where('purchase_id', $purchase_id)->get();
 
         return new PurchasePaymentCollection($records);
     }
@@ -25,7 +25,7 @@ class PurchasePaymentController extends Controller
     public function tables()
     {
         return [
-            'payment_method_types' => PaymentMethodType::all(),
+            'payment_method_types' => PaymentMethodType::getPaymentMethodTypes()->filter(fn ($m) => $m->use_for_expense)->values(),
             'payment_destinations' => $this->getPaymentDestinations()
         ];
     }
@@ -56,8 +56,10 @@ class PurchasePaymentController extends Controller
 
             $record = PurchasePayment::firstOrNew(['id' => $id]);
             $record->fill($request->all());
+            $this->assertNotDuplicatePayment($record, 'purchase_id');
             $record->save();
-            $this->createGlobalPayment($record, $request->all());
+            // El dinero sale: la coherencia se valida contra el origen.
+            $this->createGlobalPayment($record, $request->all() + ['is_expense' => true]);
             $this->saveFiles($record, $request, 'purchases');
 
         });

@@ -12,7 +12,7 @@
               placement="top-start"
               v-if="environment.can_edit"
               v-show="!environment.is_editing">
-              <el-button class="second-buton btn btn-sm float-right" @click="enableEdit(environment)">
+              <el-button class="second-buton btn btn-sm" @click="enableEdit(environment)">
                 <i class="el-icon-edit"></i>
               </el-button>
             </el-tooltip>

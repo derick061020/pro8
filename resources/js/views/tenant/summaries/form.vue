@@ -1,6 +1,6 @@
 <template>
     <el-dialog :title="titleDialog" width="70%" :visible="showDialog" :close-on-click-modal="false" :close-on-press-escape="false" @close="close" @open="create">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-4">
@@ -85,37 +85,37 @@
                                         class="text-end"
                                         v-if="columns.total_exportation.visible"
                                     >
-                                        {{ row.total_exportation }}
+                                        {{ formatDecimal(row.total_exportation) }}
                                     </td>
                                     <td
                                         class="text-end"
                                         v-if="columns.total_free.visible"
                                     >
-                                        {{ row.total_free }}
+                                        {{ formatDecimal(row.total_free) }}
                                     </td>
                                     <td
                                         class="text-end"
                                         v-if="columns.total_unaffected.visible"
                                     >
-                                        {{ row.total_unaffected }}
+                                        {{ formatDecimal(row.total_unaffected) }}
                                     </td>
                                     <td
                                         class="text-end"
                                         v-if="columns.total_exonerated.visible"
                                     >
-                                        {{ row.total_exonerated }}
+                                        {{ formatDecimal(row.total_exonerated) }}
                                     </td>
                                     <td
                                         class="text-end"
                                         v-if="columns.total_charge.visible"
                                     >
-                                        {{ row.total_charge }}
+                                        {{ formatDecimal(row.total_charge) }}
                                     </td>
-                                    <td class="text-end">{{ row.total_taxed }}</td>
-                                    <td class="text-end">{{ row.total_igv }}</td>
-                                    <td class="text-end white-space">{{ row.total }}</td>
+                                    <td class="text-end">{{ formatDecimal(row.total_taxed) }}</td>
+                                    <td class="text-end">{{ formatDecimal(row.total_igv) }}</td>
+                                    <td class="text-end white-space">{{ formatDecimal(row.total) }}</td>
                                     <td class="text-end">
-                                        <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickRemoveDocument(index)">x</button>
+                                        <button type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickRemoveDocument(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                                     </td>
                                 </tr>
                                 </tbody>
@@ -124,16 +124,18 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit" v-if="form.documents.length > 0" dusk="save-summary">Guardar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit" v-if="form.documents.length > 0" dusk="save-summary">Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 <script>
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
     export default {
+        mixins: [decimalQuantity],
         props: ['showDialog'],
         data () {
             return {

@@ -33,7 +33,7 @@
                                 listName="Tipo de Documento"
                                 listAgencyName="PE:SUNAT">{{ $document['document_type_id'] }}</cbc:DespatchAdviceTypeCode>
     @if($document['observations'])
-        <cbc:Note><![CDATA[{{ $document['observations'] }}]]></cbc:Note>
+        <cbc:Note><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['observations']) !!}]]></cbc:Note>
     @endif
 
     @if($document['reference_documents'])
@@ -67,7 +67,7 @@
                 <cbc:ID>{{ $document['company_number'] }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $document['company_name'] }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['company_name']) !!}]]></cbc:Name>
             </cac:PartyName>
         </cac:SignatoryParty>
         <cac:DigitalSignatureAttachment>
@@ -85,7 +85,7 @@
                         schemeID="6">{{ $document['company_number'] }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $document['company_name'] }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['company_name']) !!}]]></cbc:RegistrationName>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:DespatchSupplierParty>
@@ -102,7 +102,7 @@
                         schemeID="{{ $schemeIdDeliveryCustomer }}">{{ $valueDeliveryCustomer }}</cbc:ID> 
             </cac:PartyIdentification>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $sameAsSender ? $document['company_name'] : $document['customer_name'] }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($sameAsSender ? $document['company_name'] : $document['customer_name']) !!}]]></cbc:RegistrationName>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:DeliveryCustomerParty>
@@ -114,7 +114,7 @@
                     <cbc:ID schemeID="{{ $document['customer_identity_document_type_id'] }}" schemeName="Documento de Identidad" schemeAgencyName="PE:SUNAT" schemeURI="urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo06">{{ $document['customer_number'] }}</cbc:ID>
                 </cac:PartyIdentification>
                 <cac:PartyLegalEntity>
-                    <cbc:RegistrationName>![CDATA[{{ $document['customer_name'] }}]]</cbc:RegistrationName>
+                    <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['customer_name']) !!}]]></cbc:RegistrationName>
                 </cac:PartyLegalEntity>
             </cac:Party>
         </cac:SellerSupplierParty>
@@ -130,12 +130,21 @@
                     >{{ $document['buyer']['number'] }}</cbc:ID>
                 </cac:PartyIdentification>
                 <cac:PartyLegalEntity>
-                    <cbc:RegistrationName><![CDATA[{{ $document['buyer']['name'] }}]]></cbc:RegistrationName>
+                    <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['buyer']['name']) !!}]]></cbc:RegistrationName>
                 </cac:PartyLegalEntity>
             </cac:Party>
         </cac:BuyerCustomerParty>
         
     @endif
+    @php
+        $send_carrier_vehicle_driver = $document['transport_mode_type_id'] === '01'
+            && !$document['is_transport_m1l']
+            && $document['has_transport_driver_01'] == true;
+        // Con M1/L la placa se registra en license_plate_m1l (el formulario oculta el vehiculo)
+        $main_plate_number = $document['is_transport_m1l']
+            ? ($document['license_plate_m1l'] ?? null) ?: ($document['transport_plate_number'] ?? null)
+            : $document['transport_plate_number'];
+    @endphp
     <cac:Shipment>
         <!-- ID OBLIGATORIO POR UBL -->
         <cbc:ID>1</cbc:ID>
@@ -148,7 +157,7 @@
         <cbc:GrossWeightMeasure
             unitCode="{{ $document['unit_type_id'] }}">{{ $document['total_weight'] }}</cbc:GrossWeightMeasure>
         
-        @if($document['transport_tuc'] && $document['transport_mode_type_id'] != '02' && $document['has_transport_driver_01'] ==true)
+        @if($send_carrier_vehicle_driver)
             <cbc:SpecialInstructions>SUNAT_Envio_IndicadorVehiculoConductoresTransp</cbc:SpecialInstructions>
         @endif
 
@@ -170,8 +179,9 @@
                                    listName="Modalidad de traslado"
                                    listAgencyName="PE:SUNAT">{{ $document['transport_mode_type_id'] }}</cbc:TransportModeCode>
             
+            {{-- Con vehiculo y conductor del transportista (transporte publico) SUNAT tambien exige la fecha de inicio: 3406 --}}
             @if (
-                $document['transport_mode_type_id'] === '02'
+                $document['transport_mode_type_id'] === '02' || $send_carrier_vehicle_driver
             )
                 <!-- FECHA DE INICIO DEL TRASLADO o FECHA DE ENTREGA DE BIENES AL TRANSPORTISTA -->
                 <cac:TransitPeriod>
@@ -189,13 +199,26 @@
                     </cac:PartyIdentification>
                     <cac:PartyLegalEntity>
                         <!-- NOMBRE/RAZON SOCIAL DEL TRANSPORTISTA-->
-                        <cbc:RegistrationName><![CDATA[{{ $document['dispatcher_name'] }}]]></cbc:RegistrationName>
+                        <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['dispatcher_name']) !!}]]></cbc:RegistrationName>
                         <!-- NUMERO DE REGISTRO DEL MTC -->
-                        <cbc:CompanyID>{{ $document['dispatcher_number_mtc'] }}</cbc:CompanyID>
+                        {{-- Sin MTC registrado en el transportista no se envia la etiqueta vacia --}}
+                        @php $dispatcher_number_mtc = trim((string) ($document['dispatcher_number_mtc'] ?? '')); @endphp
+                        @if($dispatcher_number_mtc !== '')
+                        <cbc:CompanyID>{{ $dispatcher_number_mtc }}</cbc:CompanyID>
+                        @endif
                     </cac:PartyLegalEntity>
                 </cac:CarrierParty>
             @endif
-            @if($document['transport_mode_type_id'] === '02' && !$document['is_transport_m1l'])
+            {{-- UBL 2.1: LoadingTransportEvent debe ir antes de DriverPerson dentro de ShipmentStage --}}
+            @if (
+                $document['transport_mode_type_id'] === '01'
+            )
+                <!--FECHA DE ENTREGA DE BIENES AL TRANSPORTISTA-->
+                <cac:LoadingTransportEvent>
+                    <cbc:OccurrenceDate>{{ $document['date_of_shipping'] }}</cbc:OccurrenceDate>
+                </cac:LoadingTransportEvent>
+            @endif
+            @if(($document['transport_mode_type_id'] === '02' && !$document['is_transport_m1l']) || $send_carrier_vehicle_driver)
             <!-- CONDUCTOR PRINCIPAL -->
                 <cac:DriverPerson>
                     <!-- TIPO Y NUMERO DE DOCUMENTO DE IDENTIDAD -->
@@ -232,14 +255,6 @@
                     @endforeach
                 @endif
             @endif
-            @if (
-                $document['transport_mode_type_id'] === '01'
-            )
-                <!--FECHA DE ENTREGA DE BIENES AL TRANSPORTISTA-->
-                <cac:LoadingTransportEvent>
-                    <cbc:OccurrenceDate>{{ $document['date_of_shipping'] }}</cbc:OccurrenceDate>
-                </cac:LoadingTransportEvent>
-            @endif
         </cac:ShipmentStage>
         <cac:Delivery>
             @if($document['transfer_reason_type_id'] != '02')
@@ -255,7 +270,7 @@
                                         listID="{{ $document['customer_number'] }}">{{ $document['delivery_code'] }}</cbc:AddressTypeCode>
                     @endif
                     <cac:AddressLine>
-                        <cbc:Line><![CDATA[{{ $document['delivery_address'] }}]]></cbc:Line>
+                        <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['delivery_address']) !!}]]></cbc:Line>
                     </cac:AddressLine>
                 </cac:DeliveryAddress>
 
@@ -271,7 +286,7 @@
                                             listID="{{ $document['company_number'] }}">0000</cbc:AddressTypeCode>
                         <!-- DIRECCION COMPLETA Y DETALLADA DE PARTIDA -->
                         <cac:AddressLine>
-                            <cbc:Line><![CDATA[{{ $document['origin_address'] }}]]></cbc:Line>
+                            <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['origin_address']) !!}]]></cbc:Line>
                         </cac:AddressLine>
                     </cac:DespatchAddress>
                 </cac:Despatch>
@@ -288,7 +303,7 @@
                                             listID="{{ $document['company_number'] }}">0000</cbc:AddressTypeCode>
                     @endif
                     <cac:AddressLine>
-                        <cbc:Line><![CDATA[{{ $document['origin_address'] }}]]></cbc:Line>
+                        <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['origin_address']) !!}]]></cbc:Line>
                     </cac:AddressLine>
                 </cac:DeliveryAddress>
                 <cac:Despatch>
@@ -303,23 +318,43 @@
                                             listID="{{ $document['customer_number'] }}">{{ $document['delivery_code'] }}</cbc:AddressTypeCode>
                         <!-- DIRECCION COMPLETA Y DETALLADA DE PARTIDA -->
                         <cac:AddressLine>
-                            <cbc:Line><![CDATA[{{ $document['delivery_address'] }}]]></cbc:Line>
+                            <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['delivery_address']) !!}]]></cbc:Line>
                         </cac:AddressLine>
                     </cac:DespatchAddress>
                 </cac:Despatch>
             @endif
         </cac:Delivery>
-        @if(($document['transport_mode_type_id'] === '02' && !$document['is_transport_m1l']) || (($document['transport_mode_type_id'] === '01' && !$document['is_transport_m1l']) && ($document['transport_tuc']  && $document['has_transport_driver_01'] ==true)))
+        {{-- Transporte privado: placa obligatoria salvo M1/L, donde es opcional y se envia solo si esta registrada --}}
+        @if(
+            ($document['transport_mode_type_id'] === '02' && (!$document['is_transport_m1l'] || !empty($main_plate_number)))
+            || $send_carrier_vehicle_driver
+        )
                 <cac:TransportHandlingUnit>
                     <cac:TransportEquipment>
                         <!-- VEHICULO PRINCIPAL -->
                         <!-- PLACA - VEHICULO PRINCIPAL -->
-                        <cbc:ID>{{ $document['transport_plate_number'] }}</cbc:ID>
+                        <cbc:ID>{{ $main_plate_number }}</cbc:ID>
+                        {{-- TUC / certificado de habilitacion vehicular: solo si pertenece a la placa enviada (con M1/L la placa puede venir de license_plate_m1l) --}}
+                        @php
+                            $main_tuc = trim((string) ($document['transport_tuc'] ?? ''));
+                            $main_tuc_matches_plate = ($document['transport_plate_number'] ?? null) === $main_plate_number;
+                        @endphp
+                        @if($main_tuc !== '' && $main_tuc_matches_plate)
+                        <cac:ApplicableTransportMeans>
+                            <cbc:RegistrationNationalityID>{{ $main_tuc }}</cbc:RegistrationNationalityID>
+                        </cac:ApplicableTransportMeans>
+                        @endif
                          <!-- VEHICULOS SECUNDARIOS -->
                         @if($document['secondary_transports'])
                             @foreach($document['secondary_transports'] as $row)
+                            @php $secondary_tuc = trim((string) ($row['tuc'] ?? '')); @endphp
                             <cac:AttachedTransportEquipment>
                                 <cbc:ID>{{ $row['plate_number'] }}</cbc:ID>
+                                @if($secondary_tuc !== '')
+                                <cac:ApplicableTransportMeans>
+                                    <cbc:RegistrationNationalityID>{{ $secondary_tuc }}</cbc:RegistrationNationalityID>
+                                </cac:ApplicableTransportMeans>
+                                @endif
                             </cac:AttachedTransportEquipment>
                             @endforeach
                         @endif
@@ -340,9 +375,9 @@
                 <cbc:LineID>{{ $loop->iteration }}</cbc:LineID>
             </cac:OrderLineReference>
             <cac:Item>
-                <cbc:Description><![CDATA[{{ $row['name'] }}]]></cbc:Description>
+                <cbc:Description><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row['name']) !!}]]></cbc:Description>
                 <cac:SellersItemIdentification>
-                    <cbc:ID><![CDATA[{{ $row['internal_id'] }}]]></cbc:ID>
+                    <cbc:ID><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row['internal_id']) !!}]]></cbc:ID>
                 </cac:SellersItemIdentification>
             </cac:Item>
         </cac:DespatchLine>

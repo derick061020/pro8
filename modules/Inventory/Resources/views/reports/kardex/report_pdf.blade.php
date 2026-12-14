@@ -139,7 +139,18 @@
                         <td class="celda">
                             {{ \Carbon\Carbon::parse($itemKardex['date_time'])->format('d-m-Y g:i a') }}
                         </td>
-                        <td class="celda">{{$itemKardex['type_transaction']}}</td>
+                        <td class="celda">
+                            @php
+                                $typeTx = $itemKardex['type_transaction'] ?? '';
+                                $isVoidTx = is_string($typeTx) && str_contains($typeTx, '(Anulación)');
+                                $typeTxBase = $isVoidTx ? trim(preg_replace('/\s*\(Anulación\)\s*$/u', '', $typeTx)) : $typeTx;
+                            @endphp
+                            @if($isVoidTx)
+                                {{ $typeTxBase }} <span style="color:#dc3545;font-weight:bold;">(Anulación)</span>
+                            @else
+                                {{ $typeTx }}
+                            @endif
+                        </td>
                         <td class="celda">{{$itemKardex['number']}}</td>
                         <td class="celda">
                             {{$itemKardex['sale_note_asoc']}}
@@ -156,9 +167,15 @@
                         </td>
                         <td class="celda">
                             {{$itemKardex['input']}}
+                            @if(($itemKardex['stock_discount_column'] ?? null) === 'input')
+                                <br><span style="font-size:10px;color:#6c757d;">{{ $itemKardex['stock_discount_reason'] }}</span>
+                            @endif
                         </td>
                         <td class="celda">
                             {{$itemKardex['output']}}
+                            @if(($itemKardex['stock_discount_column'] ?? null) === 'output')
+                                <br><span style="font-size:10px;color:#6c757d;">{{ $itemKardex['stock_discount_reason'] }}</span>
+                            @endif
                         </td>
                         {{-- @php
                             $balance += $value->quantity;

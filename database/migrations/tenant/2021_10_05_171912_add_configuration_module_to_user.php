@@ -68,7 +68,8 @@
 
         public function DbModuleLeveUser($user = 0, $module_level_id = 0, $create = true)
         {
-            // if ($user == 0 || $module_level_id == 0) return null;
+            // En un tenant nuevo aún no hay usuarios: no dejar filas con user_id = 0.
+            if ($user == 0 || $module_level_id == 0) return null;
 
             $toSearch = [
                 'module_level_id' => $module_level_id,

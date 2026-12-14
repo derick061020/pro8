@@ -53,16 +53,16 @@
                                     <td>{{ index + 1 }}</td>
                                     <td>{{ row.brand_name }}</td>
                                     <td>{{ formatNumber(row.quantity_sold) }}</td>
-                                    <td>{{ formatNumber(row.total_sale_value) }}</td>
-                                    <td>{{ formatNumber(row.total_profit) }}</td>
+                                    <td>{{ formatDecimal(row.total_sale_value) }}</td>
+                                    <td>{{ formatDecimal(row.total_profit) }}</td>
                                 </tr>
                             </tbody>
                             <tfoot v-if="records.length">
                                 <tr>
                                     <td colspan="2" class="text-right">TOTALES:</td>
                                     <td>{{ formatNumber(totalQuantity) }}</td>
-                                    <td>{{ formatNumber(totalSaleValue) }}</td>
-                                    <td>{{ formatNumber(totalProfit) }}</td>
+                                    <td>{{ formatDecimal(totalSaleValue) }}</td>
+                                    <td>{{ formatDecimal(totalProfit) }}</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -75,8 +75,10 @@
 
 <script>
 import DataTableSalesByBrand from "../../components/DataTableSalesByBrand.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     components: { DataTableSalesByBrand },
     data() {
         return {

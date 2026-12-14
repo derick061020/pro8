@@ -24,6 +24,18 @@ class OriginAddressRequest extends FormRequest
             'location_id' => [
                 'required',
             ],
+            // La columna es de 4 caracteres (código de anexo SUNAT, p. ej. 0000)
+            'establishment_code' => [
+                'nullable',
+                'max:4',
+            ],
+        ];
+    }
+
+    public function messages()
+    {
+        return [
+            'establishment_code.max' => 'El código de establecimiento SUNAT tiene 4 dígitos (p. ej. 0000); no es el ubigeo.',
         ];
     }
 

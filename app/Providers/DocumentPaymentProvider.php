@@ -48,7 +48,9 @@ class DocumentPaymentProvider extends ServiceProvider
 
     private function transaction_payment($document_payment){
 
-        $document = $document_payment->document;
+        // Solo se usan el total y los pagos: no hace falta el comprobante
+        // con todas sus relaciones por cada pago.
+        $document = Document::findWithoutRelations($document_payment->document_id);
         $total_payments = $document->payments->sum('payment');
 
         $balance = $document->total - $total_payments;

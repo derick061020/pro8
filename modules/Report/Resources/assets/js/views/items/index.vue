@@ -70,15 +70,17 @@
                             <td>{{ row.quantity }}</td>
                             <td>
                                 {{
-                                    row.document_type_id == "07"
-                                        ? row.total == 0
+                                    formatDecimal(
+                                        row.document_type_id == "07"
+                                            ? row.total == 0
+                                                ? "0.00"
+                                                : "-" + row.total
+                                            : row.document_type_id != "07" &&
+                                              (row.state_type_id == "11" ||
+                                                  row.state_type_id == "09")
                                             ? "0.00"
-                                            : "-" + row.total
-                                        : row.document_type_id != "07" &&
-                                          (row.state_type_id == "11" ||
-                                              row.state_type_id == "09")
-                                        ? "0.00"
-                                        : row.total
+                                            : row.total
+                                    )
                                 }}
                             </td>
                         </tr>
@@ -91,8 +93,10 @@
 
 <script>
 import DataTable from "../../components/DataTableItems.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     components: { DataTable },
     props: ["defaultType", "configuration"],
     data() {

@@ -1,6 +1,6 @@
 <template>
     <el-dialog :title="titleDialog" :visible="showDialog" @close="close" @open="create">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-12">
@@ -28,13 +28,13 @@
                     -->
                 </div>
             </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="me-2" @click.prevent="close()">Cancelar</el-button>
-                <el-button type="danger" native-type="submit" dusk="annulment-voided" :loading="loading_submit">
-                    Anular
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button type="danger" native-type="submit" :form="'dialog-form-' + _uid" dusk="annulment-voided" :loading="loading_submit">
+                Anular
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 

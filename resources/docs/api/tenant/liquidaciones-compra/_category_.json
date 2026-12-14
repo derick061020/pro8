@@ -1,0 +1,10 @@
+{
+  "label": "Liquidaciones de compra",
+  "icon": "file-certificate",
+  "position": 17,
+  "link": {
+    "type": "generated-index",
+    "slug": "liquidaciones-compra",
+    "description": "Emisión de liquidaciones de compra (tipo 04)."
+  }
+}

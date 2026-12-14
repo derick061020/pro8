@@ -141,7 +141,7 @@
                             $payment_method_type_description = $value->payment->payment_method_type->description;
 
                         } else {
-                            $payment_method_type_description = ($value->payment !== null && $value->payment->expense_method_type !== null) ? $value->payment->expense_method_type->description : '';
+                            $payment_method_type_description = optional($value->payment)->method_description ?? '';
                         }
 
                         $data = [

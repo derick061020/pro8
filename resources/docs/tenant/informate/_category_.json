@@ -1,0 +1,10 @@
+{
+    "label": "Infórmate",
+    "position": 2,
+    "icon": "book-2",
+    "link": {
+        "type": "generated-index",
+        "slug": "informate",
+        "description": "Datos importantes para entender cómo funciona la facturación electrónica en el sistema antes de configurarlo."
+    }
+}

@@ -4,8 +4,9 @@
                :visible="showDialog"
                top="7vh"
                @close="close"
+               @closed="$emit('closed')"
                @open="create">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="clickAddItem">
             <div class="form-body">
                 <div class="row">
@@ -39,19 +40,58 @@
                                         @focus="focusSelectItem">
 
 
-                                        <el-tooltip
-                                            v-for="option in items"
-                                            :key="option.id"
-                                            placement="left">
-                                            <div
-                                                slot="content"
-                                                v-html="ItemSlotTooltipView(option)"
-                                            ></div>
+                                        <template v-for="option in items">
                                             <el-option
+                                                :key="option.id"
                                                 :label="ItemOptionDescriptionView(option)"
+                                                :title="option.variations_count > 0 ? null : ItemOptionTitleView(option)"
                                                 :value="option.id"
-                                            ></el-option>
-                                        </el-tooltip>
+                                            >
+                                                <div v-if="option.variations_count > 0"
+                                                     class="d-flex align-items-center justify-content-between"
+                                                     @click.stop="toggleExpandVariations(option)">
+                                                    <span>
+                                                        {{ ItemOptionDescriptionView(option) }}
+                                                        <el-tag type="info">{{ option.variations_count }} variaciones</el-tag>
+                                                    </span>
+                                                    <span class="d-flex align-items-center">
+                                                        <small class="me-2">Stock en variaciones: {{ formatVariationStock(variationsTotalStock(option)) }}</small>
+                                                        <i :class="expanded_parent_ids.includes(option.id) ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
+                                                    </span>
+                                                </div>
+                                            </el-option>
+                                            <template v-if="option.variations_count > 0 && expanded_parent_ids.includes(option.id)">
+                                                <template v-for="group in variationGroups(option)">
+                                                    <div v-if="group.name"
+                                                         :key="'variation-group-' + option.id + '-' + group.key"
+                                                         class="variation-group-header">
+                                                        <span v-if="group.color"
+                                                              class="variation-group-header__dot"
+                                                              :style="{ background: group.color }"></span>
+                                                        <span class="variation-group-header__name">{{ group.name }}</span>
+                                                        <small>{{ formatVariationStock(group.stock) }} en stock</small>
+                                                    </div>
+                                                    <el-option
+                                                        v-for="variation in group.variations"
+                                                        :key="'variation-' + variation.id"
+                                                        :label="variation.description"
+                                                        :value="variation.id"
+                                                        class="variation-child-option"
+                                                    >
+                                                        <div class="d-flex align-items-center justify-content-between"
+                                                             @click.stop="selectVariation(variation)">
+                                                            <span class="d-flex align-items-center">
+                                                                <variation-chips v-if="variation.rest_attributes.length"
+                                                                                 :attributes="variation.rest_attributes"></variation-chips>
+                                                                <template v-else>{{ variation.variation_label || variation.description }}</template>
+                                                                <small class="text-soft ms-2">{{ variation.internal_id }}<template v-if="variation.barcode"> · {{ variation.barcode }}</template></small>
+                                                            </span>
+                                                            <small>Stock: {{ formatVariationStock(variation.stock) }}</small>
+                                                        </div>
+                                                    </el-option>
+                                                </template>
+                                            </template>
+                                        </template>
                                         <template slot="empty">
                                             <p v-if="loading_search" class="el-select-dropdown__empty">
                                                 Cargando...
@@ -106,14 +146,6 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cerrar</el-button>
-                <el-button v-if="form.item_id"
-                           class="add"
-                           native-type="submit"
-                           type="primary">Agregar
-                </el-button>
-            </div>
         </form>
         <item-form :external="true"
                    :showDialog.sync="showDialogNewItem"
@@ -124,6 +156,15 @@
             :warehouses="warehousesDetail">
         </warehouses-detail>
 
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button v-if="form.item_id"
+                       class="add"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Agregar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -138,8 +179,11 @@ import itemForm from '../../../../../../../../resources/js/views/tenant/items/fo
 import WarehousesDetail from '@views/documents/partials/select_warehouses.vue'
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
 import {ItemOptionDescription, ItemSlotTooltip} from "@helpers/modal_item";
+import { itemVariations } from "@mixins/item-variations";
+import VariationChips from "@views/items/partials/variation_chips.vue";
 
 export default {
+    mixins: [itemVariations],
     props: [
         'recordItem',
         'showDialog',
@@ -147,6 +191,7 @@ export default {
     components: {
         itemForm,
         WarehousesDetail,
+        VariationChips,
     },
     data() {
         return {
@@ -159,6 +204,7 @@ export default {
             form: {},
             all_items: [],
             items: [],
+            last_search_input: null,
             aux_items: [],
             showWarehousesDetail: false,
             warehousesDetail: [],
@@ -174,13 +220,15 @@ export default {
     },
     async created() {
         this.loadConfiguration()
+        this.debouncedSearchItems = _.debounce(this.searchItems, 300)
         await this.initForm()
         await this.getItems();
 
-        this.$eventHub.$on('reloadDataItems', (item_id) => {
-            this.reloadDataItems(item_id)
-            this.itemSearchTerm = ''
-        })
+        this.$eventHub.$on('reloadDataItems', this.onReloadDataItems)
+    },
+    beforeDestroy() {
+        this.debouncedSearchItems.cancel()
+        this.$eventHub.$off('reloadDataItems', this.onReloadDataItems)
     },
 
     computed: {
@@ -205,32 +253,55 @@ export default {
             this.warehousesDetail = item.warehouses
             this.showWarehousesDetail = true
         },
-        async searchRemoteItems(input) {
+        searchRemoteItems(input) {
             this.itemSearchTerm = input;
+            this.last_search_input = input
 
             if (input.length > 2) {
                 this.loading_search = true
-                const params = {
-                    'input': input,
-                    'search_by_barcode': this.search_item_by_barcode ? 1 : 0
-                }
-                await this.$http.get(`/${this.resource}/search-items/`, {params})
-                    .then(response => {
-                        this.items = response.data.items
-                        this.loading_search = false
-                        this.enabledSearchItemsBarcode()
-                        this.enabledSearchItemBySeries()
-                        if (this.items.length == 0) {
-                            this.filterItems()
-                        }
-                    })
+                this.debouncedSearchItems(input)
             } else {
-                await this.filterItems()
+                this.debouncedSearchItems.cancel()
+                this.loading_search = false
+                this.filterItems()
             }
+        },
+        async searchItems(input) {
+            const params = {
+                'input': input,
+                'search_by_barcode': this.search_item_by_barcode ? 1 : 0
+            }
+            await this.$http.get(`/${this.resource}/search-items/`, {params})
+                .then(response => {
+                    // Descarta respuestas de búsquedas que ya no corresponden a lo escrito
+                    if (input !== this.last_search_input) return
+
+                    this.items = response.data.items
+                    this.enabledSearchItemsBarcode()
+                    this.enabledSearchItemBySeries()
+                    if (this.items.length == 0) {
+                        this.filterItems()
+                    }
+                })
+                .finally(() => {
+                    if (input === this.last_search_input) {
+                        this.loading_search = false
+                    }
+                })
         },
 
         filterItems() {
-            this.items = this.all_items
+            this.items = this.mergeSelectedItem(this.all_items)
+        },
+        mergeSelectedItem(items) {
+            // Mantiene el producto seleccionado en las opciones para que el select no quede en blanco
+            const selected = this.form.item_id ? this.form.item : null
+
+            if (selected && selected.id && !_.find(items, {'id': selected.id})) {
+                return [selected, ...items]
+            }
+
+            return items
         },
         enabledSearchItemsBarcode() {
             if (this.search_item_by_barcode) {
@@ -251,6 +322,10 @@ export default {
                 this.$refs.selectSearchNormal.$data.selectedLabel = '';
 
                 await this.changeItem();
+
+                if (!this.form.item_id) {
+                    return;
+                }
 
                 this.lots = await this.form.item.lots.map((lot) => {
                     lot.has_sale = true
@@ -286,6 +361,12 @@ export default {
         ItemOptionDescriptionView(item) {
             return ItemOptionDescription(item)
         },
+        ItemOptionTitleView(item) {
+            return ItemSlotTooltip(item)
+                .replace(/<br\s*\/?>/gi, '\n')
+                .replace(/<[^>]*>/g, '')
+                .trim()
+        },
         create() {
         },
         close() {
@@ -293,7 +374,10 @@ export default {
             this.$emit('update:showDialog', false)
         },
         changeItem() {
-            this.form.item = _.find(this.items, {'id': this.form.item_id});
+            if (this.expandParentItem(_.find(this.items, {'id': this.form.item_id}))) {
+                return;
+            }
+            this.form.item = _.find(this.items, {'id': this.form.item_id}) || {};
             this.form.quantity = 1;
         },
         clickAddItem() {
@@ -308,17 +392,22 @@ export default {
             this.$refs.selectSearchNormal.$el.getElementsByTagName('input')[0].focus()
         },
         getItems() {
-            this.$http.get(`/${this.resource}/item/tables`).then(response => {
-                this.items = response.data.items
+            // Lista inicial acotada en el servidor; la búsqueda completa se hace con searchRemoteItems
+            return this.$http.get(`/${this.resource}/item/tables`).then(response => {
+                this.all_items = response.data.items
+                this.filterItems()
             })
         },
+        onReloadDataItems(item_id) {
+            this.reloadDataItems(item_id)
+            this.itemSearchTerm = ''
+        },
         reloadDataItems(item_id) {
-            this.$http.get(`/${this.resource}/table/items`).then((response) => {
-                this.items = response.data
+            // Trae solo el producto recién creado en vez de todo el catálogo
+            this.$http.get(`/${this.resource}/search/item/${item_id}`).then((response) => {
+                this.items = response.data.items
                 this.form.item_id = item_id
                 this.changeItem()
-                // this.filterItems()
-
             })
         },
         focusSelectItem() {

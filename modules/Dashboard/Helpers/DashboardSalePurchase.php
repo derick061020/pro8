@@ -20,6 +20,10 @@ use Illuminate\Pagination\LengthAwarePaginator;
  */
 class DashboardSalePurchase
 {
+    /** Columnas usadas por top clientes y top productos. */
+    const DOCUMENT_COLUMNS = ['id', 'customer_id', 'document_type_id', 'currency_type_id', 'exchange_rate_sale', 'total'];
+    const SALE_NOTE_COLUMNS = ['id', 'customer_id', 'prefix', 'currency_type_id', 'exchange_rate_sale', 'total'];
+
     /**
      * @param $request
      *
@@ -27,14 +31,29 @@ class DashboardSalePurchase
      */
     public function data($request)
     {
+        return [
+            'purchase' => $this->section('purchase', $request),
+            'items_by_sales' => $this->section('items_by_sales', $request),
+            'top_customers' => $this->section('top_customers', $request),
+        ];
+    }
+
+    /**
+     * Calcula una sola sección de data(): los widgets de compras, top
+     * productos y top clientes piden cada uno la suya sin pagar por las otras.
+     *
+     * @param string $section purchase | items_by_sales | top_customers
+     */
+    public function section($section, $request)
+    {
         $establishment_id = $request['establishment_id'];
         $period = $request['period'];
         $date_start = $request['date_start'];
         $date_end = $request['date_end'];
         $month_start = $request['month_start'];
         $month_end = $request['month_end'];
-        $enabled_move_item = $request['enabled_move_item'];
-        $enabled_transaction_customer = $request['enabled_transaction_customer'];
+        $enabled_move_item = $request['enabled_move_item'] ?? false;
+        $enabled_transaction_customer = $request['enabled_transaction_customer'] ?? false;
         $no_take = isset($request['no_take']) ? $request['no_take'] : false; // evitar limite
         $page = isset($request['page']) ? $request['page'] : 1;
 
@@ -64,11 +83,34 @@ class DashboardSalePurchase
                 break;
         }
 
-        return [
-            'purchase' => $this->purchase_totals($establishment_id, $d_start, $d_end),
-            'items_by_sales' => $this->items_by_sales($establishment_id, $d_start, $d_end, $enabled_move_item, $no_take, $page),
-            'top_customers' => $this->top_customers($establishment_id, $d_start, $d_end, $enabled_transaction_customer),
-        ];
+        switch ($section) {
+            case 'purchase':
+                return $this->purchase_totals($establishment_id, $d_start, $d_end);
+            case 'items_by_sales':
+                return $this->items_by_sales($establishment_id, $d_start, $d_end, $enabled_move_item, $no_take, $page);
+            case 'top_customers':
+                return $this->top_customers($establishment_id, $d_start, $d_end, $enabled_transaction_customer);
+        }
+
+        return null;
+    }
+
+    /**
+     * Filtra por sucursal solo cuando se recibe una; sin valor (opción "Todos")
+     * la consulta abarca todos los establecimientos.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder $query
+     * @param  int|null $establishment_id
+     *
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    private function filterEstablishment($query, $establishment_id)
+    {
+        if ($establishment_id) {
+            $query->where('establishment_id', $establishment_id);
+        }
+
+        return $query;
     }
 
     private function top_customers($establishment_id, $d_start, $d_end, $enabled_transaction_customer){
@@ -77,21 +119,21 @@ class DashboardSalePurchase
         // $sale_notes = SaleNote::get();
         if($d_start && $d_end){
 
-            $documents = Document::query()->where('establishment_id', $establishment_id)
+            $documents = $this->filterEstablishment(Document::query()->setEagerLoads([])->select(self::DOCUMENT_COLUMNS), $establishment_id)
                                     ->whereIn('state_type_id', ['01','03','05','07','13'])
                                     ->whereBetween('date_of_issue', [$d_start, $d_end])->get();
 
 
-            $sale_notes = SaleNote::query()->where([['establishment_id', $establishment_id],['changed',false]])
+            $sale_notes = $this->filterEstablishment(SaleNote::query()->setEagerLoads([])->select(self::SALE_NOTE_COLUMNS), $establishment_id)->where('changed', false)
                                     ->whereIn('state_type_id', ['01','03','05','07','13'])
                                     ->whereBetween('date_of_issue', [$d_start, $d_end])->get();
         }else{
 
-            $documents = Document::query()->where('establishment_id', $establishment_id)
+            $documents = $this->filterEstablishment(Document::query()->setEagerLoads([])->select(self::DOCUMENT_COLUMNS), $establishment_id)
                     ->whereIn('state_type_id', ['01','03','05','07','13'])->get();
 
 
-            $sale_notes = SaleNote::query()->where([['establishment_id', $establishment_id],['changed',false]])
+            $sale_notes = $this->filterEstablishment(SaleNote::query()->setEagerLoads([])->select(self::SALE_NOTE_COLUMNS), $establishment_id)->where('changed', false)
                     ->whereIn('state_type_id', ['01','03','05','07','13'])->get();
 
         }
@@ -106,6 +148,9 @@ class DashboardSalePurchase
 
         $top_customers = collect([]);
 
+        // clientes de todos los grupos en una sola consulta
+        $customers_by_id = Person::where('type','customers')->whereIn('id', $group_customers->keys()->filter()->all())->get()->keyBy('id');
+
         foreach ($group_customers as $customers) {
 
             // $customers es un cliente con todos sus documentos generados
@@ -116,7 +161,7 @@ class DashboardSalePurchase
 
             $transaction_quantity = $transaction_quantity_sale - $transaction_quantity_credit_note;
 
-            $customer = Person::where('type','customers')->find($customers[0]->customer_id);
+            $customer = $customers_by_id->get($customers[0]->customer_id);
             if(empty($customer)){
                 // Cuando es eliminado un cliente, dara error en el dashboard, por eso se coloca uno nuevo
                 $customer = new Person([
@@ -288,25 +333,23 @@ class DashboardSalePurchase
     {
         if ($d_start && $d_end) {
 
-            $documents = Document::without(['user', 'soap_type', 'state_type', 'document_type', 'currency_type', 'group', 'items', 'invoice', 'note', 'payments'])
-                        ->where('establishment_id', $establishment_id)
+            $documents = $this->filterEstablishment(Document::query()->setEagerLoads([])->select(self::DOCUMENT_COLUMNS), $establishment_id)
                         ->whereIn('state_type_id', ['01','03','05','07','13'])
                         ->whereBetween('date_of_issue', [$d_start, $d_end])->get();
 
 
-            $sale_notes = SaleNote::without(['user', 'soap_type', 'state_type', 'currency_type', 'items', 'payments'])
-                        ->where([['establishment_id', $establishment_id],['changed',false]])
+            $sale_notes = $this->filterEstablishment(SaleNote::query()->setEagerLoads([])->select(self::SALE_NOTE_COLUMNS), $establishment_id)
+                        ->where('changed', false)
                         ->whereIn('state_type_id', ['01','03','05','07','13'])
                         ->whereBetween('date_of_issue', [$d_start, $d_end])->get();
         } else {
 
-            $documents = Document::without(['user', 'soap_type', 'state_type', 'document_type', 'currency_type', 'group', 'items', 'invoice', 'note', 'payments'])
-                        ->where('establishment_id', $establishment_id)
+            $documents = $this->filterEstablishment(Document::query()->setEagerLoads([])->select(self::DOCUMENT_COLUMNS), $establishment_id)
                         ->whereIn('state_type_id', ['01','03','05','07','13'])->get();
 
 
-            $sale_notes = SaleNote::without(['user', 'soap_type', 'state_type', 'currency_type', 'items', 'payments'])
-                        ->where([['establishment_id', $establishment_id],['changed',false]])
+            $sale_notes = $this->filterEstablishment(SaleNote::query()->setEagerLoads([])->select(self::SALE_NOTE_COLUMNS), $establishment_id)
+                        ->where('changed', false)
                         ->whereIn('state_type_id', ['01','03','05','07','13'])->get();
 
         }
@@ -314,14 +357,24 @@ class DashboardSalePurchase
         $document_items = collect([]);
         $sale_note_items = collect([]);
 
+        // los items se cargan una sola vez y cada item conserva su comprobante ya consultado
+        $documents->load(['items' => function ($query) {
+            $query->setEagerLoads([])->select('id', 'document_id', 'item_id', 'quantity', 'total');
+        }]);
+        $sale_notes->load(['items' => function ($query) {
+            $query->setEagerLoads([])->select('id', 'sale_note_id', 'item_id', 'quantity', 'total');
+        }]);
+
         foreach ($documents as $doc) {
             foreach ($doc->items as $item) {
+                $item->setRelation('document', $doc);
                 $document_items->push($item);
             }
         }
 
         foreach ($sale_notes as $s_notes) {
             foreach ($s_notes->items as $item) {
+                $item->setRelation('sale_note', $s_notes);
                 $sale_note_items->push($item);
             }
         }
@@ -337,9 +390,12 @@ class DashboardSalePurchase
         $items_by_sales = collect([]);
         // dd($group_items);
 
+        // productos de todos los grupos en una sola consulta
+        $items_by_id = Item::without(['item_type', 'unit_type', 'currency_type', 'warehouses','item_unit_types', 'tags'])
+            ->where('status',true)->whereIn('id', $group_items->keys()->filter()->all())->get()->keyBy('id');
+
         foreach ($group_items as $items) {
-            $item = Item::without(['item_type', 'unit_type', 'currency_type', 'warehouses','item_unit_types', 'tags'])
-                ->where('status',true)->find($items[0]->item_id);
+            $item = $items_by_id->get($items[0]->item_id);
 
             $totals = 0;
             $total_credit_note = 0;

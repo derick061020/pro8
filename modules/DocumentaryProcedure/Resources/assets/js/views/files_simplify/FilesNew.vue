@@ -78,7 +78,7 @@
                     <div
                         :class="{ 'has-danger': errors.documentary_process_id }"
                         class="form-group col-sm-12 col-md-6 col-lg-4 ">
-                        <label class="control-label">Tipo de tramite <span class="text-danger">*</span></label>
+                        <label class="control-label">Tipo de trámite <span class="text-danger">*</span></label>
                         <el-select
                             v-model="form.documentary_process_id"
                             :loading="loading"
@@ -126,8 +126,10 @@
                         <el-date-picker
                             v-model="form.date_register"
                             :loading="loading"
+                            format="dd/MM/yyyy"
                             placeholder="Selecciona una fecha"
                             type="date"
+                            value-format="yyyy-MM-dd"
                         >
                         </el-date-picker>
                         <small
@@ -177,7 +179,7 @@
                                     <th>Fecha/Hora De Registro</th>
                                     <th>Etapa</th>
     <!--                                <th>Descripcion</th>-->
-                                    <th>Tiempo Que Toma El Tramite/Dias Restantes</th>
+                                    <th>Tiempo que toma el trámite/Días restantes</th>
                                     <th>Fecha Concluida</th>
                                     <th style="    min-width: 300px;">Estado</th>
                                     <th>Responsable</th>
@@ -196,7 +198,7 @@
 
                                         </td>
                                         <td>
-                                            {{ row.created_at }}
+                                            {{ formatDateTime(row.created_at) }}
                                         </td>
                                         <td>
 
@@ -221,7 +223,7 @@
                                         </td>
                                         <td>
                                             <span :class="row.class">
-                                            {{ row.date_end }}
+                                            {{ formatDateTime(row.date_end) }}
                                                 </span>
                                         </td>
                                         <td
@@ -248,7 +250,7 @@
                                                     v-model="row.documentary_guides_number_status_id"
                                                     clearable
                                                     filterable
-                                                    placeholder="Estado de tramite"
+                                                    placeholder="Estado de trámite"
                                                     @change="updateStatus(row)"
                                                 >
 
@@ -336,29 +338,26 @@
                             </label>
                         </div>
                     </div>
-                    <div class="row mx-0 text-center col-12 p-t-20">
-
-                        <div class="col-6">
-                            <el-button
-                                class="btn-block btn- second-buton second-buton-default"
-                                @click="onClose">
-                                Cancelar
-                            </el-button>
-                        </div>
-                        <div v-if="form.guides.length > 0"
-                             class="col-6 form-actions text-end">
-                            <el-button
-                                :disabled="canSubmit"
-                                v-if="!form.is_completed"
-                                :loading="loading"
-                                class="btn-block btn-submit-default"
-                                native-type="submit"
-                                type="primary"
-                                @click.prevent="onSubmit"
-                            >Guardar
-                            </el-button
-                            >
-                        </div>
+                    <div class="col-12 form-actions mt-4 footer-card-default gap-2
+                                d-flex flex-column flex-md-row
+                                justify-content-center justify-content-md-between
+                                align-items-stretch align-items-md-center">
+                        <el-button
+                            class="second-buton btn btn-default second-buton-default"
+                            @click="onClose">
+                            Cancelar
+                        </el-button>
+                        <el-button
+                            :disabled="canSubmit"
+                            v-if="form.guides.length > 0 && !form.is_completed"
+                            :loading="loading"
+                            class="btn btn-primary btn-submit-default"
+                            native-type="submit"
+                            type="primary"
+                            @click.prevent="onSubmit"
+                        >Guardar
+                        </el-button
+                        >
                     </div>
 
 
@@ -620,7 +619,8 @@ export default {
             });
             let retu = "#FFFFFF";
             if (stageT !== undefined) {
-                retu = stageT.color
+                // Sin color elegido el badge (texto blanco) no se leería
+                retu = stageT.color || '#6c757d'
             }
             return retu
 
@@ -630,17 +630,26 @@ export default {
             if (dateEnd === undefined) return str;
             if (dateEnd === null) return str;
 
+            // Diferencia en días comparando solo fechas (sin hora)
             let now = moment().startOf('day');
             dateEnd = moment(dateEnd, "YYYY-MM-DD HH:mm:ss").startOf('day');
-            let total = (dateEnd.diff(now, 'days')+1);
+            let total = dateEnd.diff(now, 'days');
             if (total > 0) {
-                str = 'Falta(n) ' + total + ' día(s)';
+                str = 'Faltan ' + total + (total === 1 ? ' día' : ' días');
             } else if (total < 0) {
-                // str = 'Finalizó hace ' + total + ' día(s)';
+                str = 'Venció hace ' + Math.abs(total) + (Math.abs(total) === 1 ? ' día' : ' días');
             } else {
                 str = 'Hoy finaliza'
             }
             return str
+        },
+        formatDateTime(value) {
+            // Fecha/Hora de registro de la etapa en dd/MM/yyyy HH:mm
+            if (!value) return '';
+            const date = (String(value).indexOf('T') > -1)
+                ? moment(value)
+                : moment(value, "YYYY-MM-DD HH:mm:ss");
+            return date.isValid() ? date.format('DD/MM/YYYY HH:mm') : value;
         },
         convertRequirementsIntoArray(val) {
             return this.form.requirements_id;
@@ -1001,7 +1010,7 @@ export default {
                         this.form = f
 
 
-                        this.title = "Editar tramite";
+                        this.title = "Editar trámite";
                         this.filename = this.onGetFilenameFromPath(this.form.attached_file);
                         this.nextId = this.form.id;
                         this.number = this.form.number;
@@ -1009,11 +1018,11 @@ export default {
                         this.attachFile = null;
                         this.ChangeSelect();
                     } else if (this.recordid !== undefined) {
-                        this.title = "Editar tramite";
+                        this.title = "Editar trámite";
                         this.updateData()
 
                     } else if (this.file == null) {
-                        this.title = "Crear tramite";
+                        this.title = "Crear trámite";
                         this.onInitializeForm();
                         // this.onGetDataForNewFile();
                     }
@@ -1132,23 +1141,35 @@ export default {
             this.showFileUpload = true;
         },
         clickRemoveItem(index, row) {
-            if (row.id > 0) {
-                this.$http
-                    .post(`${this.resource}/removeStage/${row.id}`, {})
-                    .then((response) => {
-                        this.$message({
-                            message: response.data.message,
-                            type: "success",
-                        });
+            this.$confirm(
+                '¿Deseas eliminar esta etapa?',
+                'Atención',
+                {
+                    confirmButtonText: 'Si, eliminar',
+                    cancelButtonText: 'No, cerrar',
+                    type: 'warning',
+                }
+            )
+                .then(() => {
+                    if (row.id > 0) {
+                        this.$http
+                            .post(`${this.resource}/removeStage/${row.id}`, {})
+                            .then((response) => {
+                                this.$message({
+                                    message: response.data.message,
+                                    type: "success",
+                                });
+                                this.form.guides.splice(index, 1)
+                            })
+                            .finally(() => {
+
+                            })
+                    } else {
                         this.form.guides.splice(index, 1)
-                    })
-                    .finally(() => {
 
-                    })
-            } else {
-                this.form.guides.splice(index, 1)
-
-            }
+                    }
+                })
+                .catch(() => {});
             // return row;
         },
         updateStatus(row) {
@@ -1175,7 +1196,8 @@ export default {
             });
             let retu = "#FFFFFF";
             if (stageT !== undefined) {
-                retu = stageT.color
+                // Sin color elegido el badge (texto blanco) no se leería
+                retu = stageT.color || '#6c757d'
             }
             // this.color_status = retu;
             return retu
@@ -1189,7 +1211,8 @@ export default {
             let retu = "#FFFFFF";
 
             if (stageT !== undefined) {
-                retu = stageT.color
+                // Sin color elegido el badge (texto blanco) no se leería
+                retu = stageT.color || '#6c757d'
             }
             return retu
         },

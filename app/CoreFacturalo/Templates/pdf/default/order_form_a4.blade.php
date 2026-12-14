@@ -16,7 +16,7 @@
     <tr>
         @if($company->logo)
             <td width="10%">
-                <img src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}"  class="company_logo" style="max-width: 300px">
+                <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}"  class="company_logo" style="max-width: 300px">
             </td>
             <td width="50%" class="text-center">
                 <div class="text-left">
@@ -97,7 +97,7 @@
         <td>Modalidad de Transporte: {{ $document->transport_mode_type->description }}</td>
     </tr>
     <tr>
-        <td>Peso Bruto Total({{ $document->unit_type_id }}): {{ $document->total_weight }}</td>
+        <td>Peso Bruto Total({{ func_unit_type_display($document->unit_type_id) }}): {{ $document->total_weight }}</td>
         <td>Número de Bultos: {{ $document->packages_number }}</td>
     </tr>
     <tr>
@@ -150,7 +150,7 @@
             <td class="text-center">{{ $loop->iteration }}</td>
             <td class="text-center">{{ $row->item->internal_id }}</td>
             <td class="text-left">{{ $row->getTemplateDescription() }}</td>
-            <td class="text-center">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-right">
                 @if(((int)$row->quantity != $row->quantity))
                     {{ $row->quantity }}
@@ -182,7 +182,7 @@
             </td>
             <td width="50%" align="right">
                 @if($company->img_firm)
-                    <img src="data:{{mime_content_type(public_path("storage/uploads/firms/{$company->img_firm}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/firms/{$company->img_firm}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}"  class="company_logo" style="max-width: 300px">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/firms/{$company->img_firm}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}"  class="company_logo" style="max-width: 300px">
                 @else
                 @endif
             </td>

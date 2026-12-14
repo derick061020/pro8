@@ -91,6 +91,7 @@
                     <tr slot="heading">
                         <template v-for="col in orderedColumns">
                             <th v-if="col.visible && col.key === 'seller_name'" :key="col.key" class="text-end">Vendedor</th>
+                            <th v-if="col.visible && col.key === 'source_module'" :key="col.key" class="text-center">Origen</th>
                             <th v-if="col.visible && col.key === 'date_of_issue'" :key="col.key" class="text-center">Fecha Emisión</th>
                             <th v-if="col.visible && col.key === 'date_payment'" :key="col.key" class="text-center">Fecha de pago</th>
                             <th v-if="col.visible && col.key === 'customer'" :key="col.key">Cliente</th>
@@ -129,13 +130,28 @@
                             <th v-if="col.visible && col.key === 'actions'" :key="col.key" class="text-end">Acciones</th>
                         </template>
                     </tr>
-                    <tr slot-scope="{ index, row }" :class="{'anulate_color': row.state_type_id === '11'}">
+                    <tr
+                        slot-scope="{ index, row }"
+                        :class="{ anulate_color: row.state_type_id === '11' }"
+                    >
                         <template v-for="col in orderedColumns">
                             <td v-if="col.visible && col.key === 'seller_name'" :key="col.key" class="text-end">{{ row.seller_name }}</td>
+                            <td v-if="col.visible && col.key === 'source_module'" :key="col.key" class="text-center">{{ row.source_module_description }}</td>
                             <td v-if="col.visible && col.key === 'date_of_issue'" :key="col.key" class="text-center">{{ row.date_of_issue | toDate }}</td>
                             <td v-if="col.visible && col.key === 'date_payment'" :key="col.key" class="text-center">{{ row.date_of_payment | toDate }}</td>
-                            <td v-if="col.visible && col.key === 'customer'" :key="col.key">{{ row.customer_name }}<br /><small v-text="row.customer_number"></small></td>
-                            <td v-if="col.visible && col.key === 'full_number'" :key="col.key">{{ row.full_number }}</td>
+                            <td v-if="col.visible && col.key === 'customer'" :key="col.key">
+                                <span
+                                    role="button"
+                                    tabindex="0"
+                                    @keyup.enter.prevent="clickDetail(row)"
+                                >{{ row.customer_name }}</span>
+                                <br /><small class="text-muted" v-text="row.customer_number"></small>
+                            </td>
+                            <td v-if="col.visible && col.key === 'full_number'" :key="col.key">
+                                <span class="customer-link" @click="clickDetail(row)">
+                                    {{ row.full_number }}
+                                </span>
+                            </td>
                             <td v-if="col.visible && col.key === 'state_type'" :key="col.key">{{ row.state_type_description }}</td>
                             <td v-if="col.visible && col.key === 'exchange_rate_sale'" :key="col.key" class="text-center">{{ row.exchange_rate_sale }}</td>
                             <td v-if="col.visible && col.key === 'currency_type'" :key="col.key" class="text-center">{{ row.currency_type_id }}</td>
@@ -157,16 +173,16 @@
                                 <template v-else><span class="badge text-white" :class="{ 'bg-success': row.total_canceled, 'bg-warning': !row.total_canceled }">{{ row.total_canceled ? 'Pagado' : 'Pendiente' }}</span></template>
                             </td>
                             <td v-if="col.visible && col.key === 'purchase_order'" :key="col.key">{{ row.purchase_order }}</td>
-                            <td v-if="col.visible && col.key === 'payments'" :key="col.key" class="text-center">
-                                <button type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-primary" @click.prevent="clickPayment(row.id)"><i class="fas fa-money-bill-alt"></i></button>
+                            <td v-if="col.visible && col.key === 'payments'" :key="col.key" class="text-center" @click.stop>
+                                <button type="button" style="min-width: 41px" class="btn btn-xs btn-primary btn-shad" @click.prevent="clickPayment(row.id)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-cash"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 15h-3a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v3" /><path d="M7 10a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8" /><path d="M12 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /></svg></button>
                             </td>
-                            <td v-if="col.visible && col.key === 'download'" :key="col.key" class="text-end">
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-info" @click.prevent="clickDownload(row.external_id)"><i class="fas fa-file-pdf"></i></button>
+                            <td v-if="col.visible && col.key === 'download'" :key="col.key" class="text-end" @click.stop>
+                                <button type="button" class="btn btn-xs btn-info btn-shad" @click.prevent="clickDownload(row.external_id)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-type-pdf"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /><path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" /><path d="M17 18h2" /><path d="M20 15h-3v6" /><path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1" /></svg></button>
                             </td>
                             <!-- Campos personalizados: posición configurable vía columna virtual `personalized` (visibilidad la dicta cada field) -->
                             <template v-if="col.key === 'personalized'">
                                 <template v-for="field in customFieldColumns">
-                                    <td v-if="field.visible" :key="`cf-data-${field.id}`" class="text-start">
+                                    <td v-if="field.visible" :key="`cf-data-${field.id}`" class="text-start" @click.stop>
                                         <template v-if="isEditableCustomField(field)">
                                             <template v-if="field.type === 'text'"><el-input v-model="row.custom_fields_data[field.slug]" @blur="saveCustomFieldValue(row, field)" size="small" :placeholder="field.name"></el-input></template>
                                             <template v-else-if="field.type === 'number'"><el-input v-model.number="row.custom_fields_data[field.slug]" type="number" @blur="saveCustomFieldValue(row, field)" size="small" :placeholder="field.name"></el-input></template>
@@ -188,28 +204,35 @@
                                     </td>
                                 </template>
                             </template>
-                            <td v-if="col.visible && col.key === 'recurrence'" :key="col.key" class="text-end">
+                            <td v-if="col.visible && col.key === 'recurrence'" :key="col.key" class="text-end" @click.stop>
                                 <template v-if="row.type_period && row.quantity_period > 0">
                                     <el-switch :disabled="row.apply_concurrency" v-model="row.enabled_concurrency" active-text="Si" inactive-text="No" @change="changeConcurrency(row)"></el-switch>
                                 </template>
                             </td>
                             <td v-if="col.visible && col.key === 'region'" :key="col.key" class="text-start">{{ row.customer_region }}</td>
-                            <td v-if="col.visible && col.key === 'dispatch_status'" :key="col.key" class="text-end">
-                                <template v-if="row.status_dispatch === 'ENTREGADO'"><button type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-success" @click.prevent="clickDispatchStatus(row.id, false)">{{ row.status_dispatch }}</button></template>
-                                <template v-if="row.status_dispatch === 'PENDIENTE'"><button type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickDispatchStatus(row.id, true)">{{ row.status_dispatch }}</button></template>
-                                <template v-if="row.status_dispatch === 'PARCIAL'"><button type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-warning" @click.prevent="clickDispatchStatus(row.id, true)">{{ row.status_dispatch }}</button></template>
+                            <td v-if="col.visible && col.key === 'dispatch_status'" :key="col.key" class="text-end" @click.stop>
+                                <template v-if="row.status_dispatch === 'ENTREGADO'"><button type="button" style="min-width: 41px" class="btn btn-xs btn-success" @click.prevent="clickDispatchStatus(row.id, false)">{{ row.status_dispatch }}</button></template>
+                                <template v-if="row.status_dispatch === 'PENDIENTE'"><button type="button" style="min-width: 41px" class="btn btn-xs btn-danger" @click.prevent="clickDispatchStatus(row.id, true)">{{ row.status_dispatch }}</button></template>
+                                <template v-if="row.status_dispatch === 'PARCIAL'"><button type="button" style="min-width: 41px" class="btn btn-xs btn-warning" @click.prevent="clickDispatchStatus(row.id, true)">{{ row.status_dispatch }}</button></template>
                             </td>
                             <td v-if="col.visible && col.key === 'type_period'" :key="col.key" class="text-end">{{ row.type_period | period }}</td>
                             <td v-if="col.visible && col.key === 'quantity_period'" :key="col.key" class="text-end">{{ row.quantity_period }}</td>
                             <td v-if="col.visible && col.key === 'paid'" :key="col.key" class="text-end">{{ row.paid ? 'Pagado' : 'Pendiente' }}</td>
                             <td v-if="col.visible && col.key === 'license_plate'" :key="col.key" class="text-end">{{ row.license_plate }}</td>
-                            <td v-if="col.visible && col.key === 'actions'" :key="col.key" class="text-end">
+                            <td v-if="col.visible && col.key === 'actions'" :key="col.key" class="text-end" @click.stop>
                             <el-dropdown trigger="click" size="small">
                                 <el-button class="btn-dropdown">
                                     <i class="fas fa-ellipsis-v"></i>
                                     <i class="fas fa-ellipsis-h" style="display: none;"></i>
                                 </el-button>
                                 <el-dropdown-menu slot="dropdown">
+                                  <el-dropdown-item @click.native="clickDetail(row)">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-eye me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></svg>
+                                    Ver detalle
+                                  </el-dropdown-item>
+
+                                  <el-dropdown-item divided />
+
                                   <el-dropdown-item
                                     v-if="row.btn_generate && row.state_type_id != '11' && typeUser != 'seller'"
                                     @click.native="clickCreate(row.id)"
@@ -226,9 +249,9 @@
                                     Generar comprobante
                                   </el-dropdown-item>
 
-                                  <el-dropdown-item divided />
+                                  <el-dropdown-item divided v-if="!isNrus" />
 
-                                  <template v-if="row.changed">
+                                  <template v-if="row.changed && !isNrus">
                                     <el-dropdown-item
                                       v-for="(document, i) in row.documents"
                                       :key="i"
@@ -243,7 +266,7 @@
                                     </el-dropdown-item>
                                   </template>
 
-                                  <el-dropdown-item>
+                                  <el-dropdown-item v-if="!isNrus">
                                     <a
                                       :href="`/dispatches/create_new/sale_note/${row.id}`"
                                       style="text-decoration: none; color: inherit;"
@@ -361,8 +384,38 @@
             :statusDispatch="statusDispatch"
             :typeUser="typeUser"
         ></sale-note-dispatch-status>
+
+        <sale-note-detail-drawer
+            :showDrawer.sync="showDetailDrawer"
+            :recordId="detailRecordId"
+            :initialRow.sync="detailInitialRow"
+            :resource="resource"
+            :canEditRow="canEditSaleNote"
+            :canAnulateRow="canAnulateSaleNote"
+            :canGenerateRow="canGenerateSaleNoteDocument"
+            @edit="openEditFromDrawer"
+            @print="openPrintFromDrawer"
+            @generate-document="openGenerateFromDrawer"
+        ></sale-note-detail-drawer>
     </div>
 </template>
+
+<style scoped>
+.anulate_color {
+    color: red;
+}
+.sale-note-customer-link {
+    color: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+}
+.sale-note-customer-link:hover,
+.sale-note-customer-link:focus {
+    color: inherit;
+    text-decoration: underline;
+    outline: none;
+}
+</style>
 
 <script>
 import DataTable from "../../../components/DataTableSaleNote.vue";
@@ -370,6 +423,7 @@ import UploadToOtherServer from "./partials/upload_other_server_group.vue";
 import SaleNotePayments from "./partials/payments.vue";
 import SaleNotesOptions from "./partials/options.vue";
 import SaleNoteGenerate from "./partials/option_documents.vue";
+import SaleNoteDetailDrawer from "./partials/detail-drawer.vue";
 import { deletable } from "../../../mixins/deletable";
 import ModalGenerateCPE from "./ModalGenerateCPE.vue";
 import { mapActions, mapState } from "vuex/dist/vuex.mjs";
@@ -383,14 +437,20 @@ export default {
         SaleNotePayments,
         SaleNotesOptions,
         SaleNoteGenerate,
+        SaleNoteDetailDrawer,
         ModalGenerateCPE,
         UploadToOtherServer,
         SaleNoteDispatchStatus
     },
     computed: {
         ...mapState(["config"]),
+        isNrus() {
+            return !!((this.config && this.config.is_nrus) || (this.configuration && this.configuration.is_nrus));
+        },
         orderedColumns() {
+            const nrusHidden = ['total_exportation', 'total_taxed', 'total_igv'];
             return Object.entries(this.columns)
+                .filter(([key]) => !(this.isNrus && nrusHidden.includes(key)))
                 .map(([key, col]) => ({ key, ...col }))
                 .sort((a, b) => a.order - b.order);
         },
@@ -412,41 +472,45 @@ export default {
             statusDispatch: null,
             columns: {
                 seller_name:        { title: "Vendedor",             visible: false, order: 0  },
-                date_of_issue:      { title: "Fecha Emisión",        visible: true,  order: 1  },
-                date_payment:       { title: "Fecha de pago",        visible: false, order: 2  },
-                customer:           { title: "Cliente",              visible: true,  order: 3  },
-                full_number:        { title: "Nota de Venta",        visible: true,  order: 4  },
-                state_type:         { title: "Estado",               visible: true,  order: 5  },
-                exchange_rate_sale: { title: "Tipo de cambio",       visible: false, order: 6  },
-                currency_type:      { title: "Moneda",               visible: true,  order: 7  },
-                due_date:           { title: "Fecha de Vencimiento", visible: false, order: 8  },
-                total_exportation:  { title: "T.Exportación",        visible: false, order: 9  },
-                total_free:         { title: "T.Gratuito",           visible: false, order: 10 },
-                total_unaffected:   { title: "T.Inafecto",           visible: false, order: 11 },
-                total_exonerated:   { title: "T.Exonerado",          visible: false, order: 12 },
-                total_taxed:        { title: "T.Gravado",            visible: false, order: 13 },
-                total_igv:          { title: "T.IGV",                visible: false, order: 14 },
-                total:              { title: "Total",                visible: true,  order: 15 },
-                total_paid:         { title: "Pagado",               visible: false, order: 16 },
-                total_pending_paid: { title: "Por pagar",            visible: false, order: 17 },
-                documents:          { title: "Comprobantes",         visible: true,  order: 18 },
-                payment_status:     { title: "Estado pago",          visible: true,  order: 19 },
-                purchase_order:     { title: "Orden de compra",      visible: true,  order: 20 },
-                payments:           { title: "Pagos",                visible: true,  order: 21 },
-                download:           { title: "Descarga",             visible: true,  order: 22 },
-                personalized:       { title: "Personalizados",       visible: true,  order: 23 },
-                recurrence:         { title: "Recurrencia",          visible: false, order: 24 },
-                region:             { title: "Region",               visible: false, order: 25 },
-                dispatch_status:    { title: "Estado de despacho",   visible: false, order: 26 },
-                type_period:        { title: "Tipo Periodo",         visible: true,  order: 27 },
-                quantity_period:    { title: "Cantidad Periodo",     visible: true,  order: 28 },
-                paid:               { title: "Estado de Pago",       visible: false, order: 29 },
-                license_plate:      { title: "Placa",                visible: true,  order: 30 },
-                actions:            { title: "Acciones",             visible: true,  order: 31 },
+                source_module:      { title: "Origen",               visible: false, order: 1  },
+                date_of_issue:      { title: "Fecha Emisión",        visible: true,  order: 2  },
+                date_payment:       { title: "Fecha de pago",        visible: false, order: 3  },
+                customer:           { title: "Cliente",              visible: true,  order: 4  },
+                full_number:        { title: "Nota de Venta",        visible: true,  order: 5  },
+                state_type:         { title: "Estado",               visible: true,  order: 6  },
+                exchange_rate_sale: { title: "Tipo de cambio",       visible: false, order: 7  },
+                currency_type:      { title: "Moneda",               visible: true,  order: 8  },
+                due_date:           { title: "Fecha de Vencimiento", visible: false, order: 9  },
+                total_exportation:  { title: "T.Exportación",        visible: false, order: 10 },
+                total_free:         { title: "T.Gratuito",           visible: false, order: 11 },
+                total_unaffected:   { title: "T.Inafecto",           visible: false, order: 12 },
+                total_exonerated:   { title: "T.Exonerado",          visible: false, order: 13 },
+                total_taxed:        { title: "T.Gravado",            visible: false, order: 14 },
+                total_igv:          { title: "T.IGV",                visible: false, order: 15 },
+                total:              { title: "Total",                visible: true,  order: 16 },
+                total_paid:         { title: "Pagado",               visible: false, order: 17 },
+                total_pending_paid: { title: "Por pagar",            visible: false, order: 18 },
+                documents:          { title: "Comprobantes",         visible: true,  order: 19 },
+                payment_status:     { title: "Estado pago",          visible: true,  order: 20 },
+                purchase_order:     { title: "Orden de compra",      visible: true,  order: 21 },
+                payments:           { title: "Pagos",                visible: true,  order: 22 },
+                download:           { title: "Descarga",             visible: true,  order: 23 },
+                personalized:       { title: "Personalizados",       visible: true,  order: 24 },
+                recurrence:         { title: "Recurrencia",          visible: false, order: 25 },
+                region:             { title: "Region",               visible: false, order: 26 },
+                dispatch_status:    { title: "Estado de despacho",   visible: false, order: 27 },
+                type_period:        { title: "Tipo Periodo",         visible: true,  order: 28 },
+                quantity_period:    { title: "Cantidad Periodo",     visible: true,  order: 29 },
+                paid:               { title: "Estado de Pago",       visible: false, order: 30 },
+                license_plate:      { title: "Placa",                visible: true,  order: 31 },
+                actions:            { title: "Acciones",             visible: true,  order: 32 },
             },
             customFieldColumns: [],
             savedCustomFieldVisibilities: {},
             decimal_quantity: 2,
+            showDetailDrawer: false,
+            detailRecordId: null,
+            detailInitialRow: null,
             // showDialogDeleteRelationInvoice: false,
             // dataDeleteRelation: {
             //     documents: {},
@@ -679,7 +743,7 @@ export default {
                                 );
                                 this.$eventHub.$emit("reloadData");
                             } else {
-                                this.$message.error("No se guardaron los cambios");
+                                this.$message.error(response.data.message || "No se guardaron los cambios");
                             }
                         })
                         .catch(error => {});
@@ -692,6 +756,31 @@ export default {
         },
         onOpenModalMigrateNv() {
             this.showMigrateNv = true;
+        },
+        clickDetail(row) {
+            this.detailRecordId = row.id;
+            this.detailInitialRow = { ...row };
+            this.showDetailDrawer = true;
+        },
+        openEditFromDrawer(recordId) {
+            this.showDetailDrawer = false;
+            this.clickCreate(recordId);
+        },
+        openPrintFromDrawer(recordId) {
+            this.clickOptions(recordId);
+        },
+        openGenerateFromDrawer(recordId) {
+            this.showDetailDrawer = false;
+            this.clickGenerate(recordId);
+        },
+        canEditSaleNote(row) {
+            return row.btn_generate && String(row.state_type_id) !== '11' && this.typeUser !== 'seller';
+        },
+        canAnulateSaleNote(row) {
+            return String(row.state_type_id) !== '11';
+        },
+        canGenerateSaleNoteDocument(row) {
+            return !row.changed && String(row.state_type_id) !== '11' && this.soapCompany !== '03';
         },
         clickDownload(external_id) {
             window.open(

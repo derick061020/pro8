@@ -6,7 +6,7 @@
                @close="close"
                @open="create"
                @opened="opened">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="submit">
             <div class="form-body">
                 <el-tabs v-model="activeName">
@@ -89,15 +89,16 @@
                     </el-tab-pane>
                 </el-tabs>
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
-                <el-button :disabled="loading_data"
-                           :loading="loading_submit"
-                           native-type="submit"
-                           type="primary">Guardar
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :disabled="loading_data"
+                       :loading="loading_submit"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 

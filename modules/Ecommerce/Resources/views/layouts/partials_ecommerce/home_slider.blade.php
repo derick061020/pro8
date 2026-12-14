@@ -31,6 +31,8 @@ $banners = $items;
                 $bannerSrc = asset('storage/uploads/promotions/'.$item->image).'?v='.$bannerVersion;
                 @endphp
                 <div class="owl-lazy slide-bg" data-src="{{ $bannerSrc }}"></div>
+                <img class="slide-img-mobile" src="{{ $bannerSrc }}" alt="{{ $item->name }}" loading="lazy">
+
                 <div class="home-slide-content text-white">
                     {{-- <h1>{{ $item->name }}</h1>
                     <p>{{ $item->description }}</p>
@@ -116,6 +118,33 @@ $banners = $items;
         height: 100%;
         color: inherit;
         text-decoration: none;
+    }
+
+    .home-slider.ecommerce .slide-img-mobile {
+        display: none;
+    }
+
+    /* En celular el banner toma la proporción real de la imagen: se ve completo, sin recortar laterales. */
+    @media (max-width: 767px) {
+        .ecommerce-view .banner-slider-wrapper .home-slider.ecommerce,
+        .ecommerce-view .banner-slider-wrapper .home-slider.ecommerce .home-slide {
+            min-height: 0 !important;
+        }
+
+        .banner-slider-wrapper .home-slider.ecommerce .home-slide::before,
+        .banner-slider-wrapper .home-slider.ecommerce .slide-bg {
+            display: none;
+        }
+
+        .banner-slider-wrapper .home-slider.ecommerce .slide-img-mobile {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .banner-slider-wrapper .home-slider.ecommerce:not(.full-width-banner) .slide-img-mobile {
+            border-radius: 18px;
+        }
     }
 </style>
 @endif

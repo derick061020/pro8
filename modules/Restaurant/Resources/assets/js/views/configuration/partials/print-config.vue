@@ -36,48 +36,11 @@
         </el-switch>
       </div>
 
-      <!-- Switch de impresión local -->
-      <div class="col-md-3" v-if="form.printer_enabled">
-        <label class="control-label d-block">
-          Impresión local
-          <el-tooltip
-            content="Al activar, solo se podrán enviar órdenes de impresión desde la misma red pública donde está instalado BuhoPrinter."
-            effect="dark"
-            placement="top">
-            <i class="fa fa-info-circle text-muted ml-1"></i>
-          </el-tooltip>
-        </label>
-        <el-switch
-          v-model="form.print_local_enabled"
-          active-text="Activo"
-          inactive-text="Inactivo">
-        </el-switch>
-      </div>
-
-      <!-- Switch de dirección -->
-      <div class="col-md-3" v-if="form.printer_enabled">
-        <label class="control-label d-block">
-          Destino de impresión
-          <el-tooltip
-            content="Directo: El sistema enviará las órdenes de impresión directamente a BuhoPrinter, debe estar instalado en el dispositivo actual. Centralizado: Las órdenes de impresión se enviarán a través del api, lo que permite imprimir desde cualquier dispositivo, solo un equipo con BuhoPrinter instalado se encargará de recibir y procesar las órdenes."
-            effect="dark"
-            placement="top">
-            <i class="fa fa-info-circle text-muted ml-1"></i>
-          </el-tooltip>
-        </label>
-        <el-switch
-          v-model="form.print_destination"
-          active-text="Centralizado"
-          inactive-text="Directo"
-          @change="onTogglePrintDestination">
-        </el-switch>
-      </div>
-
-      <!-- Selector de impresora para modo Directo -->
+      <!-- Impresora de este equipo: todo se imprime por el BuhoPrinter local -->
       <template  v-if="form.printer_enabled">
-        <div class="col-md-3" v-if="!form.print_destination">
+        <div class="col-md-3">
           <label class="control-label d-block">
-            Impresora para impresión directa
+            Impresora de este equipo
             <el-tooltip
               content="Cada equipo puede elegir su propia impresora. La selección se guarda localmente en este navegador."
               effect="dark"
@@ -222,9 +185,6 @@ export default {
       form: {
         printer_enabled:         false,
         printer_status:          null,
-        printer_public_ip:       null,
-        print_local_enabled:     false,
-        print_destination:       false,
       },
       printers: [],
       directPrinterName: null,
@@ -265,9 +225,6 @@ export default {
           const d = data.data
           this.form.printer_enabled     = d.printer_enabled
           this.form.printer_status      = d.printer_status
-          this.form.printer_public_ip   = d.printer_public_ip
-          this.form.print_local_enabled = d.print_local_enabled
-          this.form.print_destination   = d.print_destination
           this.printers                 = d.printers || []
           this.initDirectPrinter()
         }
@@ -276,13 +233,6 @@ export default {
       } finally {
         this.loading = false
       }
-    },
-
-    async onTogglePrintDestination() {
-      if (!this.form.print_destination) {
-        this.initDirectPrinter()
-      }
-      await this.saveConfig(false)
     },
 
     async onTogglePrinterEnabled(value) {
@@ -306,13 +256,10 @@ export default {
 
         this.liveStatus = 'connected'
 
-        const clientPublicIp = await this.fetchClientPublicIp()
         await this.$http.post(`/${this.resource}/printers/status`, {
-          printer_status:    'connected',
-          printer_public_ip: clientPublicIp || null,
+          printer_status: 'connected',
         })
-        this.form.printer_status    = 'connected'
-        this.form.printer_public_ip = clientPublicIp || null
+        this.form.printer_status = 'connected'
 
         const buhoUrl = this.getBuhoBaseUrl()
         const configRes = await this.$http.post(`/${this.resource}/printers/configure`, {
@@ -361,9 +308,7 @@ export default {
       this.saving = true
       try {
         const res = await this.$http.post(`/${this.resource}/printers/config`, {
-          printer_enabled:     this.form.printer_enabled,
-          print_local_enabled: this.form.print_local_enabled,
-          print_destination:   this.form.print_destination,
+          printer_enabled: this.form.printer_enabled,
         })
 
         if (res.data.success && showMessage) {

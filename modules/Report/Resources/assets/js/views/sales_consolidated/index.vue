@@ -20,7 +20,7 @@
                                 <th  class="text-start">Documento</th>
                                 <th  class="text-center">Cod. Interno</th>
                                 <th  class="text-center">Unidad</th>
-                                <th  class="text-center">Categoria</th>
+                                <th  class="text-center">Categoría</th>
                                 <th  class="text-center">Producto</th>
                                 <th  class="text-center">Cantidad</th>
                                 <th  class="text-center">Total de venta</th>
@@ -29,12 +29,12 @@
                                 <td>{{ index }}</td>
                                 <td  class="text-start">{{row.series}}-{{row.number}}</td>
                                 <td  class="text-center">{{row.item_internal_id}}</td>
-                                <td  class="text-center">{{row.item_unit_type_id}}</td>
+                                <td  class="text-center">{{ row.item_unit_type_label || row.item_unit_type_id }}</td>
                                 <!-- <td  class="text-center">{{ (row.category)?row.category.name:''}}</td> -->
                                 <td  class="text-center">{{ row.category_name }}</td>
                                 <td  class="text-center">{{row.item_description}}</td>
                                 <td  class="text-center">{{row.item_quantity}}</td>
-                                <td  class="text-center">{{row.total_sale}}</td>
+                                <td  class="text-center">{{formatDecimal(row.total_sale)}}</td>
                             </tr>
                         </data-table>
     
@@ -48,8 +48,10 @@
 <script>
 
     import DataTable from '../../components/DataTableSalesConsolidated.vue'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
     export default {
+        mixins: [decimalQuantity],
         components: {DataTable},
         data() {
             return {

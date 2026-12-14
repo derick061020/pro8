@@ -61,15 +61,8 @@
                         </i>
                     </el-button>
                     <el-dropdown-menu slot="dropdown">
-                        <el-dropdown-item
-                            v-for="(column, index) in columns"
-                            :key="index"
-                        >
-                            <el-checkbox
-                                v-model="column.visible"
-                                @change="saveColumnVisibility"
-                                >{{ column.title }}</el-checkbox
-                            >
+                        <el-dropdown-item v-for="col in availableColumns" :key="col.key">
+                            <el-checkbox v-model="columns[col.key].visible" @change="saveColumnVisibility">{{ col.title }}</el-checkbox>
                         </el-dropdown-item>
                     </el-dropdown-menu>
                 </el-dropdown>
@@ -80,340 +73,210 @@
                     :extraquery="{ onlySuscription: 1 }"
                 >
                     <tr slot="heading">
-                        <!-- <th>#</th> -->
-                        <th class="text-start">Fecha Emisión</th>
-                        <th>Cliente</th>
-                        <th>Hijo</th>
-                        <th>Grado</th>
-                        <th>Sección</th>
-                        <th>Recibo de pago</th>
-                        <th>Estado</th>
-                        <th class="text-center">Moneda</th>
-                        <th class="text-end">F. Vencimiento</th>
-                        <!--
-                        <th v-if="columns.total_exportation.visible"
-                            class="text-right">T.Exportación
-                        </th>
-                        <th v-if="columns.total_free.visible"
-                            class="text-right">T.Gratuito
-                        </th>
-                        <th v-if="columns.total_unaffected.visible"
-                            class="text-right">T.Inafecta
-                        </th>
-                        - ->
-                        <th v-if="columns.total_exonerated.visible"
-                            class="text-right">T.Exonerado
-                        </th>
-                        <!--
-                        <th v-if="columns.total_taxed.visible"
-                            class="text-right">T.Gravado
-                        </th>
-                        <th v-if="columns.total_igv.visible"
-                            class="text-right">T.Igv
-                        </th>
-                        -->
-                        <th class="text-end">Total</th>
-
-                        <th
-                            v-if="columns.total_paid.visible"
-                            class="text-center"
-                        >
-                            Pagado
-                        </th>
-                        <th
-                            v-if="columns.total_pending_paid.visible"
-                            class="text-center"
-                        >
-                            Por pagar
-                        </th>
-
-                        <th class="text-center">Comprobantes</th>
-                        <th class="text-center">Estado pago</th>
-                        <!--                        <th class="text-center">Orden de compra</th>-->
-                        <th class="text-center">Pagos</th>
-                        <th class="text-center">Descarga</th>
-                        <!--                        <th class="text-center"> Recurrencia </th>-->
-                        <!--
-                         <th v-if="columns.type_period.visible"
-                            class="text-center">
-                            Tipo Periodo
-                        </th>
-                        <th v-if="columns.quantity_period.visible"
-                            class="text-center">
-                            Cantidad Periodo
-                        </th>
-                        <th v-if="columns.paid.visible"
-                            class="text-center">
-                            Estado de Pago
-                        </th>
-                        <!--
-                        <th v-if="columns.license_plate.visible"
-                            class="text-center">
-                            Placa
-                        </th>
-                        -->
-                        <th class="text-end">Acciones</th>
+                        <template v-for="col in visibleColumns">
+                            <th v-if="col.key === 'date_of_issue'" :key="col.key" class="text-start">Fecha Emisión</th>
+                            <th v-if="col.key === 'customer'" :key="col.key">Cliente</th>
+                            <th v-if="col.key === 'children'" :key="col.key">Hijo</th>
+                            <th v-if="col.key === 'grade'" :key="col.key">Grado</th>
+                            <th v-if="col.key === 'section'" :key="col.key">Sección</th>
+                            <th v-if="col.key === 'number'" :key="col.key">Recibo de pago</th>
+                            <th v-if="col.key === 'state_type'" :key="col.key">Estado</th>
+                            <th v-if="col.key === 'currency_type'" :key="col.key" class="text-center">Moneda</th>
+                            <th v-if="col.key === 'due_date'" :key="col.key" class="text-end">F. Vencimiento</th>
+                            <th v-if="col.key === 'total'" :key="col.key" class="text-end">Total</th>
+                            <th v-if="col.key === 'total_paid'" :key="col.key"
+                                class="text-center"
+                            >
+                                Pagado
+                            </th>
+                            <th v-if="col.key === 'total_pending_paid'" :key="col.key"
+                                class="text-center"
+                            >
+                                Por pagar
+                            </th>
+                            <th v-if="col.key === 'documents'" :key="col.key" class="text-center">Comprobantes</th>
+                            <th v-if="col.key === 'payment_status'" :key="col.key" class="text-center">Estado pago</th>
+                            <th v-if="col.key === 'payments'" :key="col.key" class="text-center">Pagos</th>
+                            <th v-if="col.key === 'download'" :key="col.key" class="text-center">Descarga</th>
+                            <th v-if="col.key === 'actions'" :key="col.key" class="text-end">Acciones</th>
+                        </template>
                     </tr>
 
                     <tr></tr>
                     <tr slot-scope="{ index, row }">
-                        <!-- # -->
-                        <!-- <td>{{ index }}</td> -->
-                        <!-- Fecha Emisión -->
-                        <td class="text-start">
-                            {{ formatDate(row.date_of_issue) }}
-                        </td>
-                        <!-- Cliente -->
-                        <td>
-                            {{ row.customer_name }}<br />
-                            <small v-text="row.customer_number"> </small>
-                        </td>
-                        <!-- Hijo -->
-                        <td>
-                            {{ row.children_name }}<br />
-                            <small v-text="row.children_number"></small>
-                        </td>
-                        <!--                        Grado-->
-                        <td>{{ row.grade }}</td>
-                        <!--                        Sección -->
-                        <td>{{ row.section }}</td>
-                        <!-- Recibo de pago -->
-                        <td>{{ row.full_number }}</td>
-                        <!-- Estado  -->
-                        <td>{{ row.state_type_description }}</td>
-                        <!--Moneda -->
-                        <td class="text-center">{{ row.currency_type_id }}</td>
-
-                        <!-- F. Vencimiento -->
-                        <td class="text-end">
-                            {{ formatDate(row.due_date) }}
-                        </td>
-                        <!-- -- >
-                        <td v-if="columns.total_exportation.visible"
-                            class="text-right">{{ row.total_exportation }}
-                        </td>
-                        <! -- -- >
-                        <td v-if="columns.total_free.visible"
-                            class="text-right">{{ row.total_free }}
-                        </td>
-                        <! -- -- >
-                        <td v-if="columns.total_unaffected.visible"
-                            class="text-right">{{ row.total_unaffected }}
-                        </td>
-                        <! -- T.Exonerado - ->
-                        <td v-if="columns.total_exonerated.visible"
-                            class="text-right">{{ row.total_exonerated }}
-                        </td>
-
-                        <!-- -- >
-                        <td v-if="columns.total_taxed.visible"
-                            class="text-right">{{ row.total_taxed }}
-                        </td>
-                        <!-- - ->
-                        <td v-if="columns.total_igv.visible"
-                            class="text-right">{{ row.total_igv }}
-                        </td>
-                        <!-- Total -->
-                        <td class="text-end">{{ row.total }}</td>
-
-                        <!--Pagado -->
-                        <td
-                            v-if="columns.total_paid.visible"
-                            class="text-center"
-                        >
-                            {{ row.total_paid }}
-                        </td>
-                        <!-- Por pagar -->
-                        <td
-                            v-if="columns.total_pending_paid.visible"
-                            class="text-center"
-                        >
-                            {{ row.total_pending_paid }}
-                        </td>
-                        <!--Comprobantes -->
-                        <td>
-                            <template v-for="(document, i) in row.documents">
-                                <label
-                                    :key="i"
-                                    class="d-block"
-                                    v-text="document.number_full"
+                        <template v-for="col in visibleColumns">
+                            <td v-if="col.key === 'date_of_issue'" :key="col.key" class="text-start">
+                                {{ formatDate(row.date_of_issue) }}
+                            </td>
+                            <td v-if="col.key === 'customer'" :key="col.key">
+                                {{ row.customer_name }}<br />
+                                <small v-text="row.customer_number"> </small>
+                            </td>
+                            <td v-if="col.key === 'children'" :key="col.key">
+                                {{ row.children_name }}<br />
+                                <small v-text="row.children_number"></small>
+                            </td>
+                            <td v-if="col.key === 'grade'" :key="col.key">{{ row.grade }}</td>
+                            <td v-if="col.key === 'section'" :key="col.key">{{ row.section }}</td>
+                            <td v-if="col.key === 'number'" :key="col.key">{{ row.full_number }}</td>
+                            <td v-if="col.key === 'state_type'" :key="col.key">{{ row.state_type_description }}</td>
+                            <td v-if="col.key === 'currency_type'" :key="col.key" class="text-center">{{ row.currency_type_id }}</td>
+                            <td v-if="col.key === 'due_date'" :key="col.key" class="text-end">
+                                {{ formatDate(row.due_date) }}
+                            </td>
+                            <td v-if="col.key === 'total'" :key="col.key" class="text-end">{{ formatDecimal(row.total) }}</td>
+                            <td v-if="col.key === 'total_paid'" :key="col.key"
+                                class="text-center"
+                            >
+                                {{ formatDecimal(row.total_paid) }}
+                            </td>
+                            <td v-if="col.key === 'total_pending_paid'" :key="col.key"
+                                class="text-center"
+                            >
+                                {{ formatDecimal(row.total_pending_paid) }}
+                            </td>
+                            <td v-if="col.key === 'documents'" :key="col.key">
+                                <template v-for="(document, i) in row.documents">
+                                    <label
+                                        :key="i"
+                                        class="d-block"
+                                        v-text="document.number_full"
+                                    >
+                                    </label>
+                                </template>
+                            </td>
+                            <td v-if="col.key === 'payment_status'" :key="col.key" class="text-center">
+                                <span
+                                    :class="{
+                                        'bg-success': row.total_canceled,
+                                        'bg-warning': !row.total_canceled
+                                    }"
+                                    class="badge text-white"
+                                    >{{
+                                        row.total_canceled ? "Pagado" : "Pendiente"
+                                    }}
+                                </span>
+                            </td>
+                            <td v-if="col.key === 'payments'" :key="col.key" class="text-center">
+                                <button
+                                    class="btn btn-xs btn-primary btn-shad"
+                                    style="min-width: 41px"
+                                    type="button"
+                                    @click.prevent="clickPayment(row.id)"
                                 >
-                                </label>
-                            </template>
-                        </td>
-                        <!-- Estado pago -->
-                        <td class="text-center">
-                            <span
-                                :class="{
-                                    'bg-success': row.total_canceled,
-                                    'bg-warning': !row.total_canceled
-                                }"
-                                class="badge text-white"
-                                >{{
-                                    row.total_canceled ? "Pagado" : "Pendiente"
-                                }}
-                            </span>
-                        </td>
-
-                        <!-- -- >
-                        <td>{{ row.purchase_order }}</td>
-
-                        <!-- Pagos -->
-                        <td class="text-center">
-                            <button
-                                class="btn waves-effect waves-light btn-xs btn-primary"
-                                style="min-width: 41px"
-                                type="button"
-                                @click.prevent="clickPayment(row.id)"
-                            >
-                                <i class="fas fa-money-bill-alt"> </i>
-                            </button>
-                        </td>
-
-                        <!-- Descarga -->
-                        <td class="text-end">
-                            <button
-                                class="btn waves-effect waves-light btn-xs btn-info"
-                                type="button"
-                                @click.prevent="clickDownload(row.external_id)"
-                            >
-                                <i class="fas fa-file-pdf"> </i>
-                            </button>
-                        </td>
-                        <!-- -- >
-                        <td class="text-right">
-                            <template v-if="row.type_period && row.quantity_period>0">
-                                <el-switch v-model="row.enabled_concurrency"
-                                           :disabled="row.apply_concurrency"
-                                           active-text="Si"
-                                           inactive-text="No"
-                                           @change="changeConcurrency(row)">
-                                </el-switch>
-                            </template>
-                        </td>
-
-                        <!-- type_period -- >
-                        <td v-if="columns.type_period.visible"
-                            class="text-right">
-                            {{ row.type_period | period }}
-                        </td>
-                        <!-- quantity_period -- >
-                        <td v-if="columns.quantity_period.visible"
-                            class="text-right">
-                            {{ row.quantity_period }}
-                        </td>
-                         - >
-                        <td v-if="columns.paid.visible"
-                            class="text-right">
-                            {{ row.paid ? 'Pagado' : 'Pendiente' }}
-                        </td>
-                        <!-- license_plate-->
-                        <!--
-                        <td v-if="columns.license_plate.visible"
-                            class="text-right">
-                            {{ row.license_plate }}
-                        </td>
-                    -->
-                        <td class="text-end">
-                            <button
-                                v-if="row.state_type_id != '11'"
-                                class="btn waves-effect waves-light btn-xs btn-danger"
-                                data-placement="top"
-                                data-toggle="tooltip"
-                                title="Anular"
-                                type="button"
-                                @click.prevent="clickVoided(row.id)"
-                            >
-                                <i class="fas fa-trash"> </i>
-                            </button>
-
-                            <!--
-                            <button v-if="row.btn_generate && row.state_type_id != '11' && typeUser != 'seller'"
-                                    class="btn waves-effect waves-light btn-xs btn-primary"
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-cash"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 15h-3a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v3" /><path d="M7 10a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8" /><path d="M12 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /></svg>
+                                </button>
+                            </td>
+                            <td v-if="col.key === 'download'" :key="col.key" class="text-end">
+                                <button
+                                    class="btn btn-xs btn-info btn-shad"
+                                    type="button"
+                                    @click.prevent="clickDownload(row.external_id)"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-type-pdf"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /><path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" /><path d="M17 18h2" /><path d="M20 15h-3v6" /><path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1" /></svg>
+                                </button>
+                            </td>
+                            <td v-if="col.key === 'actions'" :key="col.key" class="text-end">
+                                <button
+                                    v-if="row.state_type_id != '11'"
+                                    class="btn btn-xs btn-danger btn-shad me-1"
                                     data-placement="top"
                                     data-toggle="tooltip"
-                                    title="Editar"
+                                    title="Anular"
                                     type="button"
-                                    @click.prevent="clickCreate(row.id)">
-                                <i class="fas fa-file-signature">
-                                </i>
-                            </button>
-                            -->
+                                    @click.prevent="clickVoided(row.id)"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                </button>
 
-                            <button
-                                v-if="
-                                    !row.changed &&
-                                        row.state_type_id != '11' &&
-                                        soapCompany != '03'
-                                "
-                                class="btn waves-effect waves-light btn-xs btn-success"
-                                data-placement="top"
-                                data-toggle="tooltip"
-                                title="Generar comprobante"
-                                type="button"
-                                @click.prevent="clickGenerate(row.id)"
-                            >
-                                <i class="fas fa-file-excel"> </i>
-                            </button>
-                            <!--
-                            <el-tooltip class="item"
-                                        content="Generar guía desde CPE"
-                                        effect="dark"
-                                        placement="top-start">
-                                <template v-for="(document,i) in row.documents">
-                                    <a v-if="row.changed"
-                                       :key="i"
-                                       :href="`/dispatches/create/${document.id}`"
-                                       class="btn waves-effect waves-light btn-xs btn-warning m-1__2">
+                                <!--
+                                <button v-if="row.btn_generate && row.state_type_id != '11' && typeUser != 'seller'"
+                                        class="btn waves-effect waves-light btn-xs btn-primary"
+                                        data-placement="top"
+                                        data-toggle="tooltip"
+                                        title="Editar"
+                                        type="button"
+                                        @click.prevent="clickCreate(row.id)">
+                                    <i class="fas fa-file-signature">
+                                    </i>
+                                </button>
+                                -->
+
+                                <button
+                                    v-if="
+                                        !row.changed &&
+                                            row.state_type_id != '11' &&
+                                            soapCompany != '03'
+                                    "
+                                    class="btn btn-xs btn-success btn-shad me-1"
+                                    data-placement="top"
+                                    data-toggle="tooltip"
+                                    title="Generar comprobante"
+                                    type="button"
+                                    @click.prevent="clickGenerate(row.id)"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-spreadsheet"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /><path d="M8 11h8v7h-8l0 -7" /><path d="M8 15h8" /><path d="M11 11v7" /></svg>
+                                </button>
+                                <!--
+                                <el-tooltip class="item"
+                                            content="Generar guía desde CPE"
+                                            effect="dark"
+                                            placement="top-start">
+                                    <template v-for="(document,i) in row.documents">
+                                        <a v-if="row.changed"
+                                           :key="i"
+                                           :href="`/dispatches/create/${document.id}`"
+                                           class="btn waves-effect waves-light btn-xs btn-warning m-1__2">
+                                            <i class="fas fa-file-alt">
+                                            </i>
+                                        </a>
+                                    </template>
+                                </el-tooltip>
+                                <el-tooltip class="item"
+                                            content="Generar guía desde Nota Venta"
+                                            effect="dark"
+                                            placement="top-start">
+                                    <a :href="`/dispatches/generate/${row.id}`"
+                                       class="btn waves-effect waves-light btn-xs btn-primary m-1__2">
                                         <i class="fas fa-file-alt">
                                         </i>
                                     </a>
-                                </template>
-                            </el-tooltip>
-                            <el-tooltip class="item"
-                                        content="Generar guía desde Nota Venta"
-                                        effect="dark"
-                                        placement="top-start">
-                                <a :href="`/dispatches/generate/${row.id}`"
-                                   class="btn waves-effect waves-light btn-xs btn-primary m-1__2">
-                                    <i class="fas fa-file-alt">
-                                    </i>
-                                </a>
-                            </el-tooltip>
-                            -->
+                                </el-tooltip>
+                                -->
 
-                            <button
-                                v-if="row.state_type_id != '11'"
-                                class="btn waves-effect waves-light btn-xs btn-info"
-                                data-placement="top"
-                                data-toggle="tooltip"
-                                title="Imprimir"
-                                type="button"
-                                @click.prevent="clickOptions(row.id)"
-                            >
-                                <i class="fas fa-print"> </i>
-                            </button>
-                            <!--
-                            <button class="btn waves-effect waves-light btn-xs btn-info"
-                                    title="Duplica la Recibo de pago"
+                                <button
+                                    v-if="row.state_type_id != '11'"
+                                    class="btn btn-xs btn-info btn-shad"
+                                    data-placement="top"
+                                    data-toggle="tooltip"
+                                    title="Imprimir"
                                     type="button"
-                                    @click="duplicate(row.id)">
-                                <i class="fas fa-copy">
-                                </i>
-                            </button>
-                            <button
-                                v-if="row.state_type_id != '11' && row.send_other_server=== true"
-                                class="btn waves-effect waves-light btn-xs btn-inverse"
-                                data-placement="top"
-                                data-toggle="tooltip"
-                                title="Enviar a otro servidor"
-                                type="button"
-                                @click.prevent="sendToServer(row.id)">
-                                <i class="fas fa-wifi">
-                                </i>
-                            </button>
-                            -->
-                        </td>
+                                    @click.prevent="clickOptions(row.id)"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-printer"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4" /></svg>
+                                </button>
+                                <!--
+                                <button class="btn waves-effect waves-light btn-xs btn-info"
+                                        title="Duplica la Recibo de pago"
+                                        type="button"
+                                        @click="duplicate(row.id)">
+                                    <i class="fas fa-copy">
+                                    </i>
+                                </button>
+                                <button
+                                    v-if="row.state_type_id != '11' && row.send_other_server=== true"
+                                    class="btn waves-effect waves-light btn-xs btn-inverse"
+                                    data-placement="top"
+                                    data-toggle="tooltip"
+                                    title="Enviar a otro servidor"
+                                    type="button"
+                                    @click.prevent="sendToServer(row.id)">
+                                    <i class="fas fa-wifi">
+                                    </i>
+                                </button>
+                                -->
+                            </td>
+                        </template>
                     </tr>
                 </data-table-payment-receipt>
             </div>
@@ -460,6 +323,8 @@ import SaleNoteGenerate from "./partials/option_documents.vue";
 import ModalGenerateCPE from "./ModalGenerateCPE.vue";
 import { mapActions, mapState } from "vuex/dist/vuex.mjs";
 import { deletable } from "../../../../../../resources/js/mixins/deletable";
+import { decimalQuantity } from "@mixins/decimal-quantity";
+import { columnVisibility } from '@mixins/column-visibility'
 
 export default {
     // tenant-index-payment-receipt
@@ -468,7 +333,7 @@ export default {
         // 'typeUser',
         "configuration"
     ],
-    mixins: [deletable],
+    mixins: [deletable, decimalQuantity, columnVisibility('suscription_payment_receipt_index', { legacyKey: 'columnVisibilitySchoolreceipt' })],
     components: {
         //  DataTable,
         SaleNotePayments,
@@ -478,6 +343,12 @@ export default {
         // UploadToOtherServer
     },
     computed: {
+        availableColumns() {
+            return this.orderedColumns;
+        },
+        visibleColumns() {
+            return this.availableColumns.filter(col => col.visible);
+        },
         ...mapState(["config"])
     },
     data() {
@@ -491,63 +362,23 @@ export default {
             saleNotesNewId: null,
             recordId: null,
             columns: {
-                total_paid: {
-                    title: "Pagado",
-                    visible: false
-                },
-
-                total_pending_paid: {
-                    title: "Por pagar",
-                    visible: false
-                }
-                /*
-                paid: {
-                    title: 'Estado de Pago',
-                    visible: false
-                },
-                /*
-
-                due_date: {
-                    title: 'Fecha de Vencimiento',
-                    visible: false
-                },
-                total_free: {
-                    title: 'T.Gratuito',
-                    visible: false
-                },
-                total_exportation: {
-                    title: 'T.Exportación',
-                    visible: false
-                },
-                total_unaffected: {
-                    title: 'T.Inafecto',
-                    visible: false
-                },
-                total_exonerated: {
-                    title: 'T.Exonerado',
-                    visible: false
-                },
-                total_taxed: {
-                    title: 'T.Gravado',
-                    visible: false
-                },
-                total_igv: {
-                    title: 'T.IGV',
-                    visible: false
-                },
-                type_period: {
-                    title: 'Tipo Periodo',
-                    visible: true
-                },
-                quantity_period: {
-                    title: 'Cantidad Periodo',
-                    visible: true
-                },
-                license_plate: {
-                    title: 'Placa',
-                    visible: true
-                },
-                */
+                date_of_issue:      { title: "Fecha Emisión", visible: true, order: 0 },
+                customer:           { title: "Cliente", visible: true, order: 1 },
+                children:           { title: "Hijo", visible: true, order: 2 },
+                grade:              { title: "Grado", visible: true, order: 3 },
+                section:            { title: "Sección", visible: true, order: 4 },
+                number:             { title: "Recibo de pago", visible: true, order: 5 },
+                state_type:         { title: "Estado", visible: true, order: 6 },
+                currency_type:      { title: "Moneda", visible: true, order: 7 },
+                due_date:           { title: "F. Vencimiento", visible: true, order: 8 },
+                total:              { title: "Total", visible: true, order: 9 },
+                total_paid:         { title: "Pagado", visible: false, order: 10 },
+                total_pending_paid: { title: "Por pagar", visible: false, order: 11 },
+                documents:          { title: "Comprobantes", visible: true, order: 12 },
+                payment_status:     { title: "Estado pago", visible: true, order: 13 },
+                payments:           { title: "Pagos", visible: true, order: 14 },
+                download:           { title: "Descarga", visible: true, order: 15 },
+                actions:            { title: "Acciones", visible: true, order: 16 },
             }
         };
     },
@@ -580,20 +411,6 @@ export default {
             return parsedDate.isValid()
                 ? parsedDate.format("DD-MM-YYYY")
                 : null;
-        },
-        saveColumnVisibility() {
-            localStorage.setItem(
-                "columnVisibilitySchoolreceipt",
-                JSON.stringify(this.columns)
-            );
-        },
-        loadColumnVisibility() {
-            const savedColumns = localStorage.getItem(
-                "columnVisibilitySchoolreceipt"
-            );
-            if (savedColumns) {
-                this.columns = JSON.parse(savedColumns);
-            }
         },
         ...mapActions(["loadConfiguration"]),
         duplicate(id) {

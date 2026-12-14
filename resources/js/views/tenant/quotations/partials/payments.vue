@@ -26,13 +26,13 @@
                                     <td>{{ row.destination_description }}</td>
                                     <td>{{ row.reference }}</td>
                                     <td class="text-center">
-                                        <button  type="button" v-if="row.filename" class="btn waves-effect waves-light btn-xs btn-primary" @click.prevent="clickDownloadFile(row.filename)">
-                                            <i class="fas fa-file-download"></i>
+                                        <button  type="button" v-if="row.filename" class="btn btn-xs btn-primary btn-shad" @click.prevent="clickDownloadFile(row.filename)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-download"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /><path d="M12 17v-6" /><path d="M9.5 14.5l2.5 2.5l2.5 -2.5" /></svg>
                                         </button>
                                     </td>
                                     <td class="text-right">{{ row.payment }}</td>
-                                    <td class="series-table-actions text-right">
-                                        <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickDelete(row.id)">Eliminar</button>
+                                    <td class="series-table-actions text-end">
+                                        <button title="Eliminar" type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickDelete(row.id)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                                         <!--<el-button type="danger" icon="el-icon-delete" plain @click.prevent="clickDelete(row.id)"></el-button>-->
                                     </td>
                                 </template>
@@ -50,16 +50,16 @@
                                     </td>
                                     <td>
                                         <div class="form-group mb-0" :class="{'has-danger': row.errors.payment_method_type_id}">
-                                            <el-select v-model="row.payment_method_type_id">
-                                                <el-option v-for="option in payment_method_types" :key="option.id" :value="option.id" :label="option.description"></el-option>
+                                            <el-select v-model="row.payment_method_type_id" @change="onPaymentMethodChange(row)">
+                                                <el-option v-for="option in collectable_payment_methods" :key="option.id" :value="option.id" :label="option.description"><span class="pm-badge"><img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo"><span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span><span>{{ option.description }}</span></span></el-option>
                                             </el-select>
                                             <small class="form-control-feedback" v-if="row.errors.payment_method_type_id" v-text="row.errors.payment_method_type_id[0]"></small>
                                         </div>
                                     </td>
                                     <td>
                                         <div class="form-group mb-0" :class="{'has-danger': row.errors.payment_destination_id}">
-                                            <el-select v-model="row.payment_destination_id" filterable :disabled="row.payment_destination_disabled">
-                                                <el-option v-for="option in payment_destinations" :key="option.id" :value="option.id" :label="option.description"></el-option>
+                                            <el-select v-model="row.payment_destination_id" filterable :disabled="row.payment_destination_disabled || destinationLockedForRow(row)" @change="onPaymentDestinationChange(row)">
+                                                <el-option v-for="option in destinationsForRow(row)" :key="option.id" :value="option.id" :label="option.description"></el-option>
                                             </el-select>
                                             <small class="form-control-feedback" v-if="row.errors.payment_destination_id" v-text="row.errors.payment_destination_id[0]"></small>
                                         </div>
@@ -82,6 +82,7 @@
                                                     :show-file-list="true"
                                                     :file-list="fileList"
                                                     :on-success="onSuccess"
+                                                    :on-error="onUploadError"
                                                     :limit="1"
                                                     >
                                                 <el-button slot="trigger" type="primary">Seleccione un archivo</el-button>
@@ -94,12 +95,12 @@
                                             <small class="form-control-feedback" v-if="row.errors.payment" v-text="row.errors.payment[0]"></small>
                                         </div>
                                     </td>
-                                    <td class="series-table-actions text-right">
-                                        <button type="button" class="btn waves-effect waves-light btn-xs btn-info" @click.prevent="clickSubmit(index)">
-                                            <i class="fa fa-check"></i>
+                                    <td class="series-table-actions text-end">
+                                        <button type="button" class="btn btn-xs btn-info btn-shad me-1" @click.prevent="clickSubmit(index)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l5 5l10 -10" /></svg>
                                         </button>
-                                        <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickCancel(index)">
-                                            <i class="fa fa-trash"></i>
+                                        <button type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickCancel(index)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                         </button>
                                     </td>
                                 </template>
@@ -136,11 +137,13 @@
 
 <script>
 
+    import {paymentDestinations} from '@mixins/payment-destinations'
+
     import {deletable} from '../../../../mixins/deletable'
 
     export default {
         props: ['showDialog', 'recordId'],
-        mixins: [deletable],
+        mixins: [deletable, paymentDestinations],
         data() {
             return {
                 title: null,
@@ -184,11 +187,32 @@
 
                 } else {
                     this.cleanFileList()
-                    this.$message.error(response.message)
+                    this.$message.error(response.message || 'No se pudo cargar el archivo.')
                 }
 
                 // console.log(this.records)
             
+            },
+            onUploadError(error, file, fileList) {
+                this.cleanFileList()
+                this.$message.error(this.getRequestErrorMessage(error))
+            },
+            getRequestErrorMessage(error) {
+                const data = error && error.response ? error.response.data : null
+
+                if (typeof data === 'string' && data.trim()) {
+                    return data
+                }
+
+                if (data && data.message) {
+                    return data.message
+                }
+
+                if (error && error.message) {
+                    return error.message
+                }
+
+                return 'Ocurrió un error al procesar la solicitud.'
             },
             cleanFileList(){
                 this.fileList = []
@@ -271,11 +295,10 @@
                         }
                     })
                     .catch(error => {
-                        if (error.response.status === 422) {
+                        if (error.response && error.response.status === 422 && error.response.data && !error.response.data.message) {
                             this.records[index].errors = error.response.data;
                         } else {
-                            console.log(error);
-                            this.$message.error(error.response.data.message)
+                            this.$message.error(this.getRequestErrorMessage(error))
                         }
                     })
             },

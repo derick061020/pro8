@@ -2,6 +2,7 @@
 
     namespace App\Models\Tenant;
 
+    use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
     use App\Models\Tenant\Catalogs\DocumentType;
     use Carbon\Carbon;
     use Eloquent;
@@ -45,6 +46,9 @@
      */
     class Series extends ModelTenant
     {
+        use CachesCatalogQueries;
+
+        protected $catalogCacheTtl = 3600;
 
         use UsesTenantConnection;
 
@@ -282,10 +286,20 @@
                 return;
             }
 
-            static::where('document_type_id', $document_type_id)
+            // Se ubica primero con una lectura normal: un UPDATE filtrando por
+            // (document_type_id, number) recorre el índice de document_type_id y
+            // bloquea todas las series de ese tipo hasta el commit, aun cuando
+            // la serie ya esté marcada y no haya nada que actualizar.
+            $ids = static::where('document_type_id', $document_type_id)
                 ->where('number', $number)
                 ->where('in_use', false)
-                ->update(['in_use' => true]);
+                ->pluck('id');
+
+            if ($ids->isEmpty()) {
+                return;
+            }
+
+            static::whereIn('id', $ids)->update(['in_use' => true]);
         }
 
 

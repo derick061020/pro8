@@ -35,6 +35,10 @@ class ReportTemporaryKardexCollection extends ResourceCollection
                 'warehouse' => $row->warehouse,
                 'date_of_register' => $row->date_of_register,
                 'guide_id' => $row->guide_id,
+                'stock_already_discounted' => (bool) $row->stock_already_discounted,
+                'stock_discount_column' => $row->stock_discount_column,
+                'stock_discount_label' => $row->stock_discount_label,
+                'stock_discount_reason' => $row->stock_discount_reason,
             ];
 
         });

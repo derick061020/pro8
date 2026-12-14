@@ -1,0 +1,9 @@
+{
+    "label": "Rubros",
+    "position": 16,
+    "link": {
+        "type": "generated-index",
+        "slug": "rubros",
+        "description": "Módulos por giro de negocio: restaurante, hoteles, farmacia, trámite documentario y suscripciones."
+    }
+}

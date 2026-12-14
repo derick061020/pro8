@@ -17,7 +17,7 @@
                     <div class="col-12 pb-3">Filtrar por:</div>
                     <div class="col-lg-2 col-md-4 col-sm-12 pb-2">
                         <div class="d-flex">
-                            <el-select v-model="search.column"  placeholder="Select">
+                            <el-select v-model="search.column"  placeholder="Seleccionar">
                                 <el-option v-for="(label, key) in columns" :key="key" :value="key" :label="label"></el-option>
                             </el-select>
                         </div>

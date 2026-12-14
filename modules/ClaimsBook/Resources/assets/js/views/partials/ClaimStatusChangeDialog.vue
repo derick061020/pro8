@@ -13,12 +13,12 @@
             <p class="csd-hint">
                 Este estado cierra el reclamo. Ingrese la resolución o respuesta al reclamante.
             </p>
-            <vue-ckeditor
-                :editors="editors"
-                type="classic"
+            <el-input
                 v-model="resolution"
-                :config="editorConfig"
-            />
+                type="textarea"
+                :rows="6"
+                placeholder="Resolución adoptada o respuesta al reclamante..."
+            ></el-input>
 
             <!-- Adjuntos de respuesta (opcional) -->
             <div class="csd-upload-section">
@@ -50,34 +50,25 @@
             ></el-alert>
         </template>
 
-        <div slot="footer" class="d-flex justify-content-end">
-            <el-button size="small" @click="cancel">Cancelar</el-button>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" size="small" @click="cancel">Cancelar</el-button>
             <el-button
                 size="small"
                 :type="mode === 'reopen' ? 'warning' : 'primary'"
                 :loading="loading"
-                class="ms-2"
                 @click="confirm"
             >
                 {{ confirmLabel }}
             </el-button>
-        </div>
+        </span>
     </el-dialog>
 </template>
 <style>
 
 </style>
 <script>
-import 'ckeditor5/ckeditor5.css';
-import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
-import CKEditor from 'vue-ckeditor5';
-
 export default {
     name: 'ClaimStatusChangeDialog',
-
-    components: {
-        'vue-ckeditor': CKEditor.component
-    },
 
     props: {
         // Controla la visibilidad del dialog (.sync)
@@ -100,24 +91,7 @@ export default {
 
     data() {
         return {
-            resolution: '',
-            editors: {
-                classic: ClassicEditor
-            },
-            editorConfig: {
-                licenseKey: 'GPL',
-                toolbar: [
-                    'heading',
-                    '|',
-                    'bold', 'italic', 'link',
-                    'bulletedList', 'numberedList',
-                    '|',
-                    'blockQuote',
-                    'undo', 'redo',
-                    '|',
-                    'sourceEditing'
-                ]
-            }
+            resolution: ''
         }
     },
 

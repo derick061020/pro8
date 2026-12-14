@@ -1,0 +1,10 @@
+{
+    "label": "Personalización",
+    "position": 8,
+    "icon": "palette",
+    "link": {
+        "type": "generated-index",
+        "slug": "custom",
+        "description": "Plantillas PDF a medida para facturas, boletas y tickets."
+    }
+}

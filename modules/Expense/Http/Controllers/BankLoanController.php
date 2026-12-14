@@ -121,7 +121,11 @@
             $bank_loan_method_types = ExpenseMethodType::all(); // Por hacer
             $bank_loan_reasons = BankLoanReason::all();
             $payment_destinations = $this->getBankAccounts();
-            $bank_loan_method_types = $payment_destinations;
+            // El préstamo se recibe en una cuenta bancaria: sin billeteras
+            // (Yape, Plin), pasarelas ni tarjetas.
+            $bank_loan_method_types = collect($payment_destinations)
+                ->where('type', BankAccount::TYPE_BANK)
+                ->values();
             $accounts = $allAccounts;
             return compact(
                 'accounts',
@@ -203,7 +207,8 @@
                     if (isset($row['bank_loan_method_type_id']) && $row['bank_loan_method_type_id'] == 1) {
                         $row['payment_destination_id'] = 'cash';
                     }
-                    $this->createGlobalPayment($record_payment, $row);
+                    // Cuota pagada al banco: se valida como pago, no como cobro.
+                    $this->createGlobalPayment($record_payment, $row + ['is_expense' => true]);
                 }
                 foreach($data['fee'] as $row){
                     $row['data'] = $row['date'] ?? $doc->date_of_issue;

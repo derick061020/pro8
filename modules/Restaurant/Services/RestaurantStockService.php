@@ -20,11 +20,14 @@ class RestaurantStockService
      *
      * Determina el stock base desde:
      * - Item::getRestaurantStock() si tiene supplies
-     * - Item::getRestaurantStockSet() si es un set
+     * - Sus componentes si es un set (combo)
      * - ItemWarehouse (primer warehouse) para items normales
      *
      * @param int $item_id
-     * @param bool $updateHasSupplies Si es true, recalcula y actualiza el campo has_supplies
+     * @param bool $updateHasSupplies Se mantiene por compatibilidad: has_supplies
+     *                                siempre se recalcula (si se asignan insumos a
+     *                                un plato despues de creada la fila, el flag
+     *                                guardado quedaba desactualizado).
      * @return bool
      */
     public function calculateAndUpdateStock($item_id, $updateHasSupplies = false)
@@ -36,36 +39,16 @@ class RestaurantStockService
                 return false;
             }
 
-            // Obtener registro existente para verificar has_supplies
-            $stockProduct = RestaurantStockProduct::where('item_id', $item_id)->first();
-            $has_supplies = $stockProduct ? $stockProduct->has_supplies : false;
-
-            // Recalcular has_supplies solo si se solicita explícitamente (syncAll)
-            if ($updateHasSupplies) {
-                $has_supplies = RestaurantItemSupply::where('item_id', $item_id)->exists();
-            }
-
-            // Calcular stock según tipo de item
-            $stock = 0;
+            $has_supplies = RestaurantItemSupply::where('item_id', $item_id)->exists();
 
             if ($has_supplies) {
-                // Item con insumos: usar método del modelo
                 $stock = $item->getRestaurantStock();
-            } elseif ($item->has_igv) {
-                // Verificar si es un set (combo)
-                $isSet = $item->sets()->exists();
-
-                if ($isSet) {
-                    $stock = $item->getRestaurantStockSet();
-                } else {
-                    // Item normal: usar primer warehouse
-                    $itemWarehouse = ItemWarehouse::where('item_id', $item_id)->first();
-                    $stock = $itemWarehouse ? $itemWarehouse->stock : 0;
-                }
+            } elseif ($item->sets()->exists()) {
+                // Antes solo se detectaba el set si el item tenia has_igv; sin el,
+                // el combo caia en "item normal" y mostraba el stock del propio combo.
+                $stock = $this->calculateSetStock($item);
             } else {
-                // Item normal: usar primer warehouse
-                $itemWarehouse = ItemWarehouse::where('item_id', $item_id)->first();
-                $stock = $itemWarehouse ? $itemWarehouse->stock : 0;
+                $stock = $this->warehouseStock($item_id);
             }
 
             // Actualizar o crear registro en restaurant_stock_products
@@ -82,6 +65,51 @@ class RestaurantStockService
             \Log::error("Error calculando stock para item {$item_id}: " . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * Stock de un combo: cuantos se pueden armar con el componente limitante.
+     *
+     * No usa Item::getRestaurantStockSet() porque ese toma items.stock para los
+     * componentes sin insumos, columna que no se mantiene en traslados, ajustes,
+     * etc. Aqui se lee el mismo item_warehouse que el resto del stock del POS.
+     *
+     * @param Item $item
+     * @return float
+     */
+    private function calculateSetStock(Item $item)
+    {
+        $possibleStocks = [];
+
+        foreach ($item->items_sets as $component) {
+            $quantity = (float) $component->pivot->quantity;
+
+            if ($quantity <= 0) {
+                continue;
+            }
+
+            $componentStock = $component->hasRestaurantSupplies()
+                ? $component->getRestaurantStock()
+                : $this->warehouseStock($component->id);
+
+            $possibleStocks[] = floor($componentStock / $quantity);
+        }
+
+        // Sin componentes validos min() lanzaria error y la fila no se actualizaria.
+        return empty($possibleStocks) ? 0 : max(0, min($possibleStocks));
+    }
+
+    /**
+     * Stock del producto en item_warehouse (primer almacen).
+     *
+     * @param int $item_id
+     * @return float
+     */
+    private function warehouseStock($item_id)
+    {
+        $itemWarehouse = ItemWarehouse::where('item_id', $item_id)->orderBy('id')->first();
+
+        return $itemWarehouse ? (float) $itemWarehouse->stock : 0;
     }
 
     /**
@@ -104,11 +132,10 @@ class RestaurantStockService
                 ]
             );
 
-            // Incrementar cantidad reservada usando DB::raw para operación atómica
+            // Incremento atómico. $quantity viene del request: se castea para no
+            // interpolar texto del cliente en el SQL.
             RestaurantStockProduct::where('item_id', $item_id)
-                ->update([
-                    'quantity_reserved' => DB::raw("quantity_reserved + {$quantity}")
-                ]);
+                ->increment('quantity_reserved', (float) $quantity);
 
             return true;
         } catch (\Exception $e) {
@@ -129,11 +156,15 @@ class RestaurantStockService
     public function releaseQuantity($item_id, $quantity)
     {
         try {
-            // Decrementar cantidad reservada con safeguard
+            // Decrementar sin bajar de 0. Antes se exigia quantity_reserved >= $quantity:
+            // con decimales (0.1 * 3 = 0.30000000000000004 vs 0.3000 guardado) la
+            // condicion fallaba y la reserva quedaba colgada para siempre.
+            // Misma precision que la columna (decimal 12,4) y sin notacion cientifica.
+            $quantity = sprintf('%.4F', (float) $quantity);
+
             RestaurantStockProduct::where('item_id', $item_id)
-                ->where('quantity_reserved', '>=', $quantity)
                 ->update([
-                    'quantity_reserved' => DB::raw("quantity_reserved - {$quantity}")
+                    'quantity_reserved' => DB::raw("GREATEST(0, quantity_reserved - {$quantity})")
                 ]);
 
             return true;

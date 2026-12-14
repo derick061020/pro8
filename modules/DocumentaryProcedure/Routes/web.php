@@ -2,11 +2,10 @@
 
     use Illuminate\Support\Facades\Route;
 
-    $hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-    if ($hostname) {
-        Route::domain($hostname->fqdn)->group(function () {
-            Route::middleware(['auth', 'redirect.module', 'locked.tenant','check.email.verified'])
+        Route::middleware('tenant.required')->group(function () {
+            // EnsureDocumentaryProcedureAccess: 403 si el usuario no tiene el módulo documentary-procedure
+            Route::middleware(['auth', \Modules\DocumentaryProcedure\Http\Middleware\EnsureDocumentaryProcedureAccess::class, 'redirect.module', 'locked.tenant','check.email.verified'])
                 ->prefix('documentary-procedure')
                 ->group(function () {
 
@@ -56,7 +55,7 @@
                     Route::post('files/back', 'DocumentaryFileController@backStep');
                     Route::get('files/download/{id}', 'DocumentaryFilesArchivesController@download')
                         ->name('documentaryprocedure.download.file');
-                    route::get('file/remove/{id}', 'DocumentaryFilesArchivesController@destroy');
+                    Route::delete('file/remove/{id}', 'DocumentaryFilesArchivesController@destroy');
                     route::post('file/reload/{id?}', 'DocumentaryFileController@getData');
 
                     route::post('files/addStage', 'DocumentaryFileController@addStage');
@@ -94,6 +93,7 @@
                             Route::post('/ask/{id?}', 'DocumentaryFileController@getDocumentary');
                             Route::post('/destroy/{id?}', 'DocumentaryFileController@destroy');
                             Route::post('/complete/{id?}', 'DocumentaryFileController@complete');
+                            Route::post('/uncomplete/{id}', 'DocumentaryFileController@uncomplete');
                             Route::post('/archive/{id?}', 'DocumentaryFileController@archive');
                             Route::post('/reactive/{id?}', 'DocumentaryFileController@reactive');
                             Route::get('/tables', 'DocumentaryFileController@tables');
@@ -128,4 +128,3 @@
 
                 });
         });
-    }

@@ -6,7 +6,7 @@
         :user="{{ json_encode(auth()->user()) }}"
         :auth-user="{{json_encode(Auth::user()->getDataOnlyAuthUser())}}"
         :document_affected="{{ json_encode($document_affected) }}"
-        :configuration="{{\App\Models\Tenant\Configuration::getPublicConfig()}}"
+        :is-external="{{ json_encode($is_external ?? false) }}"        :configuration="{{\App\Models\Tenant\Configuration::getPublicConfig()}}"
     ></tenant-documents-note>
 
 @endsection

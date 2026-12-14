@@ -47,10 +47,10 @@
             </div>
         </div>
 
-        <div class="form-actions text-right pt-2">
-            <el-button @click.prevent="close()">Cerrar</el-button>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
             <!-- <el-button type="primary" @click="submit" >Guardar</el-button> -->
-        </div>
+        </span>
     </el-dialog>
 </template>
 

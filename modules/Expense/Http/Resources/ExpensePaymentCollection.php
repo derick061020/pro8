@@ -18,7 +18,7 @@ class ExpensePaymentCollection extends ResourceCollection
             return [
                 'id' => $row->id,
                 'date_of_payment' => $row->date_of_payment->format('d/m/Y'),
-                'expense_method_type_description' => $row->expense_method_type->description,
+                'expense_method_type_description' => $row->method_description,
                 'destination_description' => ($row->global_payment) ? $row->global_payment->destination_description:null,
                 'reference' => $row->reference,
                 'filename' => ($row->payment_file) ? $row->payment_file->filename:null,

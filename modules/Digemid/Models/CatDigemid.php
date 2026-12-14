@@ -381,7 +381,25 @@
          * @return $this
          */
         public function updatePrices(){
+            $all_prices = $this->currentPrices();
+            $this->setMaxPrices(count($all_prices))->setArrayPrices($all_prices);
+            return $this;
+        }
+
+        /**
+         * Precios actuales para el Excel DIGEMID: primero el precio de venta del producto y luego
+         * el precio por defecto de cada presentación. Antes solo se tomaban las presentaciones,
+         * así que un producto sin presentaciones salía sin precio.
+         *
+         * @return string[]
+         */
+        public function currentPrices(): array
+        {
             $all_prices = [];
+            $item = $this->relationLoaded('item') ? $this->item : $this->item()->first();
+            if ($item) {
+                $all_prices[] = number_format((float) $item->sale_unit_price, 2, ',', '');
+            }
             $prices = $this->item_unit_types()->select(
                 'price1',
                 'price2',
@@ -389,15 +407,14 @@
                 'price_default'
             )->get();
             /** @var ItemUnitType $price */
-            foreach($prices as $price){
-                $def = $price->price_default;
-                $t = "price".$def;
-                $all_prices[] = number_format((float)$price->{$t},2,',','');
+            foreach ($prices as $price) {
+                $t = 'price' . $price->price_default;
+                $all_prices[] = number_format((float) $price->{$t}, 2, ',', '');
             }
-            $this->setMaxPrices(count($all_prices))->setArrayPrices($all_prices);
-            return $this;
 
+            return $all_prices;
         }
+
         public function toggleActive(){
             if($this->active == 1) {
                 $this->active = 0;

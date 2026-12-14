@@ -4,10 +4,10 @@
     $establishment = $document->establishment;
     $customer = $document->customer;
     //$path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style.css');
-    $accounts = \App\Models\Tenant\BankAccount::all();
+    $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
     //$accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
 
-    $tittle = $document->prefix.'-'.str_pad($document->id, 8, '0', STR_PAD_LEFT);
+    $tittle = $document->pdf_title;
 
     $logo = "storage/uploads/logos/{$company->logo}";
     if($establishment->logo) {
@@ -60,10 +60,10 @@
         @if($company->logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("{$logo}"))}};base64, {{base64_encode(file_get_contents(public_path("{$logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
-            <td width="50%" class="text-center">
+            <td width="50%" class="text-left pl-3">
                 <div class="text-left">
                     @include('pdf.partials.company_document_header_names')
                     <h5>{{ 'RUC '.$company->number }}</h5>
@@ -176,12 +176,20 @@
             <td width="15%">{{ $document->delivery_date }}</td>
         @endif
     </tr>
-    @if ($document->payment_method_type)
+    @php
+        $show_payment_type = $document->payment_method_type && $document->payments->count();
+    @endphp
+    @if ($show_payment_type || $document->sale_opportunity)
     <tr>
+        @if ($show_payment_type)
         <td class="align-top">T. Pago:</td>
         <td colspan="">
             {{ $document->payment_method_type->description }}
         </td>
+        @else
+        <td></td>
+        <td></td>
+        @endif
         @if($document->sale_opportunity)
             <td width="25%">O. Venta:</td>
             <td width="15%">{{ $document->sale_opportunity->number_full }}</td>
@@ -363,7 +371,7 @@
                 @endif
             </td> @endif
             @if($showColumns['unidad'])
-            <td class="text-center align-top">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             @endif
             @if($showColumns['descripcion'])
             <td class="text-left align-top">
@@ -390,7 +398,9 @@
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
 
@@ -416,6 +426,12 @@
                     <br>
                     <span
                         style="font-size: 9px">*** Canjeado por {{$row->item->used_points_for_exchange}}  puntos ***</span>
+                @endif
+
+                @if($row->item->points_redeemed ?? false)
+                    <br>
+                    <span
+                        style="font-size: 9px">*** Desc. por {{$row->item->points_redeemed}} puntos ***</span>
                 @endif
 
                 @if($document->has_prepayment)
@@ -507,7 +523,8 @@
             <td class="text-right font-bold">{{ number_format($document->total_igv, 2) }}</td>
         </tr>
         <tr>
-            <td colspan="{{ $colspan_total - 1 }}" class="text-right font-bold">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
+            <td colspan="{{ max(1, ceil($colspan_total / 2) - 1) }}" class="text-left font-bold" style="white-space: nowrap;">Productos: {{ rtrim(rtrim(number_format(collect($document->items)->sum(function ($item) { return (float) data_get($item, 'quantity', 0); }), 2, '.', ''), '0'), '.') }}</td>
+            <td colspan="{{ max(1, floor($colspan_total / 2)) }}" class="text-right font-bold">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
             <td class="text-right font-bold">{{ number_format($document->total, 2) }}</td>
         </tr>
     </tbody>
@@ -563,6 +580,7 @@
     </tr>
     @endif
 </table>
+@if($document->payments->count())
 <br>
 <table class="full-width">
 <tr>
@@ -581,5 +599,6 @@
     </tr>
 
 </table>
+@endif
 </body>
 </html>

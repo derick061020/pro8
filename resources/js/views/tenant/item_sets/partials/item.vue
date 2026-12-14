@@ -1,6 +1,6 @@
 <template>
     <el-dialog :title="titleDialog" :visible="showDialog" @open="create" @close="close"  append-to-body >
-        <form autocomplete="off" @submit.prevent="clickAddItem">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="clickAddItem">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-8 col-lg-8 col-xl-8 col-sm-8">
@@ -28,12 +28,12 @@
                     </div>  
                 </div>
             </div>
-            <div class="form-actions text-end mt-2">
-                <el-button class="me-2" @click.prevent="close()">Cerrar</el-button>
-                <el-button type="primary" native-type="submit" v-if="form.individual_item_id">Agregar</el-button>
-            </div>
         </form>
          
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" v-if="form.individual_item_id">Agregar</el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -75,7 +75,8 @@
                     sale_unit_price: 0,
                     purchase_unit_price: 0,
                     quantity: 1,
-                    full_description: null
+                    full_description: null,
+                    stock: null
                 }
  
             },
@@ -91,6 +92,7 @@
                 this.form.sale_unit_price = item.sale_unit_price
                 this.form.full_description = item.full_description
                 this.form.purchase_unit_price = item.purchase_unit_price
+                this.form.stock = item.stock
             
             }, 
             async clickAddItem() {

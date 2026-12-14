@@ -90,12 +90,17 @@
                 $acum_total_taxed_usd = 0;
                 $acum_total_igv_usd = 0;
                 $acum_total_usd = 0;
+                // Sucursal: columna opcional, sale si está marcada en las columnas del listado
+                $show_establishment = \Modules\Report\Helpers\ReportPreloadHelper::isColumnVisible($filters['columns'] ?? null, 'establishment');
             @endphp
             <table class="">
                 <thead>
                 <tr>
                     <th>#</th>
                     <th class="">Usuario/Vendedor</th>
+                    @if ($show_establishment)
+                    <th>Sucursal</th>
+                    @endif
                     <th>Tipo Doc</th>
                     <th>Número</th>
                     <th>Fecha emisión</th>
@@ -103,6 +108,7 @@
                     <th>Doc. Afectado</th>
                     <th># Guía</th>
                     <th>Cotización</th>
+                    <th>Comprobantes</th>
                     <th>Caso</th>
 
                     <th>DIST</th>
@@ -134,6 +140,7 @@
                     <th>Total ISC</th>
                     <th>Total</th>
                     <th>Total de productos</th>
+                    <th>Productos</th>
 
                     @foreach ($categories as $category)
                         <th>{{$category->name}}</th>
@@ -158,7 +165,7 @@
                     /** @var \App\Models\Tenant\Document|App\Models\Tenant\SaleNote  $value */
                     $iteration = $loop->iteration;
                                     $userCreator = $value->user->name;
-                    $document_type = $value->getDocumentType();
+                    $document_type = \Modules\Report\Helpers\ReportPreloadHelper::getDocumentType($value);
                     $seller = \App\CoreFacturalo\Helpers\Template\ReportHelper::getSellerData($value);
                     try{
                         $user = $seller->name;
@@ -178,8 +185,11 @@
                                 {{$user}}
                             @endif
                         </td>
+                        @if ($show_establishment)
+                        <td class="celda">{{ \Modules\Report\Helpers\ReportPreloadHelper::getEstablishmentName($value) }}</td>
+                        @endif
                         <td class="celda">{{$document_type->id}}</td>
-                        <td class="celda">{{$value->series}}-{{$value->number}}</td>
+                        <td class="celda">{{ $value instanceof \App\Models\Tenant\Quotation ? $value->number_full : $value->series.'-'.$value->number }}</td>
                         <td class="celda">{{$value->date_of_issue->format('Y-m-d')}}</td>
                         <td class="celda">{{isset($value->invoice) ? $value->invoice->date_of_due->format('Y-m-d'):''}}</td>
                         @if(in_array($document_type->id,["07","08"]) && $value->note)
@@ -202,6 +212,14 @@
                             @endif
                         </td>
                         <td class="celda">{{ ($value->quotation) ? $value->quotation->number_full : '' }}</td>
+                        {{-- Facturas/boletas generadas desde la nota de venta o cotización (los comprobantes no tienen) --}}
+                        <td class="celda">
+                            @if(method_exists($value, 'documents'))
+                                @foreach ($value->documents as $doc)
+                                    {{ $doc->number_full }}@if(!$loop->last)<br>@endif
+                                @endforeach
+                            @endif
+                        </td>
                         <td class="celda">{{ isset($value->quotation->sale_opportunity) ? $value->quotation->sale_opportunity->number_full : '' }}</td>
 
                         <?php $stablihsment = \App\CoreFacturalo\Helpers\Template\ReportHelper::getLocationData($value); ?>
@@ -211,7 +229,7 @@
 
                         <td class="celda">{{$value->customer->address}}</td>
                         @php
-                            $customer = \App\Models\Tenant\Person::find($value->customer_id);
+                            $customer = $value->person;
                         @endphp
                         <td class="celda">{{ optional($customer->person_type)->description}}</td>
                         <td class="celda">{{$value->customer->name}}</td>
@@ -225,7 +243,7 @@
 
                         <td class="celda">{{$value->currency_type_id}}</td>
                         <td class="celda">
-                            @foreach ($value->getPlatformThroughItems() as $platform)
+                            @foreach (\Modules\Report\Helpers\ReportPreloadHelper::getWebPlatforms($value) as $platform)
                                 <label class="d-block">{{$platform->name}}</label>
                             @endforeach
                         </td>
@@ -240,7 +258,7 @@
                         @endif
 
                         <td class="celda">
-                            {{ ($value->payments()->count() > 0) ? $value->payments()->first()->payment_method_type->description : ''}}
+                            {{ ($value->payments->count() > 0) ? $value->payments->first()->payment_method_type->description : ''}}
                         </td>
                         <td class="celda">
                             @php
@@ -366,6 +384,11 @@
 
                         @endphp
                         <td>{{$quality_item}}</td>
+                        <td>
+                            @foreach ($value->items as $itm)
+                                {{ !empty($itm->item->internal_id) ? $itm->item->internal_id.' - ' : '' }}{{ $itm->item->description ?? '' }} / Cantidad: {{ (float) $itm->quantity }}@if(!$loop->last)<br>@endif
+                            @endforeach
+                        </td>
 
                         @if ($enabled_sales_agents)
                             <td>{{optional($value->agent)->search_description}}</td>
@@ -453,7 +476,7 @@
                     @endphp
                 @endforeach
                 <tr>
-                    <td colspan="23"></td>
+                    <td colspan="{{ $show_establishment ? 25 : 24 }}"></td>
                     <td></td>
                     <td colspan="2">Totales PEN</td>
                     <td>{{number_format($acum_total_charges, 2)}}</td>
@@ -467,7 +490,7 @@
                     <td>{{$acum_total}}</td>
                 </tr>
                 <tr>
-                    <td colspan="23"></td>
+                    <td colspan="{{ $show_establishment ? 25 : 24 }}"></td>
                     <td></td>
                     <td colspan="2">Totales USD</td>
                     <td></td>

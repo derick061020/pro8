@@ -1,0 +1,10 @@
+{
+    "label": "Docker",
+    "position": 3,
+    "icon": "brand-docker",
+    "link": {
+        "type": "generated-index",
+        "slug": "docker",
+        "description": "Iniciar y revisar los contenedores, generar copias de seguridad y restaurar la base de datos."
+    }
+}

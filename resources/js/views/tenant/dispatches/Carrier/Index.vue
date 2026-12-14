@@ -84,6 +84,24 @@
                                 }"
                                 >{{ row.state_type_description }}</span
                             >
+                            <el-tooltip
+                                v-if="row.sunat_error_response && Object.keys(row.sunat_error_response).length > 0"
+                                class="item"
+                                effect="dark"
+                                placement="top-start"
+                            >
+                                <div slot="content">
+                                    <template v-if="credentialAlert(row.sunat_error_response)">
+                                        {{ credentialAlert(row.sunat_error_response) }}
+                                    </template>
+                                    <template v-else>
+                                        <strong>Código:</strong> {{ row.sunat_error_response.codigo }}<br/>
+                                        <strong>Descripción:</strong> {{ row.sunat_error_response.descripcion }}<br/>
+                                        <strong>Mensaje:</strong> {{ row.sunat_error_response.mensaje }}
+                                    </template>
+                                </div>
+                                <i class="fas fa-exclamation-triangle text-warning ms-1" style="cursor: pointer;"></i>
+                            </el-tooltip>
                         </td>
                         <td class="text-center">
                             {{ formatDate(row.date_of_shipping) }}
@@ -98,7 +116,7 @@
                         <td class="text-center">
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="
                                     clickDownload(row.download_external_xml)
                                 "
@@ -107,7 +125,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="
                                     clickDownload(row.download_external_pdf)
                                 "
@@ -117,7 +135,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="
                                     clickDownload(row.download_external_cdr)
                                 "
@@ -132,7 +150,7 @@
                             <!--                            </button>-->
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="
                                     btnStatusTicket(row.external_id)
                                 "
@@ -142,7 +160,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="clickOptions(row.id)"
                                 v-if="row.btn_options"
                             >
@@ -150,7 +168,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="sendSunat(row.external_id)"
                                 v-if="row.btn_send"
                             >
@@ -191,6 +209,7 @@
 </style>
 <script>
 import DataTable from "../../../../components/DataTableDispatch.vue";
+import {dispatchCredentialAlert} from "../../../../helpers/dispatch-credential-alert";
 import DispatchOptions from "../partials/options.vue";
 import FormGenerateDocument from "../generate-document.vue";
 import ModalGenerateCPE from "../ModalGenerateCPE.vue";
@@ -224,6 +243,7 @@ export default {
                 ? parsedDate.format("DD-MM-YYYY")
                 : null;
         },
+        credentialAlert: dispatchCredentialAlert,
         showSentSunat(row) {
             let data = row.soap_shipping_response;
             if (this.configuration.auto_send_dispatchs_to_sunat === true)

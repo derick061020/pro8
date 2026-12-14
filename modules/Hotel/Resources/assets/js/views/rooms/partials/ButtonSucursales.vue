@@ -1,5 +1,5 @@
 <template>
-    <div class="col-md-12 pr-0 pl-0 mt-1">
+    <div class="col-md-12 px-0 mt-1">
         <div class="form-group">
             <label class="control-label mt-1">Cambiar Sucursal:</label>
 
@@ -62,28 +62,57 @@ export default {
     },
     data() {
         return {
-            establishment_id: undefined
+            establishment_id: undefined,
+            previous_establishment_id: undefined,
+            loading: false
         };
     },
     mounted() {
         this.establishment_id = this.current_establishment;
+        this.previous_establishment_id = this.current_establishment;
+        // Si se cambia desde el selector del menú lateral, este también se actualiza
+        this.$eventHub.$on('establishmentChanged', this.syncEstablishment);
+    },
+    beforeDestroy() {
+        this.$eventHub.$off('establishmentChanged', this.syncEstablishment);
     },
     methods: {
+        syncEstablishment(id) {
+            // El selector lateral envía el id como texto; las opciones usan números
+            const value = Number(id);
+            this.establishment_id = value;
+            this.previous_establishment_id = value;
+        },
+        syncSidebarSelectors(id) {
+            ['sidebar-establishment-selector', 'dropdown-establishment-selector'].forEach(elementId => {
+                const select = document.getElementById(elementId);
+                if (select) select.value = String(id);
+            });
+        },
         clickChangeEstablishment() {
             this.loading = true;
             const payload = {
                 establishment_id: this.establishment_id
             };
+            // Ruta general: la de Hoteles responde 403 si la empresa no tiene ese módulo
             this.$http
-                .post(`/hotels/reception/change-user-establishment`, payload)
+                .post(`/establishments/change-user-establishment`, payload)
                 .then(response => {
                     this.$message({
                         type: "success",
                         message: response.data.message
                     });
 
+                    this.previous_establishment_id = this.establishment_id;
+                    this.syncSidebarSelectors(this.establishment_id);
                     this.$eventHub.$emit('establishmentChanged', this.establishment_id);
-                    //location.reload();
+                })
+                .catch(error => {
+                    const data = error.response && error.response.data;
+                    const message = (data && (data.message || (data.errors && Object.values(data.errors)[0][0])))
+                        || 'No se pudo cambiar de sucursal.';
+                    this.$message.error(message);
+                    this.establishment_id = this.previous_establishment_id;
                 })
                 .finally(() => (this.loading = false));
         }

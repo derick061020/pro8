@@ -19,48 +19,67 @@ class TenantCommand extends Command
      * @var string
      */
     protected $signature = 'tenant:run';
-    
+
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Execute the scheduled tasks of the tenants';
-    
+    protected $description = 'Execute scheduled tenant tasks with protection against process saturation';
+
+    /**
+     * Maximum execution time in seconds
+     */
+    private const MAX_EXECUTION_TIME = 45;
+
+    /**
+     * Maximum tasks to execute per run
+     */
+    private const MAX_TASKS_PER_RUN = 20;
+
     /**
      * Create a new command instance.
      *
      * @return void
      */
-    public function __construct() {
+    public function __construct()
+    {
         parent::__construct();
     }
-    
+
     /**
      * Execute the console command.
      *
-     * @return mixed
+     * @return int
      */
-    public function handle() {
-        $task_tenant = DB::connection('system')->table('tenant_tasks')->where('execution_time', Carbon::now()->format('H:i').':00')->get();
+    public function handle(Environment $environment) {
+        $task_tenant = DB::connection('system')->table('tenant_tasks')
+            ->where('execution_time', Carbon::now()->format('H:i').':00')
+            ->orderBy('uuid_tenant')
+            ->orderBy('id')
+            ->get();
+
+        if ($task_tenant->isEmpty()) return;
+
+        $websites = Website::whereIn('uuid', $task_tenant->pluck('uuid_tenant')->unique())
+            ->get()
+            ->keyBy('uuid');
+
         foreach ($task_tenant as $task) {
             try {
-                $website = Website::where('uuid', $task->uuid_tenant)->first();
+                $website = $websites->get($task->uuid_tenant);
 
                 if (! $website) {
                     $output = "Tenant no encontrado: {$task->uuid_tenant}";
                 } else {
+                    $this->switchTenant($environment, $website);
+
                     $buffer = new BufferedOutput();
-
-                    Artisan::call('tenancy:run', [
-                        'run'      => $task->class,
-                        '--tenant' => [$website->id],
-                    ], $buffer);
-
+                    Artisan::call($task->class, [], $buffer);
                     $output = $buffer->fetch();
 
-                    // Activar la conexión del tenant y guardar el output en su propia tabla tasks
-                    app(Environment::class)->tenant($website);
+                    // la tarea pudo cambiar de empresa; el output se guarda en la tabla tasks de la suya
+                    $this->switchTenant($environment, $website);
                     Task::where('uuid', $task->uuid)->update(['output' => $output]);
                 }
             }
@@ -75,5 +94,17 @@ class TenantCommand extends Command
                     'updated_at' => Carbon::now(),
                 ]);
         };
+    }
+
+    /**
+     * Cambiar de empresa reconecta la base del tenant; se omite si ya es la activa
+     */
+    private function switchTenant(Environment $environment, Website $website): void
+    {
+        $current = $environment->tenant();
+
+        if ($current && $current->id === $website->id) return;
+
+        $environment->tenant($website);
     }
 }

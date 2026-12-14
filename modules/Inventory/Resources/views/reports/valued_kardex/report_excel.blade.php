@@ -58,7 +58,7 @@
                     <th class="text-center">Costo unitario</th>
                     <th class="text-center">Valor de ventas</th>
                     <th class="text-center">Costo de producto</th>
-                    <th class="text-center">Unidad valorizada</th>
+                    <th class="text-center">Utilidad (ventas − costo)</th>
                     <th class="text-center">Costo ponderado</th>
                     <th>Stock</th>
                 </tr>

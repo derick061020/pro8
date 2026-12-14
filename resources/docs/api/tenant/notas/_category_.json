@@ -1,0 +1,10 @@
+{
+  "label": "Notas de crédito y débito",
+  "icon": "file-diff",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "slug": "notas",
+    "description": "Notas de crédito y débito asociadas a un CPE."
+  }
+}

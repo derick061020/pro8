@@ -27,12 +27,12 @@
                                 @if(isset($reports))
                                     <form action="{{route('tenant.report.inventories.pdf')}}" class="d-inline" method="POST">
                                         {{csrf_field()}}
-                                        <button class="btn btn-custom   mt-2 mr-2" type="submit"><i class="fa fa-file-pdf"></i> Exportar PDF</button>
+                                        <button class="btn btn-custom   mt-2 me-2" type="submit"><i class="fa fa-file-pdf"></i> Exportar PDF</button>
                                         {{-- <label class="pull-right">Se encontraron {{$reports->count()}} registros.</label> --}}
                                     </form>
                                 <form action="{{route('tenant.report.inventories.report_excel')}}" class="d-inline" method="POST">
                                     {{csrf_field()}}
-                                    <button class="btn btn-custom   mt-2 mr-2" type="submit"><i class="fa fa-file-excel"></i> Exportar Excel</button>
+                                    <button class="btn btn-custom   mt-2 me-2" type="submit"><i class="fa fa-file-excel"></i> Exportar Excel</button>
                                     {{-- <label class="pull-right">Se encontraron {{$reports->count()}} registros.</label> --}}
                                 </form>
                                 @endif

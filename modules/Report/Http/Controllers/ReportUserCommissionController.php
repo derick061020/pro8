@@ -110,7 +110,7 @@ class ReportUserCommissionController extends Controller
                                 ->whereNotChanged()
                                 ->whereBetween('date_of_issue', [$date_start, $date_end]);
 
-                            }])
+                            }, 'user_commission'])
                             ->where('establishment_id', $establishment_id)
                             ->latest()
                             ->whereTypeUser();
@@ -129,7 +129,7 @@ class ReportUserCommissionController extends Controller
                                 ->whereNotChanged()
                                 ->whereBetween('date_of_issue', [$date_start, $date_end]);
 
-                            }])
+                            }, 'user_commission'])
                             ->latest()
                             ->whereTypeUser();
         }

@@ -23,7 +23,7 @@
     
         <span slot="footer" class="dialog-footer">
             <template v-if="showClose">
-                <el-button @click="clickClose">Cerrar</el-button>
+                <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
             </template>
             <template v-else>
                 <el-button @click="clickFinalize">Ir al listado</el-button>

@@ -142,8 +142,16 @@
                                     </label>
                                     <el-select v-model="form.payment_method_type_id" filterable
                                                @change="changePaymentMethodType">
-                                        <el-option v-for="option in payment_method_types" :key="option.id"
-                                                   :value="option.id" :label="option.description"></el-option>
+                                        <el-option-group v-for="group in paymentMethodGroups" :key="group.label" :label="group.label">
+                                            <el-option v-for="option in group.options" :key="option.id"
+                                                       :value="option.id" :label="option.description">
+                                                <span class="pm-badge">
+                                                    <img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo">
+                                                    <span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span>
+                                                    <span>{{ option.description }}</span>
+                                                </span>
+                                            </el-option>
+                                        </el-option-group>
                                     </el-select>
                                     <small class="form-control-feedback" v-if="errors.payment_method_type_id"
                                            v-text="errors.payment_method_type_id[0]"></small>
@@ -203,7 +211,7 @@
                         <div class="row">
                             <div class="col-lg-12 col-md-6 d-flex align-items-end mt-4">
                                 <div class="form-group">
-                                    <button type="button" class="btn waves-effect waves-light btn-primary"
+                                    <button type="button" class="btn btn-primary"
                                             @click.prevent="showDialogAddItem = true">+ Agregar Producto
                                     </button>
                                 </div>
@@ -231,32 +239,32 @@
                                         <tr v-for="(row, index) in form.items" :key="index">
                                             <!-- <td>{{ index + 1 }}</td> -->
                                             <td>{{
-                                                    row.item.description
-                                                }}<br/><small>{{ row.affectation_igv_type.description }}</small></td>
+                                                    row.item && row.item.description
+                                                }}<br/><small v-if="row.affectation_igv_type">{{ row.affectation_igv_type.description }}</small></td>
                                             <!-- <td class="text-start">{{ row.warehouse_description }}</td> -->
-                                            <td class="text-center">{{ row.item.unit_type_id }}</td>
+                                            <td class="text-center">{{ row.item && row.item.unit_type_id }}</td>
                                             <td class="text-end">{{ row.quantity }}</td>
                                             <!-- <td class="text-end">{{ currency_type.symbol }} {{ row.unit_price }}</td> -->
-                                            <td class="text-end">{{ currency_type.symbol }}
+                                            <td class="text-end">{{ currency_type && currency_type.symbol }}
                                                 {{ formatDecimal(row.unit_price) }}
                                             </td>
                                             <td class="text-end">
-                                                {{ currency_type.symbol }} {{ formatDecimal(row.total_discount) }}
+                                                {{ currency_type && currency_type.symbol }} {{ formatDecimal(row.total_discount) }}
                                             </td>
                                             <td class="text-end">
-                                                {{ currency_type.symbol }} {{ formatDecimal(row.total_charge) }}
+                                                {{ currency_type && currency_type.symbol }} {{ formatDecimal(row.total_charge) }}
                                             </td>
-                                            <td class="text-end">{{ currency_type.symbol }} {{ formatDecimal(row.total) }}</td>
+                                            <td class="text-end">{{ currency_type && currency_type.symbol }} {{ formatDecimal(row.total) }}</td>
                                             <td class="text-end">
                                                 <button type="button"
-                                                        class="btn waves-effect waves-light btn-xs btn-danger"
+                                                        class="btn btn-xs btn-danger btn-shad"
                                                         @click.prevent="clickRemoveItem(index)">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
-                                                <button class="btn waves-effect waves-light btn-xs btn-info ms-1"
+                                                <button class="btn btn-xs btn-info btn-shad ms-1"
                                                     type="button"
                                                     @click="ediItem(row, index)">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
@@ -403,6 +411,7 @@ import PurchaseFormItem from './partials/item.vue'
 import PurchaseOptions from './partials/options.vue'
 import {functions, exchangeRate} from '../../../../../../../resources/js/mixins/functions'
 import {calculateRowItem} from '../../../../../../../resources/js/helpers/functions'
+import {defaultCurrencyTypeId} from '@helpers/default-currency'
 import Logo from '../../../../../../../resources/js/views/tenant/companies/logo.vue'
 import PersonForm from '../../../../../../../resources/js/views/tenant/persons/form.vue'
 
@@ -410,6 +419,12 @@ export default {
     props: ['id', 'saleOpportunity'],
     components: {PurchaseFormItem, PersonForm, PurchaseOptions, Logo},
     computed: {
+        paymentMethodGroups() {
+            return [
+                { label: 'Para pagar', options: this.payment_method_types.filter(method => !method.is_credit) },
+                { label: 'A crédito', options: this.payment_method_types.filter(method => method.is_credit) },
+            ].filter(group => group.options.length > 0)
+        },
         getCurrentLogo() {
             const isDarkMode = document.documentElement.classList.contains('dark');
 
@@ -473,6 +488,7 @@ export default {
             propIsUpdate: false,
             fileList: [],
             currency_type: {},
+            configuration: null,
             purchaseNewId: null,
             recordItem: null,
             supplierSearchTerm: '',
@@ -488,7 +504,7 @@ export default {
     },
     async created() {
         // console.log(this.id, this.saleOpportunity)
-        await this.loadDecimalQuantity() 
+        await this.loadDecimalQuantity()
         await this.initForm()
         await this.$http.get(`/${this.resource}/tables`)
             .then(response => {
@@ -496,15 +512,17 @@ export default {
                 this.currency_types = response.data.currency_types
                 this.establishment = response.data.establishment
                 this.suppliers = response.data.suppliers
+                this.all_suppliers = response.data.suppliers
                 this.payment_method_types = response.data.payment_method_types
                 this.company = response.data.company
 
-                this.form.currency_type_id = (this.currency_types.length > 0) ? this.currency_types[0].id : null
-                this.form.establishment_id = (this.establishment.id) ? this.establishment.id : null
-
-                this.changeDateOfIssue()
-                // this.changeDocumentType()
-                this.changeCurrencyType()
+                // En edición no pisar moneda/fechas: isUpdate carga el registro.
+                if (!this.id) {
+                    this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, this.configuration)
+                    this.form.establishment_id = (this.establishment.id) ? this.establishment.id : null
+                } else if (this.establishment && this.establishment.id) {
+                    this.form.establishment_id = this.establishment.id
+                }
             })
 
         this.$eventHub.$on('reloadDataPersons', (supplier_id) => {
@@ -512,20 +530,31 @@ export default {
             this.supplierSearchTerm = ''
         })
         await this.getPercentageIgv();
-        this.loading_form = true
 
         this.$eventHub.$on('initInputPerson', () => {
             this.initInputPerson()
         })
 
+        // Primero cargar OC (si edita), luego tipo de cambio / moneda — evita race que deja la pantalla en blanco.
         await this.isUpdate()
         await this.generateFromSaleOpportunity()
 
+        if (!this.id) {
+            await this.changeDateOfIssue()
+        } else {
+            this.currency_type = _.find(this.currency_types, {'id': this.form.currency_type_id}) || null
+            if (!this.currency_type && this.currency_types.length > 0) {
+                this.currency_type = this.currency_types[0]
+            }
+        }
+
+        this.loading_form = true
     },
     methods: {
         async loadDecimalQuantity() {
             try {
                 const response = await this.$http.get('/configurations/record')
+                this.configuration = response.data.data
                 const decimalQuantity = response.data.data.decimal_quantity
 
                 this.decimal_quantity = parseInt(decimalQuantity || 2)
@@ -590,25 +619,78 @@ export default {
         },
         async isUpdate() {
 
-            if (this.id) {
-                // console.log(this.id);
-                await this.$http.get(`/${this.resource}/record/${this.id}`)
-                    .then(response => {
-                        // console.log(response)
-                        this.form = response.data.data.purchase_order;
-                        if (this.form.upload_filename) {
-                            this.fileList.push({
-                                name: this.form.upload_filename,
-                                url: this.form.upload_filename,
-                            })
-                        }
+            if (!this.id) {
+                this.propIsUpdate = false
+                return
+            }
 
-                        // this.form.suppliers = Object.values(response.data.data.purchase_quotation.suppliers);
-                    })
+            try {
+                const response = await this.$http.get(`/${this.resource}/record/${this.id}`)
+                const payload = response.data.data || {}
+                const po = payload.purchase_order || {}
+
+                const normalizeDate = (value) => {
+                    if (!value) return moment().format('YYYY-MM-DD')
+                    const parsed = moment(value)
+                    return parsed.isValid() ? parsed.format('YYYY-MM-DD') : value
+                }
+
+                const normalizeItemRow = (row) => {
+                    let item = row.item
+                    if (typeof item === 'string') {
+                        try {
+                            item = JSON.parse(item)
+                        } catch (e) {
+                            item = null
+                        }
+                    }
+                    if (!item || typeof item !== 'object') {
+                        item = {
+                            id: row.item_id,
+                            description: '—',
+                            unit_type_id: '',
+                            unit_price: row.unit_price,
+                            currency_type_id: po.currency_type_id || this.form.currency_type_id,
+                        }
+                    }
+                    if (!item.currency_type_id) {
+                        item.currency_type_id = po.currency_type_id || this.form.currency_type_id
+                    }
+                    if (item.unit_price === undefined || item.unit_price === null) {
+                        item.unit_price = row.unit_price
+                    }
+
+                    return {
+                        ...row,
+                        item,
+                        affectation_igv_type: row.affectation_igv_type || { description: '' },
+                    }
+                }
+
+                this.form = {
+                    ...this.form,
+                    ...po,
+                    date_of_issue: normalizeDate(po.date_of_issue),
+                    date_of_due: normalizeDate(po.date_of_due),
+                    items: (po.items || []).map(normalizeItemRow),
+                }
+
+                if (this.form.upload_filename) {
+                    this.fileList = [{
+                        name: this.form.upload_filename,
+                        url: this.form.upload_filename,
+                    }]
+                }
+
+                if (this.form.supplier_id && !_.find(this.suppliers, { id: this.form.supplier_id })) {
+                    await this.reloadDataSuppliers(this.form.supplier_id)
+                }
 
                 this.button_text = 'Actualizar'
                 this.propIsUpdate = true
-            } else {
+            } catch (error) {
+                console.error(error)
+                this.$message.error('No se pudo cargar la orden de compra para editar')
                 this.propIsUpdate = false
             }
 
@@ -667,17 +749,30 @@ export default {
             }
 
         },
+        getSelectedSupplier() {
+            return _.find(this.suppliers, {'id': this.form.supplier_id})
+                || _.find(this.all_suppliers, {'id': this.form.supplier_id})
+                || null
+        },
+        getSupplierCreditDays() {
+            const supplier = this.getSelectedSupplier()
+            const days = supplier ? parseInt(supplier.credit_days, 10) : 0
+            return isNaN(days) || days < 0 ? 0 : days
+        },
+        applyDueDate() {
+            const paymentMethod = _.find(this.payment_method_types, {'id': this.form.payment_method_type_id})
+            const paymentDays = paymentMethod ? parseInt(paymentMethod.number_days, 10) : 0
+            const days = paymentDays > 0 ? paymentDays : this.getSupplierCreditDays()
+
+            this.form.date_of_due = moment(this.form.date_of_issue)
+                .add(days, 'days')
+                .format('YYYY-MM-DD')
+        },
         changePaymentMethodType(flag_submit = true) {
-            let payment_method_type = _.find(this.payment_method_types, {'id': this.form.payment_method_type_id})
-            if (payment_method_type.number_days) {
-                this.form.date_of_issue = moment().add(payment_method_type.number_days, 'days').format('YYYY-MM-DD');
-                this.changeDateOfIssue()
-            } else {
-                if (flag_submit) {
-                    this.form.date_of_issue = moment().format('YYYY-MM-DD')
-                    this.changeDateOfIssue()
-                }
+            if (!flag_submit) {
+                return
             }
+            this.applyDueDate()
         },
         inputTotalPerception() {
             this.total_amount = parseFloat(this.form.total) + parseFloat(this.form.total_perception)
@@ -690,6 +785,7 @@ export default {
         },
         changeSupplier() {
             this.calculatePerception()
+            this.applyDueDate()
         },
         filterSuppliers() {
 
@@ -777,7 +873,7 @@ export default {
         },
         resetForm() {
             this.initForm()
-            this.form.currency_type_id = (this.currency_types.length > 0) ? this.currency_types[0].id : null
+            this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, this.configuration)
             this.form.establishment_id = this.establishment.id
             this.form.document_type_id = (this.document_types.length > 0) ? this.document_types[0].id : null
 
@@ -786,10 +882,8 @@ export default {
             this.changeCurrencyType()
         },
         async changeDateOfIssue() {
-            this.form.date_of_due = moment(this.form.date_of_issue)
-                .add(15, 'days')
-                .format('YYYY-MM-DD');
-            
+            this.applyDueDate()
+
             await this.searchExchangeRateByDate(this.form.date_of_issue).then(response => {
                 this.form.exchange_rate_sale = (response == 0) ? 1 : response
             })
@@ -814,9 +908,15 @@ export default {
             this.calculateTotal()
         },
         changeCurrencyType() {
-            this.currency_type = _.find(this.currency_types, {'id': this.form.currency_type_id})
+            this.currency_type = _.find(this.currency_types, {'id': this.form.currency_type_id}) || null
+            if (!this.currency_type) {
+                return
+            }
             let items = []
             this.form.items.forEach((row) => {
+                if (!row || !row.item) {
+                    return
+                }
                 items.push(calculateRowItem(row, this.form.currency_type_id, this.form.exchange_rate_sale, this.percentage_igv))
             });
             this.form.items = items
@@ -877,7 +977,7 @@ export default {
         },
         calculatePerception() {
 
-            let supplier = _.find(this.all_suppliers, {'id': this.form.supplier_id})
+            let supplier = this.getSelectedSupplier()
 
             if (supplier) {
 
@@ -964,6 +1064,7 @@ export default {
                 this.suppliers = this.all_suppliers
                 this.calculatePerception()
                 this.selectSupplier()
+                this.applyDueDate()
 
             })
         },

@@ -267,7 +267,7 @@ return [
 		'model'                                    => 'modelo',
 		'internal_code'                            => 'código interno',
 		'hotel_category_id'                        => 'categoría',
-		'hotel_floor_id'                           => 'piso',
+		'hotel_floor_id'                           => 'ubicación',
 		'hotel_rate_id'                            => 'tarifa',
 		'price'                                    => 'precio',
 		'customer.name'                            => 'nombre del cliente',

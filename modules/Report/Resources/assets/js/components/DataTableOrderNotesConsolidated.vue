@@ -88,23 +88,22 @@
                         </div>
                     </div>
                     <div class="col-lg-7 col-md-7 col-md-7 col-sm-12" style="margin-top:29px">
-                        <el-button :loading="loading_submit" class="submit me-2" icon="el-icon-search"
+                        <el-button :loading="loading_submit" class="me-2" icon="el-icon-search"
                                    type="primary" @click.prevent="getRecordsByFilter">Buscar
                         </el-button>
                         <template v-if="resource == 'reports/order-notes-general'">
-                        <el-button class="submit me-2" type="success" @click.prevent="clickDownload('excel')">
+                        <el-button class="me-2" type="success" @click.prevent="clickDownload('excel')">
                         <i class="fa fa-file-excel" >
                         </i>  Exportar Excel</el-button>
                         </template>
                         <template v-if="records.length>0">
                             
-                            <el-button class="submit me-2" icon="el-icon-tickets" type="danger"
+                            <el-button class="me-2" icon="el-icon-tickets" type="danger"
                                        @click.prevent="clickDownload('pdf')">Exportar PDF
                             </el-button>
                         </template>
                         <template v-if="resource == 'reports/order-notes-consolidated' && records.length>0">
                             <el-button
-                                class="submit"
                                 icon="el-icon-search"
                                 type="success"
                                 @click.prevent="clickTotalByItem()"
@@ -276,11 +275,47 @@ export default {
         filterPersons() {
             this.persons = this.all_persons
         },
-        clickDownload(type) {
-            let query = queryString.stringify({
+        async clickDownload(type) {
+            const mimeTypes = {
+                excel: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                pdf: 'application/pdf',
+            };
+            const extensions = {
+                excel: 'xlsx',
+                pdf: 'pdf',
+            };
+            const query = queryString.stringify({
                 ...this.form
             });
-            window.open(`/${this.resource}/${type}/?${query}`, '_blank');
+
+            try {
+                const response = await this.$http.get(
+                    `/${this.resource}/${type}/?${query}`,
+                    { responseType: 'blob' }
+                );
+
+                if (response.data.type === 'application/json') {
+                    const text = await response.data.text();
+                    const data = JSON.parse(text);
+                    this.$message.success(
+                        data.message || 'El reporte se está procesando; revísalo en la bandeja de descargas.'
+                    );
+                    return;
+                }
+
+                const blob = new Blob([response.data], { type: mimeTypes[type] || response.data.type });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Reporte_Consolidado_Items_${Date.now()}.${extensions[type] || 'bin'}`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => window.URL.revokeObjectURL(url), 10000);
+            } catch (error) {
+                console.log(error);
+                this.$message.error('Ocurrió un error al generar el reporte');
+            }
         },
         initForm() {
 
@@ -326,7 +361,14 @@ export default {
 
                 this.pagination = response.data.meta
                 this.pagination.per_page = parseInt(response.data.meta.per_page)
-                this.getTotals()
+                if (response.data.totals !== undefined) {
+                    // Totales de todo el filtro calculados en el servidor
+                    this.totals = response.data.totals
+                    this.totals_amount = response.data.totals_amount
+                } else {
+                    // Respaldo: suma solo la página visible
+                    this.getTotals()
+                }
                 this.loading_submit = false
             });
 

@@ -5,10 +5,10 @@
     $customer = $document->customer;
     $invoice = $document->invoice;
     //$path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style.css');
-    // $accounts = \App\Models\Tenant\BankAccount::all();
+    // $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
     $accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
 
-    $tittle = $document->prefix.'-'.str_pad($document->id, 8, '0', STR_PAD_LEFT);
+    $tittle = $document->pdf_title;
 
     $logo = "storage/uploads/logos/{$company->logo}";
     if($establishment->logo) {
@@ -26,7 +26,7 @@
 
 @if($company->logo)
     <div class="text-center company_logo_box pt-5">
-        <img src="data:{{mime_content_type(public_path("{$logo}"))}};base64, {{base64_encode(file_get_contents(public_path("{$logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo_ticket contain">
+        <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo_ticket contain">
     </div>
 {{--@else--}}
     {{--<div class="text-center company_logo_box pt-5">--}}
@@ -138,7 +138,7 @@
         </td>
     </tr>
     @endif
-    @if ($document->payment_method_type)
+    @if ($document->payment_method_type && $document->payments->count())
     <tr>
         <td class="align-top"><p class="desc">T. Pago:</p></td>
         <td >
@@ -240,10 +240,10 @@
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-center desc-9 align-top">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center desc-9 align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left desc-9 align-top">
                 @if($row->item->name_product_pdf ?? false)
-                    {!!$row->item->name_product_pdf ?? ''!!}
+                    {!! \App\CoreFacturalo\Helpers\Template\TemplateHelper::formatNameProductPdfForTicket($row->item->name_product_pdf ?? '') !!}
                 @else
                     {!!$row->item->description!!}
                 @endif
@@ -255,7 +255,9 @@
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><small>{{ $dtos->factor * 100 }}% {{$dtos->description }}</small>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><small>{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</small>
+                        @endif
                     @endforeach
                 @endif
                 @if($row->item->is_set == 1)
@@ -359,6 +361,7 @@
 </table>
 <br>
 <table class="full-width">
+@if($document->payments->count())
 <tr>
     <td class="desc pt-3">
     <strong>PAGOS:</strong> </td></tr>
@@ -373,6 +376,7 @@
         @endforeach
         <tr><td class="desc pt-3"><strong>SALDO:</strong> {{ $document->currency_type->symbol }} {{ number_format($document->total - $payment, 2) }}</td>
     </tr>
+@endif
 
     @if($document->terms_condition)
     <tr>

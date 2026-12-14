@@ -65,8 +65,16 @@ gtag('config', 'G-8PH6FM2JEL');
     />
     @php
         $mozoIndexPath = public_path('mozo/index.html');
-        $cacheKey = 'mozo_build_assets_' . filemtime($mozoIndexPath);
+        $mtime = file_exists($mozoIndexPath) ? filemtime($mozoIndexPath) : 0;
+        $cacheKey = 'mozo_build_assets_' . $mtime;
         $mozoAssets = cache()->rememberForever($cacheKey, function () use ($mozoIndexPath) {
+            if (!file_exists($mozoIndexPath)) {
+                return [
+                    'js'     => '',
+                    'vendor' => '',
+                    'css'    => '',
+                ];
+            }
             $html = file_get_contents($mozoIndexPath);
             preg_match('/<script type="module" crossorigin src="([^"]+)"/', $html, $js);
             preg_match('/<link rel="modulepreload" href="([^"]+)"/', $html, $vendor);
@@ -78,6 +86,39 @@ gtag('config', 'G-8PH6FM2JEL');
             ];
         });
     @endphp
+    <script>
+      (function () {
+        var originalFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+          var url = typeof input === 'string' ? input : (input && input.url);
+          if (url === '/config.json') {
+            input = '/mozo/runtime-config';
+          }
+          return originalFetch(input, init);
+        };
+      })();
+    </script>
+    <script>
+      window.fetch('/mozo/runtime-config', { cache: 'no-store' })
+        .then(function (response) {
+          return response.ok ? response.json() : null;
+        })
+        .then(function (configuration) {
+          if (!configuration || !configuration.logoVersion) return;
+
+          var version = String(configuration.logoVersion);
+          document.querySelectorAll('link[rel="icon"], link[rel="mask-icon"]').forEach(function (link) {
+            var url = new URL(link.href, window.location.origin);
+            if (url.pathname !== '/mozo/images/svg/logo/isotipo-oficial.svg') return;
+
+            url.searchParams.set('v', version);
+            link.href = url.pathname + url.search;
+          });
+        })
+        .catch(function () {
+          // Mozo mantiene su comportamiento normal si el endpoint no responde.
+        });
+    </script>
     <script type="module" crossorigin src="{{ asset($mozoAssets['js']) }}"></script>
     <link rel="modulepreload" href="{{ asset($mozoAssets['vendor']) }}">
     <link rel="stylesheet" href="{{ asset($mozoAssets['css']) }}">

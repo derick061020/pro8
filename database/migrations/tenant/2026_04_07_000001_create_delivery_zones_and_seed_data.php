@@ -51,6 +51,8 @@ return new class extends Migration
         DB::table('items')->insertOrIgnore([
             'description'                       => 'Costo de Envío',
             'internal_id'                       => 'DELIVERY-ECOM',
+            // insert directo no pasa por ItemObserver: text_filter se arma aquí
+            'text_filter'                       => 'Costo de Envío DELIVERY-ECOM',
             'item_type_id'                      => '02',
             'unit_type_id'                      => 'ZZ',
             'currency_type_id'                  => 'PEN',

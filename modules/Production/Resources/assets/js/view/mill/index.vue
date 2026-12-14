@@ -100,21 +100,21 @@
                     </template>
                     <div class="col-12 mt-4">
                         <el-button :loading="loading_submit"
-                                   class="submit"
+                                   class="me-2"
                                    icon="el-icon-search"
                                    type="primary"
                                    @click.prevent="getRecordsByFilter">Buscar
                         </el-button>
 
-                        <el-button class="submit"
+                        <el-button class="me-2"
                                    icon="el-icon-tickets"
                                    type="danger"
                                    @click.prevent="clickDownloadPdf()">Exportar PDF
                         </el-button>
 
-                        <el-button class="submit"
+                        <el-button
                                    type="success"
-                                   @click.prevent="clickDownloadExcel()"><i class="fa fa-file-excel"></i> Exportal Excel
+                                   @click.prevent="clickDownloadExcel()"><i class="fa fa-file-excel"></i> Exportar Excel
                         </el-button>
                     </div>
                 </div>

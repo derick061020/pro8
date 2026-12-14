@@ -28,11 +28,11 @@
                         <!-- <td>{{ row.internal_id }}</td> -->
                         <td>{{ row.full_description }}</td> 
                         <td>{{ row.commission_type }}</td>
-                        <td>{{ row.commission_amount }}</td>
+                        <td>{{ row.commission_type === 'Monto' ? formatDecimal(row.commission_amount) : row.commission_amount }}</td>
                         <td class="text-end">
                             <template v-if="typeUser === 'admin'">
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-info me-1" @click.prevent="clickCreate(row.id)">Comisión</button>
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickDelete(row.id)">Eliminar</button>
+                                <button type="button" class="btn btn-xs btn-info btn-shad btn-shad-text me-1" @click.prevent="clickCreate(row.id)">Comisión</button>
+                                <button type="button" class="btn btn-xs btn-danger btn-shad btn-shad-text" @click.prevent="clickDelete(row.id)">Eliminar</button>
                             </template>
                         </td>
                     </tr>
@@ -50,8 +50,10 @@
 
     import ItemsForm from './form.vue'
     import DataTable from '../../../../../../../resources/js/components/DataTable.vue'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
     export default {
+        mixins: [decimalQuantity],
         props:['typeUser'],
         components: {ItemsForm,  DataTable},
         data() {

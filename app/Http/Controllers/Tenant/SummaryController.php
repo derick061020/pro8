@@ -11,7 +11,7 @@ use App\Http\Requests\Tenant\{
     SummaryRequest
 };
 use App\Http\Resources\Tenant\{
-    DocumentCollection,
+    SummaryDocumentCollection,
     SummaryResource,
     SummaryCollection
 };
@@ -88,9 +88,9 @@ class SummaryController extends Controller
 
         return [
             'success' => true,
-            'data' => new DocumentCollection($documents)
+            'data' => new SummaryDocumentCollection($documents)
         ];
-        
+
     }
     
     public function store(SummaryRequest $request) {
@@ -118,6 +118,26 @@ class SummaryController extends Controller
     public function destroy($voided_id)
     {
         $summary = Summary::find($voided_id);
+
+        if (!$summary) {
+            return [
+                'success' => false,
+                'message' => 'El resumen no existe.',
+            ];
+        }
+
+        // Solo un resumen enviado que espera ticket (03), como el botón Eliminar
+        // del listado (SummaryCollection btn_ticket). Aceptado (05), rechazado
+        // (09) u otro estado ya tiene respuesta de SUNAT: borrarlo revertiría sus
+        // comprobantes en el sistema sin que SUNAT se entere.
+        if ($summary->state_type_id !== '03') {
+            return [
+                'success' => false,
+                'message' => 'Solo se puede eliminar un resumen enviado que aún espera respuesta de SUNAT (estado Enviado). '
+                    . 'Este resumen ya tiene respuesta (estado ' . (optional($summary->state_type)->description ?: $summary->state_type_id) . ').',
+            ];
+        }
+
         foreach ($summary->documents as $doc)
         {
             $doc->document->update([

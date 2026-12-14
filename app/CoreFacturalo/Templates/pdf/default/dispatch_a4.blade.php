@@ -18,7 +18,7 @@
         @if($company->logo)
             <td width="20%">
                 <img
-                    src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}"
+                    src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}"
                     alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 300px">
             </td>
             <td width="50%" class="text-center">
@@ -256,7 +256,7 @@
     @endif
 
     <tr>
-        <td>Peso Bruto Total({{ $document->unit_type_id }}): {{ $document->total_weight }}</td>
+        <td>Peso Bruto Total({{ func_unit_type_display($document->unit_type_id) }}): {{ $document->total_weight }}</td>
         @if($document->packages_number)
             <td>Número de Bultos: {{ $document->packages_number }}</td>
         @endif
@@ -489,8 +489,8 @@ foreach($document->items as $row) {
         $showBrand = true;
     }
 
-    $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-    $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+    $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+    $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
 
     if (!empty($lot)) {
         $showLot = true;
@@ -573,7 +573,9 @@ foreach($document->items as $row) {
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
                 @if($row->relation_item->is_set == 1)
@@ -608,8 +610,8 @@ foreach($document->items as $row) {
             @endif
             @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
             @php
-                $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+                $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+                $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
             @endphp
 
             @if($showLot)
@@ -634,7 +636,7 @@ foreach($document->items as $row) {
                     {{ $cleanedDate }}
                 </td>
             @endif
-            <td class="text-center">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             @if (isset($configuration['enable_weight_in_dispatches']) &&  $configuration['enable_weight_in_dispatches'])
                 <td class="text-center">{{ $row->item->weight }}</td>
             @endif
@@ -668,7 +670,9 @@ foreach($document->items as $row) {
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
                 @if($row->relation_item->is_set == 1)
@@ -694,7 +698,7 @@ foreach($document->items as $row) {
                 @endisset
             </td>
             <td class="text-left">{{ $row->item->model ?? '' }}</td>
-            <td class="text-center">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             @if (isset($configuration['enable_weight_in_dispatches']) &&  $configuration['enable_weight_in_dispatches'])
                 <td class="text-center">{{ $row->item->weight }}</td>
             @endif

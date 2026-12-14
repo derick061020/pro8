@@ -19,7 +19,7 @@
                     <div class="col-lg-2 col-md-4 col-sm-12 pb-2">
                         <div class="d-flex">
                             <el-select v-model="search.column"
-                                       placeholder="Select">
+                                       placeholder="Seleccionar">
                                 <el-option v-for="(label, key) in columns"
                                            :key="key"
                                            :label="label"
@@ -100,10 +100,10 @@
                     </table>
 
                     <div class="row mb-5">
-                        <div class="col-md-4 text-center">Total recibo de pagos en soles S/ {{ totals.total_pen }}</div>
-                        <div class="col-md-4 text-center">Total pagado en soles S/ {{ totals.total_paid_pen }}</div>
+                        <div class="col-md-4 text-center">Total recibo de pagos en soles S/ {{ formatDecimal(totals.total_pen) }}</div>
+                        <div class="col-md-4 text-center">Total pagado en soles S/ {{ formatDecimal(totals.total_paid_pen) }}</div>
                         <div class="col-md-4 text-center">Total por cobrar en soles S/
-                                                          {{ totals.total_pending_paid_pen }}
+                                                          {{ formatDecimal(totals.total_pending_paid_pen) }}
                         </div>
                     </div>
 
@@ -128,8 +128,10 @@
 
 import moment from 'moment'
 import queryString from 'query-string'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     props: {
         resource: String,
         extraquery: {

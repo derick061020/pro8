@@ -8,7 +8,7 @@
                 <li class="active"><span> Nuevo Traslado </span></li>
             </ol>
         </div>
-            <div class="card tab-content tab-content-default row-new mb-0 pt-md-0">
+            <div class="card tab-content-default row-new pt-md-0 mt-0">
             <!-- <div class="card-header bg-info">
                 <h3 class="my-0">Nuevo Traslado</h3>
             </div> -->
@@ -17,14 +17,14 @@
                 <!-- <form autocomplete="off"
                       @submit.prevent="submit"> -->
                 <div class="form-body">
-                    <div class="row">
+                    <div class="row mx-0">
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="control-label">Almacén Inicial</label>
                                 <el-select v-model="form.warehouse_id"
                                            @change="changeWarehouseInit">
                                     <el-option
-                                        v-for="option in warehouses"
+                                        v-for="option in warehousesInit"
                                         :key="option.id"
                                         :label="option.description"
                                         :value="option.id"
@@ -43,9 +43,8 @@
                                 <label class="control-label">Almacén Final</label>
                                 <el-select v-model="form.warehouse_destination_id">
                                     <el-option
-                                        v-for="option in warehouses"
+                                        v-for="option in warehousesDestination"
                                         :key="option.id"
-                                        :disabled="option.id == form.warehouse_id"
                                         :label="option.description"
                                         :value="option.id"
                                     ></el-option>
@@ -73,7 +72,7 @@
                         </div>
                     </div>
                     <br/>
-                    <div class="row">
+                    <div class="row mx-0">
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="control-label">
@@ -81,7 +80,7 @@
                                     <template v-if="!search_item_by_barcode">
                                         <el-tooltip class="item"
                                                     effect="dark"
-                                                    content="Puede escribir para buscar un producto en especifico"
+                                                    content="Puede escribir para buscar un producto en específico"
                                                     placement="top-start">
                                             <i class="fa fa-info-circle"></i>
                                         </el-tooltip>
@@ -177,6 +176,7 @@
                                 <label class="control-label">Cantidad a Trasladar</label>
                                 <el-input v-model="form_add.quantity"
                                           @change="clearQuantyNumber"
+                                          @focus="$event.target.select()"
                                           type="number"></el-input>
                             </div>
                         </div>
@@ -194,7 +194,7 @@
                         </div>
                     </div>
                     <br/>
-                    <div class="row">
+                    <div class="row mx-0">
                         <div class="col-lg-12 col-md-12">
                             <table class="table"
                                    width="100%">
@@ -209,7 +209,8 @@
                                 </thead>
                                 <tbody>
                                 <tr v-for="(row, index) in form.items"
-                                    :key="index"
+                                    :key="row.id"
+                                    :class="{'transfer-row-new': highlighted_item_id === row.id}"
                                     width="100%">
                                     <td>{{ index + 1 }}</td>
                                     <td>{{ row.barcode }}</td>
@@ -225,11 +226,11 @@
 
                                     <td class="series-table-actions text-center">
                                         <button
-                                            class="btn waves-effect waves-light btn-xs btn-danger"
+                                            class="btn btn-xs btn-danger btn-shad"
                                             type="button"
                                             @click.prevent="clickCancel(index)"
                                         >
-                                            <i class="fa fa-trash"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                         </button>
                                     </td>
                                 </tr>
@@ -297,8 +298,13 @@ export default {
             search_item_by_barcode: false,
             all_items: [],
             lotsAll: [],
-            lotsGroupAll: []
+            lotsGroupAll: [],
+            highlighted_item_id: null,
+            highlight_timer: null
         };
+    },
+    beforeDestroy() {
+        clearTimeout(this.highlight_timer);
     },
     async created() {
         await this.$http.get(`/${this.resource}/tables`).then(response => {
@@ -310,12 +316,29 @@ export default {
         await this.initForm();
         this.initFormAdd();
     },
+    computed: {
+        warehousesInit() {
+            return this.warehouses.filter(w => w.id != this.form.warehouse_destination_id);
+        },
+        warehousesDestination() {
+            return this.warehouses.filter(w => w.id != this.form.warehouse_id);
+        },
+    },
     methods: {
+        highlightRow(item_id) {
+            clearTimeout(this.highlight_timer);
+            this.highlighted_item_id = null;
+            this.$nextTick(() => {
+                this.highlighted_item_id = item_id;
+                this.highlight_timer = setTimeout(() => {
+                    this.highlighted_item_id = null;
+                }, 1000);
+            });
+        },
         addRowLotGroup(id) {
             this.form.selected_lots_group = id
         },
         changeWarehouseInit() {
-            this.form.warehouse_destination_id = null;
             this.form_add.item_id = null
             this.form.items = [];
 
@@ -449,10 +472,18 @@ export default {
                     this.form_add.input_search = null
                     return this.$message.error('El stock es menor a la cantidad de traslado.')
                 }
+
+                // Traer el producto actualizado a la primera fila para verificarlo sin desplazarse.
+                const existIndex = this.form.items.indexOf(exist_item)
+                if (existIndex > 0) {
+                    this.form.items.splice(existIndex, 1)
+                    this.form.items.unshift(exist_item)
+                }
+                this.highlightRow(exist_item.id)
             } else {
                 const row = this.items.find(x => x.id == this.form_add.item_id)
 
-                this.form.items.push({
+                this.form.items.unshift({
                     id: row.id,
                     description: row.description,
                     barcode: row.barcode,
@@ -460,6 +491,7 @@ export default {
                     quantity: this.form_add.quantity,
                     lots: []
                 })
+                this.highlightRow(row.id)
             }
 
             this.initFormAdd()
@@ -513,7 +545,7 @@ export default {
             }
 
             let row = this.items.find(x => x.id == this.form_add.item_id);
-            this.form.items.push({
+            this.form.items.unshift({
                 id: row.id,
                 description: row.description,
                 barcode: row.barcode,
@@ -521,6 +553,7 @@ export default {
                 quantity: this.form_add.quantity,
                 lots: this.form_add.lots
             });
+            this.highlightRow(row.id);
 
             // cargamos lotes seleccionados previamentes
             if(this.form.selected_lots_group.length > 0){
@@ -632,3 +665,32 @@ export default {
     }
 };
 </script>
+
+<style scoped>
+.transfer-row-new > td {
+    animation: transfer-row-flash 1.2s ease-out;
+}
+
+.transfer-row-new > td:first-child {
+    animation: transfer-row-flash 1.2s ease-out, transfer-row-bar 1.2s ease-out;
+}
+
+@keyframes transfer-row-flash {
+    0%, 30% {
+        background-color: rgba(64, 158, 255, 0.08);
+        background-color: color-mix(in srgb, var(--primary, #409eff) 8%, transparent);
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+
+@keyframes transfer-row-bar {
+    0%, 30% {
+        box-shadow: inset 3px 0 0 var(--primary, #409eff);
+    }
+    100% {
+        box-shadow: inset 3px 0 0 transparent;
+    }
+}
+</style>

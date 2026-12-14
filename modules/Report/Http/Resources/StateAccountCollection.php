@@ -9,47 +9,77 @@ use App\Models\Tenant\DocumentPayment;
 use App\Models\Tenant\Document;
 use App\Models\Tenant\SaleNote;
 use App\Models\Tenant\Series;
+use App\Traits\LoadsCollectionRelations;
 
 class StateAccountCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
 
 
     public function toArray($request) {
 
+        // Todo lo que antes se consultaba por cada fila se trae una sola vez para el listado.
+        // El listado une comprobantes y notas de venta: el id de una fila puede ser de cualquiera de los dos.
+        $rows = $this->loadCollectionRelations([
+            'seller', 'person', 'invoice', 'note', 'quotation.sale_opportunity', 'affected_documents.document',
+        ]);
+        $ids = $rows->pluck('id')->all();
 
-        return $this->collection->transform(function($row, $key){
+        $series = Series::whereIn('number', $rows->pluck('series')->unique()->values()->all())->get()->groupBy('number');
+        $document_type_descriptions = DocumentType::pluck('description', 'id');
+        $sale_note_document_type = DocumentType::find('80');
+        $document_type_ids = Document::whereIn('id', $ids)->pluck('document_type_id', 'id');
+        $document_payments = DocumentPayment::whereIn('document_id', $ids)
+                                ->selectRaw('document_id, sum(payment) as total')
+                                ->groupBy('document_id')
+                                ->pluck('total', 'document_id');
+        $sale_note_payments = SalenotePayment::whereIn('sale_note_id', $ids)
+                                ->selectRaw('sale_note_id, sum(payment) as total')
+                                ->groupBy('sale_note_id')
+                                ->pluck('total', 'sale_note_id');
+        $sale_note_due_dates = SaleNote::whereIn('id', $ids)->pluck('due_date', 'id');
+
+        return $this->collection->transform(function($row, $key) use (
+            $series,
+            $document_type_descriptions,
+            $sale_note_document_type,
+            $document_type_ids,
+            $document_payments,
+            $sale_note_payments,
+            $sale_note_due_dates
+        ){
 
             //dd(get_class($row));
             $affected_document = null;
             $payment_state='';
             $description='';
             $type_description='';
-            $serie = $row->series;
-            $serie = Series::where('number', $serie)->first();
-            $document_type_id = $serie->document_type_id;
-            if($document_type_id == '01' || $document_type_id == '03'){
+            $date_of_due = null;
+            $serie = optional($series->get($row->series))->first();
+            $document_type_id = $serie ? $serie->document_type_id : null;
+            // Comprobantes (factura, boleta, nota de crédito y de débito) frente a
+            // notas de venta (80). Antes solo 01/03 iban aquí y una NC/ND caía en la
+            // rama de notas de venta: "Undefined array key" y error 500.
+            if($document_type_id !== '80'){
 
-                if(in_array($row->document_type_id, ['07', '08']) && $row->note) {
+                $document_type_id = $document_type_ids[$row->id] ?? $document_type_id;
 
-                    $series = ($row->note->affected_document) ? $row->note->affected_document->series : $row->note->data_affected_document->series;
+                if(in_array($document_type_id, ['07', '08']) && $row->note) {
+
+                    $affected_series = ($row->note->affected_document) ? $row->note->affected_document->series : $row->note->data_affected_document->series;
                     $number = ($row->note->affected_document) ? $row->note->affected_document->number : $row->note->data_affected_document->number;
-                    $affected_document = $series . ' - ' . $number;
+                    $affected_document = $affected_series . ' - ' . $number;
                 }
-                $pays = DocumentPayment::where('document_id', $row->id);
-
-                $total_paid = number_format($pays->sum('payment'), 2, '.', '');
-                $payment_state = number_format($row->total - $total_paid, 2, '.', '');
+                $total_paid = number_format($document_payments->get($row->id, 0), 2, '.', '');
+                // La propina cobrada va dentro de los pagos.
+                $payment_state = number_format(max(0, $row->total + (method_exists($row, 'collectedTipAmount') ? $row->collectedTipAmount() : 0) - $total_paid), 2, '.', '');
 
                 $description=$row->state_type?$row->state_type->description:null;
                 
 
-                $document_type_id = Document::where('id', $row->id)->select('document_type_id')->get();
-                $document_type_id=$document_type_id[0]['document_type_id'];
-                //dd($document_type_id);
-                $type_description= DocumentType::where('id',$document_type_id)->select('description')->get();
-                $type_description=$type_description[0]['description'];
+                $type_description = $document_type_descriptions[$document_type_id] ?? '';
             }else{
-                $document_type = DocumentType::find('80');
+                $document_type = $sale_note_document_type;
 
                 $document_type_id = $document_type->id;
 
@@ -65,12 +95,11 @@ class StateAccountCollection extends ResourceCollection
                     $affected_document = $series . ' - ' . $number;
                 }
 
-                $pays = SalenotePayment::where('sale_note_id', $row->id);
-                $total_paid = number_format($pays->sum('payment'), 2, '.', '');
-                $payment_state = number_format($row->total - $total_paid, 2, '.', '');
+                $total_paid = number_format($sale_note_payments->get($row->id, 0), 2, '.', '');
+                // La propina cobrada va dentro de los pagos.
+                $payment_state = number_format(max(0, $row->total + (method_exists($row, 'collectedTipAmount') ? $row->collectedTipAmount() : 0) - $total_paid), 2, '.', '');
                 $description=$row->state_type?$row->state_type->description:null;
-                $date_of_due=SaleNote::where('id',$row->id)->select('due_date')->get();
-                $date_of_due=$date_of_due[0]['due_date'];
+                $date_of_due = $sale_note_due_dates[$row->id];
                 $type_description='NOTA DE VENTA';
                 //dd($row);
             }
@@ -85,10 +114,10 @@ class StateAccountCollection extends ResourceCollection
                 'soap_type_id' => $row->soap_type_id,
                 'soap_type_description' => isset($row->soap_type)?$row->soap_type->description:null,
                 'date_of_issue' => $row->date_of_issue?$row->date_of_issue->format('Y-m-d'):null,
-                'date_of_due' => (in_array($document_type_id, ['01', '03'])) ?$row->invoice->date_of_due->format('Y-m-d') : (($date_of_due) ? $date_of_due->format('Y-m-d') : null),
+                'date_of_due' => (in_array($document_type_id, ['01', '03']) && $row->invoice && $row->invoice->date_of_due) ? $row->invoice->date_of_due->format('Y-m-d') : (($date_of_due) ? $date_of_due->format('Y-m-d') : null),
                 'number' => $row->number_full,
-                'customer_name' => (in_array($document_type_id, ['01', '03']) && isset($row->person)) ? $row->person->name : ($document_type_id=='80' ? $row->person->name : null),
-                'customer_number' => (in_array($document_type_id, ['01', '03'])&& isset($row->person)) ? $row->person->number : ($document_type_id=='80' ? $row->person->number : null),
+                'customer_name' => isset($row->person) ? $row->person->name : null,
+                'customer_number' => isset($row->person) ? $row->person->number : null,
                 'currency_type_id' => $row->currency_type_id,
                 'series' => $row->series,
                 'establishment_id' => $row->establishment_id,

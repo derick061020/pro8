@@ -18,7 +18,7 @@
                               v-model="search.input"
                               style="width: 100%;"
                               prefix-icon="el-icon-search"
-                              @input="getRecords(true)">
+                              @input="searchDebounced('getRecords', true)">
                     </el-input>
                 </div>
                 <div class="col-md-12" v-loading="loading">
@@ -69,20 +69,22 @@
             </div>
         </div>
 
-        <div class="form-actions text-right pt-2">
-            <el-button @click.prevent="close">Cerrar</el-button>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close">Cerrar</el-button>
             <el-button type="primary"
                        :disabled="this.lotsSelected.length < 0"
                        @click="submit">Guardar
             </el-button>
-        </div>
+        </span>
     </el-dialog>
 </template>
 
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 import queryString from "query-string";
 
 export default {
+    mixins: [searchDebounce],
     props: [
         'showDialog',
         'lotsAll',

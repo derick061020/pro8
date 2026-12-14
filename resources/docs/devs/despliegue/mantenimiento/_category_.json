@@ -1,0 +1,10 @@
+{
+    "label": "Mantenimiento",
+    "position": 3,
+    "icon": "refresh",
+    "link": {
+        "type": "generated-index",
+        "slug": "despliegue/mantenimiento",
+        "description": "Guías para actualizar y migrar el sistema."
+    }
+}

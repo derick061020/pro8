@@ -153,6 +153,6 @@ return [
     |
     */
 
-    'max_nesting_level' => INF,
+    'max_nesting_level' => (int) env('MARKDOWN_MAX_NESTING_LEVEL', 1000),
 
 ];

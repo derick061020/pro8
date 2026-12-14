@@ -4,15 +4,17 @@ namespace App\Models\System;
 
 use App\Mail\PaymentOrderEmail;
 use Carbon\Carbon;
+use Hyn\Tenancy\Environment;
 use Hyn\Tenancy\Models\Hostname;
 use Hyn\Tenancy\Traits\UsesSystemConnection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Config;
-use GuzzleHttp\Client as HttpClient;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Modules\WhatsAppBot\Services\WhatsAppProviderFactory;
 
 /**
  * App\Models\System\Client
@@ -395,12 +397,25 @@ class Client extends Model
 
     public function getVariablesWs(PaymentOrder $order = null)
     {
-        $ending = $this->ending_billing_cycle;
+        $name = $this->name;
+        $plan = optional($this->plan)->name;
+        $amount = $order ? $order->amount : $this->getPricePlan();
+        $due = $order && $order->date_of_due
+            ? $order->date_of_due->format('d/m/Y')
+            : optional($this->ending_billing_cycle)->format('d/m/Y');
+
         return [
-            '{{ cliente }}' => $this->name,
-            '{{ plan_nombre }}' => $this->plan->name,
-            '{{ order_total }}' => $this->getPricePlan(),
-            '@variable_fecha_vencimiento' => $ending,
+            '{{nombre}}' => $name,
+            '{{plan}}' => $plan,
+            '{{precios}}' => $amount,
+            '{{fecha_vencimiento}}' => $due,
+            '@variable_nombre' => $name,
+            '@variable_plan' => $plan,
+            '@variable_precios' => $amount,
+            '@variable_fecha_vencimiento' => $due,
+            '{{ cliente }}' => $name,
+            '{{ plan_nombre }}' => $plan,
+            '{{ order_total }}' => $amount,
             '{{ order_payment_url }}' => route('system.payments-view.index', [
                 'uuid' => optional($order)->uuid
             ])
@@ -415,10 +430,10 @@ class Client extends Model
         try {
             $validate = $confg->validationConfigNotify($confg);
             if (!is_null($validate['email']) && !is_null($validate['ws'])) {
-                return response()->json([
+                return [
                     'success' => false,
                     'message' =>  "Tiene que configurar al menos un servicio (WhatsApp o Email) para enviar las notificaciones.",
-                ], 400);
+                ];
             }
 
             if (is_null($validate['ws'])) {
@@ -435,21 +450,7 @@ class Client extends Model
                     $msg = str_replace($key, $value, $msg);
                 }
 
-                $client = new HttpClient();
-                    $response = $client->post(
-                        $confg->qr_api_url . '/api/message/send-text',
-                        [
-                            'headers' => [
-                                'Authorization' => 'Bearer '. $confg->qr_api_token,
-                                'Accept'        => 'application/json',  
-                            ],
-                            'json' => [
-                                "number" => "51".$this->phone_ws,
-                                "message" => $msg 
-                            ],
-                            'verify' => false, 
-                        ]
-                    );
+                $this->sendWhatsappNotification($confg, $msg);
             }
 
             if (is_null($validate['email'])) {
@@ -472,11 +473,67 @@ class Client extends Model
                 'message' => 'Error al enviar notificación de orden de pago: ' . $th->getMessage()];
         }
 
-        return 
+        return
             ['success' => true,
                 'message' => 'Notificaciones de email y WhatsApp enviada con éxito'];
 
 
+    }
+
+    /**
+     * Envia el mensaje por el numero conectado por QR al superadmin, con el
+     * proveedor que quedo congelado al conectarlo (Evolution via proxy/env o
+     * WAHA, ver WhatsAppProviderFactory). Es la unica via de envio: las
+     * credenciales legacy (qr_api_url/qr_api_token) quedaron muertas y ya no
+     * se consultan. Se usa aunque el estado guardado en BD este
+     * desactualizado (se verifica en vivo); si realmente esta desconectado
+     * se lanza un error claro.
+     */
+    private function sendWhatsappNotification(Configuration $confg, string $msg): void
+    {
+        if (!$confg->notify_wa_enabled || empty($confg->notify_wa_instance)) {
+            // validationConfigNotify() corta antes de llegar aca; guardia defensiva.
+            throw new \RuntimeException(
+                'No hay ningún número de WhatsApp conectado para notificaciones. Conéctalo en Configuración → WhatsApp.'
+            );
+        }
+
+        $number = '51' . $this->phone_ws;
+        $client = WhatsAppProviderFactory::forProviderAndKey(
+            $confg->notify_wa_provider ?: 'evolution',
+            $confg->notify_wa_waha_server_key
+        );
+
+        // El estado guardado solo se refresca cuando el admin abre la
+        // pantalla de configuracion; si quedo desactualizado se consulta
+        // el estado real antes de descartar la conexion.
+        $connected = $confg->notify_wa_connection_state === 'open';
+        if (!$connected) {
+            try {
+                $connected = $client::isConnected($client->connectionState($confg->notify_wa_instance));
+            } catch (\Throwable $e) {
+                $connected = false;
+            }
+
+            if ($connected) {
+                $confg->notify_wa_connection_state = 'open';
+                $confg->save();
+            }
+        }
+
+        if (!$connected) {
+            throw new \RuntimeException(
+                "El número de WhatsApp para notificaciones (instancia \"{$confg->notify_wa_instance}\") está desconectado. Reconéctalo en Configuración → WhatsApp."
+            );
+        }
+
+        $response = $client->sendText($confg->notify_wa_instance, $number, $msg);
+
+        // sendText() no lanza excepcion en respuestas HTTP de error, solo
+        // devuelve el body parseado; sin id de mensaje el envio no salio.
+        if (!$client::extractMessageId($response)) {
+            throw new \RuntimeException('El número conectado no confirmó el envío de WhatsApp. Respuesta: ' . json_encode($response));
+        }
     }
 
     public function activeService()
@@ -485,5 +542,43 @@ class Client extends Model
             return false;
         }
         return Carbon::parse($this->ending_billing_cycle)->greaterThanOrEqualTo(now()->toDateString());
+    }
+
+    /**
+     * Quita el bloqueo de falta de pago cuando ya no queda ninguna orden vencida.
+     * El switch Bloquear cuenta lee locked_tenant en el cliente y en la empresa.
+     */
+    public function unlockIfPaymentsAreSettled(): void
+    {
+        if (!$this->locked_tenant) {
+            return;
+        }
+
+        $has_overdue = PaymentOrder::where('client_id', $this->id)
+            ->where(function ($query) {
+                $query->where('order_state_id', 3)
+                    ->orWhere(function ($pending) {
+                        $pending->where('order_state_id', 1)
+                            ->whereDate('date_of_due', '<', now()->toDateString());
+                    });
+            })
+            ->exists();
+
+        if ($has_overdue) {
+            return;
+        }
+
+        $this->locked_tenant = false;
+        $this->save();
+
+        $website = optional($this->hostname)->website;
+        if (!$website) {
+            return;
+        }
+
+        app(Environment::class)->tenant($website);
+        DB::connection('tenant')->table('configurations')->where('id', 1)->update([
+            'locked_tenant' => false,
+        ]);
     }
 }

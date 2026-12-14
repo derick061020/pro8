@@ -55,9 +55,14 @@
                             </tr>
                         </thead>
                         <tbody>
+                            <?php $users_by_id = []; ?>
                             @foreach($records as $key => $value)
                                 <?php
-                                $user = \App\Models\Tenant\User::find($value['user_id']);
+                                // cada usuario se consulta una sola vez
+                                if(!array_key_exists($value['user_id'], $users_by_id)){
+                                    $users_by_id[$value['user_id']] = \App\Models\Tenant\User::find($value['user_id']);
+                                }
+                                $user = $users_by_id[$value['user_id']];
                                 $user_name = null;
                                 if(!empty($user)){
                                     $user_name = $user->getName();

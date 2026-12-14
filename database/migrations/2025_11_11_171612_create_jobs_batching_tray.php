@@ -13,13 +13,15 @@ return new class extends Migration
      */
     public function up()
     {
-        Schema::create('job_batching_trays', function (Blueprint $table) {
-            $table->id();
-            $table->string('job_batch_id');
-            $table->foreign('job_batch_id')->references('id')->on('job_batches');
-            $table->string('generated_filename');
-            $table->timestamps();
-        });
+        if (!Schema::hasTable('job_batching_trays')) {
+            Schema::create('job_batching_trays', function (Blueprint $table) {
+                $table->id();
+                $table->string('job_batch_id');
+                $table->foreign('job_batch_id')->references('id')->on('job_batches');
+                $table->string('generated_filename');
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -29,6 +31,6 @@ return new class extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('jobs_batching_tray');
+        Schema::dropIfExists('job_batching_trays');
     }
 };

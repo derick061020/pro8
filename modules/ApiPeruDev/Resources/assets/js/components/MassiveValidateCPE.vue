@@ -62,12 +62,12 @@
                                v-text="errors.document_type_id[0]"></small>
                     </div>
                 </div>
-                <div class="col-md-12 mt-4 text-right">
-                    <el-button @click.prevent="close">Cerrar</el-button>
-                    <el-button type="primary" @click.prevent="onSubmit" :loading="loading_submit" >Buscar y Validar</el-button>
-                </div>
 
             </div>
+            <span slot="footer" class="dialog-footer">
+                <el-button class="second-buton" @click.prevent="close">Cerrar</el-button>
+                <el-button type="primary" @click.prevent="onSubmit" :loading="loading_submit" >Buscar y Validar</el-button>
+            </span>
         </el-dialog>
     </div>
 </template>

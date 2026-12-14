@@ -2,6 +2,7 @@
 
 namespace Modules\Document\Http\Resources;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
@@ -12,6 +13,8 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
  */
 class ItemLotCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -19,6 +22,9 @@ class ItemLotCollection extends ResourceCollection
      * @return \Illuminate\Support\Collection
      */
     public function toArray($request) {
+        // el lote de cada serie se carga una sola vez para el listado
+        $this->loadCollectionRelations(['item_loteable']);
+
         return $this->collection->transform(function ($row, $key) {
             $lot_code = isset($row->item_loteable->lot_code) ? $row->item_loteable->lot_code : null;
             return [

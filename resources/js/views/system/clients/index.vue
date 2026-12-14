@@ -118,6 +118,44 @@
                 <div class="card mb-0 flex-fill">
                     <div class="card-body p-4 m-0">
 
+                        <!--
+                            Con límites fijados en la base (por API) la tarjeta muestra esos límites
+                            en lugar de entorno y planes; los que solo vienen del .env no se muestran
+                        -->
+                        <template v-if="limitDonuts.length">
+                        <p class="donut-card-title">Límites del plan</p>
+                        <div v-for="(item, i) in limitDonuts" :key="item.key" class="donut-wrap" :style="i ? 'margin-top:14px' : ''">
+                            <div class="donut-svg-wrap">
+                                <svg width="76" height="76" viewBox="0 0 36 36">
+                                    <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#f1f5f9" stroke-width="3.8"/>
+                                    <circle v-if="item.limited && item.pct > 0"
+                                        cx="18" cy="18" r="15.9155" fill="none"
+                                        :stroke="item.color" stroke-width="3.8"
+                                        :stroke-dasharray="`${item.pct} ${100 - item.pct}`"
+                                        stroke-linecap="butt"
+                                        transform="rotate(-90 18 18)"/>
+                                </svg>
+                                <div class="donut-center">
+                                    <span class="donut-center-num" style="font-size:13px">{{ item.limited ? item.pct + '%' : '∞' }}</span>
+                                </div>
+                            </div>
+                            <div class="donut-legend">
+                                <div class="donut-legend-row">
+                                    <span class="donut-legend-dot" :style="`background:${item.color}`"></span>
+                                    <span class="donut-legend-name">{{ item.label }}</span>
+                                </div>
+                                <div class="donut-legend-row">
+                                    <span class="donut-legend-count" :style="`color:${item.color}`">{{ item.used }}</span>
+                                    <span class="donut-legend-pct" style="text-align:left">/ {{ item.limit }}</span>
+                                </div>
+                                <div v-if="item.exceeded" class="donut-legend-row" style="color:#ef4444;font-size:11px;font-weight:600">
+                                    Límite superado
+                                </div>
+                            </div>
+                        </div>
+                        </template>
+
+                        <template v-else>
                         <!-- Donut: Entorno -->
                         <p class="donut-card-title">Distribución por Entorno</p>
                         <div class="donut-wrap">
@@ -186,6 +224,7 @@
                                 <div v-if="!topPlanes.length" class="donut-legend-row" style="color:#94a3b8;font-size:11px">Cargando...</div>
                             </div>
                         </div>
+                        </template>
 
                     </div>
                 </div>
@@ -452,7 +491,10 @@
                                     ></el-switch>
                                 </template>
                             </td>
-                            <td v-if="columns.nombre.visible" class="column-name table-cell">{{ row.name }}</td>
+                            <td v-if="columns.nombre.visible" class="column-name table-cell">
+                                {{ row.name }}
+                                <el-tag type="primary" size="mini" class="ms-1" v-if="row.is_nrus">NRUS</el-tag>
+                            </td>
                             <td v-if="columns.ruc.visible">{{ row.number }}</td>
                             <td v-if="columns.plan.visible">{{ row.plan }}</td>
                             <td v-if="columns.correo.visible">{{ row.email }}</td>
@@ -843,9 +885,6 @@ th.sticky-column {
     left: 0px;
     z-index: 3;
 }
-.page-header {
-    position: relative;
-}
 .clients-columns-dropdown-menu {
     max-height: 80vh;
     overflow-y: auto;
@@ -1123,6 +1162,7 @@ export default {
     },
     data() {
         return {
+            resellerLimits: null,
             searchQuery: "",
             selectBillingDate: "",
             showDialogEdit: false,
@@ -1306,9 +1346,11 @@ export default {
     created() {
         this.$eventHub.$on("reloadData", () => {
             this.getData();
+            this.getResellerLimits();
         });
         this.getData();
         this.checkLimit();
+        this.getResellerLimits();
 
         this.text_limit_doc = "El límite de comprobantes fue superado";
         this.text_limit_users = "El límite de usuarios fue superado";
@@ -1340,6 +1382,35 @@ export default {
                 .map(([plan, count]) => ({ plan, count }))
                 .sort((a, b) => b.count - a.count)
                 .slice(0, 5);
+        },
+        limitDonuts() {
+            if (!this.resellerLimits) return [];
+            const defs = [
+                { key: 'clientes', label: 'Empresas', format: v => this.formatNum(v) },
+                { key: 'documentos_mensual', label: 'Comprobantes del mes', format: v => this.formatNum(v) },
+                { key: 'almacenamiento', label: 'Almacenamiento', format: v => this.formatBytes(v) },
+            ];
+            return defs
+                .filter(d => this.resellerLimits[d.key] && this.resellerLimits[d.key].source === 'api')
+                .map(d => {
+                    const row = this.resellerLimits[d.key];
+                    const limit = Number(row.limit) || 0;
+                    const used = row.used === null || row.used === undefined ? null : Number(row.used);
+                    const limited = limit > 0;
+                    const pct = limited && used !== null ? Math.min(100, Math.round(used / limit * 1000) / 10) : 0;
+                    const exceeded = !!row.exceeded || (limited && used !== null && used >= limit);
+                    let color = '#3b82f6';
+                    if (!limited) color = '#94a3b8';
+                    else if (exceeded || pct >= 90) color = '#ef4444';
+                    else if (pct >= 75) color = '#f59e0b';
+                    return {
+                        key: d.key,
+                        label: d.label,
+                        used: used === null ? 'sin medir' : d.format(used),
+                        limit: limited ? d.format(limit) : 'Ilimitado',
+                        limited, pct, exceeded, color,
+                    };
+                });
         },
         envDonutSegments() {
             const total = this.records.length;
@@ -1433,6 +1504,24 @@ export default {
     methods: {
         formatNum(n) {
             return (n || 0).toLocaleString('es-PE');
+        },
+        getResellerLimits() {
+            this.$http.get('clients/reseller-limits')
+                .then(response => {
+                    this.resellerLimits = response.data;
+                })
+                .catch(() => {
+                    // sin datos se queda la tarjeta de entorno y planes
+                    this.resellerLimits = null;
+                });
+        },
+        formatBytes(bytes) {
+            const value = Number(bytes) || 0;
+            if (value === 0) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const exponent = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
+            const size = value / Math.pow(1024, exponent);
+            return `${size.toFixed(exponent === 0 ? 0 : 2)} ${units[exponent]}`;
         },
         checkLimit() {
             this.isLoading = true;

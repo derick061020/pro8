@@ -38,7 +38,7 @@
 
             <div class="row">
                 <div class="col-lg-12 col-md-12 col-sm-12 text-center font-weight-bold mt-3">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light" @click="clickDownload()">
+                    <button type="button" class="btn btn-lg btn-info" @click="clickDownload()">
                         <i class="fa fa-file-download"></i>
                     </button>
                     <p>Descargar CDR</p>
@@ -47,7 +47,7 @@
         </template>
 
         <span slot="footer" class="dialog-footer">
-            <el-button @click="clickClose">Cerrar</el-button>
+            <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
         </span>
     </el-dialog>
 </template>

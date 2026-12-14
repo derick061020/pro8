@@ -25,6 +25,8 @@ class CashResource extends JsonResource
                 'time_closed' => $this->time_closed, 
                 'closed' => "{$this->date_closed} {$this->time_closed}",
                 'beginning_balance' => $this->beginning_balance,
+                // Sin esto, editar una caja la guardaba con cero dolares.
+                'beginning_balance_usd' => $this->beginning_balance_usd,
                 'final_balance' => $this->final_balance,
                 'income' => $this->income,
                 'expense' => $this->expense,

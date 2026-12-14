@@ -1,0 +1,10 @@
+{
+    "label": "Ventas",
+    "position": 4,
+    "icon": "receipt",
+    "link": {
+        "type": "generated-index",
+        "slug": "ventas",
+        "description": "Todo lo del menú Ventas: boletas y facturas, notas de venta, punto de venta, venta rápida, notas de crédito y anulaciones."
+    }
+}

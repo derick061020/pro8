@@ -21,6 +21,8 @@
                         <th class="text-start">Fecha Emisión</th>
                         <th>Usuario</th>
                         <th>Devolución</th>
+                        <th>Proveedor</th>
+                        <th>Compra</th>
                         <th>Motivo</th>
                         <th>Observación</th>
                         <th class="text-center">Descargas</th>
@@ -30,10 +32,12 @@
                         <td class="text-start">{{ row.date_of_issue }}</td>
                         <td>{{ row.user_name }}</td>
                         <td>{{ row.number_full }}</td>
+                        <td>{{ row.supplier_name }}<small v-if="row.supplier_number" class="d-block text-muted">{{ row.supplier_number }}</small></td>
+                        <td>{{ row.purchase_number }}</td>
                         <td>{{ row.devolution_reason_description }}</td>
                         <td>{{ row.observation }}</td>
                         <td class="text-center">
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-info"
+                            <button type="button" class="btn btn-xs btn-info btn-shad btn-shad-text"
                                     @click.prevent="clickDownload(row.external_id)">PDF</button>
                         </td>
 

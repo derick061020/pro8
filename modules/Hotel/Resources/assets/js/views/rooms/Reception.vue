@@ -75,7 +75,7 @@
                             placeholder="Buscar habitación"
                             prefix-icon="el-icon-search"
                             style="width: 100%;"
-                            @input="searchRooms"
+                            @input="searchDebounced('searchRooms', $event)"
                         >
                         </el-input>
                     </div>
@@ -125,7 +125,7 @@
                                         :disabled="loading"
                                         :loading="loading"
                                         title="Finalizar limpieza"
-                                        class="btn btn-block btn-info w-100"
+                                        class="btn btn-info w-100"
                                         @click="onFinalizeClean(ro)"
                                     >
                                     <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-spray"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 10m0 2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2z" /><path d="M6 10v-4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v4" /><path d="M15 7h.01" /><path d="M18 9h.01" /><path d="M18 5h.01" /><path d="M21 3h.01" /><path d="M21 7h.01" /><path d="M21 11h.01" /><path d="M10 7h1" /></svg>
@@ -165,7 +165,7 @@
                                     <div class="col-3">
                                         <button
                                             title="Agregar productos"
-                                            class="btn btn-block btn-danger px-0 py-2 w-100"
+                                            class="btn btn-danger px-0 py-2 w-100"
                                             data-toggle="tooltip"
                                             @click="onGoToAddProducts(ro)"
                                         >
@@ -175,7 +175,7 @@
                                     <div class="col-9">
                                         <button
                                             title="Ir al checkout"
-                                            class="btn btn-block btn-danger px-0 py-2 w-100"
+                                            class="btn btn-danger px-0 py-2 w-100"
                                             @click="onGoToCheckout(ro)"
                                         >Check-out 
                                             <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-door-exit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M13 12v.01" /><path d="M3 21h18" /><path d="M5 21v-16a2 2 0 0 1 2 -2h7.5m2.5 10.5v7.5" /><path d="M14 7h7m-3 -3l3 3l-3 3" /></svg>
@@ -185,7 +185,7 @@
                                 </template>
                                 <el-button
                                     v-if="ro.status === 'DISPONIBLE'"
-                                    class="btn btn-block btn-success w-100"
+                                    class="btn btn-success w-100"
                                     @click="onToRent(ro)"
                                 >
                                       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-door-enter">
@@ -232,11 +232,13 @@
 }
 </style>
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 import ExtendTimeRoom from './partials/ExtendTimeRoom.vue';
 import ModalRoomRates from "./RoomRates.vue";
 import ReceptionExport from './partials/ReceptionExport.vue';
 
 export default {
+    mixins: [searchDebounce],
     components: {
         ModalRoomRates,
         ExtendTimeRoom,
@@ -362,6 +364,7 @@ export default {
                                 message: response.data.message,
                             });
                         })
+                        .catch((error) => this.axiosError(error))
                         .finally(() => (this.loading = false));
                 })
                 .catch();

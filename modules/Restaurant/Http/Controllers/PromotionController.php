@@ -33,7 +33,8 @@ class PromotionController extends Controller
     public function tables()
     {
 
-        $items = Item::where('apply_restaurant', 1)->get();
+        // modifiers ($appends de Item) lee modifierGroups al serializar cada producto
+        $items = Item::where('apply_restaurant', 1)->with('modifierGroups')->get();
         return compact('items');
     }
 

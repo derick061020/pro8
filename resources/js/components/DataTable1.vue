@@ -8,8 +8,8 @@
                           v-model="search.value"
                           class="input-with-select"
                           prefix-icon="el-icon-search"
-                          @input="getRecords">
-                    <el-select v-model="search.column" slot="prepend" placeholder="Select" @change="getRecords">
+                          @input="searchDebounced('getRecords', $event)">
+                    <el-select v-model="search.column" slot="prepend" placeholder="Seleccionar" @change="getRecords">
                         <el-option v-for="(label, key) in columns" :key="key" :value="key" :label="label"></el-option>
                     </el-select>
                 </el-input>
@@ -50,9 +50,11 @@
     }
 </style>
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
     import queryString from 'query-string'
 
     export default {
+        mixins: [searchDebounce],
         props: {
             resource: String
         },

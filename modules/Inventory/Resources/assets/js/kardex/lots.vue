@@ -2,13 +2,13 @@
     <data-table :resource="resource">
         <tr slot="heading">
             <!-- <th width="5%">#</th> -->
-            <th>Codigo</th>
+            <th>Código</th>
             <th>Nombre</th>
             <th>Und</th>
             <th class="text-center">Stock</th>
             <th class="text-center">Lote</th>
             <th class="text-center">Vcto</th>
-            <th class="text-center">Dias x vencer</th>
+            <th class="text-center">Días x vencer</th>
         </tr>
 
         <tr slot-scope="{ index, row }">

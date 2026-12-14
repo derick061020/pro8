@@ -1,10 +1,7 @@
 <?php
 
-$current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($current_hostname)
-{
-    Route::domain($current_hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
 
         Route::middleware(['auth','redirect.module', 'locked.tenant','check.email.verified'])->group(function () {
 
@@ -20,6 +17,7 @@ if($current_hostname)
                 });
 
                 Route::prefix('permissions')->group(function () {
+                    Route::get('records', 'AppPermissionController@records');
                     Route::get('record/{user_id}', 'AppPermissionController@record');
                     Route::get('tables', 'AppPermissionController@tables');
                     Route::post('', 'AppPermissionController@store');
@@ -33,5 +31,3 @@ if($current_hostname)
             Route::get('pdf-general-sale', 'LiveAppController@pdfReportGeneralSale');
         });
     });
-
-}

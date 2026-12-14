@@ -3,11 +3,13 @@
                :title="titleDialog"
                :visible="showDialog"
                :append-to-body="true"
+               custom-class="tour-person-form"
                @open="create"
                @opened="opened"
                :close-on-press-escape="false" 
                @close="handleCloseDialog">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
+              v-loading="loading_tables"
               @submit.prevent="submit">
             <div class="form-body">
                 <el-tabs v-model="activeName">
@@ -18,7 +20,7 @@
                         <div class="row mb-3 section-header section-header-first">
                             <div class="col-12">
                                 <h5 class="section-title">Identificación</h5>
-                                <p class="section-subtitle">Datos de documento y nombre del cliente/proveedor</p>
+                                <p class="section-subtitle">Datos de documento y nombre del {{ personLabel }}</p>
                             </div>
                         </div>
                         <div class="row">
@@ -63,25 +65,9 @@
                                      class="form-group">
                                     <label class="control-label">Número <span class="text-danger">*</span></label>
 
-                                    <div v-if="api_service_token != false">
-                                        <x-input-service v-model="form.number"
-                                                         :identity_document_type_id="form.identity_document_type_id"
-                                                         @search="searchNumber"></x-input-service>
-                                    </div>
-                                    <div v-else class="sunat-row">
-                                        <el-input class="sunat-input" v-model="form.number"
-                                                  :maxlength="maxLength"
-                                                  dusk="number"></el-input>
-
-                                        <el-button v-if="form.identity_document_type_id === '6' || form.identity_document_type_id === '1'"
-                                                   class="sunat-service-button"
-                                                   :loading="loading_search"
-                                                   icon="el-icon-search"
-                                                   type="primary"
-                                                   @click.prevent="searchCustomer">
-                                            {{ form.identity_document_type_id === '6' ? 'SUNAT' : 'RENIEC' }}
-                                        </el-button>
-                                    </div>
+                                    <x-input-service v-model="form.number"
+                                                     :identity_document_type_id="form.identity_document_type_id"
+                                                     @search="searchNumber"></x-input-service>
 
                                     <small v-if="errors.number"
                                            class="form-control-feedback"
@@ -153,7 +139,7 @@
                         <div class="row mt-3 section-header">
                             <div class="col-12">
                                 <h5 class="section-title">Datos generales</h5>
-                                <p class="section-subtitle">Nombre y datos comerciales del cliente/proveedor</p>
+                                <p class="section-subtitle">Nombre y datos comerciales del {{ personLabel }}</p>
                             </div>
                         </div>
                         <div class="row">
@@ -189,6 +175,8 @@
                             <span v-if="addressesBadgeCount > 0" class="tab-count-badge">{{ addressesBadgeCount }}</span>
                         </span>
 
+                        <!-- Datos de la direccion principal: ahora se cargan desde addresses[0]. -->
+                        <template v-if="show_main_address_fields">
                         <div class="row mb-3 section-header section-header-first">
                             <div class="col-12">
                                 <h5 class="section-title">Dirección principal</h5>
@@ -211,8 +199,7 @@
                                      class="form-group">
                                     <label class="control-label">País</label>
                                     <el-select v-model="form.country_id"
-                                               filterable
-                                               @change="handleCountryChange(row, index)">
+                                               filterable>
                                         <el-option v-for="option in countries"
                                                    :key="option.id"
                                                    :label="option.description"
@@ -229,7 +216,7 @@
                                      class="form-group">
                                     <label class="control-label">
                                         Ubigeo
-                                        <span v-if="form.country_id === 'PE'" class="text-danger">*</span>
+                                        <span v-if="form.country_id === 'PE' && !isPersonWithOptionalAddress()" class="text-danger">*</span>
                                     </label>
                                     <el-cascader v-model="form.location_id"
                                                  :clearable="true"
@@ -240,8 +227,11 @@
                                     <small v-if="errors.location_id"
                                            class="form-control-feedback"
                                            v-text="errors.location_id[0]"></small>
-                                    <small v-if="form.country_id === 'PE'" class="text-muted">
+                                    <small v-if="form.country_id === 'PE' && !isPersonWithOptionalAddress()" class="text-muted">
                                         Campo obligatorio
+                                    </small>
+                                    <small v-else-if="form.country_id === 'PE'" class="text-muted">
+                                        Opcional
                                     </small>
                                     <small v-if="form.country_id !== 'PE'" class="text-muted">
                                         Ubigeo solo disponible para Perú
@@ -331,10 +321,8 @@
                                 </div>
                             </div>
                         </div>
-                        </div>
 
-                        <div class="subsection-panel">
-                            <div class="row section-subgroup">
+                            <div class="row mt-2">
                                 <div class="col-12 mb-2">
                                     <h6 class="section-subtitle-sm">Detalles de dirección</h6>
                                 </div>
@@ -415,10 +403,11 @@
                             <!-- Correos electronicos alterno -->
                         </div>
                         </div>
+                        </template>
                         <div class="row mt-3 section-header">
                             <div class="col-12">
-                                <h5 class="section-title">Direcciones adicionales</h5>
-                                <p class="section-subtitle">Agregar una o varias direcciones secundarias del cliente/proveedor</p>
+                                <h5 class="section-title">Direcciones</h5>
+                                <p class="section-subtitle">La primera es la dirección principal; puede agregar una o varias secundarias</p>
                             </div>
                         </div>
                         <div class="row mt-1">
@@ -432,29 +421,29 @@
                             </div>
                         </div>
                         <div v-for="(row, index) in form.addresses"
-                             class="row m-t-10">
-                            <div class="col-md-12">
-                                <label v-if="index === 0"
-                                       class="control-label">
-                                    Dirección principal
-                                </label>
-                                <label v-else
-                                       class="control-label">
-                                    Dirección secundaria # {{ index }}
-                                    <el-button class="btn-default-danger"
-                                               icon="el-icon-minus"
-                                               size="mini"
-                                               @click.prevent="clickRemoveAddress(index)">Eliminar dirección
-                                    </el-button>
-                                </label>
+                             :key="'person-address-' + index"
+                             class="address-card">
+                            <div class="address-card__header">
+                                <span class="address-card__title">
+                                    <template v-if="index === 0">Dirección principal</template>
+                                    <template v-else>Dirección secundaria #{{ index }}</template>
+                                </span>
+                                <el-button v-if="index !== 0"
+                                           class="address-card__remove"
+                                           type="danger"
+                                           plain
+                                           icon="el-icon-delete"
+                                           size="mini"
+                                           @click.prevent="clickRemoveAddress(index)">
+                                    Eliminar dirección
+                                </el-button>
                             </div>
+                            <div class="row">
                             <div class="col-md-4">
                                 <div :class="{'has-danger': errors.country_id}"
                                      class="form-group">
                                     <label class="control-label">País</label>
                                     <el-select v-model="row.country_id"
-                                               filterable
-                                               @change="handleCountryChange(row, index)">
                                                filterable
                                                @change="handleCountryChange(row, index)">
                                         <el-option v-for="option in countries"
@@ -472,18 +461,23 @@
                                      class="form-group">
                                     <label class="control-label">
                                         Ubigeo
-                                        <span v-if="row.country_id === 'PE'" class="text-danger">*</span>
+                                        <span v-if="row.country_id === 'PE' && !isPersonWithOptionalAddress()" class="text-danger">*</span>
                                     </label>
                                     <el-cascader v-model="row.location_id"
+                                                 :key="`address-ubigeo-${index}-${locations.length}`"
                                                  :clearable="true"
                                                  :options="locations"
                                                  :disabled="row.country_id !== 'PE'"
-                                                 filterable></el-cascader>
+                                                 filterable
+                                                 :filter-method="customFilterMethod"></el-cascader>
                                     <small v-if="errors.location_id"
                                            class="form-control-feedback"
                                            v-text="errors.location_id[0]"></small>
-                                    <small v-if="row.country_id === 'PE'" class="text-muted">
+                                    <small v-if="row.country_id === 'PE' && !isPersonWithOptionalAddress()" class="text-muted">
                                         Campo obligatorio
+                                    </small>
+                                    <small v-else-if="row.country_id === 'PE'" class="text-muted">
+                                        Opcional
                                     </small>
                                     <small v-else class="text-muted">
                                         Ubigeo solo disponible para Perú
@@ -530,7 +524,7 @@
                                            v-text="errors.email[0]"></small>
                                 </div>
                             </div>
-                            <div v-if="config.enable_consigned" class="col-md-6 center-el-checkbox">
+                            <div v-if="config && config.enable_consigned" class="col-md-6 center-el-checkbox">
                                 <div :class="{'has-danger': errors.has_consigned}"
                                     class="form-group">
                                     <el-checkbox v-model="row.has_consigned">¿Agregar consignado?</el-checkbox>
@@ -540,7 +534,7 @@
                                         v-text="errors.has_consigned[0]"></small>
                                 </div>
                             </div>
-                            <div v-if="row.has_consigned && config.enable_consigned" class="col-12 col-md-12">
+                            <div v-if="row.has_consigned && config && config.enable_consigned" class="col-12 col-md-12">
                                 <div :class="{'has-danger': errors.consigned_id}"
                                     class="form-group">
                                     <label class="control-label">Consignado
@@ -560,6 +554,7 @@
                                         class="invalid-feedback"
                                         v-text="errors.consigned_id[0]"></small>
                                 </div>
+                            </div>
                             </div>
                         </div>
                     </el-tab-pane>
@@ -651,7 +646,7 @@
                         <div class="row mt-3 section-header">
                             <div class="col-12">
                                 <h5 class="section-title">Clasificación</h5>
-                                <p class="section-subtitle">Tipo de cliente y agentes</p>
+                                <p class="section-subtitle">Tipo de {{ personLabel }} y agente de retención</p>
                             </div>
                         </div>
                         <div class="row">
@@ -774,13 +769,6 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row" v-if="type === 'customers'">
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <el-checkbox v-model="form.notify_email_on_save">Enviar credenciales por correo al guardar</el-checkbox>
-                                </div>
-                            </div>
-                        </div>
 
                         <div class="row mt-3">
                             <div v-if="form.state" class="col-md-6">
@@ -809,18 +797,30 @@
                     </el-tab-pane>
                 </el-tabs>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="handleCloseDialog()">Cancelar</el-button>
-                <el-button :loading="loading_submit"
-                           native-type="submit"
-                           type="primary">Guardar
-                </el-button>
-            </div>
+            <el-alert
+                v-if="isVariousClientsProtected"
+                class="mb-3"
+                type="info"
+                :closable="false"
+                title="Clientes - Varios es un registro por defecto del sistema y no se puede editar."
+            ></el-alert>
         </form>
     <consigned-form
+        v-if="consigned_form_rendered"
         :recordId="recordId"
         :showDialog.sync="showDialogConsignedForm"
         ></consigned-form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="handleCloseDialog()">Cancelar</el-button>
+            <el-button
+                v-if="!isVariousClientsProtected"
+                :loading="loading_submit"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+            >Guardar
+            </el-button>
+        </span>
     </el-dialog>
 
 
@@ -850,6 +850,7 @@ export default {
             form_zone: {add: false, name: null, id: null},
             parent: null,
             loading_submit: false,
+            isVariousClientsProtected: false,
             titleDialog: null,
             titleTabDialog: null,
             typeDialog: null,
@@ -857,6 +858,9 @@ export default {
             showDialogConsignedForm: false, 
             errors: {},
             api_service_token: false,
+            // Los campos de la direccion principal viven en addresses[0]; estos inputs
+            // quedan ocultos y se rellenan por espejo desde esa fila.
+            show_main_address_fields: false,
             form: {
                 optional_email: []
             },
@@ -880,55 +884,32 @@ export default {
             establishments: [],
             loading_establishments: false,
             principal_establishment_code: null,
+            loading_tables: false,
+            tables_promise: null,
+            // el modal de consignado se monta recien al abrirlo por primera vez
+            consigned_form_rendered: false,
         }
     },
-    async created() {
+    created() {
 
         this.loadConfiguration()
-        await this.initForm()
-        await this.getConsigneds()
-        await this.$http.get(`/${this.resource}/tables`)
-            .then(response => {
-                this.api_service_token = response.data.api_service_token
-                // console.log(this.api_service_token)
-
-                this.countries = response.data.countries
-                this.zones = response.data.zones
-                this.sellers = response.data.sellers
-                this.all_departments = response.data.departments;
-                this.all_provinces = response.data.provinces;
-                this.all_districts = response.data.districts;
-                this.identity_document_types = response.data.identity_document_types;
-                this.locations = response.data.locations;
-                this.person_types = response.data.person_types;
-                this.discount_types = response.data.discount_types;
-            })
-            .finally(() => {
-                if (this.api_service_token === false) {
-                    if (this.config.api_service_token !== undefined) {
-                        this.api_service_token = this.config.api_service_token
-                    }
-                }
-            })
+        this.initForm()
 
         this.$eventHub.$on("reloadDataConsigned", () => {
-            this.getConsigneds();
+            // si el modal aun no cargo sus catalogos, los consignados llegan al abrirlo
+            if (this.tables_promise) this.getConsigneds();
         });
     },
     computed: {
+        // Textos de la ficha según sea cliente o proveedor
+        personLabel() {
+            return this.type === 'suppliers' ? 'proveedor' : 'cliente';
+        },
         ...mapState([
             'config',
             'person',
             'parentPerson',
         ]),
-        maxLength: function () {
-            if (this.form.identity_document_type_id === '6') {
-                return 11
-            }
-            if (this.form.identity_document_type_id === '1') {
-                return 8
-            }
-        },
         canQueryEstablishments() {
             return this.api_service_token != false
                 && this.form.identity_document_type_id === '6'
@@ -945,21 +926,37 @@ export default {
         addressesBadgeCount() {
             // Dirección principal (columnas de la persona) + direcciones adicionales.
             // Al guardar, si no hay adicionales la principal se persiste como 1 dirección.
-            const additional = (this.form.addresses || []).length
+            const rows = this.form.addresses || []
             const hasMain = !!(this.form.address
                 && Array.isArray(this.form.location_id)
                 && this.form.location_id.length === 3
                 && this.form.location_id.every(x => x))
-            if (additional === 0) return hasMain ? 1 : 0
-            return additional + (hasMain ? 1 : 0)
+            // Si la principal ya figura dentro de addresses no se vuelve a sumar.
+            const mainAlreadyInRows = rows.some(row => row.main === true)
+            if (rows.length === 0) return hasMain ? 1 : 0
+            return rows.length + (hasMain && !mainAlreadyInRows ? 1 : 0)
         },
     },
     watch: {
+        showDialogConsignedForm(value) {
+            if (value) this.consigned_form_rendered = true
+        },
+        'config.enable_consigned': function(value) {
+            if (value && this.tables_promise) this.getConsigneds()
+        },
         'form.country_id': function(newValue) {
             if (newValue !== 'PE' && this.form.location_id && this.form.location_id.length > 0) {
                 this.form.location_id = [];
             }
-        }
+        },
+        // addresses[0] es la direccion principal: cualquier cambio se refleja en las
+        // columnas de la persona, que ahora no tienen inputs visibles.
+        'form.addresses': {
+            deep: true,
+            handler() {
+                this.syncMainAddressToForm()
+            },
+        },
     },
     methods: {
         handleCloseDialog() {
@@ -976,6 +973,49 @@ export default {
           } else {
             this.forceCloseDialog()
           }
+        },
+        // Catalogos al primer open (en paralelo); se reintenta si falla
+        ensureTables() {
+            if (!this.tables_promise) {
+                this.loading_tables = true
+                const requests = [
+                    this.$http.get(`/${this.resource}/tables`)
+                        .then(response => {
+                            this.api_service_token = response.data.api_service_token
+
+                            this.countries = response.data.countries
+                            this.zones = response.data.zones
+                            this.sellers = response.data.sellers
+                            this.all_departments = response.data.departments;
+                            this.all_provinces = response.data.provinces;
+                            this.all_districts = response.data.districts;
+                            this.identity_document_types = response.data.identity_document_types;
+                            this.locations = response.data.locations;
+                            this.person_types = response.data.person_types;
+                            this.discount_types = response.data.discount_types;
+                        })
+                        .finally(() => {
+                            if (this.api_service_token === false && this.config) {
+                                if (this.config.api_service_token !== undefined) {
+                                    this.api_service_token = this.config.api_service_token
+                                }
+                            }
+                        }),
+                ]
+                // los consignados solo se usan con enable_consigned
+                if (!this.config || this.config.enable_consigned !== false) {
+                    requests.push(this.getConsigneds())
+                }
+                this.tables_promise = Promise.all(requests)
+                    .catch(error => {
+                        this.tables_promise = null
+                        console.log(error)
+                    })
+                    .finally(() => {
+                        this.loading_tables = false
+                    })
+            }
+            return this.tables_promise
         },
         getConsigneds() {
             return this.$http
@@ -995,8 +1035,10 @@ export default {
         hasUnsavedChanges() {
             return JSON.stringify(this.form) !== this.originalForm
         },
+        // Busca en la ruta completa (departamento / provincia / distrito), sin mayúsculas ni tildes
         customFilterMethod(node, keyword) {
-            return node.label.toLowerCase().includes(keyword.toLowerCase());
+            const normalize = value => (value || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            return normalize(node.text || node.label).includes(normalize(keyword).trim());
         },
 
         ...mapActions([
@@ -1037,29 +1079,28 @@ export default {
                 is_agent_retention: false,
                 discount_amount: 0,
                 establishment_code:'0000',
-                notify_email_on_save: false,
 
             }
             this.updateEmail()
             this.resetEstablishments()
+            this.ensureMainAddressRow()
             this.originalForm = JSON.stringify(this.form)
 
         },
         async opened() {
 
+            await this.ensureTables()
+
             if (this.external && this.input_person) {
                 if (this.form.number.length === 8 || this.form.number.length === 11) {
-                    if (this.api_service_token != false) {
-                        await this.$eventHub.$emit('enableClickSearch')
-                    } else {
-                        this.searchCustomer()
-                    }
+                    await this.$eventHub.$emit('enableClickSearch')
                 }
             }
 
         },
-        create() {
+        async create() {
             // console.log(this.input_person)
+            const tables = this.ensureTables()
             this.parent = 0;
             if (this.parentId !== undefined) {
                 this.parent = this.parentId;
@@ -1099,16 +1140,29 @@ export default {
                 this.typeDialog = 'Tipo de proveedor'
             }
 
+            this.isVariousClientsProtected = false
+
             if (this.recordId) {
-                this.$http.get(`/${this.resource}/record/${this.recordId}`)
-                    .then(response => {
+                await Promise.all([
+                    tables,
+                    this.$http.get(`/${this.resource}/record/${this.recordId}`),
+                ])
+                    .then(([, response]) => {
                         this.form = response.data.data
+                        this.isVariousClientsProtected = this.isVariousClientsForm(this.form)
                         if (response.data.data.contact == null) {
                             this.form.contact = {
                                 full_name: null,
                                 phone: null,
                             }
                         }
+                        this.form.location_id = this.normalizeAddressLocationId(
+                            this.form.location_id,
+                            this.form.department_id,
+                            this.form.province_id,
+                            this.form.district_id
+                        )
+                        this.normalizeFormAddresses()
                         this.filterProvinces()
                         this.filterDistricts()
                     }).then(() => {
@@ -1117,24 +1171,215 @@ export default {
                 })
             }
         },
-        clickAddAddress() {
-            /* this.form.more_address.push({
-                 location_id: [],
-                 address: null,
-             })*/
+        normalizeAddressLocationId(locationId, departmentId, provinceId, districtId) {
+            const filtered = Array.isArray(locationId)
+                ? locationId.filter(value => value !== null && value !== '' && value !== undefined)
+                : []
 
-            this.form.addresses.push({
+            if (filtered.length === 3) {
+                return filtered
+            }
+
+            if (departmentId && provinceId && districtId) {
+                return [departmentId, provinceId, districtId]
+            }
+
+            return []
+        },
+        normalizeFormAddresses() {
+            if (!Array.isArray(this.form.addresses)) {
+                this.form.addresses = []
+                this.ensureMainAddressRow()
+                return
+            }
+
+            this.form.addresses = this.form.addresses.map(row => ({
+                ...row,
+                location_id: this.normalizeAddressLocationId(
+                    row.location_id,
+                    row.department_id,
+                    row.province_id,
+                    row.district_id
+                ),
+            }))
+
+            this.ensureMainAddressRow()
+        },
+        buildDefaultAddressRow(main = false) {
+            return {
                 'id': null,
                 'country_id': 'PE',
                 'location_id': [],
                 'address': null,
                 'email': null,
                 'phone': null,
-                'main': false,
-                'establishment_code':'0000',
+                'main': main,
+                'establishment_code': main ? (this.form.establishment_code || '0000') : '0000',
                 'has_consigned': false,
                 'consigned_id': null,
-            });
+            }
+        },
+        ensureMainAddressRow() {
+            // La direccion principal siempre existe como addresses[0]: es el unico lugar
+            // donde se cargan pais, ubigeo, direccion, telefono y correo de la persona.
+            if (!Array.isArray(this.form.addresses)) this.form.addresses = []
+
+            if (this.form.addresses.length > 0 && this.form.addresses[0].main === true) return
+
+            const existing = this.form.addresses.find(row => row.main === true)
+            if (existing) {
+                this.moveMainAddressFirst(existing)
+                return
+            }
+
+            // En registros anteriores a este flujo los datos viven en las columnas de
+            // la persona: se usan para estrenar la fila.
+            this.form.addresses.unshift({
+                ...this.buildDefaultAddressRow(true),
+                ...this.buildMainAddressPayload(),
+                main: true,
+            })
+        },
+        syncMainAddressToForm() {
+            const row = (this.form.addresses || [])[0]
+            if (!row || row.main !== true) return
+
+            // El ubigeo de la fila solo pisa al de la persona cuando viene completo:
+            // si llega vacio y la persona ya tenia uno, borrarlo haria que el backend
+            // anule department_id / province_id / district_id.
+            const rowLocation = Array.isArray(row.location_id) ? row.location_id : []
+
+            this.form.country_id = row.country_id || this.form.country_id || 'PE'
+            if (this.hasAddressValue(rowLocation)) {
+                this.form.location_id = [...rowLocation]
+            } else if (!this.hasAddressValue(this.form.location_id)) {
+                this.form.location_id = []
+            }
+            this.form.address = this.preferFilled(row.address, this.form.address)
+            this.form.establishment_code = this.preferFilled(row.establishment_code, this.form.establishment_code)
+            this.form.telephone = this.preferFilled(row.phone, this.form.telephone)
+            this.form.email = this.preferFilled(row.email, this.form.email)
+        },
+        preferFilled(rowValue, formValue) {
+            // La fila manda cuando trae dato; si viene vacia se conserva lo que ya
+            // tenia la persona. Los inputs propios de la persona estan ocultos, asi
+            // que un valor pisado aqui se pierde sin que el usuario pueda recuperarlo.
+            if (this.hasAddressValue(rowValue)) return rowValue
+            return this.hasAddressValue(formValue) ? formValue : null
+        },
+        isPersonWithOptionalAddress() {
+            // DNI (1): persona natural sin RUC.
+            // Carnet de extranjería (4): persona natural extranjera.
+            // Pasaporte (7): persona extranjera sin domicilio en el país.
+            // No Domiciliado sin RUC (0): Clientes - Varios / sin domicilio fiscal.
+            // el-select a veces entrega el id como número (0); includes() es estricto.
+            const typeId = String(this.form.identity_document_type_id ?? '')
+
+            if (['1', '4', '7', '0'].includes(typeId)) return true
+
+            // RUC 10xxxxxxxxx: tambien es persona natural, no se le exige domicilio.
+            const number = (this.form.number || '').toString().trim()
+
+            return typeId === '6' && number.startsWith('10')
+        },
+        isEmptyAddressRow(row) {
+            if (!row) return true
+            // Una fila ya guardada no se descarta: quitarla del envio la borraria en el backend.
+            if (row.id) return false
+
+            return !this.hasAddressValue(row.address)
+                && !this.hasAddressValue(row.phone)
+                && !this.hasAddressValue(row.email)
+                && !this.hasAddressValue(row.location_id)
+        },
+        hasAddressValue(value) {
+            if (value === null || value === undefined) return false
+            if (Array.isArray(value)) return value.length > 0 && value.every(item => item)
+            if (typeof value === 'string') return value.trim() !== ''
+            return true
+        },
+        onlyFilledValues(source) {
+            // Solo se propagan los campos realmente cargados: los vacios no deben
+            // pisar lo que ya estaba guardado en la fila.
+            const filled = {}
+            Object.keys(source).forEach(key => {
+                if (this.hasAddressValue(source[key])) filled[key] = source[key]
+            })
+            return filled
+        },
+        buildMainAddressPayload(overrides = {}) {
+            return this.onlyFilledValues({
+                address: this.form.address,
+                location_id: this.form.location_id,
+                phone: this.form.telephone,
+                email: this.form.email,
+                country_id: this.form.country_id,
+                establishment_code: this.form.establishment_code,
+                ...this.onlyFilledValues(overrides),
+            })
+        },
+        findMainAddressRow(payload) {
+            // Se busca por la marca main y, si no existe (registros anteriores a este flujo),
+            // por la direccion. No se compara establishment_code: las direcciones cargadas a
+            // mano tambien nacen con '0000' y se estaria pisando una secundaria.
+            const rows = this.form.addresses
+            const normalize = value => (value || '').toString().trim().toLowerCase()
+
+            return rows.find(row => row.main === true)
+                || rows.find(row => normalize(row.address) === normalize(payload.address))
+                || null
+        },
+        upsertMainAddress(overrides = {}) {
+            if (!Array.isArray(this.form.addresses)) this.form.addresses = []
+
+            const payload = this.buildMainAddressPayload(overrides)
+
+            // Sin direccion no hay nada que registrar.
+            if (!this.hasAddressValue(payload.address)) return
+
+            const existing = this.findMainAddressRow(payload)
+
+            if (existing) {
+                Object.keys(payload).forEach(key => this.$set(existing, key, payload[key]))
+                this.$set(existing, 'main', true)
+                this.moveMainAddressFirst(existing)
+                return
+            }
+
+            // Una fila nueva de PE sin ubigeo completo bloquearia el guardado
+            // (misma validacion que corre en submit), asi que no se crea todavia.
+            const country_id = payload.country_id || 'PE'
+            const location_id = payload.location_id || []
+            if (country_id === 'PE' && (location_id.length !== 3 || !location_id.every(item => item))) return
+
+            // La vista rotula addresses[0] como "Direccion principal": va al inicio.
+            this.form.addresses.unshift({
+                'id': null,
+                'country_id': 'PE',
+                'location_id': [],
+                'address': null,
+                'email': null,
+                'phone': null,
+                'main': true,
+                'establishment_code': '0000',
+                'has_consigned': false,
+                'consigned_id': null,
+                ...payload,
+            })
+        },
+        moveMainAddressFirst(row) {
+            const index = this.form.addresses.indexOf(row)
+            if (index <= 0) return
+            this.form.addresses.splice(index, 1)
+            this.form.addresses.unshift(row)
+        },
+        clickAddAddress() {
+            /* this.form.more_address.push({
+                 location_id: [],
+                 address: null,
+             })*/
+
+            this.form.addresses.push(this.buildDefaultAddressRow(false));
         },
         validateEmail(email) {
             var re = /\S+@\S+\.\S+/;
@@ -1249,14 +1494,27 @@ export default {
                 success: true
             }
         },
+        isVariousClientsForm(form) {
+            if (!form || this.type !== 'customers') {
+                return false;
+            }
+
+            return (
+                String(form.identity_document_type_id) === '0' &&
+                String(form.number) === '99999999'
+            );
+        },
         async submit() {
+            if (this.isVariousClientsProtected) {
+                return this.$message.warning('Clientes - Varios es un registro del sistema y no se puede editar.');
+            }
 
             let val_digits = await this.validateDigits()
             if (!val_digits.success) {
                 return this.$message.error(val_digits.message)
             }
 
-            if (!this.config.enable_discount_by_customer) {
+            if (!this.config || !this.config.enable_discount_by_customer) {
                 this.form.has_discount = false;
             }
 
@@ -1271,25 +1529,57 @@ export default {
                } 
             }*/
 
+            // La direccion principal se registra tambien dentro de addresses.
+            this.upsertMainAddress()
+
+            // Con DNI y con RUC de persona natural (empieza en 10) la direccion y el
+            // ubigeo son opcionales. Para el resto de documentos la direccion principal
+            // es obligatoria y, si el pais es PE, tambien su ubigeo completo.
+            const requires_address = !this.isPersonWithOptionalAddress();
+
+            if (requires_address) {
+                if (!this.hasAddressValue(this.form.address)) {
+                    return this.$message.error('Falta registrar la dirección principal');
+                }
+
+                const main_location_id = this.form.location_id || [];
+
+                if (
+                    this.form.country_id === 'PE'
+                    && (main_location_id.length !== 3 || !main_location_id.every(value => value))
+                ) {
+                    return this.$message.error('Falta registrar el ubigeo en la Dirección principal');
+                }
+            }
+
             let hasErrorInAdditionalAddresses = false;
             let addressWithError = null;
 
-            if (this.form.addresses && this.form.addresses.length > 0) {
+            if (requires_address && this.form.addresses && this.form.addresses.length > 0) {
                 for (let i = 0; i < this.form.addresses.length; i++) {
                     const address = this.form.addresses[i];
-                    if (address.country_id === 'PE' && (!address.location_id || address.location_id.length !== 3)) {
+                    // Una fila sin ningun dato no se guarda, asi que tampoco se valida.
+                    if (this.isEmptyAddressRow(address)) continue;
+                    if (
+                        address.country_id === 'PE'
+                        && (
+                            !address.location_id
+                            || address.location_id.length !== 3
+                            || !address.location_id.every(value => value)
+                        )
+                    ) {
                         hasErrorInAdditionalAddresses = true;
-                        addressWithError = i + 1;
+                        addressWithError = i;
                         break;
                     }
                 }
             }
 
             if (hasErrorInAdditionalAddresses) {
-                const mensaje = addressWithError - 1 === 0 
-                    ? `Falta registrar el ubigeo en la Dirección principal` 
-                    : `Falta registrar el ubigeo en la Dirección secundaria #${addressWithError - 1}`;
-                return this.$message.error(mensaje);
+                const label = addressWithError === 0
+                    ? 'la Dirección principal'
+                    : `la Dirección secundaria #${addressWithError}`;
+                return this.$message.error(`Falta registrar el ubigeo en ${label}`);
             }
 
             // if(this.form.location_id.length===3 && this.form.identity_document_type_id === '6'){
@@ -1298,23 +1588,21 @@ export default {
             //     }
             // }
 
-            if( this.form.location_id.every(lid => lid !== null ) &&  this.form.addresses.length==0 && this.form.location_id.length===3 && this.form.address!=null ){
-                this.form.addresses.push({
-                    'id': null,
-                    'country_id': 'PE',
-                    'location_id': this.form.location_id,
-                    'address': this.form.address,
-                    'email': this.form.email,
-                    'phone': this.form.telephone,
-                    'main': false,
-                    'establishment_code':this.form.establishment_code,
-                    'has_consigned' : false
-                });
-            }
+            // La dirección principal se persiste en person.address y además se registra
+            // como addresses[0] (ver upsertMainAddress). Las secundarias provienen del
+            // panel de establecimientos o del alta manual.
 
             this.loading_submit = true
             this.form.parent_id = parseInt(this.parent);
-            await this.$http.post(`/${this.resource}`, this.form)
+
+            // La fila principal siempre existe en pantalla; si quedo vacia no se envia
+            // para no crear una direccion en blanco.
+            const payload = {
+                ...this.form,
+                addresses: (this.form.addresses || []).filter(row => !this.isEmptyAddressRow(row)),
+            }
+
+            await this.$http.post(`/${this.resource}`, payload)
                 .then(response => {
                     if (response.data.success) {
                         this.$message.success(response.data.message)
@@ -1359,9 +1647,6 @@ export default {
             this.$emit('update:showDialog', false)
             this.initForm()
         },
-        searchCustomer() {
-            this.searchServiceNumberByType()
-        },
         searchNumber(data) {
             //cambios apiperu
             this.resetEstablishments()
@@ -1381,6 +1666,9 @@ export default {
 //                this.form.addresses[0].telephone = data.telefono;
             // Mostrar el domicilio fiscal (0000) como primera y única opción del listado
             this.setPrincipalFromRuc(data)
+            // El domicilio fiscal tambien queda dentro de addresses,
+            // con el telefono de la consulta si es que vino.
+            this.upsertMainAddress({phone: data.telefono})
         },
         clickRemoveAddress(index) {
             this.form.addresses.splice(index, 1);
@@ -1540,6 +1828,12 @@ export default {
                 .map(e => this.buildAddressFromEstablishment(e, false))
 
             this.form.addresses = [...preserved, ...secondary]
+
+            // Se refresca addresses[0] con la principal recien elegida antes de que el
+            // watcher espejo copie la fila hacia las columnas de la persona; de lo
+            // contrario el espejo devolveria el valor anterior.
+            this.ensureMainAddressRow()
+            this.upsertMainAddress()
         },
 
         saveZone() {
@@ -1572,34 +1866,6 @@ export default {
 </script>
 
 <style scoped>
-.sunat-row {
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-}
-
-.sunat-input {
-  flex: 1;
-  width: 100%;
-}
-
-.sunat-service-button {
-  min-width: 95px !important;
-  border-top-left-radius: 0 !important;
-  border-bottom-left-radius: 0 !important;
-  border-top-right-radius: 6px !important;
-  border-bottom-right-radius: 6px !important;
-  margin-left: -1px !important;
-  white-space: nowrap !important;
-}
-
-.sunat-input .el-input__suffix,
-.sunat-input .el-input__append {
-  display: none !important;
-}
-
-
-
 .section-title {
   font-size: 1.05rem;
   font-weight: 700;
@@ -1661,6 +1927,47 @@ export default {
   font-weight: 600;
   color: #1f3a8a;
   font-size: 0.98rem;
+}
+
+/* ---- Tarjetas de direcciones adicionales ---- */
+.address-card {
+  border: 1px solid #dbe9f8;
+  border-radius: 8px;
+  background: #fbfdff;
+  padding: 1rem 1rem 0.35rem;
+  margin-top: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+
+.address-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid #e7eff9;
+}
+
+.address-card__title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #1f3a8a;
+  line-height: 1.3;
+}
+
+.address-card__remove.el-button--danger.is-plain {
+  color: #c45656;
+  background: #fff5f5;
+  border-color: #f0c0c0;
+}
+
+.address-card__remove.el-button--danger.is-plain:hover,
+.address-card__remove.el-button--danger.is-plain:focus {
+  color: #fff;
+  background: #f56c6c;
+  border-color: #f56c6c;
 }
 
 .section-subtitle-sm {
@@ -1804,5 +2111,38 @@ export default {
   padding: 8px 4px 6px;
   border-top: 1px solid #e7eff9;
   margin-top: 2px;
+}
+</style>
+
+<style>
+/*
+ * El diálogo de Element UI se monta en el body por append-to-body, por lo que
+ * este override debe ser global. Mantiene las pestañas fuera del área que hace
+ * scroll y deja únicamente el panel activo como contenedor desplazable.
+ */
+.el-dialog.tour-person-form .el-dialog__body,
+.el-dialog.tour-person-form form,
+.el-dialog.tour-person-form .form-body,
+.el-dialog.tour-person-form .el-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.el-dialog.tour-person-form .el-dialog__body,
+.el-dialog.tour-person-form .form-body {
+  overflow: hidden;
+}
+
+.el-dialog.tour-person-form .el-tabs__header {
+  flex: 0 0 auto;
+}
+
+.el-dialog.tour-person-form .el-tabs__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 </style>

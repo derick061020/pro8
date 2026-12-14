@@ -84,8 +84,13 @@
         public function item_tables()
         {
 
-            $individual_items = Item::whereWarehouse()->whereTypeUser()->ForProduction()->whereIsActive()->get()->transform(function(Item $row) {
-                return $row->getCollectionData();
+            // se trae de una sola vez lo que getCollectionData consultaba por cada producto
+            $configuration = \App\Models\Tenant\Configuration::first();
+            $individual_items = Item::whereWarehouse()->whereTypeUser()->ForProduction()->whereIsActive()->get();
+            Item::preloadCollectionData($individual_items, $configuration);
+
+            $individual_items = $individual_items->transform(function(Item $row) use ($configuration) {
+                return $row->getCollectionData($configuration);
                 $full_description = ($row->internal_id)?$row->internal_id.' - '.$row->description:$row->description;
                 return [
                     'id' => $row->id,

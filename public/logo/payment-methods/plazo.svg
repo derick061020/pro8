@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Plazo de pago">
+  <defs>
+    <linearGradient id="plazo-bg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#dc6a1f"/>
+      <stop offset="1" stop-color="#9a3f0a"/>
+    </linearGradient>
+    <linearGradient id="plazo-gloss" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="plazo-shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#000000" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#plazo-bg)"/>
+  <rect width="64" height="64" rx="14" fill="url(#plazo-gloss)"/>
+  <g filter="url(#plazo-shadow)">
+    <path d="M18 16.5h28a5 5 0 0 1 5 5v24a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5v-24a5 5 0 0 1 5-5z" fill="#ffffff"/>
+    <path d="M18 16.5h28a5 5 0 0 1 5 5v3.5H13v-3.5a5 5 0 0 1 5-5z" fill="#fed3ad"/>
+    <rect x="20.5" y="12" width="3.6" height="8.5" rx="1.8" fill="#ffffff" stroke="#9a3f0a" stroke-width="1.2"/>
+    <rect x="39.9" y="12" width="3.6" height="8.5" rx="1.8" fill="#ffffff" stroke="#9a3f0a" stroke-width="1.2"/>
+    <rect x="17.5" y="29" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="25.5" y="29" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="33.5" y="29" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="41.5" y="29" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="17.5" y="35" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="25.5" y="35" width="5" height="3.8" rx="1.1" fill="#dc6a1f"/>
+    <rect x="33.5" y="35" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="41.5" y="35" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="17.5" y="41" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="25.5" y="41" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="33.5" y="41" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <rect x="41.5" y="41" width="5" height="3.8" rx="1.1" fill="#fde1c9"/>
+    <circle cx="47" cy="46" r="9" fill="#ffffff" stroke="#9a3f0a" stroke-width="1.8"/>
+    <path d="M47 41v5.3l3.4 2.1" fill="none" stroke="#9a3f0a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

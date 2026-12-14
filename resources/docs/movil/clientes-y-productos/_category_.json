@@ -1,0 +1,10 @@
+{
+    "label": "Clientes y productos",
+    "position": 40,
+    "icon": "address-book",
+    "link": {
+        "type": "generated-index",
+        "slug": "clientes-y-productos",
+        "description": "Registra a tus clientes y proveedores, crea tus productos con su precio y stock, e importa productos de un catálogo."
+    }
+}

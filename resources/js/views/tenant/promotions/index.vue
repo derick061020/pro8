@@ -189,7 +189,7 @@
   </div>
 </template>
 <style>
-.btn-show-filter{
+.promotions .btn-show-filter{
   display: none;
 }
 </style>

@@ -79,7 +79,7 @@
                                     <a
                                         :href="`${row.image_detraction}`"
                                         download
-                                        class="btn waves-effect waves-light btn-xs btn-custom m-1__2"
+                                        class="btn btn-xs btn-custom btn-shad btn-shad-text m-1__2"
                                         >C. Pago</a
                                     >
                                 </template>

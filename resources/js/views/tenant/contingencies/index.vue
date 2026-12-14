@@ -45,15 +45,8 @@
                         ></i>
                     </el-button>
                     <el-dropdown-menu slot="dropdown">
-                        <el-dropdown-item
-                            v-for="(column, index) in columns"
-                            :key="index"
-                        >
-                            <el-checkbox
-                                v-model="column.visible"
-                                @change="saveColumnVisibility"
-                                >{{ column.title }}</el-checkbox
-                            >
+                        <el-dropdown-item v-for="col in availableColumns" :key="col.key">
+                            <el-checkbox v-model="columns[col.key].visible" @change="saveColumnVisibility">{{ col.title }}</el-checkbox>
                         </el-dropdown-item>
                     </el-dropdown-menu>
                 </el-dropdown>
@@ -61,43 +54,39 @@
             <div class="card-body ">
                 <data-table :resource="resource">
                     <tr slot="heading">
-                        <!-- <th>#</th> -->
-                        <th class="text-start">Fecha Emisión</th>
-                        <th>Cliente</th>
-                        <th>Número</th>
-                        <th>Estado</th>
-                        <th v-if="columns.user_name.visible">Usuario</th>
-                        <th class="text-center">Moneda</th>
-                        <th
-                            class="text-end"
-                            v-if="columns.total_exportation.visible"
-                        >
-                            T.Exportación
-                        </th>
-                        <th
-                            class="text-end"
-                            v-if="columns.total_free.visible"
-                        >
-                            T.Gratuita
-                        </th>
-                        <th
-                            class="text-end"
-                            v-if="columns.total_unaffected.visible"
-                        >
-                            T.Inafecta
-                        </th>
-                        <th
-                            class="text-end"
-                            v-if="columns.total_exonerated.visible"
-                        >
-                            T.Exonerado
-                        </th>
-                        <th class="text-end">T.Gravado</th>
-                        <th class="text-end">T.Igv</th>
-                        <th class="text-end">Total</th>
-                        <th class="text-center">Descargas</th>
-                        <!--<th class="text-center">Anulación</th>-->
-                        <th class="text-end">Acciones</th>
+                        <template v-for="col in visibleColumns">
+                            <th v-if="col.key === 'date_of_issue'" :key="col.key" class="text-start">Fecha Emisión</th>
+                            <th v-if="col.key === 'customer'" :key="col.key">Cliente</th>
+                            <th v-if="col.key === 'number'" :key="col.key">Número</th>
+                            <th v-if="col.key === 'state_type'" :key="col.key">Estado</th>
+                            <th v-if="col.key === 'user_name'" :key="col.key">Usuario</th>
+                            <th v-if="col.key === 'currency_type'" :key="col.key" class="text-center">Moneda</th>
+                            <th v-if="col.key === 'total_exportation'" :key="col.key"
+                                class="text-end"
+                            >
+                                T.Exportación
+                            </th>
+                            <th v-if="col.key === 'total_free'" :key="col.key"
+                                class="text-end"
+                            >
+                                T.Gratuita
+                            </th>
+                            <th v-if="col.key === 'total_unaffected'" :key="col.key"
+                                class="text-end"
+                            >
+                                T.Inafecta
+                            </th>
+                            <th v-if="col.key === 'total_exonerated'" :key="col.key"
+                                class="text-end"
+                            >
+                                T.Exonerado
+                            </th>
+                            <th v-if="col.key === 'total_taxed'" :key="col.key" class="text-end">T.Gravado</th>
+                            <th v-if="col.key === 'total_igv'" :key="col.key" class="text-end">T.Igv</th>
+                            <th v-if="col.key === 'total'" :key="col.key" class="text-end">Total</th>
+                            <th v-if="col.key === 'downloads'" :key="col.key" class="text-center">Descargas</th>
+                            <th v-if="col.key === 'actions'" :key="col.key" class="text-end">Acciones</th>
+                        </template>
                     </tr>
                     <tr
                         slot-scope="{ index, row }"
@@ -119,169 +108,153 @@
                                 row.state_type_id === '13'
                         }"
                     >
-                        <!-- <td>{{ index }}</td> -->
-                        <td class="text-start">
-                            {{ formatDate(row.date_of_issue) }}
-                        </td>
-                        <td>
-                            {{ row.customer_name }}<br /><small
-                                v-text="row.customer_number"
-                            ></small>
-                        </td>
-                        <td>
-                            {{ row.number }}<br />
-                            <small
-                                v-text="row.document_type_description"
-                            ></small
-                            ><br />
-                            <small
-                                v-if="row.affected_document"
-                                v-text="row.affected_document"
-                            ></small>
-                        </td>
-
-                        <td>
-                            <el-tooltip
-                                v-if="tooltip(row, false)"
-                                class="item"
-                                effect="dark"
-                                placement="bottom"
-                            >
-                                <div slot="content">{{ tooltip(row) }}</div>
+                        <template v-for="col in visibleColumns">
+                            <td v-if="col.key === 'date_of_issue'" :key="col.key" class="text-start">
+                                {{ formatDate(row.date_of_issue) }}
+                            </td>
+                            <td v-if="col.key === 'customer'" :key="col.key">
+                                {{ row.customer_name }}<br /><small
+                                    v-text="row.customer_number"
+                                ></small>
+                            </td>
+                            <td v-if="col.key === 'number'" :key="col.key">
+                                {{ row.number }}<br />
+                                <small
+                                    v-text="row.document_type_description"
+                                ></small
+                                ><br />
+                                <small
+                                    v-if="row.affected_document"
+                                    v-text="row.affected_document"
+                                ></small>
+                            </td>
+                            <td v-if="col.key === 'state_type'" :key="col.key">
+                                <el-tooltip
+                                    v-if="tooltip(row, false)"
+                                    class="item"
+                                    effect="dark"
+                                    placement="bottom"
+                                >
+                                    <div slot="content">{{ tooltip(row) }}</div>
+                                    <span
+                                        class="badge bg-secondary text-white"
+                                        :class="{
+                                            'bg-danger': row.state_type_id === '11',
+                                            'bg-warning':
+                                                row.state_type_id === '13',
+                                            'bg-secondary':
+                                                row.state_type_id === '01',
+                                            'bg-info': row.state_type_id === '03',
+                                            'bg-success':
+                                                row.state_type_id === '05',
+                                            'bg-secondary':
+                                                row.state_type_id === '07',
+                                            'bg-dark': row.state_type_id === '09'
+                                        }"
+                                        >{{ row.state_type_description }}</span
+                                    >
+                                </el-tooltip>
                                 <span
+                                    v-else
                                     class="badge bg-secondary text-white"
                                     :class="{
                                         'bg-danger': row.state_type_id === '11',
-                                        'bg-warning':
-                                            row.state_type_id === '13',
-                                        'bg-secondary':
-                                            row.state_type_id === '01',
+                                        'bg-warning': row.state_type_id === '13',
+                                        'bg-secondary': row.state_type_id === '01',
                                         'bg-info': row.state_type_id === '03',
-                                        'bg-success':
-                                            row.state_type_id === '05',
-                                        'bg-secondary':
-                                            row.state_type_id === '07',
+                                        'bg-success': row.state_type_id === '05',
+                                        'bg-secondary': row.state_type_id === '07',
                                         'bg-dark': row.state_type_id === '09'
                                     }"
                                     >{{ row.state_type_description }}</span
                                 >
-                            </el-tooltip>
-                            <span
-                                v-else
-                                class="badge bg-secondary text-white"
-                                :class="{
-                                    'bg-danger': row.state_type_id === '11',
-                                    'bg-warning': row.state_type_id === '13',
-                                    'bg-secondary': row.state_type_id === '01',
-                                    'bg-info': row.state_type_id === '03',
-                                    'bg-success': row.state_type_id === '05',
-                                    'bg-secondary': row.state_type_id === '07',
-                                    'bg-dark': row.state_type_id === '09'
-                                }"
-                                >{{ row.state_type_description }}</span
+                            </td>
+                            <td v-if="col.key === 'user_name'" :key="col.key">
+                                {{ row.user_name }}
+                                <br /><small v-text="row.user_email"></small>
+                            </td>
+                            <td v-if="col.key === 'currency_type'" :key="col.key" class="text-center">{{ row.currency_type_id }}</td>
+                            <td v-if="col.key === 'total_exportation'" :key="col.key"
+                                class="text-end"
                             >
-                        </td>
-                        <td v-if="columns.user_name.visible">
-                            {{ row.user_name }}
-                            <br /><small v-text="row.user_email"></small>
-                        </td>
-                        <td class="text-center">{{ row.currency_type_id }}</td>
-                        <td
-                            class="text-end"
-                            v-if="columns.total_exportation.visible"
-                        >
-                            {{ row.total_exportation }}
-                        </td>
-                        <td
-                            class="text-end"
-                            v-if="columns.total_free.visible"
-                        >
-                            {{ row.total_free }}
-                        </td>
-                        <td
-                            class="text-end"
-                            v-if="columns.total_unaffected.visible"
-                        >
-                            {{ row.total_unaffected }}
-                        </td>
-                        <td
-                            class="text-end"
-                            v-if="columns.total_exonerated.visible"
-                        >
-                            {{ row.total_exonerated }}
-                        </td>
-                        <td class="text-end">{{ row.total_taxed }}</td>
-                        <td class="text-end">{{ row.total_igv }}</td>
-                        <td class="text-end">{{ row.total }}</td>
-                        <td class="text-center">
-                            <button
-                                type="button"
-                                style="min-width: 41px"
-                                class="btn waves-effect waves-light btn-xs btn-info m-1__2"
-                                @click.prevent="clickDownload(row.download_xml)"
-                                v-if="row.has_xml"
+                                {{ formatDecimal(row.total_exportation) }}
+                            </td>
+                            <td v-if="col.key === 'total_free'" :key="col.key"
+                                class="text-end"
                             >
-                                XML
-                            </button>
-                            <button
-                                type="button"
-                                style="min-width: 41px"
-                                class="btn waves-effect waves-light btn-xs btn-info m-1__2"
-                                @click.prevent="clickDownload(row.download_pdf)"
-                                v-if="row.has_pdf"
+                                {{ formatDecimal(row.total_free) }}
+                            </td>
+                            <td v-if="col.key === 'total_unaffected'" :key="col.key"
+                                class="text-end"
                             >
-                                PDF
-                            </button>
-                            <button
-                                type="button"
-                                style="min-width: 41px"
-                                class="btn waves-effect waves-light btn-xs btn-info m-1__2"
-                                @click.prevent="clickDownload(row.download_cdr)"
-                                v-if="row.has_cdr"
+                                {{ formatDecimal(row.total_unaffected) }}
+                            </td>
+                            <td v-if="col.key === 'total_exonerated'" :key="col.key"
+                                class="text-end"
                             >
-                                CDR
-                            </button>
-                        </td>
-                        <!--<td class="text-center">-->
-                        <!--<button type="button" class="btn waves-effect waves-light btn-xs btn-danger"-->
-                        <!--@click.prevent="clickDownload(row.download_xml_voided)"-->
-                        <!--v-if="row.has_xml_voided">XML</button>-->
-                        <!--<button type="button" class="btn waves-effect waves-light btn-xs btn-danger"-->
-                        <!--@click.prevent="clickDownload(row.download_cdr_voided)"-->
-                        <!--v-if="row.has_cdr_voided">CDR</button>-->
-                        <!--<button type="button" class="btn waves-effect waves-light btn-xs btn-warning"-->
-                        <!--@click.prevent="clickTicket(row.voided.id, row.group_id)"-->
-                        <!--v-if="row.btn_ticket">Consultar</button>-->
-                        <!--</td>-->
-
-                        <td class="text-end">
-                            <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-danger m-1__2"
-                                    @click.prevent="clickVoided(row.id)"
-                                    v-if="row.btn_voided"  >Anular</button>
-                            <a :href="`/${resource_documents}/note/${row.id}`" class="btn waves-effect waves-light btn-xs btn-warning m-1__2"
-                               v-if="row.btn_note">Nota</a> -->
-                            <button
-                                type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info m-1__2"
-                                @click.prevent="clickResend(row.id)"
-                                v-if="row.btn_resend && !isClient"
-                            >
-                                Reenviar
-                            </button>
-                            <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-info m-1__2"
-                                    @click.prevent="clickSendOnline(row.id)"
-                                    v-if="isClient && !row.send_server">Enviar Servidor</button>
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-info m-1__2"
-                                    @click.prevent="clickCheckOnline(row.id)"
-                                    v-if="isClient && row.send_server && (row.state_type_id === '01')">Consultar Servidor</button> -->
-                            <button
-                                type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info m-1__2"
-                                @click.prevent="clickOptions(row.id)"
-                            >
-                                Opciones
-                            </button>
-                        </td>
+                                {{ formatDecimal(row.total_exonerated) }}
+                            </td>
+                            <td v-if="col.key === 'total_taxed'" :key="col.key" class="text-end">{{ formatDecimal(row.total_taxed) }}</td>
+                            <td v-if="col.key === 'total_igv'" :key="col.key" class="text-end">{{ formatDecimal(row.total_igv) }}</td>
+                            <td v-if="col.key === 'total'" :key="col.key" class="text-end">{{ formatDecimal(row.total) }}</td>
+                            <td v-if="col.key === 'downloads'" :key="col.key" class="text-center">
+                                <button
+                                    type="button"
+                                    style="min-width: 41px"
+                                    class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2 me-1"
+                                    @click.prevent="clickDownload(row.download_xml)"
+                                    v-if="row.has_xml"
+                                >
+                                    XML
+                                </button>
+                                <button
+                                    type="button"
+                                    style="min-width: 41px"
+                                    class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2 me-1"
+                                    @click.prevent="clickDownload(row.download_pdf)"
+                                    v-if="row.has_pdf"
+                                >
+                                    PDF
+                                </button>
+                                <button
+                                    type="button"
+                                    style="min-width: 41px"
+                                    class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
+                                    @click.prevent="clickDownload(row.download_cdr)"
+                                    v-if="row.has_cdr"
+                                >
+                                    CDR
+                                </button>
+                            </td>
+                            <td v-if="col.key === 'actions'" :key="col.key" class="text-end">
+                                <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-danger m-1__2"
+                                        @click.prevent="clickVoided(row.id)"
+                                        v-if="row.btn_voided"  >Anular</button>
+                                <a :href="`/${resource_documents}/note/${row.id}`" class="btn waves-effect waves-light btn-xs btn-warning m-1__2"
+                                   v-if="row.btn_note">Nota</a> -->
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2 me-1"
+                                    @click.prevent="clickResend(row.id)"
+                                    v-if="row.btn_resend && !isClient"
+                                >
+                                    Reenviar
+                                </button>
+                                <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-info m-1__2"
+                                        @click.prevent="clickSendOnline(row.id)"
+                                        v-if="isClient && !row.send_server">Enviar Servidor</button>
+                                <button type="button" class="btn waves-effect waves-light btn-xs btn-info m-1__2"
+                                        @click.prevent="clickCheckOnline(row.id)"
+                                        v-if="isClient && row.send_server && (row.state_type_id === '01')">Consultar Servidor</button> -->
+                                <button
+                                    type="button"
+                                    class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
+                                    @click.prevent="clickOptions(row.id)"
+                                >
+                                    Opciones
+                                </button>
+                            </td>
+                        </template>
                     </tr>
                 </data-table>
             </div>
@@ -304,10 +277,21 @@
 import DocumentsVoided from "../documents/partials/voided.vue";
 import DocumentOptions from "../documents/partials/options.vue";
 import DataTable from "../../../components/DataTable.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
+import { columnVisibility } from '@mixins/column-visibility'
 
 export default {
+    mixins: [decimalQuantity, columnVisibility('contingencies_index', { legacyKey: 'columnVisibilityContingencies' })],
     props: ["isClient"],
     components: { DocumentsVoided, DocumentOptions, DataTable },
+    computed: {
+        availableColumns() {
+            return this.orderedColumns;
+        },
+        visibleColumns() {
+            return this.availableColumns.filter(col => col.visible);
+        },
+    },
     data() {
         return {
             showDialogVoided: false,
@@ -316,26 +300,21 @@ export default {
             recordId: null,
             showDialogOptions: false,
             columns: {
-                user_name: {
-                    title: "Usuario",
-                    visible: false
-                },
-                total_exportation: {
-                    title: "T.Exportación",
-                    visible: false
-                },
-                total_free: {
-                    title: "T.Gratuito",
-                    visible: false
-                },
-                total_unaffected: {
-                    title: "T.Inafecto",
-                    visible: false
-                },
-                total_exonerated: {
-                    title: "T.Exonerado",
-                    visible: false
-                }
+                date_of_issue:     { title: "Fecha Emisión", visible: true, order: 0 },
+                customer:          { title: "Cliente", visible: true, order: 1 },
+                number:            { title: "Número", visible: true, order: 2 },
+                state_type:        { title: "Estado", visible: true, order: 3 },
+                user_name:         { title: "Usuario", visible: false, order: 4 },
+                currency_type:     { title: "Moneda", visible: true, order: 5 },
+                total_exportation: { title: "T.Exportación", visible: false, order: 6 },
+                total_free:        { title: "T.Gratuito", visible: false, order: 7 },
+                total_unaffected:  { title: "T.Inafecto", visible: false, order: 8 },
+                total_exonerated:  { title: "T.Exonerado", visible: false, order: 9 },
+                total_taxed:       { title: "T.Gravado", visible: true, order: 10 },
+                total_igv:         { title: "T.Igv", visible: true, order: 11 },
+                total:             { title: "Total", visible: true, order: 12 },
+                downloads:         { title: "Descargas", visible: true, order: 13 },
+                actions:           { title: "Acciones", visible: true, order: 14 },
             }
         };
     },
@@ -349,20 +328,6 @@ export default {
             return parsedDate.isValid()
                 ? parsedDate.format("DD-MM-YYYY")
                 : null;
-        },
-        saveColumnVisibility() {
-            localStorage.setItem(
-                "columnVisibilityContingencies",
-                JSON.stringify(this.columns)
-            );
-        },
-        loadColumnVisibility() {
-            const savedColumns = localStorage.getItem(
-                "columnVisibilityContingencies"
-            );
-            if (savedColumns) {
-                this.columns = JSON.parse(savedColumns);
-            }
         },
         clickVoided(recordId = null) {
             this.recordId = recordId;

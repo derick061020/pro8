@@ -1,0 +1,10 @@
+{
+  "label": "Pedidos",
+  "icon": "clipboard-list",
+  "position": 30,
+  "link": {
+    "type": "generated-index",
+    "slug": "pedidos",
+    "description": "Pedidos de venta: alta, edición, anulación, catálogos y envío por correo."
+  }
+}

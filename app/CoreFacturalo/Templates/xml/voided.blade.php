@@ -23,7 +23,7 @@
                 <cbc:ID>{{ $company->number }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
             </cac:PartyName>
         </cac:SignatoryParty>
         <cac:DigitalSignatureAttachment>
@@ -37,7 +37,7 @@
         <cbc:AdditionalAccountID>6</cbc:AdditionalAccountID>
         <cac:Party>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $company->name }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->name) !!}]]></cbc:RegistrationName>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:AccountingSupplierParty>
@@ -48,7 +48,7 @@
         <cbc:DocumentTypeCode>{{ $doc->document_type_id }}</cbc:DocumentTypeCode>
         <sac:DocumentSerialID>{{ $doc->series }}</sac:DocumentSerialID>
         <sac:DocumentNumberID>{{ $doc->number }}</sac:DocumentNumberID>
-        <sac:VoidReasonDescription><![CDATA[{{ $row->description }}]]></sac:VoidReasonDescription>
+        <sac:VoidReasonDescription><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row->description) !!}]]></sac:VoidReasonDescription>
     </sac:VoidedDocumentsLine>
     @endforeach
 </VoidedDocuments>

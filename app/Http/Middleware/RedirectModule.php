@@ -33,25 +33,22 @@
                 return redirect()->route('login');
             }
 
+            // Las peticiones ajax no se redirigen: se evitan las consultas de módulos
+            if ($request->ajax()) {
+                return $next($request);
+            }
+
             $module = $request->user()->getModule();
             $path = explode('/', $request->path());
             $modules = $request->user()->getModules();
             $this->route_path = $request->path();
 
-            if (!$request->ajax()) {
-
-                if (count($modules)) {
-                    // if(count($modules) < 15){
-
-                    $group = $this->getGroup($path, $module);
-                    if ($group) {
-                        if ($this->getModuleByGroup($modules, $group) === 0) {
-                            return $this->redirectRoute($module);
-                        }
+            if (count($modules)) {
+                $group = $this->getGroup($path, $module);
+                if ($group) {
+                    if ($this->getModuleByGroup($modules, $group) === 0) {
+                        return $this->redirectRoute($module);
                     }
-
-                    // }
-
                 }
             }
 
@@ -88,9 +85,9 @@
                 $group = "garage";
             }
             elseif (
-                $firstLevel == "bank_loan" ||
-                $firstLevel == "purchases" ||
-                $firstLevel == "expenses") {
+                // expenses y bank_loan (menú de Finanzas) los valida el middleware access en sus
+                // rutas, con 403 y el motivo: aquí pedían Compras y redirigían sin aviso.
+                $firstLevel == "purchases") {
                 $group = "purchases";
             } ///* Module advanced */
             elseif (

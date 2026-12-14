@@ -27,7 +27,7 @@
 
     //$path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style.css');
     // $optional = $document->optional;
-    $accounts = \App\Models\Tenant\BankAccount::all();
+    $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
 @endphp
 <html>
 <head>
@@ -38,21 +38,21 @@
 @if($document->state_type->id == '11') 
 <div class="company_logo_box" style="position: absolute; text-align: center; top:30%;">
     <img
-        src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png")))}}"
+        src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."anulado.png") }}"
         alt="anulado" class="" style="opacity: 0.6;">
 </div>
 @endif
 @if($document->state_type->id == '09')
 <div class="company_logo_box" style="position: absolute; text-align: center; top:30%;">
     <img
-        src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png")))}}"
+        src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."rechazado.png") }}"
         alt="rechazado" class="" style="opacity: 0.6;">
 </div>
 @endif
 
 @if($company->logo)
     <div class="text-center company_logo_box pt-5">
-        <img src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo_ticket contain">
+        <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo_ticket contain">
     </div>
 @else
     <div class="text-center company_logo_box pt-5">
@@ -187,7 +187,7 @@
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-center desc-9 align-top">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center desc-9 align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left desc-9 align-top">
                 {!! $row->item->description !!}
                 @if($row->attributes)
@@ -197,11 +197,37 @@
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><small>{{ $dtos->factor * 100 }}% {{$dtos->description }}</small>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><small>{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</small>
+                        @endif
                     @endforeach
                 @endif
             </td>
-            <td class="text-right desc-9 align-top">{{ number_format($row->unit_price, 2) }}</td>
+            @php
+                // Igual que en la factura: precio original del item, descuento propio de la linea
+                // (sin la parte del descuento global repartido) y total de linea antes de ese global.
+                // La nota lleva el descuento ya deducido en unit_price y unit_value, porque su XML
+                // no admite AllowanceCharge; estos valores son solo para mostrar.
+                $note_igv_factor = \App\Models\Tenant\Document::igvFactorByItem($row);
+                $note_unit_price = $row->discounts
+                    ? $row->getUnitPrice((isset($configuration['is_preview']) ? $configuration['is_preview'] : false), $document)
+                    : $row->unit_price;
+                $note_discount_line = 0;
+                $note_global_discount = 0;
+                foreach (($row->discounts ?: []) as $disto) {
+                    $note_amount = $disto->discount_type_id == '00'
+                        ? ($disto->amount_without_rounded ?? $disto->amount) * $note_igv_factor
+                        : $disto->amount;
+                    if (!empty($disto->from_global_distribution)) {
+                        // solo el 00 bajo el importe de la linea; el 01 se resto del total del documento
+                        $note_global_discount += $disto->discount_type_id == '00' ? $note_amount : 0;
+                    } else {
+                        $note_discount_line += $note_amount;
+                    }
+                }
+                $note_line_total = $row->total + $note_global_discount;
+            @endphp
+            <td class="text-right desc-9 align-top">{{ number_format($note_unit_price, 2) }}</td>
             <td class="text-right desc-9 align-top">{{ number_format($row->total, 2) }}</td>
         </tr>
         <tr>
@@ -248,6 +274,12 @@
             <td colspan="5" class="text-right font-bold desc">IGV: {{ $document->currency_type->symbol }}</td>
             <td class="text-right font-bold desc">{{ number_format($document->total_igv, 2) }}</td>
         </tr>
+        @if($document->total_charge > 0)
+        <tr>
+            <td colspan="5" class="text-right font-bold desc">CARGOS: {{ $document->currency_type->symbol }}</td>
+            <td class="text-right font-bold desc">{{ number_format($document->total_charge, 2) }}</td>
+        </tr>
+        @endif
         <tr>
             <td colspan="5" class="text-right font-bold desc">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
             <td class="text-right font-bold desc">{{ number_format($document->total, 2) }}</td>

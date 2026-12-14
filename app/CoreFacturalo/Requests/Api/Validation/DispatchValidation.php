@@ -2,6 +2,7 @@
 
 namespace App\CoreFacturalo\Requests\Api\Validation;
 
+use App\CoreFacturalo\Helpers\Dispatch\DispatchIssueDate;
 use App\Models\Tenant\Item;
 use Exception;
 
@@ -13,6 +14,16 @@ class DispatchValidation
         unset($inputs['establishment']);
 
         Functions::validateSeries($inputs);
+
+        // La API admite fechas pasadas (las decide el integrador), no futuras ni un traslado anterior a la emisión.
+        $date_errors = DispatchIssueDate::errors(
+            $inputs['date_of_issue'] ?? null,
+            $inputs['date_of_shipping'] ?? null,
+            true
+        );
+        if ($date_errors) {
+            throw new Exception(implode(' ', $date_errors));
+        }
 
         if($inputs['document_type_id'] != '31') {
             $inputs['customer_id'] = Functions::person($inputs['customer'], 'customers');

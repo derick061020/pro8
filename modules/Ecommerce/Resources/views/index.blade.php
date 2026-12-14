@@ -8,8 +8,28 @@
                 $tagid = Request::segment(3);
             @endphp
 
-            @if(!$tagid && !isset($category))
+            @if(!$tagid && !isset($category) && !isset($brand))
                 @include('ecommerce::layouts.partials_ecommerce.home_slider')
+            @endif
+            @if(isset($brand))
+                <div class="row">
+                    <div class="col-12 text-center py-5">
+                        <p class="text-muted text-uppercase mb-2">Marca</p>
+                        <h1 class="title-category text-uppercase" style="font-size: 2.5rem; letter-spacing: 2px;">
+                            {{ $brand->name }}
+                        </h1>
+                    </div>
+                </div>
+            @endif
+            @if(isset($tag))
+                <div class="row">
+                    <div class="col-12 text-center py-5">
+                        <p class="text-muted text-uppercase mb-2">Etiqueta</p>
+                        <h1 class="title-category text-uppercase" style="font-size: 2.5rem; letter-spacing: 2px;">
+                            {{ $tag->name }}
+                        </h1>
+                    </div>
+                </div>
             @endif
             @if(isset($category))
                 <div class="row">
@@ -24,18 +44,33 @@
             <div class="row py-4 mx-0">
                 @include('ecommerce::layouts.partials_ecommerce.categories')
             </div>
-                {{-- @include('ecommerce::layouts.partials_ecommerce.featured_products') --}}
+            {{-- @include('ecommerce::layouts.partials_ecommerce.featured_products') --}}
             <div class="row py-4">
-                <div class="container d-flex justify-content-between align-items-center">
+                <div class="container d-flex justify-content-between align-items-center flex-wrap" style="gap: 15px;">
                     <h1 class="title-category m-0">Explora nuestros productos</h1>
 
-                    <div class="filter-sort">
-                        <select class="" onchange="location = this.value;" style="width: 200px;">
-                            <option value="{{ request()->fullUrlWithQuery(['order' => 'name_asc']) }}" {{ request('order') == 'name_asc' ? 'selected' : '' }}>Nombre: A - Z</option>
-                            <option value="{{ request()->fullUrlWithQuery(['order' => 'name_desc']) }}" {{ request('order') == 'name_desc' ? 'selected' : '' }}>Nombre: Z - A</option>
-                            <option value="{{ request()->fullUrlWithQuery(['order' => 'price_asc']) }}" {{ request('order') == 'price_asc' ? 'selected' : '' }}>Precio: Menor a Mayor</option>
-                            <option value="{{ request()->fullUrlWithQuery(['order' => 'price_desc']) }}" {{ request('order') == 'price_desc' ? 'selected' : '' }}>Precio: Mayor a Menor</option>
-                        </select>
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 10px;">
+                        @if(isset($brands) && count($brands) > 0)
+                        <div class="filter-brand">
+                            <select class="form-control form-control-sm" onchange="location = this.value;" style="min-width: 170px;">
+                                <option value="{{ route('tenant.ecommerce.index') }}">Todas las marcas</option>
+                                @foreach($brands as $b)
+                                    @php($bSlug = \Illuminate\Support\Str::slug($b->name, '-') ?: 'marca')
+                                    <option value="{{ route('tenant.ecommerce.brand', ['slug' => $bSlug]) }}" {{ (isset($brand) && $brand->id == $b->id) ? 'selected' : '' }}>
+                                        Marca: {{ $b->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @endif
+                        <div class="filter-sort">
+                            <select class="form-control form-control-sm" onchange="location = this.value;" style="min-width: 170px;">
+                                <option value="{{ request()->fullUrlWithQuery(['order' => 'name_asc']) }}" {{ request('order') == 'name_asc' ? 'selected' : '' }}>Nombre: A - Z</option>
+                                <option value="{{ request()->fullUrlWithQuery(['order' => 'name_desc']) }}" {{ request('order') == 'name_desc' ? 'selected' : '' }}>Nombre: Z - A</option>
+                                <option value="{{ request()->fullUrlWithQuery(['order' => 'price_asc']) }}" {{ request('order') == 'price_asc' ? 'selected' : '' }}>Precio: Menor a Mayor</option>
+                                <option value="{{ request()->fullUrlWithQuery(['order' => 'price_desc']) }}" {{ request('order') == 'price_desc' ? 'selected' : '' }}>Precio: Mayor a Menor</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
             </div>

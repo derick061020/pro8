@@ -201,7 +201,7 @@ class ReportMovementController extends Controller
                 'internal_id' => 'Código interno',
                 'model' => 'Modelo',
                 'brand' => 'Marca',
-                'category' => 'Categoria'
+                'category' => 'Categoría'
             ],
 		];
     }

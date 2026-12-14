@@ -91,8 +91,8 @@
                                                 </div>
                                             </td> 
                                             <td width="15%"  class="series-table-actions text-center" v-if="index > 0"> 
-                                                <button  type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickCancel(index)">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                                <button  type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickCancel(index)">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                             </td> 
                                             <br>
@@ -130,8 +130,8 @@
                                                 <td width="15%" class="text-center">{{row.item.unit_type_id}}</td>
                                                 <td width="15%" class="text-end">{{row.quantity}}</td> 
                                                 <td width="15%" class="text-end">
-                                                    <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickRemoveItem(index)">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                                    <button type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickRemoveItem(index)">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -142,7 +142,7 @@
                             </div>
                             <div class="col-lg-12 col-md-6 d-flex flex-column align-items-start mt-0">
                                 <div class="pb-2">
-                                    <button type="button" class="btn waves-effect waves-light btn-primary" @click.prevent="showDialogAddItem = true">+ Agregar Producto</button>
+                                    <button type="button" class="btn btn-primary" @click.prevent="showDialogAddItem = true">+ Agregar Producto</button>
                                 </div>
                                 <div v-if="form.items.length > 0" class="total-rows">
                                     <span>Total de ítems: {{ form.items.length }}</span>
@@ -156,16 +156,18 @@
 
                     <div class="form-actions footer-card-default text-end mt-4 px-2 px-md-3 py-3">
                         <el-button class="second-buton btn btn-default second-buton-default" @click.prevent="close()">Cancelar</el-button>
-                        <el-button class="submit btn btn-primary btn-submit-default" type="primary" native-type="submit" :loading="loading_submit" v-if="form.items.length > 0">{{button_text}}</el-button>
+                        <el-button class="btn btn-primary btn-submit-default" type="primary" native-type="submit" :loading="loading_submit" v-if="form.items.length > 0">{{button_text}}</el-button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <quotation-form-item :showDialog.sync="showDialogAddItem" 
+        <quotation-form-item v-if="renderDialogAddItem"
+                           :showDialog.sync="showDialogAddItem" 
                            :currency-type-id-active="form.currency_type_id"
                            :exchange-rate-sale="form.exchange_rate_sale"
-                           @add="addRow"></quotation-form-item>
+                           @add="addRow"
+                           @closed="renderDialogAddItem = showDialogAddItem"></quotation-form-item>
 
         <person-form :showDialog.sync="showDialogNewPerson"
                        type="suppliers"
@@ -226,6 +228,7 @@
             return {
                 resource: 'purchase-quotations',
                 showDialogAddItem: false,
+                renderDialogAddItem: false,
                 showDialogNewPerson: false,
                 personRecordId: null,
                 showDialogOptions: false,
@@ -247,6 +250,12 @@
             }
         },
         watch: {
+            showDialogAddItem(newVal) {
+                // El modal se monta al abrir y se destruye al terminar de cerrarse (evento closed)
+                if (newVal) {
+                    this.renderDialogAddItem = true
+                }
+            },
             showDialogNewPerson(newVal) {
                 if (!newVal) {
                     this.supplierSearchTerm = ''
@@ -331,6 +340,8 @@
             async changeSupplier(index){  
                 let supplier = await _.find(this.suppliers,{'id':this.form.suppliers[index].supplier_id})
                 this.form.suppliers[index].email = supplier.email
+                this.form.suppliers[index].name = supplier.name
+                this.form.suppliers[index].number = supplier.number
             },
             
             clickAddSupplier() {

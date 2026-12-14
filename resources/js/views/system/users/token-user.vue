@@ -20,13 +20,20 @@
                         </div>
                     </div>
                 </div>
-                <div class="form-actions text-end pt-2">
-                    <el-button type="primary" @click="toggleToken" :disabled="!form.api_token">
-                        {{ showToken ? 'Ocultar Token' : 'Mostrar Token' }}
-                    </el-button>
-                    <el-button type="primary" v-clipboard:copy="form.api_token" v-clipboard:success="onCopy" :disabled="!form.api_token">
-                        Copiar Token
-                    </el-button>
+                <div class="form-actions d-flex justify-content-between align-items-center pt-2">
+                    <div>
+                        <a href="/docs/api" target="_blank" class="btn btn-outline-info btn-sm text-nowrap">
+                            <i class="el-icon-document"></i> Ver manual API
+                        </a>
+                    </div>
+                    <div>
+                        <el-button type="primary" @click="toggleToken" :disabled="!form.api_token">
+                            {{ showToken ? 'Ocultar Token' : 'Mostrar Token' }}
+                        </el-button>
+                        <el-button type="primary" v-clipboard:copy="form.api_token" v-clipboard:success="onCopy" :disabled="!form.api_token">
+                            Copiar Token
+                        </el-button>
+                    </div>
                 </div>
             </form>
         </div>

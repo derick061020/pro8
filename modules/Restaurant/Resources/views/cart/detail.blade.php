@@ -10,7 +10,7 @@
     $itemsBasePath = asset('storage/uploads/items');
 @endphp
 
-<div class="row" id="app" style="margin-top: 35px">
+<div class="row cart-page" id="app">
     <div class="col-lg-8">
         <div class="cart-table-container">
 
@@ -24,26 +24,25 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="(row, index) in records" class="product-row">
+                    <tr v-for="(row, index) in records" :key="row.id" class="product-row cart-row">
                         <td class="product-col">
-                            <figure class="product-image-container">
-                                <a href="#" class="product-image">
-                                    <img class="image-product" :src="(row.image && row.image !== 'imagen-no-disponible.jpg') ? '{{ $itemsBasePath }}' + '/' + row.image : '{{ $defaultImagePath }}'" :alt="row.description || 'Producto sin imagen'">
-                                </a>
+                            <figure class="product-image-container cart-thumb">
+                                <img class="image-product" :src="(row.image && row.image !== 'imagen-no-disponible.jpg') ? '{{ $itemsBasePath }}' + '/' + row.image : '{{ $defaultImagePath }}'" :alt="row.description || 'Producto sin imagen'">
                             </figure>
-                            <h2 class="product-title">
-                                <a href="#">@{{ row.description }}</a>
-                            </h2>
+                            <h2 class="product-title">@{{ row.description }}</h2>
                         </td>
-                        <td>@{{ row.currency_type_symbol }} @{{ row.sale_unit_price }}</td>
-                        <td>
-                            <input class="vertical-quantity form-control input_quantity" :data-product="row.id"
-                                type="text">
+                        <td class="cart-price">@{{ row.currency_type_symbol }} @{{ row.sale_unit_price }}<span class="cart-price-unit"> c/u</span></td>
+                        <td class="cart-qty">
+                            <div class="cart-stepper">
+                                <button type="button" class="cart-stepper-btn" :disabled="row.cantidad <= 1" @click="changeQuantity(row, row.cantidad - 1)" aria-label="Quitar uno"><i class="fas fa-minus"></i></button>
+                                <input type="number" inputmode="numeric" min="1" class="cart-stepper-input" :value="row.cantidad" @change="changeQuantity(row, $event.target.value, $event.target)" aria-label="Cantidad">
+                                <button type="button" class="cart-stepper-btn" @click="changeQuantity(row, row.cantidad + 1)" aria-label="Agregar uno"><i class="fas fa-plus"></i></button>
+                            </div>
                         </td>
-                        <td>S/ @{{ row.sub_total }}</td>
-                        <td>
+                        <td class="cart-subtotal">S/ @{{ row.sub_total }}</td>
+                        <td class="cart-remove">
                             <button type="button" @click="deleteItem(row.id, index)"
-                                class="btn btn-outline-danger btn-sm"><i class="icon-cancel"></i></button>
+                                class="btn btn-outline-danger btn-sm" aria-label="Quitar del carrito"><i class="icon-cancel"></i></button>
                         </td>
                     </tr>
 
@@ -51,7 +50,7 @@
 
                 <tfoot>
                     <tr>
-                        <td colspan="4" class="clearfix">
+                        <td colspan="5" class="">
                             <div class="float-left">
                                 <a href="/pedidos" class="btn btn-outline-secondary">Continuar Comprando</a>
                             </div><!-- End .float-left -->
@@ -66,8 +65,8 @@
                 </tfoot>
             </table>
         </div><!-- End .cart-table-container -->
-        <div class="cart-table-container">
-            <p>Historial</p>
+        <div class="cart-table-container cart-history" v-if="history_records.length">
+            <h3 class="cart-history-title">Historial de pedidos</h3>
             <table class="table table-cart">
                 <thead>
                     <tr>
@@ -187,7 +186,7 @@
                     con VISA</a>
                 <a href="{{route('tenant_ecommerce_login')}}" class="btn btn-block btn-sm btn-primary login-link" @click="saveFormToLocalStorage()">Pagar
                     con EFECTIVO</a>
-                <a style="margin-left:15%" href="{{route('tenant_ecommerce_login')}}"
+                <a href="{{route('tenant_ecommerce_login')}}"
                     class="btn btn-block btn-sm login-link">
                     <img src="{{ asset('porto-ecommerce/assets/images/btn_buynowCC_LG.gif') }}" alt="">
                 </a>
@@ -299,22 +298,6 @@
           await this.changeExchangeRate(moment().format("YYYY-MM-DD"))
 
           let exchange_rate_sale = this.exchange_rate_sale
-          let contex = this
-
-          $(".input_quantity").change(function (e) {
-            let value = parseFloat($(this).val())
-            let id = $(this).data('product')
-            let row = contex.records.find(x => x.id == id)
-
-            if(row.currency_type_id === 'USD') {
-              row.sub_total = ((parseFloat(row.sale_unit_price) * value) * exchange_rate_sale).toFixed(2)
-            } else {
-              row.sub_total = (parseFloat(row.sale_unit_price) * value).toFixed(2)
-            }
-
-            row.cantidad = value
-            contex.calculateSummary()
-          })
 
           this.records.forEach(function (item) {
             if(item.currency_type_id === 'USD') {
@@ -333,8 +316,8 @@
             if (array) {
                 this.records = array.map(function (item) {
                     let obj = item
-                    obj.cantidad = 1
-                    obj.sub_total = parseFloat(item.sale_unit_price).toFixed(2)
+                    obj.cantidad = parseInt(item.quantity, 10) || 1
+                    obj.sub_total = (parseFloat(item.sale_unit_price) * obj.cantidad).toFixed(2)
                     obj.exchange_rate_sale = ''
                     return obj
                 })
@@ -671,6 +654,27 @@
                 this.form_contact.telephone =  this.user.telephone
 
                 this.optionDocument()
+            },
+            changeQuantity(row, value, input) {
+                value = Math.max(1, parseInt(value) || 1)
+                if (input) input.value = value
+
+                let sub_total = parseFloat(row.sale_unit_price) * value
+                if (row.currency_type_id === 'USD') sub_total *= this.exchange_rate_sale
+
+                row.cantidad = value
+                row.sub_total = sub_total.toFixed(2)
+                this.calculateSummary()
+
+                let cart = JSON.parse(localStorage.getItem('products_cart') || '[]')
+                let stored = cart.find(x => x.id == row.id)
+                if (stored) {
+                    stored.quantity = value
+                    stored.cantidad = value
+                    localStorage.setItem('products_cart', JSON.stringify(cart))
+                }
+                if (typeof window.populate === 'function') window.populate()
+                if (typeof window.calculatetotal === 'function') window.calculatetotal()
             },
             deleteItem(id, index) {
                 //remove en fronted

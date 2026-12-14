@@ -19,13 +19,25 @@
                                             value-format="yyyy-MM-dd" format="dd/MM/yyyy" :clearable="true"></el-date-picker>
                         </div>
 
-                        <div class="col-md-6" style="margin-top:29px">
-                            <el-button class="submit" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
+                        <div class="col-md-3">
+                            <label class="control-label">Sucursal</label>
+                            <el-select v-model="form.establishment_id"
+                                       :clearable="establishments.length > 1"
+                                       placeholder="Todas">
+                                <el-option v-for="option in establishments"
+                                           :key="option.id"
+                                           :label="option.name"
+                                           :value="option.id"></el-option>
+                            </el-select>
+                        </div>
+
+                        <div class="col-md-3" style="margin-top:29px">
+                            <el-button class="me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
                             <template v-if="records.length>0">
 
-                                <!-- <el-button class="submit" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button> -->
+                                <el-button class="submit" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
 
-                                <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportal Excel</el-button>
+                                <el-button type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
 
                             </template>
                         </div>
@@ -92,6 +104,7 @@
                 search: {},
                 totals: {},
                 establishment: null,
+                establishments: [],
                 users: [],
                 form: {},
                 pickerOptionsDates: {
@@ -116,6 +129,11 @@
                 .then(response => {
                     this.document_types = response.data.document_types;
                     this.users = response.data.users;
+                    this.establishments = response.data.establishments || [];
+                    // usuario no administrador: el backend solo devuelve (y fuerza) su establecimiento
+                    if (this.establishments.length === 1) {
+                        this.form.establishment_id = this.establishments[0].id
+                    }
                 });
 
 
@@ -140,6 +158,7 @@
                 this.form = {
                     date_start:null,
                     date_end:null,
+                    establishment_id:null,
                 }
 
             },

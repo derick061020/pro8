@@ -10,11 +10,11 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end pt-2 mt-2">
-                <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
-                <el-button type="primary" @click.prevent="clickSubmit">Guardar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button type="primary" @click.prevent="clickSubmit">Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 

@@ -11,6 +11,8 @@
      */
     class UserRelSuscriptionPlansCollection extends ResourceCollection
     {
+        use \App\Traits\LoadsCollectionRelations;
+
         /**
          * Transform the resource collection into an array.
          *
@@ -20,6 +22,9 @@
          */
         public function toArray($request)
         {
+            // Notas de venta pendientes y suscriptores de todo el listado en consultas por lote
+            UserRelSuscriptionPlan::preloadCollectionData($this->getCollectionModels(UserRelSuscriptionPlan::class));
+
             return $this->collection->transform(function ($row, $key) {
 
                 /** @var UserRelSuscriptionPlan $row */

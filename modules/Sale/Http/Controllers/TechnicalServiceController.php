@@ -135,7 +135,7 @@
             $sellers = User::where('establishment_id', auth()->user()->establishment_id)->whereIn('type', ['seller', 'admin'])->orWhere('id', auth()->user()->id)->get();
             $payment_method_types = $this->table('payment_method_types');
             $business_turns = BusinessTurn::where('active', true)->get();
-            $enabled_discount_global = config('tenant.enabled_discount_global');
+            $enabled_discount_global = Configuration::isGlobalDiscountEnabled();
             $is_client = $this->getIsClient();
             $select_first_document_type_03 = config('tenant.select_first_document_type_03');
             $payment_conditions = PaymentCondition::all();
@@ -408,7 +408,7 @@
             $this->reloadPDF($technical_service, $format, $technical_service->filename);
             $temp = tempnam(sys_get_temp_dir(), 'technical_service');
 
-            file_put_contents($temp, $this->getStorage($technical_service->filename, 'technical_service'));
+            file_put_contents($temp, $this->getGeneratedPdf($technical_service->filename, 'technical_service'));
 
             /*
             $headers = [

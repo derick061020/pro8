@@ -16,20 +16,63 @@ use Modules\Order\Models\OrderNote;
 trait TotalsTrait
 {
 
+    /**
+     *
+     * Filtra por sucursal solo cuando se recibe una; sin valor (opción "Todos")
+     * la consulta abarca todos los establecimientos.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder $query
+     * @param  int|null $establishment_id
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    /**
+     * Consultas livianas para los totales del dashboard: sin las relaciones de
+     * $with del modelo (usuario, ítems, invoice, nota, etc.) que aquí no se
+     * usan; los pagos, si se piden, en una sola consulta y solo con el monto.
+     *
+     * @param  string $model       Clase del modelo (Document, SaleNote, Purchase)
+     * @param  string|null $payments Relación de pagos a cargar, o null
+     * @param  bool $payment_method Cargar también el método de pago
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    protected function leanQuery($model, $payments = null, $payment_method = false)
+    {
+        $query = $model::query()->setEagerLoads([]);
+
+        if ($payments) {
+            $query->with([$payments => function ($relation) use ($payment_method) {
+                $relation->setEagerLoads([]);
+
+                if ($payment_method) {
+                    $relation->with('payment_method_type');
+                }
+            }]);
+        }
+
+        return $query;
+    }
+
+    public function filterEstablishment($query, $establishment_id)
+    {
+        if ($establishment_id) {
+            $query->where('establishment_id', $establishment_id);
+        }
+
+        return $query;
+    }
+
     public function get_purchase_totals($establishment_id, $date_start, $date_end)
     {
 
         if($date_start && $date_end){
 
-            $purchases = Purchase::query()->whereIn('state_type_id', ['01','03','05','07','13'])
-                                        ->where('establishment_id', $establishment_id)
+            $purchases = $this->filterEstablishment($this->leanQuery(Purchase::class, 'purchase_payments')->whereIn('state_type_id', ['01','03','05','07','13']), $establishment_id)
                                         ->whereBetween('date_of_issue', [$date_start, $date_end])
                                         ->get();
 
         }else{
 
-            $purchases = Purchase::query()->whereIn('state_type_id', ['01','03','05','07','13'])
-                                        ->where('establishment_id', $establishment_id)
+            $purchases = $this->filterEstablishment($this->leanQuery(Purchase::class, 'purchase_payments')->whereIn('state_type_id', ['01','03','05','07','13']), $establishment_id)
                                         ->get();
         }
 
@@ -73,17 +116,20 @@ trait TotalsTrait
 
         if($date_start && $date_end){
 
-            $expenses = Expense::query()->where('establishment_id', $establishment_id)
+            $expenses = $this->filterEstablishment(Expense::query(), $establishment_id)
                                         ->whereBetween('date_of_issue', [$date_start, $date_end])
                                         ->where('state_type_id','05')
                                         ->get();
 
         }else{
 
-            $expenses = Expense::query()->where('establishment_id', $establishment_id)
+            $expenses = $this->filterEstablishment(Expense::query(), $establishment_id)
                                         ->where('state_type_id','05')
                                         ->get();
         }
+
+        // pagos de todos los gastos en una sola consulta
+        $expenses->loadMissing('payments');
 
         $expenses_total = $expenses->where('currency_type_id', 'PEN')->sum('total');
 
@@ -114,13 +160,11 @@ trait TotalsTrait
     {
 
         if($date_start && $date_end){
-            $sale_notes = SaleNote::query()->whereStateTypeAccepted()
-                                           ->where('establishment_id', $establishment_id)
+            $sale_notes = $this->filterEstablishment($this->leanQuery(SaleNote::class, 'payments')->whereStateTypeAccepted(), $establishment_id)
                                            ->where('changed', false)
                                            ->whereBetween('date_of_issue', [$date_start, $date_end])->get();
         }else{
-            $sale_notes = SaleNote::query()->whereStateTypeAccepted()
-                                           ->where('establishment_id', $establishment_id)
+            $sale_notes = $this->filterEstablishment($this->leanQuery(SaleNote::class, 'payments')->whereStateTypeAccepted(), $establishment_id)
                                            ->where('changed', false)->get();
         }
 
@@ -169,9 +213,9 @@ trait TotalsTrait
     {
 
         if($date_start && $date_end){
-            $documents = Document::query()->where('establishment_id', $establishment_id)->whereBetween('date_of_issue', [$date_start, $date_end])->get();
+            $documents = $this->filterEstablishment($this->leanQuery(Document::class, 'payments'), $establishment_id)->whereBetween('date_of_issue', [$date_start, $date_end])->get();
         }else{
-            $documents = Document::query()->where('establishment_id', $establishment_id)->get();
+            $documents = $this->filterEstablishment($this->leanQuery(Document::class, 'payments'), $establishment_id)->get();
         }
 
         //PEN

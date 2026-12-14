@@ -13,7 +13,52 @@
             <!-- <div class="card-header bg-info">
                 <h3 class="my-0">Listado de Atributos</h3>
             </div> -->
-            <div class="card-body">                
+            <div class="card-body">
+                <div class="row mx-0">
+                    <div class="filter-container col-12">
+                        <div class="btn-filter-content">
+                            <el-button
+                                type="secondary"
+                                class="btn-show-filter mb-2"
+                                :class="{ shift: see_more }"
+                                @click="see_more = !see_more">
+                                {{ see_more ? 'Ocultar filtros' : 'Mostrar filtros' }}
+                            </el-button>
+                        </div>
+                        <div class="row filter-content m-0" v-if="see_more">
+                            <div class="col-lg-4 col-md-4 col-sm-12 pb-2">
+                                <div class="d-flex">
+                                    <div class="d-flex align-items-center me-2 text-nowrap">
+                                        Filtrar por:
+                                    </div>
+                                    <el-select v-model="search.column" @change="search.value = ''">
+                                        <el-option value="description" label="Nombre"></el-option>
+                                        <el-option value="id" label="Código"></el-option>
+                                    </el-select>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-3 col-sm-12 pb-2">
+                                <el-input
+                                    v-model="search.value"
+                                    :placeholder="search.column === 'id' ? 'Buscar por código' : 'Buscar por nombre'"
+                                    prefix-icon="el-icon-search"
+                                    clearable
+                                    style="width: 100%;">
+                                </el-input>
+                            </div>
+                            <div class="col-lg-4 col-md-5 col-sm-12 pb-2 d-flex align-items-center justify-content-lg-end ms-auto">
+                                <div class="attribute-status-filter">
+                                    <span class="text-nowrap">Listar atributos</span>
+                                    <el-select v-model="search.status" class="attribute-status-select">
+                                        <el-option value="all" label="Todos"></el-option>
+                                        <el-option value="active" label="Activos"></el-option>
+                                        <el-option value="inactive" label="Desactivados"></el-option>
+                                    </el-select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div class="col-md-12">
                 <div class="scroll-shadow shadow-left" v-show="showLeftShadow"></div>
                 <div class="scroll-shadow shadow-right" v-show="showRightShadow"></div>
@@ -29,7 +74,10 @@
                         </tr>
                         </thead>
                         <tbody>
-                        <tr v-for="(row, index) in records" :key="index">
+                        <tr v-if="filteredRecords.length === 0">
+                            <td colspan="4" class="text-center text-muted">No se encontraron atributos</td>
+                        </tr>
+                        <tr v-for="row in filteredRecords" :key="row.id">
                             <!-- <td>{{ index + 1 }}</td> -->
                             <td>{{ row.id }}</td>
                             <td class="text-start">
@@ -86,7 +134,26 @@
                 records: [],
                 showLeftShadow: false,
                 showRightShadow: false,
+                see_more: false,
+                search: {
+                    column: 'description',
+                    value: '',
+                    status: 'all',
+                },
             }
+        },
+        computed: {
+            filteredRecords() {
+                const term = this.normalizeText(this.search.value)
+
+                return this.records.filter(row => {
+                    if (this.search.status === 'active' && !row.active) return false
+                    if (this.search.status === 'inactive' && row.active) return false
+                    if (!term) return true
+
+                    return this.normalizeText(row[this.search.column]).includes(term)
+                })
+            },
         },
         created() {
             this.$eventHub.$on('reloadData', () => {
@@ -104,6 +171,13 @@
             });
         },
         methods: {
+            normalizeText(value) {
+                return String(value ?? '')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .trim()
+            },
             checkScrollShadows() {
                 const el = this.$refs.scrollContainer;
                 if (!el) return;
@@ -164,3 +238,18 @@
         }
     }
 </script>
+
+<style scoped>
+.attribute-status-filter {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 100%;
+}
+
+.attribute-status-select {
+    width: 100%;
+    max-width: 220px;
+}
+</style>

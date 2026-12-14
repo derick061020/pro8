@@ -4,6 +4,7 @@
 
     use App\Models\Tenant\ModelTenant;
     use App\Models\Tenant\User;
+    use App\Support\PeruHolidays;
     use Carbon\Carbon;
     use Eloquent;
     use Hyn\Tenancy\Traits\UsesTenantConnection;
@@ -103,11 +104,9 @@
          *
          * @return array
          */
-        public function getCollectionData($extended = false, Carbon $today = null,$holidays=[]) {
+        public function getCollectionData($extended = false, Carbon $today = null) {
 
-            if(empty($today)){
-                $today = Carbon::now();
-            }
+            $today = empty($today) ? Carbon::now() : $today->copy();
             $data = [
                 'id'                              => $this->id,
                 'name'                            => $this->getName(),
@@ -144,25 +143,9 @@
             });
 
 
-            $currentDay = 1;
-            $total_dias = $this->days;
+            // Fecha estimada de fin de la etapa: días hábiles (sin fines de semana ni feriados)
             $data['start_date'] = $today->format('Y-m-d H:i');
-            $days = [];
-            while ($currentDay <= $total_dias) {
-                if ($today->isWeekend()) {
-                    // fin de semana, no hace nada
-                    $days[]="Fin de semana ".$today->format('Y-m-d');
-                } elseif (in_array($today->format('d-m-Y'),$holidays)) {
-                    // Dia festivo, no hace nada
-                    $days[] = 'Feriado '.$today->format('Y-m-d');
-                } else {
-                    ++$currentDay;
-                    $days[] = 'Normal '.$today->format('Y-m-d');
-
-                }
-                    $today = $today->addDay();
-            }
-            $data['CalculoDias'] = $days;
+            $today = PeruHolidays::addDays($today, $this->getDays(), true);
             $data['carbon_end_date'] = $today;
             $data['end_date'] = $today->format('Y-m-d H:i');
             $data['print_name'].=" (Fin estimado) ".$data['end_date'];

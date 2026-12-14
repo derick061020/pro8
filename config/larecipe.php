@@ -14,7 +14,7 @@ return [
     */
 
     'docs'        => [
-        'route'   => '/docs',
+        'route'   => '/legacy-docs',
         'path'    => '/resources/docs',
         'landing' => 'modulo-farmacia',
         'middleware' => ['web'],

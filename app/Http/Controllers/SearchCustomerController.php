@@ -22,7 +22,7 @@
 
             // Extraido de app/Http/Controllers/Tenant/DocumentController.php
             // @todo usar el archivo como busqueda general
-            $customers = Person::with('addresses')
+            $customers = Person::with(['addresses', 'person_type', 'seller', 'zone'])
                 ->whereType('customers')
                 ->whereIsEnabled()
                 ->orderBy('name')
@@ -40,7 +40,7 @@
             // Extraido de app/Http/Controllers/Tenant/DocumentController.php
             // @todo usar el archivo como busqueda general
 
-            $customers = Person::with('addresses')
+            $customers = Person::with(['addresses', 'person_type', 'seller', 'zone'])
                 ->whereType('customers')
                 ->where('id', $id)
                 ->get()
@@ -95,6 +95,7 @@
                 ->whereType('customers')->orderBy('name')
                 ->whereIn('identity_document_type_id', $identity_document_type_id)
                 ->whereIsEnabled()
+                ->with(['addresses', 'person_type', 'seller', 'zone'])
                 ->get()->transform(function ($row) {
                     /** @var  Person $row */
                     return $row->getCollectionData();

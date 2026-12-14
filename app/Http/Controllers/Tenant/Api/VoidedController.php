@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\Api;
 use App\CoreFacturalo\Facturalo;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Voided;
+use App\Services\Tenant\VoidedShippingWindow;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +18,22 @@ class VoidedController extends Controller
 
     public function store(Request $request)
     {
+        // Mismo plazo de comunicación de baja que la anulación web: sin esto la
+        // API enviaba a SUNAT bajas fuera de los días configurados.
+        $error = VoidedShippingWindow::check(
+            collect($request->input('documents', []))->pluck('document_id'),
+            $request->input('date_of_issue')
+        );
+
+        if ($error) {
+            return response()->json([
+                'success' => false,
+                'message' => $error,
+            ], 400);
+        }
+
         $fact = DB::connection('tenant')->transaction(function () use($request) {
-            $facturalo = new Facturalo();
+            $facturalo = app(Facturalo::class);
             $facturalo->save($request->all());
             $facturalo->createXmlUnsigned();
             $facturalo->signXmlUnsigned();
@@ -59,7 +74,7 @@ class VoidedController extends Controller
             throw new Exception('Es requerido el código externo o ticket');
         }
 
-        $facturalo = new Facturalo();
+        $facturalo = app(Facturalo::class);
         $facturalo->setDocument($summary);
         $facturalo->setType('voided');
         $facturalo->statusSummary($summary->ticket);

@@ -36,18 +36,65 @@
                     <div class="col-md-6 form-modern">
                         <label class="control-label">Producto</label>
                         <el-select
+                            ref="selectSearchNormal"
                             v-model="form.item_id"
                             filterable
                             remote
                             placeholder="Ingresar nombre del producto"
+                            popper-class="el-select-items"
                             :remote-method="searchRemoteItems"
-                            :loading="loading">
-                            <el-option
-                            v-for="item in items"
-                            :key="item.value"
-                            :label="item.full_description"
-                            :value="item.id">
-                            </el-option>
+                            :loading="loading"
+                            @change="changeItem">
+                            <template v-for="item in items">
+                                <el-option
+                                    :key="item.id"
+                                    :label="item.full_description"
+                                    :value="item.id">
+                                    <div v-if="item.variations_count > 0"
+                                         class="d-flex align-items-center justify-content-between"
+                                         @click.stop="toggleExpandVariations(item)">
+                                        <span>
+                                            {{ item.full_description }}
+                                            <el-tag type="info">{{ item.variations_count }} variaciones</el-tag>
+                                        </span>
+                                        <span class="d-flex align-items-center">
+                                            <small class="me-2">Stock en variaciones: {{ formatVariationStock(variationsTotalStock(item)) }}</small>
+                                            <i :class="expanded_parent_ids.includes(item.id) ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
+                                        </span>
+                                    </div>
+                                </el-option>
+                                <template v-if="item.variations_count > 0 && expanded_parent_ids.includes(item.id)">
+                                    <template v-for="group in variationGroups(item)">
+                                        <div v-if="group.name"
+                                             :key="'variation-group-' + item.id + '-' + group.key"
+                                             class="variation-group-header">
+                                            <span v-if="group.color"
+                                                  class="variation-group-header__dot"
+                                                  :style="{ background: group.color }"></span>
+                                            <span class="variation-group-header__name">{{ group.name }}</span>
+                                            <small>{{ formatVariationStock(group.stock) }} en stock</small>
+                                        </div>
+                                        <el-option
+                                            v-for="variation in group.variations"
+                                            :key="'variation-' + variation.id"
+                                            :label="variation.description"
+                                            :value="variation.id"
+                                            class="variation-child-option">
+                                            <div class="d-flex align-items-center justify-content-between">
+                                                <span class="d-flex align-items-center">
+                                                    <variation-chips v-if="variation.rest_attributes.length"
+                                                                     :attributes="variation.rest_attributes"></variation-chips>
+                                                    <template v-else>{{ variation.variation_label || variation.description }}</template>
+                                                    <small class="text-soft ms-2">{{ variation.internal_id }}<template v-if="variation.barcode"> · {{ variation.barcode }}</template></small>
+                                                </span>
+                                                <span class="text-end variation-child-option__price">
+                                                    Stock: {{ formatVariationStock(variation.stock) }}
+                                                </span>
+                                            </div>
+                                        </el-option>
+                                    </template>
+                                </template>
+                            </template>
                         </el-select>
                         <!-- <el-select v-model="form.item_id"
                                    filterable clearable>
@@ -73,15 +120,15 @@
                 </div>
 
                 <div class="col-md-6" style="margin-top:29px">
-                    <el-button class="submit" type="primary" @click.prevent="getRecordsByFilter"
+                    <el-button type="primary" @click.prevent="getRecordsByFilter"
                                :loading="loading_submit" icon="el-icon-search">Buscar
                     </el-button>
                     <template v-if="records.length>0">
 
-                        <el-button class="submit" type="danger" icon="el-icon-tickets"
+                        <el-button class="me-2" type="danger" icon="el-icon-tickets"
                                    @click.prevent="clickDownload('pdf')">Exportar PDF
                         </el-button>
-                        <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i
+                        <el-button type="success" @click.prevent="clickDownload('excel')"><i
                             class="fa fa-file-excel"></i> Exportar Excel
                         </el-button>
                         <p class="text-danger"><b>NOTA:</b> Las descarga de los reportes corresponden a su almacén asignado.</p>
@@ -124,9 +171,12 @@ import moment from 'moment'
 import queryString from 'query-string'
 import {mapState} from "vuex/dist/vuex.mjs";
 import AdvancedItemsSearch from './AdvancedItemsSearch.vue'
+import VariationChips from '@views/items/partials/variation_chips.vue'
+import { itemVariations } from '@mixins/item-variations'
 
 export default {
-    components: {AdvancedItemsSearch},
+    mixins: [itemVariations],
+    components: {AdvancedItemsSearch, VariationChips},
     props: {
         resource: String,
     },
@@ -211,15 +261,15 @@ export default {
                             this.items = [];
                         }
                     });
-            } 
+            }
         },
         checkScrollShadows() {
             const el = this.$refs.scrollContainer;
             if (!el) return;
-            
+
             const scrollLeft = el.scrollLeft;
             const scrollRight = el.scrollWidth - el.clientWidth - scrollLeft;
-            
+
             this.showLeftShadow = scrollLeft > 1;
             this.showRightShadow = scrollRight > 1;
         },
@@ -267,6 +317,19 @@ export default {
         setItemId(item_id) {
             this.form.item_id = item_id
         },
+        changeItem(item_id) {
+            const item = this.items.find(row => row.id === item_id)
+
+            if (item && item.variations_count > 0) {
+                this.form.item_id = null
+                if (!this.expanded_parent_ids.includes(item.id)) {
+                    this.expanded_parent_ids.push(item.id)
+                }
+                this.$nextTick(() => {
+                    this.$refs.selectSearchNormal.visible = true
+                })
+            }
+        },
         events() {
             this.$eventHub.$on('reloadData', () => {
                 this.getRecords()
@@ -285,14 +348,37 @@ export default {
                 this.form.date_end = this.form.date_start
             }
         },
-        clickDownload(type) {
+        async clickDownload(type) {
             if (!this.form.item_id) {
                 return this.$message.error('El producto es obligatorio')
             }
             let query = queryString.stringify({
                 ...this.form
             });
-            window.open(`/${this.resource}/${type}/?${query}`, '_blank');
+            await this.$http.get(`/${this.resource}/${type}/?${query}`, { responseType: 'blob' })
+                .then(async (response) => {
+                    const contentType = response.headers['content-type'] || '';
+                    // Si el servidor devuelve un JSON, es un mensaje (p. ej. descarga por
+                    // lotes en bandeja). Si devuelve un stream/archivo, se abre la ventana.
+                    if (contentType.includes('application/json')) {
+                        
+                        const json = JSON.parse(await response.data.text());
+                        this.$message.success(json.message);
+                    } else {
+                        const blobUrl = window.URL.createObjectURL(response.data);
+                        window.open(blobUrl, '_blank');
+                    }
+                })
+                .catch(async (error) => {
+                    // Un error (422/500) también puede venir como blob JSON: extraer mensaje.
+                    let message = 'Ocurrió un error al generar el reporte';
+                    if (error.response && error.response.data && typeof error.response.data.text === 'function') {
+                        try {
+                            message = JSON.parse(await error.response.data.text()).message || message;
+                        } catch (e) { /* respuesta no-JSON, se usa el mensaje por defecto */ }
+                    }
+                    this.$message.error(message);
+                });
         },
         customIndex(index) {
             return (this.pagination.per_page * (this.pagination.current_page - 1)) + index + 1

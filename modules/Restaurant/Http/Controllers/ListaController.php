@@ -30,17 +30,29 @@ class ListaController extends Controller
 {
     $categories = Category::all();
 
-    $categoriesWithProducts = $categories->map(function ($category) {
-        $products = Item::where('apply_restaurant', 1)
-            ->where('category_id', $category->id)
-            ->get();
+    // Productos de todas las categorias en una sola consulta, no una por categoria
+    $empty_products = Item::query()->getModel()->newCollection();
+    $products_by_category = $categories->isEmpty()
+        ? collect()
+        : Item::where('apply_restaurant', 1)
+            ->whereIn('category_id', $categories->pluck('id'))
+            ->get()
+            ->groupBy('category_id');
+
+    // Solo las categorias con platos publicados: las demas (por ejemplo, de la tienda) quedarian vacias en la carta
+    $categoriesWithProducts = $categories->map(function ($category) use ($products_by_category, $empty_products) {
+        $products = $products_by_category->get($category->id, $empty_products);
 
         return [
             'category' => $category,
             'products' => $products,
         ];
-    });
-    return view('restaurant::lista', compact('categoriesWithProducts'));
+    })->filter(fn ($categoryData) => $categoryData['products']->isNotEmpty())->values();
+
+    // La vista toma el logo de la empresa
+    $company = \App\Models\Tenant\Company::first();
+
+    return view('restaurant::lista', compact('categoriesWithProducts', 'company'));
 }
 
 

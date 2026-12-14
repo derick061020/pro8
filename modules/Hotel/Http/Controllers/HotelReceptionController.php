@@ -9,9 +9,12 @@ use Modules\Hotel\Models\HotelRent;
 use Illuminate\Http\Request;
 use App\Models\Tenant\Establishment;
 use App\Models\Tenant\User;
+use Modules\Hotel\Traits\FindsByUserEstablishment;
 
 class HotelReceptionController extends Controller
 {
+    use FindsByUserEstablishment;
+
 	public function index()
 	{
 		$rooms = $this->getRooms();
@@ -78,6 +81,12 @@ class HotelReceptionController extends Controller
         $rooms = HotelRoom::with('category', 'floor', 'rates')
             ->where('establishment_id',auth()->user()->establishment_id);
 
+        // "Mostrar habitación" apagado la ocultaba solo del listado de
+        // habitaciones; una ocupada se sigue mostrando hasta su check-out.
+        $rooms->where(function ($query) {
+            $query->where('active', true)->orWhere('status', 'OCUPADO');
+        });
+
         if ($request->has('hotel_floor_id') && !empty($request->hotel_floor_id)) {
             $rooms->where('hotel_floor_id', $request->hotel_floor_id);
         }
@@ -87,11 +96,12 @@ class HotelReceptionController extends Controller
         if ($request->has('hotel_name_room') && !empty($request->hotel_name_room)) {
             $rooms->where('name','LIKE',  "%{$request->hotel_name_room}%");
         }
-        $rooms =  $rooms->orderBy('name')->get()->each(function ($room) {
+        $rooms = $rooms->orderBy('name')->get();
+        $last_rents = $this->getLastRentsByRoom($rooms);
+
+        $rooms = $rooms->each(function ($room) use ($last_rents) {
             if ($room->status === 'OCUPADO') {
-                $rent = HotelRent::where('hotel_room_id', $room->id)
-                    ->orderBy('id', 'DESC')
-                    ->first();
+                $rent = $last_rents->get($room->id);
                 $room->rent = $rent;
             } else {
                 $room->rent = [];
@@ -106,6 +116,27 @@ class HotelReceptionController extends Controller
         ], 200);
     }
     /**
+     * Ultimo alquiler de cada cuarto ocupado, en dos consultas para todo el listado
+     * en lugar de una por cuarto.
+     *
+     * @param  \Illuminate\Support\Collection $rooms
+     * @return \Illuminate\Support\Collection  alquileres por hotel_room_id
+     */
+    private function getLastRentsByRoom($rooms)
+    {
+        $room_ids = $rooms->where('status', 'OCUPADO')->pluck('id');
+
+        if ($room_ids->isEmpty()) return collect();
+
+        $rent_ids = HotelRent::whereIn('hotel_room_id', $room_ids)
+            ->selectRaw('MAX(id) as id')
+            ->groupBy('hotel_room_id')
+            ->pluck('id');
+
+        return HotelRent::whereIn('id', $rent_ids)->get()->keyBy('hotel_room_id');
+    }
+
+    /**
      * Devuelve informacion de cuartos disponibles
      *
      * @return \Illuminate\Database\Eloquent\Builder[]|\Illuminate\Database\Eloquent\Collection|\Illuminate\Support\Collection|\Modules\Hotel\Models\HotelRoom[]
@@ -115,6 +146,12 @@ class HotelReceptionController extends Controller
         $rooms = HotelRoom::with('category', 'floor', 'rates', 'establishment')
             ->where('establishment_id',auth()->user()->establishment_id);
 
+        // "Mostrar habitación" apagado la ocultaba solo del listado de
+        // habitaciones; una ocupada se sigue mostrando hasta su check-out.
+        $rooms->where(function ($query) {
+            $query->where('active', true)->orWhere('status', 'OCUPADO');
+        });
+
         if (request('hotel_floor_id')) {
             $rooms->where('hotel_floor_id', request('hotel_floor_id'));
         }
@@ -123,11 +160,12 @@ class HotelReceptionController extends Controller
         }
 
         $rooms->orderBy('name');
-        return $rooms->get()->each(function ($room) {
+        $rooms = $rooms->get();
+        $last_rents = $this->getLastRentsByRoom($rooms);
+
+        return $rooms->each(function ($room) use ($last_rents) {
             if ($room->status === 'OCUPADO') {
-                $rent = HotelRent::where('hotel_room_id', $room->id)
-                    ->orderBy('id', 'DESC')
-                    ->first();
+                $rent = $last_rents->get($room->id);
                 $room->rent = $rent;
             } else {
                 $room->rent = [];
@@ -139,7 +177,7 @@ class HotelReceptionController extends Controller
 
     public function getItem($id)
     {
-        $rent = HotelRent::findOrFail($id);
+        $rent = $this->findForUser(HotelRent::class, $id);
 
         $item = $rent->items->where('type', 'HAB')->where('payment_status', 'PAID')->first();
         $item_debt = $rent->items->where('type', 'HAB')->where('payment_status', 'DEBT')->first();
@@ -156,6 +194,19 @@ class HotelReceptionController extends Controller
 
     public function changeUserEstablishment(Request $request)
     {
+        // Solo el admin ve el selector de sucursales; sin esto un recepcionista
+        // se pasaba a otra sucursal y operaba sus habitaciones y series.
+        if (auth()->user()->type !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Solo un administrador puede cambiar de establecimiento.',
+            ], 403);
+        }
+
+        $request->validate([
+            'establishment_id' => ['required', 'integer', 'exists:tenant.establishments,id'],
+        ]);
+
         $user = User::findOrFail(auth()->user()->id);
         $user->establishment_id = $request->establishment_id;
         $user->save();

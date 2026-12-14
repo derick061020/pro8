@@ -2,10 +2,13 @@
 
 namespace App\Http\Resources\Tenant;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class ItemWarehouseCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -14,6 +17,11 @@ class ItemWarehouseCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+      // Relaciones que cada fila lee al transformarse: se cargan una sola vez
+      $this->loadCollectionRelations(['warehouse', 'item' => function ($query) {
+              $query->whereFilterWithOutRelations();
+          }]);
+
       return $this->collection->transform(function($row, $key) {
           return [
               'id' => $row->id,

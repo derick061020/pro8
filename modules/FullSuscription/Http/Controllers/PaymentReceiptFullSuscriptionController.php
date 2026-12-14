@@ -79,6 +79,9 @@ use Modules\FullSuscription\Http\Resources\SuscriptionPlansCollection;
                 }
             }
 
+            // Relaciones que getCollectionData() lee por cada orden
+            $orders->with(['suscription.suscription_plan', 'documentable']);
+
             return new SuscriptionOrderCollection($orders->latest('date_of_issue')->paginate(config('tenant.items_per_page')));
         }
 
@@ -99,13 +102,29 @@ use Modules\FullSuscription\Http\Resources\SuscriptionPlansCollection;
 
         public function generate($id)
         {
-            $order    = SuscriptionOrder::findOrFail($id);
+            $order = SuscriptionOrder::findOrFail($id);
+
+            // solo se emite el comprobante de una orden pagada
+            if ($order->status !== SuscriptionOrder::STATUS_PAID) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'La orden aún no está pagada',
+                ], 422);
+            }
+
             $response = $order->generate();
+
+            if ($response === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'La orden ya tiene comprobante',
+                ], 422);
+            }
 
             return response()->json([
                 'success' => $response['success'],
                 'message' => $response['message'],
-            ]);
+            ], $response['success'] ? 200 : 422);
         }
         public function Tables()
         {
@@ -152,7 +171,8 @@ use Modules\FullSuscription\Http\Resources\SuscriptionPlansCollection;
         public function getLocationCascade()
         {
             $locations = [];
-            $departments = Department::where('active', true)->get();
+            // provincias y distritos en una sola carga (antes: una consulta por departamento y por provincia)
+            $departments = Department::where('active', true)->with('provinces.districts')->get();
             foreach ($departments as $department) {
                 $children_provinces = [];
                 foreach ($department->provinces as $province) {
@@ -204,7 +224,7 @@ use Modules\FullSuscription\Http\Resources\SuscriptionPlansCollection;
 
             return [
                 'success' => true,
-                'message' => 'Matrícula eliminada con éxito'
+                'message' => 'Plan eliminado con éxito'
             ];
 
         }

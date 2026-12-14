@@ -14,17 +14,61 @@
 
 5.- [https://facturaloperu.com](https://facturaloperu.com) no se hace responsable por los daños o perjuicios del uso del código de este software cuando no ha sido distribuido directamente por [https://facturaloperu.com](https://facturaloperu.com)
 
+## Aviso de seguridad: actualización de imágenes PHP (octubre 2026)
+
+El 21 de octubre de 2026 PHP publicó una actualización urgente por dos vulnerabilidades críticas, **CVE-2026-109618** y **CVE-2026-109619** ("PHP2Shell"), que permiten ejecución remota de código sin autenticación. No existe mitigación por configuración; la única solución es actualizar PHP.
+
+Las imágenes Docker del facturador se reconstruyeron sobre la imagen oficial `php:8.2.35-fpm-bookworm`, versión que corrige ambas vulnerabilidades:
+
+| Servicio | Imagen anterior | Imagen nueva | Dockerfile |
+|---|---|---|---|
+| PHP-FPM (aplicación web) | `buhola/php-fpm:8.2.1` | `buhola/php-fpm:8.2.35` | `docker/php-fpm/Dockerfile` |
+| Supervisor (colas) | `rash07/supervisor-php:8.2` | `buhola/supervisor-php:8.2.35` | `docker/supervisor/Dockerfile` |
+| Scheduling (tareas programadas) | `buhola/scheduling:8.2.1` | `buhola/scheduling:8.2.35` | `docker/scheduling/Dockerfile` |
+
+-   Se mantienen las mismas extensiones (pdo_mysql, mbstring, exif, pcntl, bcmath, gd, intl, soap, zip, curl, xml) y OPcache activado; el funcionamiento del facturador no cambia.
+-   Cada Dockerfile valida la versión de PHP durante el build y falla si es menor a 8.2.35.
+
+### Cambios que debe hacer en su servidor
+
+1.  En su `docker-compose.yml`, reemplace las imágenes de los servicios de PHP-FPM, supervisor y scheduling por las de la columna "Imagen nueva".
+2.  Descargue las imágenes y recree los contenedores:
+
+    ```bash
+    docker compose pull
+    docker compose up -d
+    ```
+
+3.  Verifique la versión de PHP en cada contenedor (use los nombres de servicio de su `docker-compose.yml`):
+
+    ```bash
+    docker compose exec <servicio-fpm> php -v
+    docker compose exec <servicio-supervisor> php -v
+    docker compose exec <servicio-scheduling> php -v
+    ```
+
+    Los tres deben mostrar **PHP 8.2.35**. Si alguno muestra una versión anterior, ese servidor sigue expuesto.
+
+Si construye las imágenes localmente, hágalo desde la raíz del repositorio:
+
+```bash
+docker build -t buhola/php-fpm:8.2.35 docker/php-fpm
+docker build -t buhola/supervisor-php:8.2.35 docker/supervisor
+docker build -t buhola/scheduling:8.2.35 docker/scheduling
+```
+
+
 ## Manuales de Instalación
 
-[Windows ](https://manual.pro8.uio.la/devs/despliegue/plataformas/windows "Clic")
+[Windows ](/docs/devs/despliegue/plataformas/windows "Clic")
 <br>
 [Docker - Linux](https://git.buho.la/-/snippets/79 "Clic")
 <br>
-[Linux - SSL](https://manual.pro8.uio.la/devs/despliegue/seguridad/instalar-ssl "Clic")
+[Linux - SSL](/docs/devs/despliegue/seguridad/instalar-ssl "Clic")
 <br>
-[Valet - Linux](https://manual.pro8.uio.la/devs/despliegue/plataformas/valet-linux "Clic")
+[Valet - Linux](/docs/devs/despliegue/plataformas/valet-linux "Clic")
 <br>
-[Linux - gestión externa de SSL](https://manual.pro8.uio.la/devs/despliegue/seguridad/gestion-externa-ssl "Clic")
+[Linux - gestión externa de SSL](/docs/devs/despliegue/seguridad/gestion-externa-ssl "Clic")
 
 ### Scripts de instalación con Docker
 
@@ -43,23 +87,23 @@ Linux - Ubuntu 20 - 24 - Docker - SSL opcional<br>
 
 -   Docker
 
-[SSL](https://manual.pro8.uio.la/devs/despliegue/seguridad/instalar-ssl "Clic") <br>
+[SSL](/docs/devs/despliegue/seguridad/instalar-ssl "Clic") <br>
 
 [Script](https://git.buho.la/-/snippets/13 "Clic") <br>
 
-[SSL AUTOMATICO](https://manual.pro8.uio.la/devs/despliegue/seguridad/ssl-cloudflare "Clic") <br>
+[SSL AUTOMATICO](/docs/devs/despliegue/seguridad/ssl-cloudflare "Clic") <br>
 
 ### Manuales de Usuario
 
 [Manual de usuario](https://docs.google.com/document/d/1i7yKGy3rIvv9TrnwRWZifTuZMMnZ8dbWpqcjPZ3ClmE/edit "Clic")<br>
-[Manual de Tareas Programadas](https://manual.pro8.uio.la/devs/Manual-de-Usuario/Tareas-Programadas "Clic")<br>
-[Manual de Cambio de Entorno (Usuario secundario)](https://manual.pro8.uio.la/devs/Manual-de-Usuario/Cambio-de-Entorno "Clic")<br>
-[Configuración esencial para tu cuenta de facturación](https://manual.pro8.uio.la/devs/guias-adicionales/Configuracion-esencial-para-tu-cuenta-de-facturacion "Clic")
+[Manual de Tareas Programadas](/docs/app/configuracion/tareas-programadas "Clic")<br>
+[Manual de Cambio de Entorno (Usuario secundario)](/docs/app/informate/usuario-secundario-sol "Clic")<br>
+[Configuración esencial para tu cuenta de facturación](/docs/app/empieza-aqui/primeros-pasos "Clic")
 
 ## API
 
 [Descargar colección para Postman](https://drive.google.com/file/d/1JQctRCIZdC7K30JiizruKkPUaBSs_xml/view?usp=sharing "Clic")<br>
-[Documentación - Ver json con respuestas](https://manual.pro8.uio.la/devs/api/introduccion "Clic")<br>
+[Documentación de la API](/docs/api/tenant/introduccion "Clic")<br>
 
 ## Pruebas online
 
@@ -79,63 +123,56 @@ Contraseña: empresa@gmail.com
 
 ## Manuales adicionales
 
-### Conexión
+### Conexión y Acceso SSH
 
-Conexión remota al servidor: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/conexion/conexion-remota "Clic")<br>
-Guía acceso SSH - Putty: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/conexion/conexion-ssh-putty "Clic")<br>
-Conexión servidor Winscp: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/conexion/conexion-winscp "Clic")<br>
-Montar proyecto en /home: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/conexion/montar-proyecto-en-home "Clic")<br>
+Conexión remota al servidor: [Guía](/docs/devs/servidor/conexion-remota "Clic")<br>
+Guía acceso SSH - Putty: [Guía](/docs/devs/servidor/conexion-ssh-putty "Clic")<br>
+Conexión servidor WinSCP: [Guía](/docs/devs/servidor/conexion-winscp "Clic")<br>
+Montar proyecto en /home: [Guía](/docs/devs/servidor/montar-proyecto-home "Clic")<br>
 
-### Manipulación de archivos dentro del servidor
+### Administración de Servidores
 
-Documentación del archivo .ENV: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/Manipular-datos/archivo-env "Clic")<br>
-Incrementar recursos - servidor: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/Manipular-datos/recursos.servidor "Clic")<br>
-Incrementar recursos - aplicación: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/Manipular-datos/incrementar-recursos "Clic")<br>
-Configuracion de correo electrónico emisor: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/Manipular-datos/correo-electronico-emisor "Clic")<br>
-Configuracion de correo emisor por cliente: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Manipular-datos/CORREO-ELECTR%C3%93NICO-EMISOR-cliente "Clic")<br>
-Manual - Cambio de dominio: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Manipular-datos/cambio-de-dominio "Clic")<br>
-Linux - Eliminar temporales: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/Manipular-datos/eliminar-temporales "Clic")<br>
-Linux - Eliminar archivos por extensión: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/Manipular-datos/eliminar-archivos-por-extension "Clic")<br>
-Configuración servidor alterno SUNAT: [Guía](https://manual.pro8.uio.la/devs/devops/manuales-adicionales/Manipular-datos/configuracion-servidor-alterno-sunat "Clic")<br>
-Habilitar debug: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Manipular-datos/habilitar-debug "Clic")<br>
-Configuración de API RUC/DNI (APIPERU): [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Manipular-datos/configuracion-api "Clic")<br>
-Configuración de tareas programadas (crontab-LAMP): [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Manipular-datos/config-tareas-programadas "Clic")<br>
+Guía incrementar espacio disco: [Guía](/docs/devs/servidor/incrementar-espacio-disco "Clic")<br>
+Limpiar inodes: [Guía](/docs/devs/servidor/limpiar-inodes "Clic")<br>
+Habilitar puertos en Google Cloud: [Manual](/docs/devs/servidor/habilitar-puertos "Clic")<br>
+Migración de servidor con Docker: [Guía](/docs/devs/despliegue/mantenimiento/migracion-server-docker "Clic")<br>
 
-### Base de datos
+### Docker y Contenedores
 
-Guía acceso a base de datos: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Acceso-DB/Guia-acceso-a-base-de-datos "Clic")<br>
-Cambiar Contraseña root: [enlace](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Acceso-DB/Cambiar-Contrase%C3%B1a-root "clic")<br>
+Iniciar servicios docker: [Guía](/docs/devs/docker/iniciar-servicios "Clic")<br>
+Guía generar backup: [Guía](/docs/devs/docker/generar-backup "Clic")<br>
+Restauración de Mysql en Docker: [Guía](/docs/devs/docker/restauracion-mysql "Clic")<br>
 
-### Docker
+### Base de Datos
 
-Iniciar servicios docker: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Doker/Iniciar-servicios "Clic")<br>
-Guía generar backup: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Doker/Generar-backup "Clic")<br>
-Restauración de Mysql|Docker: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Doker/Restauracion-MySQL "Clic")<br>
+Guía acceso a base de datos: [Guía](/docs/devs/base-de-datos/acceso-base-datos "Clic")<br>
+Cambiar contraseña root en MariaDB: [Guía](/docs/devs/base-de-datos/cambiar-contrasena-root "Clic")<br>
+Cambio de estados desde base de datos: [Guía](/docs/devs/base-de-datos/ingreso-a-la-db "Clic")<br>
 
-### Servidores
+### Manipulación de Datos y Configuración
 
-Guía incrementar espacio disco: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Servidores/Guia-incrementar-espacio-disco "Clic")<br>
-Limpiar inodes: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Servidores/Limpiar-Inodes "Clic")<br>
-Migración servidor: [Guía](https://manual.pro8.uio.la/devs/devops/migracion-server-docker "Clic")<br>
-Habilitar puertos en Google Cloud: [Manual](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Servidores/Habilitar-Puertos "clic")<br>
+Documentación del archivo .ENV: [Guía](/docs/devs/configuracion/archivo-env "Clic")<br>
+Habilitar modo debug: [Guía](/docs/devs/configuracion/habilitar-debug "Clic")<br>
+Manual - Cambio de dominio: [Guía](/docs/devs/configuracion/cambio-dominio "Clic")<br>
+Configuración servidor alterno SUNAT: [Guía](/docs/devs/configuracion/servidor-alterno-sunat "Clic")<br>
+Configuración de API RUC/DNI (APIPERU): [Guía](/docs/devs/configuracion/configuracion-api "Clic")<br>
+Configuración de tareas programadas (Crontab): [Guía](/docs/devs/configuracion/tareas-programadas "Clic")<br>
+Configuración de correo emisor por cliente: [Guía](/docs/devs/configuracion/correo-emisor-cliente "Clic")<br>
+Incrementar recursos - Servidor: [Guía](/docs/devs/servidor/recursos-servidor "Clic")<br>
+Incrementar recursos - PHP / Aplicación: [Guía](/docs/devs/configuracion/incrementar-recursos-app "Clic")<br>
+Linux - Eliminar temporales: [Guía](/docs/devs/servidor/eliminar-temporales "Clic")<br>
+Linux - Eliminar archivos por extensión: [Guía](/docs/devs/servidor/eliminar-archivos-extension "Clic")<br>
+Regeneración de comprobantes: [Guía](/docs/devs/configuracion/recreacion-documentos "Clic")<br>
 
-### Funcionalidades
+### DevOps y Repositorios
 
-ICBPER en POS: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Funcionalidades/ICBPER-en-POS "Clic")<br>
+Crear repositorio espejo (Mirror en GitLab): [Guía](/docs/devs/devops/repositorio-espejo "Clic")<br>
+Configuración SSH para git.buho.la: [Guía](/docs/devs/devops/ssh-git-buho-manual "Clic")<br>
+Limpiar caché de Laravel: [Guía](/docs/devs/devops/limpiar-cache "Clic")<br>
 
-### Laragon
+### Módulos del Facturador (App)
 
-Acceso red local - laragon: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Laragon/Acceso-Laragol "Clic")<br>
-
-### Errores comunes
-
-Procedimiento para solucionar error 1033 SUNAT: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/Errores-comunes/error-sunat "Clic")<br>
-
-### No clasificados
-
-Recreación de documentos: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/No-clasificados/Recreacion-documentos "Clic")<br>
-Manual de cambios privados: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/No-clasificados/Crear-repositorio-independiente "Clic")<br>
-Validador documentos: [Guía](https://manual.pro8.uio.la/devs/devops/Manuales-adicionales/No-clasificados/Validar-Documento "Clic")<br>
+ICBPER en Punto de Venta (POS): [Guía](/docs/app/esenciales/ventas/pos/icbper "Clic")<br>
 
 ## Soporte
 

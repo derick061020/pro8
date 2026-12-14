@@ -245,7 +245,7 @@ use App\Http\Controllers\Tenant\SaleNoteController;
                 'document_type_id' => '80',
             ]), null)->first();
             $ids = [];
-            $time_of_issue = Carbon::now()->format('H:m:s');
+            $time_of_issue = Carbon::now()->format('H:i:s');
             for ($i = 0; $i < $qtyPeriods; $i++) {
                 $date_of_issue = $start_date;
                 $date = $start_date;
@@ -418,6 +418,70 @@ use App\Http\Controllers\Tenant\SaleNoteController;
             return $this->exchange_rate_sale;
         }
 
+        /**
+         * Notas de venta no canceladas de la suscripcion, precargadas por el listado
+         * (null = se consultan). No es un atributo: no sale en toArray().
+         *
+         * @var \Illuminate\Support\Collection|null
+         */
+        public $preloaded_pending_sale_notes = null;
+
+        /**
+         * Trae en una consulta las notas de venta pendientes de todas las suscripciones
+         * del listado (estado y proximo vencimiento) y los suscriptores de sus planes.
+         *
+         * @param iterable $records
+         *
+         * @return void
+         */
+        public static function preloadCollectionData($records)
+        {
+            $records = collect($records)->filter(function ($record) {
+                return $record instanceof self && $record->preloaded_pending_sale_notes === null;
+            });
+
+            if ($records->isEmpty()) return;
+
+            $sale_note_ids = $records->map(function ($record) {
+                return $record->getSaleNoteIds();
+            })->flatten()->unique()->values()->all();
+
+            $sale_notes = empty($sale_note_ids)
+                ? collect()
+                : SaleNote::whereFilterWithOutRelations()
+                    ->whereIn('id', $sale_note_ids)
+                    ->where('total_canceled', false)
+                    ->get(['id', 'due_date'])
+                    ->keyBy('id');
+
+            foreach ($records as $record) {
+                $record->preloaded_pending_sale_notes = collect($record->getSaleNoteIds())
+                    ->map(function ($id) use ($sale_notes) {
+                        return $sale_notes->get($id);
+                    })
+                    ->filter()
+                    ->values();
+            }
+
+            SuscriptionPlan::preloadSubscribers(
+                $records->filter(function ($record) {
+                    return $record->relationLoaded('suscription_plan');
+                })->map(function ($record) {
+                    return $record->suscription_plan;
+                })->filter()
+            );
+        }
+
+        /**
+         * @return array
+         */
+        private function getSaleNoteIds(): array
+        {
+            if (empty($this->sale_notes)) return [];
+
+            return array_values(array_unique(array_filter(array_map('intval', explode(',', $this->sale_notes)))));
+        }
+
         public function getCollectionData($withDocuments = false)
         {
             $data = $this->toArray();
@@ -459,22 +523,31 @@ use App\Http\Controllers\Tenant\SaleNoteController;
         private function addPeriodToDate(Carbon $date, string $period, int $qty): Carbon
         {
             return match ($period) {
-                'Y' => $date->addYears($qty),
+                // meses y años sin desborde, igual que orderCreationDate (31/01 + 1 mes = 28/02)
+                'Y' => $date->addYearsNoOverflow($qty),
                 'D' => $date->addDays($qty),
                 'W' => $date->addWeeks($qty),
                 'Q' => $date->addDays($qty * 15),   // quincenal: 15 días por cobro
-                'B' => $date->addMonths($qty * 2),  // bimestral
-                'T' => $date->addMonths($qty * 3),  // trimestral
-                'S' => $date->addMonths($qty * 6),  // semestral
-                default => $date->addMonths($qty),  // mensual y fallback
+                'B' => $date->addMonthsNoOverflow($qty * 2),  // bimestral
+                'T' => $date->addMonthsNoOverflow($qty * 3),  // trimestral
+                'S' => $date->addMonthsNoOverflow($qty * 6),  // semestral
+                default => $date->addMonthsNoOverflow($qty),  // mensual y fallback
             };
         }
 
         /**
-         * Calcula el estado de la suscripción: en_prueba, activa, pendiente_pago, vencida.
+         * Calcula el estado de la suscripción: pausada, cancelada, en_prueba, activa, pendiente_pago, vencida.
          */
         public function calculateStatus(): string
         {
+            // El estado guardado manda: una suscripción suspendida o cancelada no se muestra como activa
+            if ($this->subscription_status === self::STATUS_PAUSED) {
+                return 'pausada';
+            }
+            if (in_array($this->subscription_status, ['cancelled', self::STATUS_CANCELED], true)) {
+                return 'cancelada';
+            }
+
             $today = Carbon::today();
 
             // Período de prueba: entre trial_start_date (inclusive) y start_date (exclusive)
@@ -508,6 +581,14 @@ use App\Http\Controllers\Tenant\SaleNoteController;
          */
         private function hasPendingPayment(): bool
         {
+            if ($this->preloaded_pending_sale_notes !== null) {
+                $today = Carbon::today()->toDateString();
+
+                return $this->preloaded_pending_sale_notes->contains(function ($note) use ($today) {
+                    return $note->due_date && $note->due_date->format('Y-m-d') < $today;
+                });
+            }
+
             if (empty($this->sale_notes)) return false;
             $ids = array_filter(array_map('intval', explode(',', $this->sale_notes)));
             if (empty($ids)) return false;
@@ -523,6 +604,23 @@ use App\Http\Controllers\Tenant\SaleNoteController;
          */
         public function getNextDueDate(): ?string
         {
+            if ($this->preloaded_pending_sale_notes !== null) {
+                $notes = $this->preloaded_pending_sale_notes;
+
+                if ($notes->isEmpty()) return null;
+
+                // igual que orderBy('due_date')->first(): las notas sin fecha van primero
+                $without_due_date = $notes->contains(function ($note) {
+                    return !$note->due_date;
+                });
+
+                if ($without_due_date) return null;
+
+                return $notes->map(function ($note) {
+                    return $note->due_date->format('Y-m-d');
+                })->min();
+            }
+
             if (empty($this->sale_notes)) return null;
             $ids = array_filter(array_map('intval', explode(',', $this->sale_notes)));
             if (empty($ids)) return null;
@@ -1202,10 +1300,11 @@ use App\Http\Controllers\Tenant\SaleNoteController;
         $_data = [
             'suscription_id' => $this->id,
             'type' => SuscriptionOrder::TYPE_SUSCRIPTION_ORDER,
-            'amount' => $this->total,
+            // monto del periodo: solo los ítems que aplican en este cobro (apply_in_period)
+            'amount' => $this->totalsForPeriod($this->nextPeriodNumber())['total'],
             'date_of_payment' => $data['date_of_payment'] ?? null,
             'date_of_issue' => $data['date_of_issue'] ?? Carbon::now()->format('Y-m-d'),
-            'date_of_due' => $this->orderCreationDate()->format('Y-m-d'),
+            'date_of_due' => $data['date_of_due'] ?? $this->orderCreationDate()->format('Y-m-d'),
             'status' => 'pending',
             'payment_mp_id' => null
         ];
@@ -1214,6 +1313,182 @@ use App\Http\Controllers\Tenant\SaleNoteController;
         $this->save();
 
         return SuscriptionOrder::create($_data);
+    }
+
+    /**
+     * Al reactivar una suscripción suspendida cuyo próximo cobro ya pasó, el cobro se
+     * reprograma desde la fecha de reactivación: se crea la orden con vencimiento hoy y
+     * las siguientes se calculan desde ella. Sin esto la agenda omitía la fecha (más de
+     * MAX_CATCH_UP_DAYS de atraso) y la suscripción no volvía a generar órdenes.
+     */
+    public function reprogramAfterReactivation(): ?SuscriptionOrder
+    {
+        $today = Carbon::today();
+
+        if ($this->orderCreationDate()->startOfDay()->gte($today)) {
+            return null;
+        }
+
+        if (app(\Modules\FullSuscription\Services\SuscriptionOrderScheduler::class)->reasonCannotCreateOrder($this) !== null) {
+            return null;
+        }
+
+        return $this->createOrder(['date_of_due' => $today->format('Y-m-d')]);
+    }
+
+    /**
+     * Ítems que se cobran: la copia guardada en la suscripción (cada suscriptor conserva
+     * los productos y precios con los que se suscribió). Si la suscripción no tiene ítems
+     * (suscripciones públicas anteriores), se usan los del plan como respaldo.
+     *
+     * @return array filas como objetos (item_id, item, quantity, affectation_igv_type_id, total...)
+     */
+    public function getBillableItems(): array
+    {
+        $plan_items = $this->suscription_plan ? $this->suscription_plan->items : collect();
+        $items = array_values((array) ($this->items ?? []));
+
+        if (empty($items)) {
+            return $plan_items->all();
+        }
+
+        // filas copiadas sin apply_in_period (el formulario las recalcula): se toma la del plan
+        $plan_periods = $plan_items->pluck('apply_in_period', 'item_id');
+
+        return array_map(function ($row) use ($plan_periods) {
+            $row = (object) $row;
+            if (empty($row->apply_in_period)) {
+                $row->apply_in_period = $plan_periods->get($row->item_id ?? null, 'all') ?: 'all';
+            }
+            return $row;
+        }, $items);
+    }
+
+    /**
+     * Indica si un ítem se cobra en el cobro número $period (1 = primera orden).
+     * Valores de apply_in_period: 'all' (todos), 'first' (solo el primero, planes
+     * ilimitados) o un número 'N' (solo en el cobro N).
+     */
+    public static function itemAppliesInPeriod($apply_in_period, int $period): bool
+    {
+        $apply_in_period = (string) ($apply_in_period ?? 'all');
+
+        if ($apply_in_period === '' || $apply_in_period === 'all') {
+            return true;
+        }
+
+        if ($apply_in_period === 'first') {
+            return $period === 1;
+        }
+
+        if (is_numeric($apply_in_period)) {
+            return (int) $apply_in_period === $period;
+        }
+
+        return true;
+    }
+
+    /**
+     * Ítems que se cobran en el cobro número $period
+     */
+    public function itemsForPeriod(int $period): array
+    {
+        return array_values(array_filter($this->getBillableItems(), function ($row) use ($period) {
+            return self::itemAppliesInPeriod($row->apply_in_period ?? 'all', $period);
+        }));
+    }
+
+    /**
+     * Totales del cobro número $period sumando cada ítem según su afectación de IGV:
+     * 10 gravado (base + IGV), 20 exonerado, 30 inafecto, 40 exportación; las
+     * gratuitas no suman al total. Lo usan el monto de la orden y el comprobante.
+     */
+    public function totalsForPeriod(int $period): array
+    {
+        $items = $this->itemsForPeriod($period);
+
+        // sin ítems no hay de dónde calcular: se mantienen los totales guardados
+        if (empty($items)) {
+            return [
+                'total_taxed' => (float) $this->total_taxed,
+                'total_exonerated' => (float) $this->total_exonerated,
+                'total_unaffected' => (float) $this->total_unaffected,
+                'total_exportation' => (float) $this->total_exportation,
+                'total_free' => (float) $this->total_free,
+                'total_igv' => (float) $this->total_igv,
+                'total_taxes' => (float) $this->total_taxes,
+                'total_value' => (float) $this->total_value,
+                'total' => (float) $this->total,
+            ];
+        }
+
+        $totals = array_fill_keys([
+            'total_taxed', 'total_exonerated', 'total_unaffected', 'total_exportation',
+            'total_free', 'total_igv', 'total_taxes', 'total_value', 'total',
+        ], 0.0);
+
+        foreach ($items as $row) {
+            $value = (float) ($row->total_value ?? 0);
+
+            switch ((string) ($row->affectation_igv_type_id ?? '10')) {
+                case '10':
+                    $igv = (float) ($row->total_igv ?? 0);
+                    $totals['total_taxed'] += $value;
+                    $totals['total_igv'] += $igv;
+                    $totals['total_value'] += $value;
+                    $totals['total'] += $value + $igv;
+                    break;
+                case '20':
+                    $totals['total_exonerated'] += $value;
+                    $totals['total_value'] += $value;
+                    $totals['total'] += $value;
+                    break;
+                case '30':
+                    $totals['total_unaffected'] += $value;
+                    $totals['total_value'] += $value;
+                    $totals['total'] += $value;
+                    break;
+                case '40':
+                    $totals['total_exportation'] += $value;
+                    $totals['total_value'] += $value;
+                    $totals['total'] += $value;
+                    break;
+                default:
+                    $totals['total_free'] += $value;
+                    break;
+            }
+        }
+
+        $totals['total_taxes'] = $totals['total_igv'];
+
+        return array_map(fn ($amount) => round($amount, 2), $totals);
+    }
+
+    /**
+     * Número de cobro (1 = primera orden) de una orden de la suscripción
+     */
+    public function periodNumberOfOrder(SuscriptionOrder $order): int
+    {
+        $position = SuscriptionOrder::query()
+            ->where('suscription_id', $this->id)
+            ->where('type', SuscriptionOrder::TYPE_SUSCRIPTION_ORDER)
+            ->where('id', '<=', $order->id)
+            ->count();
+
+        return max(1, $position);
+    }
+
+    /**
+     * Número de cobro que tendrá la próxima orden de la suscripción
+     */
+    public function nextPeriodNumber(): int
+    {
+        if (!$this->exists) return 1;
+
+        return SuscriptionOrder::query()
+            ->where('suscription_id', $this->id)
+            ->where('type', SuscriptionOrder::TYPE_SUSCRIPTION_ORDER)
+            ->count() + 1;
     }
 
 
@@ -1234,14 +1509,31 @@ use App\Http\Controllers\Tenant\SaleNoteController;
         {
             $date = $this->getCurrentDateOfDue();
             return match ($this->cat_period_id) {
-                1 => Carbon::parse($date)->addMonth(),
-                2 => Carbon::parse($date)->addYear(),
+                1 => $this->addMonthsKeepingDay(Carbon::parse($date), 1),
+                2 => $this->addMonthsKeepingDay(Carbon::parse($date), 12),
                 3 => Carbon::parse($date)->addDay(),
                 4 => Carbon::parse($date)->addWeek(),
                 5 => Carbon::parse($date)->addDays(15),
-                6 => Carbon::parse($date)->addMonths(2),
-                7 => Carbon::parse($date)->addMonths(3),
-                8 => Carbon::parse($date)->addMonths(6),
+                6 => $this->addMonthsKeepingDay(Carbon::parse($date), 2),
+                7 => $this->addMonthsKeepingDay(Carbon::parse($date), 3),
+                8 => $this->addMonthsKeepingDay(Carbon::parse($date), 6),
             };
+        }
+
+        /**
+         * Suma meses conservando el dia de cobro de start_date.
+         *
+         * addMonth() desborda al mes siguiente (31/01 + 1 mes = 03/03, sin cobro en febrero) y
+         * sumar sin desborde desde el vencimiento anterior pierde el dia (31/01 -> 28/02 -> 28/03).
+         * Aqui el resultado usa el dia de start_date, o el ultimo dia del mes si es mas corto:
+         * 31/01 -> 28/02 -> 31/03 -> 30/04.
+         */
+        private function addMonthsKeepingDay(Carbon $date, int $months): Carbon
+        {
+            $anchor_day = $this->start_date ? (int) $this->start_date->format('d') : $date->day;
+
+            $result = $date->copy()->startOfMonth()->addMonths($months);
+
+            return $result->day(min($anchor_day, $result->daysInMonth));
         }
     }

@@ -57,14 +57,14 @@
                     </div>
                   
                      
-                    <div class="col-md-12 mt-4"> 
-                        <el-button class="submit" type="primary" @click.prevent="getRecords" :loading="loading_submit" icon="el-icon-check" >Validar documentos</el-button>
-                         <el-button class="submit" type="danger" @click.prevent="close"  icon="el-icon-delete" >Cerrar </el-button>
-                    </div>             
                     
                 </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close"  icon="el-icon-delete" >Cerrar </el-button>
+            <el-button type="primary" @click.prevent="getRecords" :loading="loading_submit" icon="el-icon-check" >Validar documentos</el-button>
+        </span>
     </el-dialog>      
     </div>
 </template>

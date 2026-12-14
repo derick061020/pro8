@@ -62,7 +62,7 @@ class ReportQuotationController extends Controller
 
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
-        $records = $this->getRecords($request->all(), Quotation::class)->get();
+        $records = $this->getRecords($request->all(), Quotation::class)->with($this->getRelationsForFormat())->get();
         $filters = $request->all();
 
         $pdf = PDF::loadView('report::quotations.report_pdf', compact("records", "company", "establishment", "filters"))->setPaper('a4', 'landscape');
@@ -80,7 +80,7 @@ class ReportQuotationController extends Controller
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
 
-        $records = $this->getRecords($request->all(), Quotation::class)->get();
+        $records = $this->getRecords($request->all(), Quotation::class)->with($this->getRelationsForFormat())->get();
         $filters = $request->all();
 
         return (new QuotationExport)
@@ -90,5 +90,24 @@ class ReportQuotationController extends Controller
                 ->filters($filters)
                 ->download('Reporte_Cotizaciones_'.Carbon::now().'.xlsx');
 
+    }
+
+
+    /**
+     * Relaciones que las vistas pdf/excel leen por cada fila
+     *
+     * @return array
+     */
+    private function getRelationsForFormat()
+    {
+        return [
+            'documents' => function ($query) {
+                $query->whereFilterWithOutRelations();
+            },
+            'sale_notes' => function ($query) {
+                $query->whereFilterWithOutRelations();
+            },
+            'sale_opportunity',
+        ];
     }
 }

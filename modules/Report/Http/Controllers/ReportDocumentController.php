@@ -8,6 +8,9 @@ use App\Models\Tenant\Company;
 use App\Models\Tenant\Document;
 use App\Models\Tenant\Establishment;
 use App\Models\Tenant\SaleNote;
+use App\Models\Tenant\Quotation;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -15,6 +18,8 @@ use Modules\Item\Models\Category;
 use Modules\Report\Exports\DocumentExport;
 use Modules\Report\Http\Resources\DocumentCollection;
 use Modules\Report\Http\Resources\SaleNoteCollection;
+use Modules\Report\Http\Resources\SaleReportMixedCollection;
+use Modules\Report\Http\Resources\SaleReportQuotationCollection;
 use Modules\Report\Traits\ReportTrait;
 use App\Http\Controllers\Tenant\EmailController;
 use Modules\Report\Mail\DocumentEmail;
@@ -28,11 +33,165 @@ use Maatwebsite\Excel\Excel as BaseExcel;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Traits\JobReportTrait;
 use Modules\Report\Exports\DocumentExportStandard;
+use Modules\Report\Helpers\ReportPreloadHelper;
+use Modules\Report\Helpers\ReportTotalsHelper;
 
 
 class ReportDocumentController extends Controller
 {
     use ReportTrait, JobReportTrait;
+
+
+    /**
+     * Código del filtro para cotizaciones: no están en el catálogo de tipos.
+     */
+    const QUOTATION_TYPE_ID = 'COT';
+
+    /**
+     * Colección que transforma las filas de cada tabla para la vista.
+     */
+    const RECORD_COLLECTIONS = [
+        Document::class => DocumentCollection::class,
+        SaleNote::class => SaleNoteCollection::class,
+        Quotation::class => SaleReportQuotationCollection::class,
+    ];
+
+
+    /**
+     * Comprobantes, notas de venta (80) y cotizaciones (COT) viven en tablas
+     * distintas: se separa lo elegido por tabla, con los tipos de comprobante
+     * que van al filtro de documents. Sin nada elegido ("Todos"), las tres.
+     *
+     * @return array [clase del modelo => tipos de comprobante]
+     */
+    private static function recordGroups($value): array
+    {
+        $ids = self::reportDocumentTypeIds($value);
+        $all = empty($ids);
+        $document_ids = array_values(array_diff($ids, ['80', self::QUOTATION_TYPE_ID]));
+
+        $groups = [];
+        if ($all || $document_ids) {
+            $groups[Document::class] = $document_ids;
+        }
+        if ($all || in_array('80', $ids, true)) {
+            $groups[SaleNote::class] = [];
+        }
+        if ($all || in_array(self::QUOTATION_TYPE_ID, $ids, true)) {
+            $groups[Quotation::class] = [];
+        }
+
+        return $groups;
+    }
+
+
+    /**
+     * Consulta filtrada de cada tabla elegida, con los mismos filtros.
+     *
+     * @param array $request
+     * @return \Illuminate\Database\Eloquent\Builder[] [clase => consulta]
+     */
+    private function recordQueries(array $request): array
+    {
+        $queries = [];
+
+        foreach (self::recordGroups($request['document_type_id'] ?? null) as $class => $ids) {
+            $filters = array_merge($request, ['document_type_id' => $ids ? json_encode($ids) : null]);
+            $queries[$class] = $this->getRecords($filters, $class);
+        }
+
+        return $queries;
+    }
+
+
+    /**
+     * Todos los registros del filtro (para PDF, Excel, correo y reporte en
+     * cola), de una o varias tablas, del más reciente al más antiguo.
+     *
+     * @param array $request
+     * @return EloquentCollection
+     */
+    public function getSaleRecords(array $request): EloquentCollection
+    {
+        $queries = $this->recordQueries($request);
+
+        if (count($queries) === 1) {
+            return reset($queries)->get();
+        }
+
+        $records = collect();
+        foreach ($queries as $query) {
+            // concat y no merge: los id se repiten entre tablas
+            $records = $records->concat($query->get());
+        }
+
+        return new EloquentCollection(
+            $records->sortBy([['created_at', 'desc'], ['id', 'desc']])->values()->all()
+        );
+    }
+
+
+    /**
+     * Totales del pie sobre todo el filtro, sumando cada tabla:
+     * NC en negativo, anulados y rechazados en 0.
+     */
+    private function sumTotals(array $queries): array
+    {
+        $totals = [];
+
+        foreach ($queries as $class => $query) {
+            $options = ($class === Document::class) ? ['zero_rejected' => true] : ['has_document_type' => false];
+
+            foreach (ReportTotalsHelper::documentTotals($query, $options) as $key => $value) {
+                $totals[$key] = round(($totals[$key] ?? 0) + $value, 2);
+            }
+        }
+
+        return $totals;
+    }
+
+
+    /**
+     * Página con filas de varias tablas: se pagina una unión liviana
+     * (tabla, id, fecha de creación) y luego se cargan solo esas filas.
+     */
+    private function paginateMixed(array $queries, Request $request)
+    {
+        $sources = array_keys($queries);
+        $union = null;
+
+        foreach ($sources as $index => $class) {
+            $table = (new $class())->getTable();
+            $base = (clone $queries[$class])->toBase()->reorder();
+            $base->columns = null;
+            $base->select(DB::raw("{$index} as report_source"), "{$table}.id", "{$table}.created_at");
+            $union = $union ? $union->unionAll($base) : $base;
+        }
+
+        $page = $union->newQuery()
+            ->fromSub($union, 'report_records')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(config('tenant.items_per_page'));
+
+        $rows = [];
+        foreach ($page->getCollection()->groupBy('report_source') as $index => $group) {
+            $class = $sources[$index];
+            $models = $class::whereIn('id', $group->pluck('id')->all())->get()->values();
+            $collection = self::RECORD_COLLECTIONS[$class];
+            $transformed = collect((new $collection($models))->toArray($request))->values();
+
+            foreach ($models as $position => $model) {
+                $rows[$index.'-'.$model->id] = $transformed[$position];
+            }
+        }
+
+        $page->setCollection($page->getCollection()->map(function ($row) use ($rows) {
+            return $rows[$row->report_source.'-'.$row->id] ?? null;
+        })->filter()->values());
+
+        return new SaleReportMixedCollection($page);
+    }
 
 
 
@@ -45,6 +204,8 @@ class ReportDocumentController extends Controller
                 '08',// nota de debito
                 '80', // nota de venta
             ])->get();
+        // Las cotizaciones no están en el catálogo: se agregan con su código
+        $document_types->push((new Quotation())->getDocumentType());
 
         $persons = $this->getPersons('customers');
         $sellers = $this->getSellers();
@@ -56,8 +217,9 @@ class ReportDocumentController extends Controller
             ];
         });
         $users = $this->getUsers();
+        $web_platforms = $this->getWebPlatforms();
 
-        return compact('document_types','establishments','persons', 'sellers', 'users');
+        return compact('document_types','establishments','persons', 'sellers', 'users', 'web_platforms');
     }
 
 
@@ -67,25 +229,18 @@ class ReportDocumentController extends Controller
 
     public function records(Request $request)
     {
-        $documentTypeId = "01";
-        if ($request->has('document_type_id')) {
-            $documentTypeId = str_replace('"', '', $request->document_type_id);
-        }
-        $documentType = DocumentType::find($documentTypeId);
-        if (null === $documentType) {
-            $documentType = new DocumentType();
+        $queries = $this->recordQueries($request->all());
+        $totals = $this->sumTotals($queries);
+
+        if (count($queries) > 1) {
+            return $this->paginateMixed($queries, $request)->additional(['totals' => $totals]);
         }
 
-        $classType = $documentType->getCurrentRelatiomClass();
+        $class = array_key_first($queries);
+        $collection = self::RECORD_COLLECTIONS[$class];
 
-        $records = $this->getRecords($request->all(), $classType);
-
-        if ($classType == SaleNote::class) {
-            return new SaleNoteCollection($records->paginate(config('tenant.items_per_page')));
-        }
-        return new DocumentCollection($records->paginate(config('tenant.items_per_page')));
-
-
+        return (new $collection($queries[$class]->paginate(config('tenant.items_per_page'))))
+            ->additional(['totals' => $totals]);
     }
 
 
@@ -94,18 +249,8 @@ class ReportDocumentController extends Controller
         set_time_limit (1800); // Maximo 30 minutos
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
-        $documentTypeId = "01";
-        if ($request->has('document_type_id')) {
-            $documentTypeId = str_replace('"', '', $request->document_type_id);
-        }
-        $documentType = DocumentType::find($documentTypeId);
-        if (null === $documentType) {
-            $documentType = new DocumentType();
-        }
-
-        $classType = $documentType->getCurrentRelatiomClass();
-        $records = $this->getRecords($request->all(), $classType);
-        $records= $records->get();
+        $records = $this->getSaleRecords($request->all());
+        ReportPreloadHelper::preloadSaleRecords($records);
 
         $filters = $request->all();
 
@@ -122,18 +267,8 @@ class ReportDocumentController extends Controller
         set_time_limit (1800); // Maximo 30 minutos
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
-        $documentTypeId = "01";
-        if ($request->has('document_type_id')) {
-            $documentTypeId = str_replace('"', '', $request->document_type_id);
-        }
-        $documentType = DocumentType::find($documentTypeId);
-        if (null === $documentType) {
-            $documentType = new DocumentType();
-        }
-
-        $classType = $documentType->getCurrentRelatiomClass();
-        $records = $this->getRecords($request->all(), $classType);
-        $records= $records->get();
+        $records = $this->getSaleRecords($request->all());
+        ReportPreloadHelper::preloadSaleRecords($records);
 
         $filters = $request->all();
 
@@ -151,18 +286,8 @@ class ReportDocumentController extends Controller
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
 
-        $documentTypeId = "01";
-        if ($request->has('document_type_id')) {
-            $documentTypeId = str_replace('"', '', $request->document_type_id);
-        }
-        $documentType = DocumentType::find($documentTypeId);
-        if (null === $documentType) {
-            $documentType = new DocumentType();
-        }
-
-        $classType = $documentType->getCurrentRelatiomClass();
-        $records = $this->getRecords($request->all(), $classType);
-        $records= $records->get();
+        $records = $this->getSaleRecords($request->all());
+        ReportPreloadHelper::preloadSaleRecords($records, $request->include_categories == "true");
         $filters = $request->all();
 
         //get categories
@@ -225,19 +350,7 @@ class ReportDocumentController extends Controller
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
 
-        $documentTypeId = "01";
-        if ($request->has('document_type_id')) {
-            $documentTypeId = str_replace('"', '', $request->document_type_id);
-        }
-        $documentType = DocumentType::find($documentTypeId);
-        if (null === $documentType) {
-            $documentType = new DocumentType();
-        }
-
-        $classType = $documentType->getCurrentRelatiomClass();
-
-        $records = $this->getRecords($request->all(), $classType);
-        $records= $records->get();
+        $records = $this->getSaleRecords($request->all());
 
         //get categories
         $categories = [];
@@ -252,7 +365,7 @@ class ReportDocumentController extends Controller
         /*
         return  [
             'success' => true,
-            'message' => 'El reporte se esta procesando; puede ver el proceso en bandeja de descargas.'
+            'message' => 'El reporte se está procesando; puede ver el proceso en bandeja de descargas.'
         ];
         */
     }
@@ -270,30 +383,7 @@ class ReportDocumentController extends Controller
     private function setFiltersForJobReport(&$filters, $user, $request)
     {
         $filters['establishment_id_for_format'] = $filters['establishment_id'] ?? $user->establishment_id;
-        $filters['class_type_records'] = $this->getFilterClassType($request);
         $filters['session_user_id'] = $user->id;
-    }
-
-
-    /**
-     *
-     * Retorna modelo (transaccion) dependiendo del tipo de documento seleccionado
-     *
-     * @param  Request $request
-     * @return string
-     */
-    private function getFilterClassType($request)
-    {
-        $documentTypeId = "01";
-        if ($request->has('document_type_id')) {
-            $documentTypeId = str_replace('"', '', $request->document_type_id);
-        }
-        $documentType = DocumentType::find($documentTypeId);
-        if (null === $documentType) {
-            $documentType = new DocumentType();
-        }
-
-        return $documentType->getCurrentRelatiomClass();
     }
 
 
@@ -340,18 +430,8 @@ class ReportDocumentController extends Controller
         $columns=json_decode(json_encode($columns));
         $company = Company::first();
         $establishment = ($reques->establishment_id) ? Establishment::findOrFail($reques->establishment_id) : auth()->user()->establishment;
-        $documentTypeId = "01";
-        if ($reques->document_type_id) {
-            $documentTypeId = str_replace('"', '', $reques->document_type_id);
-        }
-        $documentType = DocumentType::find($documentTypeId);
-        if (null === $documentType) {
-            $documentType = new DocumentType();
-        }
-
-        $classType = $documentType->getCurrentRelatiomClass();
-        $records = $this->getRecords($request, $classType);
-        $records= $records->get();
+        $records = $this->getSaleRecords($request);
+        ReportPreloadHelper::preloadSaleRecords($records);
 
         $filters = $request;
         // dd($data);
@@ -382,18 +462,8 @@ class ReportDocumentController extends Controller
         $columns=json_decode(json_encode($columns));
         $company = Company::first();
         $establishment = ($reques->establishment_id) ? Establishment::findOrFail($reques->establishment_id) : auth()->user()->establishment;
-        $documentTypeId = "01";
-        if ($reques->document_type_id) {
-            $documentTypeId = str_replace('"', '', $reques->document_type_id);
-        }
-        $documentType = DocumentType::find($documentTypeId);
-        if (null === $documentType) {
-            $documentType = new DocumentType();
-        }
-
-        $classType = $documentType->getCurrentRelatiomClass();
-        $records = $this->getRecords($request, $classType);
-        $records= $records->get();
+        $records = $this->getSaleRecords($request);
+        ReportPreloadHelper::preloadSaleRecords($records, $reques->include_categories == "true");
 
         $filters = $request;
 

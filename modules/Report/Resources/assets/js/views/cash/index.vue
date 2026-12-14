@@ -30,9 +30,9 @@
                             <td>{{row.state_type_description}}</td>
 
                             <td>{{ row.currency_type_id}}</td> 
-                            <td>{{ (row.document_type_id == '07' || (row.document_type_id!='07' && row.state_type_id =='11')) ? -row.total_taxed : row.total_taxed }}</td>
-                            <td>{{ (row.document_type_id == '07' || (row.document_type_id!='07' && row.state_type_id =='11')) ? -row.total_igv : row.total_igv }}</td>
-                            <td>{{ (row.document_type_id == '07' || (row.document_type_id!='07' && row.state_type_id =='11')) ? -row.total : row.total }}</td> 
+                            <td>{{ formatDecimal((row.document_type_id == '07' || (row.document_type_id!='07' && row.state_type_id =='11')) ? -row.total_taxed : row.total_taxed) }}</td>
+                            <td>{{ formatDecimal((row.document_type_id == '07' || (row.document_type_id!='07' && row.state_type_id =='11')) ? -row.total_igv : row.total_igv) }}</td>
+                            <td>{{ formatDecimal((row.document_type_id == '07' || (row.document_type_id!='07' && row.state_type_id =='11')) ? -row.total : row.total) }}</td>
 
                         </tr>
                         
@@ -48,8 +48,10 @@
 <script>
  
     import DataTable from '../../components/DataTableCash.vue'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
-    export default { 
+    export default {
+        mixins: [decimalQuantity],
         components: {DataTable},
         data() {
             return {

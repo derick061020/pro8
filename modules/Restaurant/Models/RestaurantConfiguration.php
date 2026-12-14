@@ -6,6 +6,7 @@ use App\Models\Tenant\ModelTenant;
 use Modules\Restaurant\Models\RestaurantTable;
 use App\Models\Tenant\Configuration;
 use Illuminate\Support\Facades\DB;
+use Modules\Inventory\Models\InventoryConfiguration;
 
 class RestaurantConfiguration extends ModelTenant
 {
@@ -52,6 +53,10 @@ class RestaurantConfiguration extends ModelTenant
         'printer_enabled'          => 'boolean',
         'printer_per_area_enabled' => 'boolean',
         'print_destination'        => 'boolean',
+        'enabled_close_table'      => 'boolean',
+        'enabled_close_table_mozo' => 'boolean',
+        'enabled_command_waiter'   => 'boolean',
+        'enabled_pos_waiter'       => 'boolean',
     ];
 
     public $timestamps = false;
@@ -80,6 +85,9 @@ class RestaurantConfiguration extends ModelTenant
             ];
         }
 
+        $inventory_cfg = InventoryConfiguration::first();
+        $printer_enabled = (bool)$this->printer_enabled;
+
         return [
             'menu_pos' => (bool)$this->menu_pos,
             'menu_order' => (bool)$this->menu_order,
@@ -96,17 +104,17 @@ class RestaurantConfiguration extends ModelTenant
             'enabled_environment_3' => (bool)$this->enabled_environment_3,
             'enabled_environment_4' => (bool)$this->enabled_environment_4,
             'items_maintenance' => (bool)$this->items_maintenance,
-            'enabled_send_command' => (bool)$this->enabled_send_command,
-            'enabled_print_command' => (bool)$this->enabled_print_command,
+            'enabled_send_command' => $printer_enabled ? (bool)$this->enabled_send_command : true,
+            'enabled_print_command' => $printer_enabled && (bool)$this->enabled_print_command,
             'enabled_print_group_commands' => (bool)$this->enabled_print_group_commands,
-            'enabled_printsend_command' => (bool)$this->enabled_printsend_command,
+            'enabled_printsend_command' => $printer_enabled && (bool)$this->enabled_printsend_command,
             'enabled_command_waiter' => (bool)$this->enabled_command_waiter,
             'enabled_pos_waiter' => (bool)$this->enabled_pos_waiter,
             'enabled_close_table' => (bool)$this->enabled_close_table,
             'enabled_close_table_mozo' => (bool)$this->enabled_close_table_mozo,
             'enabled_server_print' => (bool)$this->enabled_server_print,
             'replace_template_mozo' => (bool)$this->replace_template_mozo,
-            'printer_enabled'        => (bool)$this->printer_enabled,
+            'printer_enabled'        => $printer_enabled,
             'printer_host'           => $this->printer_host,
             'printer_status'         => $this->printer_status,
             'printer_name_comanda'     => $this->printer_name_comanda,
@@ -126,6 +134,8 @@ class RestaurantConfiguration extends ModelTenant
             'is_restaurant_active' => $is_restaurant_active,
             'show_item_description_pack' => (bool)optional($configurations_global)->show_item_description_pack,
             'allow_edit_unit_price_to_seller' => (bool)optional($configurations_global)->allow_edit_unit_price_to_seller,
+            'enable_list_product' => (bool)optional($configurations_global)->enable_list_product,
+            'validate_stock_add_item' => $inventory_cfg->validate_stock_add_item
         ];
     }
 }

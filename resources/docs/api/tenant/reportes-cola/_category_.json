@@ -1,0 +1,10 @@
+{
+  "label": "Reportes en cola",
+  "icon": "clock-hour-4",
+  "position": 42,
+  "link": {
+    "type": "generated-index",
+    "slug": "reportes-cola",
+    "description": "Reportes grandes y descargas masivas que se generan en segundo plano."
+  }
+}

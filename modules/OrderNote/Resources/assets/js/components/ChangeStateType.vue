@@ -4,7 +4,7 @@
       <template v-for="(state_type, index) in state_types">
         <button :key="index" @click="send(state_type.id)"
                 type="button"
-                class="btn waves-effect waves-light btn-xs"
+                class="btn btn-xs"
                 :class="state_type.class"
                 v-if="state_type.id != state">
           {{ state_type.description }}

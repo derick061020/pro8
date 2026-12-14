@@ -20,6 +20,7 @@ use App\Models\System\Client;
 use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Jobs\ProcessInventoryReport;
 use Modules\Inventory\Http\Resources\ReportInventoryCollection;
+use Modules\Inventory\Models\InventoryKardex;
 
 
 
@@ -70,7 +71,7 @@ class ReportInventoryController extends Controller
         $query = ItemWarehouse::with(['warehouse', 'item'=> function ($query){
                                 $query->select('id', 'barcode', 'internal_id', 'description', 'name', 'category_id', 'brand_id','stock_min', 'sale_unit_price', 'purchase_unit_price', 'model', 'date_of_due', 'currency_type_id' );
                                 $query->with(['category', 'brand', 'currency_type']);
-                                $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags']);
+                                $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags', 'item_lots']);
                                }])
                               ->whereHas('item', function ($q) use ($request) {
                                   $q->where([
@@ -108,7 +109,7 @@ class ReportInventoryController extends Controller
             $query = ItemWarehouse::with(['warehouse', 'item'=> function ($query){
                 $query->select('id', 'barcode', 'internal_id', 'description', 'category_id', 'brand_id','stock_min', 'sale_unit_price', 'purchase_unit_price', 'model', 'date_of_due', 'currency_type_id' );
                 $query->with(['category', 'brand', 'currency_type']);
-                $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags']);
+                $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags', 'item_lots']);
                }])
               ->whereHas('item', function ($q) {
                 $q->where([
@@ -129,7 +130,7 @@ class ReportInventoryController extends Controller
             $query = ItemWarehouse::with(['warehouse', 'item'=> function ($query){
                 $query->select('id', 'barcode', 'internal_id', 'description', 'category_id', 'brand_id','stock_min', 'sale_unit_price', 'purchase_unit_price', 'model', 'date_of_due', 'currency_type_id' );
                 $query->with(['category', 'brand', 'currency_type']);
-                $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags']);
+                $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags', 'item_lots']);
                }])
               ->whereHas('item', function ($q) {
                   $q->where([
@@ -174,7 +175,7 @@ class ReportInventoryController extends Controller
 
         return  [
             'success' => true,
-            'message' => 'El reporte se esta procesando; puede ver el proceso en bandeja de descargas.'
+            'message' => 'El reporte se está procesando; puede ver el proceso en bandeja de descargas.'
         ];
     }
 
@@ -202,7 +203,7 @@ class ReportInventoryController extends Controller
 
         return  [
             'success' => true,
-            'message' => 'El reporte se esta procesando; puede ver el proceso en bandeja de descargas.'
+            'message' => 'El reporte se está procesando; puede ver el proceso en bandeja de descargas.'
         ];
     }
 
@@ -235,18 +236,19 @@ class ReportInventoryController extends Controller
         ini_set('max_execution_time', 0);
 
         if ($request->warehouse_id && $request->warehouse_id != 'all') {
-            $reports = ItemWarehouse::with(['item', 'item.brand'])->where('warehouse_id', $request->warehouse_id)->whereHas('item', function ($q) {
+            $reports = ItemWarehouse::with(['item', 'item.brand', 'item.category', 'warehouse'])->where('warehouse_id', $request->warehouse_id)->whereHas('item', function ($q) {
                 $q->where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ']]);
                 $q->whereNotIsSet();
             })->latest()->get();
         } else {
 
-            $reports = ItemWarehouse::with(['item', 'item.brand'])->whereHas('item', function ($q) {
+            $reports = ItemWarehouse::with(['item', 'item.brand', 'item.category', 'warehouse'])->whereHas('item', function ($q) {
                 $q->where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ']]);
                 $q->whereNotIsSet();
             })->latest()->get();
         }
 
+        $reports = $this->withoutPrepaymentStock($reports);
 
         $pdf = PDF::loadView('inventory::reports.inventory.report_pdf', compact("reports", "company", "establishment"));
         $pdf->setPaper('A4', 'landscape');
@@ -267,24 +269,35 @@ class ReportInventoryController extends Controller
 
 
         if ($request->warehouse_id && $request->warehouse_id != 'all') {
-            $records = ItemWarehouse::with(['item', 'item.brand'])->where('warehouse_id', $request->warehouse_id)->whereHas('item', function ($q) {
+            $records = ItemWarehouse::with(['item', 'item.brand', 'item.category', 'warehouse'])->where('warehouse_id', $request->warehouse_id)->whereHas('item', function ($q) {
                 $q->where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ']]);
                 $q->whereNotIsSet();
             })->latest()->get();
 
         } else {
-            $records = ItemWarehouse::with(['item', 'item.brand'])->whereHas('item', function ($q) {
+            $records = ItemWarehouse::with(['item', 'item.brand', 'item.category', 'warehouse'])->whereHas('item', function ($q) {
                 $q->where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ']]);
                 $q->whereNotIsSet();
             })->latest()->get();
 
         }
 
+        $records = $this->withoutPrepaymentStock($records);
 
         return (new InventoryExport)
             ->records($records)
             ->company($company)
             ->establishment($establishment)
             ->download('ReporteInv' . Carbon::now() . '.xlsx');
+    }
+
+    private function withoutPrepaymentStock($records)
+    {
+        $quantities = InventoryKardex::prepaymentQuantitiesByItemWarehouse($records->pluck('item_id')->all());
+        $records->each(function ($row) use ($quantities) {
+            $row->stock = InventoryKardex::stockWithoutPrepayment($row->stock, $row->item_id, $row->warehouse_id, $quantities);
+        });
+
+        return $records;
     }
 }

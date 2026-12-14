@@ -55,8 +55,59 @@ class GlobalPaymentController extends Controller
     {
         /** @var \Illuminate\Database\Eloquent\Builder $records */
         $records = $this->getRecords($request->all(), GlobalPayment::class);
-        
-        return new GlobalPaymentCollection($records->paginate(config('tenant.items_per_page')));
+
+        return (new GlobalPaymentCollection($records->paginate(config('tenant.items_per_page'))))
+            ->additional(['totals' => $this->getRecordsTotals($records)]);
+    }
+
+    /**
+     * Totales del pie sobre todo el filtro (no solo la página), por moneda del comprobante
+     * asociado: ingresos, egresos y neto.
+     *
+     * @param  Builder $records
+     * @return array
+     */
+    private function getRecordsTotals($records)
+    {
+        // Ingresos (cobros, ingresos, préstamos recibidos) y egresos (compras, gastos,
+        // pagos de préstamo, devoluciones de notas de crédito) por separado; el neto es
+        // ingresos - egresos. Las transferencias entre cuentas no son ni uno ni otro.
+        $totals = [
+            'input_pen' => 0, 'output_pen' => 0,
+            'input_usd' => 0, 'output_usd' => 0,
+        ];
+
+        // chunk() por páginas (no chunkById): el filtro usa orWhereHas sin agrupar
+        $query = (clone $records)->reorder()->orderBy('global_payments.id');
+        // Solo se necesita el pago y su comprobante (moneda)
+        $query->setEagerLoads(array_intersect_key($query->getEagerLoads(), ['payment' => true]));
+
+        $query->chunk(500, function ($rows) use (&$totals) {
+            foreach ($rows as $row) {
+                $payment = $row->payment;
+                if ($payment === null || $payment->associated_record_payment === null) {
+                    continue;
+                }
+                $currency = strtolower((string) $payment->associated_record_payment->currency_type_id);
+                $movement = $row->type_movement;
+                if (!in_array($currency, ['pen', 'usd'], true) || !in_array($movement, ['input', 'output'], true)) {
+                    continue;
+                }
+                $totals[$movement . '_' . $currency] += (float) $payment->payment;
+            }
+        });
+
+        $result = [];
+        foreach (['pen', 'usd'] as $currency) {
+            $input = round($totals['input_' . $currency], 2);
+            $output = round($totals['output_' . $currency], 2);
+            $result['input_' . $currency] = $input;
+            $result['output_' . $currency] = $output;
+            // total_* se mantiene como el neto
+            $result['total_' . $currency] = round($input - $output, 2);
+        }
+
+        return $result;
     }
 
     
@@ -88,6 +139,7 @@ class GlobalPaymentController extends Controller
             'date_start' => $data_of_period['d_start'],
             'date_end' => $data_of_period['d_end'],
             'user_id' => $request['user_id'] ?? null,
+            'include_voided' => !empty($request['include_voided']),
         ];
 
         // $records = $model::whereFilterPaymentType($params);

@@ -1,0 +1,10 @@
+{
+  "label": "Suscripciones",
+  "icon": "repeat",
+  "position": 39,
+  "link": {
+    "type": "generated-index",
+    "slug": "suscripciones",
+    "description": "Planes, suscriptores y cobros recurrentes con emisión del comprobante."
+  }
+}

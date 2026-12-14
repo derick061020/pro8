@@ -5,8 +5,7 @@
                 <svg  xmlns="http://www.w3.org/2000/svg" style="margin-top: -5px;"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-category-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 4h6v6h-6z" /><path d="M4 14h6v6h-6z" /><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M7 7m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /></svg>
             </a></h2>
             <ol class="breadcrumbs">
-                <li class="active"><span>Productos</span></li>
-                <li><span class="text-muted">Productos compuestos</span></li>
+                <li class="active"><span>Conjuntos y Packs</span></li>
             </ol>
             <div class="right-wrapper pull-right">
                 <div class="btn-group flex-wrap">
@@ -19,12 +18,12 @@
                         <ul class="dropdown-menu">
                             <li>
                                 <a class="dropdown-item text-1" href="#" @click.prevent="clickImportSet()">
-                                    1. Productos compuestos
+                                    1. Conjuntos y Packs
                                 </a>
                             </li>
                             <li>
                                 <a class="dropdown-item text-1" href="#" @click.prevent="clickImportSetIndividual()">
-                                    2. Detalle productos compuestos
+                                    2. Detalle de conjuntos y packs
                                 </a>
                             </li>
                         </ul>
@@ -54,12 +53,8 @@
                         Mostrar columnas<i class="el-icon-arrow-down el-icon--right"></i>
                     </el-button>
                     <el-dropdown-menu slot="dropdown">
-                        <el-dropdown-item v-for="(column, index) in columnsComputed" :key="index">
-                            <el-checkbox
-                                v-if="column.title !== undefined && column.visible !== undefined"
-                                v-model="column.visible" @change="saveColumnVisibility"
-                            >{{ column.title }}
-                            </el-checkbox>
+                        <el-dropdown-item v-for="col in availableColumns" :key="col.key">
+                            <el-checkbox v-model="columns[col.key].visible" @change="saveColumnVisibility">{{ col.title }}</el-checkbox>
                         </el-dropdown-item>
                     </el-dropdown-menu>
                 </el-dropdown>
@@ -67,71 +62,89 @@
             <div class="card-body">
                 <data-table :resource="resource">
                     <tr slot="heading" width="100%">
-                        <!-- <th>#</th> -->
-                        <th class="text-end" style="width: 89px;">Cód. Interno</th>
-                        <th>Unidad</th>
-                        <th>Nombre</th>
-                        <th v-if="columns.description.visible">Descripción</th>
-                        <th v-if="columns.model.visible">Modelo</th>
-                        <!-- <th v-if="columns.brand.visible">Marca</th>  -->
-                        <th class="text-end" v-if="columns.item_code.visible">Cód. SUNAT</th>
-                        <!-- <th  class="text-start">Stock</th> -->
-                        <th class="text-end">P.Unitario (Venta)</th>
-                        <th class="text-start">Tiene Igv</th>
-                        <th class="text-end">Acciones</th>
-                    <tr>
+                        <template v-for="col in visibleColumns">
+                            <th v-if="col.key === 'internal_id'" :key="col.key" class="text-end" style="width: 89px;">Cód. Interno</th>
+                            <th v-if="col.key === 'unit_type'" :key="col.key">Unidad</th>
+                            <th v-if="col.key === 'name'" :key="col.key">Nombre</th>
+                            <th v-if="col.key === 'description'" :key="col.key">Descripción</th>
+                            <th v-if="col.key === 'model'" :key="col.key">Modelo</th>
+                            <th v-if="col.key === 'item_code'" :key="col.key" class="text-end">Cód. SUNAT</th>
+                            <th v-if="col.key === 'stock'" :key="col.key" class="text-end">Stock</th>
+                            <th v-if="col.key === 'sale_unit_price'" :key="col.key" class="text-end">P.Unitario (Venta)</th>
+                            <th v-if="col.key === 'has_igv'" :key="col.key" class="text-start">Tiene Igv</th>
+                            <th v-if="col.key === 'actions'" :key="col.key" class="text-end">Acciones</th>
+                        </template>
+                    </tr>
                     <tr
                         slot-scope="{ index, row }"
                         :class="{ disable_color: !row.active }"
                     >
-                        <!-- <td>{{ index }}</td> -->
-                        <td class="text-end">{{ row.internal_id }}</td>
-                        <td>{{ row.unit_type_id }}</td>
-                        <td>{{ row.description }}</td>
-                        <td v-if="columns.description.visible">{{ row.name }}</td>
-                        <td v-if="columns.model.visible">{{ row.model }}</td>
-                        <td class="text-end" v-if="columns.item_code.visible">{{ row.item_code }}</td>
-                        <!-- <td>
-                            <template v-if="typeUser=='seller' && row.unit_type_id !='ZZ'">{{ row.stock }}</template>
-                            <template v-else-if="typeUser!='seller'&& row.unit_type_id !='ZZ'">
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-info" @click.prevent="clickWarehouseDetail(row.warehouses)"><i class="fa fa-search"></i></button>
-                            </template>
-                        </td> -->
-                        <td class="text-end">{{ row.sale_unit_price }}</td>
-                        <td class="text-start">{{ row.has_igv_description }}</td>
-                        <td class="text-end">
-                            <template v-if="typeUser === 'admin'">
-                                <button type="button" class="btn btn-xs btn-info btn-shad me-1" title="Editar"
-                                        @click.prevent="clickCreate(row.id)">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
-                                </button>
-                                <button type="button" class="btn btn-xs btn-danger btn-shad" title="Eliminar"
-                                        @click.prevent="clickDelete(row.id)">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
-                                </button>
-                                <button
-                                    v-if="row.active"
-                                    class="btn btn-xs btn-danger btn-shad"
-                                    title="Inhabilitar"
-                                    @click.prevent="clickDisable(row.id)"
+                        <template v-for="col in visibleColumns">
+                            <td v-if="col.key === 'internal_id'" :key="col.key" class="text-end">{{ row.internal_id }}</td>
+                            <td v-if="col.key === 'unit_type'" :key="col.key">{{ row.unit_type_label || row.unit_type_id }}</td>
+                            <td v-if="col.key === 'name'" :key="col.key">
+                                <span
+                                    class="customer-link"
+                                    role="button"
+                                    tabindex="0"
+                                    @click="clickDetail(row)"
+                                    @keyup.enter.prevent="clickDetail(row)"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <circle cx="12" cy="12" r="9"/>
-                                    <line x1="5" y1="5" x2="19" y2="19"/>
-                                    </svg>
-                                </button>
+                                    {{ row.description }}
+                                </span>
+                            </td>
+                            <td v-if="col.key === 'description'" :key="col.key">{{ row.name }}</td>
+                            <td v-if="col.key === 'model'" :key="col.key">{{ row.model }}</td>
+                            <td v-if="col.key === 'item_code'" :key="col.key" class="text-end">{{ row.item_code }}</td>
+                            <td v-if="col.key === 'stock'" :key="col.key" class="text-end">{{ row.stock }}</td>
+                            <td v-if="col.key === 'sale_unit_price'" :key="col.key" class="text-end">{{ formatDecimalText(row.sale_unit_price) }}</td>
+                            <td v-if="col.key === 'has_igv'" :key="col.key" class="text-start">{{ row.has_igv_description }}</td>
+                            <td v-if="col.key === 'actions'" :key="col.key" class="text-end">
                                 <button
-                                    v-else
-                                    class="btn btn-xs btn-primary btn-shad"
-                                    title="Habilitar"
-                                    @click.prevent="clickEnable(row.id)"
+                                    type="button"
+                                    class="btn btn-xs btn-secondary btn-shad me-1"
+                                    title="Ver detalle"
+                                    @click.prevent="clickDetail(row)"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
-                                    <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM6.97 11.03l5-5-1.414-1.414L6.97 8.202 5.354 6.586 3.94 8l3.03 3.03z"/>
-                                    </svg>
+                                    <i class="fa fa-search"></i>
                                 </button>
-                            </template>
-                        </td>
+                                <template v-if="typeUser === 'admin'">
+                                    <button type="button" class="btn btn-xs btn-primary btn-shad me-1" title="Historial"
+                                            @click.prevent="clickHistory(row.id)">
+                                        <i class="fa fa-history"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-xs btn-info btn-shad me-1" title="Editar"
+                                            @click.prevent="clickCreate(row.id)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
+                                    </button>
+                                    <button type="button" class="btn btn-xs btn-danger btn-shad me-1" title="Eliminar"
+                                            @click.prevent="clickDelete(row.id)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                    </button>
+                                    <button
+                                        v-if="row.active"
+                                        class="btn btn-xs btn-danger btn-shad"
+                                        title="Inhabilitar"
+                                        @click.prevent="clickDisable(row.id)"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <line x1="5" y1="5" x2="19" y2="19"/>
+                                        </svg>
+                                    </button>
+                                    <button
+                                        v-else
+                                        class="btn btn-xs btn-primary btn-shad"
+                                        title="Habilitar"
+                                        @click.prevent="clickEnable(row.id)"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM6.97 11.03l5-5-1.414-1.414L6.97 8.202 5.354 6.586 3.94 8l3.03 3.03z"/>
+                                        </svg>
+                                    </button>
+                                </template>
+                            </td>
+                        </template>
                     </tr>
                 </data-table>
             </div>
@@ -148,9 +161,39 @@
                 :warehouses="warehousesDetail">
             </warehouses-detail>
 
+            <items-history
+                :showDialog.sync="showDialogHistory"
+                :recordId="historyRecordId">
+            </items-history>
+
+            <item-set-detail-drawer
+                :showDrawer.sync="showDetailDrawer"
+                :recordId="detailRecordId"
+                :initialRow.sync="detailInitialRow"
+                :resource="resource"
+                :typeUser="typeUser"
+                @edit="openEditFromDrawer"
+            ></item-set-detail-drawer>
+
         </div>
     </div>
 </template>
+<style scoped>
+.item-set-name-link {
+    color: inherit;
+    cursor: pointer;
+    font-weight: inherit;
+    text-decoration: underline;
+}
+
+.item-set-name-link:hover,
+.item-set-name-link:focus {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: underline;
+    outline: none;
+}
+</style>
 <script>
 
 import ItemsForm from './form.vue'
@@ -159,22 +202,34 @@ import ItemsImport from './import.vue'
 import DataTable from '../../../components/DataTable.vue'
 import {deletable} from '../../../mixins/deletable'
 import ItemsImportSetIndividual from './partials/import_set_individual.vue'
+import ItemsHistory from "@viewsModuleItem/items/history.vue";
+import ItemSetDetailDrawer from './partials/detail-drawer.vue'
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
+import { decimalQuantity } from "@mixins/decimal-quantity";
+import { columnVisibility } from '@mixins/column-visibility'
 
 export default {
     props: [
         'configuration',
         'typeUser',
     ],
-    mixins: [deletable],
+    mixins: [deletable, decimalQuantity, columnVisibility('item_sets_index', { legacyKey: 'columnVisibilityItemsets' })],
     components: {
         ItemsForm,
         ItemsImport,
         DataTable,
         WarehousesDetail,
-        ItemsImportSetIndividual
+        ItemsImportSetIndividual,
+        ItemsHistory,
+        ItemSetDetailDrawer,
     },
     computed: {
+        availableColumns() {
+            return this.orderedColumns;
+        },
+        visibleColumns() {
+            return this.availableColumns.filter(col => col.visible);
+        },
         ...mapState([
             'config',
         ]),
@@ -189,47 +244,26 @@ export default {
             showImportSetDialog: false,
             showImportSetIndividualDialog: false,
             showWarehousesDetail: false,
+            showDialogHistory: false,
+            historyRecordId: null,
+            showDetailDrawer: false,
+            detailRecordId: null,
+            detailInitialRow: null,
             resource: 'item-sets',
             recordId: null,
             warehousesDetail: [],
             // config: {},
             columns: {
-                description: {
-                    title: 'Descripción',
-                    visible: true
-                },
-                item_code: {
-                    title: 'Cód. SUNAT',
-                    visible: false
-                },
-                /*
-                purchase_unit_price: {
-                    title: 'P.Unitario (Compra)',
-                    visible: false
-                },
-                purchase_has_igv_description: {
-                    title: 'Tiene Igv (Compra)',
-                    visible: false
-                },*/
-                model: {
-                    title: 'Modelo',
-                    visible: false
-                },
-                /*
-                brand: {
-                    title: 'Marca',
-                    visible: false
-                },
-                sanitary: {
-                    title: 'N° Sanitario',
-                    visible: false
-                },
-                cod_digemid: {
-                    title: 'DIGEMID',
-                    visible: false
-                },
-
-                 */
+                internal_id:     { title: "Cód. Interno", visible: true, order: 0 },
+                unit_type:       { title: "Unidad", visible: true, order: 1 },
+                name:            { title: "Nombre", visible: true, order: 2 },
+                description:     { title: "Descripción", visible: true, order: 3 },
+                model:           { title: "Modelo", visible: false, order: 4 },
+                item_code:       { title: "Cód. SUNAT", visible: false, order: 5 },
+                stock:           { title: "Stock", visible: true, order: 6 },
+                sale_unit_price: { title: "P.Unitario (Venta)", visible: true, order: 7 },
+                has_igv:         { title: "Tiene Igv", visible: true, order: 8 },
+                actions:         { title: "Acciones", visible: true, order: 9 },
             },
         }
     },
@@ -254,15 +288,6 @@ export default {
             this.enable(`/items/enable/${id}`)
                 .then(() => this.$eventHub.$emit("reloadData"));
         },
-        saveColumnVisibility() {
-            localStorage.setItem('columnVisibilityItemsets', JSON.stringify(this.columns));
-        },
-        loadColumnVisibility() {
-            const savedColumns = localStorage.getItem('columnVisibilityItemsets');
-            if (savedColumns) {
-                this.columns = JSON.parse(savedColumns);
-            }
-        },
         ...mapActions([
             'loadConfiguration',
         ]),
@@ -286,6 +311,19 @@ export default {
         clickCreate(recordId = null) {
             this.recordId = recordId
             this.showDialog = true
+        },
+        clickDetail(row) {
+            this.detailRecordId = row.id
+            this.detailInitialRow = { ...row }
+            this.showDetailDrawer = true
+        },
+        openEditFromDrawer(recordId) {
+            this.showDetailDrawer = false
+            this.clickCreate(recordId)
+        },
+        clickHistory(recordId) {
+            this.historyRecordId = recordId
+            this.showDialogHistory = true
         },
         clickImportSet() {
             this.showImportSetDialog = true

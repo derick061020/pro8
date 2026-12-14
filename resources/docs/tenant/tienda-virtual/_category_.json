@@ -1,0 +1,10 @@
+{
+    "label": "Tienda Virtual",
+    "position": 15,
+    "icon": "building-store",
+    "link": {
+        "type": "generated-index",
+        "slug": "tienda-virtual",
+        "description": "Todo lo del menú Tienda Virtual: configura tu tienda, publica tus productos, cobra y entrega, y atiende los pedidos de tus clientes."
+    }
+}

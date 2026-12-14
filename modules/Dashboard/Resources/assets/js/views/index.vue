@@ -1,5 +1,5 @@
 <template>
-    <div class="dashboard" v-if="typeUser == 'admin'">
+    <div class="dashboard">
         <header
         class="page-header"
         style="display: flex; justify-content: space-between; align-items: center"
@@ -9,6 +9,18 @@
             </div>
             <div class="d-flex align-items-center h-100">
               {{ filterLabel }}
+              <el-tooltip :content="dashboardToggleTooltip" placement="bottom">
+                <el-button
+                  size="small"
+                  class="ms-2 p-2 btn-dashboard-filter"
+                  style="padding: 8px !important;"
+                  :aria-pressed="showLegacyDashboard ? 'false' : 'true'"
+                  @click="toggleDashboardVersion"
+                >
+                  <svg v-if="showLegacyDashboard" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-layout-grid"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg>
+                  <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-layout-dashboard"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /><path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /></svg>
+                </el-button>
+              </el-tooltip>
               <el-button
                 type="primary"
                 size="small"
@@ -40,98 +52,131 @@
 
         <hr v-if="showWelcomePanel">
 
-        <new-dashboard v-if="!showLegacyDashboard"></new-dashboard>
+        <div class="mb-0 row-new bg-transparent dashboard-cards mt-0" v-show="showFilters">
+          <div class="row mx-0 wg-filter-row" :class="{ 'wg-full-bleed': !showLegacyDashboard }">
+              <div class="col-12 px-0">
+                  <section class="card card-dashboard dashboard-filter-section">
+                      <div class="card-body pt-2 pb-0">
+                          <div class="row">
+                              <div :class="filterColumnClass" class="form-group">
+                                  <label class="control-label">Sucursal</label>
+                                  <el-select v-model="form.establishment_id" @change="loadAll">
+                                      <el-option key="all" :value="null" label="Todos"></el-option>
+                                      <el-option
+                                      v-for="option in establishments"
+                                      :key="option.id"
+                                      :value="option.id"
+                                      :label="option.name"
+                                      ></el-option>
+                                  </el-select>
+                              </div>
+                              <div :class="filterColumnClass" class="form-period form-group">
+                                  <label class="control-label">Periodo</label>
+                                  <el-select v-model="form.period" @change="changePeriod">
+                                      <el-option key="all" value="all" label="Todos"></el-option>
+                                      <el-option key="last_week" value="last_week" label="Última semana"></el-option>
+                                      <el-option key="month" value="month" label="Por mes"></el-option>
+                                      <el-option key="between_months" value="between_months" label="Entre meses"></el-option>
+                                      <el-option key="date" value="date" label="Por fecha"></el-option>
+                                      <el-option key="between_dates" value="between_dates" label="Entre fechas"></el-option>
+                                  </el-select>
+                              </div>
+                              <template v-if="form.period === 'month' || form.period === 'between_months'">
+                                  <div :class="filterColumnClass" class="form-group">
+                                      <label class="control-label">Mes de</label>
+                                      <el-date-picker
+                                          v-model="form.month_start"
+                                          type="month"
+                                          @change="changeDisabledMonths"
+                                          value-format="yyyy-MM"
+                                          format="MM/yyyy"
+                                          class="w-100"
+                                          :clearable="false"
+                                      ></el-date-picker>
+                                  </div>
+                              </template>
+                              <template v-if="form.period === 'between_months'">
+                                  <div :class="filterColumnClass" class="form-group">
+                                      <label class="control-label">Mes al</label>
+                                      <el-date-picker
+                                          v-model="form.month_end"
+                                          type="month"
+                                          :picker-options="pickerOptionsMonths"
+                                          @change="loadAll"
+                                          value-format="yyyy-MM"
+                                          format="MM/yyyy"
+                                          :clearable="false"
+                                      ></el-date-picker>
+                                  </div>
+                              </template>
+                              <template v-if="form.period === 'date' || form.period === 'between_dates'">
+                                  <div :class="filterColumnClass" class="form-group">
+                                      <label class="control-label">Fecha del</label>
+                                      <el-date-picker
+                                          v-model="form.date_start"
+                                          type="date"
+                                          @change="changeDisabledDates"
+                                          value-format="yyyy-MM-dd"
+                                          format="dd/MM/yyyy"
+                                          :clearable="false"
+                                      ></el-date-picker>
+                                  </div>
+                              </template>
+                              <template v-if="form.period === 'between_dates'">
+                                  <div :class="filterColumnClass" class="form-group">
+                                      <label class="control-label">Fecha al</label>
+                                      <el-date-picker
+                                          v-model="form.date_end"
+                                          type="date"
+                                          :picker-options="pickerOptionsDates"
+                                          @change="loadAll"
+                                          value-format="yyyy-MM-dd"
+                                          format="dd/MM/yyyy"
+                                          :clearable="false"
+                                      ></el-date-picker>
+                                  </div>
+                              </template>
+                              <!-- Acciones del dashboard de widgets, en la misma fila del filtro (mockup) -->
+                              <div v-if="!showLegacyDashboard" class="col-auto ml-auto wg-filter-actions mb-3">
+                                <label class="control-label w-100">Widgets</label>
+                                <div class="d-flex justify-content-between align-items-end w-100 widget-btns gap-2">
+                                  <el-tooltip content="Añadir widget" placement="bottom">
+                                      <button type="button" class="btn btn-primary btn-sm" @click="widgetStore.openModal()">
+                                          <i class="ti ti-plus"></i>
+                                      </button>
+                                  </el-tooltip>
+                                  <el-tooltip :content="widgetStore.state.editMode ? 'Terminar edición' : 'Personalizar: reordenar, redimensionar o quitar widgets'" placement="bottom">
+                                      <button
+                                          type="button"
+                                          class="btn second-buton btn-sm"
+                                          :class="{ 'is-primary': widgetStore.state.editMode }"
+                                          @click="widgetStore.toggleEdit()"
+                                      >
+                                          <i :class="['ti', widgetStore.state.editMode ? 'ti-check' : 'ti-pencil']"></i>
+                                      </button>
+                                  </el-tooltip>
+                                  <el-tooltip content="Restablecer distribución" placement="bottom">
+                                      <button type="button" class="btn second-buton btn-sm" @click="widgetStore.resetLayout()">
+                                          <i class="ti ti-history"></i>
+                                      </button>
+                                  </el-tooltip>
+                                </div>
+                              </div>
+                          </div>
+                      </div>
+                  </section>
+              </div>
+          </div>
+        </div>
+
+        <!-- Nuevo dashboard de widgets configurables -->
+        <widget-grid
+          v-if="!showLegacyDashboard && filtersReady"
+          :filters="form"
+          class="card mb-0 row-new bg-transparent dashboard-cards mt-0"
+        ></widget-grid>
 
         <div v-if="showLegacyDashboard" class="card mb-0 row-new bg-transparent dashboard-cards mt-0">
-            <div class="row px-2" v-show="showFilters">
-                <div class="col-12">
-                    <section class="card card-dashboard">
-                        <div class="card-body pt-2 pb-0">
-                            <div class="row border-bottom mb-2 no-gutters">
-                                <small class="col-12 text-center txt-dark">Filtrar datos históricos</small>
-                            </div>
-                            <div class="row">
-                                <div :class="filterColumnClass" class="form-group">
-                                    <label class="control-label">Sucursal</label>
-                                    <el-select v-model="form.establishment_id" @change="loadAll">
-                                        <el-option
-                                        v-for="option in establishments"
-                                        :key="option.id"
-                                        :value="option.id"
-                                        :label="option.name"
-                                        ></el-option>
-                                    </el-select>
-                                </div>
-                                <div :class="filterColumnClass" class="form-period form-group">
-                                    <label class="control-label">Periodo</label>
-                                    <el-select v-model="form.period" @change="changePeriod">
-                                        <el-option key="all" value="all" label="Todos"></el-option>
-                                        <el-option key="last_week" value="last_week" label="Última semana"></el-option>
-                                        <el-option key="month" value="month" label="Por mes"></el-option>
-                                        <el-option key="between_months" value="between_months" label="Entre meses"></el-option>
-                                        <el-option key="date" value="date" label="Por fecha"></el-option>
-                                        <el-option key="between_dates" value="between_dates" label="Entre fechas"></el-option>
-                                    </el-select>
-                                </div>
-                                <template v-if="form.period === 'month' || form.period === 'between_months'">
-                                    <div :class="filterColumnClass" class="form-group">
-                                        <label class="control-label">Mes de</label>
-                                        <el-date-picker
-                                            v-model="form.month_start"
-                                            type="month"
-                                            @change="changeDisabledMonths"
-                                            value-format="yyyy-MM"
-                                            format="MM/yyyy"
-                                            :clearable="false"
-                                        ></el-date-picker>
-                                    </div>
-                                </template>
-                                <template v-if="form.period === 'between_months'">
-                                    <div :class="filterColumnClass" class="form-group">
-                                        <label class="control-label">Mes al</label>
-                                        <el-date-picker
-                                            v-model="form.month_end"
-                                            type="month"
-                                            :picker-options="pickerOptionsMonths"
-                                            @change="loadAll"
-                                            value-format="yyyy-MM"
-                                            format="MM/yyyy"
-                                            :clearable="false"
-                                        ></el-date-picker>
-                                    </div>
-                                </template>
-                                <template v-if="form.period === 'date' || form.period === 'between_dates'">
-                                    <div :class="filterColumnClass" class="form-group">
-                                        <label class="control-label">Fecha del</label>
-                                        <el-date-picker
-                                            v-model="form.date_start"
-                                            type="date"
-                                            @change="changeDisabledDates"
-                                            value-format="yyyy-MM-dd"
-                                            format="dd/MM/yyyy"
-                                            :clearable="false"
-                                        ></el-date-picker>
-                                    </div>
-                                </template>
-                                <template v-if="form.period === 'between_dates'">
-                                    <div :class="filterColumnClass" class="form-group">
-                                        <label class="control-label">Fecha al</label>
-                                        <el-date-picker
-                                            v-model="form.date_end"
-                                            type="date"
-                                            :picker-options="pickerOptionsDates"
-                                            @change="loadAll"
-                                            value-format="yyyy-MM-dd"
-                                            format="dd/MM/yyyy"
-                                            :clearable="false"
-                                        ></el-date-picker>
-                                    </div>
-                                </template>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </div>
 
             <RowTop :company="company" :utilities="utilities" :filters="form"></RowTop>
 
@@ -273,13 +318,58 @@
                     <div class="col-12 col-xl-8 mb-2">
                         <cash-flow-chart :filters="form"></cash-flow-chart>
                     </div>
-                    <div class="col-12 col-xl-4 mb-2 d-flex flex-column">
-                        <sunat-status :filters="form"></sunat-status>
-                        <template v-if="configuration.dashboard_products">
-                            <low-stock :filters="form"></low-stock>
-                        </template>
+                    <div class="col-12 col-xl-4 mb-2">
+                        <section class="card card-dashboard sn-panel">
+                            <div class="card-body" v-if="loaders.utility">
+                                <template>
+                                    <loader-graph :rows="4" :columns="1" :radius="50"></loader-graph>
+                                </template>
+                            </div>
+                            <div class="card-body card-body-border-radius" v-if="!loaders.utility">
+                                <div class="sn-head">
+                                    <div>
+                                        <h5 class="sn-title m-0">Utilidades/Ganancias</h5>
+                                        <small class="text-muted">Ingresos y egresos</small>
+                                    </div>
+                                </div>
+
+                                <div v-if="utilityHasData" class="sn-body">
+                                    <div class="sn-chart">
+                                        <apexchart type="donut" height="210" :options="utilityChartOptions" :series="utilityValues"></apexchart>
+                                    </div>
+                                    <ul class="sn-legend">
+                                        <li v-for="(item, index) in utilityLegendItems" :key="index" class="sn-legend-item">
+                                            <span class="sn-dot" :style="{ background: item.color }"></span>
+                                            <span class="sn-label text-truncate">{{ item.label }}</span>
+                                            <span class="sn-value">S/ {{ item.value | saleNoteMoney }}</span>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <div v-else class="sn-empty text-muted text-center">Sin utilidades en el periodo.</div>
+
+                                <div class="mt-3">
+                                    <el-checkbox v-model="form.enabled_expense" @change="loadDataUtilities">Considerar gastos</el-checkbox><br>
+                                    <el-checkbox v-model="filter_item" @change="changeFilterItem">Filtrar por producto</el-checkbox>
+                                    <div v-if="filter_item" class="form-group mt-2 mb-0">
+                                        <el-select v-model="form.item_id" filterable remote popper-class="el-select-customers" clearable
+                                            placeholder="Buscar producto"
+                                            :remote-method="searchRemoteItems"
+                                            :loading="loading_search"
+                                            @change="loadDataUtilities">
+                                            <el-option v-for="option in items" :key="option.id" :value="option.id" :label="option.description"></el-option>
+                                        </el-select>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
                     </div>
-                    
+                    <div class="col-12 mb-2" :class="configuration.dashboard_products ? 'col-xl-6' : 'col-xl-12'">
+                        <sunat-status :filters="form"></sunat-status>
+                    </div>
+                    <div v-if="configuration.dashboard_products" class="col-12 col-xl-6 mb-2">
+                        <low-stock :filters="form"></low-stock>
+                    </div>
                     <template v-if="showLegacyCards && configuration.dashboard_general">
                         <div class="col-12 col-sm-6 col-xl-3">
                             <section class="card card-dashboard">
@@ -312,7 +402,7 @@
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>    
+                                    </div>
                                     <div class="mt-3" v-show="!loaders.balance">
                                         <table class="table-dashboard mb-0 table-sm">
                                             <tbody class="card-default">
@@ -320,92 +410,29 @@
                                                     <td class="d-flex align-items-center">
                                                         <el-popover placement="right" width="100%" trigger="hover">
                                                             <p><span class="custom-badge">T. Ventas - T. Compras/Gastos</span></p>
-                                                            <p>Total comprobantes:<span class="custom-badge pull-right">S/ {{ balance.totals.total_document }}</span></p>
-                                                            <p>Total notas de venta:<span class="custom-badge pull-right">S/ {{ balance.totals.total_sale_note }}</span></p>
-                                                            <p>Total compras:<span class="custom-badge pull-right">- S/ {{ balance.totals.total_purchase }}</span></p>
-                                                            <p>Total gastos:<span class="custom-badge pull-right">- S/ {{ balance.totals.total_expense }}</span></p>
+                                                            <p>Total comprobantes:<span class="custom-badge pull-right">S/ {{ formatDecimal(balance.totals.total_document) }}</span></p>
+                                                            <p>Total notas de venta:<span class="custom-badge pull-right">S/ {{ formatDecimal(balance.totals.total_sale_note) }}</span></p>
+                                                            <p>Total compras:<span class="custom-badge pull-right">- S/ {{ formatDecimal(balance.totals.total_purchase) }}</span></p>
+                                                            <p>Total gastos:<span class="custom-badge pull-right">- S/ {{ formatDecimal(balance.totals.total_expense) }}</span></p>
                                                             <el-button class="me-1" icon="el-icon-view" type="primary" size="mini" slot="reference" circle></el-button>
                                                         </el-popover>
                                                         Totales
                                                     </td>
-                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ balance.totals.all_totals_payment }}</td>
+                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ formatDecimal(balance.totals.all_totals_payment) }}</td>
                                                 </tr>
                                                 <tr class="text-danger text-bold td-total">
                                                     <td class="d-flex align-items-center">
                                                         <el-popover placement="right" width="100%" trigger="hover">
                                                         <p><span class="custom-badge">T. Pagos Ventas - T. Pagos Compras/Gastos</span></p>
-                                                        <p>Total pagos comprobantes:<span class="custom-badge pull-right">S/ {{ balance.totals.total_payment_document }}</span></p>
-                                                        <p>Total pagos notas de venta:<span class="custom-badge pull-right">S/ {{ balance.totals.total_payment_sale_note }}</span></p>
-                                                        <p>Total pagos compras:<span class="custom-badge pull-right">- S/ {{ balance.totals.total_payment_purchase }}</span></p>
-                                                        <p>Total pagos gastos:<span class="custom-badge pull-right">- S/ {{ balance.totals.total_payment_expense }}</span></p>
+                                                        <p>Total pagos comprobantes:<span class="custom-badge pull-right">S/ {{ formatDecimal(balance.totals.total_payment_document) }}</span></p>
+                                                        <p>Total pagos notas de venta:<span class="custom-badge pull-right">S/ {{ formatDecimal(balance.totals.total_payment_sale_note) }}</span></p>
+                                                        <p>Total pagos compras:<span class="custom-badge pull-right">- S/ {{ formatDecimal(balance.totals.total_payment_purchase) }}</span></p>
+                                                        <p>Total pagos gastos:<span class="custom-badge pull-right">- S/ {{ formatDecimal(balance.totals.total_payment_expense) }}</span></p>
                                                         <el-button class="me-1" icon="el-icon-view" type="danger" size="mini" slot="reference" circle></el-button>
                                                         </el-popover>
                                                         Total pagos
                                                     </td>
-                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ balance.totals.all_totals_payment }}</td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </section>
-                        </div>
-
-                        <div class="col-12 col-sm-6 col-xl-3">
-                            <section class="card card-dashboard">
-                                <div class="card-body" v-if="loaders.utility">
-                                    <template>
-                                        <loader-graph :rows="4" :columns="1" :radius="50"></loader-graph>
-                                    </template>
-                                </div>
-                                <div class="card-body card-body-border-radius" v-if="!loaders.utility">
-                                    <div class="widget-summary">
-                                        <div class="widget-summary-col" v-if="utilities">
-                                            <div class="row no-gutters">
-                                                <div class="col-md-12 m-b-10">
-                                                    <label>Utilidades/Ganancias</label>
-                                                </div>
-                                            </div>
-                                            <div class="row">
-                                                <div class="col-md-12">
-                                                    <x-graph type="doughnut" :all-data="utilities.graph"></x-graph>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>                                
-                                    <div class="mt-3" v-show="!loaders.utility">
-                                        <table class="table-dashboard mb-0 table-sm">
-                                            <tbody class="card-default">
-                                                <tr>
-                                                    <td colspan="2">
-                                                        <el-checkbox  v-model="form.enabled_expense" @change="loadDataUtilities">Considerar gastos</el-checkbox><br>
-                                                        <el-checkbox  v-model="filter_item" @change="changeFilterItem">Filtrar por producto</el-checkbox>
-                                                    </td>
-                                                </tr>
-                                                <tr v-if="filter_item">
-                                                    <td colspan="2">
-                                                        <div class="form-group">
-                                                            <el-select v-model="form.item_id" filterable remote  popper-class="el-select-customers"  clearable
-                                                                placeholder="Buscar producto"
-                                                                :remote-method="searchRemoteItems"
-                                                                :loading="loading_search"
-                                                                @change="loadDataUtilities">
-                                                                <el-option v-for="option in items" :key="option.id" :value="option.id" :label="option.description"></el-option>
-                                                            </el-select>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                                <tr class="text-info text-bold">
-                                                    <td>Ingreso</td>
-                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ utilities.totals.total_income }}</td>
-                                                </tr>
-                                                <tr class="text-danger text-bold">
-                                                    <td>Egreso</td>
-                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ utilities.totals.total_egress }}</td>
-                                                </tr>
-                                                <tr class="text-bold td-total">
-                                                    <td class="">Utilidad</td>
-                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ utilities.totals.utility }}</td>
+                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ formatDecimal(balance.totals.all_totals_payment) }}</td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -452,15 +479,15 @@
                                             <tbody class="card-default">
                                                 <tr class="text-info text-bold">
                                                     <td>Total percepciones</td>
-                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ purchase.totals.purchases_total_perception }}</td>
+                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ formatDecimal(purchase.totals.purchases_total_perception) }}</td>
                                                 </tr>
                                                 <tr class="text-danger text-bold">
                                                     <td>Total compras</td>
-                                                    <td class="text-end right font-weight-bold">S/&nbsp;{{ purchase.totals.purchases_total }}</td>
+                                                    <td class="text-end right font-weight-bold">S/&nbsp;{{ formatDecimal(purchase.totals.purchases_total) }}</td>
                                                 </tr>
                                                 <tr class="text-bold td-total">
                                                     <td class="">Total</td>
-                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ purchase.totals.total }}</td>
+                                                    <td class="text-end font-weight-bold">S/&nbsp;{{ formatDecimal(purchase.totals.total) }}</td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -481,7 +508,7 @@
                                     <label>Top clientes</label>
                                     <div class="mt-3">
                                         <el-checkbox  v-model="form.enabled_transaction_customer" @change="loadDataAditional">Ordenar por transacciones</el-checkbox><br>
-                                    </div>                                
+                                    </div>
                                     <div class="mt-3" v-show="!loaders.top_customers">
                                         <div class="table-responsive table-default">
                                             <table class="table table-default">
@@ -509,7 +536,7 @@
                                                             <!-- <td>{{ index + 1 }}</td> -->
                                                             <td>{{ row.name }}<br /><small v-text="row.number"></small></td>
                                                             <td class="text-end">{{ row.transaction_quantity }}</td>
-                                                            <td class="text-end">{{ row.total }}</td>
+                                                            <td class="text-end">{{ formatDecimal(row.total) }}</td>
                                                         </tr>
                                                     </template>
                                                 </tbody>
@@ -532,6 +559,56 @@
     </div>
 </template>
 <style>
+/* content-body en este tema ya no tiene padding horizontal de 40px
+   (queda 25px 0.5rem 10px 0) y el page-header usa margin-left/right: 0.
+   Un margen negativo aquí sacaba la grilla encima del sidebar. */
+.wg-full-bleed {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 100%;
+}
+.dashboard {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+.wg-filter-row .card.card-dashboard {
+  margin-bottom: 0.75rem;
+}
+.wg-filter-actions {
+  align-items: center;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  padding-left: 1rem;
+  width: 200px;
+  margin-top: -2px;
+}
+.widget-btns > button {
+  flex: 1;
+}
+.wg-action-btn {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #d6dae0;
+  border-radius: 10px;
+  color: var(--primary);
+  cursor: pointer;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 19px;
+  height: 42px;
+  justify-content: center;
+  width: 42px;
+}
+.wg-action-btn:hover {
+  border-color: var(--primary);
+}
+.wg-action-btn.is-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
 .widget-summary .summary {
   min-height: inherit;
 }
@@ -595,10 +672,29 @@
 .sn-empty {
   padding: 2rem 0 1.5rem;
 }
-.sn-panel .apexcharts-tooltip,
+.sn-panel .apexcharts-tooltip {
+  background: rgba(33, 37, 41, 0.96) !important;
+  border: 0 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
+  color: #fff !important;
+}
 .sn-panel .apexcharts-tooltip *,
 .sn-panel .apexcharts-tooltip-title {
   color: #fff !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.gt-panel .apexcharts-tooltip {
+  background: rgba(33, 37, 41, 0.96) !important;
+  border: 0 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
+  color: #fff !important;
+}
+.gt-panel .apexcharts-tooltip *,
+.gt-panel .apexcharts-tooltip-title {
+  color: #fff !important;
+  background: transparent !important;
+  border: 0 !important;
 }
 .gt-panel {
   height: 100%;
@@ -682,6 +778,8 @@ import LoaderGraph from "../components/loaders/l-graph.vue";
 import RowTop from "./RowTop.vue";
 import DashboardInventory from "./partials/dashboard_inventory.vue";
 import NewDashboard from "./partials/new_dashboard/NewDashboard.vue";
+import WidgetGrid from "../widgets/WidgetGrid.vue";
+import { widgetStore } from "../widgets/store";
 import TopProducts from "./partials/TopProducts.vue";
 import CashFlowChart from "./partials/CashFlowChart.vue";
 import LowStock from "./partials/LowStock.vue";
@@ -691,14 +789,20 @@ import SunatStatus from "./partials/SunatStatus.vue";
 import Debtors from "./partials/Debtors.vue";
 import MonthGoal from "./partials/MonthGoal.vue";
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+  mixins: [decimalQuantity],
   props: ["typeUser", "soapCompany",'configuration'],
-  components: { DashboardStock, LoaderGraph, RowTop, DashboardInventory, NewDashboard, TopProducts, CashFlowChart, LowStock, WeeklySalesChart, PaymentMethods, SunatStatus, Debtors, MonthGoal },
+  components: { DashboardStock, LoaderGraph, RowTop, DashboardInventory, NewDashboard, WidgetGrid, TopProducts, CashFlowChart, LowStock, WeeklySalesChart, PaymentMethods, SunatStatus, Debtors, MonthGoal },
   data() {
     return {
-            showWelcomePanel: true,
-      showLegacyDashboard: true,
+      widgetStore,
+      showWelcomePanel: true,
+      // Convivencia: el dashboard de widgets es el default; el usuario puede
+      // volver al clásico desde el header y la elección persiste en localStorage.
+      showLegacyDashboard: localStorage.getItem('dashboard_use_widgets') === '0',
+      filtersReady: false,
       showLegacyCards: false,
       showFilters: false,
       loading_search: false,
@@ -755,6 +859,9 @@ export default {
       items: [],
       company: {},
       loaders: {},
+      dataRequest: 0,
+      aditionalRequest: 0,
+      utilitiesRequest: 0,
       welcomeObserver: null,
       dashboardThemeObserver: null,
       dashboardThemeChangeHandler: null,
@@ -775,9 +882,11 @@ export default {
     this.initLoaders();
     await this.$http.get(`/${this.resource}/filter`).then((response) => {
       this.establishments = response.data.establishments;
-      this.form.establishment_id =
-        this.establishments.length > 0 ? this.establishments[0].id : null;
+      this.form.establishment_id = this.defaultEstablishmentId(response.data.establishment_id);
     });
+
+    // El grid de widgets se monta recién con la sucursal resuelta.
+    this.filtersReady = true;
 
     this.$eventHub.$on('establishmentChanged', this.updateEstablishment);
 
@@ -797,6 +906,11 @@ export default {
     },
 
   computed: {
+    dashboardToggleTooltip() {
+      return this.showLegacyDashboard
+        ? 'Dashboard clásico activo · cambiar al de widgets'
+        : 'Dashboard de widgets activo · volver al clásico';
+    },
     filterLabel() {
       switch(this.form.period) {
         case 'all':
@@ -806,14 +920,14 @@ export default {
         case 'month':
           return this.form.month_start ? `Filtrado por mes: ${moment(this.form.month_start).format('MM/YYYY')}` : 'Filtrado por: Por mes';
         case 'between_months':
-          return this.form.month_start && this.form.month_end 
-            ? `Filtrado entre meses: ${moment(this.form.month_start).format('MM/YYYY')} - ${moment(this.form.month_end).format('MM/YYYY')}` 
+          return this.form.month_start && this.form.month_end
+            ? `Filtrado entre meses: ${moment(this.form.month_start).format('MM/YYYY')} - ${moment(this.form.month_end).format('MM/YYYY')}`
             : 'Filtrado por: Entre meses';
         case 'date':
           return this.form.date_start ? `Filtrado por fecha: ${moment(this.form.date_start).format('DD/MM/YYYY')}` : 'Filtrado por: Por fecha';
         case 'between_dates':
-          return this.form.date_start && this.form.date_end 
-            ? `Filtrado entre fechas: ${moment(this.form.date_start).format('DD/MM/YYYY')} - ${moment(this.form.date_end).format('DD/MM/YYYY')}` 
+          return this.form.date_start && this.form.date_end
+            ? `Filtrado entre fechas: ${moment(this.form.date_start).format('DD/MM/YYYY')} - ${moment(this.form.date_end).format('DD/MM/YYYY')}`
             : 'Filtrado por: Entre fechas';
         default:
           return 'Filtrado por: Última semana';
@@ -821,7 +935,7 @@ export default {
     },
     visibleFiltersCount() {
       let count = 2; // Siempre: Sucursal + Periodo
-      
+
       if (this.form.period === 'month') {
         count += 1; // + Mes de
       } else if (this.form.period === 'between_months') {
@@ -831,10 +945,16 @@ export default {
       } else if (this.form.period === 'between_dates') {
         count += 2; // + Fecha del + Fecha al
       }
-      
+
       return count;
     },
     filterColumnClass() {
+      // Con el dashboard de widgets los botones ocupan una columna fija a la
+      // derecha: los selects reparten el espacio restante en partes iguales
+      // para que los botones nunca salten de fila.
+      if (!this.showLegacyDashboard) {
+        return 'col-md col-12';
+      }
       const count = this.visibleFiltersCount;
       const colMap = {
         2: 'col-md-6 col-12',      // 2 inputs = 50% cada uno
@@ -919,6 +1039,8 @@ export default {
           },
         },
         tooltip: {
+          theme: "dark",
+          style: { fontSize: "12px" },
           y: {
             formatter: (val) =>
               "S/ " +
@@ -1006,6 +1128,89 @@ export default {
           },
         },
         tooltip: {
+          theme: "dark",
+          style: { fontSize: "12px" },
+          y: {
+            formatter: (val) =>
+              "S/ " +
+              Number(val).toLocaleString("es-PE", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }),
+          },
+        },
+      };
+    },
+    utilityTotals() {
+      return this.utilities && this.utilities.totals ? this.utilities.totals : {};
+    },
+    utilityLabels() {
+      return ["Ingreso", "Egreso"];
+    },
+    utilityValues() {
+      return [
+        Math.max(Number(this.utilityTotals.total_income) || 0, 0),
+        Math.max(Number(this.utilityTotals.total_egress) || 0, 0),
+      ];
+    },
+    utilityColors() {
+      return [this.themeColors.primary, this.themeColors.danger];
+    },
+    utilityTotal() {
+      return Number(this.utilityTotals.utility) || 0;
+    },
+    utilityLegendItems() {
+      const items = this.utilityLabels.map((label, index) => ({
+        label,
+        value: this.utilityValues[index] || 0,
+        color: this.utilityColors[index % this.utilityColors.length],
+      }));
+
+      items.push({
+        label: "Utilidad",
+        value: this.utilityTotal,
+        color: this.themeColors.success,
+      });
+
+      return items;
+    },
+    utilityHasData() {
+      return this.utilityValues.some((value) => Number(value) > 0);
+    },
+    utilityChartOptions() {
+      return {
+        chart: { fontFamily: "inherit" },
+        labels: this.utilityLabels,
+        colors: this.utilityColors,
+        stroke: { width: 0 },
+        legend: { show: false },
+        dataLabels: { enabled: false },
+        plotOptions: {
+          pie: {
+            donut: {
+              size: "72%",
+              labels: {
+                show: true,
+                value: {
+                  fontSize: "18px",
+                  fontWeight: 700,
+                  formatter: (val) => "S/ " + this.formatSaleNoteK(val),
+                },
+                total: {
+                  show: true,
+                  showAlways: true,
+                  label: "UTILIDAD",
+                  color: "#9ca3af",
+                  fontSize: "11px",
+                  formatter: () => "S/ " + this.formatSaleNoteK(this.utilityTotal),
+                },
+              },
+            },
+          },
+        },
+        tooltip: {
+          theme: "dark",
+          style: { fontSize: "12px" },
           y: {
             formatter: (val) =>
               "S/ " +
@@ -1103,6 +1308,8 @@ export default {
           },
         },
         tooltip: {
+          theme: "dark",
+          style: { fontSize: "12px" },
           y: {
             formatter: (val) =>
               "S/ " +
@@ -1226,6 +1433,25 @@ export default {
     toggleFilters() {
       this.showFilters = !this.showFilters;
     },
+    toggleDashboardVersion() {
+      this.showLegacyDashboard = !this.showLegacyDashboard;
+      localStorage.setItem('dashboard_use_widgets', this.showLegacyDashboard ? '0' : '1');
+      if (this.showLegacyDashboard) {
+        // Al volver al clásico, recargar sus datos (se omiten mientras está oculto).
+        this.loadAll();
+      }
+    },
+    defaultEstablishmentId(current_establishment_id) {
+      if (this.establishments.length === 0) {
+        return null;
+      }
+
+      const current = this.establishments.find(
+        (establishment) => String(establishment.id) === String(current_establishment_id)
+      );
+
+      return current ? current.id : this.establishments[0].id;
+    },
     updateEstablishment(establishmentId) {
       console.log('Cambiando a sucursal ID:', establishmentId);
 
@@ -1278,12 +1504,12 @@ export default {
       this.form = {
         item_id: null,
         establishment_id: null,
-        enabled_expense: null,
+        enabled_expense: true,
         enabled_move_item: false,
         enabled_transaction_customer: false,
         period: "last_week",
-        date_start: moment().subtract(7, 'days').format("YYYY-MM-DD"),
-        date_end: moment().format("YYYY-MM-DD"),
+        date_start: moment().startOf("isoWeek").format("YYYY-MM-DD"),
+        date_end: moment().endOf("isoWeek").format("YYYY-MM-DD"),
         month_start: moment().format("YYYY-MM"),
         month_end: moment().format("YYYY-MM"),
         customer_id: null,
@@ -1302,6 +1528,10 @@ export default {
       this.loadAll();
     },
     changePeriod() {
+      if (this.form.period === "last_week") {
+        this.form.date_start = moment().startOf("isoWeek").format("YYYY-MM-DD");
+        this.form.date_end = moment().endOf("isoWeek").format("YYYY-MM-DD");
+      }
       if (this.form.period === "month") {
         this.form.month_start = moment().format("YYYY-MM");
         this.form.month_end = moment().format("YYYY-MM");
@@ -1321,6 +1551,11 @@ export default {
       this.loadAll();
     },
     loadAll() {
+      // Con el dashboard de widgets activo, el grid pide sus propios datos
+      // (batch /dashboard/widgets/data); se omiten las cargas del clásico.
+      if (!this.showLegacyDashboard) {
+        return;
+      }
       this.loadData();
       // this.loadUnpaid();
       this.loadDataAditional();
@@ -1363,8 +1598,10 @@ export default {
     },
     loadData() {
       this.showLoadersLoadData();
+      const request = ++this.dataRequest;
 
       this.$http.post(`/${this.resource}/data`, this.form).then((response) => {
+        if (request !== this.dataRequest) return;
         this.document = response.data.data.document;
         // this.documents_quantity = response.data.data.quantity;
         this.balance = response.data.data.balance;
@@ -1377,10 +1614,12 @@ export default {
     },
     loadDataAditional() {
       this.showLoadersLoadDataAditional();
+      const request = ++this.aditionalRequest;
 
       this.$http
         .post(`/${this.resource}/data_aditional`, this.form)
         .then((response) => {
+          if (request !== this.aditionalRequest) return;
           this.purchase = response.data.data.purchase;
           this.items_by_sales = response.data.data.items_by_sales;
           this.top_customers = response.data.data.top_customers;
@@ -1389,10 +1628,12 @@ export default {
     },
     loadDataUtilities() {
       this.loaders.utility = true;
+      const request = ++this.utilitiesRequest;
 
       this.$http
         .post(`/${this.resource}/utilities`, this.form)
         .then((response) => {
+          if (request !== this.utilitiesRequest) return;
           this.utilities = response.data.data.utilities;
           this.loaders.utility = false;
         });

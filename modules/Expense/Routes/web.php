@@ -1,9 +1,7 @@
 <?php
 
-$current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($current_hostname) {
-    Route::domain($current_hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth', 'redirect.module', 'locked.tenant','check.email.verified'])->group(function () {
 
             // Route::redirect('/', '/dashboard');
@@ -20,7 +18,9 @@ if($current_hostname) {
              * expenses/report/excel
              */
 
-            Route::prefix('expenses')->group(function () {
+            // Gastos diversos: mismo criterio que el menú (Finanzas + permiso Gastos diversos), también en ajax.
+            // Sin acceso responde 403 con el motivo; antes RedirectModule lo trataba como Compras y redirigía sin aviso.
+            Route::prefix('expenses')->middleware('access:module=finance,level=purchases_expenses')->group(function () {
 
                 Route::get('', 'ExpenseController@index')->name('tenant.expenses.index');
                 Route::get('columns', 'ExpenseController@columns');
@@ -49,7 +49,8 @@ if($current_hostname) {
              * bank_loan/record}/voided
              * bank_loan/report/excel
              */
-            Route::prefix('bank_loan')->group(function () {
+            // Créditos bancarios: está en el menú de Finanzas.
+            Route::prefix('bank_loan')->middleware('access:module=finance')->group(function () {
                 Route::get('', 'BankLoanController@index')->name('tenant.bank_loan.index');
                 Route::get('columns', 'BankLoanController@columns');
                 Route::get('records', 'BankLoanController@records');
@@ -117,4 +118,3 @@ if($current_hostname) {
 
         });
     });
-}

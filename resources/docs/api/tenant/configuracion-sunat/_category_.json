@@ -1,0 +1,10 @@
+{
+  "label": "Configuración SUNAT",
+  "icon": "certificate",
+  "position": 26,
+  "link": {
+    "type": "generated-index",
+    "slug": "configuracion-sunat",
+    "description": "Paso a producción: certificado digital, envío directo, OSE o PSE, prueba de conexión y vuelta a demo."
+  }
+}

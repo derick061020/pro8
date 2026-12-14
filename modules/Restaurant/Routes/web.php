@@ -13,13 +13,29 @@
 
 // Rutas públicas (no deben forzar login principal)
 Route::get('/config.json', 'RestaurantController@config');
+Route::get('/mozo/runtime-config', 'RestaurantController@config');
 Route::get('/mozo/auth/login', 'RestaurantController@public');
-Route::get('/mozo/{any}', 'RestaurantController@public')->name('tenant.restaurant.mozo');
+Route::get('/mozo/entrar/{hash}', 'RestaurantController@mozoEntrar')->name('tenant.restaurant.mozo.entrar');
+Route::get('/mozo/directo', 'RestaurantController@mozoDirecto')
+    ->middleware(['auth', 'check.email.verified'])
+    ->name('tenant.restaurant.mozo.directo');
+Route::get('/mozo/{any?}', 'RestaurantController@public')
+->where('any', '.*')
+->name('tenant.restaurant.mozo');
+
+// El acceso directo del navegador guardaba /auth/login en la raíz del dominio.
+Route::redirect('/auth/login', '/vendeya/app');
 
 // Vendeya (mismo patrón que mozo)
 Route::get('/vendeya/config.json', 'RestaurantController@configVendeya');
+Route::get('/vendeya/runtime-config', 'RestaurantController@configVendeya');
+// Manifest de la PWA con los íconos del logo configurado (el del build es estático).
+Route::get('/vendeya/app.webmanifest', 'RestaurantController@manifestVendeya');
 Route::get('/vendeya/auth/login', 'RestaurantController@publicVendeya');
-Route::get('/vendeya/{any}', 'RestaurantController@publicVendeya')->name('tenant.restaurant.vendeya');
+Route::get('/vendeya/{any}', 'RestaurantController@publicVendeya')
+->where('any', '.*')
+->name('tenant.restaurant.vendeya');
+
 Route::prefix('restaurant')->middleware(['locked.tenant'])->group(function() {
     Route::get('item_partial/{id}', 'RestaurantController@partialItem')->name('restaurant.item_partial');
     Route::get('item/{id}/{slug?}', 'RestaurantController@item')->name('restaurant.item');
@@ -37,6 +53,7 @@ Route::prefix('restaurant')->middleware(['auth','check.email.verified'])->group(
     Route::get('configuration/record', 'RestaurantConfigurationController@record')->name('tenant.restaurant.configuration.record');
     Route::post('configuration', 'RestaurantConfigurationController@setConfiguration')->name('tenant.restaurant.configuration.set');
     Route::get('get-users', 'RestaurantConfigurationController@getUsers')->name('tenant.restaurant.users.get');
+    Route::post('mozo-access/generate-link', 'RestaurantConfigurationController@generateMozoAccessLink')->name('tenant.restaurant.mozo_access.generate');
     Route::get('get-roles', 'RestaurantConfigurationController@getRoles')->name('tenant.restaurant.roles.get');
     Route::post('user/set-role', 'RestaurantConfigurationController@setRole')->name('tenant.restaurant.role.set');
     Route::post('user/delete-role', 'RestaurantConfigurationController@deleteRole')->name('tenant.restaurant.role.delete');
@@ -56,21 +73,27 @@ Route::prefix('restaurant')->middleware(['auth','check.email.verified'])->group(
         Route::get('records', 'SupplyController@records');
         Route::get('unit-types', 'SupplyController@getUnitTypes');
         Route::post('/', 'SupplyController@store');
+        Route::get('download-template', 'SupplyController@downloadTemplate');
+        Route::post('import', 'SupplyController@import');
         Route::put('{id}/stock', 'SupplyController@updateStock');
         Route::delete('{id}', 'SupplyController@destroy');
     });
 
     // Item Supplies (Insumos por Item)
     Route::prefix('item-supplies')->group(function () {
-        Route::get('{itemId}', 'RestaurantItemSupplyController@getItemSupplies');
+        Route::get('download-template', 'RestaurantItemSupplyController@downloadTemplate');
+        Route::get('{itemId}', 'RestaurantItemSupplyController@getItemSupplies')->where('itemId', '[0-9]+');
         Route::post('', 'RestaurantItemSupplyController@storeItemSupplies');
         Route::post('discount-stock', 'RestaurantItemSupplyController@discountSuppliesStock');
         Route::get('available/list', 'RestaurantItemSupplyController@getAvailableSupplies');
+        Route::post('import', 'RestaurantItemSupplyController@import');
     });
 
     // Modifier groups
     Route::get('modifier-groups', 'ModifierGroupController@indexPage')->middleware('redirect.module');
     Route::get('/modifier-groups/records', 'ModifierGroupController@records');
+    Route::post('/modifier-groups/import', 'ModifierGroupController@import');
+    Route::get('/modifier-groups/download-template', 'ModifierGroupController@downloadTemplate');
     Route::post('/modifier-groups', 'ModifierGroupController@store');
     Route::get('/modifier-groups/{id}', 'ModifierGroupController@show');
     Route::put('/modifier-groups/{id}', 'ModifierGroupController@update');

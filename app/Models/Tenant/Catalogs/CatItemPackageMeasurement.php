@@ -3,6 +3,7 @@
 
     namespace App\Models\Tenant\Catalogs;
 
+    use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
     use App\Models\Tenant\ModelTenant;
     use Carbon\Carbon;
     use Hyn\Tenancy\Traits\UsesTenantConnection;
@@ -18,6 +19,8 @@
      */
     class CatItemPackageMeasurement extends ModelTenant
     {
+        use CachesCatalogQueries;
+
         use UsesTenantConnection;
 
         protected $perPage = 25;

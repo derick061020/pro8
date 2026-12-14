@@ -77,11 +77,14 @@ class UnpaidController extends Controller
         $customers = array_merge($customer,$customer_temp->toArray());
 
         $establishments = DashboardView::getEstablishments();
+        $establishments->prepend([
+            'id' => 0,
+            'name' => 'Todos',
+        ]);
 
         $users = User::query()->whereIn('type', ['admin', 'seller'])->get();
 
-        
-        $payment_method_types = PaymentMethodType::whereIn('id', ['05', '08', '09'])->get();
+        $payment_method_types = PaymentMethodType::where('is_credit', true)->active()->ordered()->get();
         $web_platforms = WebPlatform::all();
 
         return compact('customers', 'establishments', 'users', 'payment_method_types','web_platforms');
@@ -93,9 +96,43 @@ class UnpaidController extends Controller
         $records = (new DashboardView())->getUnpaidFilterUser($request->all());
         $config = Configuration::first();
         return (new UnpaidCollection($records->paginate(config('tenant.items_per_page'))))->additional([
-            'configuration' => $config->finances
+            'configuration' => $config->finances,
+            'totals' => $this->getUnpaidTotals($request->all()),
         ]);
 
+    }
+
+    /**
+     * Totales de las tarjetas sobre todo el filtro (antes se sumaba solo la página visible).
+     * Misma regla que la vista: solo deudas con saldo, por moneda; "total" es lo facturado
+     * y "total_to_pay" lo que falta cobrar.
+     */
+    private function getUnpaidTotals(array $params): array
+    {
+        $totals = [
+            'count' => 0,
+            'total_pen' => 0.0, 'total_to_pay_pen' => 0.0,
+            'total_usd' => 0.0, 'total_to_pay_usd' => 0.0,
+        ];
+
+        foreach ((new DashboardView())->getUnpaidFilterUser($params)->get() as $row) {
+            $to_pay = $this->getTotalToPay($row);
+            if ($to_pay <= 0) {
+                continue;
+            }
+            $totals['count']++;
+            $currency = strtolower((string) $row->currency_type_id);
+            if (in_array($currency, ['pen', 'usd'], true)) {
+                $totals['total_' . $currency] += (float) $row->total;
+                $totals['total_to_pay_' . $currency] += $to_pay;
+            }
+        }
+
+        foreach (['total_pen', 'total_to_pay_pen', 'total_usd', 'total_to_pay_usd'] as $key) {
+            $totals[$key] = round($totals[$key], 2);
+        }
+
+        return $totals;
     }
 
     public function unpaidall()
@@ -139,29 +176,23 @@ class UnpaidController extends Controller
 
     }
 
-    public function toPrint($external_id,$type,$format) {
-        if ($type=='sale') {
-            $sale_note = SaleNote::where('external_id', $external_id)->first();
-        } else {
-            $sale_note = Document::where('external_id', $external_id)->first();
+    public function toPrint($external_id, $type, $format = 'a4') {
+        if (in_array($type, ['sale', 'sale_note'], true)) {
+            return redirect()->to("/sale-notes/print/{$external_id}/{$format}");
         }
 
+        $document = Document::where('external_id', $external_id)->first();
 
-        if (!$sale_note) throw new Exception("El código {$external_id} es inválido, no se encontro la nota de venta relacionada");
-        $this->reloadPDF($sale_note, $format, $sale_note->filename);
+        if (!$document) {
+            throw new Exception("El código {$external_id} es inválido, no se encontro el comprobante relacionado");
+        }
+
+        $this->reloadPDF($document, $format, $document->filename);
         $temp = tempnam(sys_get_temp_dir(), 'unpaid');
 
+        file_put_contents($temp, $this->getGeneratedPdf($document->filename, 'unpaid'));
 
-        file_put_contents($temp, $this->getStorage($sale_note->filename, 'unpaid'));
-
-        /*
-        $headers = [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="'.$sale_note->filename.'.pdf'.'"'
-        ];
-        */
-
-        return response()->file($temp, GeneralPdfHelper::pdfResponseFileHeaders($sale_note->filename));
+        return response()->file($temp, GeneralPdfHelper::pdfResponseFileHeaders($document->filename));
     }
 
     private function reloadPDF($sale_note, $format, $filename) {
@@ -184,11 +215,10 @@ class UnpaidController extends Controller
         $html = $template->pdf($base_template, "unpaid", $this->company, $this->document, $format_pdf);
 
         /* cuentas por cobrar formato a4 */
-        if (($format_pdf === 'ticket') OR ($format_pdf === 'ticket_58')OR ($format_pdf=='ticket_50')) {
+        if (($format_pdf === 'ticket') OR ($format_pdf === 'ticket_58')) {
 
             $width = ($format_pdf === 'ticket_58') ? 56 : 78 ;
             if(config('tenant.enabled_template_ticket_80')) $width = 76;
-            if($format_pdf === 'ticket_50') $width = 45;
 
             $company_logo      = ($this->company->logo) ? 40 : 0;
             $company_name      = (strlen($this->company->name) / 20) * 10;

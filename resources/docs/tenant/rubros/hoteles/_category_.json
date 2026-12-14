@@ -1,0 +1,10 @@
+{
+    "label": "Hoteles",
+    "position": 2,
+    "icon": "building",
+    "link": {
+        "type": "generated-index",
+        "slug": "hoteles",
+        "description": "Todo lo del menú Hoteles: crea tus habitaciones con sus tarifas, registra el check-in, carga consumos a la habitación y cobra en el check-out."
+    }
+}

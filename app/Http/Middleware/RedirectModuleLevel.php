@@ -3,6 +3,7 @@
     namespace App\Http\Middleware;
 
     use App\Models\Tenant\User;
+    use App\Support\ConfigurationLevelRoutes;
     use Closure;
     use Illuminate\Database\Eloquent\Collection;
     use Illuminate\Http\RedirectResponse;
@@ -86,6 +87,11 @@
             $group = null;
             $firstLevel = $path[0] ?? null;
             $secondLevel = $path[1] ?? null;
+
+            $configurationGroup = ConfigurationLevelRoutes::groupForPath($path);
+            if ($configurationGroup) {
+                return $configurationGroup;
+            }
 
             if (isset($path[1])) {
 
@@ -222,7 +228,7 @@
                     $group = "account_summary";
                 } elseif ($path[0] == "pos") {
                     $group = "pos";
-                } elseif ($path[0] == "pos_garage") {
+                }                 elseif ($path[0] == "pos_garage") {
                     $group = "pos_garage";
                 } else {
                     $group = null;
@@ -234,15 +240,6 @@
                     $firstLevel == "series-configurations"
                 ) {
                     $group = "configuration_advance";
-                } /** Giro de negocio */
-                elseif (
-                    $firstLevel == "bussiness_turns" ||
-                    $firstLevel == "advanced"
-                ) {
-                    $group = "configuration_company";
-                } /** Giro de negocio */
-                elseif ($firstLevel == "login-page") {
-                    $group = "configuration_visual";
                 }
             }
             return $group;
@@ -301,13 +298,11 @@
             ) {
                 $group = "configuration_advance";
             } /** Giro de negocio */
-            elseif (
-                $firstLevel == "bussiness_turns" ||
-                $firstLevel == "advanced"
-            ) {
+            elseif ($firstLevel == "bussiness_turns") {
                 $group = "configuration_company";
-            } /** Giro de negocio */
-            elseif ($firstLevel == "login-page") {
+            } elseif ($firstLevel == "advanced") {
+                $group = "configuration_advance";
+            } elseif ($firstLevel == "login-page") {
                 $group = "configuration_visual";
             }
 
@@ -393,7 +388,12 @@
                 case 'configuration_visual':
                 case 'configuration_advance':
                 case 'configuration_company':
-                    //'configuration_visual' 'configuration_advance' 'configuration_company' redirecciona a configuracion
+                case 'configuration_global':
+                case 'configuration_general':
+                case 'configuration_sunat':
+                case 'configuration_income_expenses':
+                case 'configuration_pdf_templates':
+                case 'configuration_commissions':
                     return redirect()->route('tenant.general_configuration.index');
 
                 case  "suscription_app_client":

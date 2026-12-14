@@ -58,7 +58,7 @@
 <!--                        <td class="">{{ row.expense_reason_description }}</td>-->
                         <td class="text-center">
                             <button
-                                class="btn waves-effect waves-light btn-xs btn-info m-1__2"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
                                 style="min-width: 41px"
                                 type="button"
                                 @click.prevent="clickExpensePayment(row.id)"
@@ -66,17 +66,15 @@
                             </button>
                         </td>
                         <td class="text-center">{{ row.currency_type_id }}</td>
-                        <td class="text-end">{{ row.total }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total) }}</td>
 
                         <td class="text-center">
 
                             <button v-if="row.state_type_id != '11'"
-                                    class="btn waves-effect waves-light btn-xs btn-primary m-1__2"
-                                    style="min-width: 41px"
+                                    class="btn btn-xs btn-info btn-shad m-1__2 me-1"
                                     type="button"
                                     @click.prevent="clickCreate(row.id)">
-                                <i class="fa fa-pen">
-                                </i>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
                             </button>
 
                             <!--
@@ -89,12 +87,10 @@
                             </button>
                             -->
                             <button v-if="row.state_type_id === '05'"
-                                    class="btn waves-effect waves-light btn-xs btn-danger m-1__2"
-                                    style="min-width: 41px"
+                                    class="btn btn-xs btn-danger btn-shad m-1__2"
                                     type="button"
                                     @click.prevent="clickVoided(row.id)">
-                                <i class="fa fa-trash">
-                                </i>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                             </button>
                         </td>
 
@@ -139,8 +135,10 @@ import DocumentPayments from './partials/payments.vue'
 import ExpenseVoided from './partials/voided.vue'
 import LoanPayments from '@viewsModuleExpense/loan_payments/payments.vue'
 import queryString from 'query-string'
+import {decimalQuantity} from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     components: {
         DataTable,
         DocumentPayments,

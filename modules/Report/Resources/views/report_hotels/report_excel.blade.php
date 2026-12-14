@@ -195,7 +195,7 @@
                     <th>Habitacion noche ocupadas</th>
                     <th>Pernoctaciones</th>
                     <th>Motivo</th>
-                    <th>Categoria</th>
+                    <th>Categoría</th>
                 </tr>
                 </thead>
                 <tbody>

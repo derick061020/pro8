@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Tarjeta de débito">
+  <defs>
+    <linearGradient id="debito-bg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0d93d6"/>
+      <stop offset="1" stop-color="#07598a"/>
+    </linearGradient>
+    <linearGradient id="debito-gloss" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="debito-shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#000000" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#debito-bg)"/>
+  <rect width="64" height="64" rx="14" fill="url(#debito-gloss)"/>
+  <g filter="url(#debito-shadow)">
+    <rect x="10" y="18" width="44" height="29" rx="4.5" fill="#ffffff"/>
+    <rect x="15.5" y="24.5" width="9" height="7" rx="1.6" fill="#d5dde6"/>
+    <path d="M15.5 28h9M20 24.5v7" stroke="#8fa0b2" stroke-width=".9"/>
+    <path d="M43.5 24.8a4.2 4.2 0 0 1 0 5.4M46.3 23.1a7 7 0 0 1 0 8.8" fill="none" stroke="#0b86c4" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="15.5" y="36.5" width="6.4" height="2.6" rx="1.3" fill="#b9e0f5"/>
+    <rect x="23.9" y="36.5" width="6.4" height="2.6" rx="1.3" fill="#b9e0f5"/>
+    <rect x="32.3" y="36.5" width="6.4" height="2.6" rx="1.3" fill="#b9e0f5"/>
+    <rect x="40.7" y="36.5" width="6.4" height="2.6" rx="1.3" fill="#b9e0f5"/>
+    <rect x="15.5" y="41.5" width="13" height="2" rx="1" fill="#b9e0f5" opacity=".6"/>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+{
+    "label": "Por plataforma",
+    "position": 1,
+    "icon": "device-desktop",
+    "link": {
+        "type": "generated-index",
+        "slug": "despliegue/plataformas",
+        "description": "Guías de instalación específicas por sistema operativo o entorno."
+    }
+}

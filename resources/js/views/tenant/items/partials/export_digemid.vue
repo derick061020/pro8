@@ -1,24 +1,24 @@
 <template>
     <el-dialog :visible="showDialog" class="dialog-import" title="Excel DIGEMID" @close="close">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-12">
                         <template>
                             <label class="control-label">
-                                Se generará un excel para importarlo en DIGEMID
+                                Se generará el Excel para cargarlo en DIGEMID con los productos marcados como Exportable y sus precios actuales.
 
                             </label>
 
                         </template>
                     </div>
                 </div>
-                <div class="form-actions text-right mt-4">
-                    <el-button @click.prevent="close()">Cancelar</el-button>
-                    <el-button :loading="loading_submit" native-type="submit" type="primary">Procesar</el-button>
-                </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit" native-type="submit" :form="'dialog-form-' + _uid" type="primary">Procesar</el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -55,14 +55,25 @@ export default {
             this.$emit('update:showDialog', false)
             this.initForm()
         },
-        submit() {
+        async submit() {
+            // Se consulta primero: sin productos Exportable o sin código de establecimiento
+            // antes se abría una pestaña con error 500
             this.loading_submit = true
-
-            window.open(`/${this.resource}/export/digemid`, '_blank');
-
-            this.loading_submit = false
-            this.$emit('update:showDialog', false)
-            this.initForm()
+            try {
+                const response = await this.$http.get(`/${this.resource}/export/digemid`, {params: {check: 1}})
+                if (!response.data.success) {
+                    this.$message.error(response.data.message)
+                    return
+                }
+                window.open(`/${this.resource}/export/digemid`, '_blank');
+                this.$emit('update:showDialog', false)
+                this.initForm()
+            } catch (error) {
+                const message = error.response && error.response.data && error.response.data.message
+                this.$message.error(typeof message === 'string' ? message : 'No se pudo generar el Excel DIGEMID.')
+            } finally {
+                this.loading_submit = false
+            }
         },
     }
 }

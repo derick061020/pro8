@@ -28,9 +28,15 @@ class SendClaimAssignedEmail implements ShouldQueue
 
     protected int $claimId;
 
-    public function __construct(int $claimId)
+    /**
+     * null = asignación; 'due_soon' / 'overdue' = aviso de vencimiento al responsable
+     */
+    protected ?string $reminder;
+
+    public function __construct(int $claimId, ?string $reminder = null)
     {
-        $this->claimId = $claimId;
+        $this->claimId  = $claimId;
+        $this->reminder = $reminder;
     }
 
     /**
@@ -55,6 +61,9 @@ class SendClaimAssignedEmail implements ShouldQueue
         }
 
         $data = [
+            'reminder'   => $this->reminder,
+            'remaining_business_days' => $claim->getCollectionData()['remaining_business_days'],
+            'overdue_days' => $claim->overdueDays(),
             'user_name'  => $assignedUser->name,
             'claim' => [
                 'id'         => $claim->id,

@@ -1,0 +1,10 @@
+{
+  "label": "Consultas",
+  "icon": "search",
+  "position": 18,
+  "link": {
+    "type": "generated-index",
+    "slug": "consultas",
+    "description": "Consultas de RUC, DNI, tipo de cambio y validación de comprobantes en SUNAT; versión de la API."
+  }
+}

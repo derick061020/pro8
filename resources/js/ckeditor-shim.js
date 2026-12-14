@@ -2,6 +2,7 @@
  * Shim que reemplaza @ckeditor/ckeditor5-build-classic usando los source packages
  * de ckeditor5 v44. Incluye todos los plugins del build clásico + SourceEditing.
  */
+import 'ckeditor5/ckeditor5.css';
 import {
     ClassicEditor as ClassicEditorBase,
     Autoformat,

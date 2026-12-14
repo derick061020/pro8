@@ -2,11 +2,36 @@
 
 namespace App\Http\Resources\Tenant;
 
+use App\Models\Tenant\Configuration;
+use App\Models\Tenant\Document;
 use App\Models\Tenant\EmailSendLog;
+use App\Models\Tenant\SaleNote;
+use Modules\Order\Models\OrderNote;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class DocumentCollection extends ResourceCollection
 {
+    /**
+     * Notas de venta ya transformadas, por id
+     *
+     * @var array
+     */
+    private $sale_notes_data = [];
+
+    /**
+     * Pedidos ya transformados, por id
+     *
+     * @var array
+     */
+    private $order_notes_data = [];
+
+    /**
+     * @var Configuration|null
+     */
+    private $configuration = null;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -15,7 +40,14 @@ class DocumentCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return $this->collection->transform(function ($row, $key) {
+        // Todo lo que antes se consultaba por cada fila se trae una sola vez para el listado
+        $documents = $this->getDocumentModels();
+        $this->loadRelations($documents);
+        $email_logs = $this->getEmailLogs($documents);
+        $sale_notes = $this->getSaleNotes($documents);
+        $order_notes = $this->getOrderNotes($documents);
+
+        return $this->collection->transform(function ($row, $key) use ($email_logs, $sale_notes, $order_notes) {
             $has_xml = true;
             $has_pdf = true;
             $has_cdr = false;
@@ -27,7 +59,7 @@ class DocumentCollection extends ResourceCollection
             $btn_delete_doc_type_03 = false;
             $btn_constancy_detraction = false;
 
-            $affected_document = null;
+            $affected_document = $row->resolveAffectedDocumentNumber();
 
             if ($row->group_id === '01') {
                 if ($row->state_type_id === '01') {
@@ -109,9 +141,9 @@ class DocumentCollection extends ResourceCollection
             $total_payment = $row->payments->sum('payment');
 
             if ($row->retention) {
-                $balance = number_format($row->total - $row->retention->amount - $total_payment, 2, ".", "");
+                $balance = number_format(max(0, $row->total - $row->retention->amount - $total_payment), 2, ".", "");
             } else {
-                $balance = number_format($row->total - $total_payment, 2, ".", "");
+                $balance = number_format(max(0, $row->total - $total_payment), 2, ".", "");
             }
 
 
@@ -120,13 +152,13 @@ class DocumentCollection extends ResourceCollection
             if ($row->regularize_shipping) {
                 $message_regularize_shipping = "Por regularizar: {$row->response_regularize_shipping->code} - {$row->response_regularize_shipping->description}";
             }
-            $nvs = $row->getNvCollection();
+            $nvs = $this->getSaleNotesByDocument($row, $sale_notes);
 
-            $order_note = $row->getOrderNoteCollection();
+            $order_note = $this->getOrderNoteByDocument($row, $order_notes);
             // Regresa si se hn enviado correos
             $email_send_it = false;
             $email_send_it_array = [];
-            $send_it = EmailSendLog::Document()->FindRelationId($row->id)->get();
+            $send_it = $email_logs->get($row->id, collect());
             if (count($send_it) > 0) {
                 /** @var EmailSendLog $log*/
                 foreach ($send_it as $log) {
@@ -149,7 +181,7 @@ class DocumentCollection extends ResourceCollection
             }
 
             $btn_retention = !is_null($row->retention);
-            $custom_fields_data = $row->custom_fields_data;
+            $custom_fields_data = $row->custom_fields_data ?? [];
 
             return [
                 'id' => $row->id,
@@ -209,6 +241,8 @@ class DocumentCollection extends ResourceCollection
                 'user_name' => ($row->user) ? $row->user->name : '',
                 'user_email' => ($row->user) ? $row->user->email : '',
                 'user_id' => $row->user_id,
+                'source_module' => $row->source_module,
+                'source_module_description' => $this->getSourceModuleDescription($row->source_module),
                 'email_send_it' => $email_send_it,
                 'email_send_it_array' => $email_send_it_array,
                 'external_id' => $row->external_id,
@@ -229,7 +263,7 @@ class DocumentCollection extends ResourceCollection
                 'message_regularize_shipping' => $message_regularize_shipping,
                 'regularize_shipping' => (bool) $row->regularize_shipping,
                 'purchase_order' => $row->purchase_order,
-                'is_editable' => $row->is_editable,
+                'is_editable' => $this->resolveIsEditable($row),
                 'dispatches' => $this->getDispatches($row),
                 'soap_type' => $row->soap_type,
                 'plate_numbers' => $row->getPlateNumbers(),
@@ -242,6 +276,175 @@ class DocumentCollection extends ResourceCollection
         });
     }
 
+
+    /**
+     * Modelos del listado. La coleccion puede traer el modelo directo o envuelto en un resource.
+     *
+     * @return EloquentCollection
+     */
+    private function getDocumentModels()
+    {
+        $documents = $this->collection->map(function ($row) {
+            return $row instanceof JsonResource ? $row->resource : $row;
+        })->filter(function ($row) {
+            return $row instanceof Document;
+        });
+
+        return new EloquentCollection($documents->values()->all());
+    }
+
+    /**
+     * Relaciones que usa cada fila. loadMissing respeta lo que el controlador ya haya cargado.
+     *
+     * @param  EloquentCollection $documents
+     * @return void
+     */
+    private function loadRelations($documents)
+    {
+        if ($documents->isEmpty()) return;
+
+        $documents->loadMissing([
+            'affected_documents.document',
+            'note.affected_document',
+            'reference_guides',
+            'dispatch',
+        ]);
+    }
+
+    /**
+     * Envios de correo de todos los comprobantes del listado, agrupados por comprobante
+     *
+     * @param  EloquentCollection $documents
+     * @return \Illuminate\Support\Collection
+     */
+    private function getEmailLogs($documents)
+    {
+        if ($documents->isEmpty()) return collect();
+
+        return EmailSendLog::Document()
+            ->whereIn('relation_id', $documents->pluck('id')->all())
+            ->get()
+            ->groupBy('relation_id');
+    }
+
+    /**
+     * Notas de venta relacionadas a los comprobantes del listado.
+     * Misma condicion que Document::getNvCollection(), en una sola consulta.
+     *
+     * @param  EloquentCollection $documents
+     * @return \Illuminate\Support\Collection
+     */
+    private function getSaleNotes($documents)
+    {
+        if ($documents->isEmpty()) return collect();
+
+        $sale_note_ids = $documents->pluck('sale_note_id')->filter()->unique()->values()->all();
+
+        $sale_notes = SaleNote::whereIn('document_id', $documents->pluck('id')->all())
+            ->orWhereIn('id', $sale_note_ids)
+            ->get();
+
+        SaleNote::preloadCollectionData($sale_notes);
+
+        return $sale_notes;
+    }
+
+    /**
+     * Equivale a $row->getNvCollection() usando las notas de venta ya consultadas
+     *
+     * @param  Document $row
+     * @param  \Illuminate\Support\Collection $sale_notes
+     * @return \Illuminate\Support\Collection
+     */
+    private function getSaleNotesByDocument($row, $sale_notes)
+    {
+        if (!$row instanceof Document && !($row instanceof JsonResource && $row->resource instanceof Document)) {
+            return $row->getNvCollection();
+        }
+
+        return $sale_notes->filter(function ($sale_note) use ($row) {
+            return $sale_note->document_id == $row->id
+                || ($row->sale_note_id && $sale_note->id == $row->sale_note_id);
+        })->values()->map(function ($sale_note) {
+            // una nota puede corresponder a mas de una fila: se transforma una sola vez
+            if (!isset($this->sale_notes_data[$sale_note->id])) {
+                $this->sale_notes_data[$sale_note->id] = $sale_note->getCollectionData($this->getConfiguration());
+            }
+
+            return $this->sale_notes_data[$sale_note->id];
+        });
+    }
+
+    /**
+     * Pedidos asociados a los comprobantes del listado, en una sola consulta
+     *
+     * @param  EloquentCollection $documents
+     * @return \Illuminate\Support\Collection
+     */
+    private function getOrderNotes($documents)
+    {
+        $order_note_ids = $documents->pluck('order_note_id')->filter()->unique()->values()->all();
+
+        if (empty($order_note_ids)) return collect();
+
+        $order_notes = OrderNote::whereIn('id', $order_note_ids)->get();
+        OrderNote::preloadCollectionData($order_notes);
+
+        return $order_notes->keyBy('id');
+    }
+
+    /**
+     * Equivale a $row->getOrderNoteCollection() usando los pedidos ya consultados
+     *
+     * @param  Document $row
+     * @param  \Illuminate\Support\Collection $order_notes
+     * @return array
+     */
+    private function getOrderNoteByDocument($row, $order_notes)
+    {
+        if (!$row instanceof Document && !($row instanceof JsonResource && $row->resource instanceof Document)) {
+            return $row->getOrderNoteCollection();
+        }
+
+        if (!$row->order_note_id || !$order_notes->has($row->order_note_id)) return [];
+
+        // un pedido puede corresponder a mas de una fila: se transforma una sola vez
+        if (!isset($this->order_notes_data[$row->order_note_id])) {
+            $this->order_notes_data[$row->order_note_id] = $order_notes->get($row->order_note_id)->getCollectionData();
+        }
+
+        return $this->order_notes_data[$row->order_note_id];
+    }
+
+    /**
+     * @return Configuration
+     */
+    private function getConfiguration()
+    {
+        if (!$this->configuration) {
+            $this->configuration = Configuration::first();
+        }
+
+        return $this->configuration;
+    }
+
+    private function getSourceModuleDescription($source_module)
+    {
+        $labels = [
+            'WEB' => 'Panel web',
+            'MOZO' => 'Mozo',
+            'VENDEYA' => 'Vendeya',
+            'APP' => 'App móvil',
+            'HOTEL' => 'Hotel',
+            'POS' => 'POS',
+        ];
+
+        if (empty($source_module)) {
+            return '—';
+        }
+
+        return $labels[$source_module] ?? $source_module;
+    }
 
     private function getDispatches($row)
     {
@@ -266,6 +469,16 @@ class DocumentCollection extends ResourceCollection
 
         return $dispatches;
 
+    }
+
+    /**
+     * En listado: un CPE en estado Registrado que viene de pedido/cotización
+     * debe poder editarse aunque is_editable haya quedado en 0 por defecto.
+     */
+    private function resolveIsEditable($row): bool
+    {
+        // Misma regla que validan el web (DocumentController@update) y la API
+        return \App\Services\Crud\DocumentUpdateService::isEditable($row);
     }
 
 }

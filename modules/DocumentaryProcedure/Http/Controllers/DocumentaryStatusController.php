@@ -69,11 +69,13 @@
             if($id < 1 ){
                 $office = DocumentaryGuidesNumberStatus::where('name',$name)->first();;
                 if(!empty($office)){
+                    // Duplicado: error de validación (422), no error del servidor
                     return response()->json([
                         'data' => $office,
                         'message' => 'El nombre ya se encuentra registrado.',
+                        'errors' => ['name' => ['El nombre ya se encuentra registrado.']],
                         'succes' => false,
-                    ], 500);
+                    ], 422);
                 }
                 $office = new DocumentaryGuidesNumberStatus($find);
                 $office->push();
@@ -86,7 +88,7 @@
 
             return response()->json([
                 'data' => $office,
-                'message' => 'Estado guardada de forma correcta.',
+                'message' => 'Estado guardado de forma correcta.',
                 'succes' => true,
             ], 200);
         }
@@ -114,7 +116,7 @@
 
             return response()->json([
                 'data' => $stage->toArray(),
-                'message' => 'Estado actualizada de forma correcta.',
+                'message' => 'Estado actualizado de forma correcta.',
                 'succes' => true,
             ], 200);
         }
@@ -134,7 +136,7 @@
 
                 return response()->json([
                     'data' => null,
-                    'message' => 'Estado eliminada de forma correcta.',
+                    'message' => 'Estado eliminado de forma correcta.',
                     'succes' => true,
                 ], 200);
             } catch (Throwable $th) {

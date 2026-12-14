@@ -5,6 +5,7 @@
     use App\Http\Controllers\Controller;
     use App\Models\Tenant\Company;
     use App\Models\Tenant\Establishment;
+    use Barryvdh\DomPDF\Facade\Pdf as PDF;
     use Carbon\Carbon;
     use Illuminate\Contracts\View\Factory;
     use Illuminate\Database\Query\Builder;
@@ -37,7 +38,13 @@
 
             $document_types = [];
 
-            $establishments = Establishment::all()->transform(function (Establishment $row) {
+            $user = auth()->user();
+            $establishments = Establishment::query();
+            if ($user && $user->type !== 'admin') {
+                $establishments->where('id', $user->establishment_id);
+            }
+
+            $establishments = $establishments->get()->transform(function (Establishment $row) {
                 return [
                     'id' => $row->id,
                     'name' => $row->description
@@ -97,27 +104,49 @@
         public function getRecords($request)
         {
 
-            $date_start = $request['date_start'];
-            $date_end = $request['date_end'];
+            $date_start = $request['date_start'] ?? null;
+            $date_end = $request['date_end'] ?? null;
+            $establishment_id = $this->resolveEstablishmentId($request['establishment_id'] ?? null);
 
-            return $this->data($date_start, $date_end);
+            return $this->data($date_start, $date_end, $establishment_id);
 
         }
 
         /**
-         * @param $date_start
-         * @param $date_end
+         * Los usuarios no administradores solo ven su propio establecimiento,
+         * sin importar lo que envíe el request.
+         *
+         * @param mixed $establishment_id
+         *
+         * @return int|null
+         */
+        private function resolveEstablishmentId($establishment_id)
+        {
+            $user = auth()->user();
+            if ($user && $user->type !== 'admin') {
+                return $user->establishment_id ? (int)$user->establishment_id : null;
+            }
+
+            return $establishment_id ? (int)$establishment_id : null;
+        }
+
+        /**
+         * @param string|null $date_start
+         * @param string|null $date_end
+         * @param int|null    $establishment_id
          *
          * @return \Illuminate\Database\Eloquent\Builder|Builder|HotelRent
          */
-        private function data($date_start, $date_end)
+        private function data($date_start, $date_end, $establishment_id = null)
         {
-            $rooms = HotelRent::with('room','room.rates', 'rate','room.category')
+            $rooms = HotelRent::with('room','room.rates', 'rate','room.category', 'products')
 			->orderBy('id', 'DESC');
-            return $rooms=$rooms->SearchByDate($date_start,$date_end)->latest();
 
+            if ($establishment_id) {
+                $rooms->where('establishment_id', $establishment_id);
+            }
 
-
+            return $rooms->SearchByDate($date_start,$date_end)->latest();
         }
 
         /**
@@ -132,7 +161,7 @@
 
             $records = $this->getRecords($request->all())->get();
 
-            $rooms = HotelRoom::get();
+            $rooms = $this->getRoomsByEstablishment($request);
 
             $documentHotelExport = new ReportHotelExport();
             $documentHotelExport
@@ -142,6 +171,42 @@
 
             return $documentHotelExport->download('Reporte_Hoteles_' . Carbon::now() . '.xlsx');
 
+        }
+
+        /**
+         * @param Request $request
+         *
+         * @return Response
+         */
+        public function pdf(Request $request)
+        {
+            $company = Company::first();
+
+            $records = $this->getRecords($request->all())->get();
+
+            $pdf = PDF::loadView('report::report_hotels.report_pdf', compact('records', 'company'))
+                ->setPaper('a4', 'landscape');
+
+            return $pdf->download('Reporte_Habitaciones_' . date('YmdHis') . '.pdf');
+        }
+
+        /**
+         * Habitaciones del resumen del excel, respetando el filtro de establecimiento.
+         *
+         * @param Request $request
+         *
+         * @return \Illuminate\Database\Eloquent\Collection|HotelRoom[]
+         */
+        private function getRoomsByEstablishment(Request $request)
+        {
+            $establishment_id = $this->resolveEstablishmentId($request->input('establishment_id'));
+
+            $rooms = HotelRoom::query();
+            if ($establishment_id) {
+                $rooms->where('establishment_id', $establishment_id);
+            }
+
+            return $rooms->get();
         }
 
 

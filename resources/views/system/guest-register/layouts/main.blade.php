@@ -8,6 +8,7 @@
         <meta name="googlebot" content="noindex">
         <meta name="robots" content="noindex">
         <title>Regístrate gratis</title>
+        @include('system.layouts.partials.favicon')
         <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700,800|Shadows+Into+Light" rel="stylesheet" type="text/css">
         <link rel="preconnect" href="https://fonts.gstatic.com">
         <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">

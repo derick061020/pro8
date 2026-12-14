@@ -111,17 +111,17 @@
                             <!-- Ingresos -->
                             <td>
                                 <label v-show="row.input > 0 || row.input != '-'">S/ </label
-                                >{{ row.input }}
+                                >{{ formatDecimal(row.input) }}
                             </td>
                             <!-- Gastos -->
                             <td>
                                 <label v-show="row.output > 0 || row.output != '-'">S/ </label
-                                >{{ row.output }}
+                                >{{ formatDecimal(row.output) }}
                             </td>
                             <!-- Saldo -->
                             <td>
                                 <label v-show="row.balance > 0 || row.balance != '-'">S/ </label
-                                >{{ row.balance }}
+                                >{{ formatDecimal(row.balance) }}
                             </td>
                         </tr>
                     </data-table>
@@ -134,8 +134,10 @@
 <script>
 import DataTable from "../../components/DataTableMovement.vue";
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     components: {
         DataTable
     },

@@ -15,7 +15,7 @@
                                             </div>
                                             <el-select
                                                 v-model="search.column"
-                                                placeholder="Select"
+                                                placeholder="Seleccionar"
                                                 @change="changeClearInput"
                                             >
                                                 <el-option
@@ -53,13 +53,13 @@
                                                 v-model="search.value"
                                                 style="width: 100%;"
                                                 prefix-icon="el-icon-search"
-                                                @input="getRecords"
+                                                @input="searchDebounced('getRecords', $event)"
                                             >
                                             </el-input>
                                         </template>
                                     </div>
                                     <!-- <div class="col-lg-4 col-md-4 col-sm-12 pb-2" v-if="records.length > 0">
-                                        <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportal Excel</el-button>
+                                        <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
                                     </div> -->
 
                                 </div>
@@ -135,19 +135,19 @@
 
                 </div>
             </div>
-            <div class="row mt-4">
-                <div class="col-md-12 text-right">
-                    <el-button @click.prevent="close()">Cerrar</el-button>
-                </div>
-            </div>
         </div>
+        <span slot="footer" class="dialog-footer">
+            <el-button @click.prevent="close()">Cerrar</el-button>
+        </span>
     </el-dialog>
 </template>
 
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
     import queryString from "query-string";
 
     export default {
+        mixins: [searchDebounce],
         props: ['showDialog', 'recordId'],
         data() {
             return {

@@ -22,6 +22,12 @@ class EnsureResellerSystemAdminPermissions
         $path = trim($request->path(), '/');
         $first = $path === '' ? '' : explode('/', $path)[0];
 
+        // El manual no es un módulo. Se pide en /api/help-center y el permiso
+        // miraba el tramo "api", que ningún administrador creado tiene.
+        if ($path === 'api/help-center' || str_starts_with($path, 'api/help-center/')) {
+            return $next($request);
+        }
+
         if (!$user->canAccessSystemPath($first)) {
             abort(403, 'No tienes permiso para acceder a este módulo.');
         }

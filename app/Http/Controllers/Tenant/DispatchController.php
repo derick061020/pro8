@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\CoreFacturalo\Facturalo;
 use App\CoreFacturalo\Helpers\Storage\StorageDocument;
 use App\Http\Controllers\Controller;
+use App\CoreFacturalo\Helpers\Dispatch\DispatchIssueDate;
 use App\Http\Requests\Tenant\DispatchRequest;
 use App\Http\Resources\Tenant\DispatchCollection;
 use App\Models\Tenant\Catalogs\AffectationIgvType;
@@ -234,6 +235,7 @@ class DispatchController extends Controller
                 'quantity' => $item->quantity,
                 'description' => $description.' '.$presentation,
                 'unit_type_id' => $unit_type,
+                'unit_type_label' => func_unit_type_display($unit_type),
                 'weight' => $weight,
                 'name_product_pdf' => $name_product_pdf,
                 'IdLoteSelected' => $IdLoteSelected,
@@ -265,6 +267,7 @@ class DispatchController extends Controller
                 'transport_id' => $document->transport_id,
                 'origin_address_id' => $document->origin_address_id,
                 'delivery_address_id' => $document->delivery_address_id,
+                'delivery' => $document->delivery,
                 'date_delivery_to_transport' => $document->date_delivery_to_transport?$document->date_delivery_to_transport->format('Y-m-d'):null,
                 'reference_document_id' => $document->reference_document_id,
                 'reference_quotation_id' => $document->reference_quotation_id,
@@ -462,6 +465,7 @@ class DispatchController extends Controller
                         'sale_unit_price' => $row->sale_unit_price,
                         'purchase_unit_price' => $row->purchase_unit_price,
                         'unit_type_id' => $row->unit_type_id,
+                        'unit_type_label' => func_unit_type_display($row->unit_type_id),
                         'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                         'attributes' => $row->attributes ? $row->attributes : [],
                         'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
@@ -499,6 +503,7 @@ class DispatchController extends Controller
                     'sale_unit_price' => $row->sale_unit_price,
                     'purchase_unit_price' => $row->purchase_unit_price,
                     'unit_type_id' => $row->unit_type_id,
+                    'unit_type_label' => func_unit_type_display($row->unit_type_id),
                     'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                     'attributes' => $row->attributes ? $row->attributes : [],
                     'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
@@ -594,7 +599,10 @@ class DispatchController extends Controller
             'transports',
             'related_document_types',
             'itemsFromSummary'
-        );
+        ) + [
+            // Fecha y hora del servidor: el formulario no depende del reloj ni de la zona horaria de la PC.
+            'server_clock' => DispatchIssueDate::serverClock(),
+        ];
     }
 
     public function downloadExternal($type, $external_id)
@@ -664,20 +672,39 @@ class DispatchController extends Controller
 
     public function generateDocumentTables($id)
     {
-        $dispatch = Dispatch::findOrFail($id);
+        $dispatch = Dispatch::with(['transfer_reason_type', 'items'])->findOrFail($id);
         $establishment = Establishment::where('id', auth()->user()->establishment_id)->first();
         $establishment_id = $establishment->id;
         $warehouse = ModuleWarehouse::where('establishment_id', $establishment_id)->first();
         $relation_external_document = $dispatch->getRelationExternalDocument();
         $set_unit_price_dispatch_related_record = Configuration::getUnitPriceDispatchRelatedRecord();
+        // Si la guía ya consumió stock, la factura no debe volver a marcar series:
+        // no copiar lots al CPE y sanar has_sale por si quedaron huérfanas en producción.
+        $guideConsumedStock = $dispatch->hasConsumedPhysicalStock();
+        $copyLotsToDocument = !$guideConsumedStock;
+        if ($guideConsumedStock) {
+            $dispatch->markAttachedItemLotsAsSold();
+        }
+        $dispatchItemsByItemId = $dispatch->items->groupBy('item_id');
 
         $itemsId = $dispatch->items->pluck('item_id')->all();
 
-        $items = Item::whereIn('id', $itemsId)->get()->transform(function ($row) use ($warehouse, $dispatch, $relation_external_document, $set_unit_price_dispatch_related_record) {
+        $items = Item::whereIn('id', $itemsId)->get()->transform(function ($row) use ($warehouse, $dispatch, $relation_external_document, $set_unit_price_dispatch_related_record, $copyLotsToDocument, $dispatchItemsByItemId) {
 
             $detail = $this->getFullDescription($row, $warehouse);
 
             $sale_unit_price = $this->getDispatchSaleUnitPrice($row, $dispatch, $relation_external_document, $set_unit_price_dispatch_related_record);
+
+            $lots = [];
+            $idLoteSelected = null;
+            if ($copyLotsToDocument) {
+                foreach ($dispatchItemsByItemId->get($row->id, collect()) as $dispatchItem) {
+                    $lots = array_merge($lots, $this->extractLotsFromDispatchItem($dispatchItem));
+                    if ($idLoteSelected === null) {
+                        $idLoteSelected = $this->extractIdLoteSelectedFromDispatchItem($dispatchItem);
+                    }
+                }
+            }
 
             return [
                 'id' => $row->id,
@@ -694,6 +721,7 @@ class DispatchController extends Controller
                 // 'sale_unit_price'                  => number_format($row->sale_unit_price, 4, '.', ''),
                 'purchase_unit_price' => $row->purchase_unit_price,
                 'unit_type_id' => $row->unit_type_id,
+                'unit_type_label' => func_unit_type_display($row->unit_type_id),
                 'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                 'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                 'calculate_quantity' => (bool)$row->calculate_quantity,
@@ -706,6 +734,7 @@ class DispatchController extends Controller
                         'description' => "{$row->description}",
                         'item_id' => $row->item_id,
                         'unit_type_id' => $row->unit_type_id,
+                        'unit_type_label' => func_unit_type_display($row->unit_type_id),
                         'quantity_unit' => $row->quantity_unit,
                         'price1' => $row->price1,
                         'price2' => $row->price2,
@@ -731,7 +760,8 @@ class DispatchController extends Controller
                         'checked' => false
                     ];
                 }),
-                'lots' => [],
+                'lots' => $lots,
+                'IdLoteSelected' => $idLoteSelected,
                 'lots_enabled' => (bool)$row->lots_enabled,
                 'series_enabled' => (bool)$row->series_enabled,
             ];
@@ -741,7 +771,7 @@ class DispatchController extends Controller
         $series = app(SeriesResolver::class)->applyContext(Series::where('establishment_id', $establishment->id))->get();
         $document_types_invoice = DocumentType::whereIn('id', ['01', '03'])->get();
         // $document_types_invoice = DocumentType::whereIn('id', ['01', '03', '80'])->get();
-        $payment_method_types = PaymentMethodType::all();
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
         $payment_destinations = $this->getPaymentDestinations();
         $affectation_igv_types = AffectationIgvType::whereActive()->get();
         $payment_conditions = PaymentCondition::get();
@@ -786,12 +816,12 @@ class DispatchController extends Controller
         request()->validate(['document_id' => 'required|exists:tenant.documents,id']);
         DB::connection('tenant')->beginTransaction();
         try {
-            Dispatch::where('id', $id)
-                ->update([
-                    'reference_document_id' => request('document_id')
-                ]);
-
+            // Por el modelo (no update masivo): el evento revierte la salida de la guía si el
+            // CPE ya descontó el stock
             $dispatch = Dispatch::findOrFail($id);
+            $dispatch->reference_document_id = request('document_id');
+            $dispatch->save();
+
             $facturalo = new Facturalo();
             $facturalo->createPdf($dispatch, 'dispatch', 'a4');
 
@@ -836,14 +866,75 @@ class DispatchController extends Controller
             'dispatches_id' => 'required|array',
         ]);
 
-        $items = DispatchItem::whereIn('dispatch_id', $request->dispatches_id)
-            ->select('item_id', 'quantity')
-            ->get();
+        $items = DispatchItem::with(['dispatch.transfer_reason_type'])
+            ->whereIn('dispatch_id', $request->dispatches_id)
+            ->get()
+            ->map(function (DispatchItem $dispatchItem) {
+                $dispatch = $dispatchItem->dispatch;
+                $consumed = $dispatch && (
+                    $dispatch->discountsPhysicalStock()
+                    || $dispatch->hasDiscountedPhysicalStockForItem((int) $dispatchItem->item_id)
+                );
+
+                if ($consumed) {
+                    \Modules\Item\Models\ItemLot::markSoldFromItemData($dispatchItem->item, false);
+                }
+
+                $copyLots = $dispatch && !$consumed;
+
+                return [
+                    'item_id' => $dispatchItem->item_id,
+                    'quantity' => $dispatchItem->quantity,
+                    'item' => [
+                        'lots' => $copyLots ? $this->extractLotsFromDispatchItem($dispatchItem) : [],
+                        'IdLoteSelected' => $copyLots
+                            ? $this->extractIdLoteSelectedFromDispatchItem($dispatchItem)
+                            : null,
+                    ],
+                ];
+            })
+            ->values();
 
         return response()->json([
             'success' => true,
             'data' => $items,
         ], 200);
+    }
+
+    /**
+     * Series seleccionadas en la guía (para pasar al CPE si la guía no descontó stock).
+     */
+    private function extractLotsFromDispatchItem(DispatchItem $dispatchItem): array
+    {
+        $itemData = $dispatchItem->item;
+        if (!$itemData || empty($itemData->lots)) {
+            return [];
+        }
+
+        $lots = json_decode(json_encode($itemData->lots), true);
+
+        return is_array($lots) ? $lots : [];
+    }
+
+    /**
+     * Lote de vencimiento seleccionado en la guía.
+     */
+    private function extractIdLoteSelectedFromDispatchItem(DispatchItem $dispatchItem)
+    {
+        $itemData = $dispatchItem->item;
+        if (!$itemData) {
+            return null;
+        }
+
+        if (!empty($itemData->IdLoteSelected)) {
+            return json_decode(json_encode($itemData->IdLoteSelected), true);
+        }
+
+        if (!empty($itemData->lot_group)) {
+            return json_decode(json_encode($itemData->lot_group), true);
+        }
+
+        return null;
     }
 
     /**
@@ -907,6 +998,7 @@ class DispatchController extends Controller
         foreach ($other_establishments as $establishment) {
             $records[] = [
                 'id' => $establishment->id,
+                'establishment_id' => $establishment->id,
                 'location_id' => [
                     $establishment->department_id,
                     $establishment->province_id,
@@ -924,11 +1016,14 @@ class DispatchController extends Controller
         foreach ($origin_addresses as $row) {
             $records[] = [
                 'id' => $row->id,
+                'establishment_id' => $row->establishment_id,
                 'address' => $row->address,
                 'location_id' => $row->location_id,
             ];
         }
 
+        // ids secuenciales solo para el select (evita choque establishment vs origin_address);
+        // establishment_id conserva el destino real para el traslado de inventario
         foreach ($records as $index => &$record) {
             $record['id'] = $index + 1;
         }
@@ -976,5 +1071,43 @@ class DispatchController extends Controller
         }
 
         return $records;
+    }
+
+    /**
+     * Anulación interna de guía de remisión.
+     * No comunica con SUNAT; solo cambia el estado y restaura stock si el motivo descuenta.
+     */
+    public function anulate($id)
+    {
+        $dispatch = Dispatch::findOrFail($id);
+
+        if ($dispatch->document_type_id !== '09') {
+            return [
+                'success' => false,
+                'message' => 'Solo se pueden anular guías de remisión remitente.',
+            ];
+        }
+
+        if (!$dispatch->discountsPhysicalStock()) {
+            return [
+                'success' => false,
+                'message' => 'Solo se pueden anular guías que descontaron stock en el sistema.',
+            ];
+        }
+
+        if (in_array($dispatch->state_type_id, ['09', '11'], true)) {
+            return [
+                'success' => false,
+                'message' => 'La guía ya se encuentra anulada o rechazada.',
+            ];
+        }
+
+        $dispatch->state_type_id = '11';
+        $dispatch->save();
+
+        return [
+            'success' => true,
+            'message' => 'Guía anulada internamente con éxito',
+        ];
     }
 }

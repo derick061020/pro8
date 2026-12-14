@@ -1,0 +1,10 @@
+{
+  "label": "Anulación de facturas",
+  "icon": "file-x",
+  "position": 7,
+  "link": {
+    "type": "generated-index",
+    "slug": "anulacion-facturas",
+    "description": "Comunicación de baja de facturas y notas."
+  }
+}

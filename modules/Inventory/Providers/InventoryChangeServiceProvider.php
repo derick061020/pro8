@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Providers;
 
+use App\Helpers\CacheHelper;
 use App\Models\Tenant\Item;
 use Illuminate\Support\ServiceProvider;
 use Modules\Inventory\Models\Inventory;
@@ -49,20 +50,16 @@ class InventoryChangeServiceProvider extends ServiceProvider
         Inventory::created(function ($inventory) {
             switch ($inventory->type) {
                 case 1:
-                    $this->createInventoryKardex($inventory, $inventory->item_id, $inventory->quantity, $inventory->warehouse_id);
-                    $this->updateStock($inventory->item_id, $inventory->quantity, $inventory->warehouse_id);
+                    $this->recordStockMovement($inventory, $inventory->item_id, $inventory->quantity, $inventory->warehouse_id);
                     break;
                 case 2:
                     //Origin
-                    $this->createInventoryKardex($inventory, $inventory->item_id, -1 * $inventory->quantity, $inventory->warehouse_id);
-                    $this->updateStock($inventory->item_id, -1 * $inventory->quantity, $inventory->warehouse_id);
+                    $this->recordStockMovement($inventory, $inventory->item_id, -1 * $inventory->quantity, $inventory->warehouse_id);
                     //Arrival
-                    $this->createInventoryKardex($inventory, $inventory->item_id, $inventory->quantity, $inventory->warehouse_destination_id);
-                    $this->updateStock($inventory->item_id, $inventory->quantity, $inventory->warehouse_destination_id);
+                    $this->recordStockMovement($inventory, $inventory->item_id, $inventory->quantity, $inventory->warehouse_destination_id);
                     break;
                 case 3:
-                    $this->createInventoryKardex($inventory, $inventory->item_id, -1 * $inventory->quantity, $inventory->warehouse_id);
-                    $this->updateStock($inventory->item_id, -1 * $inventory->quantity, $inventory->warehouse_id);
+                    $this->recordStockMovement($inventory, $inventory->item_id, -1 * $inventory->quantity, $inventory->warehouse_id);
                     break;
                 default:
                     //aqui en el defualt tendria que acceder a la inventory_transactions y determinar el tipo de transaccion
@@ -71,17 +68,17 @@ class InventoryChangeServiceProvider extends ServiceProvider
 
                     if($inventory_transaction->type === 'input'){
 
-                        $this->createInventoryKardex($inventory, $inventory->item_id, $inventory->quantity, $inventory->warehouse_id);
-                        $this->updateStock($inventory->item_id, $inventory->quantity, $inventory->warehouse_id);
+                        $this->recordStockMovement($inventory, $inventory->item_id, $inventory->quantity, $inventory->warehouse_id);
 
                     }else{
 
-                        $this->createInventoryKardex($inventory, $inventory->item_id, -1 * $inventory->quantity, $inventory->warehouse_id);
-                        $this->updateStock($inventory->item_id, -1 * $inventory->quantity, $inventory->warehouse_id);
+                        $this->recordStockMovement($inventory, $inventory->item_id, -1 * $inventory->quantity, $inventory->warehouse_id);
 
                     }
                     break;
             }
+
+            CacheHelper::flush(['items_list']);
         });
     }
 

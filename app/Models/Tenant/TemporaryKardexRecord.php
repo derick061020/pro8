@@ -28,5 +28,9 @@ class TemporaryKardexRecord extends ModelTenant
         'type_transaction',
         'date_of_register',
         'guide_id',
+        'stock_already_discounted',
+        'stock_discount_column',
+        'stock_discount_label',
+        'stock_discount_reason',
     ];
 }

@@ -1,0 +1,10 @@
+{
+    "label": "Caja y finanzas",
+    "position": 50,
+    "icon": "wallet",
+    "link": {
+        "type": "generated-index",
+        "slug": "caja-y-finanzas",
+        "description": "Controla el dinero de tu negocio: la caja del día, los gastos, los ingresos y los cobros con Yape y Plin."
+    }
+}

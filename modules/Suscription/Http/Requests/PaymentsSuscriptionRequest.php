@@ -52,7 +52,7 @@
             return [
                 'description.required' => 'El campo Descripción es obligatorio.',
 
-                'suscription_plan_id.required' => 'El plan de suscripcion  es obligatorio.',
+                'suscription_plan_id.required' => 'El plan de suscripción es obligatorio.',
                 'start_date.required' => 'La fecha de inicio es obligatoria.',
                 'children_customer_id.required' => 'Se debe seleccionar un hijo',
                 'parent_customer_id.required' => 'Se debe seleccionar un padre',

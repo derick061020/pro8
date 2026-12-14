@@ -1,0 +1,10 @@
+{
+  "label": "Inventario",
+  "icon": "packages",
+  "position": 14,
+  "link": {
+    "type": "generated-index",
+    "slug": "inventario",
+    "description": "Ingresos y salidas de almacén."
+  }
+}

@@ -16,7 +16,6 @@ class PurchaseOrderItem extends ModelTenant
 
     protected $fillable = [
         'purchase_order_id',
-        'purchase_id',
         'item_id',
         'item',
         'quantity',
@@ -41,6 +40,8 @@ class PurchaseOrderItem extends ModelTenant
         'unit_price',
 
         'total_value',
+        'total_charge',
+        'total_discount',
         'total',
 
         'attributes',

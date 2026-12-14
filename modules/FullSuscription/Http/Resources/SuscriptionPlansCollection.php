@@ -11,6 +11,8 @@
      */
     class SuscriptionPlansCollection extends ResourceCollection
     {
+        use \App\Traits\LoadsCollectionRelations;
+
         /**
          * Transform the resource collection into an array.
          *
@@ -20,6 +22,11 @@
          */
         public function toArray($request)
         {
+            // Relaciones, productos y suscriptores de todos los planes en consultas por lote
+            \Modules\FullSuscription\Models\Tenant\SuscriptionPlan::preloadCollectionData(
+                $this->getCollectionModels(\Modules\FullSuscription\Models\Tenant\SuscriptionPlan::class)
+            );
+
             return $this->collection->transform(function ($row, $key) {
 
                 /** @var SuscriptionPlan $row */

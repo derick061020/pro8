@@ -107,7 +107,7 @@
             <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/>
             <path d="M12 16h.01"/>
           </svg>
-          Pago pendiente de procesar
+          {{ paymentReceived ? 'Recibimos tu pago; lo confirmaremos en breve.' : 'Pago pendiente de procesar' }}
         </div>
 
         </template>
@@ -124,6 +124,7 @@ export default {
   data() {
     return {
       resource: '/full-suscription/pending-payments',
+      paymentReceived: false,
     }
   },
   created() {
@@ -201,12 +202,18 @@ export default {
       return map[status] || status
     },
     changeStatus(data) {
+      // el pago no se da por confirmado desde el navegador: lo confirma el administrador
+      // (TODO Fase 2: verificar el cargo con la pasarela)
+      if (['venta_exitosa', 'PAID', 'approved'].includes(data.status)) {
+        this.paymentReceived = true
+      }
       this.$http.post(`${this.resource}/${this.order.id}/change-status-orders`, {
           status: data.status,
           order_id: this.form.order_id,
           customer: data.customer
       })
         .then(response => {})
+        .catch(() => {})
     }
   },
 }

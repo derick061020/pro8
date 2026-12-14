@@ -65,7 +65,7 @@
                     <tr>
                         <th>#</th>
                         <th>Descripción</th>
-                        <th>Categoria</th>
+                        <th>Categoría</th>
                         <th>Inventario actual</th>
                         <th>Precio de venta</th>
                         <th>Costo</th>
@@ -80,8 +80,8 @@
                         <td>{{ row.description }}</td>
                         <td>{{ row.category }}</td>
                         <td>{{ row.stock | toDecimals }}</td>
-                        <td>{{ row.sale_unit_price | toDecimals }}</td>
-                        <td>{{ row.purchase_unit_price | toDecimals }}</td>
+                        <td>{{ formatDecimal(row.sale_unit_price) }}</td>
+                        <td>{{ formatDecimal(row.purchase_unit_price) }}</td>
                         <td>{{ row.brand }}</td>
                         <td>{{ row.date_of_due }}</td>
                         <td>{{ row.warehouse_description }}</td>
@@ -106,9 +106,11 @@
 
 <script>
 import queryString from 'query-string'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 
 export default {
+    mixins: [decimalQuantity],
     props: [
         'type',
         'typeUser',

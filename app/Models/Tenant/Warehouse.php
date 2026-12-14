@@ -2,6 +2,7 @@
 
 namespace App\Models\Tenant;
 
+use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
 use App\Models\Tenant\Catalogs\Country;
 use App\Models\Tenant\Catalogs\Department;
 use App\Models\Tenant\Catalogs\District;
@@ -9,6 +10,10 @@ use App\Models\Tenant\Catalogs\Province;
 
 class Warehouse extends ModelTenant
 {
+    use CachesCatalogQueries;
+
+    protected $catalogCacheTtl = 3600;
+
     protected $fillable = [
         'establishment_id',
         'description',

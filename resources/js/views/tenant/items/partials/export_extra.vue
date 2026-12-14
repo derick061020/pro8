@@ -3,7 +3,7 @@
                class="dialog-import"
                title="Atributos Extra"
                @close="close">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
@@ -61,22 +61,23 @@
 
 
                         <el-button class="submit" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('PDF')" >Exportar PDF</el-button>
-                        <el-button class="submit" type="success" @click.prevent="clickDownload('XLSX')"><i class="fa fa-file-excel" ></i>  Exportal Excel</el-button>
+                        <el-button class="submit" type="success" @click.prevent="clickDownload('XLSX')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
                     </div>
                     -->
 
 
                 </div>
-                <div class="form-actions text-right mt-4">
-                    <el-button @click.prevent="close()">Cancelar</el-button>
-                    <el-button :loading="loading_submit"
-                               :disabled="form.fields === null"
-                               native-type="submit"
-                               type="primary">Procesar
-                    </el-button>
-                </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit"
+                       :disabled="form.fields === null"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Procesar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 

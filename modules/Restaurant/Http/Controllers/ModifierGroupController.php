@@ -7,8 +7,44 @@ use Illuminate\Routing\Controller;
 use Modules\Restaurant\Models\ModifierGroup;
 use App\Models\Tenant\Item;
 
+use Modules\Restaurant\Imports\ModifierGroupsImport;
+use Maatwebsite\Excel\Facades\Excel;
+
+use Modules\Restaurant\Exports\ModifierGroupFormatExport;
+
 class ModifierGroupController extends Controller
 {
+    public function downloadTemplate()
+    {
+        return Excel::download(new ModifierGroupFormatExport, 'plantilla_grupos_modificadores.xlsx');
+    }
+
+    public function import(Request $request)
+    {
+        if ($request->hasFile('file')) {
+            try {
+                $import = new ModifierGroupsImport();
+                Excel::import($import, $request->file('file'));
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Se importaron los datos correctamente.'
+                ]);
+            } catch (\Exception $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Error al importar archivos',
+                    'line' => $e->getLine(),
+                    'msg' => $e->getMessage()
+                ], 500);
+            }
+        }
+        return response()->json([
+            'success' => false,
+            'message' => 'Error al subir archivo',
+            'line' => 0,
+            'msg' => 'No se ha encontrado el archivo'
+        ], 500);
+    }
     /**
      * List all modifier groups
      */

@@ -1,5 +1,5 @@
 <template>
-  <section class="card card-dashboard ls-panel mt-2">
+  <section class="card card-dashboard ls-panel h-100">
     <div class="card-body mt-0">
       <div class="ls-head">
         <h5 class="ls-title m-0">Stock por agotarse</h5>
@@ -26,6 +26,7 @@ export default {
   },
   data() {
     return {
+      fetchSeq: 0,
       items: [],
       total: 0,
     };
@@ -43,7 +44,9 @@ export default {
   },
   methods: {
     fetchData() {
+      const request = ++this.fetchSeq;
       this.$http.get("/dashboard/low-stock", { params: this.filters || {} }).then((response) => {
+        if (request !== this.fetchSeq) return;
         const data = response.data;
         this.items = data.items || [];
         this.total = data.total || 0;

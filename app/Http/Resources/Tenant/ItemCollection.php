@@ -4,9 +4,13 @@ namespace App\Http\Resources\Tenant;
 
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use App\Models\Tenant\Configuration;
+use App\Models\Tenant\Item;
+use App\Traits\LoadsCollectionRelations;
 
 class ItemCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -18,6 +22,9 @@ class ItemCollection extends ResourceCollection
 
         $configuration =  Configuration::first();
         $isRestaurant = $request->has('isRestaurant') && $request->isRestaurant === 'true';
+
+        // Todo lo que cada fila consultaba por separado se trae una sola vez para el listado
+        Item::preloadCollectionData($this->getCollectionModels(Item::class), $configuration, $isRestaurant);
 
         return $this->collection->transform(function($row, $key) use($configuration, $isRestaurant){
             /** @var \App\Models\Tenant\Item  $row */

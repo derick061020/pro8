@@ -697,7 +697,10 @@ export default {
                     this.form.total = this.form.purchase_order.total
 
                     this.form.items.forEach((it) => {
-                        it.warehouse_id = warehouse.id
+                        if (warehouse) {
+                            it.warehouse_id = warehouse.id
+                            it.warehouse_description = warehouse.description
+                        }
                     })
                     this.changeDocumentType()
                 });

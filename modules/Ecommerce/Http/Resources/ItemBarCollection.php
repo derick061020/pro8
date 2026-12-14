@@ -41,6 +41,11 @@ class ItemBarCollection extends ResourceCollection
                 'slug' => $row->id . '/' . Str::slug($row->description),
                 'unit_type_id' => $row->unit_type_id,
                 'description' => $row->description,
+                'brand' => $row->brand && $row->brand->id ? [
+                    'id' => $row->brand->id,
+                    'name' => $row->brand->name,
+                    'slug' => Str::slug($row->brand->name),
+                ] : null,
                 'name' => $row->name,
                 'second_name' => $row->second_name,
                 'warehouse_id' => $row->warehouse_id,
@@ -56,8 +61,7 @@ class ItemBarCollection extends ResourceCollection
                 'calculate_quantity' => (bool) $row->calculate_quantity,
                 'has_igv' => (bool) $row->has_igv,
                 'has_igv_description' => $has_igv_description,
-                'sale_unit_price' => ($row->currency_type_id === 'PEN') ? 'S/ '.round($sale_unit_price,2) : 'S/ '.round(($sale_unit_price*$exchange_rate_sale),2),
-                // 'sale_unit_price' => "{$row->currency_type->symbol} {$row->sale_unit_price}",
+                'sale_unit_price' => "{$row->currency_type->symbol} " . number_format($sale_unit_price, 2, '.', ''),
                 'purchase_unit_price' => "{$row->currency_type->symbol} {$row->purchase_unit_price}",
                 'created_at' => ($row->created_at) ? $row->created_at->format('Y-m-d H:i:s') : '',
                 'updated_at' => ($row->created_at) ? $row->updated_at->format('Y-m-d H:i:s') : '',
@@ -81,11 +85,16 @@ class ItemBarCollection extends ResourceCollection
     }
 
     
-    private function getExchangeRateSale(){
+    private function getExchangeRateSale()
+    {
+        try {
+            $exchange_rate = app(ServiceController::class)->exchangeRateTest(date('Y-m-d'));
 
-        $exchange_rate = app(ServiceController::class)->exchangeRateTest(date('Y-m-d'));
-
-        return (array_key_exists('sale', $exchange_rate)) ? $exchange_rate['sale'] : 1;
-
+            return (is_array($exchange_rate) && array_key_exists('sale', $exchange_rate) && $exchange_rate['sale'])
+                ? $exchange_rate['sale']
+                : 1;
+        } catch (\Throwable $e) {
+            return 1;
+        }
     }
 }

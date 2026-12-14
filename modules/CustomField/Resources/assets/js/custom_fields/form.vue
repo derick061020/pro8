@@ -6,6 +6,7 @@
     @open="create"
     width="600px">
     <form
+      :id="'dialog-form-' + _uid"
       autocomplete="off"
       @submit.prevent="submit">
       <div class="form-body">
@@ -21,6 +22,7 @@
               <el-input
                 v-model="form_data.name"
                 placeholder="Ej: Color, Talla, Modelo..."
+                @focus="$event.target.select()"
               ></el-input>
               <small
                 v-if="errors.name"
@@ -117,23 +119,24 @@
         </div>
       </div>
 
-      <div class="form-actions text-end mt-4">
-        <button
-          :disabled="loading_submit"
-          class="btn btn-sm btn-secondary"
-          type="button"
-          @click="close">
-          Cancelar
-        </button>
-        <button
-          :disabled="loading_submit"
-          class="btn btn-sm btn-primary ms-2"
-          type="submit">
-          <span v-if="loading_submit" class="spinner-border spinner-border-sm me-2"></span>
-          {{ loading_submit ? 'Guardando...' : 'Guardar' }}
-        </button>
-      </div>
     </form>
+    <span slot="footer" class="dialog-footer">
+      <button
+        :disabled="loading_submit"
+        class="btn btn-sm btn-secondary"
+        type="button"
+        @click="close">
+        Cancelar
+      </button>
+      <button
+        :disabled="loading_submit"
+        class="btn btn-sm btn-primary"
+        type="submit"
+        :form="'dialog-form-' + _uid">
+        <span v-if="loading_submit" class="spinner-border spinner-border-sm me-2"></span>
+        {{ loading_submit ? 'Guardando...' : 'Guardar' }}
+      </button>
+    </span>
   </el-dialog>
 </template>
 

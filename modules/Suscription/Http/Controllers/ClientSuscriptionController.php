@@ -17,6 +17,7 @@
     use App\Models\Tenant\Person;
     use App\Models\Tenant\PersonType;
     use Illuminate\Http\Request;
+    use Illuminate\Support\Facades\DB;
 
     class ClientSuscriptionController extends SuscriptionController
     {
@@ -161,20 +162,43 @@
         {
             //
             $personController = new PersonController();
+            // Puede llegar sin hijos (null)
+            $childrens = $request->input('childrens', []) ?? [];
 
-            $data  =  $personController->store($request);
-            $childrens = $request->childrens;
+            // Padre e hijos en una sola transacción: si alguno falla no queda nada grabado
+            $connection = DB::connection('tenant');
+            $connection->beginTransaction();
+            try {
+                $data = $personController->store($request);
+                if (empty($data['success'])) {
+                    $connection->rollBack();
+                    return $data;
+                }
 
-            $demo = [];
-            foreach($childrens as $child ){
-                $child['parent_id']=$data['id'];
-                $child['addresses']=$request->input('addresses');
-                $childRequest = new PersonRequest();
-                $childRequest->merge($child);
-                $demo [] = $personController->store($childRequest);
+                $demo = [];
+                foreach ($childrens as $child) {
+                    $child['parent_id'] = $data['id'];
+                    $child['addresses'] = $request->input('addresses');
+                    $childRequest = new PersonRequest();
+                    $childRequest->merge($child);
+                    $childSaved = $personController->store($childRequest);
+                    if (empty($childSaved['success'])) {
+                        $connection->rollBack();
+                        $name = $child['name'] ?? '';
+                        return [
+                            'success' => false,
+                            'message' => "Hijo {$name}: " . ($childSaved['message'] ?? 'No se pudo registrar'),
+                        ];
+                    }
+                    $demo[] = $childSaved;
+                }
 
-
+                $connection->commit();
+            } catch (\Throwable $e) {
+                $connection->rollBack();
+                throw $e;
             }
+
             $data[] = $demo;
             return $data;
 

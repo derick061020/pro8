@@ -1,0 +1,10 @@
+{
+    "label": "Contabilidad",
+    "position": 13,
+    "icon": "report-money",
+    "link": {
+        "type": "generated-index",
+        "slug": "contabilidad",
+        "description": "Registros de ventas y compras para tu contador, exportación a sistemas contables, reporte resumido, libro mayor y SIRE."
+    }
+}

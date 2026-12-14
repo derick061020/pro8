@@ -50,7 +50,7 @@
         data() {
             return {
                 titleDialog: 'Agregar Producto',
-                resource: ' item-production',
+                resource: 'item-production',
                 errors: {},
                 form: {},
                 individual_items: [],

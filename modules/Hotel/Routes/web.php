@@ -2,11 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if ($hostname) {
-  Route::domain($hostname->fqdn)->group(function () {
-    Route::middleware(['auth', 'redirect.module', 'locked.tenant','check.email.verified'])
+  Route::middleware('tenant.required')->group(function () {
+    Route::middleware(['auth', 'redirect.module', \Modules\Hotel\Http\Middleware\EnsureHotelAccess::class, 'locked.tenant','check.email.verified'])
       ->prefix('hotels')
       ->group(function () {
         // Tarifas
@@ -58,8 +56,10 @@ if ($hostname) {
             Route::get('/tables', 'HotelRentController@tables');
             Route::get('/tables/customers', 'HotelRentController@searchCustomers');
             Route::get('/{roomId}/rent', 'HotelRentController@rent');
+            Route::post('/{roomId}/rent/validate', 'HotelRentController@validateRent');
             Route::post('/{roomId}/rent/store', 'HotelRentController@store');
             Route::get('/{id}/rent/products', 'HotelRentController@showFormAddProduct');
+            Route::post('/{id}/rent/products/validate', 'HotelRentController@validateProducts');
             Route::post('/{id}/rent/products/store', 'HotelRentController@addProductsToRoom');
             Route::get('/{id}/rent/checkout', 'HotelRentController@showFormChekout');
             Route::post('/{id}/rent/finalized', 'HotelRentController@finalizeRent');
@@ -73,4 +73,3 @@ if ($hostname) {
         });
     });
   });
-}

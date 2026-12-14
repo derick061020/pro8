@@ -1,0 +1,10 @@
+{
+    "label": "Suscripción Escolar",
+    "position": 6,
+    "icon": "school",
+    "link": {
+        "type": "generated-index",
+        "slug": "suscripcion-escolar",
+        "description": "Todo lo del menú Suscripción Escolar: registra padres e hijos, arma los planes de matrícula y pensión, matricula a cada alumno y cobra sus recibos de pago."
+    }
+}

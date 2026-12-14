@@ -57,17 +57,17 @@
                                 <td>{{ row.email }}</td>
                                 <td class="text-center">
                                     <el-tag
-                                        v-if="isCurrentUser(row)"
+                                        v-if="hasAllModules(row)"
                                         type="info"
                                         size="small"
                                         class="admin-reseller-master-tag">
-                                        MASTER
+                                        TODOS
                                     </el-tag>
                                     <span v-else class="text-muted small">{{ moduleCountLabel(row) }}</span>
                                 </td>
                                 <td class="text-center">
                                     <el-tag
-                                        v-if="isCurrentUser(row)"
+                                        v-if="hasAllCompanies(row)"
                                         type="info"
                                         size="small"
                                         class="admin-reseller-master-tag">
@@ -76,7 +76,9 @@
                                     <span v-else class="text-muted small">{{ companiesCountLabel(row) }}</span>
                                 </td>
                                 <td class="text-center">
+                                    <el-switch v-if="row.is_master" :value="true" disabled></el-switch>
                                     <el-switch
+                                        v-else
                                         v-model="row.can_create_clients"
                                         @change="changeCreateClientPermission(row)">
                                     </el-switch>
@@ -123,6 +125,20 @@
             <el-tabs v-model="activeTab" type="card" class="administrator-form-tabs">
                 <el-tab-pane label="General" name="general">
                     <div class="row pt-2 px-1">
+                        <div class="col-12 mb-3">
+                            <div class="admin-super-box" :class="{ 'is-active': form.is_master }" @click="form.is_master = !form.is_master">
+                                <el-switch v-model="form.is_master" class="admin-super-switch" @click.native.stop></el-switch>
+                                <div class="admin-super-content">
+                                    <div class="admin-super-title">Super Administrador</div>
+                                    <div class="admin-super-text">
+                                        Acceso total a todos los módulos y empresas, <strong>incluidas las nuevas</strong>.
+                                    </div>
+                                    <span v-if="form.is_master" class="admin-super-badge">
+                                        <i class="fas fa-crown"></i> Acceso total activado
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3" :class="{ 'has-danger': errors.name }">
                                 <label class="control-label">Nombre</label>
@@ -139,7 +155,7 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3" :class="{ 'has-danger': errors.password }">
-                                <label class="control-label">{{ form.id ? 'Password (opcional)' : 'Password' }}</label>
+                                <label class="control-label">{{ form.id ? 'Contraseña (opcional)' : 'Contraseña' }}</label>
                                 <el-input v-model="form.password" show-password placeholder="En edición, dejar vacío para no cambiar"></el-input>
                                 <small class="form-control-feedback" v-if="errors.password">{{ errors.password[0] }}</small>
                             </div>
@@ -174,6 +190,13 @@
                                         Permitir crear nuevos clientes
                                     </span>
                                     <el-switch
+                                        v-if="form.is_master"
+                                        :value="true"
+                                        disabled
+                                        class="admin-can-create-clients-switch flex-shrink-0">
+                                    </el-switch>
+                                    <el-switch
+                                        v-else
                                         v-model="form.can_create_clients"
                                         class="admin-can-create-clients-switch flex-shrink-0">
                                     </el-switch>
@@ -182,14 +205,34 @@
                                     Si está desactivado, no verá el botón para registrar clientes.
                                 </small>
                             </div>
+                            
                         </div>
                     </div>
                 </el-tab-pane>
 
                 <el-tab-pane label="Módulos del sistema" name="modules">
-                    <p class="text-muted small mb-2 px-1">Marque los módulos del panel a los que podrá acceder este administrador.</p>
+                    <el-alert v-if="form.is_master" class="mb-2" type="info" :closable="false" show-icon
+                        title="Super Administrador: tiene acceso a todos los módulos."></el-alert>
+                    <template v-else>
+                        <p class="text-muted small mb-2 px-1">Marque los módulos del panel a los que podrá acceder este administrador.</p>
+                        <div class="px-1 mb-3">
+                            <div
+                                class="admin-can-create-clients-box d-flex justify-content-between align-items-center flex-nowrap w-100"
+                                role="group"
+                                aria-label="Activar todos los módulos">
+                                <span class="admin-can-create-clients-box-label text-truncate me-2">
+                                    Activar todos los módulos
+                                </span>
+                                <el-switch
+                                    v-model="allModulesSelected"
+                                    :disabled="!moduleOptions.length"
+                                    class="admin-can-create-clients-switch flex-shrink-0">
+                                </el-switch>
+                            </div>
+                        </div>
+                    </template>
                     <div :class="{ 'has-danger': errors.module_permissions }">
-                        <el-checkbox-group v-model="form.module_permissions" class="row">
+                        <el-checkbox-group v-model="form.module_permissions" class="row" :disabled="form.is_master">
                             <div
                                 v-for="opt in moduleOptions"
                                 :key="opt.key"
@@ -202,25 +245,66 @@
                 </el-tab-pane>
 
                 <el-tab-pane label="Clientes asignados" name="clients">
-                    <p class="text-muted small mb-2 px-1">
+                    <el-alert v-if="form.is_master" class="mb-2" type="info" :closable="false" show-icon
+                        title="Super Administrador: tiene acceso a todas las empresas, incluidas las nuevas."></el-alert>
+                    <p v-else class="text-muted small mb-2 px-1">
                         Seleccione las empresas (clientes) a las que podrá acceder. Se listan todas las registradas en el sistema.
                         Además, siempre podrá ver los clientes que él mismo registre.
                     </p>
-                    <div class="form-group mb-0 px-1" :class="{ 'has-danger': errors.client_ids }">
-                        <el-select
-                            v-model="form.client_ids"
-                            multiple
-                            filterable
-                            placeholder="Buscar clientes..."
-                            style="width: 100%">
-                            <el-option
-                                v-for="c in assignableClients"
-                                :key="c.id"
-                                :label="`${c.number} — ${c.name}`"
-                                :value="c.id">
-                            </el-option>
-                        </el-select>
+                    <div v-if="!form.is_master" class="form-group mb-0 px-1" :class="{ 'has-danger': errors.client_ids }">
+                        <div class="admin-clients-picker">
+                            <div class="admin-clients-picker-toolbar">
+                                <el-input
+                                    v-model="clientSearch"
+                                    size="small"
+                                    clearable
+                                    prefix-icon="el-icon-search"
+                                    placeholder="Buscar por RUC o razón social"
+                                    class="admin-clients-picker-search">
+                                </el-input>
+                                <div class="admin-clients-picker-actions">
+                                    <el-checkbox v-model="showOnlySelectedClients" :disabled="!selectedClientsCount">
+                                        Solo seleccionadas
+                                    </el-checkbox>
+                                    <el-button
+                                        size="small"
+                                        :disabled="!assignableClients.length || allClientsSelected"
+                                        @click="selectAllClients">
+                                        Asignar todas
+                                    </el-button>
+                                    <el-button
+                                        size="small"
+                                        class="ms-0"
+                                        :disabled="!selectedClientsCount"
+                                        @click="clearClients">
+                                        Quitar todas
+                                    </el-button>
+                                </div>
+                            </div>
+                            <div class="admin-clients-picker-summary">
+                                <span><strong>{{ selectedClientsCount }}</strong> de {{ assignableClients.length }} empresas seleccionadas</span>
+                                <span v-if="clientSearch || showOnlySelectedClients">{{ filteredClients.length }} en la lista</span>
+                            </div>
+                            <el-checkbox-group v-model="form.client_ids" class="admin-clients-picker-list">
+                                <div
+                                    v-for="c in filteredClients"
+                                    :key="c.id"
+                                    class="admin-clients-picker-item"
+                                    :class="{ 'is-selected': form.client_ids.includes(c.id) }">
+                                    <el-checkbox :label="c.id">
+                                        <span class="admin-clients-picker-number">{{ c.number }}</span>
+                                        <span class="admin-clients-picker-name" :title="c.name">{{ c.name }}</span>
+                                    </el-checkbox>
+                                </div>
+                                <div v-if="!filteredClients.length" class="admin-clients-picker-empty">
+                                    {{ assignableClients.length ? 'Ninguna empresa coincide con la búsqueda.' : 'No hay empresas registradas.' }}
+                                </div>
+                            </el-checkbox-group>
+                        </div>
                         <small class="form-control-feedback d-block" v-if="errors.client_ids">{{ errors.client_ids[0] }}</small>
+                        <small class="text-muted d-block mt-1">
+                            “Asignar todas” marca las empresas actuales del listado. Si luego se registran clientes nuevos, deberá asignarlos o volver a usar esta opción.
+                        </small>
                     </div>
                 </el-tab-pane>
             </el-tabs>
@@ -243,6 +327,8 @@ export default {
             loadingSubmit: false,
             isFiltersVisible: true,
             searchQuery: '',
+            clientSearch: '',
+            showOnlySelectedClients: false,
             errors: {},
             form: {},
             activeTab: 'general',
@@ -287,8 +373,42 @@ export default {
             if (p !== c) return true;
             return false;
         },
+        allModulesSelected: {
+            get() {
+                const selected = this.form.module_permissions || [];
+                return this.moduleOptions.length > 0
+                    && this.moduleOptions.every((opt) => selected.includes(opt.key));
+            },
+            set(value) {
+                this.form.module_permissions = value ? this.moduleOptions.map((opt) => opt.key) : [];
+            },
+        },
+        selectedClientsCount() {
+            return Array.isArray(this.form.client_ids) ? this.form.client_ids.length : 0;
+        },
+        allClientsSelected() {
+            const total = this.assignableClients.length;
+            if (!total) return false;
+            return this.selectedClientsCount === total;
+        },
+        filteredClients() {
+            const query = (this.clientSearch || '').trim().toLowerCase();
+            const selected = this.form.client_ids || [];
+            return this.assignableClients.filter((c) => {
+                if (this.showOnlySelectedClients && selected.length && !selected.includes(c.id)) return false;
+                if (!query) return true;
+                return String(c.number || '').toLowerCase().includes(query) ||
+                    String(c.name || '').toLowerCase().includes(query);
+            });
+        },
     },
     watch: {
+        'form.is_master'(val) {
+            if (!val) return;
+            this.allModulesSelected = true;
+            this.form.can_create_clients = true;
+            this.selectAllClients();
+        },
         'form.password'(val) {
             if (!this.form.id) return;
             if (val == null || val === '') {
@@ -304,6 +424,8 @@ export default {
         initForm() {
             this.errors = {};
             this.activeTab = 'general';
+            this.clientSearch = '';
+            this.showOnlySelectedClients = false;
             this.form = {
                 id: null,
                 name: null,
@@ -314,6 +436,7 @@ export default {
                 module_permissions: [],
                 client_ids: [],
                 can_create_clients: false,
+                is_master: false,
             };
         },
         handleDialogClosed() {
@@ -321,6 +444,19 @@ export default {
         },
         isCurrentUser(row) {
             return !!(row && row.id === this.auth_user_id);
+        },
+        hasAllModules(row) {
+            if (row.is_master) return true;
+            const total = this.moduleOptions.length;
+            if (!total) return false;
+            return (row.module_permissions || []).length >= total;
+        },
+        hasAllCompanies(row) {
+            if (row.is_master) return true;
+            const total = this.assignableClients.length;
+            if (!total) return false;
+            const n = Array.isArray(row.assigned_client_ids) ? row.assigned_client_ids.length : 0;
+            return n >= total;
         },
         moduleCountLabel(row) {
             const n = (row.module_permissions || []).length;
@@ -392,8 +528,16 @@ export default {
                 module_permissions: this.normalizePermissions(row),
                 client_ids: [...(row.assigned_client_ids || [])],
                 can_create_clients: !!row.can_create_clients,
+                is_master: !!row.is_master,
             };
             this.showDialog = true;
+        },
+        selectAllClients() {
+            this.form.client_ids = this.assignableClients.map((client) => client.id);
+        },
+        clearClients() {
+            this.form.client_ids = [];
+            this.showOnlySelectedClients = false;
         },
         submit() {
             this.errors = {};
@@ -428,6 +572,7 @@ export default {
                 module_permissions: this.form.module_permissions || [],
                 client_ids: this.form.client_ids || [],
                 can_create_clients: !!this.form.can_create_clients,
+                is_master: !!this.form.is_master,
             };
             const sendConfirmation = !this.form.id || this.hasPasswordChangeInEdit;
             if (this.showPasswordConfirmation && sendConfirmation) {
@@ -577,9 +722,170 @@ export default {
     align-items: center;
     vertical-align: middle;
 }
+.admin-clients-picker {
+    border: 1px solid #dcdfe6;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.admin-clients-picker-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #ebeef5;
+}
+
+.admin-clients-picker-search {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.admin-clients-picker-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+.admin-clients-picker-summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: #909399;
+    border-bottom: 1px solid #ebeef5;
+}
+
+.admin-clients-picker-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 8px;
+}
+
+.admin-clients-picker-item {
+    min-width: 0;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.admin-clients-picker-item:hover {
+    background-color: rgba(144, 147, 153, 0.08);
+}
+
+.admin-clients-picker-item.is-selected {
+    background-color: color-mix(in srgb, var(--primary) 6%, #ffffff00);
+    border-color: color-mix(in srgb, var(--primary) 12%, #ffffff00);
+}
+
+.admin-clients-picker-item >>> .el-checkbox {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin: 0;
+    padding: 7px 10px;
+}
+
+.admin-clients-picker-item >>> .el-checkbox__label {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.admin-clients-picker-number {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: #909399;
+}
+
+.admin-clients-picker-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-clients-picker-empty {
+    grid-column: 1 / -1;
+    padding: 24px 12px;
+    text-align: center;
+    font-size: 13px;
+    color: #909399;
+}
+
+@media (max-width: 767px) {
+    .admin-clients-picker-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 
 .administrator-form-tabs >>> .el-tabs__content {
     padding-top: 8px;
+}
+
+.admin-super-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 14px 18px;
+    border: 1px solid #dcdfe6;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.admin-super-box.is-active {
+    border: 2px solid var(--primary);
+    background-color: color-mix(in srgb, var(--primary) 8%, #ffffff);
+}
+
+.admin-super-switch {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.admin-super-content {
+    min-width: 0;
+}
+
+.admin-super-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--dark-color, #303133);
+}
+
+.admin-super-text {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #909399;
+}
+
+.admin-super-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #fff;
+    background-color: var(--primary);
+}
+
+.admin-super-badge .fa-crown {
+    color: #ffd54a;
 }
 </style>
 

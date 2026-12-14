@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Modules\Report\Traits\ReportTrait;
 use App\Models\Tenant\Establishment;
 use App\Models\Tenant\Document;
+use App\Models\Tenant\Item;
 use App\Models\Tenant\Person;
 use App\Models\Tenant\PersonType;
 use Modules\Item\Models\Category;
@@ -75,8 +76,9 @@ class ReportCommercialAnalysisController extends Controller
         $data = $model::whereType('customers')
             ->where('number', 'like', '%' . $number . '%');
             
-        if ($person_type_id !== 'all') {
-            $data->where('person_type_id', 'like', '%' . $person_type_id . '%');
+        // Filtra solo si se eligió un tipo, con igualdad exacta (no excluye clientes sin tipo)
+        if (!empty($person_type_id) && $person_type_id !== 'all') {
+            $data->where('person_type_id', $person_type_id);
         }
 
         if ($category_id) {
@@ -98,12 +100,24 @@ class ReportCommercialAnalysisController extends Controller
         
         $records = $this->getRecords($request->all(), Person::class)->get();
 
-        // dd($records);
+        // Comprobantes de cada cliente y productos vendidos: una sola consulta por tipo
+        $records->loadMissing('documents');
+
+        $item_ids = $records->pluck('documents')->flatten()
+                        ->pluck('items')->flatten()
+                        ->pluck('item_id')->filter()->unique()->values()->all();
+
+        $items = empty($item_ids) ? collect() : Item::whereFilterWithOutRelations()
+                        ->with('category')
+                        ->whereIn('id', $item_ids)
+                        ->get()
+                        ->keyBy('id');
 
         return (new CommercialAnalysisExport)
                 ->records($records)
                 ->company($company)
                 ->categories(Category::all()->pluck('name')->toArray())
+                ->items($items)
                 ->download('Reporte_Analisis_comercial_'.Carbon::now().'.xlsx');
     }
 

@@ -29,7 +29,7 @@ function calculateRowItem(row_old, currency_type_id_new, exchange_rate_sale, pig
     // console.log(row_old)
 
     let row = {
-        item_id: row_old.item.id,
+        item_id: row_old.item.id ?? row_old.item_id, // filas de un cpe: el json item no trae id
         // item_description: row_old.item.description,
         item: row_old.item,
         currency_type_id: currency_type_id_new,
@@ -140,7 +140,7 @@ function calculateRowItem(row_old, currency_type_id_new, exchange_rate_sale, pig
                         discount_base += discount.amount_without_rounded
                     } else {
                         discount.amount = getAmountFromInputDiscount(discount)
-                        discount_base += discount.amount_exact !== 0 ? discount.amount_exact : discount.amount
+                        discount_base += getDiscountBaseIncrement(discount)
                     }
 
                 } else {
@@ -178,7 +178,7 @@ function calculateRowItem(row_old, currency_type_id_new, exchange_rate_sale, pig
                         discount_base += discount.amount_without_rounded
                     } else {
                         discount.amount = _.round(discount.base * discount.factor, 2)
-                        discount_base += discount.amount_exact !== 0 ? discount.amount_exact : discount.amount
+                        discount_base += getDiscountBaseIncrement(discount)
                     }
                     // } else {
                     //     discount_no_base += discount.amount
@@ -394,6 +394,14 @@ function calculateRowItem(row_old, currency_type_id_new, exchange_rate_sale, pig
 * use_input_amount propiedad para determinar si se toma el valor de discount.amount
 * y no de discount.percentage cuando es descuento por monto
 */
+function getDiscountBaseIncrement(discount) {
+    const exact = Number(discount.amount_exact)
+    if (!Number.isNaN(exact) && exact !== 0) {
+        return exact
+    }
+    return Number(discount.amount) || 0
+}
+
 function getAmountFromInputDiscount(discount)
 {
     let value = 0
@@ -493,7 +501,112 @@ function getDataItemLotGroup(row_old)
 }
 
 
+/**
+ * Unidades de medida que expresan magnitudes continuas: admiten fracciones.
+ * El resto (unidades, cajas, docenas, etc.) se cuentan de a enteros.
+ */
+const DECIMAL_UNIT_TYPES = [
+    // Peso
+    'KGM', 'GRM', 'MGM', 'TNE', 'LBR', 'ONZ',
+    // Volumen
+    'LTR', 'MLT', 'GLL', 'GLI', 'MTQ', 'CMQ', 'MMQ', 'FTQ',
+    // Longitud
+    'MTR', 'CMT', 'MMT', 'KTM', 'FOT', 'INH', 'YRD',
+    // Superficie
+    'MTK', 'CMK', 'MMK', 'FTK',
+    // Tiempo y energía
+    'HUR', 'HT', 'SEC', 'KWH', 'MWH',
+]
+
+
+/**
+ *
+ * Decimales admitidos en una cantidad según la unidad de medida del producto.
+ * Se topan en 4 porque así se almacenan stock y movimientos: decimal(12,4).
+ *
+ * @param  {string} unit_type_id
+ * @param  {number|undefined} fallback  Precisión para unidades discretas
+ * @return {number|undefined}
+ */
+const getQuantityPrecisionByUnitType = (unit_type_id, fallback = 0) => {
+    const unit_type = String(unit_type_id || '').toUpperCase()
+
+    return DECIMAL_UNIT_TYPES.includes(unit_type) ? 4 : fallback
+}
+
+/**
+ * Filas guardadas sin item.unit_price (compras creadas fuera del formulario) hacen que
+ * calculateRowItem devuelva unit_value NaN al recalcular: se completa con el precio de la fila,
+ * que está en la moneda del documento.
+ */
+const fillMissingItemUnitPrice = (row, currency_type_id) => {
+    if (!row.item || !isNaN(parseFloat(row.item.unit_price))) return row
+
+    const unit_price = parseFloat(row.unit_price)
+    if (!isNaN(unit_price)) {
+        row.item.unit_price = unit_price
+        row.item.currency_type_id = currency_type_id
+    }
+
+    return row
+}
+
+/**
+ * Filas cuyo unit_value no se puede guardar: NaN e Infinity viajan como null en el JSON.
+ */
+const getRowsWithInvalidUnitValue = (rows) => {
+    return rows.filter(row => !row.is_supply && !Number.isFinite(parseFloat(row.unit_value)))
+}
+
+/**
+ * Base de la retención del IGV (Régimen de Retenciones, R.S. 037-2002/SUNAT).
+ * Solo se retiene sobre operaciones gravadas con IGV: valor gravado + IGV + ISC de las líneas
+ * gravadas onerosas (10). Quedan fuera exonerado (20), inafecto (30-36), exportación (40),
+ * gratuitas (11-16, 21, 31-37), IVAP (17) e ICBPER.
+ */
+const getRetentionBase = (form) => {
+    const total_taxed = parseFloat(form.total_taxed) || 0
+    const total_igv = parseFloat(form.total_igv) || 0
+
+    if (total_taxed <= 0) return 0
+
+    const items = Array.isArray(form.items) ? form.items : null
+
+    // Comprobante solo con líneas gravadas (10): la base es el total del comprobante.
+    // Sumar total_taxed + total_igv (cada uno ya redondeado) puede dar 0.01 más que el
+    // total, que se redondea una sola vez sobre la suma sin redondear (SUNAT 3264).
+    const amount = (value) => parseFloat(value) || 0
+    // Las gratuitas (bonificaciones 11-16, 21, 31-37) no suman al total: no cambian la base.
+    const free_codes = ['11', '12', '13', '14', '15', '16', '21', '31', '32', '33', '34', '35', '36', '37']
+    const only_taxed = items !== null
+        && items.every(row => row.affectation_igv_type_id === '10' || free_codes.includes(row.affectation_igv_type_id))
+        && amount(form.total_exonerated) === 0
+        && amount(form.total_unaffected) === 0
+        && amount(form.total_exportation) === 0
+        && amount(form.total_plastic_bag_taxes) === 0
+        && amount(form.total_charge) === 0
+    const total = amount(form.total)
+
+    if (only_taxed && total > 0) return _.round(total, 2)
+
+    let total_isc = 0
+    if (items !== null) {
+        items
+            .filter(row => row.affectation_igv_type_id === '10')
+            .forEach(row => total_isc += parseFloat(row.total_isc) || 0)
+    } else {
+        total_isc = parseFloat(form.total_isc) || 0
+    }
+
+    const base = _.round(total_taxed + total_igv + total_isc, 2)
+
+    // SUNAT 3264: la base de retención nunca puede ser mayor al importe total del comprobante.
+    return total > 0 ? Math.min(base, _.round(total, 2)) : base
+}
+
 export {
     calculateRowItem, getUniqueArray, showNamePdfOfDescription,
-    sumAmountDiscountsNoBaseByItem, FormatUnitPriceRow, filterWords
+    sumAmountDiscountsNoBaseByItem, FormatUnitPriceRow, filterWords,
+    getQuantityPrecisionByUnitType, fillMissingItemUnitPrice, getRowsWithInvalidUnitValue,
+    getRetentionBase
 }

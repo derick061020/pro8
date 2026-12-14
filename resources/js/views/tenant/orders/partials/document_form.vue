@@ -8,7 +8,7 @@
         :close-on-click-modal="false"
         >
 
-         <form autocomplete="off" @submit.prevent="submit">
+         <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row" v-loading="loader">
                     <template v-if="form">
@@ -30,8 +30,8 @@
 
                                         <td class="text-center">{{row.descripcion}}</td>
                                         <td class="text-center">{{row.cantidad}}</td>
-                                        <td class="series-table-actions text-right">
-                                            <button :disabled="!row.lots || row.lots.length == 0" type="button" class="btn waves-effect waves-light btn-md btn-success" @click.prevent="openDialogLots(row.lots, row.cantidad)">
+                                        <td class="series-table-actions text-end">
+                                            <button :disabled="!row.lots || row.lots.length == 0" type="button" class="btn btn-md btn-success" @click.prevent="openDialogLots(row.lots, row.cantidad)">
                                                     <i class="el-icon-check"></i> Series
                                             </button>
                                         </td>
@@ -43,15 +43,15 @@
                     </template>
                 </div>
             </div>
-            <div class="form-actions text-right pt-2">
-                <el-button @click.prevent="closeDialog()">Cancelar</el-button>
-                <el-button class="add" type="primary" native-type="submit">Generar</el-button>
-            </div>
         </form>
 
         <lots :showDialog.sync="showDialogLots" :lots="lots" :stock="stock"></lots>
 
 
+         <span slot="footer" class="dialog-footer">
+             <el-button class="second-buton" @click.prevent="closeDialog()">Cancelar</el-button>
+             <el-button class="add" type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loader">Generar</el-button>
+         </span>
     </el-dialog>
 </template>
 

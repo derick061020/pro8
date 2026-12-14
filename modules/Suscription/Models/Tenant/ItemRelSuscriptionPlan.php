@@ -785,15 +785,32 @@
         }
 
         /**
+         * Producto y su getCollectionData() ya resueltos por el listado
+         * (SuscriptionPlan::preloadCollectionData). No son atributos del modelo.
+         *
+         * @var Item|null
+         */
+        public $preloaded_relation_item = null;
+
+        /**
+         * @var array|null
+         */
+        public $preloaded_relation_item_data = null;
+
+        /**
          * @return array
          */
         public function getCollectionData(CurrencyType  $currencyType = null)
         {
             $data = $this->toArray();
-            $item = $this->relation_item;
-            $relationItem = [];
-            if ($item != null) {
-                $relationItem = $item->getCollectionData();
+            if ($this->preloaded_relation_item_data !== null) {
+                $relationItem = $this->preloaded_relation_item_data;
+            } else {
+                $item = $this->relation_item;
+                $relationItem = [];
+                if ($item != null) {
+                    $relationItem = $item->getCollectionData();
+                }
             }
             $data = array_merge($data, $relationItem, $this->getTransformItem());
             $data['affectation_igv_type'] = $this->affectation_igv_type();
@@ -814,7 +831,7 @@
 
         public  function getTransformItem( $warehouse_id = 0)
         {
-            $resource = $this->relation_item;
+            $resource = $this->preloaded_relation_item ?: $this->relation_item;
 
             $data_lots = [
                 'lots' => [],

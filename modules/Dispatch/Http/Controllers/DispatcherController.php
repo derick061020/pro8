@@ -9,6 +9,9 @@ use Modules\Dispatch\Http\Requests\DispatcherRequest;
 use Modules\Dispatch\Http\Resources\DispatcherCollection;
 use Modules\Dispatch\Http\Resources\DispatcherResource;
 use Modules\Dispatch\Models\Dispatcher;
+use Maatwebsite\Excel\Facades\Excel;
+use Modules\Dispatch\Imports\DispatchersImport;
+use Modules\Dispatch\Exports\DispatchersExport;
 
 class DispatcherController extends Controller
 {
@@ -35,7 +38,7 @@ class DispatcherController extends Controller
 
     public function tables()
     {
-        $identity_document_types = IdentityDocumentType::whereActive()->get();
+        $identity_document_types = IdentityDocumentType::whereActive()->where('id', '6')->get();
         // $api_service_token = config('configuration.api_service_token');
         $api_service_token = \App\Models\Tenant\Configuration::getApiServiceToken();
         return compact('identity_document_types', 'api_service_token');
@@ -132,4 +135,29 @@ class DispatcherController extends Controller
         ]);
     }
 
+    public function import(Request $request)
+    {
+        if ($request->hasFile('file')) {
+            try {
+                $import = new \Modules\Dispatch\Imports\DispatchersImport();
+                $import->import($request->file('file'));
+                $data = $import->getData();
+                
+                return [
+                    'success' => true,
+                    'message' => "Se registraron {$data['registered']} de {$data['total']} transportistas correctamente"
+                ];
+            } catch (\Exception $e) {
+                return [
+                    'success' => false,
+                    'message' => $e->getMessage()
+                ];
+            }
+        }
+    }
+
+    public function downloadFormat()
+    {
+        return (new \Modules\Dispatch\Exports\DispatchersExport)->download('Formato_Transportistas.xlsx');
+    }
 }

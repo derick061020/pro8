@@ -31,7 +31,7 @@
                                 <th  class="celda">Detalle</th>
                                 <th  class="celda">Codigo interno</th>
                                 <th  class="celda">Nombre de producto</th>
-                                <th  class="celda">Categoria</th>
+                                <th  class="celda">Categoría</th>
                                 <th  class="celda">Marca</th>
                                 <th  class="celda">Cantidad de producto</th>
                                 <th  class="celda">Precio unitario</th>

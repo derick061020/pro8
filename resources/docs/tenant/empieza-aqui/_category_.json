@@ -1,0 +1,10 @@
+{
+    "label": "Empieza aquí",
+    "position": 1,
+    "icon": "rocket",
+    "link": {
+        "type": "generated-index",
+        "slug": "empieza-aqui",
+        "description": "Tus primeros pasos en el facturador: qué configurar primero, cómo moverte por la pantalla y qué te muestra el Dashboard."
+    }
+}

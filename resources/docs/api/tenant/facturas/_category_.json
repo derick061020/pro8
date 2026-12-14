@@ -1,0 +1,10 @@
+{
+  "label": "Facturas",
+  "icon": "file-invoice",
+  "position": 1,
+  "link": {
+    "type": "generated-index",
+    "slug": "facturas",
+    "description": "Escenarios de POST /api/documents para facturas (tipo 01) y acciones compartidas."
+  }
+}

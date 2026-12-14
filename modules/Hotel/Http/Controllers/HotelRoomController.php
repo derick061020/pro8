@@ -10,13 +10,16 @@ use Modules\Hotel\Models\HotelRoom;
 use Modules\Hotel\Models\HotelFloor;
 use Modules\Hotel\Models\HotelCategory;
 use Modules\Hotel\Http\Requests\HotelRoomRequest;
-use Modules\Hotel\Http\Requests\HotelFloorRequest;
 use Modules\Hotel\Models\HotelRate;
 use Modules\Hotel\Models\HotelRoomRate;
 use App\Models\Tenant\Establishment;
+use Modules\Hotel\Models\HotelRent;
+use Modules\Hotel\Traits\FindsByUserEstablishment;
 
 class HotelRoomController extends Controller
 {
+	use FindsByUserEstablishment;
+
 	/**
 	 * Display a listing of the resource.
 	 * @return Response
@@ -106,9 +109,11 @@ class HotelRoomController extends Controller
 	 * @param int $id
 	 * @return Response
 	 */
-	public function update(HotelFloorRequest $request, $id)
+	public function update(HotelRoomRequest $request, $id)
 	{
-		$room = HotelRoom::findOrFail($id);
+		// Antes validaba con las reglas de ubicación (HotelFloorRequest): el
+		// nombre no se validaba y "Detalles" quedaba limitado a 50 caracteres.
+		$room = $this->findForUser(HotelRoom::class, $id);
 		$room = $room->fill($request->only('description', 'active', 'name', 'hotel_category_id', 'hotel_floor_id','establishment_id'));
 		$room->save();
 
@@ -125,9 +130,19 @@ class HotelRoomController extends Controller
 	 */
 	public function destroy($id)
 	{
+		$room = $this->findForUser(HotelRoom::class, $id);
+
+		// Las estadías no tienen clave foránea a la habitación: borrarla dejaba
+		// el historial y los reportes apuntando a una habitación inexistente.
+		if ($room->status === 'OCUPADO' || HotelRent::where('hotel_room_id', $room->id)->exists()) {
+			return response()->json([
+				'success' => false,
+				'message' => 'La habitación tiene estadías registradas: desactívala con "Mostrar habitación" en lugar de eliminarla.',
+			], 422);
+		}
+
 		try {
-			HotelRoom::where('id', $id)
-				->delete();
+			$room->delete();
 
 			return response()->json([
 				'success' => true,
@@ -141,16 +156,29 @@ class HotelRoomController extends Controller
 		}
 	}
 
-	public function changeRoomStatus($roomId)
+	public function changeRoomStatus(Request $request, $roomId)
 	{
-		HotelRoom::where('id', $roomId)
-			->update([
-				'status' => request('status')
-			]);
+		// OCUPADO solo lo pone el check-in; antes se aceptaba cualquier texto.
+		$request->validate([
+			'status' => ['required', \Illuminate\Validation\Rule::in(['DISPONIBLE', 'MANTENIMIENTO', 'LIMPIEZA'])],
+		]);
+
+		$room = $this->findForUser(HotelRoom::class, $roomId);
+
+		// Liberar una habitación ocupada dejaba la estadía abierta sin check-out.
+		if ($room->status === 'OCUPADO') {
+			return response()->json([
+				'success' => false,
+				'message' => 'La habitación está ocupada: haz el check-out para liberarla.',
+			], 422);
+		}
+
+		$room->status = $request->status;
+		$room->save();
 
 		return response()->json([
 			'success' => true,
-			'message' => 'La habitación cambió su estado a DISPONIBLE',
+			'message' => "La habitación cambió su estado a {$room->status}",
 		], 200);
 	}
 
@@ -182,6 +210,8 @@ class HotelRoomController extends Controller
 
 	public function myRates($roomId)
 	{
+		$this->findForUser(HotelRoom::class, $roomId);
+
 		$myRates = HotelRoomRate::with('rate')
 			->where('hotel_room_id', $roomId)
 			->get();
@@ -194,7 +224,13 @@ class HotelRoomController extends Controller
 
 	public function addRateToRoom(HotelAddRateToRoomRequest $request, $roomId)
 	{
-		$roomRate = HotelRoomRate::create($request->only('hotel_room_id', 'hotel_rate_id', 'price'));
+		$room = $this->findForUser(HotelRoom::class, $roomId);
+
+		$roomRate = HotelRoomRate::create([
+			'hotel_room_id' => $room->id,
+			'hotel_rate_id' => $request->hotel_rate_id,
+			'price'         => $request->price,
+		]);
 		$roomRate->load('rate');
 
 		return response()->json([
@@ -205,6 +241,8 @@ class HotelRoomController extends Controller
 
 	public function deleteRoomRate($roomId, $roomRateId)
 	{
+		$this->findForUser(HotelRoom::class, $roomId);
+
 		HotelRoomRate::where('hotel_room_id', $roomId)
 			->where('id', $roomRateId)
 			->delete();

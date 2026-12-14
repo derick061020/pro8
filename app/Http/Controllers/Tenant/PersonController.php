@@ -13,6 +13,8 @@ use App\Models\Tenant\Catalogs\IdentityDocumentType;
 use App\Models\Tenant\Catalogs\Province;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Person;
+use Illuminate\Support\Facades\DB;
+use Modules\Sale\Services\PointSystemService;
 use App\Models\Tenant\PersonType;
 use App\Models\Tenant\Zone;
 use Exception;
@@ -82,7 +84,7 @@ class PersonController extends Controller
     public function tables()
     {
         $countries = Country::whereActive()->orderByDescription()->get();
-        $identity_document_types = IdentityDocumentType::whereActive()->get();
+        $identity_document_types = IdentityDocumentType::whereActive()->orderByPersonPriority()->get();
         $person_types = PersonType::get();
         $locations = func_get_locations();
         $zones = Zone::all();
@@ -120,9 +122,40 @@ class PersonController extends Controller
         }
 
     
-        // restricción para direcciones secundarias - Perú
+        // Con DNI y con RUC de persona natural (empieza en 10) la direccion y el ubigeo
+        // son opcionales. Para el resto de documentos la direccion principal es
+        // obligatoria y, si el pais es PE, tambien su ubigeo.
         $addresses = $request->input('addresses') ?: [];
-        foreach ($addresses as $index => $row) {
+        $requires_address = !$this->hasOptionalAddress(
+            $request->input('identity_document_type_id'),
+            $request->input('number')
+        );
+
+        if ($requires_address) {
+
+            if ($this->resolveMainAddressText($request->input('address'), $addresses) === '') {
+                return [
+                    'success' => false,
+                    'message' => 'Falta registrar la dirección principal'
+                ];
+            }
+
+            $main_location_id = $this->normalizeLocationId($request->input('location_id'));
+
+            if (!$this->isCompleteLocationId($main_location_id)) {
+                $main_location_id = $this->resolveMainAddressLocationId($addresses);
+            }
+
+            if ($request->input('country_id') === 'PE' && !$this->isCompleteLocationId($main_location_id)) {
+                return [
+                    'success' => false,
+                    'message' => 'Falta registrar el ubigeo en la dirección principal'
+                ];
+            }
+        }
+
+        // restricción para direcciones secundarias - Perú
+        foreach (($requires_address ? $addresses : []) as $index => $row) {
             if (isset($row['country_id']) && $row['country_id'] === 'PE') {
                 
                 if (empty($row['location_id']) || !is_array($row['location_id']) || count($row['location_id']) !== 3 || 
@@ -131,20 +164,40 @@ class PersonController extends Controller
             
                     return [
                         'success' => false,
-                        'message' => 'Falta registrar el ubigeo en la dirección secundaria #' . ($index)
+                        'message' => 'Falta registrar el ubigeo en la dirección secundaria #' . ($index + 1)
                     ];
                 }
             }
         }
 
         $id = $request->input('id');
+
+        if ($id) {
+            $existing = Person::find($id);
+            if ($existing && $existing->isVariousClients()) {
+                return [
+                    'success' => false,
+                    'message' => Person::variousClientsProtectionMessage('editar'),
+                ];
+            }
+        }
+
         $person = Person::firstOrNew(['id' => $id]);
         $data = $request->all();
         unset($data['optional_email'], $data['id']);
         $person->fill($data);
 
-        $location_id = $request->input('location_id');
-        if($request->input('country_id') === 'PE' && is_array($location_id) && count($location_id) === 3) {
+        // El ubigeo de la persona sale de location_id, pero desde que los inputs de
+        // "Direccion principal" quedaron ocultos ese campo depende del espejo del front
+        // y puede llegar vacio. En ese caso se toma el de la direccion principal para
+        // no dejar en null department_id / province_id / district_id.
+        $location_id = $this->normalizeLocationId($request->input('location_id'));
+
+        if (!$this->isCompleteLocationId($location_id)) {
+            $location_id = $this->resolveMainAddressLocationId($request->input('addresses'));
+        }
+
+        if ($request->input('country_id') === 'PE' && $this->isCompleteLocationId($location_id)) {
             $person->district_id = $location_id[2];
             $person->province_id = $location_id[1];
             $person->department_id = $location_id[0];
@@ -160,17 +213,25 @@ class PersonController extends Controller
 
         $person->save();
 
-        $addressesByPerson  = $person->addresses()->get();
-        $addresses = $request->input('addresses');
+        $addresses = $request->input('addresses') ?: [];
+        $existingAddresses = $person->addresses()->get();
+        $submittedIds = collect($addresses)->pluck('id')->filter()->all();
 
-        if ($addressesByPerson->count() > count($addresses)) {
-            $addressesByPerson->each(function ($item) use($addresses) {
-                if (!collect($addresses)->contains('id', $item->id))  $item->delete();
-            });
-        } else {
-            foreach ($addresses as $row) {
-                $person->addresses()->updateOrCreate(['id' => $row['id']], $row);
+        $existingAddresses->each(function ($item) use ($submittedIds) {
+            if (!in_array($item->id, $submittedIds, true)) {
+                $item->delete();
             }
+        });
+
+        foreach ($addresses as $row) {
+            $payload = $this->mapPersonAddressPayload($row);
+
+            if (!empty($row['id'])) {
+                $person->addresses()->updateOrCreate(['id' => $row['id']], $payload);
+                continue;
+            }
+
+            $person->addresses()->create($payload);
         }
 
         $optional_email = $request->optional_email;
@@ -191,12 +252,251 @@ class PersonController extends Controller
         ];
     }
 
+    /**
+     * Deja el ubigeo como lista indexada, descartando valores vacios.
+     *
+     * @param  mixed  $locationId
+     * @return array
+     */
+    private function normalizeLocationId($locationId): array
+    {
+        if (!is_array($locationId)) {
+            return [];
+        }
+
+        return array_values(array_filter($locationId, function ($value) {
+            return $value !== null && $value !== '';
+        }));
+    }
+
+    /**
+     * Un ubigeo solo sirve si trae departamento, provincia y distrito.
+     *
+     * @param  mixed  $locationId
+     * @return bool
+     */
+    private function isCompleteLocationId($locationId): bool
+    {
+        return is_array($locationId) && count($locationId) === 3;
+    }
+
+    /**
+     * Personas a las que no se les exige domicilio: DNI, carnet de extranjeria, pasaporte y
+     * RUC de persona natural (10xxxxxxxxx).
+     *
+     * @param  mixed  $identityDocumentTypeId
+     * @param  mixed  $number
+     * @return bool
+     */
+    private function hasOptionalAddress($identityDocumentTypeId, $number): bool
+    {
+        $identityDocumentTypeId = (string) $identityDocumentTypeId;
+
+        // DNI (1): persona natural sin RUC.
+        // Carnet de extranjeria (4): persona natural extranjera.
+        // Pasaporte (7): persona extranjera sin domicilio en el pais.
+        // No Domiciliado sin RUC (0): no tiene domicilio fiscal en el pais.
+        if (in_array($identityDocumentTypeId, ['1', '4', '7', '0'], true)) {
+            return true;
+        }
+
+        return $identityDocumentTypeId === '6'
+            && strpos(trim((string) $number), '10') === 0;
+    }
+
+    /**
+     * Texto de la direccion principal: se toma la columna de la persona y, si llega
+     * vacia, la fila main del payload de direcciones.
+     *
+     * @param  mixed  $address
+     * @param  mixed  $addresses
+     * @return string
+     */
+    private function resolveMainAddressText($address, $addresses): string
+    {
+        $address = trim((string) $address);
+        if ($address !== '') {
+            return $address;
+        }
+
+        $rows = array_values(array_filter(is_array($addresses) ? $addresses : [], 'is_array'));
+        if (empty($rows)) {
+            return '';
+        }
+
+        $main = null;
+        foreach ($rows as $row) {
+            if (!empty($row['main'])) {
+                $main = $row;
+                break;
+            }
+        }
+
+        if ($main === null) {
+            $main = $rows[0];
+        }
+
+        return trim((string) ($main['address'] ?? ''));
+    }
+
+    /**
+     * Ubigeo de la direccion principal (main) del payload. Si esa fila no lo trae en
+     * location_id se arma con sus columnas department_id / province_id / district_id.
+     *
+     * @param  mixed  $addresses
+     * @return array
+     */
+    private function resolveMainAddressLocationId($addresses): array
+    {
+        $addresses = is_array($addresses) ? $addresses : [];
+
+        $rows = array_values(array_filter($addresses, 'is_array'));
+        if (empty($rows)) {
+            return [];
+        }
+
+        $main = null;
+        foreach ($rows as $row) {
+            if (!empty($row['main'])) {
+                $main = $row;
+                break;
+            }
+        }
+
+        if ($main === null) {
+            $main = $rows[0];
+        }
+
+        $locationId = $this->normalizeLocationId($main['location_id'] ?? []);
+        if ($this->isCompleteLocationId($locationId)) {
+            return $locationId;
+        }
+
+        $departmentId = $main['department_id'] ?? null;
+        $provinceId = $main['province_id'] ?? null;
+        $districtId = $main['district_id'] ?? null;
+
+        if ($departmentId && $provinceId && $districtId) {
+            return [$departmentId, $provinceId, $districtId];
+        }
+
+        return [];
+    }
+
+    /**
+     * Sincroniza direcciones secundarias: actualiza las existentes, crea las nuevas
+     * y elimina las que ya no vienen en el request.
+     *
+     * El ubigeo se toma de location_id (cascader). Se ignoran department_id /
+     * province_id / district_id del payload porque al editar suelen quedar
+     * con los valores originales y pisan el ubigeo nuevo.
+     *
+     * @param  \App\Models\Tenant\Person  $person
+     * @param  array  $addresses
+     * @return void
+     */
+    private function syncPersonAddresses(Person $person, $addresses)
+    {
+        $addresses = is_array($addresses) ? $addresses : [];
+        $keepIds = [];
+
+        foreach ($addresses as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $id = !empty($row['id']) ? $row['id'] : null;
+
+            if (isset($row['location_id']) && is_array($row['location_id']) && count($row['location_id']) === 3) {
+                $row['department_id'] = $row['location_id'][0] ?: null;
+                $row['province_id'] = $row['location_id'][1] ?: null;
+                $row['district_id'] = $row['location_id'][2] ?: null;
+            }
+
+            unset(
+                $row['id'],
+                $row['location_id'],
+                $row['consigned_name'],
+                $row['trade_name'],
+                $row['from_sunat_establishment']
+            );
+
+            if ($id) {
+                $address = $person->addresses()->updateOrCreate(['id' => $id], $row);
+            } else {
+                $address = $person->addresses()->create($row);
+            }
+
+            $keepIds[] = $address->id;
+        }
+
+        $query = $person->addresses();
+        if (empty($keepIds)) {
+            $query->delete();
+        } else {
+            $query->whereNotIn('id', $keepIds)->delete();
+        }
+    }
+
+    /**
+     * Normaliza el payload de una dirección secundaria antes de persistirla.
+     */
+    private function mapPersonAddressPayload(array $row): array
+    {
+        $locationId = $row['location_id'] ?? [];
+        if (!is_array($locationId)) {
+            $locationId = [];
+        }
+
+        $locationId = array_values(array_filter($locationId, function ($value) {
+            return $value !== null && $value !== '';
+        }));
+
+        $departmentId = $row['department_id'] ?? null;
+        $provinceId = $row['province_id'] ?? null;
+        $districtId = $row['district_id'] ?? null;
+
+        if (count($locationId) === 3) {
+            $departmentId = $locationId[0];
+            $provinceId = $locationId[1];
+            $districtId = $locationId[2];
+        } elseif ($departmentId && $provinceId && $districtId) {
+            $locationId = [$departmentId, $provinceId, $districtId];
+        } else {
+            $departmentId = null;
+            $provinceId = null;
+            $districtId = null;
+        }
+
+        return [
+            'country_id'           => $row['country_id'] ?? 'PE',
+            'address'              => $row['address'] ?? null,
+            'phone'                => $row['phone'] ?? null,
+            'email'                => $row['email'] ?? null,
+            'main'                 => (bool) ($row['main'] ?? false),
+            'establishment_code'   => $row['establishment_code'] ?? null,
+            'has_consigned'        => (bool) ($row['has_consigned'] ?? false),
+            'consigned_id'         => $row['consigned_id'] ?? null,
+            'department_id'        => $departmentId,
+            'province_id'          => $provinceId,
+            'district_id'          => $districtId,
+        ];
+    }
+
     public function destroy($id)
     {
         try {
 
             $person = Person::findOrFail($id);
             $person_type = ($person->type == 'customers') ? 'Cliente' : 'Proveedor';
+
+            if ($person->isVariousClients()) {
+                return [
+                    'success' => false,
+                    'message' => Person::variousClientsProtectionMessage('eliminar'),
+                ];
+            }
+
             $person->delete();
 
             return [
@@ -240,7 +540,7 @@ class PersonController extends Controller
     public function getLocationCascade()
     {
         $locations = [];
-        $departments = Department::where('active', true)->get();
+        $departments = Department::where('active', true)->with('provinces.districts')->get();
         foreach ($departments as $department) {
             $children_provinces = [];
             foreach ($department->provinces as $province) {
@@ -272,6 +572,34 @@ class PersonController extends Controller
     {
 
         $person = Person::findOrFail($id);
+
+        if ($person->isVariousClients()) {
+            return [
+                'success' => false,
+                'message' => Person::variousClientsProtectionMessage('inhabilitar'),
+            ];
+        }
+
+        // Al habilitar, no puede quedar duplicado con otro registro ya habilitado del mismo tipo
+        // (PersonRequest solo valida unicidad entre habilitados)
+        if ($type) {
+            $duplicate = Person::where('id', '!=', $person->id)
+                ->where('type', $person->type)
+                ->where('enabled', true)
+                ->where(function ($query) use ($person) {
+                    $query->where('number', $person->number)
+                        ->orWhere('name', $person->name);
+                })
+                ->first();
+
+            if ($duplicate) {
+                return [
+                    'success' => false,
+                    'message' => "No se puede habilitar: ya existe un registro habilitado con el mismo número o nombre ({$duplicate->number} - {$duplicate->name}).",
+                ];
+            }
+        }
+
         $person->enabled = $type;
         $person->save();
 
@@ -303,11 +631,11 @@ class PersonController extends Controller
         }
 
         if ($period == 'all') {
-            $records = Person::where('type', $type)->get();
+            $records = Person::where('type', $type)->with(['zone', 'seller'])->get();
         } elseif ($period == 'seller') {
-            $records = Person::where(['type' => $type, 'seller_id' => $request->seller_id,])->get();
+            $records = Person::where(['type' => $type, 'seller_id' => $request->seller_id,])->with(['zone', 'seller'])->get();
         } else {
-            $records = Person::where('type', $type)->whereBetween('created_at', [$d_start, $d_end])->get();
+            $records = Person::where('type', $type)->whereBetween('created_at', [$d_start, $d_end])->with(['zone', 'seller'])->get();
         }
 
         $filename = ($type == 'customers') ? 'Reporte_Clientes_' : 'Reporte_Proveedores_';
@@ -427,6 +755,52 @@ class PersonController extends Controller
     public function getAccumulatedPoints($id)
     {
         return Person::getOnlyAccumulatedPoints($id);
+    }
+
+    /**
+     *
+     * Resumen de puntos del cliente (acumulados, canjeados y saldo) para su ficha
+     *
+     * @param int $id
+     * @return array
+     */
+    public function pointsSummary($id)
+    {
+        return PointSystemService::customerSummary(Person::findOrFail($id), \App\Models\Tenant\Configuration::first());
+    }
+
+    /**
+     *
+     * Ajuste manual de puntos (positivo o negativo) con motivo; queda en el kardex de puntos
+     *
+     * @param Request $request
+     * @return array
+     */
+    public function adjustPoints(Request $request)
+    {
+        if (!auth()->user()->isAdmin()) {
+            return ['success' => false, 'message' => 'Solo un administrador puede ajustar puntos.'];
+        }
+
+        $request->validate([
+            'person_id' => 'required|integer',
+            'points' => 'required|numeric|not_in:0',
+            'reason' => 'required|string|max:255',
+        ]);
+
+        try {
+            $movement = DB::connection('tenant')->transaction(function () use ($request) {
+                return PointSystemService::adjust((int) $request->person_id, (float) $request->points, trim($request->reason));
+            });
+        } catch (Exception $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+
+        return [
+            'success' => true,
+            'message' => 'Puntos ajustados',
+            'accumulated_points' => $movement->balance,
+        ];
     }
 
     /**

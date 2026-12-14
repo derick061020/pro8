@@ -14,15 +14,13 @@
 
      use Illuminate\Support\Facades\Route;
 
-    $current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-    if ($current_hostname) {
-        Route::domain($current_hostname->fqdn)->group(function () {
-            Route::middleware(['auth', 'locked.tenant'])->group(function () {
+        Route::middleware('tenant.required')->group(function () {
+            // Farmacia exige el módulo digemid también en ajax (antes bastaba con tener sesión)
+            Route::middleware(['auth', 'locked.tenant', 'access:module=digemid'])->group(function () {
                 Route::prefix('digemid')->group(function () {
                     Route::get('/', 'DigemidController@index')->name('tenant.digemid.index');
                     Route::post('/update_exportable/{item?}', 'DigemidController@updateExportableItem');
                 });
             });
         });
-    }

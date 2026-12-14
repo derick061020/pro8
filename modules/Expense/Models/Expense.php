@@ -282,6 +282,8 @@
                     'document_type'=> function($q){
                         $q->select('id', 'description');
                     }, 
+                    'expense_type',
+                    'items',
                 ]);
         }
 

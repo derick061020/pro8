@@ -1,0 +1,10 @@
+{
+    "label": "Trámite documentario",
+    "position": 4,
+    "icon": "folder",
+    "link": {
+        "type": "generated-index",
+        "slug": "tramite-documentario",
+        "description": "Todo lo del menú Trámite documentario: arma tus etapas, estados y tipos de trámite, registra los expedientes de tus clientes y sigue su avance."
+    }
+}

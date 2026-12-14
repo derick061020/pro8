@@ -1,0 +1,10 @@
+{
+  "label": "Autenticación",
+  "icon": "key",
+  "position": 1,
+  "link": {
+    "type": "generated-index",
+    "slug": "autenticacion",
+    "description": "Inicio de sesión de usuarios administradores y generación de tokens."
+  }
+}

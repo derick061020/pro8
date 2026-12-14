@@ -50,12 +50,14 @@ use App\Models\Tenant\Configuration;
 
 class PurchaseController extends Controller
 {
+    use \App\Traits\ValidatesApiDocumentReferences;
 
     use StorageDocument;
 
     public function records(Request $request)
     {
-        $records = Purchase::where(function($q) use($request){
+        // whereTypeUser(): un vendedor solo ve sus compras, como en la web y en purchase/find
+        $records = Purchase::whereTypeUser()->where(function($q) use($request){
                                 $q->where('series', 'like', "%{$request->input}%" )
                                     ->orWhere('number','like', "%{$request->input}%");
                             })
@@ -134,6 +136,8 @@ class PurchaseController extends Controller
 
     public function store(PurchaseRequest $request)
     {
+        // ids inexistentes → 422 (antes 500 por la llave foránea)
+        $this->validateApiDocumentReferences($request, ['supplier_id']);
 
         $data = self::convert($request);
 

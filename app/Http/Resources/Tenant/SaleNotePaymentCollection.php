@@ -2,10 +2,13 @@
 
 namespace App\Http\Resources\Tenant;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class SaleNotePaymentCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -14,6 +17,9 @@ class SaleNotePaymentCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // Relaciones que cada fila lee al transformarse: se cargan una sola vez
+        $this->loadCollectionRelations(['global_payment.destination', 'payment_file']);
+
         return $this->collection->transform(function($row, $key) {
             return [
                 'id' => $row->id,

@@ -6,6 +6,8 @@ use App\Models\Tenant\User;
 use App\Models\Tenant\SoapType;
 use App\Models\Tenant\StateType;
 use App\Models\Tenant\Establishment;
+use App\Models\Tenant\Person;
+use App\Models\Tenant\Purchase;
 use App\Models\Tenant\ModelTenant;
 use Modules\Inventory\Models\InventoryKardex;
 
@@ -17,6 +19,8 @@ class Devolution extends ModelTenant
         'external_id',
         'prefix',
         'establishment_id',
+        'supplier_id',
+        'purchase_id',
         'soap_type_id',
         'state_type_id',
         'date_of_issue',
@@ -39,6 +43,16 @@ class Devolution extends ModelTenant
     public function establishment()
     {
         return $this->belongsTo(Establishment::class);
+    }
+
+    public function supplier()
+    {
+        return $this->belongsTo(Person::class, 'supplier_id');
+    }
+
+    public function purchase()
+    {
+        return $this->belongsTo(Purchase::class);
     }
 
     public function devolution_reason()

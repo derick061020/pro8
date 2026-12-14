@@ -122,7 +122,7 @@
                             <td v-if="columns.platform.visible">
                                 {{ row.platform }}
                             </td>
-                            <td>{{ row.unit_type_id }}</td>
+                            <td>{{ row.unit_type_label || row.unit_type_id }}</td>
                             <td>
                                 {{ row.quantity
                                 }}<span v-if="row.factor > 0">
@@ -153,11 +153,11 @@
                                     </el-tooltip>
                                 </template>
                             </td>
-                            <td>{{ row.unit_value }}</td>
-                            <td>{{ row.total }}</td>
+                            <td>{{ formatDecimal(row.unit_value) }}</td>
+                            <td>{{ formatDecimal(row.total) }}</td>
                             <template v-if="type == 'sale'">
-                                <td>{{ row.total_item_purchase }}</td>
-                                <td>{{ row.utility_item }}</td>
+                                <td>{{ formatDecimal(row.total_item_purchase) }}</td>
+                                <td>{{ formatDecimal(row.utility_item) }}</td>
                             </template>
                         </tr>
                     </data-table>
@@ -169,8 +169,10 @@
 
 <script>
 import DataTable from "../../components/DataTableGeneralItems.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     components: {
         DataTable
     },

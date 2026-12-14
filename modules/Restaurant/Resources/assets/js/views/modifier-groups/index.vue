@@ -29,7 +29,10 @@
                 </li>
             </ol>
             <div class="right-wrapper pull-right">
-                <button class="btn btn-custom btn-sm me-2" @click.prevent="openCreate">
+                <!-- <button class="btn btn-custom btn-sm mt-2 me-2" @click.prevent="clickImport">
+                    <i class="fa fa-upload"></i> Importar
+                </button> -->
+                <button class="btn btn-custom btn-sm mt-2 me-2" @click.prevent="openCreate">
                     <i class="fa fa-plus-circle"></i> Nuevo
                 </button>
             </div>
@@ -101,19 +104,28 @@
         </div>
 
         <modifier-group-form :show-dialog.sync="showDialog" ref="form" @save="getRecords"></modifier-group-form>
+        <import-modal
+            :visible.sync="showImportDialog"
+            :uploadUrl="'/restaurant/modifier-groups/import'"
+            :downloadUrl="'/restaurant/modifier-groups/download-template'"
+            title="Importar Grupos de Modificadores"
+        ></import-modal>
     </div>
 </template>
 
 <script>
 import ModifierGroupForm from './form.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     components: { ModifierGroupForm, EmptyState },
     data() {
         return {
             records: [],
-            showDialog: false
+            showDialog: false,
+            showImportDialog: false
         }
     },
     async created() {
@@ -134,6 +146,9 @@ export default {
             this.$nextTick(() => {
                 this.$refs.form.setFormData({})
             })
+        },
+        clickImport() {
+            this.showImportDialog = true
         },
         clickEdit(row) {
             this.showDialog = true
@@ -158,7 +173,7 @@ export default {
         },
         formatPrice(price) {
             const p = Number(price) || 0
-            return p === 0 ? 'Gratis' : `S/ ${p.toFixed(2)}`
+            return p === 0 ? 'Gratis' : `S/ ${this.formatDecimal(p)}`
         }
     }
 }

@@ -34,13 +34,13 @@
                                     <form action="{{route('tenant.report.kardex.pdf')}}" class="d-inline" method="POST">
                                         {{csrf_field()}}
                                         <input type="hidden" name="item_id" value="{{old('item_id', request()->item_id)}}">
-                                        <button class="btn btn-custom   mt-2 mr-2" type="submit"><i class="fa fa-file-pdf"></i> Exportar PDF</button>
+                                        <button class="btn btn-custom   mt-2 me-2" type="submit"><i class="fa fa-file-pdf"></i> Exportar PDF</button>
                                         {{-- <label class="pull-right">Se encontraron {{$reports->count()}} registros.</label> --}}
                                     </form>
                                 <form action="{{route('tenant.report.kardex.report_excel')}}" class="d-inline" method="POST">
                                     {{csrf_field()}}
                                     <input type="hidden" name="item_id" value="{{old('item_id', request()->item_id)}}">
-                                    <button class="btn btn-custom   mt-2 mr-2" type="submit"><i class="fa fa-file-excel"></i> Exportar Excel</button>
+                                    <button class="btn btn-custom   mt-2 me-2" type="submit"><i class="fa fa-file-excel"></i> Exportar Excel</button>
                                     {{-- <label class="pull-right">Se encontraron {{$reports->count()}} registros.</label> --}}
                                 </form>
                                 @endif

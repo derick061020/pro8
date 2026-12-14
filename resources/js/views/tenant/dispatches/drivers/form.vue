@@ -6,7 +6,7 @@
                @close="close"
                @open="create"
                @opened="opened">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
@@ -19,7 +19,7 @@
                                        filterable
                                        popper-class="el-select-identity_document_type"
                                        @change="changeIdentityDocType">
-                                <el-option v-for="option in identity_document_types"
+                                <el-option v-for="option in driver_document_types"
                                            :key="option.id"
                                            :label="option.description"
                                            :value="option.id"></el-option>
@@ -37,32 +37,10 @@
                             <!-- <el-input v-model="form.number" :maxlength="maxLength" dusk="number">
                             </el-input> -->
 
-                            <div v-if="api_service_token != false">
-                                <x-input-service v-model="form.number"
-                                                 :identity_document_type_id="form.identity_document_type_id"
-                                                 @search="searchNumber"></x-input-service>
-                            </div>
-                            <div v-else>
-                                <el-input v-model="form.number"
-                                          :maxlength="maxLength"
-                                          dusk="number">
-                                    <template
-                                        v-if="form.identity_document_type_id === '6' || form.identity_document_type_id === '1'">
-                                        <el-button slot="append"
-                                                   :loading="loading_search"
-                                                   icon="el-icon-search"
-                                                   type="primary"
-                                                   @click.prevent="searchCustomer">
-                                            <template v-if="form.identity_document_type_id === '6'">
-                                                SUNAT
-                                            </template>
-                                            <template v-if="form.identity_document_type_id === '1'">
-                                                RENIEC
-                                            </template>
-                                        </el-button>
-                                    </template>
-                                </el-input>
-                            </div>
+                            <x-input-service v-model="form.number"
+                                             :identity_document_type_id="form.identity_document_type_id"
+                                             :search_license="true"
+                                             @search="searchNumber"></x-input-service>
 
                             <small v-if="errors.number"
                                    class="form-control-feedback"
@@ -87,6 +65,7 @@
                              class="form-group">
                             <label class="control-label">Licencia</label>
                             <el-input v-model="form.license"
+                                      :maxlength="9"
                                       @keyup.native="keyUpLicense"></el-input>
                             <small v-if="errors.license"
                                    class="form-control-feedback"
@@ -115,14 +94,15 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                <el-button :loading="loading_submit"
-                           native-type="submit"
-                           type="primary">Guardar
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -155,17 +135,17 @@ export default {
 
     },
     computed: {
-        maxLength: function () {
-            if (this.form.identity_document_type_id === '6') {
-                return 11
-            }
-            if (this.form.identity_document_type_id === '1') {
-                return 8
-            }
-        }
+        // Un conductor es persona natural: no se ofrece RUC ('6'), salvo que el
+        // registro en edición ya lo tenga, para que se muestre su descripción.
+        driver_document_types() {
+            return this.identity_document_types.filter(type =>
+                type.id !== '6' || this.form.identity_document_type_id === '6')
+        },
     },
     methods: {
         keyUpLicense(e) {
+            if (!this.form.license) return
+
             if (this.form.license.length == 1 && e.keyCode !== 8 && this.form.number) {
                 this.form.license = this.form.license.concat(this.form.number)
             }
@@ -240,12 +220,19 @@ export default {
             this.$emit('update:showDialog', false)
             this.initForm()
         },
-        searchCustomer() {
-            this.searchServiceNumberByType()
-        },
         searchNumber(data) {
 
             this.form.name = (this.form.identity_document_type_id === '1') ? data.nombre_completo : data.nombre_o_razon_social;
+
+            // La licencia llega junto con el DNI (search_license): el MTC la
+            // resuelve por numero de documento.
+            if (data.license) this.form.license = data.license
+
+            const license_data = data.license_data
+            if (license_data) {
+                const detail = [license_data.category, license_data.state].filter(v => v).join(' - ')
+                if (detail) this.$message.success(`Licencia: ${detail}`)
+            }
 
         },
     }

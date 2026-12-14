@@ -185,8 +185,8 @@
                 </div>
             </div>
             <span slot="footer" class="dialog-footer">
-                <el-button @click="modalColumns = false">Cancelar</el-button>
-                <el-button type="primary" @click="saveColumnsConfig">Guardar configuración</el-button>
+                <el-button class="second-buton" @click="modalColumns = false">Cancelar</el-button>
+                <el-button type="primary" :loading="loading_submit" @click="saveColumnsConfig">Guardar configuración</el-button>
             </span>
         </el-dialog>
     </div>
@@ -473,6 +473,7 @@ export default {
             }
             
             // Guardar configuración en el servidor
+            this.loading_submit = true
             this.$http.post(`/${this.resource}/saveColumnsConfig`, {
                 establishment: this.form.establishment_id,
                 columns: this.columns
@@ -482,6 +483,8 @@ export default {
             }).catch(error => {
                 this.$message.error('Error al guardar la configuración');
                 console.error(error)
+            }).finally(() => {
+                this.loading_submit = false
             })
         }
     }

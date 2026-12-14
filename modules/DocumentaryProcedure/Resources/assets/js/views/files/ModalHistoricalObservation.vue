@@ -8,11 +8,10 @@
     >
         <div class="form-body">
             <table-observation></table-observation>
-            <div class="col-12 text-center p-t-20">
-
-                <el-button @click="onClose">Cerrar</el-button>
-            </div>
         </div>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click="onClose">Cerrar</el-button>
+        </span>
     </el-dialog>
 </template>
 

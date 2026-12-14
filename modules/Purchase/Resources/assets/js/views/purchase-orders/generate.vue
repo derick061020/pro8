@@ -147,7 +147,8 @@
                                             <th>Descripción</th>
                                             <th class="text-center">Unidad</th>
                                             <th class="text-right">Cantidad</th>
-                                            <th width="20%" class="text-right">Precio Unitario</th>
+                                            <th width="22%" class="text-right">Precio Unitario</th>
+                                            <th class="text-center" style="width: 90px;">Incluye IGV</th>
                                             <th class="text-right">Subtotal</th>
                                             <th class="text-right">Total</th>
                                             <!-- <th></th> -->
@@ -161,22 +162,28 @@
                                             </td>
                                             <td class="text-center">{{ row.item.unit_type_id }}</td>
                                             <td class="text-right">{{ row.quantity }}</td>
-                                            <td class="text-right" width="20%">
-                                                <!-- {{ currency_type.symbol }} -->
-                                                <!-- {{ row.unit_price }} -->
-
-                                                <div class="input-group input-group-sm mb-2">
+                                            <td class="text-right" width="22%">
+                                                <div class="input-group input-group-sm mb-1">
                                                     <div v-if="currency_type.symbol" class="input-group-prepend">
                                                         <span class="input-group-text"
                                                               id="basic-addon1">{{ currency_type.symbol }}</span>
                                                     </div>
-                                                    <input v-model="row.unit_price" @change="inputUnitPrice(index)"
+                                                    <input v-model="row.input_unit_price" @change="inputUnitPrice(index)"
                                                            type="number" min="0" step='0.01' class="form-control"
                                                            aria-label="Precio Unitario" aria-describedby="basic-addon1">
                                                 </div>
+                                                <small class="text-muted">
+                                                    {{ row.purchase_has_igv ? 'Ingrese precio con IGV' : 'Ingrese precio sin IGV' }}
+                                                </small>
                                             </td>
-                                            <td class="text-right">{{ currency_type.symbol }} {{ row.total_value }}</td>
-                                            <td class="text-right">{{ currency_type.symbol }} {{ row.total }}</td>
+                                            <td class="text-center">
+                                                <el-checkbox
+                                                    v-model="row.purchase_has_igv"
+                                                    @change="inputUnitPrice(index)"
+                                                ></el-checkbox>
+                                            </td>
+                                            <td class="text-right">{{ currency_type.symbol }} {{ formatDecimal(row.total_value) }}</td>
+                                            <td class="text-right">{{ currency_type.symbol }} {{ formatDecimal(row.total) }}</td>
                                             <!-- <td class="text-right">
                                                 <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickRemoveItem(index)">x</button>
                                             </td> -->
@@ -187,26 +194,26 @@
                             </div>
                             <div class="col-md-12">
                                 <p class="text-right" v-if="form.total_exportation > 0">OP.EXPORTACIÓN:
-                                    {{ currency_type.symbol }} {{ form.total_exportation }}</p>
+                                    {{ currency_type.symbol }} {{ formatDecimal(form.total_exportation) }}</p>
                                 <p class="text-right" v-if="form.total_free > 0">OP.GRATUITAS: {{
                                         currency_type.symbol
-                                    }} {{ form.total_free }}</p>
+                                    }} {{ formatDecimal(form.total_free) }}</p>
                                 <p class="text-right" v-if="form.total_unaffected > 0">OP.INAFECTAS:
-                                    {{ currency_type.symbol }} {{ form.total_unaffected }}</p>
+                                    {{ currency_type.symbol }} {{ formatDecimal(form.total_unaffected) }}</p>
                                 <p class="text-right" v-if="form.total_exonerated > 0">OP.EXONERADAS:
-                                    {{ currency_type.symbol }} {{ form.total_exonerated }}</p>
+                                    {{ currency_type.symbol }} {{ formatDecimal(form.total_exonerated) }}</p>
                                 <p class="text-right" v-if="form.items.length > 0">OP.GRAVADA: 
-                                    {{ currency_type.symbol }} {{ form.total_taxed }}</p>
+                                    {{ currency_type.symbol }} {{ formatDecimal(form.total_taxed) }}</p>
                                 <p class="text-right" v-if="form.items.length > 0">IGV: 
-                                    {{ currency_type.symbol }} {{ form.total_igv }}</p>
+                                    {{ currency_type.symbol }} {{ formatDecimal(form.total_igv) }}</p>
                                 <h3 class="text-right" v-if="form.items.length > 0"><b>TOTAL COMPRAS: </b>
-                                    {{ currency_type.symbol }} {{ form.total }}</h3>
+                                    {{ currency_type.symbol }} {{ formatDecimal(form.total) }}</h3>
 
                             </div>
                         </div>
                     </div>
-                    <div class="form-actions text-right mt-4">
-                        <el-button @click.prevent="close()">Cancelar</el-button>
+                    <div class="form-actions text-end mt-4">
+                        <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
                         <el-button type="primary" native-type="submit" :loading="loading_submit"
                                    v-if="form.items.length > 0">Generar
                         </el-button>
@@ -237,13 +244,14 @@
 import PurchaseFormItem from './partials/item.vue'
 import PurchaseOptions from './partials/options.vue'
 import {functions, exchangeRate} from '../../../../../../../resources/js/mixins/functions'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 import {calculateRowItem} from '../../../../../../../resources/js/helpers/functions'
 import Logo from '../../../../../../../resources/js/views/tenant/companies/logo.vue'
 import PersonForm from '../../../../../../../resources/js/views/tenant/persons/form.vue'
 
 export default {
     components: {PurchaseFormItem, PersonForm, PurchaseOptions, Logo},
-    mixins: [functions, exchangeRate],
+    mixins: [functions, exchangeRate, decimalQuantity],
     props: ['purchase_quotation'],
     data() {
         return {
@@ -283,11 +291,9 @@ export default {
         }
     },
     async created() {
-        // console.log(this.purchase_quotation)
         await this.initForm()
         await this.$http.get(`/${this.resource}/tables`)
             .then(response => {
-
                 this.currency_types = response.data.currency_types
                 this.establishment = response.data.establishment
                 this.suppliers = response.data.suppliers
@@ -296,10 +302,6 @@ export default {
 
                 this.form.currency_type_id = (this.currency_types.length > 0) ? this.currency_types[0].id : null
                 this.form.establishment_id = (this.establishment.id) ? this.establishment.id : null
-
-                this.changeDateOfIssue()
-                // this.changeDocumentType()
-                this.changeCurrencyType()
             })
 
         await this.$http.get(`/${this.resource}/item/tables`).then(response => {
@@ -309,10 +311,10 @@ export default {
             this.discount_types = response.data.discount_types
             this.charge_types = response.data.charge_types
             this.attribute_types = response.data.attribute_types
-            // this.filterItems()
         })
 
-        await this.getPercentageIgv();
+        await this.changeDateOfIssue()
+        await this.getPercentageIgv()
 
         this.$eventHub.$on('reloadDataPersons', (supplier_id) => {
             this.reloadDataSuppliers(supplier_id)
@@ -325,6 +327,7 @@ export default {
         })
 
         await this.setData()
+        this.changeCurrencyType()
     },
     methods: {
 
@@ -363,15 +366,22 @@ export default {
             if (oc.items && oc.items.length > 0) {
                 this.form.items = oc.items.map(it => {
                     const fullItem = _.find(this.items, { id: it.item_id });
+                    const catalogPrice = fullItem
+                        ? parseFloat(fullItem.purchase_unit_price) || 0
+                        : parseFloat(it.unit_price) || 0;
+                    const purchaseHasIgv = fullItem
+                        ? Boolean(fullItem.purchase_has_igv)
+                        : true;
+
                     return {
                         ...it,
                         item: fullItem || it.item,
                         affectation_igv_type_id: fullItem
                             ? fullItem.purchase_affectation_igv_type_id
                             : (it.affectation_igv_type_id || '10'),
-                        unit_price: fullItem
-                            ? parseFloat(fullItem.purchase_unit_price) || 0
-                            : parseFloat(it.unit_price) || 0,
+                        input_unit_price: catalogPrice,
+                        purchase_has_igv: purchaseHasIgv,
+                        unit_price: catalogPrice,
                         unit_value: 0,
                         total_base_igv: 0,
                         total_igv: 0,
@@ -387,8 +397,6 @@ export default {
                     };
                 });
             }
-
-            console.log(this.form.items);
 
             const suppliersArray = oc.suppliers ? Object.values(oc.suppliers) : [];
 
@@ -406,34 +414,91 @@ export default {
             }
         },
         addRow(row) {
+            if (row.input_unit_price === undefined || row.input_unit_price === null) {
+                row.input_unit_price = parseFloat(row.unit_price) || 0
+            }
+            if (row.purchase_has_igv === undefined || row.purchase_has_igv === null) {
+                row.purchase_has_igv = row.item && row.item.purchase_has_igv !== undefined
+                    ? Boolean(row.item.purchase_has_igv)
+                    : true
+            }
             this.form.items.push(row)
             this.calculateTotal()
+        },
+        resolvePurchaseUnitPrice(enteredPrice, purchaseHasIgv, affectationIgvTypeId) {
+            const affectation_igv_types_exonerated_unaffected = ['20', '21', '30', '31', '32', '33', '34', '35', '36', '37']
+            let unit_price = parseFloat(enteredPrice) || 0
+
+            if (!affectation_igv_types_exonerated_unaffected.includes(affectationIgvTypeId)) {
+                unit_price = purchaseHasIgv
+                    ? unit_price
+                    : unit_price * (1 + this.percentage_igv)
+            }
+
+            return unit_price
         },
         async inputUnitPrice(index) {
             const found = _.find(this.items, {'id': this.form.items[index].item_id});
             if (found) {
                 this.form.items[index].item = found;
                 this.form.items[index].affectation_igv_type_id = found.purchase_affectation_igv_type_id;
+                if (this.form.items[index].purchase_has_igv === undefined || this.form.items[index].purchase_has_igv === null) {
+                    this.$set(this.form.items[index], 'purchase_has_igv', Boolean(found.purchase_has_igv))
+                }
             }
             // si no se encuentra, mantiene el item que ya tiene
             await this.clickAddItem(index);
         },
         async clickAddItem(index) {
             try {
-                this.form.items[index].unit_price = parseFloat(this.form.items[index].unit_price) || 0
-                this.form.items[index].item.unit_price = this.form.items[index].unit_price
-                this.form.items[index].item.presentation = [];
-                this.form.items[index].affectation_igv_type = _.find(this.affectation_igv_types, {'id': this.form.items[index].affectation_igv_type_id})
-                this.row = await calculateRowItem(this.form.items[index], this.form.currency_type_id, this.exchangeRateSale, this.percentage_igv)
-                this.form.items[index] = this.sanitizeRow(this.row)
+                const row = this.form.items[index]
+                if (!row.item) {
+                    return
+                }
+
+                if (row.input_unit_price === undefined || row.input_unit_price === null) {
+                    this.$set(row, 'input_unit_price', parseFloat(row.unit_price) || 0)
+                }
+                if (row.purchase_has_igv === undefined || row.purchase_has_igv === null) {
+                    this.$set(row, 'purchase_has_igv', row.item.purchase_has_igv !== undefined
+                        ? Boolean(row.item.purchase_has_igv)
+                        : true)
+                }
+
+                const enteredPrice = parseFloat(row.input_unit_price) || 0
+                const unitPrice = this.resolvePurchaseUnitPrice(
+                    enteredPrice,
+                    row.purchase_has_igv,
+                    row.affectation_igv_type_id
+                )
+
+                row.unit_price = unitPrice
+                row.item.unit_price = unitPrice
+                // El precio digitado ya está en la moneda del documento; no convertir de nuevo
+                row.item.currency_type_id = this.form.currency_type_id
+                row.item.presentation = [];
+                row.affectation_igv_type = _.find(this.affectation_igv_types, {'id': row.affectation_igv_type_id})
+
+                const calculated = this.sanitizeRow(
+                    calculateRowItem(
+                        row,
+                        this.form.currency_type_id,
+                        this.getValidExchangeRate(),
+                        this.percentage_igv
+                    )
+                )
+                // Conservar lo que el usuario ingresó y el flag de IGV (calculateRowItem no los mantiene)
+                calculated.input_unit_price = enteredPrice
+                calculated.purchase_has_igv = row.purchase_has_igv
+                this.form.items[index] = calculated
                 await this.calculateTotal()
             } catch(e) {
                 console.error('clickAddItem error index', index, e)
             }
-
-            // this.initForm()
-            // this.initializeFields()
-            // this.$emit('add', this.row)
+        },
+        getValidExchangeRate() {
+            const rate = parseFloat(this.form.exchange_rate_sale)
+            return (!rate || isNaN(rate) || rate <= 0) ? 1 : rate
         },
         initInputPerson() {
             this.input_person = {
@@ -607,10 +672,47 @@ export default {
             this.calculateTotal()
         },
         changeCurrencyType() {
-            this.currency_type = _.find(this.currency_types, {'id': this.form.currency_type_id})
+            const previousCurrencyId = this.currency_type && this.currency_type.id
+                ? this.currency_type.id
+                : this.form.currency_type_id
+            const nextCurrencyId = this.form.currency_type_id
+            const rate = this.getValidExchangeRate()
+
+            this.currency_type = _.find(this.currency_types, {'id': nextCurrencyId}) || {}
             let items = []
+
             this.form.items.forEach((row) => {
-                items.push(this.sanitizeRow(calculateRowItem(row, this.form.currency_type_id, this.form.exchange_rate_sale, this.percentage_igv)))
+                let enteredPrice = row.input_unit_price !== undefined && row.input_unit_price !== null
+                    ? parseFloat(row.input_unit_price) || 0
+                    : parseFloat(row.unit_price) || 0
+                const purchaseHasIgv = row.purchase_has_igv !== undefined && row.purchase_has_igv !== null
+                    ? row.purchase_has_igv
+                    : (row.item && row.item.purchase_has_igv !== undefined ? Boolean(row.item.purchase_has_igv) : true)
+
+                // Convertir el precio digitado al cambiar moneda del documento
+                if (previousCurrencyId && previousCurrencyId !== nextCurrencyId) {
+                    if (previousCurrencyId === 'PEN' && nextCurrencyId === 'USD') {
+                        enteredPrice = enteredPrice / rate
+                    } else if (previousCurrencyId === 'USD' && nextCurrencyId === 'PEN') {
+                        enteredPrice = enteredPrice * rate
+                    }
+                }
+
+                if (row.item) {
+                    row.item.unit_price = this.resolvePurchaseUnitPrice(
+                        enteredPrice,
+                        purchaseHasIgv,
+                        row.affectation_igv_type_id
+                    )
+                    row.item.currency_type_id = nextCurrencyId
+                }
+
+                const calculated = this.sanitizeRow(
+                    calculateRowItem(row, nextCurrencyId, rate, this.percentage_igv)
+                )
+                calculated.input_unit_price = _.round(enteredPrice, 4)
+                calculated.purchase_has_igv = purchaseHasIgv
+                items.push(calculated)
             });
             this.form.items = items
             this.calculateTotal()

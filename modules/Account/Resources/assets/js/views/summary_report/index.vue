@@ -37,11 +37,11 @@
                         </div>
 
                         <div class="col-md-6" style="margin-top:29px">
-                            <el-button class="submit" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
+                            <el-button class="me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
                             <template v-if="accepted_documents.length > 0">
 
 
-                                <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportal Excel</el-button>
+                                <el-button type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
 
                             </template>
                         </div>
@@ -77,17 +77,17 @@
                                         <td>{{row.series}}</td>
                                         <td class="text-center">{{row.start_number}}</td>
                                         <td class="text-center">{{row.end_number}}</td>
-                                        <td class="text-end">{{row.total_value}}</td>
-                                        <td class="text-end">{{row.total_igv}}</td>
-                                        <td class="text-end">{{row.total_plastic_bag_taxes}}</td>
-                                        <td class="text-end">{{row.total}}</td>
+                                        <td class="text-end">{{formatDecimal(row.total_value)}}</td>
+                                        <td class="text-end">{{formatDecimal(row.total_igv)}}</td>
+                                        <td class="text-end">{{formatDecimal(row.total_plastic_bag_taxes)}}</td>
+                                        <td class="text-end">{{formatDecimal(row.total)}}</td>
                                     </tr>
                                     <tr>
                                         <td class="text-end" colspan="4">Total</td>
-                                        <td class="text-end">{{totals_accepted_documents.general_total_value}}</td>
-                                        <td class="text-end">{{totals_accepted_documents.general_total_igv}}</td>
-                                        <td class="text-end">{{totals_accepted_documents.general_total_plastic_bag_taxes}}</td>
-                                        <td class="text-end">{{totals_accepted_documents.general_total}}</td>
+                                        <td class="text-end">{{formatDecimal(totals_accepted_documents.general_total_value)}}</td>
+                                        <td class="text-end">{{formatDecimal(totals_accepted_documents.general_total_igv)}}</td>
+                                        <td class="text-end">{{formatDecimal(totals_accepted_documents.general_total_plastic_bag_taxes)}}</td>
+                                        <td class="text-end">{{formatDecimal(totals_accepted_documents.general_total)}}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -114,11 +114,11 @@
                                         <td>{{row.document_type_description}}</td>
                                         <td>{{row.series}}</td>
                                         <td class="text-center">{{row.voided}}</td>
-                                        <td class="text-end">{{row.total}}</td>
+                                        <td class="text-end">{{formatDecimal(row.total)}}</td>
                                     </tr>
                                     <tr>
                                         <td class="text-end" colspan="3">Total</td>
-                                        <td class="text-end">{{totals_voided_documents.general_total}}</td>
+                                        <td class="text-end">{{formatDecimal(totals_voided_documents.general_total)}}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -132,8 +132,10 @@
 
 <script>
     import queryString from 'query-string'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
     export default {
+        mixins: [decimalQuantity],
         data() {
             return {
                 loading: false,

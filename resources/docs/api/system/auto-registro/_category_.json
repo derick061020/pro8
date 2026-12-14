@@ -1,0 +1,10 @@
+{
+  "label": "Auto-registro de Tenants",
+  "icon": "user-plus",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "slug": "auto-registro",
+    "description": "Flujo de auto-suscripción para aplicaciones móviles y formularios web externos."
+  }
+}

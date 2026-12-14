@@ -25,7 +25,7 @@ class DocumentNotSentCollection extends ResourceCollection
             $btn_resend = $row->isAvailableResend();
 
             $text_tooltip = '';
-            $affected_document = null;
+            $affected_document = $row->resolveAffectedDocumentNumber();
 
             // if ($row->group_id === '01') {
             //     if ($row->state_type_id === '01') {

@@ -150,7 +150,7 @@
                                 </el-popover>
                             </template>
                         </td>
-                        <td class="text-end">S/ {{ row.total }}</td>
+                        <td class="text-end">S/ {{ formatDecimal(row.total) }}</td>
                         <td>{{ formatDate(row.created_at) }}</td>
                         <td>{{ row.reference_payment }}</td>
                         <td>
@@ -180,7 +180,6 @@
                             <template v-if="row.document_type_id == '80'">
                                 <el-button
                                     v-if="row.sale_note_id"
-                                    class="submit"
                                     type="success"
                                     icon="el-icon-tickets"
                                     @click.prevent="
@@ -191,7 +190,6 @@
                             <template v-else>
                                 <el-button
                                     v-if="row.document_external_id"
-                                    class="submit"
                                     type="success"
                                     icon="el-icon-tickets"
                                     @click.prevent="
@@ -267,12 +265,12 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end pt-2">
+            <span slot="footer" class="dialog-footer">
                 <el-button class="second-buton" @click="close"
                     >Cerrar</el-button
                 >
-                <el-button type="primary" @click="save">Guardar</el-button>
-            </div>
+                <el-button type="primary" :loading="loading_save" @click="save">Guardar</el-button>
+            </span>
         </el-dialog>
 
         <options-form
@@ -316,8 +314,10 @@ import DataTable from "../../components/Datatable.vue";
 import OptionsForm from "@views/pos/partials/options.vue";
 import DocumentForm from "@views/orders/partials/document_form.vue";
 import SaleNoteForm from "@views/orders/partials/sale_note_form.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     props: ["user"],
 
     components: { DataTable, OptionsForm, DocumentForm, SaleNoteForm },
@@ -341,6 +341,7 @@ export default {
             statusDocument: {},
             resource_options: null,
             loading_submit: false,
+            loading_save: false,
             document_types: [],
             order_id: null,
             dataSaleNote: {},
@@ -463,6 +464,7 @@ export default {
                 }
             }
 
+            this.loading_save = true;
             await this.$http
                 .post(`/statusOrder/update`, {
                     record: this.record,
@@ -471,6 +473,9 @@ export default {
                 .then(response => {
                     this.$message.success(response.data.message);
                     this.close();
+                })
+                .finally(() => {
+                    this.loading_save = false;
                 });
         },
         close() {

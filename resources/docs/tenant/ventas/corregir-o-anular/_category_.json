@@ -1,0 +1,10 @@
+{
+    "label": "Corregir o anular",
+    "position": 10,
+    "icon": "receipt-refund",
+    "link": {
+        "type": "generated-index",
+        "slug": "corregir-o-anular",
+        "description": "Qué hacer si te equivocaste en un comprobante ya emitido: notas de crédito, notas de débito y anulaciones."
+    }
+}

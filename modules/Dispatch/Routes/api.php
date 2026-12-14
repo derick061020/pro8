@@ -15,10 +15,8 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if ($hostname) {
-    Route::domain($hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
 
         Route::middleware(['auth:api', 'locked.tenant'])->group(function () {
 
@@ -34,5 +32,4 @@ if ($hostname) {
                 Route::get('/get_by_person/{sender_id}', 'DispatchAddressController@getAddressByPerson');
             });
         });
-    });
-};
+    });;

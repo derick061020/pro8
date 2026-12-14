@@ -1,7 +1,7 @@
  <template>
     <div class="card">
       <div class="card-header bg-info bg-info-customer-admin">
-        <h3 class="my-0">URL de descarga de Aplicacion móvil</h3>
+        <h3 class="my-0">URL de descarga de Aplicación móvil</h3>
       </div>
       <div class="card-body">
         <form autocomplete="off" @submit.prevent="submit">

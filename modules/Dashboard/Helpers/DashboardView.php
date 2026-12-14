@@ -250,8 +250,11 @@ class DashboardView
         $web_platform_id = $request['web_platform_id']??0;
         $purchase_order = $request['purchase_order']??null;
         $payment_method_type_id = $request['payment_method_type_id']??null;
-        // Obtendrá todos los establecimientos
-        $stablishmentUnpaidAll = $request['stablishmentUnpaidAll']??0;
+        // 0 = Todos los establecimientos. El listado y el Excel/PDF usan el mismo criterio.
+        $stablishmentUnpaidAll = (int) ($request['stablishmentUnpaidAll'] ?? 0);
+        if ($stablishmentUnpaidAll !== 1 && (string) $establishment_id === '0') {
+            $stablishmentUnpaidAll = 1;
+        }
         $user = auth()->user();
         if(null === $user){
             $user = new \App\Models\Tenant\User();

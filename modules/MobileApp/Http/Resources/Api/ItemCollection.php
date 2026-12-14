@@ -3,6 +3,7 @@
 namespace Modules\MobileApp\Http\Resources\Api;
 
 use Illuminate\Http\Resources\Json\ResourceCollection;
+use Modules\Inventory\Models\Warehouse;
 
 class ItemCollection extends ResourceCollection
 {
@@ -15,8 +16,11 @@ class ItemCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return $this->collection->transform(function($row, $key) {
-            return $row->getApiRowResource();
+        // El almacen del usuario se consulta una sola vez para todo el listado
+        $warehouse = Warehouse::select('id')->where('establishment_id', auth()->user()->establishment_id)->first();
+
+        return $this->collection->transform(function($row, $key) use($warehouse) {
+            return $row->getApiRowResource($warehouse);
         });
 
     }

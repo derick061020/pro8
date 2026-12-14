@@ -1,0 +1,10 @@
+{
+    "label": "App móvil",
+    "position": 10,
+    "icon": "device-mobile",
+    "link": {
+        "type": "generated-index",
+        "slug": "app-movil",
+        "description": "Generar el AAB de la app móvil y publicarla en Google Play."
+    }
+}

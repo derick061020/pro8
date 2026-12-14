@@ -7,6 +7,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Modules\FullSuscription\Models\Tenant\SuscriptionOrder;
 use Modules\FullSuscription\Models\Tenant\SuscriptionPaymentReminder;
+use Modules\FullSuscription\Services\SuscriptionOrderScheduler;
 
 class SuscriptionSendRemindersCommand extends Command
 {
@@ -22,7 +23,9 @@ class SuscriptionSendRemindersCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'suscription:send-reminders';
+    protected $signature = 'suscription:send-reminders
+        {--time= : Hora programada (HH:MM) cuyos recordatorios se envian; por defecto la hora actual}
+        {--date= : Dia programado (Y-m-d) desde el que se cuentan los dias del recordatorio; por defecto hoy}';
 
     /**
      * The console command description.
@@ -40,6 +43,10 @@ class SuscriptionSendRemindersCommand extends Command
     {
         $reminders = SuscriptionPaymentReminder::all();
 
+        // tenant-schedules:dispatch envia la hora y el dia programados, asi un atraso no
+        // pierde el envio ni cuenta los dias desde otra fecha (ej. 23:50 ejecutado a las 00:05)
+        $now = $this->option('time') ? Carbon::createFromFormat('H:i', $this->option('time')) : now();
+        $today = $this->option('date') ? Carbon::parse($this->option('date'))->startOfDay() : Carbon::today();
 
         if ($reminders->count() > 0) {
             foreach ($reminders as $reminder) {
@@ -48,21 +55,29 @@ class SuscriptionSendRemindersCommand extends Command
                 $days = $reminder->reminder_days;
                 $time = $reminder->reminder_time;
 
-                $now = now();
                 if ($now->hour == $time->hour && $now->minute == $time->minute) {
-                    $orders = SuscriptionOrder::whereIn('status', ['pending', 'rejected', 'expired']);
+                    // solo órdenes de suscripciones activas: suspendidas, canceladas y finalizadas no reciben recordatorios
+                    $orders = SuscriptionOrder::whereIn('status', ['pending', 'rejected', 'expired'])
+                        ->whereHas('suscription', function ($query) {
+                            $query->whereIn('subscription_status', SuscriptionOrderScheduler::ACTIVE_STATUSES);
+                        });
 
                     if ($type == self::TYPE_BEFORE) {
-                        $orders->whereDate('date_of_due', Carbon::now()->addDays($days));
+                        $orders->whereDate('date_of_due', $today->copy()->addDays($days));
                     } else if ($type == self::TYPE_SAME_DAY) {
-                        $orders->whereDate('date_of_due', Carbon::now());
+                        $orders->whereDate('date_of_due', $today);
                     } else if ($type == self::TYPE_AFTER) {
-                        $orders->whereDate('date_of_due', Carbon::now()->subDays($days));
+                        $orders->whereDate('date_of_due', $today->copy()->subDays($days));
                     }
                     $orders = $orders->get();
 
+                    // notification() no lanza excepción: un envío fallido no detiene a las demás órdenes
                     foreach ($orders as $order) {
-                        $order->notification([$medium]);
+                        $result = $order->notification([$medium]);
+
+                        if (!$result['success']) {
+                            Log::warning("suscription:send-reminders {$result['message']}");
+                        }
                     }
                 }
 

@@ -74,6 +74,11 @@ class PurchaseSettlementController extends Controller
 
     public function store(Request $request)
     {
+        $parent_items_message = Item::getParentItemsMessage($request->items);
+        if ($parent_items_message) {
+            return $this->generalResponse(false, $parent_items_message);
+        }
+
         $data = self::convert($request);
         // dd($request->all());
         if (Facturalo::validateCertificate()) return $this->generalResponse(false, 'Ocurrió un error: Certificado digital no encontrado.');
@@ -81,6 +86,24 @@ class PurchaseSettlementController extends Controller
         $fact = DB::connection('tenant')->transaction(function () use($data) {
             $facturalo = new Facturalo();
             $facturalo->save($data);
+
+            // Los pagos van dentro de la transaccion y antes de enviar a SUNAT:
+            // si una guarda de caja los rechaza (efectivo insuficiente...), no
+            // queda la liquidacion emitida con stock y sin pago.
+            $document = $facturalo->getDocument();
+
+            foreach ($data['payments'] as $payment) {
+
+                $record_payment = new PurchaseSettlementPayment;
+                $record_payment->purchase_settlement_id=$document->id;
+                $record_payment->date_of_payment=$payment['date_of_payment'];
+                $record_payment->payment_method_type_id=$payment['payment_method_type_id'];
+                $record_payment->reference=$payment['reference'];
+                $record_payment->payment=$payment['payment'];
+                $record_payment->save();
+                $this->createGlobalPayment($record_payment, $payment + ['is_expense' => true]);
+            }
+
             $facturalo->createXmlUnsigned();
             $facturalo->signXmlUnsigned();
             $facturalo->updateHash();
@@ -91,18 +114,6 @@ class PurchaseSettlementController extends Controller
         });
 
         $document = $fact->getDocument();
-
-        foreach ($data['payments'] as $payment) {
-
-            $record_payment = new PurchaseSettlementPayment;
-            $record_payment->purchase_settlement_id=$document->id;
-            $record_payment->date_of_payment=$payment['date_of_payment'];
-            $record_payment->payment_method_type_id=$payment['payment_method_type_id'];
-            $record_payment->reference=$payment['reference'];
-            $record_payment->payment=$payment['payment'];
-            $record_payment->save();
-            $this->createGlobalPayment($record_payment, $payment);
-        }
 
         $response = $fact->getResponse();
 
@@ -191,7 +202,7 @@ class PurchaseSettlementController extends Controller
         $charge_types = ChargeDiscountType::whereType('charge')->whereLevel('item')->get();
         $company = Company::active();
         $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
-        // $payment_method_types = PaymentMethodType::all();
+        // $payment_method_types = PaymentMethodType::getPaymentMethodTypes()->filter(fn ($m) => $m->use_for_expense)->values();
         $payment_destinations = $this->getPaymentDestinations();
         $customers = $this->getPersons('customers');
         $configuration = Configuration::first();
@@ -240,6 +251,7 @@ class PurchaseSettlementController extends Controller
                         'sale_unit_price' => $row->sale_unit_price,
                         'purchase_unit_price' => $row->purchase_unit_price,
                         'unit_type_id' => $row->unit_type_id,
+                        'unit_type_label' => func_unit_type_display($row->unit_type_id),
                         'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                         'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                         'purchase_has_igv' => (bool)$row->purchase_has_igv,
@@ -252,6 +264,7 @@ class PurchaseSettlementController extends Controller
                                 'description' => "{$row->description}",
                                 'item_id' => $row->item_id,
                                 'unit_type_id' => $row->unit_type_id,
+                                'unit_type_label' => func_unit_type_display($row->unit_type_id),
                                 'quantity_unit' => $row->quantity_unit,
                                 'price1' => $row->price1,
                                 'price2' => $row->price2,

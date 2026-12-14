@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\Storage;
 use App\Models\System\Client;
 use App\Models\System\Plan;
 use Hyn\Tenancy\Environment;
+use App\Helpers\LoginImageUpload;
 use Modules\Finance\Helpers\UploadFileHelper;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
+use App\Http\Requests\System\UpdateFaviconRequest;
 
 
 class ConfigurationController extends Controller
@@ -24,7 +26,7 @@ class ConfigurationController extends Controller
     public function index()
     {
         $configuration = Configuration::first();
-        $plans = Plan::where('id', '!=', 1)
+        $plans = Plan::active()->where('id', '!=', 1)
             ->select('id', 'name', 'pricing', 'limit_documents', 'limit_users')
             ->get();
         return view('system.configuration.index', compact('configuration', 'plans'));
@@ -102,6 +104,51 @@ class ConfigurationController extends Controller
         ];
     }
 
+    /**
+     * Repositorio remoto (GitHub/GitLab) usado por el auto-update.
+     * Si estos campos están vacíos, GitRemoteService sigue leyendo el .env.
+     */
+    public function gitRepository()
+    {
+        $configuration = Configuration::first();
+
+        return [
+            'git_remote_url' => $configuration->git_remote_url,
+            'git_provider' => $configuration->git_provider,
+            'git_user' => $configuration->git_user,
+            'git_token' => $configuration->git_token,
+        ];
+    }
+
+    public function storeGitRepository(Request $request)
+    {
+        $request->validate([
+            'git_remote_url' => 'nullable|string|max:500|url',
+            'git_provider' => 'nullable|in:github,gitlab',
+            'git_user' => 'nullable|string|max:191',
+            'git_token' => 'nullable|string|max:500',
+        ]);
+
+        $configuration = Configuration::first();
+        $configuration->git_remote_url = $this->nullIfBlank($request->git_remote_url);
+        $configuration->git_provider = $this->nullIfBlank($request->git_provider);
+        $configuration->git_user = $this->nullIfBlank($request->git_user);
+        $configuration->git_token = $this->nullIfBlank($request->git_token);
+        $configuration->save();
+
+        return [
+            'success' => true,
+            'message' => 'Configuración del repositorio remoto actualizada',
+        ];
+    }
+
+    private function nullIfBlank($value)
+    {
+        $value = is_string($value) ? trim($value) : $value;
+
+        return ($value === '' || $value === null) ? null : $value;
+    }
+
     public function storeLoginSettings()
     {
         request()->validate([
@@ -155,9 +202,13 @@ class ConfigurationController extends Controller
             $name = time() . '.' . $ext;
             $path = 'public/uploads/login';
 
-            UploadFileHelper::checkIfValidFile($name, $file->getPathName(), true);
+            LoginImageUpload::validate($name, $file->getPathName());
 
             $file->storeAs($path, $name);
+            $fullPath = storage_path('app/' . $path . '/' . $name);
+            @chmod($fullPath, 0664);
+            @chmod(dirname($fullPath), 0775);
+            @chmod(dirname(dirname($fullPath)), 0775);
 
             $loginConfig = $config->login;
             $basePathStorage = 'storage/uploads/login/';
@@ -169,12 +220,64 @@ class ConfigurationController extends Controller
             }
             $config->login = $loginConfig;
             $config->save();
+
+            if (request('type') !== 'bg') {
+                $mozoConfigService = app(\App\Services\System\MozoConfigurationService::class);
+                $mozoConfig = $mozoConfigService->get();
+
+                if (($mozoConfig['useSystemLogo'] ?? true)) {
+                    app(\App\Services\System\MozoLogoService::class)->applySystemLogo();
+                    $mozoConfigService->update([
+                        'useSystemLogo' => true,
+                        'logoVersion' => time(),
+                    ]);
+                }
+
+                $vendeyaConfigService = app(\App\Services\System\VendeyaConfigurationService::class);
+                $vendeyaConfig = $vendeyaConfigService->get();
+
+                if (($vendeyaConfig['useSystemLogo'] ?? true)) {
+                    app(\App\Services\System\VendeyaLogoService::class)->applySystemLogo();
+                    $vendeyaConfigService->update([
+                        'useSystemLogo' => true,
+                        'logoVersion' => time(),
+                    ]);
+                }
+            }
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Información actualizada.',
         ], 200);
+    }
+
+    public function updateFavicon(UpdateFaviconRequest $request)
+    {
+        $configuration = Configuration::firstOrFail();
+        $file = $request->file('favicon');
+        $extension = strtolower($file->getClientOriginalExtension());
+        $path = $file->storeAs(
+            'public/uploads/system/favicon',
+            uniqid('favicon_', true) . '.' . $extension
+        );
+        $fullPath = storage_path('app/' . $path);
+        @chmod($fullPath, 0664);
+        @chmod(dirname($fullPath), 0775);
+
+        $oldFavicon = $configuration->favicon;
+        $configuration->favicon = str_replace('public/', '', $path);
+        $configuration->save();
+
+        if ($oldFavicon && str_starts_with($oldFavicon, 'uploads/system/favicon/')) {
+            Storage::delete('public/' . $oldFavicon);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Favicon actualizado.',
+            'favicon_url' => $configuration->fresh()->favicon_url,
+        ]);
     }
 
     public function InfoIndex(){
@@ -283,8 +386,21 @@ class ConfigurationController extends Controller
     public function storeOtherConfiguration(Request $request)
     {
         $record = Configuration::first();
-        $record->regex_password_client = $request->regex_password_client;
-        $record->tenant_show_ads = $request->tenant_show_ads;
+        if ($request->has('regex_password_client')) {
+            $record->regex_password_client = (bool) $request->regex_password_client;
+        }
+        if ($request->has('tenant_show_ads')) {
+            $record->tenant_show_ads = (bool) $request->tenant_show_ads;
+        }
+        if ($request->has('tenant_ads_link')) {
+            $record->tenant_ads_link = $this->sanitizeAdsLink($request->tenant_ads_link);
+        }
+        if ($request->has('tenant_ads_toolbar')) {
+            $record->tenant_ads_toolbar = $this->sanitizeAdsToolbar($request->tenant_ads_toolbar);
+        }
+        if ($request->has('tenant_ads_notification')) {
+            $record->tenant_ads_notification = $this->sanitizeAdsNotification($request->tenant_ads_notification);
+        }
         if ($request->has('enable_guest_register')) {
             $record->enable_guest_register = (bool) $request->enable_guest_register;
         }
@@ -294,12 +410,155 @@ class ConfigurationController extends Controller
         if ($request->has('validate_ruc_register')) {
             $record->validate_ruc_register = (bool) $request->validate_ruc_register;
         }
+        if ($request->has('enable_help_center')) {
+            $record->enable_help_center = (bool) $request->enable_help_center;
+        }
+        if ($request->has('enable_public_docs')) {
+            $record->enable_public_docs = (bool) $request->enable_public_docs;
+        }
+        if ($request->has('enable_global_discount_all_tenants')) {
+            $record->enable_global_discount_all_tenants = (bool) $request->enable_global_discount_all_tenants;
+        }
         $record->save();
 
         return [
             'success' => true,
             'message' => 'Configuración actualizada',
+            'tenant_ads_link' => $record->tenant_ads_link,
+            'tenant_ads_toolbar' => $record->tenant_ads_toolbar,
+            'tenant_ads_notification' => $record->tenant_ads_notification,
         ];
+    }
+
+
+    /**
+     *
+     * El enlace termina en un href dentro del layout de los tenant, asi que solo
+     * se aceptan http/https (un javascript: seria XSS). Si no trae esquema se
+     * asume https para no obligar al admin a escribirlo.
+     *
+     * @param  string|null $value
+     * @return string|null
+     */
+    private function sanitizeAdsLink($value)
+    {
+        $link = trim((string) $value);
+
+        if ($link === '') {
+            return null;
+        }
+
+        if (!preg_match('#^https?://#i', $link)) {
+            $link = 'https://'.ltrim($link, '/');
+        }
+
+        return filter_var($link, FILTER_VALIDATE_URL) ? $link : null;
+    }
+
+
+    /**
+     *
+     * Publicidad tipo barra. Se normaliza aqui para que el layout del tenant
+     * solo reciba valores que puede pintar sin riesgo.
+     *
+     * @param  mixed $value
+     * @return array
+     */
+    private function sanitizeAdsToolbar($value)
+    {
+        $value = is_array($value) ? $value : [];
+        $text = trim((string) ($value['text'] ?? ''));
+
+        return [
+            'enabled' => filter_var($value['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'text' => mb_substr($text, 0, 255),
+            'link' => $this->sanitizeAdsLink($value['link'] ?? null),
+            'background_color' => $this->sanitizeAdsColor($value['background_color'] ?? null, '#1b7fd4'),
+            'text_color' => $this->sanitizeAdsColor($value['text_color'] ?? null, '#ffffff'),
+            'dismissible' => filter_var($value['dismissible'] ?? true, FILTER_VALIDATE_BOOLEAN),
+        ];
+    }
+
+
+    /**
+     *
+     * El color se pinta en un atributo style, asi que solo se acepta hexadecimal.
+     *
+     * @param  mixed  $value
+     * @param  string $fallback
+     * @return string
+     */
+    private function sanitizeAdsColor($value, $fallback)
+    {
+        $color = trim((string) $value);
+
+        return preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $color) ? $color : $fallback;
+    }
+
+
+    /**
+     *
+     * Publicidad tipo notificacion (toast).
+     *
+     * @param  mixed $value
+     * @return array
+     */
+    private function sanitizeAdsNotification($value)
+    {
+        $value = is_array($value) ? $value : [];
+
+        $position = $value['position'] ?? null;
+        $positions = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
+        $theme = $value['theme'] ?? 'light';
+
+        $icon_type = $value['icon_type'] ?? 'none';
+        $icon_svg = $this->sanitizeAdsIconSvg($value['icon_svg'] ?? null);
+        $icon = trim((string) ($value['icon'] ?? ''));
+        $emoji = trim((string) ($value['emoji'] ?? ''));
+
+        // Si el svg no pasa la lista blanca, se descarta el icono completo.
+        if ($icon_svg === '') {
+            $icon = '';
+        }
+
+        return [
+            'enabled' => filter_var($value['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'position' => in_array($position, $positions, true) ? $position : 'bottom-right',
+            'theme' => in_array($theme, ['light', 'dark', 'auto'], true) ? $theme : 'light',
+            // Segundos visible. 0 = infinita (hasta que el usuario la cierre).
+            'duration' => min(300, max(0, (int) ($value['duration'] ?? 0))),
+            'icon_type' => in_array($icon_type, ['none', 'tabler', 'emoji'], true) ? $icon_type : 'none',
+            'icon' => preg_match('/^[a-z0-9-]{1,64}$/', $icon) ? $icon : '',
+            'icon_svg' => $icon_svg,
+            'emoji' => mb_substr($emoji, 0, 16),
+            'title' => mb_substr(trim((string) ($value['title'] ?? '')), 0, 120),
+            'description' => mb_substr(trim((string) ($value['description'] ?? '')), 0, 300),
+            'link' => $this->sanitizeAdsLink($value['link'] ?? null),
+        ];
+    }
+
+
+    /**
+     *
+     * El svg del icono se inyecta sin escapar en el layout del tenant. El catalogo
+     * de Tabler solo usa <path> con los atributos d, fill, opacity y stroke, asi
+     * que se valida contra esa lista blanca y se descarta cualquier otra cosa.
+     *
+     * @param  mixed $value
+     * @return string
+     */
+    private function sanitizeAdsIconSvg($value)
+    {
+        $svg = trim((string) $value);
+
+        if ($svg === '') {
+            return '';
+        }
+
+        $allowed = '#^(?:<path(?:\s+(?:d|fill|opacity|stroke)="[^"<>]*")+\s*/?>)+$#';
+
+        return preg_match($allowed, $svg) ? $svg : '';
     }
 
 
@@ -313,9 +572,15 @@ class ConfigurationController extends Controller
                                 'regex_password_client',
                                 'tenant_show_ads',
                                 'tenant_image_ads',
+                                'tenant_ads_link',
+                                'tenant_ads_toolbar',
+                                'tenant_ads_notification',
                                 'enable_guest_register',
                                 'guest_register_plan_id',
-                                'validate_ruc_register'
+                                'validate_ruc_register',
+                                'enable_help_center',
+                                'enable_public_docs',
+                                'enable_global_discount_all_tenants',
                             ])
                             ->firstOrFail();
     }
@@ -405,6 +670,7 @@ class ConfigurationController extends Controller
     public function emails(Request $request)
     {
         $record = Configuration::first();
+        $record->mail_provider = $request->mail_provider;
         $record->mail_host = $request->mail_host;  
         $record->mail_port = $request->mail_port;  
         $record->mail_username = $request->mail_username;  
@@ -557,6 +823,35 @@ class ConfigurationController extends Controller
         return [
             'success' => true,
             'message' => 'Configuración del servidor Evolution actualizada',
+        ];
+    }
+
+    /**
+     * Selector de proveedor de conexión WhatsApp (Evolution o WAHA) a nivel
+     * de instalación. Define el default para conexiones NUEVAS — no afecta
+     * retroactivamente a tenants ya conectados (ver WhatsAppProviderFactory).
+     */
+    public function whatsappProviderConfig()
+    {
+        $record = Configuration::first();
+        return [
+            'whatsapp_provider' => $record->whatsapp_provider ?: 'evolution',
+        ];
+    }
+
+    public function storeWhatsappProviderConfig(Request $request)
+    {
+        $request->validate([
+            'whatsapp_provider' => 'required|in:evolution,waha',
+        ]);
+
+        $record = Configuration::first();
+        $record->whatsapp_provider = $request->whatsapp_provider;
+        $record->save();
+
+        return [
+            'success' => true,
+            'message' => 'Proveedor de WhatsApp actualizado',
         ];
     }
 
@@ -1017,5 +1312,20 @@ class ConfigurationController extends Controller
         } catch (\Throwable $e) {
             return ['success' => false, 'message' => 'Error: ' . $e->getMessage()];
         }
+    }
+
+    public function docsNovedadesStatus(\App\Services\Docs\GitChangelogSyncService $service)
+    {
+        return response()->json($service->getStatus());
+    }
+
+    public function syncDocsNovedades(Request $request, \App\Services\Docs\GitChangelogSyncService $service)
+    {
+        $mode = $request->input('mode', 'rules');
+        $limit = (int) $request->input('limit', 50);
+
+        $result = $service->sync($mode, $limit, false);
+
+        return response()->json($result);
     }
 }

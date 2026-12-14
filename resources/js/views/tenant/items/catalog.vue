@@ -1,12 +1,12 @@
 <template>
     <el-dialog :title="titleDialog" :visible="showDialog" class="dialog-import" @close="close" @open="create">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div :class="{'has-danger': errors.catalog_id}" class="col-12 form-group">
 
                         <p>
-                            La selección de productos para exportar, se realiza desde el catalogo de DIGEMID
+                            Importe el catálogo de DIGEMID para enlazar sus productos por su Código DIGEMID. Los productos que el catálogo trae como activos quedan marcados como Exportable.
                         <br>
                         <!--
                         <el-select v-model="form.catalog_id">
@@ -14,7 +14,7 @@
                                        :value="w.id"></el-option>
                         </el-select>
                         -->
-                            Para mayor información, consulte el manual  <a :href="'/docs/4.X/modulo-farmacia#section-5'" class="label label-light-danger" target="_blank">aqui</a>
+                            Para mayor información, consulte el manual <a :href="'/legacy-docs/4.X/modulo-farmacia#section-5'" class="label label-light-danger" target="_blank">aquí</a>
                         </p>
                         <small v-if="errors.catalog_id" class="form-control-feedback"
                                v-text="errors.catalog_id[0]"></small>
@@ -40,20 +40,24 @@
                         <div v-for="w in catalogs"
                                   :key="w.id"
                                   :value="w.id">
-                        <a class="text-dark mr-auto" :href="w.url" target="_new">
-                            <span class="mr-2">Obtener un ejemplo de catalogo para {{w.description}}</span>
+                        <a class="text-dark mr-auto d-block" :href="w.example_url" target="_new">
+                            <span class="mr-2">Descargar un ejemplo del catálogo {{w.description}}</span>
                             <i class="fa fa-download"></i>
+                        </a>
+                        <a class="text-dark mr-auto d-block mt-2" :href="w.url" target="_new">
+                            <span class="mr-2">Consultar el catálogo oficial en la web de {{w.description}}</span>
+                            <i class="fa fa-external-link-alt"></i>
                         </a>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-right mt-5">
-                <el-button @click.prevent="close()">Cancelar</el-button>
-                <el-button :loading="loading_submit" native-type="submit" type="primary">Procesar</el-button>
-            </div>
             <input v-model="fromPharmacy" type="hidden"/>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit" native-type="submit" :form="'dialog-form-' + _uid" type="primary">Procesar</el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -77,6 +81,7 @@ export default {
                     'id':1,
                     'description':'DIGEMID',
                     'url':'http://opm.digemid.minsa.gob.pe/#/consulta-producto',
+                    'example_url':'/formats/catalogo_digemid.xlsx',
                 },
             ],
             fromPharmacy: false,
@@ -105,7 +110,7 @@ export default {
             }
         },
         create() {
-            this.titleDialog = 'Selección de productos DIGEMID'
+            this.titleDialog = 'Importar catálogo DIGEMID'
         },
         async submit() {
             if (!this.form.catalog_id) {
@@ -122,17 +127,35 @@ export default {
         },
         successUpload(response, file, fileList) {
             if (response.success) {
-                this.$message.success(response.message)
+                // Resumen: cuántos se enlazaron y qué productos quedaron sin enlazar
+                if (response.details && response.details.length) {
+                    const h = this.$createElement
+                    this.$alert(h('div', [response.message, ...response.details].map(line => h('p', {class: 'mb-1'}, line))), 'Catálogo importado', {
+                        confirmButtonText: 'Entendido',
+                        type: 'warning',
+                    })
+                } else {
+                    this.$message.success(response.message)
+                }
                 this.$eventHub.$emit('reloadData')
                 this.$eventHub.$emit('reloadTables')
                 this.$refs.upload.clearFiles()
                 this.close()
             } else {
                 this.$message({message: response.message, type: 'error'})
+                // Se limpia el archivo (límite 1) para poder elegir otro
+                this.$refs.upload.clearFiles()
             }
         },
         errorUpload(error) {
-            console.log(error)
+            // 403 (sin permiso) u otro error del servidor
+            let message = 'No se pudo importar el catálogo. Intente de nuevo.'
+            try {
+                const data = JSON.parse(error.message)
+                if (data && typeof data.message === 'string') message = data.message
+            } catch (e) {}
+            this.$message.error(message)
+            this.$refs.upload.clearFiles()
         }
     }
 }

@@ -5,6 +5,7 @@
     use App\Models\Tenant\Company;
     use App\Models\Tenant\Person;
     use App\Models\Tenant\User;
+    use App\Support\PeruHolidays;
     use Barryvdh\DomPDF\Facade\Pdf as PDF;
     use Carbon\Carbon;
     use Illuminate\Contracts\View\Factory;
@@ -15,6 +16,8 @@
     use Illuminate\Http\Request;
     use Illuminate\Http\UploadedFile;
     use Illuminate\Routing\Controller;
+    use Illuminate\Support\Facades\DB;
+    use Illuminate\Support\Facades\Storage;
     use Illuminate\View\View;
     use InvalidArgumentException;
     use Modules\DocumentaryProcedure\Exports\TramiteExport;
@@ -42,43 +45,48 @@
     class DocumentaryFileController extends Controller
     {
 
-        protected $holidays;
-
-        /**
-         * DocumentaryFileController constructor.
-         *
-         * @param $holidays
-         */
-        public function __construct()
-        {
-            $year = Carbon::now()->format('Y');
-
-            // Dias feriados
-            $this->holidays = [
-                '01-01-' . $year,
-                '01-04-' . $year,
-                '02-04-' . $year,
-                '01-05-' . $year,
-                '02-06-' . $year,
-                '28-07-' . $year,
-                '29-07-' . $year,
-                '30-08-' . $year,
-                '08-10-' . $year,
-                '01-11-' . $year,
-                '08-12-' . $year,
-                '25-12-' . $year,
-            ];
-        }
+        /** Aviso para el usuario no administrador que no tiene etapas asignadas */
+        const WITHOUT_STAGES_WARNING = 'No tienes etapas asignadas; pide al administrador que te asigne';
 
         public function getData(Request $request)
         {
-
-            $holiday = $this->holidays;
             $records = $this
                 ->getRecords($request)
                 ;
-            return new DocumentaryFileCollection($records->paginate(config('tenant.items_per_page')));
-            return json_decode($record);
+            $collection = new DocumentaryFileCollection($records->paginate(config('tenant.items_per_page')));
+            $warning = $this->getStagesWarning();
+            if (!empty($warning)) {
+                $collection->additional(['warning' => $warning]);
+            }
+            return $collection;
+        }
+
+        /**
+         * Etapas (documentary_offices) asignadas al usuario no administrador.
+         * Devuelve null para el administrador (ve todo).
+         *
+         * @return \Illuminate\Support\Collection|null
+         */
+        protected function getUserStages()
+        {
+            if (auth()->user()->type === 'admin') {
+                return null;
+            }
+            return UserRelStages::where('user_id', auth()->user()->id)
+                ->where('active', 1)
+                ->pluck('documentary_office_id');
+        }
+
+        /**
+         * @return string|null
+         */
+        protected function getStagesWarning()
+        {
+            $stages = $this->getUserStages();
+            if ($stages !== null && $stages->isEmpty()) {
+                return self::WITHOUT_STAGES_WARNING;
+            }
+            return null;
         }
 
         /**
@@ -101,34 +109,50 @@
 
 
             $guides = DocumentaryGuidesNumber::query();
-            $dateStart = ($request->has('date_start')) ? $request->date_start : Carbon::now()->format('Y-m-d');
-            $dateEnd = ($request->has('date_end')) ? $request->date_end : Carbon::now()->format('Y-m-d');
+            // Si falta la fecha final (Hoy/Ayer) se usa la inicial
+            $dateStart = ($request->filled('date_start')) ? $request->date_start : Carbon::now()->format('Y-m-d');
+            $dateEnd = ($request->filled('date_end')) ? $request->date_end : $dateStart;
 
             $files->whereBetween('date_register', [$dateStart, $dateEnd]);
             $documentary_office_id = 0;
             if ($request->has('documentary_office_id') && !empty($request->documentary_office_id)) {
                 $documentary_office_id = (int)$request->documentary_office_id;
             }
-                $userType = auth()->user()->type;
-            if ($userType !== 'admin') {
-                $etapas = UserRelStages::where([
-                    'user_id' => auth()->user()->id,
-                ])->get()->pluck('documentary_office_id');
-
-                $files->wherein('documentary_office_id', $etapas);
+            $etapas = $this->getUserStages();
+            if ($etapas !== null) {
+                // No admin: ve el expediente si alguna de sus etapas es la etapa inicial
+                // o aparece en alguna etapa (documentary_guides_number) del expediente
+                $files->where(function ($query) use ($etapas) {
+                    $query->whereIn('documentary_files.documentary_office_id', $etapas)
+                        ->orWhereIn('documentary_files.id', function ($sub) use ($etapas) {
+                            $sub->select('doc_file_id')
+                                ->from('documentary_guides_number')
+                                ->whereIn('doc_office_id', $etapas);
+                        });
+                });
             }
 
-            if ($request->has('subject')) {
+            if ($request->filled('subject')) {
                 $files->where('subject', 'like', "%" . $request->subject . "%");
             }
 
-            if ($request->has('person_id')) {
+            if ($request->filled('person_id')) {
                 $files->where('person_id',  $request->person_id);
             }
-            if ($request->has('invoice')) {
+            if ($request->filled('invoice')) {
                 $files->where('invoice', 'like', "%" . $request->invoice . "%");
             }
-            if ($request->has('guide')) {
+            // Estado de trámite: estado de la última etapa (guía de mayor id) del expediente
+            if ($request->filled('documentary_guides_number_status_id')) {
+                $status_id = (int)$request->documentary_guides_number_status_id;
+                $files->whereIn('documentary_files.id', function ($sub) use ($status_id) {
+                    $sub->select('g.doc_file_id')
+                        ->from('documentary_guides_number as g')
+                        ->where('g.documentary_guides_number_status_id', $status_id)
+                        ->whereRaw('g.id = (select max(g2.id) from documentary_guides_number as g2 where g2.doc_file_id = g.doc_file_id)');
+                });
+            }
+            if ($request->filled('guide')) {
                 $guide = $request->guide;
                 $guides->where('guide','like',"%$guide%");
                 $files->wherein('id',$guides->distinct()->get()->pluck('doc_file_id'));
@@ -158,22 +182,20 @@
          */
         public function index(Request $request)
         {
-            $holiday = $this->holidays;
             $files = $this
                 ->getRecords($request)
                 ->get()
-                ->transform(function (Expediente $row) use ($holiday) {
-                    return $row->getCollectionData($holiday);
+                ->transform(function (Expediente $row) {
+                    return $row->getCollectionData();
                 });
             if (request()->ajax()) {
                 return response()->json(['data' => $files], 200);
             }
-            $holidays = $this->holidays;
             $processes = Tramite::orderBy('name')
                 // ->whereActive(true)
                 ->get()
-                ->transform(function (Tramite $row) use ($holidays) {
-                    return $row->getCollectionData($holidays);
+                ->transform(function (Tramite $row) {
+                    return $row->getCollectionData();
                 });
             $actions = DocumentaryAction::orderBy('name')
                 // ->whereActive(true)
@@ -222,24 +244,24 @@
          */
         public function index_simplify(Request $request)
         {
-            $holiday = $this->holidays;
             // Se obliga que sean simplificados
             $request->merge(['simplify'=>1]);
-            $files = $this
-                ->getRecords($request)
-                ->get()
-                ->transform(function (Expediente $row) use ($holiday) {
-                    return $row->getCollectionData($holiday);
-                });
             if (request()->ajax()) {
+                $files = $this
+                    ->getRecords($request)
+                    ->get()
+                    ->transform(function (Expediente $row) {
+                        return $row->getCollectionData();
+                    });
                 return response()->json(['data' => $files], 200);
             }
-            $holidays = $this->holidays;
+            // La lista se carga paginada desde el front (file/reload)
+            $files = [];
             $processes = Tramite::orderBy('name')
                 // ->whereActive(true)
                 ->get()
-                ->transform(function (Tramite $row) use ($holidays) {
-                    return $row->getCollectionData($holidays);
+                ->transform(function (Tramite $row) {
+                    return $row->getCollectionData();
                 });
             $actions = DocumentaryAction::orderBy('name')
                // ->whereActive(true)
@@ -283,24 +305,22 @@
         }
         public function index_simplify_new(Request $request, $id = 0)
         {
-            $holiday = $this->holidays;
             // Se obliga que sean simplificados
             $request->merge(['simplify'=>1]);
             $files = $this
                 ->getRecords($request)
                 ->get()
-                ->transform(function (Expediente $row) use ($holiday) {
-                    return $row->getCollectionData($holiday);
+                ->transform(function (Expediente $row) {
+                    return $row->getCollectionData();
                 });
             if (request()->ajax()) {
                 return response()->json(['data' => $files], 200);
             }
-            $holidays = $this->holidays;
             $processes = Tramite::orderBy('name')
                // ->whereActive(true)
                 ->get()
-                ->transform(function (Tramite $row) use ($holidays) {
-                    return $row->getCollectionData($holidays);
+                ->transform(function (Tramite $row) {
+                    return $row->getCollectionData();
                 });
             $actions = DocumentaryAction::orderBy('name')
             //    ->whereActive(true)
@@ -392,7 +412,12 @@
 
             $id = $request->has('id')?$request->id:null;
             $guides = $request->guides;
-            $date_register = Carbon::createFromFormat('Y-m-d H:i:s',$request->date_register." ".$request->time_register);
+            // date_register llega como Y-m-d (value-format del front) y time_register como H:mm:ss
+            try {
+                $date_register = Carbon::createFromFormat('Y-m-d H:i:s',$request->date_register." ".$request->time_register);
+            } catch (InvalidArgumentException $e) {
+                $date_register = Carbon::parse($request->date_register." ".$request->time_register);
+            }
 
 
             /*    'user_id',
@@ -430,6 +455,12 @@
                     $guide['visible'] = (bool)($guide['visible']??true);
                     $guide['id'] = (int)($guide['id']??null);
                     $guide['doc_file_id'] = $file->id;
+                    // Fecha/Hora de registro editable; si no llega, se deja la automática
+                    if (empty($guide['created_at'])) {
+                        unset($guide['created_at']);
+                    }
+                    // Cálculo por días hábiles (true) o calendario (false)
+                    $guide['by_day'] = filter_var($guide['by_day'] ?? true, FILTER_VALIDATE_BOOLEAN);
                     $g = DocumentaryGuidesNumber::firstOrCreate(['id'=>$guide['id']],$guide);
                     $g->fill(($guide))->push();
 
@@ -500,10 +531,9 @@
             $file->push();
             $file_id = $file->id;
 
-            $holidays = $this->holidays;
             $tramite = Tramite::find($request->documentary_process_id);
 
-            $col = $tramite->getCollectionData($holidays);
+            $col = $tramite->getCollectionData();
             $etapas = $col['full_stages'];
             /** @var Collection $relacion_etapas */
             $relacion_etapas = FileRelStage::where('documentary_file_id', $file_id)->get();
@@ -844,11 +874,32 @@
         {
             try {
                 $file = Expediente::findOrFail($id);
-                $file->delete();
+                $paths = [];
+                // Se borran el expediente, sus etapas y sus adjuntos (registros) en una transacción
+                DB::connection('tenant')->transaction(function () use ($file, &$paths) {
+                    $guide_ids = DocumentaryGuidesNumber::where('doc_file_id', $file->id)->pluck('id');
+                    $archives = FilesFolder::where('documentary_file_id', $file->id)
+                        ->orWhereIn('documentary_guides_number_id', $guide_ids)
+                        ->get();
+                    foreach ($archives as $archive) {
+                        if (!empty($archive->attached_file)) {
+                            $paths[] = $archive->attached_file;
+                        }
+                        $archive->delete();
+                    }
+                    DocumentaryGuidesNumber::where('doc_file_id', $file->id)->delete();
+                    $file->delete();
+                });
+                // Los archivos físicos se borran solo si la transacción se confirmó
+                foreach ($paths as $path) {
+                    if (Storage::exists($path)) {
+                        Storage::delete($path);
+                    }
+                }
 
                 return response()->json([
                     'data' => null,
-                    'message' => 'Expediente eliminada de forma correcta.',
+                    'message' => 'Expediente eliminado de forma correcta.',
                     'succes' => true,
                 ], 200);
             } catch (Throwable $th) {
@@ -909,6 +960,30 @@
             }
         }
         /**
+         * Reabre un expediente finalizado
+         *
+         * @param $id
+         *
+         * @return JsonResponse
+         */
+        public function uncomplete($id)
+        {
+            try {
+                $file = Expediente::findOrFail($id);
+                $file->setComplete(false)->push();
+                return response()->json([
+                    'data' => null,
+                    'message' => 'Expediente reabierto de forma correcta.',
+                    'succes' => true,
+                ], 200);
+            } catch (Throwable $th) {
+                return response()->json([
+                    'success' => false,
+                    'data' => 'Ocurrió un error al procesar su petición. Detalles: ' . $th->getMessage(),
+                ], 500);
+            }
+        }
+        /**
          * @param $id
          *
          * @return JsonResponse
@@ -943,12 +1018,11 @@
                     return $row->getCollectionData();
                 });
 
-            $holiday = $this->holidays;
             $processes = Tramite::orderBy('name')
                // ->whereActive(true)
                 ->get()
-                ->transform(function ($row) use ($holiday) {
-                    return $row->getCollectionData($holiday);
+                ->transform(function ($row) {
+                    return $row->getCollectionData();
                 });
 
             $actions = DocumentaryAction::orderBy('name')
@@ -1129,7 +1203,7 @@
             $id = DocumentaryGuidesNumber::find($id);
             if(!empty($id)) $id->delete();
             return [
-                'message'=>'Borrado existoso'
+                'message'=>'Borrado exitoso'
             ];
         }
 
@@ -1142,7 +1216,7 @@
                 return [
                     'success'=>true,
                     'data'=>$stage->getCollectionData(),
-                    'message'=>'Se ha creado existosamente'
+                    'message'=>'Se ha creado exitosamente'
                 ];;
             }
             return [
@@ -1161,7 +1235,7 @@
                 return [
                     'success'=>true,
                     'data'=>$stage->toArray(),
-                    'message'=>'Se ha creado existosamente'
+                    'message'=>'Se ha creado exitosamente'
                 ];;
             }
             return [
@@ -1188,9 +1262,12 @@
 
         public function calculateEndDays(Request $request){
 
-            $date = (!$request->has('date_take'))?Carbon::now()->format('Y-m-d H:i'):$request->date_take;
-            $totalDays = (!$request->has('total_day'))?1:(int)$request->total_day;
-            $byDay =  ($request->has('by_day'))?$request->by_day:true;
+            $date = (!$request->filled('date_take'))?Carbon::now()->format('Y-m-d H:i'):$request->date_take;
+            $totalDays = (!$request->filled('total_day'))?1:(int)$request->total_day;
+            // by_day: true = días hábiles (sin fines de semana ni feriados), false = días calendario
+            $byDay = ($request->has('by_day') && $request->by_day !== null)
+                ? filter_var($request->by_day, FILTER_VALIDATE_BOOLEAN)
+                : true;
 
             try {
                 $date = Carbon::createFromFormat('Y-m-d H:i:s',$date);
@@ -1198,37 +1275,28 @@
                 $date = Carbon::createFromFormat('Y-m-d H:i',$date);
             }
 
+            $dateEnd = PeruHolidays::addDays($date, max(0, $totalDays), $byDay);
 
-
+            // Detalle de los días contados (solo informativo)
             $currentDay = 0;
             $days = [];
-            while ($currentDay < $totalDays) {
-                $date->addDay();
-                $notWork = in_array($date->format('d-m-Y'), $this->holidays);
-                if ($date->isWeekend()) {
-                    $days["($currentDay/$totalDays) ".$date->format('d-m-Y') . " FIN"] = "Fin de semana " . $date->format('Y-m-d');
-                    if($currentDay == 0) $currentDay = -1;// si lo inicia fin de semana, se contabiliza el ingreso el lunes siguiente
-                } elseif ($notWork) {
-                    if ($byDay == false) {
-                        // dias normales
-                        ++$currentDay;
-                    }
-                    $days["($currentDay/$totalDays) ".$date->format('d-m-Y') . " FER"] = 'Feriado ' . $date->format('Y-m-d');
+            for ($day = $date->copy()->addDay(); $day->lte($dateEnd); $day->addDay()) {
+                if ($byDay && $day->isWeekend()) {
+                    $days["($currentDay/$totalDays) ".$day->format('d-m-Y') . " FIN"] = "Fin de semana " . $day->format('Y-m-d');
+                } elseif ($byDay && PeruHolidays::isHoliday($day)) {
+                    $days["($currentDay/$totalDays) ".$day->format('d-m-Y') . " FER"] = 'Feriado ' . $day->format('Y-m-d');
                 } else {
                     ++$currentDay;
-                    $days["($currentDay/$totalDays) ".$date->format('d-m-Y') . " NOR"] = 'Normal ' . $date->format('Y-m-d');
+                    $days["($currentDay/$totalDays) ".$day->format('d-m-Y') . " NOR"] = 'Normal ' . $day->format('Y-m-d');
                 }
-
-                // $date = $date->addDay();
             }
             return [
-                'date_end'=>$date->format('Y-m-d H:i:s'),
+                'date_end'=>$dateEnd->format('Y-m-d H:i:s'),
                 'total_day'=>$totalDays,
                 'current_day'=>$currentDay,
                 'byDay'=>$byDay,
                 'days'=>$days,
                 'date_take'=>$request->date_take,
-                'holidays'=>$this->holidays,
             ];
         }
 

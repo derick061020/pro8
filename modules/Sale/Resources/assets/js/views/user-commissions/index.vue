@@ -27,7 +27,7 @@
                         <td>{{ index }}</td>
                         <td>{{ row.user_name }}</td> 
                         <td>{{ row.type }}</td>
-                        <td>{{ row.amount }}</td>
+                        <td>{{ row.type === 'Monto' ? formatDecimal(row.amount) : row.amount }}</td>
                         <td class="text-end">
                             <template v-if="typeUser === 'admin'">
                                 <button type="button" class="btn btn-xs btn-info btn-shad me-1" @click.prevent="clickCreate(row.id)">
@@ -54,9 +54,10 @@
     import UserCommissionsForm from './form.vue'
     import DataTable from '@components/DataTable.vue'
     import {deletable} from '@mixins/deletable'
+    import {decimalQuantity} from '@mixins/decimal-quantity'
 
     export default {
-        mixins: [deletable],
+        mixins: [deletable, decimalQuantity],
         props:['typeUser'],
         components: {UserCommissionsForm,  DataTable},
         data() {

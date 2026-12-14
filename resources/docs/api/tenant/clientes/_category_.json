@@ -1,0 +1,10 @@
+{
+  "label": "Clientes y proveedores",
+  "icon": "users",
+  "position": 12,
+  "link": {
+    "type": "generated-index",
+    "slug": "clientes",
+    "description": "Alta, consulta, edición y baja de clientes y proveedores, con sus direcciones y ubigeos."
+  }
+}

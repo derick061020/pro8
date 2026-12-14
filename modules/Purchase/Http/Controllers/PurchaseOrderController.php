@@ -3,6 +3,7 @@
 namespace Modules\Purchase\Http\Controllers;
 
 use App\Http\Controllers\SearchItemController;
+use App\CoreFacturalo\Helpers\Storage\StoragePermission;
 use App\Http\Controllers\Tenant\EmailController;
 use App\Models\Tenant\Catalogs\OperationType;
 use App\Models\Tenant\Configuration;
@@ -104,7 +105,7 @@ class PurchaseOrderController extends Controller
         $establishment = Establishment::where('id', auth()->user()->establishment_id)->first();
         $currency_types = CurrencyType::whereActive()->get();
         $company = Company::active();
-        $payment_method_types = PaymentMethodType::all();
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes()->filter(fn ($m) => $m->use_for_expense || $m->is_credit)->values();
 
         return compact('suppliers', 'establishment','company','currency_types','payment_method_types');
     }
@@ -166,6 +167,14 @@ class PurchaseOrderController extends Controller
 
 
     public function store(PurchaseOrderRequest $request) {
+
+        $parent_items_message = Item::getParentItemsMessage($request->items);
+        if ($parent_items_message) {
+            return [
+                'success' => false,
+                'message' => $parent_items_message,
+            ];
+        }
 
         DB::connection('tenant')->transaction(function () use ($request) {
 
@@ -244,7 +253,10 @@ class PurchaseOrderController extends Controller
             'external_id' => Str::uuid()->toString(),
             'establishment' => EstablishmentInput::set($inputs['establishment_id']),
             'soap_type_id' => $this->company->soap_type_id,
-            'state_type_id' => '01'
+            'state_type_id' => '01',
+            'document_type_id' => $inputs->input('document_type_id') ?? '',
+            'series' => $inputs->input('series') ?? '',
+            'number' => $inputs->input('number') ?? 0,
         ];
 
         $inputs->merge($values);
@@ -275,6 +287,8 @@ class PurchaseOrderController extends Controller
                         'name' => $row->name,
                         'number' => $row->number,
                         'email' => $row->email,
+                        'perception_agent' => (bool) $row->perception_agent,
+                        'credit_days' => (int) $row->credit_days,
                         'identity_document_type_id' => $row->identity_document_type_id,
                         'identity_document_type_code' => $row->identity_document_type->code
                     ];
@@ -287,7 +301,10 @@ class PurchaseOrderController extends Controller
 
                 $warehouse = Warehouse::where('establishment_id', auth()->user()->establishment_id)->first();
 
+                // category y brand se leen por cada producto (getFullDescription); se omiten las relaciones por defecto que no se usan
                 $items = Item::orderBy('description')->whereNotIsSet()
+                    ->without(['item_type', 'unit_type', 'warehouses', 'tags', 'item_lots'])
+                    ->with(['category', 'brand'])
                     ->get()->transform(function($row) {
                     $full_description = $this->getFullDescription($row);
                     return [
@@ -341,7 +358,7 @@ class PurchaseOrderController extends Controller
 
         $this->reloadPDF($purchase_order, $format, $purchase_order->filename);
 
-        return $this->downloadStorage($purchase_order->filename, 'purchase_order');
+        return $this->downloadGeneratedPdf($purchase_order->filename, 'purchase_order');
 
     }
 
@@ -351,7 +368,7 @@ class PurchaseOrderController extends Controller
 
         if (!$purchase_order) throw new Exception("El código {$external_id} es inválido, no se encontro la orden de compra relacionada");
 
-        return Storage::disk('tenant')->download('purchase_order_attached'.DIRECTORY_SEPARATOR.$purchase_order->upload_filename);
+        return StoragePermission::download('tenant', 'purchase_order_attached'.DIRECTORY_SEPARATOR.$purchase_order->upload_filename);
 
     }
 
@@ -364,7 +381,7 @@ class PurchaseOrderController extends Controller
         $this->reloadPDF($purchase_order, $format, $purchase_order->filename);
         $temp = tempnam(sys_get_temp_dir(), 'purchase_order');
 
-        file_put_contents($temp, $this->getStorage($purchase_order->filename, 'purchase_order'));
+        file_put_contents($temp, $this->getGeneratedPdf($purchase_order->filename, 'purchase_order'));
 
         /*
         $headers = [
@@ -392,6 +409,15 @@ class PurchaseOrderController extends Controller
         $filename = ($filename != null) ? $filename : $this->purchase_order->filename;
 
         $base_template = Establishment::find($document->establishment_id)->template_pdf;
+
+        $path_css = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.
+                             DIRECTORY_SEPARATOR.'pdf'.
+                             DIRECTORY_SEPARATOR.$base_template.
+                             DIRECTORY_SEPARATOR.'style.css');
+                             
+        if(!file_exists($path_css)) {
+            $base_template = 'default';
+        }
 
         $html = $template->pdf($base_template, "purchase_order", $company, $document, $format_pdf);
 

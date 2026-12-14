@@ -4,6 +4,7 @@
     namespace App\Models\Tenant;
 
 
+    use App\CoreFacturalo\Helpers\Storage\StoragePermission;
     use Carbon\Carbon;
     use Hyn\Tenancy\Traits\UsesTenantConnection;
     use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -296,7 +297,7 @@
             $data = self::getTypeOperation($this);
             $this->checkFile($data);
 
-            return Storage::disk('tenant')->download('guide_files' . DIRECTORY_SEPARATOR . $data['type'] . DIRECTORY_SEPARATOR . $data['id'] . DIRECTORY_SEPARATOR . $this->filename);
+            return StoragePermission::download('tenant', 'guide_files' . DIRECTORY_SEPARATOR . $data['type'] . DIRECTORY_SEPARATOR . $data['id'] . DIRECTORY_SEPARATOR . $this->filename);
         }
 
 

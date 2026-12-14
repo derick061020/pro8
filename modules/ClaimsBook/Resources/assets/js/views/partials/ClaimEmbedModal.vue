@@ -153,8 +153,8 @@
             </template>
         </div>
 
-        <span slot="footer">
-            <el-button size="small" class="ms-auto" @click="$emit('update:visible', false)">Cerrar</el-button>
+        <span slot="footer" class="dialog-footer">
+            <el-button size="small" class="second-buton" @click="$emit('update:visible', false)">Cerrar</el-button>
         </span>
     </el-dialog>
 
@@ -170,8 +170,8 @@
             <img :src="qrImageUrl" alt="Código QR" class="qr-image" />
             <p class="qr-url-hint">{{ activeWidgetUrl }}</p>
         </div>
-        <span slot="footer" class="d-flex align-items-end justify-content-end gap-2">
-            <el-button size="small" @click="showQrModal = false">Cerrar</el-button>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" size="small" @click="showQrModal = false">Cerrar</el-button>
             <el-button size="small" type="primary" @click="downloadQr">Descargar</el-button>
         </span>
     </el-dialog>

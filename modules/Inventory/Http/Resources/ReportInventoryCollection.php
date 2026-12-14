@@ -4,6 +4,7 @@ namespace Modules\Inventory\Http\Resources;
 
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use App\Models\Tenant\ExchangeRate;
+use Modules\Inventory\Models\InventoryKardex;
 
 class ReportInventoryCollection extends ResourceCollection
 {
@@ -16,13 +17,19 @@ class ReportInventoryCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return $this->collection->transform(function($row, $key)  {
+        // tipo de cambio: se consulta una sola vez y solo si hay productos en dolares
+        $exchange = null;
+        $prepayment_quantities = InventoryKardex::prepaymentQuantitiesByItemWarehouse(
+            $this->collection->pluck('item_id')->all()
+        );
+
+        return $this->collection->transform(function($row, $key) use (&$exchange, $prepayment_quantities) {
             $item = $row->item;
 
             $sale_unit_price = $item->sale_unit_price;
             $purchase_unit_price = $item->purchase_unit_price;
             if($item->currency_type_id === 'USD') {
-                $exchange = ExchangeRate::get()->last();
+                if (!$exchange) $exchange = ExchangeRate::get()->last();
                 $sale_unit_price = $sale_unit_price * $exchange->sale;
                 $purchase_unit_price = $purchase_unit_price * $exchange->sale;
             }
@@ -33,7 +40,7 @@ class ReportInventoryCollection extends ResourceCollection
                 'description' => $item->name,
                 'item_category_name' => optional($item->category)->name,
                 'stock_min' => $item->stock_min,
-                'stock' => $row->stock,
+                'stock' => InventoryKardex::stockWithoutPrepayment($row->stock, $row->item_id, $row->warehouse_id, $prepayment_quantities),
                 'sale_unit_price' => $sale_unit_price,
                 'purchase_unit_price' => $purchase_unit_price,
                 'profit'=>number_format($sale_unit_price-$purchase_unit_price,2,'.',''),

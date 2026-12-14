@@ -25,6 +25,7 @@ class AppConfiguration extends ModelTenant
         'show_image_item' => 'bool',
         'direct_print' => 'bool',
         'direct_send_documents_whatsapp' => 'bool',
+        'header_waves' => 'bool',
     ];
 
 
@@ -43,7 +44,7 @@ class AppConfiguration extends ModelTenant
             'app_mode' => $this->app_mode,
             'direct_print' => $this->direct_print,
             'has_igv_31556' => auth()->user() ? auth()->user()->establishment->has_igv_31556 : false,
-            'igv_31556_percentage' => config('tenant.igv_31556_percentage'),
+            'igv_31556_percentage' => \App\Services\Igv31556Rate::forDate(),
             'direct_send_documents_whatsapp' => $this->direct_send_documents_whatsapp,
             'primary_color' => $this->primary_color,
         ];

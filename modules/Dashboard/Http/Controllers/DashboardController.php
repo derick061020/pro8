@@ -13,6 +13,7 @@ use Modules\Dashboard\Helpers\DashboardSalePurchase;
 use Modules\Dashboard\Helpers\DashboardView;
 use Modules\Dashboard\Helpers\DashboardStock;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use App\Models\Tenant\Document;
 use App\Models\Tenant\Company;
 use Symfony\Component\Process\Process;
@@ -20,6 +21,8 @@ use Symfony\Component\Process\Exception\ProcessFailedException;
 use Illuminate\Support\Arr;
 use Modules\Dashboard\Helpers\DashboardInventory;
 use App\Models\Tenant\Configuration;
+use Modules\Dashboard\Widgets\WidgetSourceRegistry;
+use Modules\Dashboard\Models\DashboardLayout;
 
 /**
  * Class DashboardController
@@ -31,11 +34,8 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        // dd('aqui');
-        if(auth()->user()->type != 'admin' && !auth()->user()->searchModule('dashboard')){
-            return redirect()->route('tenant.documents.index');
-        } elseif (auth()->user()->type == 'admin' && !auth()->user()->searchModule('dashboard')) {
-            return redirect()->route('tenant.documents.index');
+        if (!auth()->user()->searchModule('dashboard')) {
+            return $this->redirectWhenDashboardIsDisabled();
         }
 
         $company = Company::select('soap_type_id')->first();
@@ -45,10 +45,98 @@ class DashboardController extends Controller
         return view('dashboard::index', compact('soap_company','configuration'));
     }
 
+    /**
+     * Sin el módulo Dashboard el ingreso iba siempre a boletas/facturas.
+     * En Interno esa ruta está cerrada, así que se abre la primera pantalla
+     * que el usuario sí tiene y que ese entorno no bloquea.
+     */
+    private function redirectWhenDashboardIsDisabled()
+    {
+        $soap = optional(Company::select('soap_type_id')->first())->soap_type_id;
+
+        if ($soap !== '03') {
+            return redirect()->route('tenant.documents.index');
+        }
+
+        $fallback = [
+            'sale_notes' => 'tenant.sale_notes.index',
+            'pos' => 'tenant.pos.index',
+            'pos_garage' => 'tenant.pos.garage',
+            'quotations' => 'tenant.quotations.index',
+            'order-note' => 'tenant.order_notes.index',
+            'items' => 'tenant.items.index',
+            'cash' => 'tenant.cash.index',
+            'purchases_orders' => 'tenant.purchase-orders.index',
+            'purchases' => 'tenant.purchases.index',
+        ];
+
+        $levels = auth()->user()->levels()->orderBy('module_levels.id')->get();
+
+        foreach ($levels as $level) {
+            $route = $level->route_name ?: ($fallback[$level->value] ?? null);
+            if (!$this->canLandOn($route)) {
+                continue;
+            }
+
+            return redirect()->route($route);
+        }
+
+        $moduleHomes = [
+            'purchases' => 'tenant.purchases.index',
+            'inventory' => 'inventory.index',
+            'finance' => 'tenant.finances.global_payments.index',
+            'configuration' => 'tenant.companies.create',
+            'establishments' => 'tenant.users.index',
+            'preventa' => 'tenant.quotations.index',
+            'hotels' => 'tenant.hotels.index',
+            'restaurant_app' => 'tenant.restaurant.menu',
+            'accounting' => 'tenant.account.index',
+        ];
+
+        foreach (auth()->user()->modules()->orderBy('modules.id')->get() as $module) {
+            $route = $moduleHomes[$module->value] ?? null;
+            if ($this->canLandOn($route)) {
+                return redirect()->route($route);
+            }
+        }
+
+        $soap_company = $soap;
+        $configuration = Configuration::first();
+
+        return view('dashboard::index', compact('soap_company', 'configuration'));
+    }
+
+    /**
+     * Pantallas que Interno cierra: comprobantes, resúmenes, anulaciones y reportes SUNAT.
+     */
+    private function canLandOn(?string $route): bool
+    {
+        if (!$route || !Route::has($route)) {
+            return false;
+        }
+
+        $blocked = [
+            'tenant.documents.index',
+            'tenant.documents.create',
+            'tenant.documents.create_from_table',
+            'tenant.documents.not_sent',
+            'tenant.contingencies.index',
+            'tenant.summaries.index',
+            'tenant.voided.index',
+            'tenant.consistency-documents.index',
+            'tenant.validate_documents.index',
+            'tenant.reports.sales.index',
+            'tenant.reports.state_account.index',
+        ];
+
+        return !in_array($route, $blocked, true);
+    }
+
     public function filter()
     {
         return [
-            'establishments' => DashboardView::getEstablishments()
+            'establishments' => DashboardView::getEstablishments(),
+            'establishment_id' => auth()->user()->establishment_id,
         ];
     }
 
@@ -225,6 +313,73 @@ class DashboardController extends Controller
     public function productOfDue(Request $request)
     {
         return  (new DashboardInventory())->data($request);
+    }
+
+    public function widgetCatalog()
+    {
+        return response()->json(app(WidgetSourceRegistry::class)->catalog(), 200);
+    }
+
+    public function widgetLayout()
+    {
+        $record = DashboardLayout::where('user_id', auth()->id())->first();
+
+        return response()->json([
+            'layout' => $record ? $record->layout : null,
+        ], 200);
+    }
+
+    /**
+     * Guarda el layout del usuario validado contra el catálogo: widgets de
+     * fuentes o tipos inexistentes se descartan (equivalente al loadLayout
+     * defensivo del frontend).
+     */
+    public function widgetLayoutStore(Request $request)
+    {
+        $registry = app(WidgetSourceRegistry::class);
+
+        $layout = collect((array) $request->input('layout', []))
+            ->filter(function ($widget) use ($registry) {
+                return is_array($widget)
+                    && !empty($widget['id'])
+                    && !empty($widget['source'])
+                    && !empty($widget['type'])
+                    && $registry->has($widget['source']);
+            })
+            ->map(function ($widget) {
+                return [
+                    'id' => (string) $widget['id'],
+                    'source' => (string) $widget['source'],
+                    'type' => (string) $widget['type'],
+                    'size' => (string) ($widget['size'] ?? 'm'),
+                    'cols' => isset($widget['cols']) ? (int) $widget['cols'] : null,
+                    'rows' => isset($widget['rows']) ? (int) $widget['rows'] : null,
+                    'options' => (array) ($widget['options'] ?? []),
+                ];
+            })
+            ->values()
+            ->all();
+
+        DashboardLayout::updateOrCreate(
+            ['user_id' => auth()->id()],
+            ['layout' => $layout]
+        );
+
+        return response()->json(['success' => true, 'layout' => $layout], 200);
+    }
+
+    /**
+     * Resuelve datos de varios widgets en una sola petición.
+     * Body: { widgets: [{ source, options? }, ...], filters: {...} }
+     */
+    public function widgetData(Request $request)
+    {
+        $widgets = (array) $request->input('widgets', []);
+        $filters = (array) $request->input('filters', []);
+
+        return response()->json([
+            'data' => app(WidgetSourceRegistry::class)->resolveBatch($widgets, $filters),
+        ], 200);
     }
 
 }

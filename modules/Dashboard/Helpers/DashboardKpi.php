@@ -142,10 +142,14 @@ class DashboardKpi
         $sales = [];
         $purchases = [];
 
+        $bucket = 'HOUR(time_of_issue)';
+        $sales_by_hour = $this->salesByBucket($establishment_id, $day, $day, $bucket);
+        $purchases_by_hour = $this->purchasesByBucket($establishment_id, $day, $day, $bucket);
+
         for ($h = 0; $h < 24; $h++) {
             $categories[] = str_pad($h, 2, '0', STR_PAD_LEFT) . 'h';
-            $sales[] = $this->salesTotal($establishment_id, $day, $day, $h);
-            $purchases[] = $this->purchasesTotal($establishment_id, $day, $day, $h);
+            $sales[] = $this->bucketSales($sales_by_hour, $h);
+            $purchases[] = $this->bucketPurchases($purchases_by_hour, $h);
         }
 
         return compact('categories', 'sales', 'purchases');
@@ -166,11 +170,15 @@ class DashboardKpi
         $sales = [];
         $purchases = [];
 
+        $bucket = "DATE_FORMAT(date_of_issue, '%Y-%m-%d')";
+        $sales_by_day = $this->salesByBucket($establishment_id, $cursor->format('Y-m-d'), $last->format('Y-m-d'), $bucket);
+        $purchases_by_day = $this->purchasesByBucket($establishment_id, $cursor->format('Y-m-d'), $last->format('Y-m-d'), $bucket);
+
         while ($cursor->lessThanOrEqualTo($last)) {
             $d = $cursor->format('Y-m-d');
             $categories[] = isset($dayLabels[$cursor->dayOfWeekIso]) ? $dayLabels[$cursor->dayOfWeekIso] : $cursor->format('d/m');
-            $sales[] = $this->salesTotal($establishment_id, $d, $d);
-            $purchases[] = $this->purchasesTotal($establishment_id, $d, $d);
+            $sales[] = $this->bucketSales($sales_by_day, $d);
+            $purchases[] = $this->bucketPurchases($purchases_by_day, $d);
             $cursor->addDay();
         }
 
@@ -193,6 +201,11 @@ class DashboardKpi
         $sales = [];
         $purchases = [];
 
+        // Bloques de 7 días desde el inicio del mes: 0 = Sem 1, 1 = Sem 2, ...
+        $bucket = "FLOOR(DATEDIFF(date_of_issue, '" . $month_start->format('Y-m-d') . "') / 7)";
+        $sales_by_week = $this->salesByBucket($establishment_id, $month_start->format('Y-m-d'), $month_end->format('Y-m-d'), $bucket);
+        $purchases_by_week = $this->purchasesByBucket($establishment_id, $month_start->format('Y-m-d'), $month_end->format('Y-m-d'), $bucket);
+
         while ($cursor->lessThanOrEqualTo($month_end)) {
             $w_start = $cursor->copy();
             $w_end = $cursor->copy()->addDays(6);
@@ -201,8 +214,8 @@ class DashboardKpi
             }
 
             $categories[] = 'Sem ' . $week;
-            $sales[] = $this->salesTotal($establishment_id, $w_start->format('Y-m-d'), $w_end->format('Y-m-d'));
-            $purchases[] = $this->purchasesTotal($establishment_id, $w_start->format('Y-m-d'), $w_end->format('Y-m-d'));
+            $sales[] = $this->bucketSales($sales_by_week, $week - 1);
+            $purchases[] = $this->bucketPurchases($purchases_by_week, $week - 1);
 
             $cursor = $w_end->copy()->addDay();
             $week++;
@@ -224,13 +237,16 @@ class DashboardKpi
         $sales = [];
         $purchases = [];
 
-        while ($cursor->lessThanOrEqualTo($last)) {
-            $m_start = $cursor->copy()->startOfMonth()->format('Y-m-d');
-            $m_end = $cursor->copy()->endOfMonth()->format('Y-m-d');
+        $bucket = "DATE_FORMAT(date_of_issue, '%Y-%m')";
+        $range_start = $cursor->format('Y-m-d');
+        $range_end = $last->copy()->endOfMonth()->format('Y-m-d');
+        $sales_by_month = $this->salesByBucket($establishment_id, $range_start, $range_end, $bucket);
+        $purchases_by_month = $this->purchasesByBucket($establishment_id, $range_start, $range_end, $bucket);
 
+        while ($cursor->lessThanOrEqualTo($last)) {
             $categories[] = $this->monthLabels[$cursor->month];
-            $sales[] = $this->salesTotal($establishment_id, $m_start, $m_end);
-            $purchases[] = $this->purchasesTotal($establishment_id, $m_start, $m_end);
+            $sales[] = $this->bucketSales($sales_by_month, $cursor->format('Y-m'));
+            $purchases[] = $this->bucketPurchases($purchases_by_month, $cursor->format('Y-m'));
 
             $cursor->addMonthNoOverflow();
         }
@@ -262,18 +278,20 @@ class DashboardKpi
         $current = [];
         $previous = [];
 
+        $last_month = str_pad($current_month, 2, '0', STR_PAD_LEFT);
+        $by_month = $this->salesByBucket(
+            $establishment_id,
+            "{$previous_year}-01-01",
+            Carbon::parse("{$current_year}-{$last_month}-01")->endOfMonth()->format('Y-m-d'),
+            "DATE_FORMAT(date_of_issue, '%Y-%m')"
+        );
+
         for ($m = 1; $m <= $current_month; $m++) {
             $mm = str_pad($m, 2, '0', STR_PAD_LEFT);
 
-            $cur_start = "{$current_year}-{$mm}-01";
-            $cur_end = Carbon::parse($cur_start)->endOfMonth()->format('Y-m-d');
-
-            $prev_start = "{$previous_year}-{$mm}-01";
-            $prev_end = Carbon::parse($prev_start)->endOfMonth()->format('Y-m-d');
-
             $categories[] = $this->monthLabels[$m];
-            $current[] = $this->salesTotal($establishment_id, $cur_start, $cur_end);
-            $previous[] = $this->salesTotal($establishment_id, $prev_start, $prev_end);
+            $current[] = $this->bucketSales($by_month, "{$current_year}-{$mm}");
+            $previous[] = $this->bucketSales($by_month, "{$previous_year}-{$mm}");
         }
 
         return [
@@ -297,6 +315,89 @@ class DashboardKpi
         }
 
         return round((($current - $previous) / $previous) * 100, 1);
+    }
+
+    /**
+     * Componentes de venta agrupados por $bucket (expresión SQL) en una sola
+     * pasada por tabla, en vez de 3 sumas por segmento.
+     *
+     * @return array [bucket => ['documents' => , 'credit_notes' => , 'sale_notes' => ]]
+     */
+    private function salesByBucket($establishment_id, $start, $end, $bucket)
+    {
+        $sum_expr = "CASE WHEN currency_type_id = 'PEN' THEN total ELSE total * exchange_rate_sale END";
+        $result = [];
+
+        $documents = Document::query()
+            ->toBase()
+            ->whereIn('state_type_id', $this->acceptedStates)
+            ->whereIn('document_type_id', array_merge($this->salesDocumentTypes, ['07']))
+            ->whereBetween('date_of_issue', [$start, $end])
+            ->when($establishment_id, function ($q) use ($establishment_id) {
+                $q->where('establishment_id', $establishment_id);
+            })
+            ->groupBy(\DB::raw($bucket), \DB::raw("document_type_id = '07'"))
+            ->selectRaw("{$bucket} as bucket, document_type_id = '07' as is_credit_note, SUM({$sum_expr}) as total")
+            ->get();
+
+        foreach ($documents as $row) {
+            $field = $row->is_credit_note ? 'credit_notes' : 'documents';
+            $result[(string) $row->bucket][$field] = (float) $row->total;
+        }
+
+        $sale_notes = SaleNote::query()
+            ->toBase()
+            ->where('changed', false)
+            ->whereIn('state_type_id', ['01', '03', '05', '07', '13'])
+            ->whereBetween('date_of_issue', [$start, $end])
+            ->when($establishment_id, function ($q) use ($establishment_id) {
+                $q->where('establishment_id', $establishment_id);
+            })
+            ->groupBy(\DB::raw($bucket))
+            ->selectRaw("{$bucket} as bucket, SUM({$sum_expr}) as total")
+            ->get();
+
+        foreach ($sale_notes as $row) {
+            $result[(string) $row->bucket]['sale_notes'] = (float) $row->total;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Mismo cálculo y redondeo que salesTotal() para un segmento.
+     */
+    private function bucketSales(array $by_bucket, $key)
+    {
+        $row = $by_bucket[(string) $key] ?? [];
+
+        return round((($row['documents'] ?? 0.0) - ($row['credit_notes'] ?? 0.0)) + ($row['sale_notes'] ?? 0.0), 2);
+    }
+
+    private function purchasesByBucket($establishment_id, $start, $end, $bucket)
+    {
+        $sum_expr = "CASE WHEN currency_type_id = 'PEN' THEN (total + COALESCE(total_perception, 0)) "
+            . "ELSE (total + COALESCE(total_perception, 0)) * exchange_rate_sale END";
+
+        return Purchase::query()
+            ->toBase()
+            ->whereIn('state_type_id', ['01', '03', '05', '07', '13'])
+            ->whereBetween('date_of_issue', [$start, $end])
+            ->when($establishment_id, function ($q) use ($establishment_id) {
+                $q->where('establishment_id', $establishment_id);
+            })
+            ->groupBy(\DB::raw($bucket))
+            ->selectRaw("{$bucket} as bucket, SUM({$sum_expr}) as total")
+            ->pluck('total', 'bucket')
+            ->mapWithKeys(function ($total, $bucket) {
+                return [(string) $bucket => (float) $total];
+            })
+            ->all();
+    }
+
+    private function bucketPurchases(array $by_bucket, $key)
+    {
+        return round($by_bucket[(string) $key] ?? 0.0, 2);
     }
 
     /**

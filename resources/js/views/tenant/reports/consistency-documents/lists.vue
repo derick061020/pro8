@@ -48,7 +48,7 @@
                     <div class="col-md-12">&nbsp;</div>
                     <div class="col-md-4 d-flex pt-2">
                         <div class="form-group">
-                            <el-button class="submit"
+                            <el-button
                                        type="primary"
                                        @click.prevent="refresh"
                                        :loading="loading_submit"
@@ -62,7 +62,7 @@
                 <template>
                     <el-table :data="tableData" style="width: 100%">
                         <el-table-column label="Serie" prop="serie.number"></el-table-column>
-                        <el-table-column label="Número incial" prop="start"></el-table-column>
+                        <el-table-column label="Número inicial" prop="start"></el-table-column>
                         <el-table-column label="Número final" prop="end"></el-table-column>
                         <el-table-column label="Faltantes" prop="diff"></el-table-column>
                         <el-table-column label="Registrados" prop="registered"></el-table-column>

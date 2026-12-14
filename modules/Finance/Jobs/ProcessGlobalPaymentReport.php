@@ -74,7 +74,12 @@ class ProcessGlobalPaymentReport implements ShouldQueue
             $path = $this->getReportPath($format);
             $filename = $this->getReportFilename($download_tray->module, 'Reporte_Pagos');
 
-            // data
+            // En pantalla el pago anulado no se lista. En el Excel sí, para
+            // identificar el comprobante, pero no entra en los totales.
+            if ($format !== 'pdf') {
+                $this->params['include_voided'] = true;
+            }
+
             $records = app(GlobalPaymentController::class)->getRecords($this->params , GlobalPayment::class)->get();
             $company = $this->getDataCompany();
             $establishment = $this->getDataEstablishment($this->params['establishment_id']);
@@ -111,6 +116,12 @@ class ProcessGlobalPaymentReport implements ShouldQueue
         catch(Exception $e) 
         {
             $this->showLogInfo('ProcessGlobalPaymentReport Error transaction: '. $e->getMessage());
+            // Sin esto la bandeja quedaba IN_PROCESS para siempre
+            if ($download_tray = $this->findDownloadTray($this->tray_id)) {
+                $download_tray->date_end = date('Y-m-d H:i:s');
+                $download_tray->status = 'ERROR';
+                $download_tray->save();
+            }
         }
 
         $this->showLogInfo('ProcessGlobalPaymentReport Finish transaction');

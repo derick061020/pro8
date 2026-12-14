@@ -8,7 +8,7 @@
       @open="create"
       width="60%"
     >
-      <form autocomplete="off" @submit.prevent="onSubmit">
+      <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="onSubmit">
         <div class="form-body">
 
           <div class="row">
@@ -21,8 +21,11 @@
                     v-model="form.duration"
                     controls-position="right"
                     @change="updateDuration"
-                    :min="1"
+                    :min="min_duration"
                 ></el-input-number>
+                <small class="form-text text-muted" v-if="min_duration > 1">
+                    {{ min_duration }} noche(s) ya pagada(s)
+                </small>
                 <small
                     class="form-control-feedback"
                     v-if="errors.duration"
@@ -38,7 +41,7 @@
                     v-model="form.output_date"
                     type="date"
                     placeholder="Seleccione una fecha"
-                    value-format="dd-MM-yyyy"
+                    value-format="yyyy-MM-dd"
                     format="dd-MM-yyyy"
                     readonly
                 ></el-date-picker>
@@ -69,23 +72,20 @@
             </div>
           </div>
 
-          <div class="d-flex justify-content-end text-center ml-auto">
-            <div class="mx-1">
-              <el-button class="btn-block second-buton btn" @click="closeDialog" style="min-width: 78px;">Cancelar</el-button>
-            </div>
-            <div class="mx-1">
-              <el-button
-                native-type="submit"
-                type="primary"
-                class="btn-block btn"
-                :disabled="loading"
-                style="min-width: 78px;"
-                >Guardar</el-button
-              >
-            </div>            
-          </div>
         </div>
       </form>
+      <span slot="footer" class="dialog-footer">
+        <el-button class="second-buton btn" @click="closeDialog" style="min-width: 78px;">Cancelar</el-button>
+        <el-button
+          native-type="submit"
+          :form="'dialog-form-' + _uid"
+          type="primary" :loading="loading"
+          class="btn"
+          :disabled="loading"
+          style="min-width: 78px;"
+          >Guardar</el-button
+        >            
+      </span>
     </el-dialog>
   </div>
 </template>
@@ -106,6 +106,8 @@ export default {
       loading: false,
       item: {},
       item_debt: {},
+      // Noches ya pagadas: la estadía no puede durar menos.
+      min_duration: 1,
     }
   },
   methods: {
@@ -131,96 +133,32 @@ export default {
         output_time: this.room.rent.output_time,
         duration: this.room.rent.duration
       }
-    },
-    updateDuration() {
-      const newDate = moment().add(this.form.duration, "days")
-      this.form.output_date = newDate.format("YYYY-MM-DD")
+      this.min_duration = 1
 
-      this.getItem()
-    },
-    getItem() {
       this.$http
           .get(`/hotels/reception/${this.room.rent.id}/rent/get-item`)
           .then(response => {
-            this.item = response.data.data.item
-            this.item_debt = response.data.data.item_debt
-            if(this.item_debt && this.item_debt.payment_status=='DEBT'){
-              this.changeJsonItem()
-            }else{
-              this.addJsonItem()
-            }
-            
+            const paid = response.data.data.item
+            const nights = paid && paid.item ? parseInt(paid.item.quantity, 10) : 0
+            this.min_duration = Math.max(1, nights || 0)
           })
     },
-    changeJsonItem() {
+    updateDuration() {
+      // Las noches se cuentan desde el check-in, no desde hoy: extender una
+      // estadía iniciada ayer daba un día de salida de menos.
+      const newDate = moment(this.room.rent.input_date, "YYYY-MM-DD").add(this.form.duration, "days")
+      this.form.output_date = newDate.format("YYYY-MM-DD")
 
-      let quantity = this.form.duration
-
-      if(this.item && this.item.payment_status=='PAID'){
-        quantity = quantity - this.item.item.quantity;
-        console.log(this.item.item.quantity)
-      }
-
-      console.log(quantity)
-      
-      let percentage_igv = this.item_debt.item.percentage_igv
-      let unit_price = this.item_debt.item.unit_price
-      let total = quantity * unit_price
-      let total_base_igv = total / (1 + (percentage_igv / 100))
-      let total_igv = total - total_base_igv
-
-      this.item_debt.item.quantity = quantity
-      this.item_debt.item.unit_value = _.round(unit_price, 2)
-      this.item_debt.item.input_unit_price_value = _.round(unit_price, 2)
-      this.item_debt.item.total = _.round(total, 2)
-      this.item_debt.item.total_base_igv = _.round(total_base_igv, 2)
-      this.item_debt.item.total_value = _.round(total_base_igv, 2)
-      this.item_debt.item.total_taxes = _.round(total_igv, 2)
-      this.item_debt.item.total_igv = _.round(total_igv, 2)
-
-      this.item_debt.item.total_value_without_rounding = total_base_igv
-      this.item_debt.item.total_base_igv_without_rounding = total_base_igv
-      this.item_debt.item.total_igv_without_rounding = total_igv
-      this.item_debt.item.total_taxes_without_rounding = total_igv
-      this.item_debt.item.total_without_rounding = total
-
-      this.form.item = this.item_debt
-    },
-    addJsonItem() {
-
-      let quantity = this.form.duration
-
-      if(this.item && this.item.payment_status=='PAID'){
-        quantity = quantity - this.item.item.quantity;
-        console.log(this.item.item.quantity)
-      }
-
-      let percentage_igv = this.item.item.percentage_igv
-      let unit_price = this.item.item.unit_price
-      let total = quantity * unit_price
-      let total_base_igv = total / (1 + (percentage_igv / 100))
-      let total_igv = total - total_base_igv
-
-      this.item.item.quantity = quantity
-      this.item.item.unit_value = _.round(unit_price, 2)
-      this.item.item.input_unit_price_value = _.round(unit_price, 2)
-      this.item.item.total = _.round(total, 2)
-      this.item.item.total_base_igv = _.round(total_base_igv, 2)
-      this.item.item.total_value = _.round(total_base_igv, 2)
-      this.item.item.total_taxes = _.round(total_igv, 2)
-      this.item.item.total_igv = _.round(total_igv, 2)
-
-      this.item.item.total_value_without_rounding = total_base_igv
-      this.item.item.total_base_igv_without_rounding = total_base_igv
-      this.item.item.total_igv_without_rounding = total_igv
-      this.item.item.total_taxes_without_rounding = total_igv
-      this.item.item.total_without_rounding = total
-      this.form.item = this.item
     },
     onSubmit() {
       this.loading = true
       this.$http
-        .post(`/hotels/reception/${this.room.rent.id}/rent/extend-time`, this.form)
+        .post(`/hotels/reception/${this.room.rent.id}/rent/extend-time`, {
+          // El ítem de las noches extra lo arma el servidor con el precio registrado.
+          duration: this.form.duration,
+          output_date: this.form.output_date,
+          output_time: this.form.output_time,
+        })
         .then((response) => {
           this.$message.success(response.data.message);
           this.closeDialog()

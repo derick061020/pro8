@@ -1,0 +1,10 @@
+{
+    "label": "Instalación y actualización",
+    "position": 1,
+    "icon": "rocket",
+    "link": {
+        "type": "generated-index",
+        "slug": "despliegue",
+        "description": "Instalar el facturador en Docker, Windows o Valet, certificados SSL, actualizar Pro 9, migrar desde Pro 7 y mover el sistema a otro servidor."
+    }
+}

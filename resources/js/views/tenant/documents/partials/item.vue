@@ -11,9 +11,10 @@
         <Keypress key-event="keyup" @success="checkKey" />
 
         <form
+            :id="'dialog-form-' + _uid"
             autocomplete="off"
             @submit.prevent="clickAddItem"
-            v-loading="loading_dialog"
+            v-loading="loading_dialog || loading_tables"
         >
             <div class="form-body">
                 <div class="row">
@@ -21,7 +22,7 @@
                         <el-checkbox
                             v-model="various_item"
                             @change="setVariousItem"
-                            :disabled="recordItem != null"
+                            :disabled="recordItem != null || hasPresetItem || onlyVariousItem"
                             >Producto manual
                         </el-checkbox>
                     </div>
@@ -87,9 +88,7 @@
                                     <span
                                         class="btn-add-new-product"
                                         v-if="can_add_new_product"
-                                        @click.prevent="
-                                            showDialogNewItem = true
-                                        "
+                                        @click.prevent="openNewItemDialog"
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-plus"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>
                                     </span>
@@ -105,7 +104,7 @@
                                             ref="selectSearchNormal"
                                             slot="prepend"
                                             v-model="form.item_id"
-                                            :disabled="recordItem != null"
+                                            :disabled="recordItem != null || hasPresetItem"
                                             :loading="loading_search"
                                             :remote-method="searchRemoteItems"
                                             filterable
@@ -117,28 +116,93 @@
                                             @focus="focusSelectItem"
                                             @visible-change="focusTotalItem"
                                         >
-                                            <el-tooltip
-                                                v-for="option in items"
-                                                :key="option.id"
-                                                placement="left"
+                                            <el-option
+                                                v-if="itemSearchTerm"
+                                                key="create-product-option"
+                                                created
+                                                class="new-option"
+                                                :label="createProductOptionLabel"
+                                                :value="createProductOptionValue"
                                             >
-                                                <div
-                                                    slot="content"
-                                                    v-html="
-                                                        ItemSlotTooltipView(
-                                                            option
-                                                        )
-                                                    "
-                                                ></div>
-                                                <el-option
-                                                    :label="
-                                                        ItemOptionDescriptionView(
-                                                            option
-                                                        )
-                                                    "
-                                                    :value="option.id"
-                                                ></el-option>
-                                            </el-tooltip>
+                                                <span>{{ createProductOptionLabel }}</span>
+                                            </el-option>
+                                            <template v-for="option in items">
+                                                <el-tooltip
+                                                    :key="option.id"
+                                                    :disabled="option.variations_count > 0"
+                                                    placement="left"
+                                                >
+                                                    <div
+                                                        slot="content"
+                                                        v-html="
+                                                            ItemSlotTooltipView(
+                                                                option
+                                                            )
+                                                        "
+                                                    ></div>
+                                                    <el-option
+                                                        :label="
+                                                            ItemOptionDescriptionView(
+                                                                option
+                                                            )
+                                                        "
+                                                        :value="option.id"
+                                                    >
+                                                        <div v-if="option.variations_count > 0"
+                                                             class="d-flex align-items-center justify-content-between"
+                                                             @click.stop="toggleExpandVariations(option)">
+                                                            <span>
+                                                                {{ ItemOptionDescriptionView(option) }}
+                                                                <el-tag type="info">{{ option.variations_count }} variaciones</el-tag>
+                                                            </span>
+                                                            <span class="d-flex align-items-center">
+                                                                <small class="me-2"
+                                                                       :class="variationsTotalStock(option) > 0 ? 'text-success' : 'text-danger'">
+                                                                    Stock en variaciones: {{ variationsTotalStock(option) }}
+                                                                </small>
+                                                                <i :class="expanded_parent_ids.includes(option.id) ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
+                                                            </span>
+                                                        </div>
+                                                    </el-option>
+                                                </el-tooltip>
+                                                <template v-if="option.variations_count > 0 && expanded_parent_ids.includes(option.id)">
+                                                    <template v-for="group in variationGroups(option)">
+                                                        <div v-if="group.name"
+                                                             :key="'variation-group-' + option.id + '-' + group.key"
+                                                             class="variation-group-header">
+                                                            <span v-if="group.color"
+                                                                  class="variation-group-header__dot"
+                                                                  :style="{ background: group.color }"></span>
+                                                            <span class="variation-group-header__name">{{ group.name }}</span>
+                                                            <small class="text-muted">{{ formatVariationStock(group.stock) }} en stock</small>
+                                                        </div>
+                                                        <el-option
+                                                            v-for="variation in group.variations"
+                                                            :key="'variation-' + variation.id"
+                                                            :label="variation.description"
+                                                            :value="variation.id"
+                                                            class="variation-child-option"
+                                                        >
+                                                            <div class="d-flex align-items-center justify-content-between"
+                                                                 @click.stop="selectVariation(variation)">
+                                                                <span class="d-flex align-items-center">
+                                                                    <variation-chips v-if="variation.rest_attributes.length"
+                                                                                     :attributes="variation.rest_attributes"></variation-chips>
+                                                                    <template v-else>{{ variation.variation_label || variation.description }}</template>
+                                                                    <small class="text-muted ms-2">{{ variation.internal_id }}<template v-if="variation.barcode"> · {{ variation.barcode }}</template></small>
+                                                                </span>
+                                                                <span class="text-end" style="line-height: 1.3;">
+                                                                    {{ option.currency_type_symbol }} {{ variation.sale_unit_price }}
+                                                                    <small class="d-block" :class="variationStockClass(variation)">
+                                                                        <template v-if="variation.stock > 0">{{ formatVariationStock(variation.stock) }} disponibles</template>
+                                                                        <template v-else>Sin stock</template>
+                                                                    </small>
+                                                                </span>
+                                                            </div>
+                                                        </el-option>
+                                                    </template>
+                                                </template>
+                                            </template>
                                             <template slot="empty">
                                                 <p v-if="loading_search" class="el-select-dropdown__empty">
                                                     Cargando...
@@ -149,7 +213,7 @@
                                                 </p>
 
                                                 <div
-                                                    v-if="!loading_search"
+                                                    v-if="!loading_search || itemSearchTerm"
                                                     class="el-select-dropdown__item new-option"
                                                     @click.stop="openNewItemDialog"
                                                 >
@@ -166,7 +230,7 @@
                                             ref="selectBarcode"
                                             slot="prepend"
                                             v-model="form.item_id"
-                                            :disabled="recordItem != null"
+                                            :disabled="recordItem != null || hasPresetItem"
                                             :loading="loading_search"
                                             :remote-method="searchRemoteItems"
                                             filterable
@@ -182,6 +246,16 @@
                                                 :label="option.full_description"
                                                 :value="option.id"
                                             ></el-option>
+                                            <el-option
+                                                v-if="itemSearchTerm"
+                                                key="create-product-option-barcode"
+                                                created
+                                                class="new-option"
+                                                :label="createProductOptionLabel"
+                                                :value="createProductOptionValue"
+                                            >
+                                                <span>{{ createProductOptionLabel }}</span>
+                                            </el-option>
                                         </el-select>
                                         <el-tooltip
                                             slot="append"
@@ -215,6 +289,7 @@
                                     <el-checkbox
                                         v-model="search_item_by_barcode"
                                         :disabled="recordItem != null"
+                                        @change="saveSearchByBarcodeSetting"
                                         >Buscar por código de barras
                                     </el-checkbox>
                                     <br />
@@ -263,7 +338,7 @@
                             </el-select>
                             <el-checkbox
                                 v-model="change_affectation_igv_type_id"
-                                :disabled="recordItem != null"
+                                :disabled="recordItem != null || hasPresetItem"
                             >
                                 Editar
                             </el-checkbox>
@@ -342,7 +417,8 @@
                                 </template>
                                 <template v-if="form.item">
                                     <el-input
-                                        v-model="form.unit_price_value"
+                                        v-model="form.unit_price_value" decimal
+                                        ref="inputUnitPrice"
                                         class="currency-container input-with-select"
                                         :tabindex="'3'"
                                         :disabled="
@@ -358,7 +434,8 @@
                             </template>
                             <template v-else>
                                 <el-input
-                                    v-model="form.unit_price_value"
+                                    v-model="form.unit_price_value" decimal
+                                    ref="inputUnitPrice"
                                     class="currency-container"
                                     :tabindex="'3'"
                                     :disabled="
@@ -469,7 +546,9 @@
                                 </label>
                                 <el-input
                                     :value="value_item_last_price"
-                                    readonly
+                                    class="input-locked"
+                                    suffix-icon="el-icon-lock"
+                                    disabled
                                 >
                                 </el-input>
                             </div>
@@ -482,7 +561,9 @@
                                 >
                                 <el-input
                                     :value="form.item.purchase_unit_price"
-                                    readonly
+                                    class="input-locked"
+                                    suffix-icon="el-icon-lock"
+                                    disabled
                                 >
                                 </el-input>
                             </div>
@@ -511,9 +592,17 @@
                                 </template>
                             </label>
                             <vue-ckeditor
-                                v-model="form.name_product_pdf"
+                                v-if="showDialog && !showDialogNewItem"
+                                ref="namePdfEditor"
+                                :value="form.name_product_pdf"
                                 :editors="editors"
                                 type="classic"
+                                @input="onNameProductPdfInput"
+                                @ready="onNamePdfEditorReady"
+                                @keydown.native="onNamePdfUserEdit"
+                                @mousedown.native="onNamePdfUserEdit"
+                                @focusin.native="onNamePdfUserEdit"
+                                @focusout.native="onNamePdfUserBlur"
                             ></vue-ckeditor>
                         </div>
                     </div>
@@ -563,7 +652,7 @@
                                             <td
                                                 class="text-center align-middle"
                                             >
-                                                {{ row.unit_type_id }}
+                                                {{ row.unit_type_label || row.unit_type_id }}
                                             </td>
                                             <td
                                                 class="text-center align-middle"
@@ -605,7 +694,32 @@
                             </div>
                         </div>
 
-                        <div v-if="showDiscounts" class="col-md-12 mt-2">
+                        <div v-if="requiredAttributes.length" class="col-md-12 mt-2">
+                            <el-alert
+                                :type="inactiveRequiredAttributes.length ? 'error' : 'warning'"
+                                :closable="false"
+                                show-icon
+                                :title="`El tipo de operación ${operationTypeId} exige atributos en cada producto (SUNAT)`"
+                            >
+                                <div>
+                                    Complete en "Atributos":
+                                    {{ requiredAttributes.map(row => row.id).join(', ') }}.
+                                </div>
+                                <div v-if="inactiveRequiredAttributes.length" class="mt-1">
+                                    Desactivados en el catálogo:
+                                    {{ inactiveRequiredAttributes.map(row => `${row.id} ${row.description}`).join('; ') }}.
+                                    <el-button
+                                        class="ml-2"
+                                        size="mini"
+                                        type="primary"
+                                        :loading="activating_required_attributes"
+                                        @click.prevent="activateRequiredAttributes"
+                                    >Activar atributos</el-button>
+                                </div>
+                            </el-alert>
+                        </div>
+
+                        <div v-if="showDiscounts || requiredAttributes.length" class="col-md-12 mt-2">
                             <el-collapse v-model="activePanel">
                                 <!--                                <el-collapse-item-->
                                 <!--                                    v-if="!(recordItem != null)"-->
@@ -853,7 +967,26 @@
                                                             </el-select>
                                                         </td>
                                                         <td>
+                                                            <el-date-picker
+                                                                v-if="attributeInput(row.attribute_type_id) === 'date'"
+                                                                v-model="row.value"
+                                                                type="date"
+                                                                format="dd/MM/yyyy"
+                                                                value-format="yyyy-MM-dd"
+                                                                style="width: 100%;"
+                                                                @change="inputAttribute(index)"
+                                                            ></el-date-picker>
+                                                            <el-input-number
+                                                                v-else-if="attributeInput(row.attribute_type_id) === 'number'"
+                                                                v-model="row.value"
+                                                                :min="1"
+                                                                :precision="0"
+                                                                controls-position="right"
+                                                                style="width: 100%;"
+                                                                @change="inputAttribute(index)"
+                                                            ></el-input-number>
                                                             <el-input
+                                                                v-else
                                                                 v-model="row.value"
                                                                 @input="
                                                                     inputAttribute(
@@ -896,19 +1029,6 @@
             <!-- @todo: Mejorar evitando duplicar codigo -->
             <!-- Ocultar en cel -->
 
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()"
-                    >Cerrar</el-button
-                >
-                <el-button
-                    v-if="form.item_id"
-                    class="add"
-                    native-type="submit"
-                    type="primary"
-                >
-                    {{ titleAction }}
-                </el-button>
-            </div>
             <!-- @todo: Mejorar evitando duplicar codigo -->
             <!-- Ocultar en cel -->
         </form>
@@ -959,12 +1079,66 @@
             :documentId="documentId"
         >
         </select-lots-form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()"
+                >Cerrar</el-button
+            >
+            <el-button
+                v-if="form.item_id"
+                class="add"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+            >
+                {{ titleAction }}
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
 .el-select-dropdown {
     margin-right: 5% !important;
     max-width: 80% !important;
+}
+.el-select-items .variation-child-option {
+    padding-left: 34px;
+    background: #faf9ff;
+    height: auto;
+    line-height: 1.4;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+.el-select-items .variation-group-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 20px 5px 20px;
+    background: #f2f2f5;
+    font-size: 12px;
+    font-weight: 600;
+    color: #606266;
+}
+.el-select-items .variation-group-header small {
+    margin-left: auto;
+    font-weight: 400;
+}
+.el-select-items .variation-group-header__dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.el-select-items .variation-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #4b3fd4;
+    background: #eceafd;
+    border-radius: 99px;
+    padding: 1px 8px;
+    margin-left: 6px;
+    vertical-align: middle;
 }
 .el-button + .el-button {
     margin-left: 0;
@@ -976,7 +1150,10 @@
 
 <script>
 import ItemForm from "../../items/form.vue";
+import {itemDocumentCurrency} from '@mixins/item-document-currency'
+import VariationChips from "../../items/partials/variation_chips.vue";
 import LotsGroup from "./lots_group.vue";
+import HelpTooltip from "@components/HelpTooltip.vue";
 
 import { calculateRowItem } from "../../../../helpers/functions";
 import WarehousesDetail from "./select_warehouses.vue";
@@ -992,7 +1169,17 @@ import {
 import Keypress from "vue-keypress";
 import HistorySalesForm from "../../../../../../modules/Pos/Resources/assets/js/views/history/sales.vue";
 import { checkPermissionEditPrices } from "@mixins/check-permission-edit-prices";
+import { ensureActiveAffectationIgvType } from "@mixins/ensure-active-affectation-igv-type";
+import { itemVariations } from "@mixins/item-variations";
+import { nameProductPdfEditor } from "@mixins/name-product-pdf-editor";
 import WeightedAverageCost from "@components/items/WeightedAverageCost.vue";
+import {
+    attributeInputType,
+    missingRequiredAttributes,
+    syncAttributeDates,
+} from "../../../../helpers/itemAttributes";
+
+const SEARCH_BY_BARCODE_KEY = "document_item_search_item_by_barcode";
 
 export default {
     name: "DocumentPartialItem",
@@ -1017,19 +1204,24 @@ export default {
         "permissionEditItemPrices",
         "selectedOptionPrice",
         "documentId",
-        'isCreditNote'
+        'isCreditNote',
+        'presetItemId',
+        // solo "Producto manual" (notas de comprobantes de otro sistema)
+        'onlyVariousItem'
     ],
     components: {
         ItemForm,
+        VariationChips,
         WarehousesDetail,
         Keypress,
         LotsGroup,
         SelectLotsForm,
-        HistorySalesForm,
         "vue-ckeditor": VueCkeditor.component,
-        WeightedAverageCost
+        HistorySalesForm,
+        WeightedAverageCost,
+        HelpTooltip
     },
-    mixins: [checkPermissionEditPrices],
+    mixins: [itemDocumentCurrency, checkPermissionEditPrices, ensureActiveAffectationIgvType, itemVariations, nameProductPdfEditor],
     data() {
         return {
             selected_price_id: null,
@@ -1055,6 +1247,8 @@ export default {
             discount_types: [],
             charge_types: [],
             attribute_types: [],
+            operation_required_attributes: {},
+            activating_required_attributes: false,
             use_price: 1,
             change_affectation_igv_type_id: false,
             activePanel: 0,
@@ -1080,12 +1274,16 @@ export default {
             showDialogHistorySales: false,
             history_item_id: null,
             loading_dialog: false,
+            loading_tables: false,
+            tables_promise: null,
             validate_stock_add_item: false,
             //item_unit_type: {}
             input_search_by_serie: "",
             various_item: false,
             various_item_barcode: "VARIOUS_ITEM",
-            itemSearchTerm: ''
+            itemSearchTerm: '',
+            createProductOptionValue: '__create_product__',
+            namePdfEditorKey: 0
         };
     },
     watch: {
@@ -1101,11 +1299,15 @@ export default {
         this.$store.commit("setConfiguration", this.configuration);
         this.initForm();
         this.$eventHub.$on("reloadDataItems", item_id => {
+            // sin catalogos cargados el modal aun no se abrio: al abrirlo trae la lista fresca
+            if (!this.tables_promise) return;
             this.reloadDataItems(item_id);
             this.itemSearchTerm = ''
         });
         this.$eventHub.$on("establishmentChanged", () => {
-            this.getTables();
+            if (!this.tables_promise) return;
+            this.tables_promise = null;
+            this.ensureTables();
         });
         if (this.displayDiscount !== undefined) {
             if (this.displayDiscount == true) {
@@ -1116,17 +1318,25 @@ export default {
         }
     },
     mounted() {
-        this.getTables();
-        this.$eventHub.$on("reloadDataItems", item_id => {
-            this.reloadDataItems(item_id);
-        });
-
+        // La opción "Buscar por código de barras" se recuerda entre recargas
+        try {
+            const stored = localStorage.getItem(SEARCH_BY_BARCODE_KEY);
+            if (stored !== null) {
+                this.search_item_by_barcode = JSON.parse(stored) === true;
+            }
+        } catch (e) {}
         this.$eventHub.$on("selectWarehouseId", warehouse_id => {
             this.form.warehouse_id = warehouse_id;
         });
         this.canCreateProduct();
     },
     computed: {
+        requiredAttributes() {
+            return (this.operation_required_attributes || {})[this.operationTypeId] || [];
+        },
+        inactiveRequiredAttributes() {
+            return this.requiredAttributes.filter(row => !row.active);
+        },
         ...mapState([
             "colors",
             "CatItemUnitsPerPackage",
@@ -1149,6 +1359,12 @@ export default {
             "deb",
             "config"
         ]),
+        createProductOptionLabel() {
+            if (!this.itemSearchTerm) {
+                return "Crear producto";
+            }
+            return `Crear producto "${this.itemSearchTerm}"`;
+        },
         canShowExtraData: function() {
             if (
                 this.config &&
@@ -1215,6 +1431,13 @@ export default {
                 return this.isCreditNoteAndType03;
             return false;
         },
+        /**
+         * El ítem viene impuesto por el documento (ej. penalidad en la ND motivo 13),
+         * por lo que no se permite cambiarlo ni alterar su afectación.
+         */
+        hasPresetItem() {
+            return !!this.presetItemId;
+        },
         isOpenFromInvoice() {
             if (this.isFromInvoice !== undefined && this.isFromInvoice)
                 return this.isFromInvoice;
@@ -1270,6 +1493,8 @@ export default {
     methods: {
         async addItemQuickSale(item, operation_type_id) {
             // console.log("addItemQuickSale", item.id)
+            // se invoca por $refs sin abrir el modal
+            await this.ensureTables();
 
             const operation_type = _.find(this.operation_types, {
                 id: operation_type_id
@@ -1314,8 +1539,23 @@ export default {
         ItemOptionDescriptionView(item) {
             return ItemOptionDescription(item);
         },
+        // Catalogos al primer open (o primer uso por $refs); se reintenta si falla
+        ensureTables() {
+            if (!this.tables_promise) {
+                this.loading_tables = true;
+                this.tables_promise = this.getTables()
+                    .catch(error => {
+                        this.tables_promise = null;
+                        console.log(error);
+                    })
+                    .finally(() => {
+                        this.loading_tables = false;
+                    });
+            }
+            return this.tables_promise;
+        },
         getTables() {
-            this.$http.get(`/${this.resource}/item/tables`).then(response => {
+            return this.$http.get(`/${this.resource}/item/tables`).then(response => {
                 let data = response.data;
                 this.all_items = data.items;
                 this.operation_types = data.operation_types;
@@ -1324,6 +1564,7 @@ export default {
                 this.discount_types = data.discount_types;
                 this.charge_types = data.charge_types;
                 this.attribute_types = data.attribute_types;
+                this.operation_required_attributes = data.operation_required_attributes || {};
                 this.is_client = data.is_client;
                 this.validate_stock_add_item = data.validate_stock_add_item;
 
@@ -1448,13 +1689,19 @@ export default {
                     .get(`/${this.resource}/search-items/`, { params })
                     .then(response => {
                         this.items = response.data.items;
-                        this.loading_search = false;
                         this.enabledSearchItemsBarcode(input);
                         this.enabledSearchItemBySeries(input);
                         if (this.items.length == 0) {
                             this.filterItems();
                             this.items = [];
                         }
+                    })
+                    .catch(() => {
+                        this.$message.error('No se pudo completar la búsqueda de productos');
+                    })
+                    .then(() => {
+                        // se ejecuta siempre: evita que el "Cargando..." quede colgado si la petición falla
+                        this.loading_search = false;
                     });
             } else {
                 await this.filterItems();
@@ -1607,6 +1854,8 @@ export default {
                 ? " Editar Producto o Servicio"
                 : " Agregar Producto o Servicio";
             this.titleAction = this.recordItem ? " Editar" : " Agregar";
+
+            await this.ensureTables();
             let operation_type = await _.find(this.operation_types, {
                 id: this.operationTypeId
             });
@@ -1643,8 +1892,11 @@ export default {
                 this.isUpdateWarehouseId = this.recordItem.warehouse_id;
 
                 if (this.isOpenFromInvoice) {
-                    this.form.attributes = this.recordItem.attributes;
-                    this.form.discounts = this.recordItem.discounts;
+                    this.form.attributes = [...(this.recordItem.attributes || [])];
+                    this.ensureRequiredAttributeRows();
+                    this.form.discounts = this.prepareDiscountsForEdit(
+                        this.recordItem.discounts
+                    );
                     this.form.charges = this.recordItem.charges;
                 }
 
@@ -1653,6 +1905,11 @@ export default {
                     this.form.item.currency_type_symbol =
                         this.currencyTypeIdActive == "PEN" ? "S/" : "$";
 
+                    // las series son las del comprobante afectado, en cualquier tipo de nota.
+                    // changeItem() dejo las series en stock del catalogo (has_sale = false):
+                    // con esas, al pulsar Editar ninguna figuraba seleccionada y la cantidad no cuadraba
+                    this.form.item.lots = this.recordItem.item.lots || [];
+
                     if (
                         this.documentTypeId == "07" &&
                         this.noteCreditOrDebitTypeId == "07"
@@ -1660,10 +1917,10 @@ export default {
                         this.form.document_item_id = this.recordItem.id
                             ? this.recordItem.id
                             : this.recordItem.document_item_id;
-                        this.form.item.lots = this.recordItem.item.lots;
                         await this.regularizeLots();
-                        this.lots = this.form.item.lots;
                     }
+
+                    this.lots = this.form.item.lots;
                 } else {
                     this.form.item.lots = this.recordItem.item.lots;
                     this.lots = this.recordItem.item.lots;
@@ -1673,6 +1930,7 @@ export default {
 
                 if (this.recordItem.item.name_product_pdf) {
                     this.form.name_product_pdf = this.recordItem.item.name_product_pdf;
+                    this.applyNamePdfEditor();
                 }
                 // if(this.recordItem.name_product_pdf){
                 //     this.form.name_product_pdf = this.recordItem.name_product_pdf
@@ -1693,10 +1951,29 @@ export default {
             } else {
                 this.isUpdateWarehouseId = null;
 
-                if (this.various_item) {
+                if (this.hasPresetItem) {
+                    //el ítem lo impone el documento, se carga y queda bloqueado
+                    this.various_item = false;
+                    await this.reloadDataItems(this.presetItemId);
+                } else if (this.various_item) {
                     await this.setFocusSelectItem();
+                } else if (this.onlyVariousItem) {
+                    // si no existe el producto manual, setVariousItem lo avisa y vuelve al buscador
+                    this.various_item = true;
+                    await this.setVariousItem();
+                    if (this.various_item) return;
+                    await this.$nextTick();
                 }
             }
+            if (this.hasPresetItem) {
+                //el ítem ya está definido, el foco va directo al monto
+                this.$nextTick(() => {
+                    if (this.$refs.inputUnitPrice) this.$refs.inputUnitPrice.focus();
+                });
+
+                return;
+            }
+
             this.$refs.selectSearchNormal.$el
                 .getElementsByTagName("input")[0]
                 .focus();
@@ -1716,22 +1993,53 @@ export default {
                         }`
                     )
                     .then(response => {
-                        let all_lots = this.form.item.lots;
-                        let available_lots = response.data;
+                        // solo quedan las series que siguen vendidas (sin devolver en otra nota).
+                        // Se filtra en lugar de hacer splice dentro del forEach: al borrar, los
+                        // indices se corren y la serie siguiente se saltaba, quedando seleccionada
+                        // una serie ya devuelta y descuadrando la cantidad de series
+                        const available_ids = response.data.map(it => it.id);
 
-                        all_lots.forEach((lot, index) => {
-                            let exist_lot = _.find(available_lots, it => {
-                                return it.id == lot.id;
-                            });
-
-                            if (!exist_lot) {
-                                this.form.item.lots.splice(index, 1);
-                            }
+                        this.form.item.lots = this.form.item.lots.filter(lot => {
+                            return available_ids.some(id => id == lot.id);
                         });
                     })
                     .catch(error => {})
                     .then(() => {});
             }
+        },
+        /**
+         * El calculo guarda en `amount` el monto NETO de los descuentos que
+         * afectan la base imponible (monto tecleado / 1.18). El input del modal
+         * es ese mismo campo y al guardar se vuelve a leer como monto CON IGV,
+         * asi que hay que devolverlo a bruto al abrir. Sin esto el descuento se
+         * divide entre el IGV en cada edicion y se va achicando solo.
+         *
+         * Se trabaja sobre copias: mientras el modal esta abierto la fila
+         * original no se toca, y si se cancela no queda a medio editar.
+         */
+        prepareDiscountsForEdit(discounts) {
+            const list = discounts ? Object.values(discounts) : [];
+            const igv_factor = 1 + this.percentageIgv;
+
+            return list.map(discount => {
+                const row = Object.assign({}, discount);
+
+                const affects_base = row.discount_type
+                    ? !!row.discount_type.base
+                    : row.discount_type_id === "00";
+
+                // Solo con monto fijo: si es porcentaje, el input es
+                // row.percentage y amount se recalcula al guardar.
+                if (affects_base && row.is_amount) {
+                    const net = row.amount_without_rounded
+                        ? parseFloat(row.amount_without_rounded)
+                        : parseFloat(row.amount);
+
+                    row.amount = _.round(net * igv_factor, 2);
+                }
+
+                return row;
+            });
         },
         clickAddDiscount() {
             this.form.discounts.push({
@@ -1804,28 +2112,97 @@ export default {
                 attribute_type.description;
             this.inputAttribute(index);
         },
+        // Mismos códigos que ItemAttributeInput (backend): la fecha va en StartDate/EndDate
+        // y los días en DurationMeasure; si no, SUNAT rechaza con 3065.
+        attributeInput(code) {
+            return attributeInputType(code);
+        },
         inputAttribute(index) {
-            let value = this.form.attributes[index].value;
-            let hotelAttributes = ["4003", "4004"];
+            syncAttributeDates(this.form.attributes[index]);
+        },
+        // Con un tipo de operación que exige atributos (0202 hospedaje) se agregan
+        // las filas vacías para que el usuario solo complete los datos.
+        ensureRequiredAttributeRows() {
+            if (!this.requiredAttributes.length) return;
+            if (!Array.isArray(this.form.attributes)) this.form.attributes = [];
 
-            this.form.attributes[index].start_date = hotelAttributes.includes(
-                this.form.attributes[index].attribute_type_id
-            )
-                ? value
-                : null;
+            this.requiredAttributes.forEach(required => {
+                const exists = this.form.attributes.some(row => String(row.attribute_type_id) === required.id);
+                if (exists) return;
+                this.form.attributes.push({
+                    attribute_type_id: required.id,
+                    description: required.description,
+                    value: null,
+                    start_date: null,
+                    end_date: null,
+                    duration: null
+                });
+            });
+            this.activePanel = "1";
+        },
+        validateRequiredAttributes() {
+            if (!this.requiredAttributes.length) return null;
+
+            if (this.inactiveRequiredAttributes.length) {
+                return `Active los atributos ${this.inactiveRequiredAttributes.map(row => row.id).join(", ")} para el tipo de operación ${this.operationTypeId}.`;
+            }
+
+            const missing_codes = missingRequiredAttributes(this.operationTypeId, this.form.attributes);
+            const missing = this.requiredAttributes.filter(required => missing_codes.includes(required.id));
+
+            if (!missing.length) return null;
+
+            return `Complete los atributos obligatorios: ${missing.map(row => `${row.id} ${row.description}`).join("; ")}`;
+        },
+        async activateRequiredAttributes() {
+            this.activating_required_attributes = true;
+            try {
+                const response = await this.$http.post(`/${this.resource}/item/required-attributes/activate`, {
+                    operation_type_id: this.operationTypeId
+                });
+                if (!response.data.success) {
+                    return this.$message.error(response.data.message);
+                }
+                this.attribute_types = response.data.attribute_types;
+                this.operation_required_attributes = response.data.operation_required_attributes || {};
+                this.ensureRequiredAttributeRows();
+                this.$message.success(response.data.message);
+            } catch (error) {
+                this.$message.error("No se pudieron activar los atributos.");
+            } finally {
+                this.activating_required_attributes = false;
+            }
         },
         close() {
             this.initForm();
             this.$emit("update:showDialog", false);
         },
         async changeItem() {
+            if (this.form.item_id === this.createProductOptionValue) {
+                this.form.item_id = null;
+                this.openNewItemDialog();
+                return;
+            }
+            // la presentación elegida pertenece al producto anterior: no debe sobrevivir al cambio
+            this.item_unit_type = {};
+            this.form.item_unit_type_id = null;
+            const selected_item = _.find(this.items, {'id': this.form.item_id});
+            if (!selected_item) {
+                return;
+            }
+
+            if (this.expandParentItem(selected_item)) {
+                return;
+            }
+
             this.clearExtraInfoItem();
 
             this.clearExtraInfoItem()
 
             this.form.item = _.find(this.items, {'id': this.form.item_id});
             this.form.item = this.setExtraFieldOfitem(this.form.item)
-            this.form.item_unit_types = _.find(this.items, {'id': this.form.item_id}).item_unit_types
+            if (!this.recordItem) this.form.item = this.itemInDocumentCurrency(this.form.item)
+            this.form.item_unit_types = this.form.item.item_unit_types
             this.form.unit_price_value = this.form.item.sale_unit_price;
 
             // Aplicar precio según la opción seleccionada
@@ -1855,6 +2232,7 @@ export default {
             this.form.has_igv = this.form.item.has_igv;
             this.form.has_plastic_bag_taxes = this.form.item.has_plastic_bag_taxes;
             this.form.affectation_igv_type_id = this.form.item.sale_affectation_igv_type_id;
+            this.ensureActiveAffectationIgvType();
             this.form.quantity = 1;
             this.cleanTotalItem();
             this.showListStock = true;
@@ -1865,6 +2243,7 @@ export default {
             this.form.percentage_isc = this.form.item.percentage_isc;
             this.form.system_isc_type_id = this.form.item.system_isc_type_id;
 
+            this.form.attributes = [];
             if (this.hasAttributes()) {
                 const contex = this;
                 this.form.item.attributes.forEach(row => {
@@ -1878,6 +2257,7 @@ export default {
                     });
                 });
             }
+            this.ensureRequiredAttributeRows();
 
             this.form.lots_group = this.form.item.lots_group;
             this.setExtraElements(this.form.item);
@@ -1892,28 +2272,27 @@ export default {
 
             //this.item_unit_types = this.form.item.item_unit_types;
             //(this.item_unit_types.length > 0) ? this.has_list_prices = true : this.has_list_prices = false;
-            if (
-                this.form.item.name_product_pdf &&
-                this.config.item_name_pdf_description
-            ) {
-                this.form.name_product_pdf = this.form.item.name_product_pdf;
-            }
-
-            this.addDescriptionToDocumentItem();
+            this.syncNameProductPdf();
 
             this.getLastPriceItem();
         },
         addDescriptionToDocumentItem() {
             if (this.canAddDescriptionToDocumentItem) {
                 const name = this.form.item.description
-                    ? `<p>${this.form.item.description}</p>`
+                    ? `<p>${this.escapePdfText(this.form.item.description)}</p>`
                     : "";
                 const description = this.form.item.name
-                    ? `<p>${this.form.item.name}</p>`
+                    ? `<p>${this.escapePdfText(this.form.item.name)}</p>`
                     : "";
 
                 this.form.name_product_pdf = `${name}${description}`;
             }
+        },
+        escapePdfText(value) {
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
         },
         focusTotalItem(change) {
             if (!change && this.form.item.calculate_quantity) {
@@ -1968,6 +2347,7 @@ export default {
             );
         },
         async clickAddItem() {
+            this.commitNameProductPdf();
             if (this.isRestrictedForSale)
                 return this.$message.error(
                     "No puede agregar el producto, está restringido para venta."
@@ -1979,21 +2359,17 @@ export default {
                     return this.$message.error(validate_current_stock.message);
             }
 
-            if (this.config.condition_sale_purchase_price_to_item) {
-                if (
-                    this.form.unit_price_value <
-                    this.form.item.purchase_unit_value
-                )
-                    return this.$message.error(
-                        "El Precio Unitario debe ser mayor o igual al costo de compra"
-                    );
-            }
-
             if (
                 !this.form.item.description ||
                 !this.form.item.description.trim().length
             ) {
                 return this.$message.error("La descripción es requerida");
+            }
+
+            const required_attributes_error = this.validateRequiredAttributes();
+            if (required_attributes_error) {
+                this.activePanel = "1";
+                return this.$message.error(required_attributes_error);
             }
 
             if (this.isNoteErrorDescription) {
@@ -2021,6 +2397,8 @@ export default {
 
             if (this.validateTotalItem().total_item) return;
 
+            if (!(await this.ensureActiveAffectationIgvType())) return false;
+
             let affectation_igv_type_id = this.form.affectation_igv_type_id;
             // let unit_price = (this.form.has_igv) ? this.form.unit_price_value : this.form.unit_price_value * 1.18;
             let unit_price = this.form.unit_price_value;
@@ -2038,18 +2416,16 @@ export default {
                 }
             }
 
-            //validar precio compra y venta
-            if (this.configuration) {
-                if (this.configuration.validate_purchase_sale_unit_price) {
-                    let val_purchase_unit_price = parseFloat(
-                        this.form.item.purchase_unit_price
-                    );
+            // No vender por debajo del precio de compra: se compara el precio con IGV
+            if (this.configuration && this.configuration.condition_sale_purchase_price_to_item) {
+                let val_purchase_unit_price = parseFloat(
+                    this.form.item.purchase_unit_price
+                );
 
-                    if (val_purchase_unit_price > parseFloat(unit_price)) {
-                        return this.$message.error(
-                            `El precio de compra no puede ser superior al precio de venta (P. Compra: ${val_purchase_unit_price})`
-                        );
-                    }
+                if (val_purchase_unit_price > parseFloat(unit_price)) {
+                    return this.$message.error(
+                        `El precio de venta (${parseFloat(unit_price).toFixed(2)}) es menor que el precio de compra (${val_purchase_unit_price.toFixed(2)})`
+                    );
                 }
             }
 
@@ -2057,7 +2433,12 @@ export default {
 
             this.form.unit_price = unit_price;
             this.form.item.unit_price = unit_price;
-            this.form.item.presentation = this.item_unit_type;
+            // solo se envía la presentación si es del producto de la línea; se copia el item
+            // para no compartir la referencia con el catálogo ni con otras filas
+            const own_unit_types = this.form.item.item_unit_types;
+            const is_own_presentation = _.isEmpty(this.item_unit_type) || !Array.isArray(own_unit_types) ||
+                own_unit_types.some(row => String(row.id) === String(this.item_unit_type.id));
+            this.form.item = { ...this.form.item, presentation: is_own_presentation ? this.item_unit_type : {} };
 
             let operation_type = await _.find(this.operation_types, {
                 id: this.operationTypeId
@@ -2190,7 +2571,8 @@ export default {
                 this.cleanItems();
             }
 
-            if (this.recordItem) {
+            //con ítem impuesto no queda nada más que elegir en el modal, se cierra
+            if (this.recordItem || this.hasPresetItem) {
                 this.close();
             } else {
                 this.setFocusSelectItem();
@@ -2271,6 +2653,7 @@ export default {
 
             this.form.unit_price_value = price;
             this.form.item.unit_type_id = this.item_unit_type.unit_type_id;
+            this.$set(this.form.item, 'unit_type_label', this.item_unit_type.unit_type_label || this.item_unit_type.unit_type_id);
         },
         getSelectedClass(row) {
             if (this.isSelectedPrice(row)) return "btn-success";
@@ -2290,6 +2673,7 @@ export default {
                 this.form.unit_price = this.form.item.sale_unit_price;
                 this.form.unit_price_value = this.form.item.sale_unit_price;
                 this.form.item.unit_type_id = this.form.item.original_unit_type_id;
+                this.$set(this.form.item, 'unit_type_label', this.form.item.original_unit_type_label || this.form.item.original_unit_type_id);
                 this.selected_price_id = null;
             } else {
                 let value = 0;
@@ -2317,6 +2701,7 @@ export default {
                 this.form.unit_price = value;
                 this.form.unit_price_value = value;
                 this.form.item.unit_type_id = row.unit_type_id;
+                this.$set(this.form.item, 'unit_type_label', row.unit_type_label || row.unit_type_id);
             }
 
             this.calculateQuantity();
@@ -2519,6 +2904,9 @@ export default {
         checkKey(e) {
             let code = e.event.code;
             if (code === "Escape") {
+                if (this.showDialogNewItem || !this.showDialog) {
+                    return;
+                }
                 this.close();
             }
         },
@@ -2543,11 +2931,12 @@ export default {
                         .get(`/items/last-sale`, { params })
                         .then(response => {
                             if (response.data.unit_price) {
-                                this.itemLastPrice = `Último precio de venta: ${
-                                    response.data.unit_price
-                                }`;
-                                this.value_item_last_price =
-                                    response.data.unit_price;
+                                const text = this.lastSalePriceText(
+                                    response.data.unit_price,
+                                    response.data.currency_type_id
+                                );
+                                this.itemLastPrice = `Último precio de venta: ${text}`;
+                                this.value_item_last_price = text;
                             }
                         });
                 }
@@ -2562,6 +2951,14 @@ export default {
             this.history_item_id = item.id;
             this.showDialogHistorySales = true;
             // console.log(item)
+        },
+        saveSearchByBarcodeSetting() {
+            try {
+                localStorage.setItem(
+                    SEARCH_BY_BARCODE_KEY,
+                    JSON.stringify(this.search_item_by_barcode)
+                );
+            } catch (e) {}
         },
         async setVariousItem() {
             if (this.various_item) {
@@ -2598,6 +2995,9 @@ export default {
             this.filterItems();
         },
         openNewItemDialog() {
+            this.namePdfToken = (this.namePdfToken || 0) + 1;
+            clearTimeout(this._namePdfTimer);
+            this.namePdfLock = false;
             this.showDialogNewItem = true;
         },
     }

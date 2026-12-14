@@ -53,7 +53,7 @@
 </head>
 <body>
 <div>
-    <h3 align="center" class="title"><strong>Reporte Tramite</strong></h3>
+    <h3 align="center" class="title"><strong>Reporte Trámite</strong></h3>
 </div>
 <div style="margin-top:20px; margin-bottom:20px;">
     <table>
@@ -83,7 +83,7 @@
                 <thead>
                 <tr>
                     <th>#</th>
-                    <th>Numero de expediente</th>
+                    <th>Número de expediente</th>
                     <th>Fecha/Hora registro</th>
                     <th>Remitente</th>
                     <th>Proceso</th>

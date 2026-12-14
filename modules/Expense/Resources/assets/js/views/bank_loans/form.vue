@@ -193,7 +193,7 @@
                         <!--                                     + Agregar detalle -->
                         <div class="col-lg-2 col-md-6 mt-4">
                             <div class="form-group">
-                                <button class="btn waves-effect waves-light btn-primary"
+                                <button class="btn btn-primary"
                                         type="button"
                                         @click.prevent="showDialogAddItem = true">
                                     + Agregar detalle
@@ -220,13 +220,13 @@
                                     <tr v-for="(row, index) in form.items">
                                         <td>{{ index + 1 }}</td>
                                         <td>{{ row.description }}</td>
-                                        <td class="text-end">{{ currency_type.symbol }} {{ row.total_ingress }}</td>
-                                        <td class="text-end">{{ currency_type.symbol }} {{ row.total_interest }}</td>
-                                        <td class="text-end">{{ currency_type.symbol }} {{ row.total }}</td>
+                                        <td class="text-end">{{ currency_type.symbol }} {{ formatDecimal(row.total_ingress) }}</td>
+                                        <td class="text-end">{{ currency_type.symbol }} {{ formatDecimal(row.total_interest) }}</td>
+                                        <td class="text-end">{{ currency_type.symbol }} {{ formatDecimal(row.total) }}</td>
                                         <td class="text-end">
-                                            <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                            <button class="btn btn-xs btn-danger btn-shad"
                                                     type="button"
-                                                    @click.prevent="clickRemoveItem(index)">x
+                                                    @click.prevent="clickRemoveItem(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                             </button>
                                         </td>
                                     </tr>
@@ -237,7 +237,7 @@
                         <div class="col-md-12">
                             <h3 v-if="form.total > 0"
                                 class="text-end">
-                                <b>TOTAL: </b>{{ currency_type.symbol }} {{ form.total }}</h3>
+                                <b>TOTAL: </b>{{ currency_type.symbol }} {{ formatDecimal(form.total) }}</h3>
                         </div>
                     </div>
 
@@ -319,10 +319,10 @@
                                     </td>
                                     <td class="text-center">
                                         <button v-if="index > 0"
-                                                class="btn waves-effect waves-light btn-xs btn-danger"
+                                                class="btn btn-xs btn-danger btn-shad"
                                                 type="button"
                                                 @click.prevent="clickRemoveFee(index)">
-                                            <i class="fa fa-trash"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                         </button>
                                     </td>
                                 </tr>
@@ -387,6 +387,7 @@ import LoanOptions from './partials/options.vue'
 import {exchangeRate, functions} from '../../../../../../../resources/js/mixins/functions'
 import {mapActions, mapState} from "vuex";
 import moment from "moment";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 
 export default {
@@ -401,7 +402,8 @@ export default {
     },
     mixins: [
         functions,
-        exchangeRate
+        exchangeRate,
+        decimalQuantity
     ],
     computed: {
         ...mapState([
@@ -456,7 +458,8 @@ export default {
                 this.$store.commit('setEstablishment', data.establishment);
                 this.banks = data.banks
                 this.form.currency_type_id = (this.currency_types.length > 0) ? this.currency_types[0].id : null
-                this.form.establishment_id = (this.establishment.id) ? this.establishment.id : null
+                const establishment = data.establishment || this.establishment
+                this.form.establishment_id = (establishment && establishment.id) ? establishment.id : null
                 this.form.bank_loan_type_id = (this.bank_loan_types.length > 0) ? this.bank_loan_types[0].id : null
                 this.form.loan_reason_id = (this.bank_loan_reasons.length > 0) ? this.bank_loan_reasons[0].id : null
                 this.$store.commit('setPaymentMethodTypes', data.payment_destinations)
@@ -680,6 +683,14 @@ export default {
                 }
             }
 
+            // Las cuotas deben sumar el total del préstamo (tolerancia de 1 céntimo).
+            const fee_total = _.round(_.sumBy(this.form.fee, row => parseFloat(row.amount) || 0), 2)
+            const loan_total = _.round(parseFloat(this.form.total) || 0, 2)
+            // En céntimos enteros: 100 - 99.99 en coma flotante no da 0.01 exacto.
+            if (Math.abs(Math.round(fee_total * 100) - Math.round(loan_total * 100)) > 1) {
+                return this.$message.error(`Las cuotas suman ${fee_total.toFixed(2)} y el total del préstamo es ${loan_total.toFixed(2)}`)
+            }
+
             this.loading_submit = true
             this.$http.post(`/${this.resource}`, this.form)
                 .then(response => {
@@ -770,16 +781,16 @@ export default {
 
             if (isNaN(total)) total = 0;
 
+            // Reparto en partes iguales; la última cuota se lleva el resto del
+            // redondeo para que siempre sumen exacto (100 en 3 = 33.33 + 33.33 + 33.34).
             let accumulated = 0;
             let amount = _.round(total / fee_count, 2);
 
-            _.forEach(this.form.fee, row => {
-                accumulated += amount;
-                if (total - accumulated < 0) {
-                    amount = _.round(total - accumulated + amount, 2);
-                }
-                row.amount = amount;
-
+            _.forEach(this.form.fee, (row, index) => {
+                row.amount = (index === fee_count - 1)
+                    ? _.round(total - accumulated, 2)
+                    : amount;
+                accumulated = _.round(accumulated + row.amount, 2);
             })
         },
     }

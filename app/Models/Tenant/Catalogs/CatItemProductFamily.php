@@ -4,6 +4,7 @@
 
     namespace App\Models\Tenant\Catalogs;
 
+    use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
     use App\Models\Tenant\ModelTenant;
     use Carbon\Carbon;
     use Hyn\Tenancy\Traits\UsesTenantConnection;
@@ -19,6 +20,8 @@
      */
     class CatItemProductFamily extends ModelTenant
     {
+        use CachesCatalogQueries;
+
         use UsesTenantConnection;
 
         protected $table = 'cat_item_product_family';

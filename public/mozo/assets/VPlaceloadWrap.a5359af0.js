@@ -1,0 +1,1 @@
+import{_ as o}from"./plugin-vue_export-helper.5a098b48.js";import{f as r,g as s,y as a}from"./vendor.3cba43a8.js";const n={},t={class:"placeload-wrap is-flex"};function _(e,c){return r(),s("div",t,[a(e.$slots,"default")])}var f=o(n,[["render",_]]);export{f as _};

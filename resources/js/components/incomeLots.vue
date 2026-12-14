@@ -4,7 +4,7 @@
         <div class="form-body">
             <div class="row" v-loading="loading">
                 <div class="col-md-12" >
-                    <el-button type="primary"  @click.prevent="clickAddLot()" >Agregar</el-button>
+                    <el-button class="me-2" type="primary"  @click.prevent="clickAddLot()" >Agregar</el-button>
                     <el-button type="success"  @click.prevent="clickImport()" >Importar</el-button>
                 </div>
                 <div class="col-md-12 mt-2" >
@@ -56,12 +56,8 @@
                             width="80"
                             label="Acciones">
                             <template slot-scope="scope"> 
-                                <el-button
-                                    size="mini"
-                                    type="danger"
-                                    icon="el-icon-delete" 
-                                    circle
-                                    @click.prevent="clickCancel(scope.row.index)"></el-button>
+                                <button type="button" class="btn btn-xs btn-danger btn-shad"
+                                    @click.prevent="clickCancel(scope.row.index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                             </template>
                         </el-table-column>
 
@@ -77,10 +73,10 @@
 
         </div>
 
-        <div class="form-actions text-right pt-2 mt-3">
-            <el-button @click.prevent="clickCancelSubmit()">Cancelar</el-button>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="clickCancelSubmit()">Cancelar</el-button>
             <el-button type="primary" @click="submit" >Guardar</el-button>
-        </div>
+        </span>
     </el-dialog>
 </template>
 

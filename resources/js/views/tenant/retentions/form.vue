@@ -91,7 +91,7 @@
                         <div class="row mt-2">
                             <div class="col-lg-2 col-md-6 d-flex align-items-end pt-2">
                                 <div class="form-group">
-                                    <button type="button" class="btn waves-effect waves-light btn-primary" @click.prevent="showDialogAddDocument = true">+ Agregar Documento</button>
+                                    <button type="button" class="btn btn-primary" @click.prevent="showDialogAddDocument = true">+ Agregar Documento</button>
                                 </div>
                             </div>
                         </div>
@@ -124,19 +124,19 @@
                                             <td><span v-text="row.date_of_retention"></span></td>
                                             <td><span v-text="row.currency_type_id"></span></td>
                                             <td class="text-end">
-                                                <span v-text="row.total_retention"></span>
+                                                <span v-text="formatDecimal(row.total_retention)"></span>
                                             </td>
                                             <td class="text-end">
-                                                <span v-text="row.total_document"></span>
+                                                <span v-text="formatDecimal(row.total_document)"></span>
                                             </td>
                                             <td class="text-end">
-                                                <span v-text="row.total_to_pay"></span>
+                                                <span v-text="formatDecimal(row.total_to_pay)"></span>
                                             </td>
                                             <td class="text-end">
-                                                <span v-text="row.total_payment"></span>
+                                                <span v-text="formatDecimal(row.total_payment)"></span>
                                             </td>
                                             <td class="text-end">
-                                                <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickRemoveDocument(index)">x</button>
+                                                <button type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickRemoveDocument(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                                             </td>
                                         </tr>
                                         </tbody>
@@ -144,9 +144,9 @@
                                 </div>
                             </div>
                             <div class="col-md-12">
-                                <p class="text-end" v-if="form.total_retention > 0">Total Retención :   {{ form.total_retention }}</p>
+                                <p class="text-end" v-if="form.total_retention > 0">Total Retención :   {{ formatDecimal(form.total_retention) }}</p>
                                 <template v-if="form.total > 0">
-                                    <h3 class="text-end"><b>Total : </b>  {{ form.total }}</h3>
+                                    <h3 class="text-end"><b>Total : </b>  {{ formatDecimal(form.total) }}</h3>
                                 </template>
                             </div>
                         </div>
@@ -178,9 +178,11 @@
     import RetentionFormDocument from './partials/document.vue'
     import SupplierForm from '../persons/form.vue'
     import RetentionOptions from './partials/options.vue'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
     export default {
         components: {RetentionFormDocument, SupplierForm, RetentionOptions},
+        mixins: [decimalQuantity],
         data() {
             return {
                 resource: 'retentions',

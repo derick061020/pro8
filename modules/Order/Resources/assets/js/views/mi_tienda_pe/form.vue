@@ -135,9 +135,9 @@
                                     </label>
                                     <el-select v-model="form.payment_destination_id"
                                                clearable
-                                               filterable>
+                                               filterable :disabled="destinationLockedForRow(form)" @change="onPaymentDestinationChange(form)">
                                         <el-option
-                                            v-for="option in payment_destinations"
+                                            v-for="option in destinationsForRow(form)"
                                             :key="option.id"
                                             :label="option.description"
                                             :value="option.id"
@@ -264,6 +264,8 @@
 </style>
 <script>
 
+    import {paymentDestinations} from '@mixins/payment-destinations'
+
 import {mapActions, mapState} from "vuex";
 
 export default {
@@ -278,6 +280,7 @@ export default {
             'mi_tienda_pe',
         ]),
     },
+    mixins: [paymentDestinations],
     data() {
         return {
             // establishments:[],

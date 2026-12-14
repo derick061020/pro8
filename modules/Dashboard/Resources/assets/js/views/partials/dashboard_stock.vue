@@ -32,8 +32,8 @@
                     </td>
                     <td>{{ row.warehouse }} </td>
                     <td  class="text-center">
-                        <button type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-primary m-1__2"
-                                    @click.prevent="clickProvision()"><i class="fas fa-shopping-cart"></i></button>
+                        <button type="button" style="min-width: 41px" class="btn btn-xs btn-primary btn-shad m-1__2"
+                                    @click.prevent="clickProvision()"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-shopping-cart"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M17 17h-11v-14h-2" /><path d="M6 5l14 1l-1 7h-13" /></svg></button>
                     </td>
 
                 </tr>

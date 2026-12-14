@@ -86,15 +86,15 @@
                                 {{ row.state_type_description }}
                             </span>
                         </td>
-                        <td class="text-end">{{ row.total_unaffected }}</td>
-                        <td class="text-end">{{ row.total_exonerated }}</td>
-                        <td class="text-end">{{ row.total_taxed }}</td>
-                        <td class="text-end">{{ row.total_igv }}</td>
-                        <td class="text-end">{{ row.total }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total_unaffected) }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total_exonerated) }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total_taxed) }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total_igv) }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total) }}</td>
                         <td class="text-end">
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="
                                     clickDownload(row.download_external_xml)
                                 "
@@ -103,7 +103,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="
                                     clickDownload(row.download_external_pdf)
                                 "
@@ -112,7 +112,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
                                 @click.prevent="
                                     clickDownload(row.download_external_cdr)
                                 "
@@ -142,8 +142,10 @@
 </style>
 <script>
 import DataTable from "../../../components/DataTable.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     components: { DataTable },
     data() {
         return {

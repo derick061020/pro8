@@ -270,6 +270,16 @@ class Contract extends ModelTenant
         return $this->hasMany(ContractPayment::class);
     }
 
+    /**
+     * El libro de caja saca los cobros de un contrato anulado.
+     *
+     * @return bool
+     */
+    public function isVoidedOrRejected()
+    {
+        return in_array((string) $this->state_type_id, self::VOIDED_REJECTED_IDS, true);
+    }
+
     public function scopeWhereNotChanged($query)
     {
         return $query->where('changed', false);

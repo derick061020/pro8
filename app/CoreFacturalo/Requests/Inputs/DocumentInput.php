@@ -4,18 +4,22 @@ namespace App\CoreFacturalo\Requests\Inputs;
 
 use App\CoreFacturalo\Requests\Inputs\Common\ActionInput;
 use App\CoreFacturalo\Requests\Inputs\Common\EstablishmentInput;
+use App\CoreFacturalo\Requests\Inputs\Common\ItemAttributeInput;
 use App\CoreFacturalo\Requests\Inputs\Common\LegendInput;
 use App\CoreFacturalo\Requests\Inputs\Common\PersonInput;
 use App\CoreFacturalo\Requests\Inputs\Transform\DocumentWebTransform;
 use App\Models\Tenant\Catalogs\DocumentType;
 use App\Models\Tenant\Company;
 use App\Models\Tenant\Document;
+use App\Models\Tenant\DocumentItem;
 use App\Models\Tenant\Item;
+use Exception;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Offline\Models\OfflineConfiguration;
 use Html2Text\Html2Text;
 use App\Models\Tenant\Configuration;
+use Modules\Sale\Services\PointSystemService;
 use Modules\Finance\Helpers\UploadFileHelper;
 
 
@@ -154,15 +158,16 @@ class DocumentInput
             'send_server' => false,
             'payment_method_type_id' => Functions::valueKeyInArray($inputs, 'payment_method_type_id'),
             'reference_data' => Functions::valueKeyInArray($inputs, 'reference_data'),
-            'terms_condition' => $inputs['terms_condition'] ?? '',
+            'terms_condition' => self::termsCondition($inputs),
             'dispatches_relateds' => $inputs['dispatches_relateds'] ?? null,
             'sale_notes_relateds' => $inputs['sale_notes_relateds'] ?? null,
             'payment_condition_id' => key_exists('payment_condition_id', $inputs) ? $inputs['payment_condition_id'] : '01',
             'fee' => Functions::valueKeyInArray($inputs, 'fee', []),
             'is_editable' => true,
-            'total_pending_payment' => Functions::valueKeyInArray($inputs, 'total_pending_payment', 0),
+            'total_pending_payment' => self::totalPendingWithDetraction($inputs) ?? Functions::valueKeyInArray($inputs, 'total_pending_payment', 0),
             // 'pending_amount_detraction' => Functions::valueKeyInArray($inputs, 'pending_amount_detraction', 0),
             'tip' => self::tip($inputs, $soap_type_id),
+            'collect_tip' => filter_var($inputs['collect_tip'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'ticket_single_shipment' => $ticket_single_shipment,
             'point_system' => $point_system_data['point_system'],
             'point_system_data' => $point_system_data['point_system_data'],
@@ -180,6 +185,24 @@ class DocumentInput
         ];
     }
 
+    private static function termsCondition($inputs)
+    {
+        $terms = $inputs['terms_condition'] ?? '';
+
+        if (trim(strip_tags(html_entity_decode($terms))) !== '') {
+            return $terms;
+        }
+
+        if (array_key_exists('show_terms_condition', $inputs)
+            && !filter_var($inputs['show_terms_condition'], FILTER_VALIDATE_BOOLEAN)) {
+            return '';
+        }
+
+        $configuration = Configuration::select('terms_condition_sale')->first();
+
+        return $configuration->terms_condition_sale ?? '';
+    }
+
 
     public static function items($inputs, $configuration = null)
     {
@@ -188,7 +211,7 @@ class DocumentInput
         if (array_key_exists('items', $inputs)) {
             $items = [];
             foreach ($inputs['items'] as $row) {
-                $item = Item::query()->find($row['item_id']);
+                $item = self::resolveItemForRow($row, $inputs);
                 /** @var Item $item */
 
                 if(key_exists('name_product_xml', $row)) {
@@ -228,6 +251,8 @@ class DocumentInput
                         'purchase_unit_price' => $item->purchase_unit_price ?? 0,
                         'exchanged_for_points' => $row['item']['exchanged_for_points'] ?? false,
                         'used_points_for_exchange' => $row['item']['used_points_for_exchange'] ?? null,
+                        'points_redeemed' => $row['item']['points_redeemed'] ?? null,
+                        'points_discount' => $row['item']['points_discount'] ?? null,
                         'currency_type_id' => $row['item']['currency_type_id'] ?? null
                     ],
                     'quantity' => $row['quantity'],
@@ -278,6 +303,38 @@ class DocumentInput
      * @param  array $row
      * @return string
      */
+    /**
+     * Producto de una línea. Fallback cuando falta item_id (ej. NC armada desde las filas
+     * del comprobante afectado, cuyo json item no trae id): item.id o el ítem del
+     * comprobante afectado con el mismo row.id. Si no se resuelve, error legible en vez
+     * de "Undefined array key item_id".
+     *
+     * @param array $row
+     * @param array $inputs
+     * @return Item
+     * @throws Exception
+     */
+    private static function resolveItemForRow($row, $inputs)
+    {
+        $item_id = $row['item_id'] ?? ($row['item']['id'] ?? null);
+
+        if (!$item_id && !empty($row['id']) && !empty($inputs['affected_document_id'])) {
+            $item_id = DocumentItem::where('id', $row['id'])
+                ->where('document_id', $inputs['affected_document_id'])
+                ->value('item_id');
+        }
+
+        // Del producto solo se leen campos propios para armar el ítem.
+        $item = $item_id ? Item::findWithoutRelations($item_id) : null;
+
+        if (!$item) {
+            $description = $row['item']['description'] ?? ($row['description'] ?? 'sin descripción');
+            throw new Exception("No se pudo determinar el producto (item_id) de la línea \"{$description}\"");
+        }
+
+        return $item;
+    }
+
     public static function getNameProductXml($row, $inputs)
     {
 
@@ -318,22 +375,14 @@ class DocumentInput
             if ($inputs['attributes']) {
                 $attributes = [];
                 foreach ($inputs['attributes'] as $row) {
-                    $attributes[] = [
-                        // 'attribute_type_id' => $row['attribute_type_id'] ?? null,
-                        // 'description' => $row['description'] ?? null,
-                        // 'value' => $row['value'] ?? null,
-                        // 'start_date' =>  $row['start_date'] ?? null,
-                        // 'end_date' => $row['end_date'] ?? null,
-                        // 'duration' =>  $row['duration'] ?? null,
-                        'attribute_type_id' => $row['attribute_type_id'],
-                        'description' => $row['description'],
-                        'value' => $row['value'],
-                        'start_date' =>  $row['start_date'],
-                        'end_date' => $row['end_date'],
-                        'duration' =>  $row['duration'],
-                    ];
+                    $attributes[] = ItemAttributeInput::normalize((array) $row);
                 }
-                return $attributes;
+                return collect($attributes)
+                    ->unique(function ($attribute) {
+                        return $attribute['attribute_type_id'] . '|' . $attribute['description'] . '|' . $attribute['value'];
+                    })
+                    ->values()
+                    ->all();
             }
         }
         return null;
@@ -405,9 +454,12 @@ class DocumentInput
                 foreach ($inputs['charges'] as $row) {
                     $charge_type_id = $row['charge_type_id'];
                     $description = $row['description'];
-                    $factor = $row['factor'];
-                    $amount = $row['amount'];
-                    $base = $row['base'];
+                    // Cast defensivo: un factor/base nulo o vacio (fila sin
+                    // montos, cliente de API) se serializa como tag vacio en el
+                    // XML y SUNAT rechaza el comprobante.
+                    $factor = (float) ($row['factor'] ?? 0);
+                    $amount = (float) ($row['amount'] ?? 0);
+                    $base = (float) ($row['base'] ?? 0);
 
                     $charges[] = [
                         'charge_type_id' => $charge_type_id,
@@ -431,9 +483,12 @@ class DocumentInput
                 foreach ($inputs['discounts'] as $row) {
                     $discount_type_id = $row['discount_type_id'];
                     $description = $row['description'];
-                    $factor = $row['factor'];
-                    $amount = $row['amount'];
-                    $base = $row['base'];
+                    // Cast defensivo: un factor/base nulo o vacio (fila sin
+                    // montos, cliente de API) se serializa como tag vacio en el
+                    // XML y SUNAT rechaza el comprobante.
+                    $factor = (float) ($row['factor'] ?? 0);
+                    $amount = (float) ($row['amount'] ?? 0);
+                    $base = (float) ($row['base'] ?? 0);
                     $is_amount = $row['is_amount'] ?? null; //registra si el descuento fue por monto o porcentaje
                     $amount_without_rounded = $row['amount_without_rounded'] ?? null; // monto sin redondear para cálculos posteriores, principalmente para descuentos que afectan base imponible del IGV
 
@@ -441,6 +496,7 @@ class DocumentInput
                         'discount_type_id' => $discount_type_id,
                         'amount_without_rounded'  => $amount_without_rounded,
                         'from_global_distribution' => $row['from_global_distribution'] ?? null, // para identificar si el descuento viene de una distribución global o es un descuento directo del item
+                        'from_points' => $row['from_points'] ?? null, // descuento por canje de puntos
                         'description' => $description,
                         'factor' => $factor,
                         'amount' => $amount,
@@ -462,8 +518,9 @@ class DocumentInput
                 foreach ($inputs['prepayments'] as $row) {
                     $number = $row['number'];
                     $document_type_id = $row['document_type_id'];
-                    $amount = $row['amount'];
-                    $total = $row['total'];
+                    // Mismo motivo: cbc:PaidAmount no puede ir vacio.
+                    $amount = (float) ($row['amount'] ?? 0);
+                    $total = (float) ($row['total'] ?? 0);
 
                     $prepayments[] = [
                         'number' => $number,
@@ -553,10 +610,30 @@ class DocumentInput
                 $percentage = $retention['percentage'];
                 $amount = $retention['amount'];
                 $base = $retention['base'];
-                $currency_type_id = $retention['currency_type_id'];
-                $exchange_rate = $retention['exchange_rate'];
-                $amount_pen = $retention['amount_pen'];
-                $amount_usd = $retention['amount_usd'];
+
+                // Retención en 0 (p. ej. sin operaciones gravadas): no se registra.
+                // En el XML saldría un AllowanceCharge con Amount 0.00 y SUNAT
+                // rechaza el comprobante con el código 2968.
+                if (round((float) $amount, 2) <= 0) {
+                    return null;
+                }
+
+                // SUNAT 3264: la base de retención no puede superar el importe total.
+                // Se corta aquí, antes de firmar, para no enviar un CPE que será rechazado.
+                $total = round((float) ($inputs['total'] ?? 0), 2);
+                if ($total > 0 && round((float) $base, 2) > $total) {
+                    throw new Exception(sprintf(
+                        'La base de la retención (%.2f) es mayor al importe total del comprobante (%.2f). Vuelva a calcular los totales antes de emitir.',
+                        round((float) $base, 2),
+                        $total
+                    ));
+                }
+
+                // Algunos formularios (p. ej. comprobante desde guía) no envían estos campos
+                $currency_type_id = $retention['currency_type_id'] ?? $inputs['currency_type_id'];
+                $exchange_rate = $retention['exchange_rate'] ?? ($inputs['exchange_rate_sale'] ?? 1);
+                $amount_pen = $retention['amount_pen'] ?? ($currency_type_id === 'PEN' ? $amount : round($amount * $exchange_rate, 2));
+                $amount_usd = $retention['amount_usd'] ?? ($currency_type_id === 'USD' ? $amount : ($exchange_rate > 0 ? round($amount / $exchange_rate, 2) : 0));
                 $guarantee_fund = isset($retention['guarantee_fund']) ? $retention['guarantee_fund'] : 0;
 
                 return [
@@ -580,6 +657,47 @@ class DocumentInput
         return null;
     }
 
+    /**
+     * Normaliza el monto de la detracción a soles enteros (RS 183-2004/SUNAT, Quinta Disposición Final):
+     * decimales menores a 0.5 se suprimen, desde 0.5 se sube al entero superior.
+     * Valores vacíos, cero o no numéricos se devuelven tal cual.
+     *
+     * @param mixed $amount
+     * @return mixed
+     */
+    public static function normalizeDetractionAmount($amount)
+    {
+        if (!is_numeric($amount) || (float)$amount == 0) {
+            return $amount;
+        }
+
+        return round((float)$amount, 0);
+    }
+
+    /**
+     * Neto pendiente de pago con detracción: total - detracción (la detracción siempre está en soles).
+     * Devuelve null si no hay detracción con monto > 0.
+     */
+    public static function totalPendingWithDetraction($inputs)
+    {
+        $detraction = $inputs['detraction'] ?? null;
+        $amount = is_array($detraction) ? self::normalizeDetractionAmount($detraction['amount'] ?? 0) : 0;
+
+        if (!is_numeric($amount) || (float)$amount <= 0) {
+            return null;
+        }
+
+        $total = (float) $inputs['total'];
+
+        if ($inputs['currency_type_id'] === 'PEN') {
+            return round($total - (float)$amount, 2);
+        }
+
+        $exchange_rate = (float) ($inputs['exchange_rate_sale'] ?? 0);
+
+        return $exchange_rate > 0 ? round($total - ((float)$amount / $exchange_rate), 2) : null;
+    }
+
     private static function detraction($inputs)
     {
         if (array_key_exists('detraction', $inputs)) {
@@ -589,7 +707,7 @@ class DocumentInput
                 $detraction = $inputs['detraction'];
                 $detraction_type_id = $detraction['detraction_type_id'];
                 $percentage = $detraction['percentage'];
-                $amount = $detraction['amount'];
+                $amount = self::normalizeDetractionAmount($detraction['amount']);
                 $payment_method_id = $detraction['payment_method_id'];
                 $bank_account = $detraction['bank_account'];
                 $guarantee_fund = isset($detraction['guarantee_fund']) ? $detraction['guarantee_fund'] : 0;
@@ -761,6 +879,8 @@ class DocumentInput
                 'total' => $total_tips,
                 'soap_type_id' => $soap_type_id,
                 'origin_date_of_issue' => $inputs['date_of_issue'],
+                // Si el cliente la pagó junto con la venta (POS) o solo quedó anotada.
+                'collected' => filter_var($inputs['collect_tip'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ];
         }
 
@@ -831,13 +951,18 @@ class DocumentInput
 
         if(self::isDocumentInvoice($inputs['document_type_id']) && $configuration->enabled_point_system)
         {
+            $point_system_data = PointSystemService::configurationSnapshot($configuration);
+
+            // en la conversion NV -> CPE el canje ya se registro en la nota de venta
+            $from_sale_note = !empty($inputs['sale_note_id']) || !empty($inputs['sale_notes_relateds']);
+            $redemption = $from_sale_note ? null : PointSystemService::buildRedemption($inputs, $configuration);
+            if ($redemption) {
+                $point_system_data['redemption'] = $redemption;
+            }
+
             $data = [
                 'point_system' => $configuration->enabled_point_system,
-                'point_system_data' => [
-                    'point_system_sale_amount' => $configuration->point_system_sale_amount,
-                    'quantity_of_points' => $configuration->quantity_of_points,
-                    'round_points_of_sale' => $configuration->round_points_of_sale,
-                ]
+                'point_system_data' => $point_system_data,
             ];
         }
 

@@ -35,9 +35,9 @@
                                 <td>{{ index }}</td>  
                                 <td>{{row.user_name}}</td>
                                 <td class="text-center">{{row.type}}</td>
-                                <td class="text-center">{{row.amount}}</td> 
-                                <td class="text-center">{{row.total_utility}}</td> 
-                                <td class="text-center">{{row.commission}}</td> 
+                                <td class="text-center">{{row.type === 'Monto' ? formatDecimal(row.amount) : row.amount}}</td>
+                                <td class="text-center">{{formatDecimal(row.total_utility)}}</td>
+                                <td class="text-center">{{formatDecimal(row.commission)}}</td>
                             </tr>
                             
                         </data-table>
@@ -53,8 +53,10 @@
 <script>
  
     import DataTable from '../../components/DataTableReports.vue'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
-    export default { 
+    export default {
+        mixins: [decimalQuantity],
         components: {DataTable},
         data() {
             return {

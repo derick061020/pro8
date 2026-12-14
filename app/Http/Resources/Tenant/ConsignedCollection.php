@@ -21,8 +21,8 @@ class ConsignedCollection extends ResourceCollection
                 'number' => $row->number,
                 'name' => $row->name,
                 'telephone' => $row->telephone,
-                'created_at' => $row->created_at->format('Y-m-d H:i:s'),
-                'updated_at' => $row->updated_at->format('Y-m-d H:i:s'),
+                'created_at' => optional($row->created_at)->format('Y-m-d H:i:s'),
+                'updated_at' => optional($row->updated_at)->format('Y-m-d H:i:s'),
             ];
         });
     }

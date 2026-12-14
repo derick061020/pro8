@@ -80,7 +80,7 @@
                 />
             </span>
             <span slot="footer" class="dialog-footer">
-                <el-button @click="modalImage = false">Cerrar</el-button>
+                <el-button class="second-buton" @click="modalImage = false">Cerrar</el-button>
                 <el-button @click="changeFormat(template)" type="primary"
                     >Activar</el-button
                 >

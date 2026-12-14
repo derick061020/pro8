@@ -7,7 +7,7 @@
     //$path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style.css');
     $document_number = $document->series.'-'.str_pad($document->number, 8, '0', STR_PAD_LEFT);
 
-    // $accounts = \App\Models\Tenant\BankAccount::where('show_in_documents', true)->get();
+    // $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->where('show_in_documents', true)->get();
     $accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
     
     $document_base = ($document->note) ? $document->note : null;
@@ -22,7 +22,7 @@
     $document->load('reference_guides');
 
     $total_payment = $document->payments->sum('payment');
-    $balance = ($document->total - $total_payment) - $document->payments->sum('change');
+    $balance = ($document->total + (method_exists($document, 'collectedTipAmount') ? $document->collectedTipAmount() : 0) - $total_payment) - $document->payments->sum('change');
 
 
     $logo = "storage/uploads/logos/{$company->logo}";
@@ -42,7 +42,7 @@
 @if($company->logo)
     <div class="text-center company_logo_box pt-5">
         <img
-            src="data:{{mime_content_type(public_path("{$logo}"))}};base64, {{base64_encode(file_get_contents(public_path("{$logo}")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}"
             alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo_ticket contain">
     </div>
     {{--@else--}}
@@ -54,21 +54,21 @@
 @if($document->state_type->id == '11')
     <div class="company_logo_box" style="position: absolute; text-align: center; top:500px">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."anulado.png") }}"
             alt="anulado" class="" style="opacity: 0.6;">
     </div>
 @endif
 @if($document->state_type->id == '09')
     <div style="position: absolute; width: 100%; text-align: center; top:30%; left: 0; right: 0; margin: auto;">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."rechazado.png") }}"
             alt="rechazado" class="" style="opacity: 0.6; width: 50%;">
     </div>
 @endif
-@if(isset($configuration['is_preview']) && $configuration['is_preview'])
+@if(\App\CoreFacturalo\Helpers\Template\TemplateHelper::isTestDocument($document, $configuration ?? null))
     <div style="position: absolute; width: 100%; text-align: center; top:30%; left: 0; right: 0; margin: auto;">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."vista_previa.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."vista_previa.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri(\App\CoreFacturalo\Helpers\Template\TemplateHelper::testDocumentStampPath($configuration ?? null)) }}"
             alt="vista previa" class="" style="opacity: 0.6; width: 50%;">
     </div>
 @endif
@@ -179,7 +179,7 @@
         </tr>
         <tr>
             <td><p class="desc">Puntos por la compra:</p></td>
-            <td><p class="desc">{{ $document->getPointsBySale() }}</p></td>
+            <td><p class="desc">{{ $document->getPointsBySale() }}@if(($document->point_system_data->redemption->points ?? 0) > 0) / Canjeados: {{ $document->point_system_data->redemption->points }}@endif</p></td>
         </tr>
     @endif
 
@@ -310,7 +310,7 @@
         <tr>
             <td><p class="desc">F. Entrega</p></td>
             <td>
-                <p class="desc">{{ $document->date_of_issue->addDays($document->quotation->delivery_date)->format('d-m-Y') }}</p>
+                <p class="desc">{{ $document->quotation->getFormattedDeliveryDate($document->date_of_issue) }}</p>
             </td>
         </tr>
     @endisset
@@ -489,10 +489,10 @@
                         {{ number_format($row->quantity, 0) }}
                     @endif
                 </td>
-                <td class="text-center desc-9 align-top">{{ $row->item->unit_type_id }}</td>
+                <td class="text-center desc-9 align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
                 <td class="text-left desc-9 align-top font-bold">
                     @if($row->name_product_pdf)
-                        {!!$row->name_product_pdf!!}
+                        {!! \App\CoreFacturalo\Helpers\Template\TemplateHelper::formatNameProductPdfForTicket($row->name_product_pdf) !!}
                     @else
                         {!!$row->item->description!!}
                     @endif
@@ -520,7 +520,9 @@
                     @endif
                     @if($row->discounts)
                         @foreach($row->discounts as $dtos)
-                            <br/><small>{{ $dtos->factor * 100 }}% {{$dtos->description }}</small>
+                            @if(!($dtos->from_global_distribution ?? false))
+                                <br/><small>{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</small>
+                            @endif
                         @endforeach
                     @endif
 
@@ -544,6 +546,11 @@
                     @if($row->item->used_points_for_exchange ?? false)
                         <br>
                         <small>*** Canjeado por {{$row->item->used_points_for_exchange}} puntos ***</small>
+                    @endif
+
+                    @if($row->item->points_redeemed ?? false)
+                        <br>
+                        <small>*** Desc. por {{$row->item->points_redeemed}} puntos ***</small>
                     @endif
 
                     @if($document->has_prepayment)
@@ -639,10 +646,14 @@
         </tr>
     @endif
 
-    @if($document->total_discount_with_igv > 0 && $document->subtotal > 0)
+    @if($document->subtotal > 0)
+        @php
+            $labelSubtotal = $document->total_discount_with_igv > 0 ? 'SUMA DE IMPORTES' : 'SUBTOTAL';
+            $subtotal = $document->total_discount_with_igv > 0 ? $document->subtotal + $document->total_discount_with_igv : $document->subtotal;
+        @endphp
         <tr>
-            <td colspan="5" class="text-right font-bold desc">SUBTOTAL: {{ $document->currency_type->symbol }}</td>
-            <td class="text-right font-bold desc">{{ number_format($document->subtotal, 2) }}</td>
+            <td colspan="5" class="text-right font-bold desc">{{ $labelSubtotal }}: {{ $document->currency_type->symbol }}</td>
+            <td class="text-right font-bold desc">{{ number_format($subtotal, 2) }}</td>
         </tr>
     @endif
 

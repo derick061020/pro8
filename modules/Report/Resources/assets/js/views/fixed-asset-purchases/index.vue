@@ -83,55 +83,69 @@
                             <td>{{ row.exchange_rate_sale }}</td>
                             <td class="text-end">
                                 {{
-                                    row.total_perception &&
-                                    row.state_type_id != "11"
-                                        ? row.total_perception
-                                        : "0.00"
+                                    formatDecimal(
+                                        row.total_perception &&
+                                        row.state_type_id != "11"
+                                            ? row.total_perception
+                                            : "0.00"
+                                    )
                                 }}
                             </td>
 
                             <td>
                                 {{
-                                    row.state_type_id == "11"
-                                        ? "0.00"
-                                        : row.total_exonerated
+                                    formatDecimal(
+                                        row.state_type_id == "11"
+                                            ? "0.00"
+                                            : row.total_exonerated
+                                    )
                                 }}
                             </td>
 
                             <td>
                                 {{
-                                    row.state_type_id == "11"
-                                        ? "0.00"
-                                        : row.total_unaffected
+                                    formatDecimal(
+                                        row.state_type_id == "11"
+                                            ? "0.00"
+                                            : row.total_unaffected
+                                    )
                                 }}
                             </td>
                             <td>
                                 {{
-                                    row.state_type_id == "11"
-                                        ? "0.00"
-                                        : row.total_free
+                                    formatDecimal(
+                                        row.state_type_id == "11"
+                                            ? "0.00"
+                                            : row.total_free
+                                    )
                                 }}
                             </td>
                             <td>
                                 {{
-                                    row.state_type_id == "11"
-                                        ? "0.00"
-                                        : row.total_taxed
+                                    formatDecimal(
+                                        row.state_type_id == "11"
+                                            ? "0.00"
+                                            : row.total_taxed
+                                    )
                                 }}
                             </td>
                             <td>
                                 {{
-                                    row.state_type_id == "11"
-                                        ? "0.00"
-                                        : row.total_igv
+                                    formatDecimal(
+                                        row.state_type_id == "11"
+                                            ? "0.00"
+                                            : row.total_igv
+                                    )
                                 }}
                             </td>
 
                             <td>
                                 {{
-                                    row.state_type_id == "11"
-                                        ? "0.00"
-                                        : row.total
+                                    formatDecimal(
+                                        row.state_type_id == "11"
+                                            ? "0.00"
+                                            : row.total
+                                    )
                                 }}
                             </td>
                         </tr>
@@ -144,8 +158,10 @@
 
 <script>
 import DataTable from "../../components/DataTableReports.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     components: { DataTable },
     data() {
         return {

@@ -29,7 +29,9 @@ class AccountsReceivable implements FromView
     {
         /**/
 
-        $document_payments = DB::table('document_payments')
+        // Las subconsultas van a la base de la empresa: sin la conexión tenant se iban a la
+        // base central y Exportar Todo respondía error 500.
+        $document_payments = DB::connection('tenant')->table('document_payments')
             ->select('document_id', DB::raw('SUM(payment) as total_payment'))
             ->groupBy('document_id');
 
@@ -54,7 +56,7 @@ class AccountsReceivable implements FromView
                 "'document' AS 'type', " . "documents.currency_type_id, " . "documents.exchange_rate_sale", "companies.trade_name"))
             ->where('total_canceled', 0);
 
-        $sale_note_payments = DB::table('sale_note_payments')
+        $sale_note_payments = DB::connection('tenant')->table('sale_note_payments')
             ->select('sale_note_id', DB::raw('SUM(payment) as total_payment'))
             ->groupBy('sale_note_id');
 
@@ -79,12 +81,22 @@ class AccountsReceivable implements FromView
             ->where('sale_notes.changed', false)
             ->where('sale_notes.total_canceled', false);
 
+        // Igual que la lista: quien no es administrador solo exporta sus propias deudas
+        $user = auth()->user();
+        if ($user && $user->type !== 'admin') {
+            $documents->where('documents.user_id', $user->id);
+            $sale_notes->where('sale_notes.user_id', $user->id);
+        }
+
         $records = $documents->union($sale_notes)->get();
 
 
 
 
-        $collection = collect($records)->transform(function ($row) {
+        // Lo que antes se consultaba por cada fila se trae una sola vez (UnpaidTrait)
+        $preloaded = $this->preloadUnpaidData($records);
+
+        $collection = collect($records)->transform(function ($row) use ($preloaded) {
             
             $total_to_pay = $this->getTotalToPay($row);
             // $total_to_pay = (float)$row->total - (float)$row->total_payment;
@@ -94,7 +106,7 @@ class AccountsReceivable implements FromView
             if ($total_to_pay > 0) {
                 if ($row->document_type_id) {
 
-                    $invoice = Invoice::where('document_id', $row->id)->first();
+                    $invoice = $preloaded['invoices'][$row->id] ?? null;
                     if ($invoice) {
                         $due = Carbon::parse($invoice->date_of_due); // $invoice->date_of_due;
                         $date_of_due = $invoice->date_of_due->format('Y-m-d');
@@ -114,31 +126,19 @@ class AccountsReceivable implements FromView
             $date_payment_last = '';
 
             if ($row->document_type_id) {
-                $guides = Dispatch::where('reference_document_id', $row->id)->orderBy('series')->orderBy('number', 'desc')->get()->transform(function ($item) {
-                    return [
-                        'id' => $item->id,
-                        'external_id' => $item->external_id,
-                        'number' => $item->number_full,
-                        'date_of_issue' => $item->date_of_issue->format('Y-m-d'),
-                        'date_of_shipping' => $item->date_of_shipping->format('Y-m-d'),
-                        'download_external_xml' => $item->download_external_xml,
-                        'download_external_pdf' => $item->download_external_pdf,
-                    ];
-                });
+                $guides = $this->getUnpaidGuides($preloaded, $row->id);
 
-                $date_payment_last = DocumentPayment::where('document_id', $row->id)->orderBy('date_of_payment', 'desc')->first();
+                $date_payment_last = $preloaded['document_payments'][$row->id] ?? null;
             } else {
-                $date_payment_last = SaleNotePayment::where('sale_note_id', $row->id)->orderBy('date_of_payment', 'desc')->first();
+                $date_payment_last = $preloaded['sale_note_payments'][$row->id] ?? null;
             }
             $purchase_order = null;
             if ($row->type == 'document') {
-                $document = Document::find($row->id);
-                $web_platforms = $document->getPlatformThroughItems();
-                $purchase_order = $document->purchase_order;
+                $web_platforms = $this->getUnpaidWebPlatforms($preloaded, 'document', $row->id);
+                $purchase_order = $preloaded['documents'][$row->id]->purchase_order;
             } elseif ($row->type == 'sale_note') {
-                $document = SaleNote::find($row->id);
-                $web_platforms = $document->getPlatformThroughItems();
-                $purchase_order = $document->purchase_order;
+                $web_platforms = $this->getUnpaidWebPlatforms($preloaded, 'sale_note', $row->id);
+                $purchase_order = $preloaded['sale_notes'][$row->id]->purchase_order;
             } else {
                 $web_platforms = new \Illuminate\Database\Eloquent\Collection();
             }
@@ -152,7 +152,7 @@ class AccountsReceivable implements FromView
                 'total_to_pay' => number_format($total_to_pay, 2, ".", ""),
                 'type' => $row->type,
                 'guides' => $guides,
-                'date_payment_last' => ($date_payment_last) ? $date_payment_last->date_of_payment->format('Y-m-d') : null,
+                'date_payment_last' => ($date_payment_last) ? Carbon::parse($date_payment_last)->format('Y-m-d') : null,
                 'delay_payment' => $delay_payment,
                 'date_of_due' => $date_of_due,
                 'currency_type_id' => $row->currency_type_id,

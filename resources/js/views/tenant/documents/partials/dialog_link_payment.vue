@@ -9,7 +9,7 @@
 
                         <div class="row">
                             <div class="col-md-7 col-lg-5 bg-yape text-center pr-0">
-                                <img :src="'/logo/yape-logo.png'" class="my-1" style="max-width:80px;" alt="Yape">
+                                <img :src="'/logo/yape.svg'" class="my-1" style="max-width:80px;" alt="Yape">
                                 <div class="card mx-4">
                                     <div class="card-body">
                                         <div class="p-2">
@@ -20,14 +20,14 @@
                                 <p class="text-white">{{payment_configuration.name_yape}}</p>
                                 <div class="payment-links-yape">
                                     <template v-if="has_payment_link">
-                                        <el-button type="primary" class="mt-2" icon="el-icon-share"
+                                        <el-button type="primary" class="mt-2 me-2" icon="el-icon-share"
                                             v-clipboard:copy="form.user_payment_link"
                                             v-clipboard:success="onCopy"
                                             v-clipboard:error="onError"
                                         >
                                             Copiar Link
                                         </el-button>
-                                        <el-button type="primary" class="mt-2" icon="fas fa-envelope fa-fw" @click="showInputEmail">Enviar Correo</el-button>
+                                        <el-button type="primary" class="mt-2 me-2" icon="fas fa-envelope fa-fw" @click="showInputEmail">Enviar Correo</el-button>
                                         <el-button type="primary" class="my-2" icon="fab fa-whatsapp fa-fw" @click="showInputWhatsapp">Enviar Whatsapp</el-button>
 
                                     </template>
@@ -109,7 +109,7 @@
 
                                     <template v-if="has_payment_link">
 
-                                        <el-button type="primary" class="mt-2" icon="el-icon-share"
+                                        <el-button type="primary" class="mt-2 me-2" icon="el-icon-share"
                                             v-clipboard:copy="form.user_payment_link"
                                             v-clipboard:success="onCopy"
                                             v-clipboard:error="onError"
@@ -117,7 +117,7 @@
                                             Copiar Link
                                         </el-button>
 
-                                        <el-button type="primary" class="mt-2" icon="fas fa-envelope fa-fw" @click="showInputEmail">Enviar Correo</el-button>
+                                        <el-button type="primary" class="mt-2 me-2" icon="fas fa-envelope fa-fw" @click="showInputEmail">Enviar Correo</el-button>
                                         <el-button type="primary" class="my-2" icon="fab fa-whatsapp fa-fw" @click="showInputWhatsapp">Enviar Whatsapp</el-button>
 
                                     </template>

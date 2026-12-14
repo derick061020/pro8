@@ -6,6 +6,7 @@
     @open="create"
     width="600px">
     <form
+      :id="'dialog-form-' + _uid"
       autocomplete="off"
       @submit.prevent="submit">
       <div class="form-body">
@@ -80,22 +81,23 @@
         </div>
       </div>
 
-      <div class="form-actions text-end mt-4">
-        <button
-          :disabled="loading_submit"
-          class="btn btn-sm btn-secondary"
-          type="button"
-          @click="close">
-          Cancelar
-        </button>
-        <button
-          :disabled="loading_submit"
-          class="btn btn-sm btn-primary ms-2"
-          type="submit">
-          {{ loading_submit ? 'Guardando...' : 'Guardar' }}
-        </button>
-      </div>
     </form>
+    <span slot="footer" class="dialog-footer">
+      <button
+        :disabled="loading_submit"
+        class="btn btn-sm btn-secondary"
+        type="button"
+        @click="close">
+        Cancelar
+      </button>
+      <button
+        :disabled="loading_submit"
+        class="btn btn-sm btn-primary"
+        type="submit"
+        :form="'dialog-form-' + _uid">
+        {{ loading_submit ? 'Guardando...' : 'Guardar' }}
+      </button>
+    </span>
   </el-dialog>
 </template>
 

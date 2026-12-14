@@ -210,14 +210,16 @@ class ToPay
             }
         }
 
-        if ($user !== 0) {
-            $purchases->where('user_id', $user);
-            $expenses->where('user_id', $user);
-        }else {
-            if (auth()->user()->type !== 'admin') {
-                $purchases->where('user_id', $user);
-                $expenses->where('user_id', $user);
+        // Sin usuario elegido, quien no es administrador ve solo lo suyo. Antes se
+        // filtraba por $user (0, un usuario que no existe) y no veía nada; y los
+        // préstamos no se filtraban, así que veía los de todos.
+        $filter_user_id = self::resolveUserFilter($user);
 
+        if ($filter_user_id !== 0) {
+            $purchases->where('user_id', $filter_user_id);
+            $expenses->where('user_id', $filter_user_id);
+            if ($bankLoans !== null) {
+                $bankLoans->where('bank_loans.user_id', $filter_user_id);
             }
         }
         $records = $purchases->union($expenses);
@@ -237,7 +239,12 @@ class ToPay
 
         $records = $records->get();
 
-        return $records->transform(function($row) {
+        // fecha del ultimo pago de cada registro, en una consulta por tipo
+        $purchase_last_payments = self::getLastPaymentDates('purchase_payments', 'purchase_id', $records->filter(function ($row) { return $row->document_type_id && 'bank_loan' != $row->document_type_id; })->pluck('id'));
+        $bank_loan_last_payments = self::getLastPaymentDates('bank_loan_payments', 'bank_loan_id', $records->where('document_type_id', 'bank_loan')->pluck('id'));
+        $expense_last_payments = self::getLastPaymentDates('expense_payments', 'expense_id', $records->filter(function ($row) { return !$row->document_type_id; })->pluck('id'));
+
+        return $records->transform(function($row) use ($purchase_last_payments, $bank_loan_last_payments, $expense_last_payments) {
 
 
                 $total_to_pay = (float)$row->total - (float)$row->total_payment;
@@ -268,14 +275,14 @@ class ToPay
                 if($row->document_type_id){
                     if('bank_loan' == $row->document_type_id){
                         // para creditos bancarios
-                        $date_payment_last = BankLoanPayment::where('bank_loan_id', $row->id)->orderBy('date_of_payment', 'desc')->first();
+                        $date_payment_last = $bank_loan_last_payments[$row->id] ?? null;
 
                     }else{
-                        $date_payment_last = PurchasePayment::where('purchase_id', $row->id)->orderBy('date_of_payment', 'desc')->first();
+                        $date_payment_last = $purchase_last_payments[$row->id] ?? null;
                     }
                 }
                 else{
-                    $date_payment_last = ExpensePayment::where('expense_id', $row->id)->orderBy('date_of_payment', 'desc')->first();
+                    $date_payment_last = $expense_last_payments[$row->id] ?? null;
                 }
 
                 return [
@@ -291,7 +298,7 @@ class ToPay
 
                     'total_to_pay' => number_format($total_to_pay,2, ".", ""),
                     'type' => $row->type,
-                    'date_payment_last' => ($date_payment_last) ? $date_payment_last->date_of_payment->format('Y-m-d') : null,
+                    'date_payment_last' => ($date_payment_last) ? Carbon::parse($date_payment_last)->format('Y-m-d') : null,
                     'delay_payment' => $delay_payment,
                     'date_of_due' =>  $date_of_due,
                     'currency_type_id' => $row->currency_type_id,
@@ -301,11 +308,28 @@ class ToPay
     }
 
     /**
+     * Usuario por el que se filtra: el elegido o, si no hay y quien consulta no
+     * es administrador, el propio usuario. 0 = sin filtro (administrador).
+     */
+    private static function resolveUserFilter($user = 0)
+    {
+        $user = (int) $user;
+        if ($user === 0 && auth()->check() && auth()->user()->type !== 'admin') {
+            return (int) auth()->id();
+        }
+
+        return $user;
+    }
+
+    /**
      * @return \Illuminate\Support\Collection
      */
     public static function getToPayNoFilter()
     {
-        $purchase_payments = DB::table('purchase_payments')
+        // "Exportar todo" no tiene filtros, pero un vendedor solo exporta lo suyo.
+        $filter_user_id = self::resolveUserFilter();
+
+        $purchase_payments = DB::connection('tenant')->table('purchase_payments')
                                ->select('purchase_id', DB::raw('SUM(payment) as total_payment'))
                                ->groupBy('purchase_id');
         $purchases = DB::connection('tenant')
@@ -324,7 +348,7 @@ class ToPay
                                         "purchases.total as total, ".
                                         "IFNULL(payments.total_payment, 0) as total_payment, ".
                                         "'purchase' AS 'type', "."purchases.currency_type_id, "."purchases.exchange_rate_sale"));
-        $expense_payments = DB::table('expense_payments')
+        $expense_payments = DB::connection('tenant')->table('expense_payments')
                               ->select('expense_id', DB::raw('SUM(payment) as total_payment'))
                               ->groupBy('expense_id');
         $expenses = DB::connection('tenant')
@@ -342,8 +366,17 @@ class ToPay
                                        "expenses.total as total, ".
                                        "IFNULL(payments.total_payment, 0) as total_payment, ".
                                        "'sale_note' AS 'type', "."expenses.currency_type_id, "."expenses.exchange_rate_sale"));
+        if ($filter_user_id !== 0) {
+            $purchases->where('purchases.user_id', $filter_user_id);
+            $expenses->where('expenses.user_id', $filter_user_id);
+        }
         $records = $purchases->union($expenses)->get();
-        return $records->transform(function ($row) {
+
+        // fecha del ultimo pago de cada registro, en una consulta por tipo
+        $purchase_last_payments = self::getLastPaymentDates('purchase_payments', 'purchase_id', $records->filter(function ($row) { return $row->document_type_id; })->pluck('id'));
+        $expense_last_payments = self::getLastPaymentDates('expense_payments', 'expense_id', $records->filter(function ($row) { return !$row->document_type_id; })->pluck('id'));
+
+        return $records->transform(function ($row) use ($purchase_last_payments, $expense_last_payments) {
             $total_to_pay = (float)$row->total - (float)$row->total_payment;
             $delay_payment = null;
             $date_of_due = null;
@@ -361,11 +394,9 @@ class ToPay
             $guides = null;
             $date_payment_last = '';
             if ($row->document_type_id) {
-                $date_payment_last = PurchasePayment::where('purchase_id', $row->id)->orderBy('date_of_payment', 'desc')
-                                                    ->first();
+                $date_payment_last = $purchase_last_payments[$row->id] ?? null;
             } else {
-                $date_payment_last = ExpensePayment::where('expense_id', $row->id)->orderBy('date_of_payment', 'desc')
-                                                   ->first();
+                $date_payment_last = $expense_last_payments[$row->id] ?? null;
             }
             return [
                 'id'                 => $row->id,
@@ -376,7 +407,7 @@ class ToPay
                 'total'              => number_format((float)$row->total, 2, ".", ""),
                 'total_to_pay'       => number_format($total_to_pay, 2, ".", ""),
                 'type'               => $row->type,
-                'date_payment_last'  => ($date_payment_last) ? $date_payment_last->date_of_payment->format('Y-m-d')
+                'date_payment_last'  => ($date_payment_last) ? Carbon::parse($date_payment_last)->format('Y-m-d')
                     : null,
                 'delay_payment'      => $delay_payment,
                 'date_of_due'        => $date_of_due,
@@ -385,6 +416,30 @@ class ToPay
             ];
 //            }
         });
+    }
+
+    /**
+     * Mayor fecha de pago por registro (equivale a ordenar los pagos por fecha desc y tomar el primero)
+     *
+     * @param  string $table
+     * @param  string $foreign_key
+     * @param  \Illuminate\Support\Collection $ids
+     * @return array
+     */
+    private static function getLastPaymentDates($table, $foreign_key, $ids)
+    {
+        $ids = collect($ids)->unique()->values()->all();
+
+        if (!$ids) return [];
+
+        return DB::connection('tenant')
+            ->table($table)
+            ->whereIn($foreign_key, $ids)
+            ->whereNotNull('date_of_payment')
+            ->groupBy($foreign_key)
+            ->select($foreign_key, DB::raw('MAX(date_of_payment) as date_of_payment'))
+            ->pluck('date_of_payment', $foreign_key)
+            ->all();
     }
 
 }

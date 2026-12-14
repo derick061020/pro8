@@ -1,6 +1,6 @@
 <template>
     <el-dialog width="600px" :title="titleDialog" :visible="showDialog" @open="create" @close="close" append-to-body>
-        <form autocomplete="off" @submit.prevent="clickAddItem">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="clickAddItem">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-8 col-lg-8 col-xl-8 col-sm-8">
@@ -29,12 +29,12 @@
                     </div>  
                 </div>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="me-2" @click.prevent="close()">Cerrar</el-button>
-                <el-button type="primary" native-type="submit" v-if="form.individual_item_id">Agregar</el-button>
-            </div>
         </form>
          
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" v-if="form.individual_item_id">Agregar</el-button>
+        </span>
     </el-dialog>
 </template>
 <script>

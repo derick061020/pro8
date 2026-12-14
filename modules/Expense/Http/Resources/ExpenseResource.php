@@ -16,7 +16,7 @@ class ExpenseResource extends JsonResource
     public function toArray($request)
     {
         
-        $expense = Expense::with(['items'])->find($this->id);
+        $expense = Expense::with(['items', 'expense_reason', 'expense_type', 'state_type'])->find($this->id);
         $expense->payments = self::getTransformPayments($expense->payments);
 
         return [
@@ -28,7 +28,7 @@ class ExpenseResource extends JsonResource
             'payments' => $this->payments->transform(function($row, $key) {
                 return [
                     'id' => $row->id,
-                    'expense_method_type_description' => $row->expense_method_type->description,
+                    'expense_method_type_description' => $row->method_description,
                     'destination_description' => ($row->global_payment) ? $row->global_payment->destination_description:null,
                     'reference' => $row->reference,
                     'payment' => $row->payment,

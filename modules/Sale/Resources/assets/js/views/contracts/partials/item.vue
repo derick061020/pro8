@@ -7,7 +7,7 @@
         @close="close"
         @open="create"
     >
-        <form autocomplete="off" @submit.prevent="clickAddItem">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="clickAddItem">
             <div class="form-body">
                 <div class="row">
                     <div
@@ -197,7 +197,7 @@
                         >
                             <label class="control-label">Precio Unitario</label>
                             <el-input
-                                v-model="form.unit_price"
+                                v-model="form.unit_price" decimal
                                 class="currency-container"
                                 :disabled="
                                     !hasPermissionEditItemPrices(
@@ -264,16 +264,16 @@
                                             Precio {{ row.price_default }}
                                         </td>
                                         <td
-                                            class="series-table-actions text-right"
+                                            class="series-table-actions text-end"
                                         >
                                             <button
-                                                class="btn waves-effect waves-light btn-xs btn-success"
+                                                class="btn btn-xs btn-success btn-shad"
                                                 type="button"
                                                 @click.prevent="
                                                     selectedPrice(row)
                                                 "
                                             >
-                                                <i class="el-icon-check"></i>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l5 5l10 -10" /></svg>
                                             </button>
                                         </td>
                                     </tr>
@@ -420,7 +420,7 @@
                                                     </td>
                                                     <td>
                                                         <button
-                                                            class="btn btn-danger"
+                                                            class="btn btn-xs btn-danger btn-shad"
                                                             type="button"
                                                             @click.prevent="
                                                                 clickRemoveDiscount(
@@ -428,7 +428,7 @@
                                                                 )
                                                             "
                                                         >
-                                                            x
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -499,7 +499,7 @@
                                                     </td>
                                                     <td>
                                                         <button
-                                                            class="btn btn-danger"
+                                                            class="btn btn-xs btn-danger btn-shad"
                                                             type="button"
                                                             @click.prevent="
                                                                 clickRemoveCharge(
@@ -507,7 +507,7 @@
                                                                 )
                                                             "
                                                         >
-                                                            x
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -571,7 +571,7 @@
                                                     </td>
                                                     <td>
                                                         <button
-                                                            class="btn btn-danger"
+                                                            class="btn btn-xs btn-danger btn-shad"
                                                             type="button"
                                                             @click.prevent="
                                                                 clickRemoveAttribute(
@@ -579,7 +579,7 @@
                                                                 )
                                                             "
                                                         >
-                                                            x
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -591,17 +591,6 @@
                         </section>
                     </div>
                 </div>
-            </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()"
-                    >Cerrar</el-button
-                >
-                <el-button
-                    v-if="form.item_id"
-                    native-type="submit"
-                    type="primary"
-                    >{{ titleAction }}
-                </el-button>
             </div>
         </form>
         <item-form
@@ -615,6 +604,18 @@
             :warehouses="warehousesDetail"
         >
         </warehouses-detail>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()"
+                >Cerrar</el-button
+            >
+            <el-button
+                v-if="form.item_id"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+                >{{ titleAction }}
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -625,6 +626,7 @@
 </style>
 <script>
 import itemForm from "@views/items/form.vue";
+import {itemDocumentCurrency} from '@mixins/item-document-currency'
 import { calculateRowItem } from "@helpers/functions";
 import WarehousesDetail from "./warehouses.vue";
 
@@ -636,6 +638,8 @@ import {
     ItemSlotTooltip
 } from "@helpers/modal_item";
 import { checkPermissionEditPrices } from "@mixins/check-permission-edit-prices";
+import { ensureActiveAffectationIgvType } from "@mixins/ensure-active-affectation-igv-type";
+import { itemRemoteSearch } from "@mixins/item-remote-search";
 
 export default {
     props: [
@@ -651,7 +655,7 @@ export default {
         WarehousesDetail,
         "vue-ckeditor": VueCkeditor.component
     },
-    mixins: [checkPermissionEditPrices],
+    mixins: [itemDocumentCurrency, checkPermissionEditPrices, ensureActiveAffectationIgvType, itemRemoteSearch],
     data() {
         return {
             can_add_new_product: false,
@@ -751,33 +755,7 @@ export default {
             return ItemOptionDescription(item);
         },
 
-        async searchRemoteItems(input) {
-            this.itemSearchTerm = input;
-
-            if (input.length > 2) {
-                this.loading_search = true;
-                const params = {
-                    input: input,
-                    search_by_barcode: this.search_item_by_barcode ? 1 : 0
-                };
-                await this.$http
-                    .get(`/${this.resource}/search-items/`, { params })
-                    .then(response => {
-                        this.items = response.data.items;
-                        this.loading_search = false;
-                        this.enabledSearchItemsBarcode();
-                        this.enabledSearchItemBySeries();
-                        if (this.items.length == 0) {
-                            this.filterItems();
-                        }
-                    });
-            } else {
-                await this.filterItems();
-            }
-        },
-        filterItems() {
-            this.items = this.all_items;
-        },
+        // searchRemoteItems y filterItems: mixin itemRemoteSearch (@mixins/item-remote-search)
 
         enabledSearchItemsBarcode() {
             if (this.search_item_by_barcode) {
@@ -941,13 +919,18 @@ export default {
             this.$emit("update:showDialog", false);
         },
         changeItem() {
+            // la presentación elegida pertenece al producto anterior: no debe sobrevivir al cambio
+            this.item_unit_type = {};
+            this.form.item_unit_type_id = null;
             this.getItems();
             this.form.item = _.find(this.items, { id: this.form.item_id });
+            if (!this.recordItem) this.form.item = this.itemInDocumentCurrency(this.form.item);
             this.form.unit_price = this.form.item.sale_unit_price;
 
             this.form.has_igv = this.form.item.has_igv;
 
             this.form.affectation_igv_type_id = this.form.item.sale_affectation_igv_type_id;
+            this.ensureActiveAffectationIgvType();
             this.form.quantity = 1;
             this.item_unit_types = this.form.item.item_unit_types;
 
@@ -998,7 +981,9 @@ export default {
             this.form.item.unit_type_id = row.unit_type_id;
             this.form.item_unit_type_id = row.id;
         },
-        clickAddItem() {
+        async clickAddItem() {
+            if (!(await this.ensureActiveAffectationIgvType())) return false;
+
             if (this.validateTotalItem().total_item) return;
 
             // this.form.item.unit_price = this.form.unit_price;
@@ -1010,7 +995,12 @@ export default {
             this.form.unit_price = unit_price;
             this.form.item.unit_price = unit_price;
 
-            this.form.item.presentation = this.item_unit_type;
+            // solo se envía la presentación si es del producto de la línea; se copia el item
+            // para no compartir la referencia con el catálogo ni con otras filas
+            const own_unit_types = this.form.item.item_unit_types;
+            const is_own_presentation = _.isEmpty(this.item_unit_type) || !Array.isArray(own_unit_types) ||
+                own_unit_types.some(row => String(row.id) === String(this.item_unit_type.id));
+            this.form.item = { ...this.form.item, presentation: is_own_presentation ? this.item_unit_type : {} };
             this.form.affectation_igv_type = _.find(
                 this.affectation_igv_types,
                 { id: this.form.affectation_igv_type_id }

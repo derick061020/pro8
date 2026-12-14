@@ -49,6 +49,15 @@ class InventoryController extends Controller
 
             $inventory_transaction = InventoryTransaction::findOrFail($inventory_transaction_id);
 
+            // El movimiento lo aplica el motivo (inventory_transactions.type): si el "type" enviado
+            // no coincide, una salida pasaria como "input" sin validar el stock disponible
+            if($type !== $inventory_transaction->type) {
+                return [
+                    'success' => false,
+                    'message' => 'El tipo de movimiento no corresponde al motivo seleccionado.'
+                ];
+            }
+
             if($type == 'output' && ($quantity > $item_warehouse->stock)) {
                 return  [
                     'success' => false,

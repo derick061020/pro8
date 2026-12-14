@@ -48,7 +48,7 @@
                                 <td>{{row.last_document_date}}</td> 
                                 <td>{{row.prom_difference_days}}</td> 
                                 <td>{{row.quantity_visit}}</td> 
-                                <td>{{row.total}}</td>
+                                <td>{{ formatDecimal(row.total) }}</td>
     
                                 <td v-for="c in columns">{{row[c.toUpperCase()]}}</td>
     
@@ -76,8 +76,10 @@
 <script>
  
     import DataTable from '../../components/DataTableCommercialAnalysis.vue'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
-    export default { 
+    export default {
+        mixins: [decimalQuantity],
         components: {DataTable},
         data() {
             return {

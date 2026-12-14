@@ -8,6 +8,9 @@ use Illuminate\Routing\Controller;
 use Exception;
 use Modules\Restaurant\Models\Supply;
 use App\Models\Tenant\Catalogs\UnitType;
+use Maatwebsite\Excel\Facades\Excel;
+use Modules\Restaurant\Imports\SuppliesImport;
+use Modules\Restaurant\Exports\SuppliesFormatExport;
 
 /**
  * Controlador para la gestión de insumos del restaurante
@@ -129,5 +132,41 @@ class SupplyController extends Controller
                 'message' => 'Error al actualizar el stock'
             ];
         }
+    }
+    /**
+     * Importar insumos desde Excel
+     *
+     * @param Request $request
+     * @return array
+     */
+    public function import(Request $request)
+    {
+        if ($request->hasFile('file')) {
+            try {
+                $updateExisting = filter_var($request->input('update_existing'), FILTER_VALIDATE_BOOLEAN);
+                $import = new \Modules\Restaurant\Imports\SuppliesImport($updateExisting);
+                $import->import($request->file('file'));
+                return [
+                    'success' => true,
+                    'message' => 'Insumos importados con éxito'
+                ];
+            } catch (Exception $e) {
+                return [
+                    'success' => false,
+                    'message' => 'Error al importar insumos: ' . $e->getMessage()
+                ];
+            }
+        }
+        return [
+            'success' => false,
+            'message' => 'No se ha subido ningún archivo'
+        ];
+    }
+    /**
+     * Descarga la plantilla de ejemplo para importación
+     */
+    public function downloadTemplate()
+    {
+        return \Maatwebsite\Excel\Facades\Excel::download(new \Modules\Restaurant\Exports\SuppliesFormatExport, 'plantilla_insumos.xlsx');
     }
 }

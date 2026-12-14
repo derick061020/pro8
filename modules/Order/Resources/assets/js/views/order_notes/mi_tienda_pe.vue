@@ -6,6 +6,7 @@
         @close="close"
         @open="create">
         <form
+            :id="'dialog-form-' + _uid"
             autocomplete="off"
             @submit.prevent="submit">
             <div
@@ -87,26 +88,27 @@
                     </div>
                 </div>
             </div>
-            <div
-                class="form-actions text-right mt-5">
-                <el-button
-                    :disabled="loading_submit"
-                    @click.prevent="close()">
-                    Cancelar
-                </el-button>
-                <el-button
-                    v-if="
-                    mi_tienda_pe.establishment_id!==null &&
+        </form>
+        <span
+            slot="footer" class="dialog-footer">
+            <el-button class="second-buton"
+                :disabled="loading_submit"
+                @click.prevent="close()">
+                Cancelar
+            </el-button>
+            <el-button
+                v-if="
+                mi_tienda_pe.establishment_id!==null &&
         mi_tienda_pe.series_document_ft_id!==null &&
         mi_tienda_pe.series_document_bt_id!==null
 "
-                    :loading="loading_submit"
-                    native-type="submit"
-                    type="primary">
-                    Procesar
-                </el-button>
-            </div>
-        </form>
+                :loading="loading_submit"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary">
+                Procesar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 

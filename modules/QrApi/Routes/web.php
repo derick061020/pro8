@@ -11,16 +11,16 @@
 |
 */
 
-$current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($current_hostname) {
-    Route::domain($current_hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth'])->group(function () {
             Route::prefix('qrapi')->group(function() {
-                Route::get('/configuration', 'QrApiController@getConfig')->name('tenant.qrchat.configuration');
+                Route::get('/configuration', 'QrApiController@getConfig')->name('tenant.qrapi.configuration');
                 Route::post('/configuration/update', 'QrApiController@updateConfig');
 
                 Route::post('/connect', 'QrApiController@connect');
+                Route::post('/link-existing', 'QrApiController@linkExisting');
+                Route::post('/link-waya', 'QrApiController@linkWaya');
                 Route::get('/qr', 'QrApiController@qr');
                 Route::get('/state', 'QrApiController@state');
                 Route::post('/disconnect', 'QrApiController@disconnect');
@@ -31,5 +31,4 @@ if($current_hostname) {
                 Route::post('/send-message', 'QrApiController@sendMessage');
             });
         });
-    });
-};
+    });;

@@ -13,8 +13,9 @@ class CheckEmailIsVerified
 {
     public function handle($request, Closure $next)
     {
-        $configuration = Configuration::getDataToCheckGuestEmail();
         if ($request->ajax()) return $next($request);
+
+        $configuration = Configuration::getDataToCheckGuestEmail();
 
 
         if (!$configuration || !$configuration->from_guest_register) {
@@ -41,7 +42,7 @@ class CheckEmailIsVerified
         return $next($request);
     }
 
-    private function hasPaymentOrder(): PaymentOrder | null
+    private function hasPaymentOrder(): ?PaymentOrder
     {
         $hostname = app(CurrentHostname::class);
         if (!$hostname) return null;
@@ -52,6 +53,6 @@ class CheckEmailIsVerified
         return PaymentOrder::where('client_id', $client->id)
             ->where('created_by', 'Autoregistro')
             ->where('order_state_id', 1)
-            ->exists();
+            ->first(); // Cambiado de exists() a first() para que coincida con el tipo PaymentOrder
     }
 }

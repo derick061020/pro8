@@ -35,6 +35,16 @@ class AnulationServiceProvider extends ServiceProvider
 
                 if($document['state_type_id'] == 11){
 
+                    // Solo al pasar a anulado: cualquier otro update del documento
+                    // anulado (total_canceled, envio...) devolvia el stock otra vez.
+                    if (!$document->wasChanged('state_type_id') || in_array((string) $document->getOriginal('state_type_id'), ['09', '11'], true)) return;
+
+                    // Stock de almacén lo gestiona InventoryVoidedServiceProvider.
+                    // Evitar doble reingreso en items.stock cuando el CPE viene de una guía.
+                    if (!empty($document['dispatch_id'])) {
+                        return;
+                    }
+
                     foreach ($document['items'] as $detail) {
 
                         // $item = Item::find($detail['item_id']);
@@ -60,6 +70,9 @@ class AnulationServiceProvider extends ServiceProvider
         Purchase::updated(function ($document) {
 
                 if($document['state_type_id'] == 11){
+
+                    // Solo al pasar a anulada, no en cada update posterior.
+                    if (!$document->wasChanged('state_type_id') || in_array((string) $document->getOriginal('state_type_id'), ['09', '11'], true)) return;
 
                     foreach ($document['items'] as $detail) {
 

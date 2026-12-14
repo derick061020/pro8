@@ -178,7 +178,7 @@
         <!-- Total -->
         <el-table-column label="Total" width="105" align="right">
           <template slot-scope="{ row }">
-            <span class="total-amount">S/ {{ row.total }}</span>
+            <span class="total-amount">S/ {{ formatDecimal(row.total) }}</span>
           </template>
         </el-table-column>
 
@@ -234,8 +234,10 @@
 
 <script>
 import LinkManual from './partials/link-manual.vue';
+import { decimalQuantity } from '@mixins/decimal-quantity';
 
 export default {
+  mixins: [decimalQuantity],
   components: { LinkManual },
 
   data() {
@@ -307,12 +309,14 @@ export default {
     },
     changeStatus(row) {
       this.$http.post(`/full-suscription/pending-payments/${row.id}/change-status`, { status: row.status_value })
-        .then(() => {
+        .then((response) => {
           this.getRecord();
-          this.$message.success('Estado actualizado');
+          this.$message.success(response.data.message || 'Estado actualizado');
         })
-        .catch(() => {
-          this.$message.error('Error al actualizar estado');
+        .catch((error) => {
+          // 422: no se emitió el comprobante (caja cerrada, sin serie...) y la orden sigue como estaba
+          const message = error.response && error.response.data && error.response.data.message;
+          this.$message.error(message || 'Error al actualizar estado');
           this.getRecord();
         });
     }

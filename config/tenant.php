@@ -2,6 +2,9 @@
 
 return [
     'app_url_base' => env('APP_URL_BASE'),
+    // Dominio del sistema (admin): PREFIX_URL + APP_URL_BASE. Lo usan los
+    // archivos de rutas en lugar de env(), que con config:cache devuelve null.
+    'system_domain' => (env('PREFIX_URL') ? env('PREFIX_URL') . '.' : '') . env('APP_URL_BASE'),
     'items_per_page' => env('ITEMS_PER_PAGE', 20),
     'items_per_page_simple_d_table' => env('ITEMS_PER_PAGE_SIMPLE_D_TABLE', 5),
     'items_per_page_simple_d_table_params' => env('ITEMS_PER_PAGE_SIMPLE_D_TABLE_PARAMS', 10),
@@ -26,7 +29,10 @@ return [
     'import_documents_second_format' => env('IMPORT_DOCUMENTS_SECOND_FORMAT', false),
     'enabled_template_ticket_80' => env('ENABLED_TEMPLATE_TICKET_80', false),
     'enabled_template_ticket_70' => env('ENABLED_TEMPLATE_TICKET_70', false),
+
+    'ticket_only_pdf_templates' => ['modern-2027'],
     'enabled_discount_global' => env('ENABLED_DISCOUNT_GLOBAL', false),
+    'consolidated_report_threshold' => env('CONSOLIDATED_REPORT_THRESHOLD', 500),
     'delete_document_type_03' => env('DELETE_DOCUMENT_TYPE_03', false),
     'select_first_document_type_03' => env('SELECT_FIRST_DOCUMENT_TYPE_03', false),
     'admin_delete_client' => env('ADMIN_DELETE_CLIENT', false),
@@ -40,11 +46,30 @@ return [
     'template_document_mail' => env('TEMPLATE_DOCUMENT_MAIL', 'default'),
     'delete_relation_note_to_invoice' => env('DELETE_RELATION_NOTE_TO_INVOICE', false),
 
-    'igv_31556_start' => env('IGV_31556_START', '2022-09-01'),
-    'igv_31556_end' => env('IGV_31556_END', '2026-12-31'),
-    'igv_31556_percentage' => env('IGV_31556_PERCENTAGE', 0.105),
+    // Tasa total (IGV + IPM) para MYPE de restaurantes y hoteles (Ley 31556 / 32219,
+    // IPM según Ley 32387). Se elige por fecha de emisión; fuera de los tramos, 18%.
+    'igv_31556_rates' => [
+        ['start' => '2022-09-01', 'end' => '2025-12-31', 'rate' => 0.10],  // 8% + 2%
+        ['start' => '2026-01-01', 'end' => '2026-12-31', 'rate' => 0.105], // 8% + 2.5%
+        ['start' => '2027-01-01', 'end' => '2027-12-31', 'rate' => 0.15],  // 12% + 3%
+    ],
+
+    // Caché en Redis de consultas a catálogos (tipos SUNAT, medios de pago, etc.)
+    'catalog_cache' => env('CATALOG_CACHE', true),
+    'catalog_cache_ttl' => env('CATALOG_CACHE_TTL', 86400),
+    'catalog_cache_store' => env('CATALOG_CACHE_STORE', 'catalog'),
 
     'save_qrcode' => env('SAVE_QRCODE', false),
+
+    // Peticiones por minuto que admite la API por usuario (grupo de rutas "api").
+    'api_rate_limit' => env('API_RATE_LIMIT', 60),
+
+    // Registra en el log las emisiones que tarden más de estos milisegundos,
+    // con el tiempo de cada paso (registro, PDF, envío). 0 lo desactiva.
+    'emission_slow_log_ms' => env('EMISSION_SLOW_LOG_MS', 0),
+
+    // Segundos máximos de espera por cada llamada al PSE (firma y envío).
+    'pse_timeout' => env('PSE_TIMEOUT', 30),
 
     'socket_server' => env('SOCKET_SERVER', 'http://localhost:8070'),
     'internal_dispatch' => env('INTERNAL_DISPATCH', false),

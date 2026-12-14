@@ -24,7 +24,7 @@
                       <el-button type="primary" icon="el-icon-upload">Subir Logo</el-button>
                     </el-upload>
                   </el-input>
-                  <div class="sub-title text-danger">
+                  <div class="sub-title text-muted">
                     <small>Se recomienda resoluciones 700x300</small>
                   </div>
                 </div>

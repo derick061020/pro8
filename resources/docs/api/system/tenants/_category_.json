@@ -1,0 +1,10 @@
+{
+  "label": "Tenants (Empresas)",
+  "icon": "building",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "slug": "tenants",
+    "description": "Creación, configuración y aprovisionamiento de bases de datos para nuevos tenants."
+  }
+}

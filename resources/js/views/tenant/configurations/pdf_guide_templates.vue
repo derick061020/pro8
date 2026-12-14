@@ -7,7 +7,7 @@
                 <li><span class="text-muted">Plantilla PDF</span></li>
             </ol>
             <div class="right-wrapper pull-right">
-                <button type="button" @click="addSeeder" class="btn btn-custom btn-sm  mt-2 mr-2"><i class="el-icon-refresh"></i> Actualizar listado</button>
+                <button type="button" @click="addSeeder" class="btn btn-custom btn-sm  mt-2 me-2"><i class="el-icon-refresh"></i> Actualizar listado</button>
             </div>
         </div>
         <div class="card">
@@ -42,7 +42,7 @@
                 <img :src="path.origin+'/templates/pdf/'+template+'/image_guide.png'" class="image" style="width: 100%">
             </span>
             <span slot="footer" class="dialog-footer">
-                <el-button @click="modalImage = false">Cerrar</el-button>
+                <el-button class="second-buton" @click="modalImage = false">Cerrar</el-button>
                 <el-button @click="changeFormat(template)" type="primary">Activar</el-button>
             </span>
         </el-dialog>

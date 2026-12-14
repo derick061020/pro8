@@ -2,10 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 
-$current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if ($current_hostname) {
-    Route::domain($current_hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth', 'locked.tenant'])->group(function () {
             Route::prefix('drivers')->group(function () {
                 Route::get('/', 'DriverController@index')->name('tenant.drivers.index')->middleware('redirect.level','check.email.verified');
@@ -17,6 +15,8 @@ if ($current_hostname) {
                 Route::delete('/{id}', 'DriverController@destroy');
                 Route::get('get_options', 'DriverController@getOptions');
                 Route::post('search','DriverController@searchDrivers');
+                Route::get('download-format', 'DriverController@downloadFormat');
+                Route::post('import', 'DriverController@import');
                 Route::post('/{id}/toggle', 'DriverController@toggleActive');
             });
 
@@ -30,6 +30,8 @@ if ($current_hostname) {
                 Route::delete('/{id}', 'DispatcherController@destroy');
                 Route::get('get_options', 'DispatcherController@getOptions');
                 Route::post('search', 'DispatcherController@searchDispatchers');
+                Route::get('download-format', 'DispatcherController@downloadFormat');
+                Route::post('import', 'DispatcherController@import');
                 Route::post('/{id}/toggle', 'DispatcherController@toggleActive');
             });
 
@@ -43,6 +45,8 @@ if ($current_hostname) {
                 Route::delete('/{id}', 'TransportController@destroy');
                 Route::get('get_options', 'TransportController@getOptions');
                 Route::post('search', 'TransportController@searchTransports');
+                Route::get('download-format', 'TransportController@downloadFormat');
+                Route::post('import', 'TransportController@import');
                 Route::post('/{id}/toggle', 'TransportController@toggleActive');
             });
 
@@ -87,4 +91,3 @@ if ($current_hostname) {
             });
         });
     });
-}

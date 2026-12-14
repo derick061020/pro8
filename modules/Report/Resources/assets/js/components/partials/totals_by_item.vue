@@ -5,12 +5,15 @@
                 <div class="row">
                     <div class="col-md-12">
                         <div class="btn-group flex-wrap dropdown">
-                            <button type="button" class="btn waves-effect waves-light btn-sm btn-primary dropdown-toggle"
+                            <button type="button" class="btn btn-sm btn-primary dropdown-toggle"
                                     data-bs-toggle="dropdown" aria-expanded="false">Reporte <span class="caret"></span></button>
                             <div class="dropdown-menu" role="menu" x-placement="bottom-start" style="position: absolute; will-change: transform; top: 0px; left: 0px; transform: translate3d(0px, 42px, 0px);">
                                 <a class="dropdown-item text-1" href="#" @click.prevent="clickDownload('pdf')">PDF A4</a>
-                                <a class="dropdown-item text-1" href="#" @click.prevent="clickDownload('ticket')">PDF Ticket</a>
-                                <a class="dropdown-item text-1" href="#" @click.prevent="clickDownload('ticket80')">PDF Ticket 80</a>
+                                <!-- Las rutas ticket-totals solo existen en ventas consolidadas -->
+                                <template v-if="canDownloadTicket">
+                                    <a class="dropdown-item text-1" href="#" @click.prevent="clickDownload('ticket')">PDF Ticket</a>
+                                    <a class="dropdown-item text-1" href="#" @click.prevent="clickDownload('ticket80')">PDF Ticket 80</a>
+                                </template>
                                 <!--
                                @todo validar si es posible, ajustar el alto automaticamente
                                -->
@@ -20,10 +23,10 @@
                         </div>
                         <!--
                         <el-button class="submit" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
-                        <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportal Excel</el-button>
+                        <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
                         -->
                         <template v-if="canGenerateGuide">
-                            <el-button class="submit" type="success" @click.prevent="onGenerateGuide">Generar guía
+                            <el-button type="success" @click.prevent="onGenerateGuide">Generar guía
                             </el-button>
                         </template>
                     </div>
@@ -55,10 +58,10 @@
                 </div>
 
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button @click.prevent="close()">Cerrar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -80,6 +83,9 @@
             }
         },
         computed:{
+            canDownloadTicket(){
+                return this.resource === 'reports/sales-consolidated';
+            },
             canGenerateGuide(){
                 if(
                     this.resource === 'reports/order-notes-consolidated' ||
@@ -103,8 +109,54 @@
                 const tab = window.open('/dispatches/create', '_BLANK');
                 tab.focus();
             },
-            clickDownload( type) {
-                window.open(`/${this.resource}/${type}-totals/?${this.parameters}`, '_blank');
+            async clickDownload(type) {
+                const routes = {
+                    pdf: 'pdf-totals',
+                    ticket: 'ticket-totals',
+                    ticket80: 'ticket80-totals',
+                    excel: 'excel-totals',
+                };
+                const mimeTypes = {
+                    pdf: 'application/pdf',
+                    ticket: 'application/pdf',
+                    ticket80: 'application/pdf',
+                    excel: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                };
+                const extensions = {
+                    pdf: 'pdf',
+                    ticket: 'pdf',
+                    ticket80: 'pdf',
+                    excel: 'xlsx',
+                };
+
+                try {
+                    const response = await this.$http.get(
+                        `/${this.resource}/${routes[type]}/?${this.parameters}`,
+                        { responseType: 'blob' }
+                    );
+
+                    if (response.data.type === 'application/json') {
+                        const text = await response.data.text();
+                        const data = JSON.parse(text);
+                        this.$message.success(
+                            data.message || 'El reporte se está procesando; revísalo en la bandeja de descargas.'
+                        );
+                        return;
+                    }
+
+                    const blob = new Blob([response.data], { type: mimeTypes[type] || response.data.type });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Reporte_Consolidado_Totales_${Date.now()}.${extensions[type]}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => window.URL.revokeObjectURL(url), 10000);
+                } catch (error) {
+                    console.log(error);
+                    this.$message.error('Ocurrió un error al generar el reporte');
+                }
             },
             close() {
                 this.$emit('update:showDialog', false)

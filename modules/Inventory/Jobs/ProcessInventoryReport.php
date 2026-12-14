@@ -9,7 +9,7 @@
     use Illuminate\Foundation\Bus\Dispatchable;
     use Hyn\Tenancy\Models\Website;
     use Illuminate\Support\Facades\Log;
-    use Exception;
+    use Illuminate\Support\Facades\Storage;
     use App\Models\Tenant\DownloadTray;
     use Hyn\Tenancy\Environment;
     use App\CoreFacturalo\Helpers\Storage\StorageDocument;
@@ -18,11 +18,13 @@
     use Modules\Inventory\Exports\InventoryExport;
     use Barryvdh\DomPDF\Facade\Pdf as PDF;
     use Modules\Inventory\Models\ItemWarehouse;
+    use Modules\Inventory\Models\Warehouse;
     use Mpdf\HTMLParserMode;
     use Mpdf\Mpdf;
     use Mpdf\Config\ConfigVariables;
     use Mpdf\Config\FontVariables;
     use App\Models\Tenant\ExchangeRate;
+    use Modules\Inventory\Models\InventoryKardex;
 
     class ProcessInventoryReport implements ShouldQueue
     {
@@ -85,14 +87,9 @@
             } else {
                 try {
                     $company = Company::query()->first();
-                    $establishment = null;
-
-                    if ($this->warehouse_id != 0) {
-                        $establishment = Establishment::find($this->warehouse_id);
-                    } else {
-                        $establishment = Establishment::query()->first();
-                    }
-                    //ini_set('max_execution_time', 0);
+                    $establishment = $this->resolveEstablishment($this->warehouse_id);
+                    ini_set('max_execution_time', 0);
+                    ini_set('memory_limit', '2048M'); // Aumentar drásticamente para prevenir errores silenciosos de mPDF
 
                     $records = $this->getRecordsTranform($this->warehouse_id, $this->filter);
 
@@ -111,8 +108,17 @@
 
                         ////////////////////////////////
 
-                        $base_template = $establishment->template_pdf;
-
+                        $base_template = optional($establishment)->template_pdf ?: 'default';
+                        $custom_font_path = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.
+                                                        DIRECTORY_SEPARATOR.'pdf'.
+                                                        DIRECTORY_SEPARATOR.$base_template.
+                                                        DIRECTORY_SEPARATOR.'font');
+                        if (!is_dir($custom_font_path)) {
+                            $custom_font_path = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.
+                                                        DIRECTORY_SEPARATOR.'pdf'.
+                                                        DIRECTORY_SEPARATOR.'default'.
+                                                        DIRECTORY_SEPARATOR.'font');
+                        }
 
                         $defaultConfig = (new ConfigVariables())->getDefaults();
                         $fontDirs = $defaultConfig['fontDir'];
@@ -123,23 +129,22 @@
                         $pdf_font_regular = config('tenant.pdf_name_regular');
                         $pdf_font_bold = config('tenant.pdf_name_bold');
 
-                        $pdf = new Mpdf([
+                        $mpdf_config = [
                             'format' => 'A4-L',
-                            'fontDir' => array_merge($fontDirs, [
-                                app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.
-                                                        DIRECTORY_SEPARATOR.'pdf'.
-                                                        DIRECTORY_SEPARATOR.$base_template.
-                                                        DIRECTORY_SEPARATOR.'font')
-                            ]),
-                            'fontdata' => $fontData + [
+                        ];
+                        if (is_dir($custom_font_path)) {
+                            $mpdf_config['fontDir'] = array_merge($fontDirs, [$custom_font_path]);
+                            $mpdf_config['fontdata'] = $fontData + [
                                 'custom_bold' => [
                                     'R' => $pdf_font_bold.'.ttf',
                                 ],
                                 'custom_regular' => [
                                     'R' => $pdf_font_regular.'.ttf',
                                 ],
-                            ]
-                        ]);
+                            ];
+                        }
+
+                        $pdf = new Mpdf($mpdf_config);
 
                         $path_css = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.
                                              DIRECTORY_SEPARATOR.'pdf'.
@@ -166,7 +171,6 @@
 
                     } else {
 
-                        Log::debug($records);
                         $filename = 'INVENTORY_ReporteInv_' . date('YmdHis') . '-' . $tray->user_id;
                         Log::debug("Render excel init");
                         $inventoryExport = new InventoryExport();
@@ -179,7 +183,11 @@
 
                         Log::debug("Upload excel init");
 
-                        $inventoryExport->store(DIRECTORY_SEPARATOR . "download_tray_xlsx" . DIRECTORY_SEPARATOR . $filename . '.xlsx', 'tenant');
+                        $stored = 'download_tray_xlsx' . DIRECTORY_SEPARATOR . $filename . '.xlsx';
+                        $inventoryExport->store($stored, 'tenant');
+                        if (!Storage::disk('tenant')->exists($stored)) {
+                            throw new \RuntimeException('No se pudo guardar el Excel del inventario.');
+                        }
 
                         Log::debug("Upload excel finish");
                         $tray->file_name = $filename;
@@ -191,8 +199,13 @@
                     $tray->path = $path;
                     $tray->save();
 
-                } catch (Exception $e) {
-                    Log::debug("ProcessInventoryReport Error transaction" . $e);
+                } catch (\Throwable $e) {
+                    Log::error("ProcessInventoryReport Error: " . $e->getMessage() . ' - Line: ' . $e->getLine());
+                    $tray->file_name = null;
+                    $tray->status = 'ERROR';
+                    $tray->path = $e->getMessage() . ' (Line: ' . $e->getLine() . ') en ' . basename($e->getFile());
+                    $tray->date_end = date('Y-m-d H:i:s');
+                    $tray->save();
                 }
             }
 
@@ -208,15 +221,24 @@
 
             $data = [];
 
-            $records->chunk(1000, function ($items) use (&$data) {
+            // tipo de cambio: una sola consulta para todo el reporte (antes se leia la tabla completa por cada fila)
+            $exchange = ExchangeRate::get()->last();
+
+            $records->chunk(1000, function ($items) use (&$data, $exchange) {
+                $prepayment_quantities = InventoryKardex::prepaymentQuantitiesByItemWarehouse(
+                    $items->pluck('item_id')->all()
+                );
                 foreach ($items as $row) {
                     $item = $row->item;
+                    if (!$item) {
+                        continue;
+                    }
                     $sale_unit_price = $item->sale_unit_price;
                     $purchase_unit_price = $item->purchase_unit_price;
-                    $exchange = ExchangeRate::get()->last();
-                    if($item->currency_type_id === 'USD') {
-                        $sale_unit_price = $sale_unit_price * $exchange->sale;
-                        $purchase_unit_price = $purchase_unit_price * $exchange->sale;
+                    $exchange_sale = optional($exchange)->sale;
+                    if ($item->currency_type_id === 'USD' && $exchange_sale) {
+                        $sale_unit_price = $sale_unit_price * $exchange_sale;
+                        $purchase_unit_price = $purchase_unit_price * $exchange_sale;
                     }
                     $data[] = [
                         'barcode' => $item->barcode,
@@ -225,14 +247,14 @@
                         'description' => $item->name,
                         'item_category_name' => optional($item->category)->name,
                         'stock_min' => $item->stock_min,
-                        'stock' => $row->stock,
+                        'stock' => InventoryKardex::stockWithoutPrepayment($row->stock, $row->item_id, $row->warehouse_id, $prepayment_quantities),
                         'sale_unit_price' => $sale_unit_price,
                         'purchase_unit_price' => $purchase_unit_price,
                         'profit' => number_format($sale_unit_price - $purchase_unit_price, 2, '.', ''),
                         'model' => $item->model,
-                        'brand_name' => $item->brand->name,
+                        'brand_name' => optional($item->brand)->name,
                         'date_of_due' => optional($item->date_of_due)->format('d/m/Y'),
-                        'warehouse_name' => $row->warehouse->description,
+                        'warehouse_name' => optional($row->warehouse)->description,
                         'currency_type_id' => $item->currency_type_id,
                         'sale_unit_price_pen' => $item->sale_unit_price,
                         'exchange' => optional($exchange)->sale,
@@ -252,7 +274,7 @@
             $query = ItemWarehouse::with(['warehouse', 'item' => function ($query) {
                 $query->select('id', 'barcode', 'name', 'internal_id', 'description', 'category_id', 'brand_id', 'stock_min', 'sale_unit_price', 'purchase_unit_price', 'model', 'date_of_due', 'currency_type_id');
                 $query->with(['category', 'brand', 'currency_type']);
-                $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags']);
+                $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags', 'item_lots']);
             }])
                 ->whereHas('item', function ($q) {
                     $q->where([
@@ -260,6 +282,18 @@
                         ['unit_type_id', '!=', 'ZZ'],
                     ])
                         ->whereNotIsSet();
+
+                    // Mismos filtros que la vista (estado y rango de fecha de vencimiento).
+                    $active = $this->params['active'] ?? null;
+                    if (!is_null($active) && $active !== '') {
+                        $q->where('active', $active == '01');
+                    }
+                    if (!empty($this->params['date_start'])) {
+                        $q->where('date_of_due', '>=', $this->params['date_start']);
+                    }
+                    if (!empty($this->params['date_end'])) {
+                        $q->where('date_of_due', '<=', $this->params['date_end']);
+                    }
                 });
 
             if ($filter === '02') {
@@ -280,7 +314,7 @@
                 $query = ItemWarehouse::with(['warehouse', 'item' => function ($query) {
                     $query->select('id', 'barcode', 'name', 'internal_id', 'description', 'category_id', 'brand_id', 'stock_min', 'sale_unit_price', 'purchase_unit_price', 'model', 'date_of_due', 'currency_type_id');
                     $query->with(['category', 'brand', 'currency_type']);
-                    $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags']);
+                    $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags', 'item_lots']);
                 }])
                     ->whereHas('item', function ($q) {
                         $q->where([
@@ -300,7 +334,7 @@
                 $query = ItemWarehouse::with(['warehouse', 'item' => function ($query) {
                     $query->select('id', 'barcode', 'name', 'internal_id', 'description', 'category_id', 'brand_id', 'stock_min', 'sale_unit_price', 'purchase_unit_price', 'model', 'date_of_due', 'currency_type_id');
                     $query->with(['category', 'brand', 'currency_type']);
-                    $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags']);
+                    $query->without(['item_type', 'unit_type', 'warehouses', 'item_unit_types', 'tags', 'item_lots']);
                 }])
                     ->whereHas('item', function ($q) {
                         $q->where([
@@ -330,14 +364,55 @@
         }
 
         /**
+         * El id del almacén no es el id del establecimiento.
+         *
+         * @param int $warehouse_id
+         * @return Establishment|null
+         */
+        private function resolveEstablishment($warehouse_id)
+        {
+            $establishment = null;
+
+            if ($warehouse_id != 0) {
+                $warehouse = Warehouse::find($warehouse_id);
+                if ($warehouse) {
+                    $establishment = $warehouse->establishment;
+                }
+            }
+
+            if (!$establishment) {
+                $establishment = Establishment::query()->first();
+            }
+
+            return $establishment;
+        }
+
+        /**
          * The job failed to process.
          *
-         * @param Exception $exception
+         * @param \Throwable $exception
          *
          * @return void
          */
-        public function failed(Exception $exception)
+        public function failed(\Throwable $exception)
         {
             Log::error($exception->getMessage());
+
+            try {
+                $website = Website::find($this->website_id);
+                if ($website) {
+                    app(Environment::class)->tenant($website);
+                }
+                $tray = DownloadTray::find($this->tray_id);
+                if ($tray && $tray->status !== 'FINISHED') {
+                    $tray->file_name = null;
+                    $tray->status = 'ERROR';
+                    $tray->path = $exception->getMessage();
+                    $tray->date_end = date('Y-m-d H:i:s');
+                    $tray->save();
+                }
+            } catch (\Throwable $e) {
+                Log::error($e->getMessage());
+            }
         }
     }

@@ -4,6 +4,7 @@
 
 use App\Models\Tenant\Catalogs\IdentityDocumentType;
 use App\Models\Tenant\Company;
+use App\Services\Crud\SubscriptionCrudService;
 use App\Models\Tenant\Person;
 use Exception;
 use Illuminate\Database\Query\Builder;
@@ -28,8 +29,8 @@ use Modules\Payment\Models\PaymentConfiguration;
         {
             return [
                 'cat_period_id' => 'Periodos',
-                'name' => 'Descripción',
-                'description' => 'Nombre',
+                'name' => 'Nombre',
+                'description' => 'Descripción',
             ];
 
         }
@@ -95,7 +96,14 @@ use Modules\Payment\Models\PaymentConfiguration;
         {
 
             $record = SuscriptionPlan::findOrFail($id);
-            $record->delete();
+
+            // Mismas reglas que la API: un plan con suscripciones no se borra
+            if ($message = app(SubscriptionCrudService::class)->deletePlan($record)) {
+                return [
+                    'success' => false,
+                    'message' => $message
+                ];
+            }
 
             return [
                 'success' => true,
@@ -111,8 +119,7 @@ use Modules\Payment\Models\PaymentConfiguration;
         {
             $plan = SuscriptionPlan::findOrFail($id);
             if ($request->has('status')) {
-                $plan->status = (bool)$request->status;
-                $plan->save();
+                app(SubscriptionCrudService::class)->setPlanStatus($plan, (bool)$request->status);
             }
 
             return [
@@ -176,17 +183,8 @@ use Modules\Payment\Models\PaymentConfiguration;
             }
             $plan = SuscriptionPlan::firstOrNew(['id' => $id], $request->all());
 
-            $plan->fill($request->all());
-            $plan->setName($request->name)
-                ->setDescription($request->description)
-                ->setCatPeriod($period)
-                ->push();
-            foreach ($plan->items as $i) {
-                $i->delete();
-            }
-            foreach ($requestItems as $item) {
-                $plan->items()->create($item);
-            }
+            // Guardado compartido con la API (/api/subscriptions/plans)
+            $plan = app(SubscriptionCrudService::class)->savePlan($plan, $request->all(), $period, $requestItems ?: []);
 
             return new SuscriptionPlansResource($plan);
         }
@@ -218,15 +216,26 @@ use Modules\Payment\Models\PaymentConfiguration;
         }
 
 
+        /**
+         * Suscripción desde la página pública del plan (sin sesión).
+         *
+         * El navegador informa el resultado del checkout en `status`, pero ese dato no es
+         * confiable: la suscripción se crea pausada (pendiente de confirmación) con su primera
+         * orden pendiente y sin comprobante. El administrador la confirma en el panel al marcar
+         * la orden como pagada (Pagos pendientes), lo que emite el comprobante y la activa.
+         *
+         * TODO Fase 2: verificar el cargo con la pasarela (Izipay/Culqi/MercadoPago) en el
+         * servidor antes de dar la orden por pagada.
+         */
         public function createSuscription(Request $request)
         {
 
             try {
-                DB::connection('tenant')->beginTransaction();   
-                
+                DB::connection('tenant')->beginTransaction();
+
                 $validated = $request->validate([
                     'plan_id' => 'required',
-                    'status' => 'required', // va a venir el status del pago del mismo checkout
+                    'status' => 'nullable', // estado que informa el checkout del navegador: solo referencial
                     'customer' => 'required|array',
                     'customer.identity_document_type_id' => 'required',
                     'customer.number' => 'required|string',
@@ -237,68 +246,59 @@ use Modules\Payment\Models\PaymentConfiguration;
                 $date_of_issue = now()->toDateTimeString();
                 $plan = SuscriptionPlan::findOrFail($validated['plan_id']);
 
-                $person = $this->createPerson($validated['customer']);
-
-
-                $order = SuscriptionOrder::where('person_number', $validated['customer']['number'])
-                                        ->whereNull('suscription_id')
-                                        ->where('type', SuscriptionOrder::TYPE_NEW_SUSCRIPTION)->first();
-                
-                
-                if (!$order) {
-                    $_data_order = [
-                            'amount' => $plan->total,
-                            'date_of_payment' => null,
-                            'person_number' => $validated['customer']['number'],
-                            'currency' => 'PEN',
-                            'status' => $this->returnStatusOrder($validated['status']),
-                            'type' => SuscriptionOrder::TYPE_NEW_SUSCRIPTION,
-                            'date_of_issue' => $date_of_issue,
-
-                    ];
-                    $order = SuscriptionOrder::create($_data_order);
+                if (!$plan->status) {
+                    throw new Exception('El plan no está activo');
                 }
 
+                $person = $this->createPerson($validated['customer']);
 
-                if ($this->returnStatusOrder($validated['status']) === SuscriptionOrder::STATUS_PAID) {
-                    $_data = $this->createSuscriptionData($plan, $person, [
+                // un reintento del mismo cliente reutiliza la solicitud aún sin confirmar
+                $suscription = UserRelSuscriptionPlan::where('suscription_plan_id', $plan->id)
+                    ->where('parent_customer_id', $person->id)
+                    ->where('subscription_status', UserRelSuscriptionPlan::STATUS_PAUSED)
+                    ->where('orders_created', '<=', 1)
+                    ->whereDoesntHave('suscription_orders', function ($query) {
+                        $query->where('status', SuscriptionOrder::STATUS_PAID);
+                    })
+                    ->first();
+
+                if (!$suscription) {
+                    $suscription = UserRelSuscriptionPlan::create($this->createSuscriptionData($plan, $person, [
                         'date_of_issue' => $date_of_issue,
-                        'status' => $validated['status'],
+                    ]));
+                }
+
+                $order = SuscriptionOrder::where('suscription_id', $suscription->id)
+                    ->where('type', SuscriptionOrder::TYPE_SUSCRIPTION_ORDER)
+                    ->first();
+
+                if (!$order) {
+                    $order = SuscriptionOrder::create([
+                        'amount' => $suscription->totalsForPeriod(1)['total'],
+                        'date_of_payment' => null,
+                        'suscription_id' => $suscription->id,
+                        'person_number' => $validated['customer']['number'],
+                        'status' => SuscriptionOrder::STATUS_PENDING,
+                        'type' => SuscriptionOrder::TYPE_SUSCRIPTION_ORDER,
+                        'date_of_due' => $suscription->getCurrentDateOfDue(),
+                        'date_of_issue' => $date_of_issue,
                     ]);
 
-                    $suscription = UserRelSuscriptionPlan::create($_data);
-
-                    $_data_order = [
-                            'amount' => $plan->total,
-                            'date_of_payment' => now()->toDateTimeString(),
-                            'suscription_id' => $suscription->id,
-                            'currency' => 'PEN',
-                            'status' => SuscriptionOrder::STATUS_PAID,
-                            'type' => SuscriptionOrder::TYPE_SUSCRIPTION_ORDER,
-                            'date_of_due' => $suscription->getCurrentDateOfDue(),
-                            'date_of_issue' => $date_of_issue,
-                    ];
-
-                    if ($order) {
-                        $order->update([
-                            'suscription_id' => $suscription->id,
-                            'status' => SuscriptionOrder::STATUS_PAID,
-                            'date_of_payment' => now()->toDateTimeString(),
-                        ]);
-                    }
-                    
-                    SuscriptionOrder::create($_data_order);
-
+                    $suscription->orders_created = 1;
+                    $suscription->save();
                 }
 
                 DB::connection('tenant')->commit();
 
                 return [
                     'success' => true,
-                    'message' => 'Suscripción creada con éxito',
+                    'message' => 'Recibimos tu solicitud; confirmaremos tu pago y activaremos tu suscripción.',
                     'data' => [
-                        'suscription' => isset($suscription) ? $suscription : null,
-                        'order' => $order,
+                        'order' => [
+                            'number' => $order->number,
+                            'external_id' => $order->external_id,
+                            'status' => $order->status,
+                        ],
                     ]
                 ];
             } catch (\Throwable $th) {
@@ -309,48 +309,44 @@ use Modules\Payment\Models\PaymentConfiguration;
                 ], 500);
             }
         }
+
+        /**
+         * Datos de la suscripción pública: copia los ítems y los totales del plan (calculados
+         * por afectación de IGV), igual que la API y el formulario del panel.
+         */
         private function createSuscriptionData(SuscriptionPlan $plan, Person $person, $array) : array
         {
+            $plan->loadMissing('items');
 
-            $total = $plan->total;
-            $taxed = $total / 1.18;
-            $igv = $total - $taxed;
-
-            $total = number_format($total, 2, '.', '');
-            $taxed = number_format($taxed, 2, '.', '');
-            $igv = number_format($igv, 2, '.', '');
-            return  [
-                'total_prepayment' => 0,
-                'quantity_period' => $plan->quantity_period,
-                'total_charge' => 0,
-                'total_discount' => 0,
-                'total_exportation' => 0,
+            $data = [
+                'quantity_period' => $plan->unlimited ? null : $plan->quantity_period,
                 'start_date' => $array['date_of_issue'],
                 'created_at' => $array['date_of_issue'],
-                'total_free' => 0,
                 'suscription_plan_id' => $plan->id,
-                'total_taxed' => $taxed,
-                'total_unaffected' => 0,
-                'total' => $total,
-                'total_exonerated' => 0,
-                'total_igv' => $igv,
-                'total_igv_free' => 0,
-                'total_isc' => 0,
-                'total_other_taxes' => 0,
-                'total_prepayment' => 0,
-                'total_taxes' => $igv,
-                'total_value' => $taxed,
                 'parent_customer_id' => $person->id,
                 'customer_id' => $person->id,
                 'user_id' => $person->id,
-                'parent_customer_id' => $person->id,
                 'parent_customer' => $person->toArray(),
                 'customer' => $person->toArray(),
+                'children_customer_id' => 0,
+                'children_customer' => [],
                 'set_mp' => false,
-                'items' => null,
+                'items' => $plan->items->map(fn ($item) => $item->toArray())->values()->all(),
                 'cat_period_id' => $plan->cat_period_id,
-                'subscription_status' => $this->returnStatus($array['status']),
-                ];
+                'currency_type_id' => $plan->currency_type_id ?: 'PEN',
+                // pendiente de confirmación: no se activa por lo que informe el navegador
+                'subscription_status' => UserRelSuscriptionPlan::STATUS_PAUSED,
+            ];
+
+            foreach ([
+                'total_prepayment', 'total_charge', 'total_discount', 'total_exportation', 'total_free', 'total_taxed',
+                'total_unaffected', 'total_exonerated', 'total_igv', 'total_igv_free', 'total_base_isc', 'total_isc',
+                'total_base_other_taxes', 'total_other_taxes', 'total_taxes', 'total_value', 'total',
+            ] as $field) {
+                $data[$field] = $plan->{$field} ?? 0;
+            }
+
+            return $data;
         }
 
 
@@ -373,8 +369,8 @@ use Modules\Payment\Models\PaymentConfiguration;
                 'identity_document_type_id' => $data['identity_document_type_id'],
                 'number' => $data['number'],
                 'name' => $person_data['data']['name'],
-                'email' => $data['email'],
-                'telephone' => $data['phone'],
+                'email' => $data['email'] ?? null,
+                'telephone' => $data['phone'] ?? null,
                 'country_id' => 'PE',
                 'nationality_id' => 'PE',
                 'type' => 'customers',
@@ -388,25 +384,5 @@ use Modules\Payment\Models\PaymentConfiguration;
 
         return $person;
     }
-
-        public function returnStatus(string $status)
-        {
-            return match($status) {
-                'PAID' => UserRelSuscriptionPlan::STATUS_AUTHORIZED,
-                'venta_exitosa' => UserRelSuscriptionPlan::STATUS_AUTHORIZED,
-                default => UserRelSuscriptionPlan::STATUS_PAUSED,
-            };
-        }
-
-        public function returnStatusOrder(string $status)
-        {
-            // Izipay y Culqi
-            return match($status) {
-                'venta_exitosa' => SuscriptionOrder::STATUS_PAID,
-                'operacion_denegada' => SuscriptionOrder::STATUS_REJECTED,
-                'PAID' => SuscriptionOrder::STATUS_PAID,
-                default => SuscriptionOrder::STATUS_PENDING,
-            };
-        }
 
     }

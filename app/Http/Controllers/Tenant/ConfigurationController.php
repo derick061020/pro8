@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\CoreFacturalo\Helpers\Storage\StoragePermission;
+use App\Helpers\CacheHelper;
 use App\Http\Requests\Tenant\ConfigurationRequest;
 use App\Http\Resources\Tenant\ConfigurationResource;
 use App\Models\Tenant\Configuration;
 use App\Models\Tenant\Item;
+use App\Models\Tenant\PaymentMethodType;
+use Illuminate\Validation\Rule;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -117,7 +121,7 @@ class ConfigurationController extends Controller
             'Content-Disposition' => 'inline; filename="file.pdf"'
         ];
 
-        return response()->file(storage_path('app' . DIRECTORY_SEPARATOR . 'preprintedpdf' . DIRECTORY_SEPARATOR . $template . '.pdf'), $headers);
+        return StoragePermission::file(storage_path('app' . DIRECTORY_SEPARATOR . 'preprintedpdf' . DIRECTORY_SEPARATOR . $template . '.pdf'), $headers, storage_path('app'));
     }
 
     // public function dispatch(Request $request) {
@@ -259,6 +263,13 @@ class ConfigurationController extends Controller
 
     public function changeFormat(Request $request)
     {
+        if (in_array($request->formats, $this->getTicketOnlyPdfTemplates(), true)) {
+            return [
+                'success' => false,
+                'message' => "La plantilla {$request->formats} solo está disponible para ticket"
+            ];
+        }
+
         $establishment = Establishment::find($request->establishment);
         $establishment->template_pdf = $request->formats;
         $establishment->save();
@@ -305,15 +316,30 @@ class ConfigurationController extends Controller
             ], 404);
         }
 
+        $formatType = $request->get('format_type', 'pdf');
+        $templateName = $formatType === 'ticket' ? 'Plantilla_personalizable_ticket' : 'Plantilla_personalizable';
+
         $config = TemplateColumnsConfig::updateOrCreate(
             [
                 'establishment_id' => $request->establishment,
-                'template_name' => 'Plantilla_personalizable',
+                'template_name' => $templateName,
             ],
             [
                 'columns_config' => $request->columns,
             ]
         );
+
+        if ($formatType !== 'ticket') {
+            TemplateColumnsConfig::firstOrCreate(
+                [
+                    'establishment_id' => $request->establishment,
+                    'template_name' => 'Plantilla_personalizable_ticket',
+                ],
+                [
+                    'columns_config' => $request->columns,
+                ]
+            );
+        }
 
         return [
             'success' => true,
@@ -336,7 +362,10 @@ class ConfigurationController extends Controller
             ];
         }
 
-        $config = TemplateColumnsConfig::getOrCreateConfig($establishmentId);
+        $formatType = $request->get('format_type', 'pdf');
+        $templateName = $formatType === 'ticket' ? 'Plantilla_personalizable_ticket' : 'Plantilla_personalizable';
+
+        $config = TemplateColumnsConfig::getOrCreateConfig($establishmentId, $templateName);
 
         return [
             'success' => true,
@@ -346,13 +375,18 @@ class ConfigurationController extends Controller
 
     public function getFormats()
     {
-        $formats = FormatTemplate::get()->transform(function($row) {
-                return $row->getCollectionData();
-        });
+        $formats = FormatTemplate::whereNotIn('formats', $this->getTicketOnlyPdfTemplates())
+                        ->get()
+                        ->transform(function($row) {
+                            return $row->getCollectionData();
+                        });
 
         return compact('formats');
+    }
 
-        return $formats;
+    private function getTicketOnlyPdfTemplates()
+    {
+        return (array) config('tenant.ticket_only_pdf_templates', []);
     }
 
     public function getPreprintedFormats()
@@ -467,8 +501,116 @@ class ConfigurationController extends Controller
         }
     }
 
+    public function storePosTips(Request $request)
+    {
+        $data = $request->validate(['enabled_tips_pos' => ['required', 'boolean']]);
+        $configuration = Configuration::firstOrFail();
+        $configuration->enabled_tips_pos = $data['enabled_tips_pos'];
+        $configuration->save();
+
+        return [
+            'success' => true,
+            'enabled_tips_pos' => (bool) $configuration->enabled_tips_pos,
+            'message' => 'Configuración de propinas actualizada',
+        ];
+    }
+
+    public function storePosDefaultPaymentMethod(Request $request)
+    {
+        $available = PaymentMethodType::getPaymentMethodTypes()
+            ->filter(function ($method) {
+                return $method->is_payment_medium && !$method->is_credit && $method->use_for_income;
+            })
+            ->pluck('id')
+            ->all();
+
+        $data = $request->validate(
+            ['pos_default_payment_method_type_id' => ['nullable', 'string', Rule::in($available)]],
+            ['pos_default_payment_method_type_id.in' => 'El método de pago seleccionado ya no está disponible para cobrar.']
+        );
+
+        $configuration = Configuration::firstOrFail();
+        $configuration->pos_default_payment_method_type_id = $data['pos_default_payment_method_type_id'] ?? null;
+        $configuration->save();
+
+        return [
+            'success' => true,
+            'pos_default_payment_method_type_id' => $configuration->pos_default_payment_method_type_id,
+            'message' => 'Método de pago por defecto actualizado',
+        ];
+    }
+
+    public function storePosDefaultDocument(Request $request)
+    {
+        $data = $request->validate(['document_type_id' => ['required', Rule::in(['01', '03', '80'])]]);
+        $configuration = Configuration::firstOrFail();
+        $configuration->default_document_type_03 = $data['document_type_id'] === '03';
+        $configuration->default_document_type_80 = $data['document_type_id'] === '80';
+        $configuration->save();
+
+        return [
+            'success' => true,
+            'default_document_type_03' => (bool) $configuration->default_document_type_03,
+            'default_document_type_80' => (bool) $configuration->default_document_type_80,
+            'message' => 'Comprobante por defecto actualizado',
+        ];
+    }
+
+    public function storePosGlobalDiscount(Request $request)
+    {
+        $data = $request->validate(['enable_global_discount' => ['required', 'boolean']]);
+        $configuration = Configuration::firstOrFail();
+        $configuration->enable_global_discount = $data['enable_global_discount'];
+        $configuration->save();
+
+        return [
+            'success' => true,
+            'enable_global_discount' => (bool) $configuration->enable_global_discount,
+            'message' => 'Configuración de descuento global actualizada',
+        ];
+    }
+
+    public function storeDocumentTotalsOptions(Request $request)
+    {
+        $data = $request->validate([
+            'enable_global_discount'      => ['sometimes', 'boolean'],
+            'enabled_guarantee_fund'      => ['sometimes', 'boolean'],
+            'active_allowance_charge'     => ['sometimes', 'boolean'],
+            'percentage_allowance_charge' => ['sometimes', 'numeric', 'min:0.01', 'max:99'],
+            'default_discount_input_type' => ['sometimes', 'required', Rule::in(['amount', 'percentage'])],
+            'restaurant_tip_factor'       => ['sometimes', 'integer', 'min:0', 'max:13'],
+        ]);
+
+        if (empty($data)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se envió ninguna opción para guardar.',
+            ], 422);
+        }
+
+        $configuration = Configuration::firstOrFail();
+        foreach ($data as $key => $value) {
+            $configuration->{$key} = $value;
+        }
+        $configuration->save();
+
+        return [
+            'success' => true,
+            'options' => [
+                'enable_global_discount'      => (bool) $configuration->enable_global_discount,
+                'enabled_guarantee_fund'      => (bool) $configuration->enabled_guarantee_fund,
+                'active_allowance_charge'     => (bool) $configuration->active_allowance_charge,
+                'percentage_allowance_charge' => (float) $configuration->percentage_allowance_charge,
+                'default_discount_input_type' => $configuration->default_discount_input_type ?: 'amount',
+                'restaurant_tip_factor'       => (int) $configuration->restaurant_tip_factor,
+            ],
+            'message' => 'Configuración guardada con éxito',
+        ];
+    }
+
     public function store(ConfigurationRequest $request)
     {
+        \Log::info('Config Store Request Payload: ', $request->all());
         $cp = Company::query()
             ->select('id', 'number')
             ->first();
@@ -476,7 +618,13 @@ class ConfigurationController extends Controller
         $id = $request->input('id');
         $configuration = Configuration::find($id);
         $configuration->fill($request->all());
+        $listItemsByWarehouseChanged = $configuration->isDirty('list_items_by_warehouse');
+        $unitTypeDisplayChanged = $configuration->isDirty('unit_type_display');
         $configuration->save();
+
+        if ($listItemsByWarehouseChanged || $unitTypeDisplayChanged) {
+            CacheHelper::flush(['items_list']);
+        }
 
         Cache::forget("{$cp->number}_token_sunat");
 
@@ -660,6 +808,32 @@ class ConfigurationController extends Controller
             $sidebarMargin = is_null($parsed) ? $currentSidebarMargin : $parsed;
         }
 
+        $currentOutdoorMode = false;
+        $currentOutdoorLevel = 'medium';
+        if (is_object($currentVisual)) {
+            $currentOutdoorMode = property_exists($currentVisual, 'outdoor_mode')
+                ? (bool)$currentVisual->outdoor_mode
+                : false;
+            $currentOutdoorLevel = property_exists($currentVisual, 'outdoor_level') && $currentVisual->outdoor_level
+                ? $currentVisual->outdoor_level
+                : 'medium';
+        } elseif (is_array($currentVisual)) {
+            $currentOutdoorMode = (bool)($currentVisual['outdoor_mode'] ?? false);
+            $currentOutdoorLevel = $currentVisual['outdoor_level'] ?? 'medium';
+        }
+
+        $outdoorMode = $currentOutdoorMode;
+        if ($request->has('outdoor_mode')) {
+            $parsedOutdoor = filter_var($request->outdoor_mode, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            $outdoorMode = is_null($parsedOutdoor) ? $currentOutdoorMode : $parsedOutdoor;
+        }
+
+        $outdoorLevel = $request->has('outdoor_level') ? $request->outdoor_level : $currentOutdoorLevel;
+        if (!in_array($outdoorLevel, ['soft', 'medium', 'strong'], true)) {
+            $outdoorLevel = 'medium';
+        }
+
+
         $visuals = [
             'bg' => $request->bg,
             'header' => $request->header,
@@ -674,6 +848,8 @@ class ConfigurationController extends Controller
             'branch_selector_in_sidebar' => $request->has('branch_selector_in_sidebar')
                 ? (filter_var($request->branch_selector_in_sidebar, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $currentBranchSelector)
                 : $currentBranchSelector,
+            'outdoor_mode' => $outdoorMode,
+            'outdoor_level' => $outdoorLevel,
         ];
         $configuration->visual = $visuals;
         if ($request->has('sidebar_mode')) {

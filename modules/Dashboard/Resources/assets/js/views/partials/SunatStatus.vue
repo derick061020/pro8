@@ -1,5 +1,5 @@
 <template>
-  <section class="card card-dashboard ss-panel">
+  <section class="card card-dashboard ss-panel h-100">
     <div class="card-body">
       <h5 class="ss-title m-0">Estado SUNAT</h5>
 
@@ -29,6 +29,7 @@ export default {
   },
   data() {
     return {
+      fetchSeq: 0,
       accepted: 0,
       pending: 0,
       rejected: 0,
@@ -47,7 +48,9 @@ export default {
   },
   methods: {
     fetchData() {
+      const request = ++this.fetchSeq;
       this.$http.get("/dashboard/sunat-status", { params: this.filters || {} }).then((response) => {
+        if (request !== this.fetchSeq) return;
         const data = response.data;
         this.accepted = data.accepted || 0;
         this.pending = data.pending || 0;

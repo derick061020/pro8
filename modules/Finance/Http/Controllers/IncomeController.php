@@ -57,6 +57,7 @@ class IncomeController extends Controller
     {
         $records = Income::where($request->column, 'like', "%{$request->value}%")
                             ->whereTypeUser()
+                            ->with(['income_type', 'income_reason'])
                             ->latest();
 
         return new IncomeCollection($records->paginate(config('tenant.items_per_page')));
@@ -67,7 +68,10 @@ class IncomeController extends Controller
         $establishment = Establishment::where('id', auth()->user()->establishment_id)->first();
         $currency_types = CurrencyType::whereActive()->get();
         $income_types = IncomeType::get();
-        $payment_method_types = PaymentMethodType::all();
+        // Mismo catalogo que en los comprobantes: solo los activos, ordenados y
+        // con su marca. Antes iban todos, incluidas las condiciones de pago, y
+        // se podia registrar un "ingreso" con metodo "Credito".
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
         $income_reasons = IncomeReason::all();
         $payment_destinations = $this->getPaymentDestinations();
 
@@ -137,7 +141,7 @@ class IncomeController extends Controller
 
         $this->createPdf($record, $format, $record->filename);
 
-        return GeneralPdfHelper::getPreviewTempPdf('income', $this->getStorage($record->filename, 'income'));
+        return GeneralPdfHelper::getPreviewTempPdf('income', $this->getGeneratedPdf($record->filename, 'income'));
     }
 
     

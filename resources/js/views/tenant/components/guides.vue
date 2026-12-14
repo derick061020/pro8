@@ -35,9 +35,9 @@
                                 <button
                                     type="button"
                                     v-if="guide.filename && guide.live === undefined"
-                                    class="btn waves-effect waves-light btn-xs btn-primary"
+                                    class="btn btn-xs btn-primary btn-shad"
                                     @click.prevent="clickDownloadFile(guide.filename)">
-                                    <i class="fas fa-file-download"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-download"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /><path d="M12 17v-6" /><path d="M9.5 14.5l2.5 2.5l2.5 -2.5" /></svg>
                                 </button>
                                 <div
                                     v-if="guide.filename && guide.live == 1"
@@ -74,10 +74,10 @@
                             </template>
                         </td>
                         <td align="right">
-                            <button class="btn waves-effect waves-light btn-sm btn-danger"
+                            <button class="btn btn-xs btn-danger btn-shad"
                                     type="button"
                                     @click.prevent="clickRemoveGuide(index)">
-                                <svg data-v-d812ec56="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path data-v-d812ec56="" stroke="none" d="M0 0h24v24H0z" fill="none"></path><path data-v-d812ec56="" d="M4 7l16 0"></path><path data-v-d812ec56="" d="M10 11l0 6"></path><path data-v-d812ec56="" d="M14 11l0 6"></path><path data-v-d812ec56="" d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"></path><path data-v-d812ec56="" d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"></path></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                             </button>
                         </td>
                     </tr>
@@ -93,9 +93,10 @@
             </div>
 
 
-            <div class="form-actions text-end pt-2 mt-2">
+
+            <span slot="footer" class="dialog-footer">
                 <el-button
-                    class="me-2"
+                    class="second-buton"
                     :disabled="loading"
                     @click="onClose"
                 >Cerrar
@@ -103,12 +104,11 @@
                 <el-button
                     v-if="form.guides.length > 0"
                     :disabled="loading"
-                    type="primary"                    
+                    type="primary" :loading="loading"                    
                     @click="saveGuides"
                 >Guardar Guia
                 </el-button>                
-            </div>
-
+            </span>
         </el-dialog>
     </div>
 </template>

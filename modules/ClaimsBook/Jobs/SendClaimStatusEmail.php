@@ -80,7 +80,7 @@ class SendClaimStatusEmail implements ShouldQueue
                 'name'  => $status ? $status->description : null,
                 'color' => $status ? ($status->color ?? '#066FD1') : '#066FD1',
             ],
-            'resolution' => $claim->resolution,
+            'resolution' => $claim->resolution_text,
             'route_list' => $this->routeList,
         ];
 

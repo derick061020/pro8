@@ -5,22 +5,22 @@
             <span>Formatos disponibles para la descarga del documento:</span>
             <div class="row print-buttons-container mt-3">
                 <div class="col text-center font-weight-bold">                
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" title="Imprimir A4" @click="clickToPrint('a4')">
+                    <button type="button" class="btn btn-lg btn-info w-100" title="Imprimir A4" @click="clickToPrint('a4')">
                         A4
                     </button>
                 </div>
                 <div class="col text-center font-weight-bold">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" title="Imprimir Ticket" @click="clickToPrint('ticket')">
+                    <button type="button" class="btn btn-lg btn-info w-100" title="Imprimir Ticket" @click="clickToPrint('ticket')">
                         Ticket
                     </button>
                 </div>
                 <div class="col text-center font-weight-bold" v-if="configuration.ticket_58">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" title="Imprimir Ticket 58MM" @click="clickToPrint('ticket_58')">
+                    <button type="button" class="btn btn-lg btn-info w-100" title="Imprimir Ticket 58MM" @click="clickToPrint('ticket_58')">
                       Ticket 58MM
                     </button>
                 </div>
                 <div class="col text-center font-weight-bold">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" title="Imprimir A5" @click="clickToPrint('a5')">
+                    <button type="button" class="btn btn-lg btn-info w-100" title="Imprimir A5" @click="clickToPrint('a5')">
                         A5
                     </button>
                 </div>
@@ -28,12 +28,12 @@
             <br>
             <div class="row print-buttons-container">
                 <div class="col text-center font-weight-bold">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickDownload('a4')">
+                    <button type="button" class="btn btn-lg btn-info w-100" @click="clickDownload('a4')">
                         Descargar A4
                     </button>
                 </div>
                 <div class="col text-center font-weight-bold">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickDownload('ticket')">
+                    <button type="button" class="btn btn-lg btn-info w-100" @click="clickDownload('ticket')">
                         Descargar Ticket
                     </button>
                 </div>
@@ -48,7 +48,7 @@
                     </el-input>
                 </div> -->
                 <!-- <div class="col-md-6">  -->
-                    <el-button @click="clickClose">Cerrar</el-button>
+                    <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
                 <!-- </div> -->
 
             </span>

@@ -5,7 +5,7 @@
                 <svg  xmlns="http://www.w3.org/2000/svg" style="margin-top: -5px;" width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-shopping-cart"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M17 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M17 17h-11v-14h-2" /><path d="M6 5l14 1l-1 7h-13" /></svg>
             </a></h2>
             <ol class="breadcrumbs">
-                <li class="active"><span>Productos compuestos Ecommerce</span></li>
+                <li class="active"><span>Conjuntos y Packs Ecommerce</span></li>
             </ol>
             <div class="right-wrapper pull-right">
                 <div class="btn-group flex-wrap dropdown">
@@ -60,6 +60,17 @@
                         <!-- <th>#</th> -->
                         <th>Cód. Interno</th>
                         <th>Unidad</th>
+                        <th class="text-center">
+                            Publicado
+                            <el-tooltip
+                                class="item"
+                                content="Visible en Tienda"
+                                effect="dark"
+                                placement="top-start"
+                            >
+                                <i class="fa fa-info-circle"></i>
+                            </el-tooltip>
+                        </th>
                         <th>Nombre</th>
                         <th v-if="columns.description.visible">Descripción</th>
                         <th v-if="columns.model.visible">Modelo</th>
@@ -73,7 +84,14 @@
                     <tr slot-scope="{ index, row }">
                         <!-- <td>{{ index }}</td> -->
                         <td>{{ row.internal_id }}</td>
-                        <td>{{ row.unit_type_id }}</td>
+                        <td>{{ row.unit_type_label || row.unit_type_id }}</td>
+                        <td class="text-center">
+                            <el-checkbox
+                                size="medium"
+                                @change="visibleStore($event, row.id)"
+                                v-model="row.apply_store"
+                            ></el-checkbox>
+                        </td>
                         <td>{{ row.description }}</td>
                         <td v-if="columns.description.visible">{{ row.name }}</td>
                         <td v-if="columns.model.visible">{{ row.model }}</td>
@@ -84,7 +102,7 @@
                                 <button type="button" class="btn waves-effect waves-light btn-xs btn-info" @click.prevent="clickWarehouseDetail(row.warehouses)"><i class="fa fa-search"></i></button>
                             </template>
                         </td> -->
-                        <td class="text-end">{{ row.sale_unit_price }}</td>
+                        <td class="text-end">{{ formatDecimalText(row.sale_unit_price) }}</td>
                         <td class="text-start">{{ row.has_igv_description }}</td>
                         <td class="text-end">
                             <template v-if="typeUser === 'admin'">
@@ -122,17 +140,18 @@
 import ItemsForm from './form.vue'
 import WarehousesDetail from './partials/warehouses.vue'
 import ItemsImport from './import.vue'
-import DataTable from './../../components/Datatable.vue'
+import DataTable from '../../components/Datatable.vue'
 import {deletable} from '@mixins/deletable'
 import ItemsImportSetIndividual from './partials/import_set_individual.vue'
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
     props: [
         'configuration',
         'typeUser',
     ],
-    mixins: [deletable],
+    mixins: [deletable, decimalQuantity],
     components: {
         ItemsForm,
         ItemsImport,
@@ -225,6 +244,23 @@ export default {
             this.destroy(`/${this.resource}/${id}`).then(() =>
                 this.$eventHub.$emit('reloadData')
             )
+        },
+        visibleStore(apply_store, id) {
+            this.$http
+                .post(`/${this.resource}/visible_store`, { id, apply_store })
+                .then(response => {
+                    if (response.data.success) {
+                        if (apply_store) {
+                            this.$message.success(response.data.message)
+                        } else {
+                            this.$message.warning(response.data.message)
+                        }
+                    } else {
+                        this.$message.error(response.data.message)
+                    }
+                    this.$eventHub.$emit('reloadData')
+                })
+                .catch(() => {})
         }
     }
 }

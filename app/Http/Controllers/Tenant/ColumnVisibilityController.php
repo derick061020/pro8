@@ -24,9 +24,18 @@ class ColumnVisibilityController extends Controller
 
         $systemConfig = ColumnVisibilityConfig::where('module', $module)->first();
 
+        if ($systemConfig) {
+            return ['success' => true, 'data' => $systemConfig->columns];
+        }
+
+        // columnas por defecto de la empresa, solo existen en los tenants que las sembraron al crearse
+        $tenantDefault = ColumnsToReport::where('report', ColumnsToReport::TENANT_DEFAULT_PREFIX . $module)
+            ->orderBy('id')
+            ->first();
+
         return [
             'success' => true,
-            'data' => $systemConfig ? $systemConfig->columns : null,
+            'data' => $tenantDefault ? $tenantDefault->columns : null,
         ];
     }
 

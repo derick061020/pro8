@@ -1,0 +1,21 @@
+{
+  "client": {
+    "allowed_origins": ["*"],
+    "insecure": true
+  },
+  "health": {
+    "enabled": true
+  },
+  "channel": {
+    "namespaces": [
+      {
+        "name": "restaurant",
+        "allow_subscribe_for_anonymous": true,
+        "allow_publish_for_anonymous": false
+      }
+    ]
+  },
+  "log": {
+    "level": "info"
+  }
+}

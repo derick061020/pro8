@@ -72,7 +72,6 @@
                             <!-- <th>#</th> -->
                             <th>Trámite</th>
                             <th>Descripción</th>
-                            <th>Terminos y condiciones</th>
                             <th>Activo</th>
                             <th class="text-end">Precio</th>
                             <th></th>
@@ -102,33 +101,6 @@
                                 {{ item.name }}
                             </td>
                             <td>{{ item.description }}</td>
-                            <td>
-
-                                <!--
-                                <el-tooltip v-if="item.documentary_terms && item.documentary_terms.length > 0"
-                                            placement="right-start">
-                                    <div slot="content">
-                                        Requisitos:
-                                        <ul v-for="(requirement) in item.documentary_terms">
-                                            <li>
-                                                {{ requirement.term_name }}
-                                            </li>
-                                        </ul>
-
-                                    </div>
-                                    <i class="fa fa-info-circle"></i>
-                                </el-tooltip>
-                                {{ item.name }}
-                                -->
-
-                                <ul v-for="(requirement) in item.documentary_terms">
-                                    <li>
-                                        {{ requirement.term_name }}
-                                    </li>
-                                </ul>
-
-
-                            </td>
 
                             <td class="text-start">
                                 <span v-if="item.active">Si</span>
@@ -252,6 +224,10 @@ export default {
                     this.$http
                         .delete(`${this.basePath}/${item.id}/delete`)
                         .then((response) => {
+                            if (response.data.success === false) {
+                                this.$message.error(response.data.message);
+                                return;
+                            }
                             this.$message({
                                 type: "success",
                                 message: response.data.message,

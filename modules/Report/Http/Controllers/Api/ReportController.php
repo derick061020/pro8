@@ -13,6 +13,7 @@ use App\Models\Tenant\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Modules\Report\Traits\ReportTrait;
+use Modules\Report\Helpers\ReportPreloadHelper;
 
 class ReportController extends Controller
 {
@@ -44,7 +45,7 @@ class ReportController extends Controller
         Log::info($request->all());
         $records = $this->getRecords($request->all(), \App\Models\Tenant\Quotation::class); 
 
-        return $this->getCollectionQuotations($records->get());
+        return $this->getCollectionQuotations($records->with(['documents', 'sale_notes'])->get());
     }
 
     public function generalItems(Request $request)
@@ -62,6 +63,8 @@ class ReportController extends Controller
 
         $controller = new \Modules\Report\Http\Controllers\ReportGeneralItemController();
         $records = $controller->getRecordsItems($request->all())->latest('id')->get();
+        // Comprobante, producto y almacen de cada linea: se cargan una sola vez
+        ReportPreloadHelper::preloadGeneralItems($records);
 
         return $this->getCollectionGeneralItems($records, $request);
     }
@@ -75,30 +78,36 @@ class ReportController extends Controller
             return $response;
         }
 
-        $records = $this->getRecords($request->all(), Document::class);
-        return $this->getCollectionDocuments($records->get());
+        $records = $this->getRecords($request->all(), Document::class)->get();
+        // Relaciones que cada fila lee al transformarse
+        ReportPreloadHelper::loadMissing($records, ['person.person_type', 'seller', 'quotation', 'sale_note']);
+
+        return $this->getCollectionDocuments($records);
     }
 
 
     private function getCollectionGeneralItems($records, Request $request)
     {
-        return $records->transform(function($row) use($request) {
+        // Una sola vez y normalizado: document_type_id puede llegar como array.
+        $is_sale_note_report = \Modules\Report\Http\Controllers\ReportGeneralItemController::isSaleNoteReport($request->input('document_type_id'));
+
+        return $records->transform(function($row) use($request, $is_sale_note_report) {
             if ($request->input('type') === 'sale') {
                 $data = \Modules\Report\Http\Resources\GeneralItemCollection::getDocument($row);
-                if ($request->input('document_type_id') == '80') {
+                if ($is_sale_note_report) {
                     $observation = $data['observation']?$data['observation']:'';
                 } else {
                     $observation = $data['additional_information']?$data['additional_information'][0]:'';
                 }
                 $document = $row->document;
                 $item = $row->relation_item;
-                $item_web_platform = $item->getWebPlatformModel();
+                $item_web_platform = $item->relationLoaded('web_platform') ? $item->web_platform : $item->getWebPlatformModel();
                 if ($item_web_platform) {
                     $web_platform = $item_web_platform->name;
                 } 
                 $total_item_purchase = \Modules\Report\Http\Resources\GeneralItemCollection::getPurchaseUnitPrice($row);
                 $warehouse_description = \App\CoreFacturalo\Helpers\Template\ReportHelper::getWarehouseDescription($row, $document);
-                $isSaleNote = ($request->input('document_type_id') != '80' && $request->input('type') == 'sale') ? true : false;
+                $isSaleNote = (!$is_sale_note_report && $request->input('type') == 'sale') ? true : false;
                 return [
                     'date_of_issue' => $document->date_of_issue->format('Y-m-d'),
                     'user' => $document->seller_id ? $document->user->name : $document->seller->name,
@@ -208,7 +217,7 @@ class ReportController extends Controller
         return $records->transform(function($row) {
             $document_type = $row->getDocumentType();
             $seller = \App\CoreFacturalo\Helpers\Template\ReportHelper::getSellerData($row);
-            $customer = \App\Models\Tenant\Person::find($row->customer_id);
+            $customer = $row->relationLoaded('person') ? $row->person : \App\Models\Tenant\Person::find($row->customer_id);
             $isNote = in_array($document_type->id,["07","08"]) && $row->note;
             $establishment = \App\CoreFacturalo\Helpers\Template\ReportHelper::getLocationData($row);
             $serie_affec = '';
@@ -233,9 +242,10 @@ class ReportController extends Controller
                 'date_of_issue' => $row->date_of_issue->format('Y-m-d'),
                 'date_of_due' => isset($row->invoice)?$row->invoice->date_of_due->format('Y-m-d'):'',
                 'document_affected' => $serie_affec,
-                'guides' => $row->guides ? $row->guides->transform(function($guide) {
-                    return $guide->number;
-                }) : [],
+                // guides se guarda como JSON y el accessor lo devuelve como stdClass
+                'guides' => collect((array) ($row->guides ?? []))->map(function($guide) {
+                    return is_object($guide) ? ($guide->number ?? null) : ($guide['number'] ?? null);
+                })->values()->all(),
                 'quotations' => ($row->quotation) ? $row->quotation->number_full : '',
                 'district' => $establishment ? $establishment['district'] : '',
                 'province' => $establishment ? $establishment['province'] : '',

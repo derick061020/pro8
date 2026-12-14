@@ -170,7 +170,8 @@ class DocumentController extends Controller
         $detraction_types = DetractionType::whereActive()->get();
 
         $locations = [];
-        $departments = Department::whereActive()->get();
+        // provincias y distritos en una sola carga (antes: una consulta por departamento y por provincia)
+        $departments = Department::whereActive()->with('provinces.districts')->get();
         foreach ($departments as $department) {
             $children_provinces = [];
             foreach ($department->provinces as $province) {
@@ -345,9 +346,11 @@ class DocumentController extends Controller
         if ($document_id) {
             //proccess credit note
             $document_item = DocumentItem::query()
-                ->where('document_id',$document_id)->first();
+                ->where('document_id', $document_id)
+                ->where('item_id', $request->input('item_id'))
+                ->first();
             /** @var array $lots */
-            $lots = $document_item->item->lots;
+            $lots = $document_item ? ($document_item->item->lots ?? []) : [];
             $query->whereIn('id', collect($lots)->pluck('id')->toArray())
                 ->where('has_sale', true)
                 ->latest();

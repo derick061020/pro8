@@ -12,6 +12,8 @@ use Hyn\Tenancy\Traits\UsesTenantConnection;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Modules\ClaimsBook\Support\PeruHolidays;
 
 /**
  * Modelo principal del libro de reclamaciones.
@@ -23,6 +25,20 @@ class Claim extends ModelTenant
     use UsesTenantConnection;
 
     protected $table = 'claims';
+
+    // Tipo de comprobante que eligió el reclamante (catálogo 01 de SUNAT)
+    public const RECEIPT_DOCUMENT_TYPES = [
+        '01' => 'Factura',
+        '03' => 'Boleta de venta',
+        '07' => 'Nota de crédito',
+        '08' => 'Nota de débito',
+    ];
+
+    public const GUARDIAN_TYPES = [
+        'padre'         => 'Padre',
+        'madre'         => 'Madre',
+        'representante' => 'Representante',
+    ];
 
     protected $fillable = [
         // Identificación
@@ -39,6 +55,14 @@ class Claim extends ModelTenant
         'address',
         'email',
         'phone',
+        'is_minor',
+        'guardian_type',
+        'guardian_identity_document_type',
+        'guardian_name',
+        'guardian_document_number',
+        'guardian_address',
+        'guardian_phone',
+        'guardian_email',
 
         // Paso 2: producto/servicio
         'asset_type',
@@ -49,6 +73,7 @@ class Claim extends ModelTenant
         'receipt_number',
         'receipt_amount',
         'receipt_currency',
+        'receipt_document_type',
 
         // Paso 3: detalles del caso
         'claim_type',
@@ -72,6 +97,7 @@ class Claim extends ModelTenant
     protected $casts = [
         'tracking_number'      => 'integer',
         'has_receipt'          => 'boolean',
+        'is_minor'             => 'boolean',
         'receipt_amount'       => 'float',
         'terms_accepted'       => 'boolean',
         'is_closed'            => 'boolean',
@@ -107,7 +133,7 @@ class Claim extends ModelTenant
                 $claim->public_code = $code;
             }
 
-            // Calcular fecha límite: 15 días hábiles (sin sábados ni domingos)
+            // Calcular fecha límite: 15 días hábiles (sin sábados, domingos ni feriados)
             if (empty($claim->due_date)) {
                 $claim->due_date = static::calculateDueDate(Carbon::now());
             }
@@ -116,16 +142,16 @@ class Claim extends ModelTenant
 
     /**
      * Calcula la fecha límite sumando $businessDays días hábiles a la fecha dada,
-     * excluyendo sábados y domingos.
+     * excluyendo sábados, domingos y feriados nacionales.
      */
-    protected static function calculateDueDate(Carbon $from, int $businessDays = 15): Carbon
+    public static function calculateDueDate(Carbon $from, int $businessDays = 15): Carbon
     {
         $date = $from->copy();
         $count = 0;
 
         while ($count < $businessDays) {
             $date->addDay();
-            if (!$date->isWeekend()) {
+            if (PeruHolidays::isBusinessDay($date)) {
                 $count++;
             }
         }
@@ -152,15 +178,70 @@ class Claim extends ModelTenant
         }
 
         $count = 0;
-        // Contar días hábiles entre start (hoy) y end (due_date), excluyendo sábados y domingos
+        // Contar días hábiles entre start (hoy) y end (due_date), sin fines de semana ni feriados
         while ($start->lt($end)) {
             $start->addDay();
-            if (!$start->isWeekend()) {
+            if (PeruHolidays::isBusinessDay($start)) {
                 $count++;
             }
         }
 
         return $count;
+    }
+
+    /**
+     * El negocio tiene el módulo si algún usuario lo tiene asignado (los módulos del plan se
+     * asignan a los usuarios). Para la Tienda Virtual, que no tiene usuario en sesión.
+     */
+    public static function businessHasModule(): bool
+    {
+        static $has = [];
+        $key = \Illuminate\Support\Facades\DB::connection('tenant')->getDatabaseName();
+
+        return $has[$key] ??= \App\Models\Tenant\Module::where('value', 'claims_book')->whereHas('users')->exists();
+    }
+
+    /**
+     * Días calendario que lleva vencido un reclamo abierto (0 si no está vencido).
+     */
+    public function overdueDays(): int
+    {
+        if ($this->is_closed || !$this->due_date) {
+            return 0;
+        }
+
+        $today = Carbon::now()->startOfDay();
+        $due = $this->due_date->copy()->startOfDay();
+
+        return $due->lt($today) ? (int) $due->diffInDays($today) : 0;
+    }
+
+    /**
+     * Resolución como texto plano. Las escritas desde la lista se guardaban en HTML
+     * (<p>, <br>, &nbsp;) y el correo y el PDF mostraban las etiquetas.
+     */
+    public function getResolutionTextAttribute(): ?string
+    {
+        return self::htmlToText($this->resolution);
+    }
+
+    public static function htmlToText(?string $value): ?string
+    {
+        if ($value === null || trim($value) === '') {
+            return $value;
+        }
+        if ($value === strip_tags($value)) {
+            return html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+
+        $text = preg_replace('#<br\s*/?>#i', "\n", $value);
+        $text = preg_replace('#</(p|div|li|h[1-6])>#i', "\n", $text);
+        $text = preg_replace('#<li[^>]*>#i', '- ', $text);
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = str_replace("\u{00A0}", ' ', $text);
+        $text = preg_replace("/[ \t]+\n/", "\n", $text);
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", $text));
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -198,6 +279,14 @@ class Claim extends ModelTenant
     public function identityDocumentType()
     {
         return $this->belongsTo(IdentityDocumentType::class, 'identity_document_type', 'id');
+    }
+
+    /**
+     * Tipo de documento del padre, madre o representante (reclamante menor de edad).
+     */
+    public function guardianIdentityDocumentType()
+    {
+        return $this->belongsTo(IdentityDocumentType::class, 'guardian_identity_document_type', 'id');
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -241,6 +330,8 @@ class Claim extends ModelTenant
             'receipt_number'          => $this->receipt_number,
             'receipt_amount'          => $this->receipt_amount,
             'receipt_currency'        => $this->receipt_currency,
+            'receipt_document_type'   => $this->receipt_document_type,
+            'receipt_document_type_label' => self::RECEIPT_DOCUMENT_TYPES[$this->receipt_document_type] ?? null,
             'receipt_label'           => $this->has_receipt
                 ? "{$this->receipt_series}-{$this->receipt_number}"
                 : null,
@@ -266,7 +357,7 @@ class Claim extends ModelTenant
             'days_to_resolve'         => $this->is_closed && $this->closed_at && $this->created_at
                 ? (int) ceil($this->created_at->diffInHours($this->closed_at) / 24)
                 : null,
-            'resolution'              => $this->resolution,
+            'resolution'              => $this->resolution_text,
 
             // Archivos adjuntos al reclamo (convertir a URL pública cuando aplique)
             'attachments' => collect($this->attachments ?? [])->map(function ($path) {
@@ -290,6 +381,8 @@ class Claim extends ModelTenant
             'due_date_formatted'      => $this->due_date ? $this->due_date->format('d/m/Y') : null,
             // Días hábiles restantes hasta la fecha límite
             'remaining_business_days' => $this->calculateRemainingBusinessDays(),
+            'is_overdue'              => $this->overdueDays() > 0,
+            'overdue_days'            => $this->overdueDays(),
         ];
     }
 
@@ -303,6 +396,20 @@ class Claim extends ModelTenant
             'district_id'             => $this->district_id,
             'district_name'           => $this->district ? $this->district->description : null,
             'address'                 => $this->address,
+
+            // Menor de edad: padre, madre o representante
+            'is_minor'                 => (bool) $this->is_minor,
+            'guardian_type'            => $this->guardian_type,
+            'guardian_type_label'      => self::GUARDIAN_TYPES[$this->guardian_type] ?? null,
+            'guardian_identity_document_type'       => $this->guardian_identity_document_type,
+            'guardian_identity_document_type_label' => $this->guardianIdentityDocumentType
+                ? $this->guardianIdentityDocumentType->description
+                : $this->guardian_identity_document_type,
+            'guardian_name'            => $this->guardian_name,
+            'guardian_document_number' => $this->guardian_document_number,
+            'guardian_address'         => $this->guardian_address,
+            'guardian_phone'           => $this->guardian_phone,
+            'guardian_email'           => $this->guardian_email,
 
             // Paso 2 completo
             'asset_type'              => $this->asset_type,
@@ -334,7 +441,7 @@ class Claim extends ModelTenant
             $folder = $m[1];
             $filename = basename($m[2]);
             if (Storage::disk('tenant')->exists($path)) {
-                return route('tenant.claims.file', ['folder' => $folder, 'filename' => $filename]);
+                return self::signedFileUrl($folder, $filename);
             }
         }
 
@@ -348,9 +455,22 @@ class Claim extends ModelTenant
             $parts = explode('/', $path);
             $filename = array_pop($parts);
             $folder = array_pop($parts) ?? '';
-            return route('tenant.claims.file', ['folder' => $folder, 'filename' => $filename]);
+            return self::signedFileUrl($folder, $filename);
         }
 
         return null;
+    }
+
+    /**
+     * Constancias y adjuntos tienen datos personales: se sirven con enlace firmado que vence.
+     */
+    public static function signedFileUrl(string $folder, string $filename): string
+    {
+        return URL::temporarySignedRoute(
+            'tenant.claims.file',
+            now()->addDays(max(1, (int) config('claimsbook.file_link_days', 7))),
+            ['folder' => $folder, 'filename' => $filename],
+            false
+        );
     }
 }
