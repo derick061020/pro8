@@ -156,11 +156,20 @@
         public function destroy($id) {
             try {
                 $process = Process::findOrFail($id);
+                // No se borra en cascada: si tiene expedientes se bloquea
+                $files = $process->documentary_files()->count();
+                if ($files > 0) {
+                    return response()->json([
+                                                'data'    => null,
+                                                'message' => "No se puede eliminar: tiene {$files} expedientes",
+                                                'success' => false,
+                                            ], 200);
+                }
                 $process->delete();
 
                 return response()->json([
                                             'data'    => null,
-                                            'message' => 'Proceso eliminada de forma correcta.',
+                                            'message' => 'Tipo de trámite eliminado de forma correcta.',
                                             'succes'  => true,
                                         ], 200);
             } catch (Throwable $th) {

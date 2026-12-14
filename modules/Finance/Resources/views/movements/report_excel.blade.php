@@ -90,7 +90,7 @@
                                         if($value->payment->payment_method_type){
                                             $payment_method_type_description = $value->payment->payment_method_type->description;
                                         }else{
-                                            $payment_method_type_description = $value->payment->expense_method_type->description;
+                                            $payment_method_type_description = optional($value->payment)->method_description;
                                         }
                                         $balance =  ($value->type_movement == 'input') ?  $balance + $value->payment->payment : $balance - $value->payment->payment;
 

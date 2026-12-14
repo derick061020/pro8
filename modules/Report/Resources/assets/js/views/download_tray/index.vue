@@ -7,6 +7,11 @@
             <ol class="breadcrumbs">
                 <li class="active"><span> Bandeja de descargas </span></li>
             </ol>
+            <div class="right-wrapper pull-right">
+                <el-button type="success" size="small" :loading="loading_workers" @click="clickExecuteWorkers">
+                    <i class="fa fa-play mr-1" v-if="!loading_workers"></i> Ejecutar reportes pendientes
+                </el-button>
+            </div>
         </div>
         <div class="card mb-0 pt-2 pt-md-0 tab-content-default row-new">
             <!-- <div class="card-header bg-info">
@@ -14,7 +19,7 @@
             </div> -->
             <div class="card mb-0">
                     <div class="card-body">
-                        <data-table :resource="resource">
+                        <data-table :resource="resource" ref="datatable">
                             <tr slot="heading">
                                 <th class="">#</th>
                                 <th class="">Formato</th>
@@ -30,7 +35,11 @@
                                 <td>{{row.format}}</td>
                                 <td>{{row.date_init}}</td>
                                 <td>{{row.date_end}}</td>
-                                <td>{{row.status}}</td>
+                                <td>
+                                    <el-tag :type="row.status_tag_type || 'info'" size="small">
+                                        {{ row.status_description || row.status }}
+                                    </el-tag>
+                                </td>
                                 <td>{{row.user}}</td>
                                 <td>{{row.type}}</td>
                                 <td class="text-center">  
@@ -61,6 +70,7 @@
             return {
                 resource: 'reports/download-tray',                 
                 form: {}, 
+                loading_workers: false,
 
             }
         },
@@ -70,6 +80,27 @@
             clickDownload(id) {
                 window.open(`/reports/download-tray/download/${id}`, '_blank');
             },
+            async clickExecuteWorkers() {
+                this.loading_workers = true;
+                this.$message.info('Iniciando la ejecución de reportes atascados, por favor espere...');
+                try {
+                    const response = await this.$http.post(`/${this.resource}/execute-workers`);
+                    if (response.data.success) {
+                        this.$message.success(response.data.message);
+                        this.$refs.datatable.getRecords(); // Recargamos el listado
+                    } else {
+                        this.$message.error(response.data.message);
+                    }
+                } catch (error) {
+                    let message = 'Error inesperado';
+                    if (error.response && error.response.data && error.response.data.message) {
+                        message = error.response.data.message;
+                    }
+                    this.$message.error(message);
+                } finally {
+                    this.loading_workers = false;
+                }
+            }
         }
     }
 </script>

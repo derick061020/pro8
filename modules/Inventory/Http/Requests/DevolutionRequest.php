@@ -25,10 +25,29 @@ class DevolutionRequest extends FormRequest
             ],
             'devolution_reason_id' => [
                 'required',
-            ], 
+            ],
+            'supplier_id' => [
+                'required',
+                Rule::exists('tenant.persons', 'id')->where('type', 'suppliers'),
+            ],
+            'purchase_id' => [
+                'nullable',
+                Rule::exists('tenant.purchases', 'id')
+                    ->where('supplier_id', $this->input('supplier_id'))
+                    ->whereNotIn('state_type_id', ['11']),
+            ],
             'observation' => [
                 'required',
             ],
+        ];
+    }
+
+    public function messages()
+    {
+        return [
+            'supplier_id.required' => 'Seleccione el proveedor.',
+            'supplier_id.exists' => 'El proveedor no existe.',
+            'purchase_id.exists' => 'La compra no pertenece al proveedor seleccionado o está anulada.',
         ];
     }
 }

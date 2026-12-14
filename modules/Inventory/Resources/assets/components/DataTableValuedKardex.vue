@@ -88,13 +88,13 @@
                             @input="getRecordsByFilter">
                         </el-input> -->
                     
-                        <el-button class="submit mt-2 me-2" type="primary" @click.prevent="getRecordsByFilter"
+                        <el-button class="mt-2 me-2" type="primary" @click.prevent="getRecordsByFilter"
                                    :loading="loading_submit" icon="el-icon-search">Buscar
                         </el-button>
 
                         <template v-if="records.length>0">
 
-                            <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i
+                            <el-button type="success" @click.prevent="clickDownload('excel')"><i
                                 class="fa fa-file-excel"></i> Exportar Excel
                             </el-button>
 

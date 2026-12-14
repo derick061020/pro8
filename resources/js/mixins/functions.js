@@ -1,3 +1,5 @@
+import { earnedPoints } from './points-discount'
+
 export const functions = {
     data() {
         return {
@@ -70,17 +72,40 @@ export const functions = {
             })
         },
         async getPercentageIgv() {
-            console.log('********');
-            console.log(this.form.establishment_id);
-            console.log(this.form.date_of_issue);
-            console.log('********');
-            await this.$http.post(`/store/get_igv`, {
+            // Mismo establecimiento y fecha => mismo IGV. Se guarda la promesa en
+            // curso para que una segunda llamada antes de la respuesta no dispare
+            // otro POST (created y changeDateOfIssue corren casi a la vez).
+            const igvKey = `${this.form.establishment_id}|${this.form.date_of_issue}`
+            if (this.percentageIgvKey === igvKey) {
+                return this.percentageIgvPromise
+            }
+            this.percentageIgvKey = igvKey
+            this.percentageIgvPromise = this.$http.post(`/store/get_igv`, {
                 'establishment_id': this.form.establishment_id,
                 'date': this.form.date_of_issue
             })
                 .then(response => {
                     this.percentage_igv = response.data;
+                })
+                .catch(error => {
+                    if (this.percentageIgvKey === igvKey) {
+                        this.percentageIgvKey = null
+                    }
+                    throw error
                 });
+            return this.percentageIgvPromise
+        },
+        /**
+         * Fija el IGV que ya devolvió /tables para el establecimiento y fecha
+         * actuales, así getPercentageIgv() no vuelve a pedirlo. Si el servidor
+         * lo calculó para otra fecha (p. ej. cerca de medianoche) se ignora.
+         */
+        setPercentageIgvFromTables(percentage_igv, date = null) {
+            if (percentage_igv === undefined || percentage_igv === null) return
+            if (date && date !== this.form.date_of_issue) return
+            this.percentage_igv = percentage_igv
+            this.percentageIgvKey = `${this.form.establishment_id}|${this.form.date_of_issue}`
+            this.percentageIgvPromise = Promise.resolve()
         },
         async getPercentageIgvWithParams(establishment_id, date_of_issue)
         {
@@ -91,6 +116,15 @@ export const functions = {
                     .then(response => {
                         this.percentage_igv = response.data
                     })
+        },
+        valueInputSelect(event) {
+            const target = event && event.target
+            if (!target) return
+            const input = (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
+                ? target
+                : (target.querySelector && target.querySelector('input'))
+            if (!input || typeof input.select !== 'function') return
+            this.$nextTick(() => input.select())
         },
     }
 };
@@ -325,9 +359,9 @@ export const pointSystemFunctions = {
         {
             if(configuration && configuration.enabled_point_system)
             {
-                const calculate_points = (this.form.total / configuration.point_system_sale_amount) * configuration.quantity_of_points
-                this.total_points_by_sale = configuration.round_points_of_sale ? parseInt(calculate_points) : _.round(calculate_points, 2)
-                // this.total_points_by_sale = _.round((this.form.total / configuration.point_system_sale_amount) * configuration.quantity_of_points, 2)
+                // siempre hacia abajo, sobre el total en soles
+                const rate = this.form.currency_type_id && this.form.currency_type_id !== 'PEN' ? (Number(this.form.exchange_rate_sale) || 1) : 1
+                this.total_points_by_sale = earnedPoints(this.form.total * rate, configuration)
             }
         },
         recalculateUsedPointsForExchange(row)
@@ -488,7 +522,7 @@ export const operationsForDiscounts = {
         },
         setConfigGlobalDiscountType()
         {
-            this.global_discount_type = _.find(this.global_discount_types, { id : this.config.global_discount_type_id})
+            this.global_discount_type = _.find(this.global_discount_types, { id : this.config.global_discount_type_id}) || _.first(this.global_discount_types) || {}
         },
         setGlobalDiscount(factor, amount, base)
         {

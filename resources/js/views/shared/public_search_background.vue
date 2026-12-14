@@ -65,7 +65,7 @@
           </div>
         </div>
 
-        <small class="form-control-feedback d-block mt-2">Máximo 4 MB.</small>
+        <small class="form-control-feedback text-muted d-block mt-2">Máximo 4 MB.</small>
       </div>
 
       <div class="public-search-background-actions-row">

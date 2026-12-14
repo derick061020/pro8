@@ -16,9 +16,21 @@ use App\Models\Tenant\Series;
 class SeriesCodeGenerator
 {
     /**
-     * Tipos de serie disponibles para empresas NRUS.
+     * Tipos de serie disponibles para empresas NRUS: boleta de venta electrónica,
+     * sus notas de crédito y débito (RS 340-2017/SUNAT) y nota de venta.
      */
-    public const NRUS_SERIES_KEYS = ['receipt', 'sale_note'];
+    public const NRUS_SERIES_KEYS = ['receipt', 'credit_note_receipt', 'debit_note_receipt', 'sale_note'];
+
+    /**
+     * Mensaje cuando una empresa NRUS usa una serie fuera de su régimen.
+     */
+    public const NRUS_SERIES_ERROR = 'Para empresas NRUS solo están disponibles las series de Boleta de venta electrónica, sus notas de crédito y débito, y Nota de venta.';
+
+    /**
+     * Tipos de documento que comparten código entre factura y boleta (NC/ND):
+     * en NRUS solo valen las series de boleta, no las que empiezan con F.
+     */
+    private const NOTE_DOCUMENT_TYPE_IDS = ['07', '08'];
 
     /**
      * Catálogo canónico de tipos de serie con su prefijo y categoría (tabs de la UI).
@@ -47,16 +59,36 @@ class SeriesCodeGenerator
     ];
 
     /**
-     * Series que se siembran al crear un tenant (§4.5 / §9-F): básicas + NV.
-     * Las internas de almacén (U2/U3/U4) quedan FUERA por ahora (no confirmadas).
-     * Las avanzadas (RR/PP/TT/VV/LL) se crean a demanda desde la UI.
+     * Series que se siembran al crear un tenant.
+     * Incluye básicas, avanzadas (retención, percepción, guías, liquidación),
+     * nota de venta e internas de almacén — como antes del recorte a solo CPE+NV.
+     * En régimen NRUS solo boleta, sus notas de crédito/débito y nota de venta.
      *
-     * @param  int $establishment_id
+     * @param  int  $establishment_id
+     * @param  bool $is_nrus
      * @return array<int, array<string, mixed>>
      */
-    public static function defaultTenantSeries(int $establishment_id): array
+    public static function defaultTenantSeries(int $establishment_id, bool $is_nrus = false): array
     {
-        $keys = ['invoice', 'receipt', 'credit_note_invoice', 'credit_note_receipt', 'debit_note_invoice', 'debit_note_receipt', 'sale_note'];
+        $keys = $is_nrus
+            ? self::NRUS_SERIES_KEYS
+            : [
+                'invoice',
+                'receipt',
+                'credit_note_invoice',
+                'credit_note_receipt',
+                'debit_note_invoice',
+                'debit_note_receipt',
+                'retention',
+                'perception',
+                'dispatch_sender',
+                'dispatch_carrier',
+                'purchase_settlement',
+                'sale_note',
+                'warehouse_entry',
+                'warehouse_exit',
+                'warehouse_transfer',
+            ];
         $rows = [];
 
         foreach (self::SERIES_TYPES as $type) {
@@ -117,6 +149,41 @@ class SeriesCodeGenerator
         return array_values(array_unique(array_map(function ($type) {
             return $type['document_type_id'];
         }, self::availableTypes(true))));
+    }
+
+    /**
+     * ¿Una empresa NRUS puede usar esta serie? El tipo de documento debe ser del régimen y,
+     * en notas de crédito/débito, la serie no puede ser de factura (las que empiezan con F).
+     *
+     * @param  string|null $document_type_id
+     * @param  string|null $number
+     * @return bool
+     */
+    public static function nrusAllowsSeries($document_type_id, $number): bool
+    {
+        if (! in_array($document_type_id, self::nrusDocumentTypeIds(), true)) {
+            return false;
+        }
+
+        return ! in_array($document_type_id, self::NOTE_DOCUMENT_TYPE_IDS, true)
+            || strtoupper(substr(trim((string) $number), 0, 1)) !== 'F';
+    }
+
+    /**
+     * Restringe un query de series a las que una empresa NRUS puede usar
+     * (misma regla que nrusAllowsSeries).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     */
+    public static function restrictToNrus($query)
+    {
+        return $query
+            ->whereIn('document_type_id', self::nrusDocumentTypeIds())
+            ->where(function ($q) {
+                $q->whereNotIn('document_type_id', self::NOTE_DOCUMENT_TYPE_IDS)
+                    ->orWhere('number', 'not like', 'F%');
+            });
     }
 
     /**

@@ -1,0 +1,4175 @@
+[
+  {
+    "date": "2026-11-24",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Cuotas a crédito encadenadas: los plazos de 7, 15 o 30 días cuentan desde la cuota anterior (la primera desde la emisión) y al cambiar una cuota se recalculan las siguientes"
+  },
+  {
+    "date": "2026-11-24",
+    "type": "tweak",
+    "module": "app",
+    "text": "Manual de la app: secciones Caja y finanzas, Inventario y guías y Ajustes"
+  },
+  {
+    "date": "2026-11-23",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Las cuotas a crédito vencen después de la fecha de emisión: el calendario bloquea ese día y los anteriores, y Agregar cuota sugiere el día siguiente"
+  },
+  {
+    "date": "2026-11-23",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "La fecha y hora de emisión es la del momento de cobrar en Vendeya y Mozo, y la de imprimir en Mozo"
+  },
+  {
+    "date": "2026-11-21",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Las empresas NRUS pueden crear series y emitir notas de crédito y débito de boleta"
+  },
+  {
+    "date": "2026-11-20",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "En Mozo, Imprimir deja los productos como enviados a la comanda"
+  },
+  {
+    "date": "2026-11-20",
+    "type": "fix",
+    "module": "tienda-virtual",
+    "text": "Pedidos con contra entrega o transferencia muestran ¡Pedido registrado! con pago pendiente, Recojo en tienda ya no se guarda como dirección, filtro por etiqueta y Quitar de la tienda en vez de eliminar"
+  },
+  {
+    "date": "2026-11-20",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Los totales del pie se calculan sobre todo el filtro (documentos, compras, activos fijos, ventas y pedidos consolidados, pagos), Por agotarse compara con el stock mínimo y Consistencia incluye el último día"
+  },
+  {
+    "date": "2026-11-20",
+    "type": "fix",
+    "module": "compras",
+    "text": "La orden de compra muestra la dirección del proveedor en las plantillas marca_de_agua y Plantilla_personalizable"
+  },
+  {
+    "date": "2026-11-20",
+    "type": "fix",
+    "module": "administracion",
+    "text": "Cambiar de sucursal desde el menú del usuario funciona sin el módulo Hoteles"
+  },
+  {
+    "date": "2026-11-20",
+    "type": "fix",
+    "module": "administracion",
+    "text": "Al cambiar de plan, el régimen NRUS se activa solo si el plan es NRUS, y las empresas nuevas empiezan con el giro Básico"
+  },
+  {
+    "date": "2026-11-20",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Las fechas de hoy se calculan con la hora de Lima: desde las 7 p. m. ya no se tomaba el día siguiente en cajas abiertas y registros"
+  },
+  {
+    "date": "2026-11-19",
+    "type": "fix",
+    "module": "guias",
+    "text": "La hora de emisión de las guías se toma del servidor: un reloj de PC adelantado ya no provoca el rechazo 2108 de SUNAT"
+  },
+  {
+    "date": "2026-11-19",
+    "type": "fix",
+    "module": "finanzas",
+    "text": "Gastos diversos se abre con el módulo Finanzas aunque no tengas Compras, y Nuevo comprobante sin caja abierta ya no queda en un bucle"
+  },
+  {
+    "date": "2026-11-19",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Al escanear, el diálogo de presentaciones solo se abre si activas Por presentación; si no, el producto se agrega directo a precio unidad"
+  },
+  {
+    "date": "2026-11-18",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Los pagos de una cotización ya no se duplican al convertirla en comprobante y el listado se recarga"
+  },
+  {
+    "date": "2026-11-18",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Exportar productos incluye todas las presentaciones de cada lista de precios"
+  },
+  {
+    "date": "2026-11-18",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Nuevo diálogo de Exportar productos, con el mismo diseño que el de Importar"
+  },
+  {
+    "date": "2026-11-18",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Agregar producto recuerda si dejaste marcado Buscar por código de barras, en comprobantes y notas de venta"
+  },
+  {
+    "date": "2026-11-18",
+    "type": "fix",
+    "module": "pos",
+    "text": "Cambiar la cantidad en el carrito ya no exige que el precio sea mayor a 0.1"
+  },
+  {
+    "date": "2026-11-18",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "En Usuarios, el Api Token se muestra como texto para copiarlo y no como un campo editable"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "fix",
+    "module": "compras",
+    "text": "El correo del proveedor se autocompleta bien en órdenes de compra"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "fix",
+    "module": "pos",
+    "text": "El diálogo de precios se abre siempre que el producto tiene presentaciones"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "fix",
+    "module": "otros-modulos",
+    "text": "Trámite documentario: encabezados con tilde y, si no tienes acceso, la página dice el motivo"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "fix",
+    "module": "pos",
+    "text": "Las variaciones sin stock respetan la restricción de stock de Inventario"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Multiusuario muestra las empresas vinculadas aunque tengan algún problema, con una advertencia"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "fix",
+    "module": "otros-modulos",
+    "text": "Hoteles: buscar huésped por número de pasaporte y columna Categoría en los reportes"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "fix",
+    "module": "compras",
+    "text": "Costo, último precio de venta y costo ponderado se calculan según la moneda de cada compra"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "fix",
+    "module": "otros-modulos",
+    "text": "Farmacia: Productos lista todo producto con código DIGEMID, la importación del catálogo no deja todo en No si el archivo está dañado y el Excel DIGEMID trae los precios de cada presentación"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "En Configuración avanzada, el botón de ayuda abre la sección del manual de la pestaña en la que estás"
+  },
+  {
+    "date": "2026-11-17",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Los manuales de Configuración y más aparecen en tarjetas con ícono y descripción, en el mismo orden de la página"
+  },
+  {
+    "date": "2026-11-16",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Más listados con selector de columnas, y todas las columnas se pueden ordenar"
+  },
+  {
+    "date": "2026-11-16",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "La moneda predeterminada se usa también en preventa, órdenes de compra, contratos y oportunidades de venta"
+  },
+  {
+    "date": "2026-11-16",
+    "type": "fix",
+    "module": "administracion",
+    "text": "Multiusuario permite vincular una empresa que ya tiene un usuario con el mismo correo"
+  },
+  {
+    "date": "2026-11-16",
+    "type": "fix",
+    "module": "otros-modulos",
+    "text": "Trámite documentario: lista con filtros desde hoy, plazos en días hábiles con los feriados del Perú, reabrir expedientes y confirmación al eliminar o finalizar"
+  },
+  {
+    "date": "2026-11-16",
+    "type": "fix",
+    "module": "pagos",
+    "text": "Suscripciones: Generar solo con la orden pagada, editar ya no crea otra orden, suspender detiene órdenes y recordatorios, y el pago en línea queda pendiente de confirmación"
+  },
+  {
+    "date": "2026-11-16",
+    "type": "fix",
+    "module": "pagos",
+    "text": "Suscripción escolar: sin comprobantes duplicados, el plan respeta su afectación de IGV y las frecuencias calculan bien los fines de mes"
+  },
+  {
+    "date": "2026-11-16",
+    "type": "fix",
+    "module": "tienda-virtual",
+    "text": "El carrito ya no descuenta el precio tachado de la prueba social y el producto simple sin stock vuelve a salir agotado"
+  },
+  {
+    "date": "2026-11-14",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Las billeteras digitales (Yape, Plin) se pueden mostrar en el PDF de los comprobantes, igual que las cuentas bancarias"
+  },
+  {
+    "date": "2026-11-14",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "La fecha de entrega de una cotización escrita como texto o como fecha ya no rompe el PDF del comprobante"
+  },
+  {
+    "date": "2026-11-13",
+    "type": "new",
+    "module": "pos",
+    "text": "Si BuhoPrinter no puede imprimir, el sistema avisa con el motivo (sin papel, impresora apagada…); en restaurante el mozo lo ve en pantalla"
+  },
+  {
+    "date": "2026-11-13",
+    "type": "new",
+    "module": "administracion",
+    "text": "Los giros de negocio (hotel, restaurante, farmacia, grifo) se activan según el módulo contratado, y nuevo módulo Grifos y placas"
+  },
+  {
+    "date": "2026-11-13",
+    "type": "fix",
+    "module": "otros-modulos",
+    "text": "Libro de reclamaciones: consulta pública con código y documento, constancia y adjuntos con enlace seguro, se guardan los 5 adjuntos y avisos de vencimiento con feriados"
+  },
+  {
+    "date": "2026-11-13",
+    "type": "new",
+    "module": "app",
+    "text": "La app móvil puede validar en SUNAT comprobantes de terceros"
+  },
+  {
+    "date": "2026-11-13",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "El buscador del menú del manual encuentra también por el título y la descripción de cada guía, con o sin tildes"
+  },
+  {
+    "date": "2026-11-13",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "El logo borrado deja de mostrarse y la vista previa de impresión ya no falla sin logo"
+  },
+  {
+    "date": "2026-11-13",
+    "type": "fix",
+    "module": "api",
+    "text": "La consulta de comprobantes de la API ya no devuelve la contraseña ni el token del vendedor"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "fix",
+    "module": "otros-modulos",
+    "text": "Libro de reclamaciones: las métricas se actualizan al guardar el detalle, el panel lista los cerrados y el tipo de documento muestra su nombre"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Facturas de exportación de hospedaje con las fechas correctas por línea (evita el rechazo 3065 de SUNAT)"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "En Agregar producto, el último precio de venta y el costo unitario se ven bloqueados y legibles"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "fix",
+    "module": "clientes",
+    "text": "Se valida el número de WhatsApp al editar un cliente"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Notas de venta: los consignados se ocultan cuando la opción está desactivada"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Los enlaces del menú Apps respetan el permiso de su página y muestran su estado real"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "tweak",
+    "module": "compras",
+    "text": "En Agregar producto de compras, el costo ponderado se ve bloqueado y legible"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Configuración avanzada: opciones de vendedores en una tarjeta (Precios, Comprobantes y Acceso a información), costo ponderado en Compras y Nombre en PDF en la pestaña PDF"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "fix",
+    "module": "guias",
+    "text": "La API de guías usa el número de placa enviado en la raíz (evita el rechazo 2566 de SUNAT)"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Un producto sin tipo de afectación o un descuento global inactivo ya no rompen el formulario de nota de venta o de agregar producto"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "tweak",
+    "module": "pos",
+    "text": "La ventana Precios del POS muestra en una nueva columna Lista a qué lista pertenece cada precio (Tienda, Mayorista…), con un color por lista"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "new",
+    "module": "pos",
+    "text": "Al escanear un producto con presentaciones se abre un diálogo con todos los precios de cada presentación para elegir con el teclado; el precio ya no queda en NaN"
+  },
+  {
+    "date": "2026-11-12",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Una sola opción para no vender por debajo del precio de compra (Configuración avanzada > Visual): aplica en POS, factura, boleta y nota de venta y compara el precio con IGV"
+  },
+  {
+    "date": "2026-11-11",
+    "type": "new",
+    "module": "api",
+    "text": "API del SIRE (/api/sire): pedir la propuesta de ventas y compras a SUNAT, consultar el ticket, compararla con el sistema y aceptar la de ventas"
+  },
+  {
+    "date": "2026-11-11",
+    "type": "new",
+    "module": "app",
+    "text": "Manual de la app Búho en /docs/movil, con guías para la versión Lite y la Pro"
+  },
+  {
+    "date": "2026-11-10",
+    "type": "new",
+    "module": "vendeya-mozo",
+    "text": "Botón Carta digital en Restaurante > Productos y enlace Ver carta digital en el menú"
+  },
+  {
+    "date": "2026-11-10",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Bandeja de descargas muestra los estados en español"
+  },
+  {
+    "date": "2026-11-10",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Compras > Producto - búsqueda individual filtra por fecha de emisión"
+  },
+  {
+    "date": "2026-11-10",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Estado de cuenta daba error 500 con notas de crédito o débito"
+  },
+  {
+    "date": "2026-11-10",
+    "type": "fix",
+    "module": "finanzas",
+    "text": "Cuentas por cobrar indica cuando la penalidad no está activada"
+  },
+  {
+    "date": "2026-11-10",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Al eliminar un producto se eliminan también sus variaciones"
+  },
+  {
+    "date": "2026-11-10",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Exportación de ventas a StarSoft"
+  },
+  {
+    "date": "2026-11-10",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Calcular la retención del IGV solo sobre operaciones gravadas"
+  },
+  {
+    "date": "2026-11-10",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "En órdenes de compra listar productos de todos los almacenes"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "new",
+    "module": "interfaz",
+    "text": "Novedades y Ver más en el panel de ayuda"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Correcciones en el menú Inventario"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "pos",
+    "text": "En Transferir la caja se identifica aunque no tenga referencia"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "finanzas",
+    "text": "Ingresos y egresos por método de pago sin filas vacías ni saldo inicial"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "finanzas",
+    "text": "Cuotas del préstamo cuadran con el total y solo cuentas bancarias"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Textos de la interfaz en español y nombre de Conjuntos y Packs"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Desde Servicios la ventana dice Nuevo/Editar/Ver Servicio"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Plazo de comunicación de baja en todos los canales"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "finanzas",
+    "text": "El número de préstamo bancario admite letras"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "El formulario de préstamo no se completaba la primera vez"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "fix",
+    "module": "finanzas",
+    "text": "La lista de préstamos bancarios daba error 500 con al menos un préstamo"
+  },
+  {
+    "date": "2026-11-09",
+    "type": "new",
+    "module": "finanzas",
+    "text": "F. Vencimiento muestra la duración del crédito y F. Límite de Pago la cuota que corresponde, con mejoras en el pago de cuotas"
+  },
+  {
+    "date": "2026-11-07",
+    "type": "new",
+    "module": "api",
+    "text": "API ampliada: catálogos, flujo de caja, suscripciones, reportes en cola, inventario y configuración SUNAT"
+  },
+  {
+    "date": "2026-11-07",
+    "type": "new",
+    "module": "app",
+    "text": "El sistema informa su versión a la app, para que la app sepa qué funciones puede usar"
+  },
+  {
+    "date": "2026-11-06",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Compra de productos con lista de precios"
+  },
+  {
+    "date": "2026-11-06",
+    "type": "fix",
+    "module": "clientes",
+    "text": "Permiso Visual (login) en clientes nuevos"
+  },
+  {
+    "date": "2026-11-05",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Error al editar un producto de la orden de compra"
+  },
+  {
+    "date": "2026-11-05",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Fecha y hora de emisión al momento de cobrar"
+  },
+  {
+    "date": "2026-11-05",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Importar XML de compras con vista previa"
+  },
+  {
+    "date": "2026-11-05",
+    "type": "fix",
+    "module": "clientes",
+    "text": "Desde la búsqueda siempre se abre la ventana para crear el cliente"
+  },
+  {
+    "date": "2026-11-05",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Mostrar y asignar bien el almacén al convertir una orden de compra"
+  },
+  {
+    "date": "2026-11-04",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Ubigeo sin mayúsculas, ocultar proveedores inhabilitados y typo en formato"
+  },
+  {
+    "date": "2026-11-04",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Exigir al menos un precio por presentación"
+  },
+  {
+    "date": "2026-11-04",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Repartir en las líneas los descuentos que no afectan la base"
+  },
+  {
+    "date": "2026-11-04",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Importación más limpia, buscador del listado y precios por almacén en compras"
+  },
+  {
+    "date": "2026-11-04",
+    "type": "fix",
+    "module": "guias",
+    "text": "Completar claves del conductor al leer guías antiguas"
+  },
+  {
+    "date": "2026-11-04",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Todos los productos admiten descuento por puntos"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Cargar configuración completa al abrir formulario de habitación"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Consultas agregadas en los widgets de estadísticas"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "pagos",
+    "text": "Culqi ya no se queda cargando si falta la clave pública, falla el script o la carga es lenta"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "tienda-virtual",
+    "text": "Ubigeo del cliente desde el catálogo en invoice_a4"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Ubigeo de la dirección seleccionada del cliente en el PDF"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "pos",
+    "text": "Escanear códigos repetidos y aceptar lectores lentos"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "El monto de la detracción pasa a otra columna del PDF"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "PDF ajustado para la detracción"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "guias",
+    "text": "Enviar TUC y registro MTC en el XML de las guías de remisión"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Rediseñar el diálogo de eliminar el último pago"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Emitir los comprobantes al contado con su pago en efectivo"
+  },
+  {
+    "date": "2026-11-03",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Cuadrar totales de NC/ND con el comprobante sin diferencias de 0.01"
+  },
+  {
+    "date": "2026-11-02",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Eliminar documentos de prueba con notas de venta ligadas a hotel"
+  },
+  {
+    "date": "2026-11-02",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Mostrar las imágenes asignadas del .zip y probar columnas mezcladas"
+  },
+  {
+    "date": "2026-11-02",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Validar encabezados, fechas, booleanos y variaciones en importación/exportación de productos"
+  },
+  {
+    "date": "2026-11-02",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Verificar y corregir permisos del servidor antes de descargar archivos"
+  },
+  {
+    "date": "2026-11-02",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Pasar a crédito un comprobante al contado al eliminar su último pago"
+  },
+  {
+    "date": "2026-11-02",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "En modo interno el usuario ya no cae en dashboard sino el primer módulo que tenga activado"
+  },
+  {
+    "date": "2026-10-30",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Crear un producto desde el formulario del comprobante vuelve a funcionar"
+  },
+  {
+    "date": "2026-10-30",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Al reemplazar el nombre de un producto nuevo se respeta el método de pago de la factura"
+  },
+  {
+    "date": "2026-10-30",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Los comprobantes que ganan o canjean puntos quedan registrados en el kardex"
+  },
+  {
+    "date": "2026-10-30",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Facturación masiva: el Excel ya no incluye las columnas de detracción"
+  },
+  {
+    "date": "2026-10-30",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Puedes editar el monto de la cuota en las ventas a crédito"
+  },
+  {
+    "date": "2026-10-30",
+    "type": "tweak",
+    "module": "finanzas",
+    "text": "Cuentas por cobrar: filtro por todas las sucursales"
+  },
+  {
+    "date": "2026-10-30",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Hotel: los cobros siguen las mismas reglas de caja"
+  },
+  {
+    "date": "2026-10-30",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Multiusuarios: primero eliges la empresa principal y luego puedes agregar todas"
+  },
+  {
+    "date": "2026-10-29",
+    "type": "new",
+    "module": "plantillas",
+    "text": "Nuevo formato de ticket en compras"
+  },
+  {
+    "date": "2026-10-29",
+    "type": "new",
+    "module": "compras",
+    "text": "Vista previa de opciones en Compras"
+  },
+  {
+    "date": "2026-10-29",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Editar precios de venta desde compras"
+  },
+  {
+    "date": "2026-10-29",
+    "type": "fix",
+    "module": "pos",
+    "text": "Cierre de caja con coma decimal"
+  },
+  {
+    "date": "2026-10-29",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Reportes: filtrar por plataformas"
+  },
+  {
+    "date": "2026-10-29",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Corrección en nombre de producto en notas"
+  },
+  {
+    "date": "2026-10-28",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Caracteres especiales en XML"
+  },
+  {
+    "date": "2026-10-28",
+    "type": "new",
+    "module": "clientes",
+    "text": "Sistema de puntos con canje como descuento en las ventas"
+  },
+  {
+    "date": "2026-10-27",
+    "type": "new",
+    "module": "administracion",
+    "text": "Permisos completos de configuración"
+  },
+  {
+    "date": "2026-10-27",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Gestión simplificada de variaciones"
+  },
+  {
+    "date": "2026-10-27",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Stock de ventas anticipadas preciso"
+  },
+  {
+    "date": "2026-10-27",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Precio unitario en cotizaciones actualizado"
+  },
+  {
+    "date": "2026-10-27",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Inventario: productos con variaciones"
+  },
+  {
+    "date": "2026-10-27",
+    "type": "fix",
+    "module": "clientes",
+    "text": "Pestañas de clientes fijas"
+  },
+  {
+    "date": "2026-10-27",
+    "type": "fix",
+    "module": "administracion",
+    "text": "Ajustes internos de módulos",
+    "hidden": true
+  },
+  {
+    "date": "2026-10-27",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Decimales correctos en XML"
+  },
+  {
+    "date": "2026-10-26",
+    "type": "new",
+    "module": "notificaciones",
+    "text": "Alerta por falta de ID en guías"
+  },
+  {
+    "date": "2026-10-26",
+    "type": "new",
+    "module": "notificaciones",
+    "text": "Alerta de ID en guías y modales"
+  },
+  {
+    "date": "2026-10-26",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Nombres de productos sin especiales"
+  },
+  {
+    "date": "2026-10-26",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Mejoras en documentación para desarrolladores"
+  },
+  {
+    "date": "2026-10-26",
+    "type": "fix",
+    "module": "clientes",
+    "text": "Filtro de plan al editar clientes"
+  },
+  {
+    "date": "2026-10-26",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Cálculo correcto de notas de crédito"
+  },
+  {
+    "date": "2026-10-26",
+    "type": "fix",
+    "module": "notificaciones",
+    "text": "Alerta de ID en guías corregida"
+  },
+  {
+    "date": "2026-10-26",
+    "type": "fix",
+    "module": "guias",
+    "text": "Campo MTC ya no es obligatorio"
+  },
+  {
+    "date": "2026-10-26",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Kardex muestra stock real correcto"
+  },
+  {
+    "date": "2026-10-23",
+    "type": "new",
+    "module": "administracion",
+    "text": "Revendedores gestionan configuraciones globales"
+  },
+  {
+    "date": "2026-10-23",
+    "type": "new",
+    "module": "administracion",
+    "text": "Mejor gestión de módulos activos"
+  },
+  {
+    "date": "2026-10-23",
+    "type": "new",
+    "module": "api",
+    "text": "Seguridad en credenciales de integración"
+  },
+  {
+    "date": "2026-10-23",
+    "type": "fix",
+    "module": "vendeya-mozo",
+    "text": "Vendeya Mozo: productos y sonidos"
+  },
+  {
+    "date": "2026-10-23",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Credenciales SUNAT unificadas y seguras"
+  },
+  {
+    "date": "2026-10-23",
+    "type": "fix",
+    "module": "app",
+    "text": "Versión de la app actualizada para las empresas de los revendedores"
+  },
+  {
+    "date": "2026-10-23",
+    "type": "fix",
+    "module": "guias",
+    "text": "Placa de vehículo en guías de remisión"
+  },
+  {
+    "date": "2026-10-23",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Edición de nombres de producto mejorada"
+  },
+  {
+    "date": "2026-10-22",
+    "type": "new",
+    "module": "administracion",
+    "text": "Revendedores personalizan favicon"
+  },
+  {
+    "date": "2026-10-22",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Mejora seguridad y estabilidad"
+  },
+  {
+    "date": "2026-10-22",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Mensaje de error 404 más claro"
+  },
+  {
+    "date": "2026-10-21",
+    "type": "new",
+    "module": "dashboard-reportes",
+    "text": "Reportes Excel muestran documentos anulados"
+  },
+  {
+    "date": "2026-10-21",
+    "type": "new",
+    "module": "whatsapp",
+    "text": "Conexión WhatsApp con Waya Cloud"
+  },
+  {
+    "date": "2026-10-21",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Pago opcional en cotizaciones de venta"
+  },
+  {
+    "date": "2026-10-21",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Reportes de pagos más precisos"
+  },
+  {
+    "date": "2026-10-21",
+    "type": "fix",
+    "module": "pos",
+    "text": "Corrección en Venta Rápida"
+  },
+  {
+    "date": "2026-10-21",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Descuentos de cotización se respetan"
+  },
+  {
+    "date": "2026-10-21",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Cotizaciones y contratos: pagos opcionales"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Adjuntar imágenes desde productos"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Pagos en comprobantes más ágiles"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "new",
+    "module": "notificaciones",
+    "text": "Nueva alerta para código sunat"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "new",
+    "module": "pos",
+    "text": "Comprobante por defecto en Punto de Venta"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "new",
+    "module": "pos",
+    "text": "Configurar tipo de descuento por defecto"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Nueva guía de Google Maps"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Guías actualizadas para sistema estable"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "fix",
+    "module": "whatsapp",
+    "text": "Notificaciones WhatsApp muestran valores correctos"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Totales de cotizaciones siempre correctos"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "fix",
+    "module": "notificaciones",
+    "text": "Nueva alerta para código SUNAT"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Corrección en variaciones de productos"
+  },
+  {
+    "date": "2026-10-20",
+    "type": "fix",
+    "module": "api",
+    "text": "Demo conserva credenciales de acceso"
+  },
+  {
+    "date": "2026-10-19",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Adjuntar y exportar imágenes de productos"
+  },
+  {
+    "date": "2026-10-19",
+    "type": "fix",
+    "module": "tienda-virtual",
+    "text": "Mesas con pedidos no se reinician"
+  },
+  {
+    "date": "2026-10-19",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Paquetes de productos más fáciles de publicar"
+  },
+  {
+    "date": "2026-10-19",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Inventario y Kardex siempre sincronizados"
+  },
+  {
+    "date": "2026-10-17",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Guía de puntos en POS publicada"
+  },
+  {
+    "date": "2026-10-17",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Plazo de crédito en cotizaciones"
+  },
+  {
+    "date": "2026-10-16",
+    "type": "new",
+    "module": "dashboard-reportes",
+    "text": "Nueva respuesta para reporte si no encuentra resultado"
+  },
+  {
+    "date": "2026-10-16",
+    "type": "new",
+    "module": "pagos",
+    "text": "Pagos estandarizados en formularios"
+  },
+  {
+    "date": "2026-10-16",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Inventario de productos con variaciones"
+  },
+  {
+    "date": "2026-10-16",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Variaciones en compras y fechas de pago"
+  },
+  {
+    "date": "2026-10-16",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Moneda de cotización se mantiene"
+  },
+  {
+    "date": "2026-10-16",
+    "type": "fix",
+    "module": "compras",
+    "text": "Crédito en órdenes de compra"
+  },
+  {
+    "date": "2026-10-16",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Descripción de bancos en PDFs"
+  },
+  {
+    "date": "2026-10-16",
+    "type": "fix",
+    "module": "whatsapp",
+    "text": "Fiabilidad en integración WhatsApp"
+  },
+  {
+    "date": "2026-10-16",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Mejora trazabilidad de inventario (Kardex)"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "new",
+    "module": "administracion",
+    "text": "Límite de almacenamiento más visible"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Reporte general de productos corregido"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Notas de crédito/débito para comprobantes externos"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Nota de crédito/débito para comprobantes de otro sistema"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Visualización de límites de su plan"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "fix",
+    "module": "pos",
+    "text": "Mayor control en cobros de caja"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "fix",
+    "module": "pos",
+    "text": "Cajas con total teórico y acciones"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Impresión de documentos en formato correcto"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Reportes de inventario con mensaje de sin resultados"
+  },
+  {
+    "date": "2026-10-15",
+    "type": "fix",
+    "module": "administracion",
+    "text": "Manual ya no pasa por revisión de módulos",
+    "hidden": true
+  },
+  {
+    "date": "2026-10-15",
+    "type": "fix",
+    "module": "administracion",
+    "text": "El acceso maestro ya no depende del switch super admin sino de los"
+  },
+  {
+    "date": "2026-10-14",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Dominio en pie de formulario de reclamos"
+  },
+  {
+    "date": "2026-10-14",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Filtro de productos por marca en Tienda Virtual"
+  },
+  {
+    "date": "2026-10-14",
+    "type": "new",
+    "module": "clientes",
+    "text": "Descuento global para todos los clientes"
+  },
+  {
+    "date": "2026-10-14",
+    "type": "fix",
+    "module": "tienda-virtual",
+    "text": "Stock de packs correcto en Tienda Virtual"
+  },
+  {
+    "date": "2026-10-14",
+    "type": "fix",
+    "module": "pos",
+    "text": "Cobros POS más rápidos"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Optimización en el libro de caja"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Nueva guía de novedades en POS"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "vendeya-mozo",
+    "text": "Corrección de migraciones para Vendeya",
+    "hidden": true
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "vendeya-mozo",
+    "text": "Ruta correcta para ventana de Vendeya"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Mejora de íconos en el login"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "otros-modulos",
+    "text": "Corrección en comparaciones de migraciones",
+    "hidden": true
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Corrección en comparación de reservas"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Formato corregido en comprobantes"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "guias",
+    "text": "Corrección en formulario de guías"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Mejora en validación de CDR"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Nuevos nombres para los logos"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Documentación actualizada",
+    "hidden": true
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Menú de configuraciones móvil mejorado"
+  },
+  {
+    "date": "2026-10-13",
+    "type": "fix",
+    "module": "tienda-virtual",
+    "text": "Carrito de compras siempre exacto"
+  },
+  {
+    "date": "2026-10-12",
+    "type": "new",
+    "module": "whatsapp",
+    "text": "Envío de comprobantes por WhatsApp"
+  },
+  {
+    "date": "2026-10-12",
+    "type": "new",
+    "module": "vendeya-mozo",
+    "text": "Acceso individual a Vendeya"
+  },
+  {
+    "date": "2026-10-12",
+    "type": "new",
+    "module": "administracion",
+    "text": "Mejoras en la interfaz de usuario"
+  },
+  {
+    "date": "2026-10-12",
+    "type": "new",
+    "module": "pagos",
+    "text": "Ordenamiento fácil de métodos de pago"
+  },
+  {
+    "date": "2026-10-12",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Enlaces de ventas a la documentación"
+  },
+  {
+    "date": "2026-10-12",
+    "type": "fix",
+    "module": "whatsapp",
+    "text": "Distinción de números en WhatsApp"
+  },
+  {
+    "date": "2026-10-12",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Envío de IP en órdenes de impresión"
+  },
+  {
+    "date": "2026-10-12",
+    "type": "fix",
+    "module": "vendeya-mozo",
+    "text": "Acceso directo mejorado para Vendeya"
+  },
+  {
+    "date": "2026-10-12",
+    "type": "fix",
+    "module": "tienda-virtual",
+    "text": "Sincronización del carrito en tiempo real"
+  },
+  {
+    "date": "2026-10-10",
+    "type": "new",
+    "module": "guias",
+    "text": "Importación masiva de transportistas"
+  },
+  {
+    "date": "2026-10-10",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Soporte a 3 decimales en peso"
+  },
+  {
+    "date": "2026-10-09",
+    "type": "new",
+    "module": "administracion",
+    "text": "Restricción de permisos al iniciar sesión"
+  },
+  {
+    "date": "2026-10-09",
+    "type": "new",
+    "module": "interfaz",
+    "text": "Documentación de configuración en Docker"
+  },
+  {
+    "date": "2026-10-09",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Gestión de estado de documentos"
+  },
+  {
+    "date": "2026-10-09",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Corrección manejo de moneda extranjera"
+  },
+  {
+    "date": "2026-10-08",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Optimización en consultas de ventas"
+  },
+  {
+    "date": "2026-10-08",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Búsqueda de notas de crédito por nombre"
+  },
+  {
+    "date": "2026-10-08",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Agregar productos desde vista rápida"
+  },
+  {
+    "date": "2026-10-08",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Pack ajusta según inventario"
+  },
+  {
+    "date": "2026-10-08",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Corrección en registro de producto"
+  },
+  {
+    "date": "2026-10-07",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Actualización de filtro en ítems"
+  },
+  {
+    "date": "2026-10-06",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Búsqueda avanzada de productos"
+  },
+  {
+    "date": "2026-10-06",
+    "type": "new",
+    "module": "interfaz",
+    "text": "Actualización a versión 9.5"
+  },
+  {
+    "date": "2026-10-06",
+    "type": "new",
+    "module": "api",
+    "text": "Sincronización de etiquetas remotas"
+  },
+  {
+    "date": "2026-10-06",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Manual condicionado y centro de ayuda"
+  },
+  {
+    "date": "2026-10-06",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Solución para restricciones de precios"
+  },
+  {
+    "date": "2026-10-06",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Última respuesta siempre visible"
+  },
+  {
+    "date": "2026-10-06",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Corrección de error en sidebar"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "new",
+    "module": "guias",
+    "text": "Opción electrónica en guías"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "new",
+    "module": "administracion",
+    "text": "Módulo Mi Cuenta disponible"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Etiquetas en productos de tienda"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Carrusel adaptado a productos largos"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Búsqueda mejorada para nombres largos"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Cálculo de total en soles"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Validaciones para clientes no domiciliados"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Mejora de validaciones"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección de conversión de moneda"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Mejora en traslado masivo"
+  },
+  {
+    "date": "2026-10-05",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Posición de productos en móvil corregida"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "new",
+    "module": "compras",
+    "text": "Mover gastos diversos a finanzas y ajustar selector de módulos"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "new",
+    "module": "whatsapp",
+    "text": "Comprobantes a Waya por WhatsApp"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "new",
+    "module": "compras",
+    "text": "Unificación de motivos de ingresos y gastos"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Descuento visible en carrito"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Refuerzo en pago con Culqi"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección de IGV en facturas"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "tweak",
+    "module": "compras",
+    "text": "Gastos movidos a finanzas"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Ordenamiento de pagos en formularios"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Mejora en enfoque de transferencias"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Buscador en notas de crédito"
+  },
+  {
+    "date": "2026-10-02",
+    "type": "fix",
+    "module": "tienda-virtual",
+    "text": "Estado de pedidos corregido"
+  },
+  {
+    "date": "2026-10-01",
+    "type": "new",
+    "module": "administracion",
+    "text": "Columnas por defecto en nuevos inquilinos"
+  },
+  {
+    "date": "2026-10-01",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Series disponibles en notas de crédito"
+  },
+  {
+    "date": "2026-10-01",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Sombreado para productos nuevos"
+  },
+  {
+    "date": "2026-10-01",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Control de stock visual en tienda"
+  },
+  {
+    "date": "2026-10-01",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Botones estandarizados en panel"
+  },
+  {
+    "date": "2026-10-01",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Edición de productos en compras"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "new",
+    "module": "administracion",
+    "text": "Interruptor para super admin añadido"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "new",
+    "module": "administracion",
+    "text": "Selector de módulos agregado"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "new",
+    "module": "pagos",
+    "text": "Optimización en órdenes de pago"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Diseño móvil mejorado en Ecommerce"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Sello de prueba en comprobantes"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Sello visible solo en demo"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Protección contra sobrescritura de mesa"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Ajuste de sellos en documentos"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Ajuste de banner en tienda virtual"
+  },
+  {
+    "date": "2026-09-30",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Limpieza de atributos en comprobantes"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Nuevo filtro en atributos"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "new",
+    "module": "notificaciones",
+    "text": "Alerta sobre dirección fiscal para conductores"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Personas opcionales en documentos"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección en registro de cotizaciones"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Gestor de imágenes unificado"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Validación de unicidad de registros"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Columnas no aplicables ocultas"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Botón de cerrar mesa ajustado"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Permisos de cierre de mesa actualizados"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Modal de caché mejorado"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Vista de órdenes unificada"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Visualización de vehículo y conductor"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Selector de empresas optimizado"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Gráfico de utilidades actualizado"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Ajuste en menú de perfil"
+  },
+  {
+    "date": "2026-09-29",
+    "type": "fix",
+    "module": "tienda-virtual",
+    "text": "Errores al editar pedidos corregidos"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Mejor presentación de ítems"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "new",
+    "module": "interfaz",
+    "text": "Actualización de imágenes y estilos"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "new",
+    "module": "plantillas",
+    "text": "Actualización en formato de factura"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Pantalla de carga en comprobante"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "new",
+    "module": "interfaz",
+    "text": "Botón para mostrar columnas"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Ocultación de columnas de IGV"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Mensaje sobre cliente no encontrado"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Métodos de pago por usuario"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Ticket de despacho correcto"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "tweak",
+    "module": "api",
+    "text": "Compatibilidad con integraciones antiguas"
+  },
+  {
+    "date": "2026-09-28",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Resolución de item_id faltante"
+  },
+  {
+    "date": "2026-09-26",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Corrección en nombres de vendedor"
+  },
+  {
+    "date": "2026-09-26",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Restauración de opción de IGV"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "new",
+    "module": "notificaciones",
+    "text": "Soporte para programar recordatorios"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Mejora en gestión de lotes"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Precarga de productos con descuento"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Actualización automática en notas de venta"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Actualización de estado en reportes"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Estado descontado en reportes"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Descuentos protegidos para vendedores"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Precisión en marcas de series vendidas"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Búsqueda optimizada a teclado alfabético"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Mejoras en asignación de módulos"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Edición de productos sin problemas"
+  },
+  {
+    "date": "2026-09-25",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Texto de favoritos corregido"
+  },
+  {
+    "date": "2026-09-24",
+    "type": "new",
+    "module": "vendeya-mozo",
+    "text": "Modo de comanda para cocina"
+  },
+  {
+    "date": "2026-09-24",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Pantalla en cocina por defecto"
+  },
+  {
+    "date": "2026-09-24",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Mejora en cálculos de descuentos"
+  },
+  {
+    "date": "2026-09-24",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Activos actualizados para Mozo"
+  },
+  {
+    "date": "2026-09-24",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Mejoras en guías de productos"
+  },
+  {
+    "date": "2026-09-24",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Mejor manejo de retenciones"
+  },
+  {
+    "date": "2026-09-24",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Copiado de series a comprobantes"
+  },
+  {
+    "date": "2026-09-23",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Control de permisos para cierre de mesas"
+  },
+  {
+    "date": "2026-09-23",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Ajustes en descuentos en notas de venta"
+  },
+  {
+    "date": "2026-09-23",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Aplicación de decimales en precios"
+  },
+  {
+    "date": "2026-09-22",
+    "type": "new",
+    "module": "plantillas",
+    "text": "Datos del representante en PDF"
+  },
+  {
+    "date": "2026-09-22",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Sincronización de stock en tiempo real"
+  },
+  {
+    "date": "2026-09-22",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Cambio de 'name' a 'description'",
+    "hidden": true
+  },
+  {
+    "date": "2026-09-22",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Consistencia en panel de admin"
+  },
+  {
+    "date": "2026-09-22",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Incluir carnet de extranjería"
+  },
+  {
+    "date": "2026-09-22",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Filtrado por stock real"
+  },
+  {
+    "date": "2026-09-22",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Optimización en búsqueda de clientes"
+  },
+  {
+    "date": "2026-09-21",
+    "type": "new",
+    "module": "clientes",
+    "text": "Puntos no se acumulan erróneamente"
+  },
+  {
+    "date": "2026-09-21",
+    "type": "new",
+    "module": "clientes",
+    "text": "Protección del cliente por defecto"
+  },
+  {
+    "date": "2026-09-21",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Validaciones para notas y códigos SUNAT"
+  },
+  {
+    "date": "2026-09-21",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Alineación de tarjetas en dashboard"
+  },
+  {
+    "date": "2026-09-21",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Cálculo de descuentos ajustado"
+  },
+  {
+    "date": "2026-09-21",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "ID de usuario en caché de ítems"
+  },
+  {
+    "date": "2026-09-21",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Correcciones visuales en bolsa"
+  },
+  {
+    "date": "2026-09-21",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Botón para asignación de empresas"
+  },
+  {
+    "date": "2026-09-21",
+    "type": "tweak",
+    "module": "compras",
+    "text": "Edición de órdenes de compra anuladas"
+  },
+  {
+    "date": "2026-09-18",
+    "type": "new",
+    "module": "administracion",
+    "text": "Definición de programación diaria"
+  },
+  {
+    "date": "2026-09-18",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Ajustes en envío de datos"
+  },
+  {
+    "date": "2026-09-18",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Ajustar lógica de envío de datos de transporte para cumplir con"
+  },
+  {
+    "date": "2026-09-18",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Fecha de inicio en transporte público"
+  },
+  {
+    "date": "2026-09-17",
+    "type": "new",
+    "module": "whatsapp",
+    "text": "Envío de comprobantes por WhatsApp"
+  },
+  {
+    "date": "2026-09-17",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Optimización de búsqueda de productos"
+  },
+  {
+    "date": "2026-09-17",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Cálculo de descuentos total"
+  },
+  {
+    "date": "2026-09-17",
+    "type": "fix",
+    "module": "app",
+    "text": "El envío de comprobantes por WhatsApp se puede activar desde la configuración de la app"
+  },
+  {
+    "date": "2026-09-16",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Nuevo respeto por correlativos de series"
+  },
+  {
+    "date": "2026-09-16",
+    "type": "new",
+    "module": "pagos",
+    "text": "Métodos de pago Yape y Plin"
+  },
+  {
+    "date": "2026-09-16",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Reversión de cambio en series"
+  },
+  {
+    "date": "2026-09-16",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Cartel de favoritos opcional"
+  },
+  {
+    "date": "2026-09-16",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Eliminación de consola de depuración",
+    "hidden": true
+  },
+  {
+    "date": "2026-09-16",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Mejora de rendimiento en pestañas"
+  },
+  {
+    "date": "2026-09-16",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Formulario más ágil"
+  },
+  {
+    "date": "2026-09-16",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Corrección de error en componentes"
+  },
+  {
+    "date": "2026-09-15",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Reactivación de USD y monedas inactivas"
+  },
+  {
+    "date": "2026-09-15",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Caché para cotizaciones y notas"
+  },
+  {
+    "date": "2026-09-15",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Mejoras en UI/UX de Kardex"
+  },
+  {
+    "date": "2026-09-15",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Opción para eliminar logo de sucursal"
+  },
+  {
+    "date": "2026-09-15",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Correlativo respetado en series"
+  },
+  {
+    "date": "2026-09-14",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Aviso para eliminar documentos de prueba"
+  },
+  {
+    "date": "2026-09-14",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Campo PIN en usuario"
+  },
+  {
+    "date": "2026-09-14",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Aclaración de movimientos de stock"
+  },
+  {
+    "date": "2026-09-12",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Mejoras en normalización de pagos"
+  },
+  {
+    "date": "2026-09-11",
+    "type": "new",
+    "module": "finanzas",
+    "text": "Cuenta bancaria en soles por defecto"
+  },
+  {
+    "date": "2026-09-11",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Redirección de subdominio de ecommerce"
+  },
+  {
+    "date": "2026-09-11",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Nuevos reportes de productos"
+  },
+  {
+    "date": "2026-09-11",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Mejor presentación de nombre producto"
+  },
+  {
+    "date": "2026-09-11",
+    "type": "tweak",
+    "module": "compras",
+    "text": "Corrección de valor unitario en compras"
+  },
+  {
+    "date": "2026-09-11",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Nombre de vendedor en pedidos"
+  },
+  {
+    "date": "2026-09-11",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "ID de usuario en pedidos"
+  },
+  {
+    "date": "2026-09-11",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Mejoras en cálculos y formato"
+  },
+  {
+    "date": "2026-09-11",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Corrección de zona horaria en pagos"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "new",
+    "module": "dashboard-reportes",
+    "text": "Nuevo widget de utilidades en dashboard"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "new",
+    "module": "app",
+    "text": "Permisos de guías de remisión en la app"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "new",
+    "module": "pos",
+    "text": "Selección de descuento flexible"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Optimización en reportes de productos"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Corrección en widget de utilidades"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Exonerado activado por defecto"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección en vista de cotización"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Nota de venta como comprobante por defecto"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Dólares activados por defecto"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Desactivación de exonerado por defecto"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Nota de venta como comprobante por defecto"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Desactivación de dólares por defecto"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Configura de vuelta exonerado y dólar"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Filtro para notas de crédito y débito"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Estabilidad en modales y drawers"
+  },
+  {
+    "date": "2026-09-10",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Fallback para productos no activos"
+  },
+  {
+    "date": "2026-09-09",
+    "type": "new",
+    "module": "clientes",
+    "text": "Búsqueda remota de clientes"
+  },
+  {
+    "date": "2026-09-09",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Productos nuevos en la lista superior"
+  },
+  {
+    "date": "2026-09-09",
+    "type": "new",
+    "module": "administracion",
+    "text": "Listado de usuarios mejorado"
+  },
+  {
+    "date": "2026-09-09",
+    "type": "new",
+    "module": "administracion",
+    "text": "Menú administrativo independiente"
+  },
+  {
+    "date": "2026-09-09",
+    "type": "new",
+    "module": "administracion",
+    "text": "Gestión de permisos desde usuarios"
+  },
+  {
+    "date": "2026-09-09",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Condición de pago en comprobantes"
+  },
+  {
+    "date": "2026-09-09",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Corrección en descuentos globales"
+  },
+  {
+    "date": "2026-09-09",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Mejora en buscador de ventas"
+  },
+  {
+    "date": "2026-09-09",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Revert \"fix(reporte): en ventas de productos ahora permite traer las",
+    "hidden": true
+  },
+  {
+    "date": "2026-09-09",
+    "type": "new",
+    "module": "pos",
+    "text": "Arqueo de caja al cerrar, con un solo libro de movimientos y un solo reporte"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "new",
+    "module": "pos",
+    "text": "Nuevo botón de aperturar caja"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Registro de vendedor en pedidos"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "new",
+    "module": "app",
+    "text": "Configuración de las notificaciones de Yape desde la app"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "new",
+    "module": "interfaz",
+    "text": "Modo oscuro y emojis"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Optimización en formulario de item"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Selección de Traslados en móvil"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Filtro mejorado para comprobantes"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Actualización en IGV por defecto"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección en función de detracción"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Edición de nota de venta controlada"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Mantenimiento de umbral en reportes"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Optimización en gestión de clientes"
+  },
+  {
+    "date": "2026-09-08",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Visualización de descuentos en ventas"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Reordenación del carrito del POS"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "new",
+    "module": "administracion",
+    "text": "Soporte para demo en Windows"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "new",
+    "module": "api",
+    "text": "Métrica de uso de apidocs"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "new",
+    "module": "interfaz",
+    "text": "Visualización de unidades de medida"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "tweak",
+    "module": "api",
+    "text": "Total de ventas sincronizado"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Filtrado de ventas mejorado"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Corrección de PDF en comandas"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Generación de series para documentos"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Mejoras en manejo de anticipos"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Ubigeo opcional en registro de clientes"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Corrección de valores nulos en pedidos"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Actualizaciones en UI para CPE"
+  },
+  {
+    "date": "2026-09-07",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Precio de producto corregido"
+  },
+  {
+    "date": "2026-09-05",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Catálogo de productos demo actualizado"
+  },
+  {
+    "date": "2026-09-05",
+    "type": "new",
+    "module": "administracion",
+    "text": "Respaldo de datos optimizado"
+  },
+  {
+    "date": "2026-09-05",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Nuevo diseño de detalle de producto"
+  },
+  {
+    "date": "2026-09-05",
+    "type": "new",
+    "module": "compras",
+    "text": "Botón de compra dinámico"
+  },
+  {
+    "date": "2026-09-05",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Opciones de respaldo mejoradas"
+  },
+  {
+    "date": "2026-09-05",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Ficha de producto renovada"
+  },
+  {
+    "date": "2026-09-05",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Colores y galería ajustados"
+  },
+  {
+    "date": "2026-09-05",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Ajustes en presentación de productos"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Nuevo tipo de documento agregado"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "new",
+    "module": "guias",
+    "text": "Label de anulación en guías"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Edición de precio en carrito"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "new",
+    "module": "guias",
+    "text": "Registro de guías en traslados"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Mejoras en la UI de productos"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Corrección en búsqueda de clientes"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Botón de opciones eliminado en guías"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Optimización en totales de caja"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Corrección en descuento de guías"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Ajuste en presentación de variaciones"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Formato de PDF consolidado corregido"
+  },
+  {
+    "date": "2026-09-04",
+    "type": "fix",
+    "module": "productos-inventario",
+    "text": "Solución para estado de ítem"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "new",
+    "module": "clientes",
+    "text": "API para gestionar placas de clientes"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Marco configurable para imágenes de productos"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Corrección en guías de productos"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección de descuentos en facturación"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Reorganización de interruptor de impuesto"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Corrección en cotización A4"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Mejora en cotizaciones"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Configuración de afectación ajustada"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Registros de Excel optimizados"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "fix",
+    "module": "interfaz",
+    "text": "Error al acceder a ruta solucionado"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Terminología de reportes corregida"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Formato de Excel corregido"
+  },
+  {
+    "date": "2026-09-03",
+    "type": "fix",
+    "module": "plantillas",
+    "text": "Formato de PDF corregido"
+  },
+  {
+    "date": "2026-09-02",
+    "type": "new",
+    "module": "administracion",
+    "text": "Anuncios configurables para todos los usuarios"
+  },
+  {
+    "date": "2026-09-02",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Mejora en bandeja de descargas"
+  },
+  {
+    "date": "2026-09-02",
+    "type": "tweak",
+    "module": "compras",
+    "text": "Datos completos en operaciones de compras"
+  },
+  {
+    "date": "2026-09-02",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección en cotizaciones y créditos"
+  },
+  {
+    "date": "2026-09-02",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Órdenes servidas correctas"
+  },
+  {
+    "date": "2026-09-02",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Corrección de umbral en reportes"
+  },
+  {
+    "date": "2026-09-02",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Restricción de campos personalizados en IGV"
+  },
+  {
+    "date": "2026-09-02",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Mejor manejo de IGV y tributación"
+  },
+  {
+    "date": "2026-09-02",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Control de errores en generación de reportes"
+  },
+  {
+    "date": "2026-09-01",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Edición de imágenes en variaciones"
+  },
+  {
+    "date": "2026-09-01",
+    "type": "new",
+    "module": "pos",
+    "text": "Descuentos editables en la grilla"
+  },
+  {
+    "date": "2026-09-01",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Documentación técnica actualizada"
+  },
+  {
+    "date": "2026-09-01",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Convertir NRUS de giro de negocio a régimen con switch propio"
+  },
+  {
+    "date": "2026-09-01",
+    "type": "tweak",
+    "module": "api",
+    "text": "Editar ApidocsService.php",
+    "hidden": true
+  },
+  {
+    "date": "2026-09-01",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Edición unificada de días de prueba"
+  },
+  {
+    "date": "2026-09-01",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Validación de detracción mejorada"
+  },
+  {
+    "date": "2026-09-01",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Archivos grandes a bandeja de descargas"
+  },
+  {
+    "date": "2026-08-31",
+    "type": "new",
+    "module": "pos",
+    "text": "Descuento global configurable"
+  },
+  {
+    "date": "2026-08-31",
+    "type": "new",
+    "module": "clientes",
+    "text": "Optimización en selección de cliente"
+  },
+  {
+    "date": "2026-08-31",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Simplificación en gestión de NRUS"
+  },
+  {
+    "date": "2026-08-31",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Visualización de precios al editar cotización"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "new",
+    "module": "vendeya-mozo",
+    "text": "Agrupamiento de variaciones en restaurantes"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "new",
+    "module": "dashboard-reportes",
+    "text": "Reportes masivos por chunks"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "tweak",
+    "module": "whatsapp",
+    "text": "Notificaciones WhatsApp optimizadas"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Precarga de variaciones en ítems"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección de correlativos de documentos"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Validaciones mejoradas al subir archivos"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Flexibilización en validación de series"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Visualización de unidad de medida mejorada"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Búsqueda de clientes optimizada"
+  },
+  {
+    "date": "2026-08-28",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Mejoras en creación de clientes"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Modal de variaciones en Ecommerce"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "new",
+    "module": "vendeya-mozo",
+    "text": "Modal de variaciones en Vendeya"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Mejoras en filtros y widgets"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Variaciones de productos mejoradas"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Menú de opciones en guías"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Opción de impresión en guías"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Opción de anular guías"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Agrupación de variaciones en Sellnow"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Corrección de anulación de guías"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Mejoras en UI/UX multi-usuarios"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Tooltip informativo en anular"
+  },
+  {
+    "date": "2026-08-27",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Corrección de tags en variaciones"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "new",
+    "module": "dashboard-reportes",
+    "text": "Filtro por sucursal en Dashboard"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección de manejo de fechas en cotizaciones"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Alineación de cabeceras en cotización"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Validación de fechas en resúmenes"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Navegación mejorada en comprobantes"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Mejoras en presentación de precios"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Optimización en configuración de productos"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Duplicación de productos mejorada"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Mejoras en carga de nombre de producto"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Corrección de series en historial"
+  },
+  {
+    "date": "2026-08-26",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Botón para cerrar caja en perfil"
+  },
+  {
+    "date": "2026-08-25",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Importación de atributos por Excel"
+  },
+  {
+    "date": "2026-08-25",
+    "type": "new",
+    "module": "administracion",
+    "text": "Nuevo plan NRUS"
+  },
+  {
+    "date": "2026-08-25",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Cantidades decimales en stock"
+  },
+  {
+    "date": "2026-08-25",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Consultas de Vendeya optimizadas"
+  },
+  {
+    "date": "2026-08-25",
+    "type": "fix",
+    "module": "clientes",
+    "text": "Búsqueda alfabética de clientes corregida"
+  },
+  {
+    "date": "2026-08-24",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Reemplazo del nombre de producto en guías"
+  },
+  {
+    "date": "2026-08-24",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Pestañas Atributos y Avanzado restauradas"
+  },
+  {
+    "date": "2026-08-24",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Cotizar con el dólar desactivado"
+  },
+  {
+    "date": "2026-08-24",
+    "type": "fix",
+    "module": "dashboard-reportes",
+    "text": "Gráficos circulares corregidos"
+  },
+  {
+    "date": "2026-08-23",
+    "type": "new",
+    "module": "app",
+    "text": "Facturas con detracción desde la app"
+  },
+  {
+    "date": "2026-08-23",
+    "type": "new",
+    "module": "app",
+    "text": "Finanzas en la app: listado de movimientos, ingresos y gastos"
+  },
+  {
+    "date": "2026-08-22",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Consulta por número de cotizaciones, compras y guías"
+  },
+  {
+    "date": "2026-08-22",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "KPIs compactos en el dashboard"
+  },
+  {
+    "date": "2026-08-22",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Configuración de repositorio remoto"
+  },
+  {
+    "date": "2026-08-22",
+    "type": "new",
+    "module": "app",
+    "text": "Inventario en la app: stock por establecimiento, traslados entre establecimientos y ajustes de stock"
+  },
+  {
+    "date": "2026-08-21",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Navegación por teclado en POS, modales y formularios"
+  },
+  {
+    "date": "2026-08-21",
+    "type": "tweak",
+    "module": "app",
+    "text": "Cuentas bancarias y planes disponibles en la app"
+  },
+  {
+    "date": "2026-08-21",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Condición de pago al editar la nota de venta"
+  },
+  {
+    "date": "2026-08-21",
+    "type": "tweak",
+    "module": "app",
+    "text": "Recepción de guías de remisión desde la app"
+  },
+  {
+    "date": "2026-08-20",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Reportes de caja centralizados"
+  },
+  {
+    "date": "2026-08-20",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Giros de negocio administrables"
+  },
+  {
+    "date": "2026-08-20",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Impresión de pagos en cuentas por cobrar"
+  },
+  {
+    "date": "2026-08-20",
+    "type": "tweak",
+    "module": "guias",
+    "text": "La guía se regenera con la plantilla vigente"
+  },
+  {
+    "date": "2026-08-20",
+    "type": "tweak",
+    "module": "app",
+    "text": "La app muestra el logo del establecimiento, o el de la empresa si no tiene uno"
+  },
+  {
+    "date": "2026-08-19",
+    "type": "new",
+    "module": "interfaz",
+    "text": "Nuevo menú de navegación"
+  },
+  {
+    "date": "2026-08-19",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Diseño unificado de los paneles de detalle"
+  },
+  {
+    "date": "2026-08-19",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Búsqueda en todos los clientes activos de Vendeya"
+  },
+  {
+    "date": "2026-08-19",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Detracción sobre el monto final"
+  },
+  {
+    "date": "2026-08-19",
+    "type": "fix",
+    "module": "clientes",
+    "text": "El cliente \"Varios\" ya no se elimina"
+  },
+  {
+    "date": "2026-08-18",
+    "type": "new",
+    "module": "administracion",
+    "text": "Actualización del sistema desde el panel de administración"
+  },
+  {
+    "date": "2026-08-18",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Plantilla `modern-2027`"
+  },
+  {
+    "date": "2026-08-18",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Búsqueda por licencia de conducir"
+  },
+  {
+    "date": "2026-08-18",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Creación masiva de productos por vendedores"
+  },
+  {
+    "date": "2026-08-17",
+    "type": "new",
+    "module": "plantillas",
+    "text": "Tickets de 80 mm y 58 mm personalizables"
+  },
+  {
+    "date": "2026-08-17",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Gestión de almacenamiento"
+  },
+  {
+    "date": "2026-08-17",
+    "type": "tweak",
+    "module": "guias",
+    "text": "Transportistas solo con RUC"
+  },
+  {
+    "date": "2026-08-17",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Exportación de productos por vendedores"
+  },
+  {
+    "date": "2026-08-14",
+    "type": "new",
+    "module": "whatsapp",
+    "text": "WhatsApp con Evolution y WAHA"
+  },
+  {
+    "date": "2026-08-14",
+    "type": "new",
+    "module": "dashboard-reportes",
+    "text": "Dashboard con widgets dinámicos"
+  },
+  {
+    "date": "2026-08-14",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Rediseño del checkout y datos de entrega"
+  },
+  {
+    "date": "2026-08-14",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Selector de íconos"
+  },
+  {
+    "date": "2026-08-14",
+    "type": "tweak",
+    "module": "compras",
+    "text": "Días de crédito por proveedor"
+  },
+  {
+    "date": "2026-08-13",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Cupones y campañas de descuento"
+  },
+  {
+    "date": "2026-08-13",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Packs y marcas en la tienda"
+  },
+  {
+    "date": "2026-08-13",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Configuraciones de admin en secciones navegables"
+  },
+  {
+    "date": "2026-08-13",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Columna de origen para Mozo y Vendeya"
+  },
+  {
+    "date": "2026-08-13",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Captura de errores de SUNAT"
+  },
+  {
+    "date": "2026-08-12",
+    "type": "new",
+    "module": "pagos",
+    "text": "Links de pago"
+  },
+  {
+    "date": "2026-08-12",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Carrito integrado al e-commerce"
+  },
+  {
+    "date": "2026-08-12",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Variaciones identificadas por sus atributos"
+  },
+  {
+    "date": "2026-08-12",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Código de pedido"
+  },
+  {
+    "date": "2026-08-11",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Modo exterior para pantallas bajo luz solar"
+  },
+  {
+    "date": "2026-08-11",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Vistas de detalle con pestañas"
+  },
+  {
+    "date": "2026-08-11",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Campaña global permanente y seguimiento por pedido + DNI"
+  },
+  {
+    "date": "2026-08-11",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Prueba social"
+  },
+  {
+    "date": "2026-08-11",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Accesos rápidos rediseñados"
+  },
+  {
+    "date": "2026-08-10",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Variantes disponibles en tienda, POS y Venta Rápida"
+  },
+  {
+    "date": "2026-08-10",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Importación de variaciones"
+  },
+  {
+    "date": "2026-08-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Facturación masiva con exportación"
+  },
+  {
+    "date": "2026-08-10",
+    "type": "tweak",
+    "module": "whatsapp",
+    "text": "WhatsApp del superadministrador"
+  },
+  {
+    "date": "2026-08-08",
+    "type": "new",
+    "module": "productos-inventario",
+    "text": "Generación de variantes de producto a partir de atributos"
+  },
+  {
+    "date": "2026-08-07",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Los tickets respetan la plantilla personalizable"
+  },
+  {
+    "date": "2026-08-07",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Botón Crear cliente rápido en el menú lateral"
+  },
+  {
+    "date": "2026-08-06",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Consulta por número de comprobantes y notas de venta desde la API"
+  },
+  {
+    "date": "2026-08-06",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Validaciones NRUS al editar cliente"
+  },
+  {
+    "date": "2026-08-06",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Marca de agua con unidades y % de IGV"
+  },
+  {
+    "date": "2026-08-05",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Paneles de detalle laterales (drawers)"
+  },
+  {
+    "date": "2026-08-05",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Descuentos globales incluidos en el total de la factura"
+  },
+  {
+    "date": "2026-08-05",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Mejoras de legibilidad en las plantillas PDF"
+  },
+  {
+    "date": "2026-08-04",
+    "type": "new",
+    "module": "vendeya-mozo",
+    "text": "Accesos de mozo con enlace compartible sin login"
+  },
+  {
+    "date": "2026-08-04",
+    "type": "tweak",
+    "module": "notificaciones",
+    "text": "Notificaciones de cotizaciones de la tienda"
+  },
+  {
+    "date": "2026-08-04",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Cotizaciones de e-commerce editables"
+  },
+  {
+    "date": "2026-08-04",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Modal de direcciones unificado"
+  },
+  {
+    "date": "2026-08-03",
+    "type": "tweak",
+    "module": "notificaciones",
+    "text": "Notificaciones en tiempo real"
+  },
+  {
+    "date": "2026-08-03",
+    "type": "tweak",
+    "module": "notificaciones",
+    "text": "Alertas de pedidos web y carrito"
+  },
+  {
+    "date": "2026-08-03",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Usuarios espejo heredan módulos"
+  },
+  {
+    "date": "2026-08-03",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Historial de ventas en paquetes"
+  },
+  {
+    "date": "2026-08-03",
+    "type": "tweak",
+    "module": "pos",
+    "text": "POS con nota de venta por defecto"
+  },
+  {
+    "date": "2026-08-01",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Separación de las columnas P.U. y DTO. en el ticket"
+  },
+  {
+    "date": "2026-07-31",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Ítem de penalidad en notas de débito"
+  },
+  {
+    "date": "2026-07-31",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Detalle del ticket rediseñado en dos líneas"
+  },
+  {
+    "date": "2026-07-31",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Código SUNAT validado"
+  },
+  {
+    "date": "2026-07-31",
+    "type": "tweak",
+    "module": "app",
+    "text": "Las unidades de medida de tu empresa en la app"
+  },
+  {
+    "date": "2026-07-31",
+    "type": "tweak",
+    "module": "app",
+    "text": "Al elegir un producto en la app se ven también sus datos de compra"
+  },
+  {
+    "date": "2026-07-30",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Cliente por defecto en comprobantes"
+  },
+  {
+    "date": "2026-07-30",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Términos y condiciones en POS y Venta Rápida"
+  },
+  {
+    "date": "2026-07-30",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Aviso al facturar a un cliente sin RUC"
+  },
+  {
+    "date": "2026-07-29",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Controles de mapa, satélite y Street View en direcciones"
+  },
+  {
+    "date": "2026-07-29",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Formulario de Culqi visible en el checkout"
+  },
+  {
+    "date": "2026-07-29",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Direcciones duplicadas de SUNAT corregidas"
+  },
+  {
+    "date": "2026-07-28",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "No se permite agregar productos sin stock en restaurante"
+  },
+  {
+    "date": "2026-07-28",
+    "type": "tweak",
+    "module": "notificaciones",
+    "text": "Notificaciones de comprobantes según la configuración"
+  },
+  {
+    "date": "2026-07-27",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Checkout unificado para invitados"
+  },
+  {
+    "date": "2026-07-27",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Caja de acceso con enlaces de invitado"
+  },
+  {
+    "date": "2026-07-27",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Comando para regularizar el stock por almacén"
+  },
+  {
+    "date": "2026-07-27",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Fin del doble scroll en modales"
+  },
+  {
+    "date": "2026-07-24",
+    "type": "tweak",
+    "module": "compras",
+    "text": "Generar una compra desde una orden de compra"
+  },
+  {
+    "date": "2026-07-24",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Importación robusta de stock real"
+  },
+  {
+    "date": "2026-07-24",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Exportación de etiquetas de farmacia corregida"
+  },
+  {
+    "date": "2026-07-23",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Cotizaciones de e-commerce unificadas"
+  },
+  {
+    "date": "2026-07-23",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Configuración de Vendeya"
+  },
+  {
+    "date": "2026-07-23",
+    "type": "tweak",
+    "module": "whatsapp",
+    "text": "Consulta por WhatsApp en la tienda"
+  },
+  {
+    "date": "2026-07-23",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Kardex valorizado con stock inicial"
+  },
+  {
+    "date": "2026-07-22",
+    "type": "tweak",
+    "module": "whatsapp",
+    "text": "WhatsApp adopta y comparte instancias de ChatBuho"
+  },
+  {
+    "date": "2026-07-22",
+    "type": "tweak",
+    "module": "marketplace",
+    "text": "Interruptor maestro del marketplace"
+  },
+  {
+    "date": "2026-07-22",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Kardex valorizado incluye notas de venta"
+  },
+  {
+    "date": "2026-07-22",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Editor de logo en Mozo"
+  },
+  {
+    "date": "2026-07-21",
+    "type": "tweak",
+    "module": "marketplace",
+    "text": "Marketplace con captcha, token secreto por tienda y exportación del histórico"
+  },
+  {
+    "date": "2026-07-21",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Múltiples direcciones con mapa"
+  },
+  {
+    "date": "2026-07-21",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Edición del nombre de productos desactivada por defecto"
+  },
+  {
+    "date": "2026-07-20",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Configuración de pagos e Izipay"
+  },
+  {
+    "date": "2026-07-20",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Guardado de pasarelas desacoplado del botón Guardar"
+  },
+  {
+    "date": "2026-07-20",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Máscara del token con asteriscos"
+  },
+  {
+    "date": "2026-07-19",
+    "type": "tweak",
+    "module": "marketplace",
+    "text": "Marketplace con carrito, recomendaciones limitadas por visitante y ranking natural"
+  },
+  {
+    "date": "2026-07-18",
+    "type": "new",
+    "module": "marketplace",
+    "text": "Nuevo módulo: Marketplace"
+  },
+  {
+    "date": "2026-07-17",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Orden de la interfaz de pasarelas y persistencia de la configuración de Yape"
+  },
+  {
+    "date": "2026-07-16",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Validación para no vender por debajo del precio de compra"
+  },
+  {
+    "date": "2026-07-16",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Token seguro de Mercado Pago"
+  },
+  {
+    "date": "2026-07-16",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Comando para eliminar PDF antiguos"
+  },
+  {
+    "date": "2026-07-15",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Configuración de columnas y plantilla personalizable en tickets"
+  },
+  {
+    "date": "2026-07-15",
+    "type": "tweak",
+    "module": "vendeya-mozo",
+    "text": "Marca y colores globales en Mozo"
+  },
+  {
+    "date": "2026-07-15",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Izipay completo"
+  },
+  {
+    "date": "2026-07-15",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Decimales en el factor de unidades"
+  },
+  {
+    "date": "2026-07-14",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Anticipos reutilizables tras una nota de crédito"
+  },
+  {
+    "date": "2026-07-14",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Cliente precargado desde la cotización"
+  },
+  {
+    "date": "2026-07-14",
+    "type": "fix",
+    "module": "comprobantes",
+    "text": "Las anulaciones ya no duplican el kardex"
+  },
+  {
+    "date": "2026-07-13",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Reporte de kardex por lotes en la bandeja de descargas"
+  },
+  {
+    "date": "2026-07-13",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Integración de Yape y Culqi"
+  },
+  {
+    "date": "2026-07-13",
+    "type": "fix",
+    "module": "pagos",
+    "text": "Control total de errores de Culqi para evitar compras falsas"
+  },
+  {
+    "date": "2026-07-10",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Editar la serie del comprobante"
+  },
+  {
+    "date": "2026-07-10",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Ocultar productos de los buscadores"
+  },
+  {
+    "date": "2026-07-10",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Acciones habilitadas en cada estado del pedido"
+  },
+  {
+    "date": "2026-07-10",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Tooltips según el tema"
+  },
+  {
+    "date": "2026-07-09",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Consulta de establecimientos por RUC"
+  },
+  {
+    "date": "2026-07-09",
+    "type": "tweak",
+    "module": "tienda-virtual",
+    "text": "Modal de información de pedido"
+  },
+  {
+    "date": "2026-07-09",
+    "type": "tweak",
+    "module": "whatsapp",
+    "text": "Correcciones del bot de WhatsApp (IGV, notas arrastradas, falsos cancelados)"
+  },
+  {
+    "date": "2026-07-09",
+    "type": "tweak",
+    "module": "interfaz",
+    "text": "Fin del parpadeo del tema"
+  },
+  {
+    "date": "2026-07-08",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Optimización del kardex"
+  },
+  {
+    "date": "2026-07-08",
+    "type": "tweak",
+    "module": "compras",
+    "text": "Módulo de compras para NRUS"
+  },
+  {
+    "date": "2026-07-08",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Métodos de pago con estado activable"
+  },
+  {
+    "date": "2026-07-08",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Yape y pasarelas con cuentas bancarias dinámicas"
+  },
+  {
+    "date": "2026-07-07",
+    "type": "tweak",
+    "module": "whatsapp",
+    "text": "Elección de formato A4 o Ticket al enviar por WhatsApp"
+  },
+  {
+    "date": "2026-07-07",
+    "type": "tweak",
+    "module": "whatsapp",
+    "text": "Límite de mensajes de WhatsApp por plan"
+  },
+  {
+    "date": "2026-07-07",
+    "type": "tweak",
+    "module": "pagos",
+    "text": "Yape con QR interactivo"
+  },
+  {
+    "date": "2026-07-07",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Se respetan los permisos de descuento del vendedor"
+  },
+  {
+    "date": "2026-07-06",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Dashboard con filtros y modo oscuro"
+  },
+  {
+    "date": "2026-07-06",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Los PDF de cotizaciones dejan de mostrar versiones antiguas"
+  },
+  {
+    "date": "2026-07-05",
+    "type": "new",
+    "module": "tienda-virtual",
+    "text": "Nuevos estados de pedido para envíos"
+  },
+  {
+    "date": "2026-07-04",
+    "type": "new",
+    "module": "administracion",
+    "text": "Nuevo tema de inicio de sesión y recuperación"
+  },
+  {
+    "date": "2026-07-04",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Giro NRUS: boleta obligatoria e IGV oculto"
+  },
+  {
+    "date": "2026-07-04",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Plantillas de ticket para NRUS"
+  },
+  {
+    "date": "2026-07-03",
+    "type": "tweak",
+    "module": "plantillas",
+    "text": "Campos personalizados con mostrar/ocultar en el PDF"
+  },
+  {
+    "date": "2026-07-03",
+    "type": "tweak",
+    "module": "notificaciones",
+    "text": "Verificación de la configuración de correo"
+  },
+  {
+    "date": "2026-07-03",
+    "type": "tweak",
+    "module": "dashboard-reportes",
+    "text": "Gráficos del dashboard actualizados"
+  },
+  {
+    "date": "2026-07-02",
+    "type": "tweak",
+    "module": "productos-inventario",
+    "text": "Marca visual Pro 9 en toda la aplicación"
+  },
+  {
+    "date": "2026-07-02",
+    "type": "tweak",
+    "module": "administracion",
+    "text": "Módulo de Servicios Extra con Apidocs"
+  },
+  {
+    "date": "2026-07-02",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Selector de hora en recepción"
+  },
+  {
+    "date": "2026-07-02",
+    "type": "tweak",
+    "module": "comprobantes",
+    "text": "Comprobantes con etiquetas de color y leyenda por tipo"
+  },
+  {
+    "date": "2026-07-01",
+    "type": "tweak",
+    "module": "clientes",
+    "text": "Crear cliente desde recepción escribiendo solo el número"
+  },
+  {
+    "date": "2026-07-01",
+    "type": "tweak",
+    "module": "pos",
+    "text": "Editor de código de barras con espaciado"
+  },
+  {
+    "date": "2026-07-01",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Campos ocultos movidos a *Información adicional*"
+  },
+  {
+    "date": "2026-07-01",
+    "type": "tweak",
+    "module": "otros-modulos",
+    "text": "Mejoras en tareas programadas"
+  },
+  {
+    "date": "2026-06-30",
+    "type": "new",
+    "module": "comprobantes",
+    "text": "Nuevo orden de campos y editor de campos en comprobantes"
+  },
+  {
+    "date": "2026-06-29",
+    "type": "new",
+    "module": "administracion",
+    "text": "Arranque del desarrollo de Pro 9"
+  }
+]

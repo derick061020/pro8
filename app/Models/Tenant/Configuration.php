@@ -2,6 +2,8 @@
 
     namespace App\Models\Tenant;
 
+    use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
+    use App\Models\Tenant\Catalogs\Cache\CatalogCache;
 use App\Models\System\Configuration as SystemConfiguration;
 use App\Models\Tenant\Catalogs\CurrencyType;
 use App\Models\Tenant\Catalogs\ChargeDiscountType;
@@ -47,6 +49,7 @@ use Illuminate\Support\Facades\Log;
      * @property int|null    $colums_grid_item
      * @property bool        $options_pos
      * @property bool        $edit_name_product
+     * @property string|null $unit_type_display
      * @property bool        $restrict_receipt_date
      * @property string      $affectation_igv_type_id
      * @property bool|null   $include_igv
@@ -90,6 +93,8 @@ use Illuminate\Support\Facades\Log;
      * @property bool        $change_free_affectation_igv
      * @property bool        $pos_history
      * @property bool        $pos_cost_price
+     * @property string|null $pos_image_aspect_ratio
+     * @property string|null $pos_image_fit
      * @property bool        $show_totals_on_cpe_list
      * @property string|null $currency_type_id
      * @property bool        $select_available_price_list
@@ -150,10 +155,29 @@ use Illuminate\Support\Facades\Log;
      * @property string|null $qrchat_auth_key
      * @property bool $enable_list_product
      * @property bool $available_cash_report_seller
+     * @property bool $seller_does_cash_count
+     * @property bool $seller_can_view_cash_balances
+     * @property bool $enable_help_center
+     * @property bool $enable_public_docs
+     * @property bool $enable_interactive_tours
+     * @property array|null $disabled_cash_reports
      * @property bool $enabled_guarantee_fund
      */
     class Configuration extends ModelTenant
     {
+        use CachesCatalogQueries;
+
+        // Solo en memoria durante la petición: el sistema la escribe con DB::table() (bloqueos, cupos)
+        protected $catalogCacheScope = CatalogCache::SCOPE_REQUEST;
+
+        const POS_IMAGE_ASPECT_RATIOS = ['4:5', '5:4', '1:1'];
+
+        const POS_IMAGE_ASPECT_RATIO_DEFAULT = '1:1';
+
+        const POS_IMAGE_FITS = ['cover', 'contain'];
+
+        const POS_IMAGE_FIT_DEFAULT = 'contain';
+
         protected $fillable = [
             'active_allowance_charge',
             'active_warehouse_prices',
@@ -232,6 +256,8 @@ use Illuminate\Support\Facades\Log;
             'ticket_58',
             'pos_history',
             'pos_cost_price',
+            'pos_image_aspect_ratio',
+            'pos_image_fit',
             'update_document_on_dispaches',
             'show_service_on_pos',
             'visual',
@@ -243,11 +269,12 @@ use Illuminate\Support\Facades\Log;
             'show_terms_condition_pos',
             'show_ticket_80',
             'show_ticket_58',
-            'show_ticket_50',
             'show_last_price_sale',
             'print_new_line_to_observation',
             'show_logo_by_establishment',
             'global_discount_type_id',
+            'enable_global_discount',
+            'default_discount_input_type',
             'shipping_time_days',
             'public_search_bg_color',
             'public_search_bg_image_path',
@@ -270,6 +297,7 @@ use Illuminate\Support\Facades\Log;
             'top_menu_extra_two',
             'skin_id',
             'enabled_tips_pos',
+            'pos_default_payment_method_type_id',
             'legend_forest_to_xml',
             'change_currency_item',
             'enabled_advanced_records_search',
@@ -297,6 +325,10 @@ use Illuminate\Support\Facades\Log;
             'point_system_sale_amount',
             'quantity_of_points',
             'round_points_of_sale',
+            'points_discount_points',
+            'points_discount_amount',
+            'points_discount_minimum',
+            'points_discount_max_percent',
             'show_complete_name_pos',
             'enable_categories_products_view',
             'restrict_seller_discount',
@@ -338,8 +370,14 @@ use Illuminate\Support\Facades\Log;
             'qr_api_apiKey',
             'qr_api_enable',
             'qr_api_instance',
+            'qr_api_instance_adopted',
+            'qr_api_provider',
+            'qr_api_waha_server_key',
+            'qr_api_waya_url',
+            'qr_api_waya_token',
             'qr_api_connected_phone',
             'qr_api_profile_name',
+            'qr_api_instance_token',
             'qr_api_connection_state',
             'qr_api_connected_at',
             'qr_api_webhook_token',
@@ -352,6 +390,9 @@ use Illuminate\Support\Facades\Log;
             'exact_discount',
             'available_detraction_for_amount_minor',
             'available_cash_report_seller',
+            'seller_does_cash_count',
+            'seller_can_view_cash_balances',
+            'disabled_cash_reports',
             'from_guest_register',
             'was_verified_guest_user',
             'date_of_due_test_days',
@@ -363,14 +404,24 @@ use Illuminate\Support\Facades\Log;
             'enable_weight_in_dispatches',
             'auto_send_pdf_email',
             'enable_help_center',
+            'enable_public_docs',
             'enable_interactive_tours',
             'enable_guided_tours',
             'before_day_creation_suscription_order',
             'printer_name_documents',
+            'enable_help_center',
+            'enable_public_docs',
+            'enable_interactive_tours',
+            'enable_guided_tours',
             'enabled_guarantee_fund',
             'evolution_instance',
+            'evolution_instance_adopted',
+            'evolution_provider',
+            'evolution_waha_server_key',
+            'evolution_use_qr_api_instance',
             'evolution_connected_phone',
             'evolution_profile_name',
+            'evolution_instance_token',
             'evolution_enabled',
             'evolution_owner_user_id',
             'whatsapp_bot_enabled',
@@ -381,10 +432,15 @@ use Illuminate\Support\Facades\Log;
             'bot_exit_command',
             'bot_pause_command',
             'bot_session_ttl_minutes',
+            'unit_type_display',
         ];
 
         protected $casts = [
             'whatsapp_bot_enabled' => 'boolean',
+            'evolution_instance_adopted' => 'boolean',
+            'evolution_use_qr_api_instance' => 'boolean',
+            'qr_api_instance_adopted' => 'boolean',
+            'qr_api_waya_token' => 'encrypted',
             'quotation_allow_seller_generate_sale' => 'boolean',
             'allow_edit_unit_price_to_seller' => 'boolean',
             'seller_can_create_product' => 'boolean',
@@ -445,6 +501,8 @@ use Illuminate\Support\Facades\Log;
             'change_free_affectation_igv' => 'bool',
             'pos_history' => 'bool',
             'pos_cost_price' => 'bool',
+            'pos_image_aspect_ratio' => 'string',
+            'pos_image_fit' => 'string',
             'show_totals_on_cpe_list' => 'bool',
             'auto_print' => 'bool',
             'detraction_amount_rounded_int' => 'bool',
@@ -491,6 +549,10 @@ use Illuminate\Support\Facades\Log;
             'point_system_sale_amount'=>'float',
             'quantity_of_points'=>'float',
             'round_points_of_sale'=>'bool',
+            'points_discount_points'=>'float',
+            'points_discount_amount'=>'float',
+            'points_discount_minimum'=>'float',
+            'points_discount_max_percent'=>'float',
             'enable_categories_products_view'=>'bool',
             'restrict_seller_discount'=>'bool',
             'sellers_discount_limit'=>'float',
@@ -501,6 +563,8 @@ use Illuminate\Support\Facades\Log;
             'enabled_dispatch_ticket_pdf'=>'bool',
             'register_series_invoice_xml'=>'bool',
             'enable_discount_by_customer' => 'boolean',
+            'enable_global_discount' => 'boolean',
+            'default_discount_input_type' => 'string',
             'show_item_discounts_charges_attributes' => 'boolean',
             'show_price_barcode_ticket' => 'boolean',
             'price_selected_add_product'=>'bool',
@@ -530,6 +594,9 @@ use Illuminate\Support\Facades\Log;
             'exact_discount' => 'bool',
             'available_detraction_for_amount_minor' => 'bool',
             'available_cash_report_seller' => 'bool',
+            'seller_does_cash_count' => 'bool',
+            'seller_can_view_cash_balances' => 'bool',
+            'disabled_cash_reports' => 'array',
             'from_guest_register' => 'bool',
             'was_verified_guest_user' => 'bool',
             'date_of_due_test_days' => 'date',
@@ -537,13 +604,19 @@ use Illuminate\Support\Facades\Log;
             'enable_weight_in_dispatches' => 'bool',
             'enabled_guarantee_fund' => 'bool',
             'auto_send_pdf_email' => 'bool',
+            'enable_help_center' => 'bool',
+            'enable_public_docs' => 'bool',
+            'enable_interactive_tours' => 'bool',
+            'enable_guided_tours' => 'bool',
         ];
 
         // printer_name_documents es string nullable — no requiere cast adicional
 
+        // qr_api_waya_token da acceso a la cuenta de Waya del tenant: la configuración se
+        // serializa completa hacia varias vistas, así que nunca debe salir del servidor.
         protected $hidden = [
             'smtp_password',
-
+            'qr_api_waya_token',
         ];
 
         /**
@@ -562,6 +635,28 @@ use Illuminate\Support\Facades\Log;
         public function getIsNrusAttribute(): bool
         {
             return $this->isNrus();
+        }
+
+        /**
+         * Accessor para descuento global.
+         * Si está forzado en System Admin o vía .env, devuelve true.
+         * Si no, devuelve el valor configurado individualmente para el tenant.
+         *
+         * @param mixed $value
+         * @return bool
+         */
+        public function getEnableGlobalDiscountAttribute($value): bool
+        {
+            if (self::isSystemGlobalDiscountForced() || config('tenant.enabled_discount_global')) {
+                return true;
+            }
+
+            return (bool) $value;
+        }
+
+        public function getSetGlobalPurchaseCurrencyItemsAttribute($value): bool
+        {
+            return true;
         }
 
         /**
@@ -737,7 +832,7 @@ use Illuminate\Support\Facades\Log;
                 'amount_plastic_bag_taxes' => $this->amount_plastic_bag_taxes,
                 'colums_grid_item' => $this->colums_grid_item,
                 'options_pos' => (bool)$this->options_pos,
-                'edit_name_product' => (bool)$this->edit_name_product,
+                'edit_name_product' => (bool)($this->edit_name_product ?? false),
                 'restrict_receipt_date' => (bool)$this->restrict_receipt_date,
                 'affectation_igv_type_id' => $this->affectation_igv_type_id,
                 'visual' => $this->visual,
@@ -801,16 +896,19 @@ use Illuminate\Support\Facades\Log;
                 'show_service_on_pos' => (bool)$this->show_service_on_pos,
                 'pos_history' => $this->isPosHistory(),
                 'pos_cost_price' => $this->isPosCostPrice(),
+                'pos_image_aspect_ratio' => $this->getPosImageAspectRatio(),
+                'pos_image_fit' => $this->getPosImageFit(),
                 'show_totals_on_cpe_list' => $this->isShowTotalsOnCpeList(),
                 'detraction_amount_rounded_int' => $this->detraction_amount_rounded_int,
                 'customer_filter_by_seller' => $this->customer_filter_by_seller,
                 'validate_purchase_sale_unit_price' => $this->validate_purchase_sale_unit_price,
                 'global_discount_type_id' => $this->global_discount_type_id,
+                'enable_global_discount' => (bool) $this->enable_global_discount,
+                'default_discount_input_type' => $this->default_discount_input_type ?: 'amount',
                 'show_terms_condition_pos' => (bool)$this->show_terms_condition_pos,
                 'mi_tienda_pe' => $this->isMiTiendaPe(),
                 'show_ticket_80' => (bool)$this->show_ticket_80,
                 'show_ticket_58' => (bool)$this->show_ticket_58,
-                'show_ticket_50' => (bool)$this->show_ticket_50,
                 'show_last_price_sale' => (bool)$this->show_last_price_sale,
                 'show_logo_by_establishment' => (bool)$this->show_logo_by_establishment,
                 'shipping_time_days' => $this->shipping_time_days,
@@ -834,6 +932,7 @@ use Illuminate\Support\Facades\Log;
                 'enabled_advanced_records_search' => $this->enabled_advanced_records_search,
                 'change_decimal_quantity_unit_price_pdf' => $this->change_decimal_quantity_unit_price_pdf,
                 'decimal_quantity_unit_price_pdf' => $this->decimal_quantity_unit_price_pdf,
+                'unit_type_display' => $this->unit_type_display ?: 'code',
                 'separate_cash_transactions' => $this->separate_cash_transactions,
                 'order_cash_income' => $this->order_cash_income,
                 'generate_order_note_from_quotation' => $this->generate_order_note_from_quotation,
@@ -855,6 +954,10 @@ use Illuminate\Support\Facades\Log;
                 'point_system_sale_amount' => $this->point_system_sale_amount,
                 'quantity_of_points' => $this->quantity_of_points,
                 'round_points_of_sale' => $this->round_points_of_sale,
+                'points_discount_points' => $this->points_discount_points,
+                'points_discount_amount' => $this->points_discount_amount,
+                'points_discount_minimum' => $this->points_discount_minimum,
+                'points_discount_max_percent' => $this->points_discount_max_percent,
                 'delete_relation_note_to_invoice' => (bool)config('tenant.delete_relation_note_to_invoice'),
                 'show_complete_name_pos' => (bool)$this->show_complete_name_pos,
                 'enable_categories_products_view' => $this->enable_categories_products_view,
@@ -864,10 +967,11 @@ use Illuminate\Support\Facades\Log;
                 'change_affectation_exonerated_igv' => $this->change_affectation_exonerated_igv,
                 'show_load_voucher' => $this->show_load_voucher,
                 'search_factory_code_items' => $this->search_factory_code_items,
-                'enabled_dispatch_ticket_pdf' => $this->enabled_dispatch_ticket_pdf,
+                'enabled_dispatch_ticket_pdf' => (bool) $this->enabled_dispatch_ticket_pdf,
+                'enabled_dispatch_ticket_pdf_individual' => (bool) $this->enabled_dispatch_ticket_pdf_individual,
                 'register_series_invoice_xml' => $this->register_series_invoice_xml,
                 'enable_discount_by_customer' => $this->enable_discount_by_customer,
-                'show_item_discounts_charges_attributes' => (bool)($this->show_item_discounts_charges_attributes ?? true),
+                'show_item_discounts_charges_attributes' => (bool)($this->show_item_discounts_charges_attributes ?? false),
                 'show_price_barcode_ticket' => $this->show_price_barcode_ticket,
                 'price_selected_add_product' => $this->price_selected_add_product,
                 'restrict_sale_items_cpe' => $this->restrict_sale_items_cpe,
@@ -899,6 +1003,9 @@ use Illuminate\Support\Facades\Log;
                 'exact_discount' => $this->exact_discount,
                 'available_detraction_for_amount_minor' => $this->available_detraction_for_amount_minor,
                 'available_cash_report_seller' => $this->available_cash_report_seller,
+                'seller_does_cash_count' => (bool) ($this->seller_does_cash_count ?? true),
+                'seller_can_view_cash_balances' => (bool) ($this->seller_can_view_cash_balances ?? true),
+                'disabled_cash_reports' => $this->disabled_cash_reports ?: [],
                 'enable_consigned' => $this->enable_consigned,
                 'price1_label' => $this->price1_label ?? 'Precio 1',
                 'price2_label' => $this->price2_label ?? 'Precio 2',
@@ -906,6 +1013,10 @@ use Illuminate\Support\Facades\Log;
                 'enable_weight_in_dispatches' => $this->enable_weight_in_dispatches,
                 'auto_send_pdf_email' => (bool)$this->auto_send_pdf_email,
                 'printer_name_documents' => $this->printer_name_documents,
+                'enable_help_center' => (bool)$this->enable_help_center,
+                'enable_public_docs' => (bool)$this->enable_public_docs,
+                'enable_interactive_tours' => (bool)$this->enable_interactive_tours,
+                'enable_guided_tours' => (bool)$this->enable_guided_tours,
                 'smtp_host' => $this->smtp_host,
                 'smtp_port' => $this->smtp_port,
                 'smtp_user' => $this->smtp_user,
@@ -1067,8 +1178,8 @@ use Illuminate\Support\Facades\Log;
         }
 
         /**
-         * Indica si la empresa fue creada con el giro de negocio NRUS,
-         * en base al plan almacenado en la configuración (module_permissions.business === 6).
+         * Indica si la empresa opera bajo el régimen NRUS, en base al plan
+         * almacenado en la configuración (module_permissions.nrus).
          *
          * @return bool
          */
@@ -1080,9 +1191,18 @@ use Illuminate\Support\Facades\Log;
             }
 
             $module_permissions = $plan->module_permissions;
-            $business = is_array($module_permissions)
-                ? ($module_permissions['business'] ?? null)
-                : ($module_permissions->business ?? null);
+
+            if (is_array($module_permissions)) {
+                $nrus = $module_permissions['nrus'] ?? null;
+                $business = $module_permissions['business'] ?? null;
+            } else {
+                $nrus = $module_permissions->nrus ?? null;
+                $business = $module_permissions->business ?? null;
+            }
+
+            if (!is_null($nrus)) {
+                return filter_var($nrus, FILTER_VALIDATE_BOOLEAN);
+            }
 
             return (int)$business === 6;
         }
@@ -2527,6 +2647,28 @@ use Illuminate\Support\Facades\Log;
         }
 
         /**
+         *
+         * @return string
+         */
+        public function getPosImageAspectRatio(): string
+        {
+            return in_array($this->pos_image_aspect_ratio, self::POS_IMAGE_ASPECT_RATIOS, true)
+                ? $this->pos_image_aspect_ratio
+                : self::POS_IMAGE_ASPECT_RATIO_DEFAULT;
+        }
+
+        /**
+         *
+         * @return string
+         */
+        public function getPosImageFit(): string
+        {
+            return in_array($this->pos_image_fit, self::POS_IMAGE_FITS, true)
+                ? $this->pos_image_fit
+                : self::POS_IMAGE_FIT_DEFAULT;
+        }
+
+        /**
          * @return bool
          */
         public function isShowTotalsOnCpeList(): bool
@@ -2608,6 +2750,62 @@ use Illuminate\Support\Facades\Log;
         public static function isEnabledLegendForestToXml()
         {
             return Configuration::select('legend_forest_to_xml')->firstOrFail()->legend_forest_to_xml;
+        }
+
+        /**
+         * Cache en memoria del proceso/request para la configuración del sistema.
+         *
+         * @var bool|null
+         */
+        private static $systemGlobalDiscountForced = null;
+
+        /**
+         * Verifica si el descuento global está forzado desde la configuración del System Admin.
+         *
+         * @return bool
+         */
+        public static function isSystemGlobalDiscountForced(): bool
+        {
+            if (self::$systemGlobalDiscountForced !== null) {
+                return self::$systemGlobalDiscountForced;
+            }
+
+            try {
+                $systemConfig = SystemConfiguration::select('enable_global_discount_all_tenants')->first();
+                self::$systemGlobalDiscountForced = (bool) optional($systemConfig)->enable_global_discount_all_tenants;
+            } catch (\Throwable $e) {
+                self::$systemGlobalDiscountForced = false;
+            }
+
+            return self::$systemGlobalDiscountForced;
+        }
+
+        /**
+         * Determina si el descuento global está habilitado para el tenant.
+         * Prioridad:
+         * 1. System Admin (opción global para todos los tenants).
+         * 2. Variable .env (ENABLED_DISCOUNT_GLOBAL=true).
+         * 3. Configuración propia del tenant (guardada en BD tenant).
+         *
+         * @return bool
+         */
+        public static function isGlobalDiscountEnabled(): bool
+        {
+            if (self::isSystemGlobalDiscountForced()) {
+                return true;
+            }
+
+            if (config('tenant.enabled_discount_global')) {
+                return true;
+            }
+
+            $configuration = self::select('enable_global_discount')->first();
+
+            if ($configuration) {
+                return (bool) $configuration->enable_global_discount;
+            }
+
+            return false;
         }
 
         /**
@@ -2716,6 +2914,10 @@ use Illuminate\Support\Facades\Log;
                         'point_system_sale_amount',
                         'quantity_of_points',
                         'round_points_of_sale',
+                        'points_discount_points',
+                        'points_discount_amount',
+                        'points_discount_minimum',
+                        'points_discount_max_percent',
                     ])
                     ->firstOrFail();
         }
@@ -2735,6 +2937,10 @@ use Illuminate\Support\Facades\Log;
                         'point_system_sale_amount',
                         'quantity_of_points',
                         'round_points_of_sale',
+                        'points_discount_points',
+                        'points_discount_amount',
+                        'points_discount_minimum',
+                        'points_discount_max_percent',
                         'register_series_invoice_xml',
                     ])
                     ->firstOrFail();
@@ -2775,6 +2981,33 @@ use Illuminate\Support\Facades\Log;
         public function scopeAvailableReportSeller($query)
         {
             return $query->select('available_cash_report_seller')->first();
+        }
+
+        /**
+         * Lo que el listado de cajas necesita saber de los reportes: si el
+         * vendedor puede generarlos y cuales oculto el administrador.
+         */
+        public function scopeCashReportSettings($query)
+        {
+            return $query->select('available_cash_report_seller', 'disabled_cash_reports', 'seller_does_cash_count', 'seller_can_view_cash_balances')->first();
+        }
+
+        /**
+         * El usuario actual es vendedor y el administrador le quitó este
+         * permiso de caja (seller_does_cash_count o seller_can_view_cash_balances).
+         * Los demás tipos de usuario no se restringen.
+         */
+        public static function sellerCashRestricted(string $permission): bool
+        {
+            $user = auth()->user();
+
+            if (!$user || $user->type !== 'seller') {
+                return false;
+            }
+
+            $configuration = static::query()->first();
+
+            return $configuration && $configuration->{$permission} === false;
         }
 
         public function scopeGetConfigurationShowGuaranteeFund($query)

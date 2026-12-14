@@ -47,6 +47,17 @@ return [
 
     'imports' => [
 
+        /*
+        |--------------------------------------------------------------------------
+        | Imágenes por URL en la importación de productos
+        |--------------------------------------------------------------------------
+        |
+        | Por seguridad no se descargan imágenes de direcciones de red interna
+        | (localhost, 10.x, 192.168.x...). Solo para pruebas o redes cerradas.
+        |
+        */
+        'image_url_allow_private' => env('IMPORT_IMAGE_ALLOW_PRIVATE', false),
+
         'heading_row' => [
 
             /*

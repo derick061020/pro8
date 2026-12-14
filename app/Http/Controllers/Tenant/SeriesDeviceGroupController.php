@@ -101,7 +101,7 @@ class SeriesDeviceGroupController extends Controller
         $available_series = Series::where('establishment_id', $establishmentId)
             ->dedicated()
             ->when($this->resolver->isNrus(), function ($query) {
-                $query->whereIn('document_type_id', SeriesCodeGenerator::nrusDocumentTypeIds());
+                SeriesCodeGenerator::restrictToNrus($query);
             })
             ->whereNull('series_device_group_id')
             ->get()
@@ -158,7 +158,7 @@ class SeriesDeviceGroupController extends Controller
                 ->where('dedicated', true)
                 ->where('establishment_id', $group->establishment_id)
                 ->when($this->resolver->isNrus(), function ($query) {
-                    $query->whereIn('document_type_id', SeriesCodeGenerator::nrusDocumentTypeIds());
+                    SeriesCodeGenerator::restrictToNrus($query);
                 })
                 ->where(function ($query) use ($group) {
                     $query->whereNull('series_device_group_id')->orWhere('series_device_group_id', $group->id);
@@ -356,7 +356,7 @@ class SeriesDeviceGroupController extends Controller
             'bound_device_name' => $group->bound_device_name,
             'series'            => $group->series
                 ->when($this->resolver->isNrus(), function ($series) {
-                    return $series->whereIn('document_type_id', SeriesCodeGenerator::nrusDocumentTypeIds());
+                    return $series->filter(fn ($serie) => SeriesCodeGenerator::nrusAllowsSeries($serie->document_type_id, $serie->number));
                 })
                 ->map(function ($serie) {
                     return [

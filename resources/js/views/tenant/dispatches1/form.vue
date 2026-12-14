@@ -102,7 +102,7 @@
                         <div class="col-lg-2">
                             <div class="form-group" :class="{'has-danger': errors.total_weight}">
                                 <label class="control-label">Peso total</label>
-                                <el-input-number v-model="form.total_weight" :precision="2" :step="1" :min="0" :max="9999999999"></el-input-number>
+                                <el-input-number v-model="form.total_weight" :precision="3" :step="1" :min="0" :max="9999999999"></el-input-number>
                                 <small class="form-control-feedback" v-if="errors.total_weight" v-text="errors.total_weight[0]"></small>
                             </div>
                         </div>

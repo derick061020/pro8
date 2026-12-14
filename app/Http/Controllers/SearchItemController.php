@@ -9,6 +9,8 @@
     use App\Models\Tenant\ItemUnitType;
     use App\Models\Tenant\ItemWarehouse;
     use App\Models\Tenant\Warehouse;
+    use App\Services\Items\ItemSearchCriteria;
+    use App\Services\Items\ItemSearchService;
     use Illuminate\Database\Query\Builder;
     use Illuminate\Http\Request;
     use Illuminate\Support\Collection;
@@ -27,29 +29,6 @@
     {
 
         // use InventoryTrait;
-
-        /**
-         * Devuelve una lista de items unido entre service y no service.
-         *
-         * @param Request|null $request
-         *
-         * @return Item[]|\Illuminate\Database\Eloquent\Builder[]|\Illuminate\Database\Eloquent\Collection|Builder[]|Collection|mixed
-         */
-        public static function getAllItem(Request $request = null)
-        {
-
-            $establishment_id = auth()->user()->establishment_id;
-            $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
-
-            self::validateRequest($request);
-            $notService = self::getNotServiceItem($request);
-            $Service = self::getServiceItem($request);
-            $notService->merge($Service);
-            return $notService->transform(function ($row) use ($warehouse) {
-                /** @var Item $row */
-                return $row->getDataToItemModal($warehouse);
-            });
-        }
 
         /**
          * @param Request|null $request
@@ -106,7 +85,7 @@
         }
 
         /**
-         * Busca la propiedad input o input_item para generar busquedas
+         * Busca la propiedad input o input_item (o sus alias) para generar busquedas
          *
          * @param Request|null $request
          *
@@ -114,183 +93,51 @@
          */
         protected static function setInputByRequest(Request $request = null)
         {
-            if (!empty($request)) {
-                $input = ($request->has('input')) ? $request->input : null;
-                if (empty($input) && $request->has('input_item')) {
-                    $input = ($request->has('input_item')) ? $request->input_item : null;
-                }
-            }
-            return $input;
+            return ItemSearchCriteria::fromRequest($request)->input;
         }
 
         /**
+         * Consulta base de búsqueda. La lógica vive en ItemSearchService::query().
+         *
          * @param Request|null $request
          *
          * @return \Illuminate\Database\Eloquent\Builder
          */
         public static function getAllItemBase(Request $request = null, $service = false, $id = 0)
         {
-
             self::validateRequest($request);
-            $search_item_by_series = Configuration::first()->isSearchItemBySeries();
-            $production = (bool)($request->production ??false);
 
-            $items_id = ($request->has('items_id')) ? $request->items_id : null;
-            $id = (int)$id;
-            $search_by_barcode = $request->has('search_by_barcode') && (bool)$request->search_by_barcode;
-            $input = self::setInputByRequest($request);
-            $search_item_by_barcode_presentation = $request->has('search_item_by_barcode_presentation') && (bool)$request->search_item_by_barcode_presentation;
-
-            // $item = Item:: whereIsActive();
-            $item = Item::query()->with('item_unit_types.prices');
-            $ItemToSearchBySeries = Item:: whereIsActive();
-
-            if ($service == false) {
-                $item->WhereNotService();
-                $ItemToSearchBySeries->WhereNotService();
-            } else {
-                $item->WhereService()
-                    ->whereNotIsSet();
-                $ItemToSearchBySeries->WhereService()
-                    ->whereNotIsSet();
-            }
-
-
-            if($production !== false) {
-                // busqueda de insumos, no se lista por codigo de barra o por series
-                $search_item_by_series = false;
-            } else {
-                $item->with('warehousePrices');
-                $ItemToSearchBySeries->with('warehousePrices');
-            }
-
-            $alt_item = $item;
-
-            $bySerie = null;
-            if ($search_item_by_series == true) {
-                self::validateRequest($request);
-                $warehouse = Warehouse::select('id')->where('establishment_id', auth()->user()->establishment_id)->first();
-                $input = self::setInputByRequest($request);
-                if (!empty($input)) {
-
-                    $ItemToSearchBySeries->WhereHas('item_lots', function ($query) use ($warehouse, $input) {
-                        $query->where('has_sale', false);
-                        $query->where('warehouse_id', $warehouse->id);
-                        $query->where('series', $input);
-                        // return $query;
-                    })->take(1);
-
-                    //Busca el item con relacion al almacen
-                    self::SetWarehouseToUser($item);
-                    self::SetWarehouseToUser($ItemToSearchBySeries);
-                    $bySerie = $ItemToSearchBySeries->first();
-                    if ($bySerie !== null) {
-                        //Si existe un dato, devuelve la busqueda por serie.
-                        $item->WhereHas('item_lots', function ($query) use ($warehouse, $input) {
-                            $query->where('has_sale', false);
-                            $query->where('warehouse_id', $warehouse->id);
-                            $query->where('series', $input);
-                        })->take(1);
-
-                    }
-                }
-            }
-
-
-            if ($bySerie === null) {
-                if ($items_id != null) {
-                    $item->whereIn('id', $items_id);
-                } elseif ($id != 0) {
-                    $item->where('id', $id);
-                } else {
-                    if ($search_by_barcode === true) {
-
-                        if($search_item_by_barcode_presentation)
-                        {
-                            $item->filterItemUnitTypeBarcode($input)->limit(1);
-                        }
-                        else
-                        {
-                            $item
-                                ->where('barcode', $input)
-                                ->limit(1);
-                        }
-
-                    } else {
-                        self::setFilter($item, $request);
-                    }
-                }
-            }
-
-            return $item->whereIsActive()->orderBy('description');
+            return self::searchService()->query(ItemSearchCriteria::fromRequest($request), (bool) $service, $id);
         }
 
         /**
          * Establece que solo se mostraria los item donde el usuario se encuentra
+         * (la configuración isShowItemsOnlyUserStablishment quedó sin efecto por el issue #1046)
          *
          * @param $item
          */
         public static function SetWarehouseToUser(&$item)
         {
-            /** @var Item $item */
-            // En este caso, se desestima esta configuracion ya que debe filtrase por el almacen del usuario
-            // dejando sin efecto por el issue #1046
-         //   $configuration =  Configuration::first()-> isShowItemsOnlyUserStablishment();
-         //   if($configuration == true) {
-                $item->whereWarehouse();
-         //   }
-
+            self::searchService()->restrictToUserWarehouse($item);
         }
 
         /**
+         * Filtro por palabras clave y límite de resultados (ver ItemSearchService::applyKeywords).
+         *
          * @param              $item
          * @param Request|null $request
          */
         protected static function setFilter(&$item, Request $request = null)
         {
-            /** @var Builder $item */
+            $criteria = ItemSearchCriteria::fromRequest($request);
+            $service = self::searchService();
+            $service->applyKeywords($item, $criteria->input, $criteria->factoryCode);
+            $service->applyLimit($item, $criteria->input);
+        }
 
-            $input = self::setInputByRequest($request);
-
-            $search_factory_code_items = $request->has('search_factory_code_items') && (bool) $request->search_factory_code_items;
-
-            if (!empty($input)) {
-
-                $whereItem[] = ['description', 'like', '%' . str_replace(' ','%',$input) . '%'];
-                $whereItem[] = ['internal_id', 'like', '%' . $input . '%'];
-                $whereItem[] = ['barcode', '=', $input];
-                $whereExtra[] = ['name', 'like', '%' .  str_replace(' ','%',$input) . '%'];
-
-                if($search_factory_code_items) $whereItem[] = ['factory_code', 'like', '%' . $input . '%'];
-
-                foreach ($whereItem as $index => $wItem) {
-                    if ($index < 1) {
-                        $item->Where([$wItem]);
-                    } else {
-                        $item->orWhere([$wItem]);
-                    }
-                }
-
-                // if (!empty($whereExtra)) {
-                //     $item
-                //         ->orWhereHas('brand', function ($query) use ($whereExtra) {
-                //             $query->where($whereExtra);
-                //         })
-                //         ->orWhereHas('category', function ($query) use ($whereExtra) {
-                //             $query->where($whereExtra);
-                //         });
-                // }
-
-                $item->OrWhereJsonContains('attributes', ['value' => $input]);
-                //  Limita los resultados de busqueda, inicial 250, puede modificarse en el .env con NUMBER_SEARCH_ITEMS
-                $item->take(\Config('extra.number_items_in_search'));
-
-            }else{
-                // Si no se filtran datos, entonces se toman 20, puede añadirse en el env la variable NUMBER_ITEMS
-                $item->take(\Config('extra.number_items_at_start'));
-            }
-
-
+        protected static function searchService(): ItemSearchService
+        {
+            return app(ItemSearchService::class);
         }
 
         /**
@@ -307,9 +154,7 @@
             /** @var Item $item */
             $item = self::getAllItemBase($request, true, $id);
 
-            if ($search_by_barcode === false && $input != null) {
-                self::SetWarehouseToUser($item);
-            }
+            // el filtro de almacén deja pasar siempre los servicios (unit_type_id ZZ): aquí no filtra nada
 
 
             return $item->orderBy('description')->get();
@@ -326,7 +171,9 @@
             $establishment_id = auth()->user()->establishment_id;
             $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
             self::validateRequest($request);
-            return self::getNotServiceItem($request, $id)->transform(function ($row) use ($warehouse) {
+            $items = self::getNotServiceItem($request, $id);
+            Item::preloadDataToItemModal($items, $warehouse);
+            return $items->transform(function ($row) use ($warehouse) {
                 /** @var Item $row */
 
                 return $row->getDataToItemModal($warehouse);
@@ -569,6 +416,8 @@
         public static function TransformToModal($items, Warehouse $warehouse = null)
         {
             /** @var Item[]|\Illuminate\Database\Eloquent\Builder[]|\Illuminate\Database\Eloquent\Collection|Builder[]|Collection|mixed $items */
+            // lo que cada producto consultaba por separado se trae una sola vez
+            Item::preloadDataToItemModal($items, $warehouse);
             return $items
                 ->transform(function ($row) use ($warehouse) {
                     /** @var Item $row */
@@ -585,6 +434,8 @@
         public static function TransformToModalAndSupply($items, Warehouse $warehouse = null)
         {
             /** @var Item[]|\Illuminate\Database\Eloquent\Builder[]|\Illuminate\Database\Eloquent\Collection|Builder[]|Collection|mixed $items */
+            Item::preloadDataToItemModal($items, $warehouse);
+            if ($items instanceof \Illuminate\Database\Eloquent\Collection) $items->loadMissing('supplies');
             return $items
                 ->transform(function (Item $row) use ($warehouse) {
                     $data= $row->getDataToItemModal($warehouse);
@@ -632,12 +483,17 @@
         {
             $warehouse_id = ($warehouse) ? $warehouse->id : null;
             if ($warehouse_id == null) {
-                $establishment_id = auth()->user()->establishment_id;
-                $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
+                $warehouse = self::searchService()->userWarehouse();
                 $warehouse_id = ($warehouse) ? $warehouse->id : null;
             }
 
-            return $items->transform(function ($row) use ($warehouse_id, $warehouse) {
+            // lo que cada producto consultaba por separado se trae una sola vez; preloadDataToItemModal
+            // reutiliza lo que ya dejó preloadCollectionData (price labels, stock por categoría)
+            $configuration = self::searchService()->configuration();
+            Item::preloadCollectionData($items, $configuration);
+            Item::preloadDataToItemModal($items, $warehouse);
+
+            return $items->transform(function ($row) use ($warehouse_id, $warehouse, $configuration) {
                 /** @var Item $row */
 
                 $unit_price = $row->getSaleUnitPriceByWarehouse($row, $warehouse->id);
@@ -647,6 +503,7 @@
                     'sale_unit_price' => round($unit_price, 6),
                     'purchase_unit_price' => $row->purchase_unit_price,
                     'unit_type_id' => $row->unit_type_id,
+                    'unit_type_label' => func_unit_type_display($row->unit_type_id),
                     'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                     'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                     'has_igv' => (bool)$row->has_igv,
@@ -682,7 +539,7 @@
                     'date_of_due' => $row->date_of_due,
                 ];
 
-                return  array_merge($row->getCollectionData(), $row->getDataToItemModal(),$temp);
+                return  array_merge($row->getCollectionData($configuration), $row->getDataToItemModal(),$temp);
             });
 
         }
@@ -697,9 +554,6 @@
          */
         public static function getItemsToQuotation(Request $request = null, $id = 0)
         {
-            $items_not_services = self::getNotServiceItem($request, $id);
-            $items_services = self::getServiceItem($request, $id);
-
             $onlyService = false;
             if(
                 ($request !== null  && $request->has('only_service') && (bool)$request->only_service == true) ||
@@ -709,10 +563,13 @@
                 $onlyService = true;
             }
 
+            // con only_service los productos se descartaban: no se consultan
+            $items_services = self::getServiceItem($request, $id);
             if($onlyService == true) {
                 return self::TransformToModal($items_services);
 
             }
+            $items_not_services = self::getNotServiceItem($request, $id);
             return self::TransformToModal($items_not_services->merge($items_services));
         }
 
@@ -722,14 +579,25 @@
          *
          * @return mixed
          */
-        public static function getItemsToOrderNote(Request $request = null, $id = 0)
+        public static function getItemsToOrderNote(Request $request = null, $id = 0, $limit = null)
         {
             $items_not_services = self::getNotServiceItem($request, $id);
             $items_services = self::getServiceItem($request, $id);
             $establishment_id = auth()->user()->establishment_id;
             $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
-// aqui
-            return self::TransformModalToOrderNote($items_not_services->merge($items_services), $warehouse);
+
+            $items = $items_not_services->merge($items_services);
+
+            // La carga inicial del selector no necesita el catalogo completo: el
+            // resto llega por la busqueda remota y los items ya guardados se
+            // resuelven uno a uno por search/item/{id}. Se recorta antes de
+            // transformar para no pagar el armado de cada fila (stock, precios,
+            // unidades) sobre todo el catalogo.
+            if ($limit) {
+                $items = $items->take($limit);
+            }
+
+            return self::TransformModalToOrderNote($items, $warehouse);
         }
 
         /**
@@ -747,7 +615,12 @@
                 $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
                 $warehouse_id = ($warehouse) ? $warehouse->id : null;
             }
-            return $items->transform(function ($row) use ($warehouse_id, $warehouse) {
+            if ($items instanceof \Illuminate\Database\Eloquent\Collection) {
+                $items->loadMissing(['category', 'brand', 'lots_group', 'item_unit_types.prices']);
+            }
+            $price_labels = \App\Models\Tenant\PriceLabel::all();
+
+            return $items->transform(function ($row) use ($warehouse_id, $warehouse, $price_labels) {
                 /** @var Item $row */
                 $detail = self::getFullDescriptionToSaleNote($row, $warehouse);
                 // dd($row->item_unit_types);
@@ -764,6 +637,7 @@
                     'sale_unit_price' => round($row::getSaleUnitPriceByWarehouse($row, $warehouse_id), 2),
                     'purchase_unit_price' => $row->purchase_unit_price,
                     'unit_type_id' => $row->unit_type_id,
+                    'unit_type_label' => func_unit_type_display($row->unit_type_id),
                     'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                     'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                     'has_igv' => (bool)$row->has_igv,
@@ -778,8 +652,8 @@
                             'checked' => ($row->warehouse_id == $warehouse->id) ? true : false,
                         ];
                     }),
-                    'item_unit_types' => $row->item_unit_types->transform(function ($iut) {
-                        return $iut->getCollectionData();
+                    'item_unit_types' => $row->item_unit_types->transform(function ($iut) use ($price_labels) {
+                        return $iut->getCollectionData(2, $price_labels);
                     }),
                     'lots' => [],
                     'lots_group' => collect($row->lots_group)->transform(function ($row) {
@@ -839,8 +713,10 @@
          */
         public static function getItemToPurchaseOrder(Request $request = null, $id = 0)
         {
-            $items_not_services = self::getNotServiceItem($request, $id);
-            $items_services = self::getServiceItem($request, $id);
+            // En órdenes de compra se listan los productos de todos los almacenes,
+            // no solo los asignados al almacén del establecimiento del usuario
+            $items_not_services = self::getNotServiceItemWithOutWarehouse($request, $id);
+            $items_services = self::getAllItemBase($request, true, $id)->get();
             $establishment_id = auth()->user()->establishment_id;
             $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
 
@@ -863,11 +739,18 @@
                 $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
                 $warehouse_id = ($warehouse) ? $warehouse->id : null;
             }
+            if ($items instanceof \Illuminate\Database\Eloquent\Collection) {
+                $items->loadMissing(['category', 'brand', 'purchase_affectation_igv_type', 'currency_type']);
+                // variaciones de todos los padres en una consulta (antes, 3 por cada padre)
+                Item::preloadVariationsData($items);
+            }
+
             return $items->transform(function ($row) use ($warehouse_id, $warehouse) {
                 /** @var Item $row */
                 $full_description = self::getFullDescriptionToPurchaseOrder($row);
                 return [
                     'id' => $row->id,
+                    'internal_id' => $row->internal_id,
                     'full_description' => $full_description,
                     'description' => $row->description,
                     'model' => $row->model,
@@ -877,6 +760,7 @@
                     'purchase_unit_price' => $row->purchase_unit_price,
                     'affectation_igv_type' => $row->purchase_affectation_igv_type,
                     'unit_type_id' => $row->unit_type_id,
+                    'unit_type_label' => func_unit_type_display($row->unit_type_id),
                     'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                     'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                     'has_perception' => (bool)$row->has_perception,
@@ -888,6 +772,7 @@
                             'description' => "{$row->description}",
                             'item_id' => $row->item_id,
                             'unit_type_id' => $row->unit_type_id,
+                            'unit_type_label' => func_unit_type_display($row->unit_type_id),
                             'quantity_unit' => $row->quantity_unit,
                             'price1' => $row->price1,
                             'price2' => $row->price2,
@@ -897,6 +782,8 @@
                     }),
                     'series_enabled' => (bool)$row->series_enabled,
                     'lots_enabled' => (bool)$row->lots_enabled,
+                    'variations_count' => (int) ($row->variations_count ?? 0),
+                    'variations' => $row->getVariationsData(),
                 ];
             });
         }
@@ -924,15 +811,56 @@
          *
          * @return mixed
          */
-        public static function getItemToPurchaseQuotation(Request $request = null, $id = 0)
+        public static function getItemToPurchaseQuotation(Request $request = null, $id = 0, $limit = null)
         {
-            $items_not_services = self::getNotServiceItem($request, $id);
-            $items_services = self::getServiceItem($request, $id);
+            if ($limit === null) {
+                $items_not_services = self::getNotServiceItem($request, $id);
+                $items_services = self::getServiceItem($request, $id);
+            } else {
+                // Misma consulta que getNotServiceItem/getServiceItem, pero con el tope aplicado en SQL
+                self::validateRequest($request);
+                $search_by_barcode = $request->has('search_by_barcode') && (bool)$request->search_by_barcode;
+                $input = self::setInputByRequest($request);
+
+                $query_not_services = self::getAllItemBase($request, false, $id);
+                self::SetWarehouseToUser($query_not_services);
+
+                $query_services = self::getAllItemBase($request, true, $id);
+                if ($search_by_barcode === false && $input != null) {
+                    self::SetWarehouseToUser($query_services);
+                }
+
+                self::setMaxLimit($query_not_services, $limit);
+                self::setMaxLimit($query_services, $limit);
+
+                $items_not_services = $query_not_services->get();
+                $items_services = $query_services->get();
+            }
+
+            $items = $items_not_services->merge($items_services);
+
+            if ($limit !== null) {
+                $items = $items->take($limit)->values();
+            }
+
             $establishment_id = auth()->user()->establishment_id;
             $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
 
-            return self::TransformModalToPurchaseQuotation($items_not_services->merge($items_services), $warehouse);
+            return self::TransformModalToPurchaseQuotation($items, $warehouse);
             //
+        }
+
+        /**
+         * Aplica un tope de resultados sin ampliar un límite menor ya definido (ej. búsqueda por código de barras o serie)
+         *
+         * @param \Illuminate\Database\Eloquent\Builder $query
+         * @param int $limit
+         */
+        protected static function setMaxLimit(&$query, $limit)
+        {
+            $current_limit = $query->getQuery()->limit;
+
+            $query->take($current_limit ? min($current_limit, $limit) : $limit);
         }
 
         /**
@@ -950,6 +878,10 @@
                 $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
                 $warehouse_id = ($warehouse) ? $warehouse->id : null;
             }
+            if ($items instanceof \Illuminate\Database\Eloquent\Collection) {
+                $items->loadMissing(['category', 'brand']);
+            }
+
             return $items->transform(function ($row) use ($warehouse_id, $warehouse) {
                 /** @var Item $row */
                 $full_description = self::getFullDescriptionToPurchaseQuotation($row);
@@ -958,6 +890,7 @@
                     'full_description' => $full_description,
                     'description' => $row->description,
                     'unit_type_id' => $row->unit_type_id,
+                    'unit_type_label' => func_unit_type_display($row->unit_type_id),
                     'is_set' => (bool)$row->is_set,
                     'model' => $row->model,
                     'currency_type_id' => $row->currency_type_id,
@@ -975,6 +908,7 @@
                             'description' => "{$row->description}",
                             'item_id' => $row->item_id,
                             'unit_type_id' => $row->unit_type_id,
+                            'unit_type_label' => func_unit_type_display($row->unit_type_id),
                             'quantity_unit' => $row->quantity_unit,
                             'price1' => $row->price1,
                             'price2' => $row->price2,
@@ -983,6 +917,8 @@
                         ];
                     }),
                     'series_enabled' => (bool)$row->series_enabled,
+                    'variations_count' => (int) ($row->variations_count ?? 0),
+                    'variations' => $row->getVariationsData(),
                 ];
             });
         }
@@ -1032,9 +968,14 @@
                 $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
                 $warehouse_id = ($warehouse) ? $warehouse->id : null;
             }
-            return $items->transform(function ($row) use ($warehouse_id, $warehouse) {
+            // lo que cada producto consultaba por separado se trae una sola vez
+            $configuration = app(\App\Services\Items\ItemSearchService::class)->configuration();
+            Item::preloadCollectionData($items, $configuration);
+            Item::preloadDataToItemModal($items);
+
+            return $items->transform(function ($row) use ($warehouse_id, $warehouse, $configuration) {
                 /** @var Item $row */
-                $temp = array_merge($row->getCollectionData(), $row->getDataToItemModal());
+                $temp = array_merge($row->getCollectionData($configuration), $row->getDataToItemModal());
 
                 if(isset($temp['name_product_pdf'])) $temp['name_product_pdf'] = null;
 
@@ -1049,6 +990,7 @@
                     'sale_unit_price' => $row->sale_unit_price,
                     'purchase_unit_price' => $row->purchase_unit_price,
                     'unit_type_id' => $row->unit_type_id,
+                    'unit_type_label' => func_unit_type_display($row->unit_type_id),
                     'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                     'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                     'purchase_has_igv' => (bool)$row->purchase_has_igv,
@@ -1131,6 +1073,7 @@
                     'sale_unit_price' => $row->sale_unit_price,
                     'purchase_unit_price' => $row->purchase_unit_price,
                     'unit_type_id' => $row->unit_type_id,
+                    'unit_type_label' => func_unit_type_display($row->unit_type_id),
                     'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                     'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                     'is_set' => (bool)$row->is_set,
@@ -1142,6 +1085,7 @@
                             'description' => "{$row->description}",
                             'item_id' => $row->item_id,
                             'unit_type_id' => $row->unit_type_id,
+                            'unit_type_label' => func_unit_type_display($row->unit_type_id),
                             'quantity_unit' => $row->quantity_unit,
                             'price1' => $row->price1,
                             'price2' => $row->price2,
@@ -1185,18 +1129,28 @@
         public static function getItemToTrasferWithSearch(Request $request = null): \Illuminate\Database\Eloquent\Collection
         {
             $warehouse_id = 0;
+            $input = null;
+            $search_by_barcode = false;
             $whereItem = [];
             $whereExtra = [];
             if($request !== null && $request->has('params')){
                 $params = $request->params;
-                $warehouse_id = $params['warehouse_id'];
-                $input = $params['input'];
-                $search_by_barcode = $params['search_by_barcode'];
+                $warehouse_id = $params['warehouse_id'] ?? 0;
+                $input = $params['input'] ?? null;
+                $search_by_barcode = (bool) ($params['search_by_barcode'] ?? false);
             }
 
 
             $data = self::getItemToTrasferCollection($warehouse_id);
 
+            // Lector de código de barras: el barcode exacto tiene prioridad; si no existe se sigue
+            // con la búsqueda por texto de siempre (que también encuentra códigos internos)
+            if (!empty($input) && !empty($search_by_barcode)) {
+                $by_barcode = (clone $data)->where('barcode', $input)->whereIsActive()->take(1);
+                if ($by_barcode->exists()) {
+                    return self::getItemToTrasferModal($by_barcode, $warehouse_id);
+                }
+            }
 
             if(!empty($input)) {
                 $whereItem[] = ['description', 'like', '%' . $input . '%'];
@@ -1321,9 +1275,12 @@
             int $warehouse_id = 0
         ): \Illuminate\Database\Eloquent\Collection
         {
-            return $data
-                ->get()
-                ->transform(function ($row) use ($warehouse_id) {
+            $items = $data->get();
+            $warehouse = Warehouse::find($warehouse_id);
+            if ($warehouse) Item::preloadDataToItemModal($items, $warehouse);
+
+            return $items
+                ->transform(function ($row) use ($warehouse_id, $warehouse) {
                     /** @var \App\Models\Tenant\Item $row */
                     $lots = $row->item_lots->where('has_sale', false)->where('warehouse_id', $warehouse_id)->transform(function ($row1) {
                         return [
@@ -1340,7 +1297,7 @@
                         'lots' => $lots,
                     ];
                     $data = $row->getDataToItemModal(
-                        Warehouse::find($warehouse_id),
+                        $warehouse,
                         false,
                         true
 
@@ -1370,7 +1327,8 @@
                     $query->where('warehouse_id', $warehouse_id);
                 })
                 ->where([['item_type_id', '01'], ['unit_type_id', '!=', 'ZZ']])
-                ->whereNotIsSet();
+                ->whereNotIsSet()
+                ->whereDoesntHave('variations');
         }
 
         public static function getItemsToPackageZone(Request $request = null, $id = 0)
@@ -1379,10 +1337,19 @@
             // $items_services = self::getServiceItem($request, $id);
             // $data = self::TransformToModal($items_not_services->merge($items_services));
             $data = self::TransformToModal($items_not_services);
-            return $data->transform(function ($row) {
-                $data = $row;
-                $data['color'] = CatColorsItem::wherein('id', $row['colors'])->get();
-                return $data;
+
+            // Catálogo de colores de todos los resultados en una sola consulta (antes una por fila)
+            $color_ids = $data->pluck('colors')->flatten()->filter()->unique()->values();
+            $colors = $color_ids->isEmpty()
+                ? collect()
+                : CatColorsItem::whereIn('id', $color_ids->all())->orderBy('id')->get();
+
+            return $data->transform(function ($row) use ($colors) {
+                $ids = collect($row['colors'])->all();
+                $row['color'] = $colors->filter(function ($color) use ($ids) {
+                    return in_array($color->id, $ids);
+                })->values();
+                return $row;
             });
 
         }

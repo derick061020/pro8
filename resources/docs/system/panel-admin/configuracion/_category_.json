@@ -1,0 +1,10 @@
+{
+    "label": "Configuración",
+    "position": 17,
+    "link": {
+        "type": "generated-index",
+        "slug": "configuracion",
+        "description": "Ajustes generales de tu panel y del sistema de tus clientes: registro, apariencia, integraciones, pagos, notificaciones y soporte."
+    },
+    "icon": "settings"
+}

@@ -8,7 +8,7 @@
     $left =  ($document->series) ? $document->series : $document->prefix;
     $tittle = $left.'-'.str_pad($document->number, 8, '0', STR_PAD_LEFT);
     $payments = $document->payments;
-    // $accounts = \App\Models\Tenant\BankAccount::all();
+    // $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
     $accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
 
     $logo = "storage/uploads/logos/{$company->logo}";
@@ -30,7 +30,7 @@
         @if($company->logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("{$logo}"))}};base64, {{base64_encode(file_get_contents(public_path("{$logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
             <td width="50%" class="text-center">
@@ -196,7 +196,7 @@
 
             <td width="140px">PUNTOS POR LA COMPRA</td>
             <td width="8px">:</td>
-            <td>{{ $document->getPointsBySale() }}</td>
+            <td>{{ $document->getPointsBySale() }}@if(($document->point_system_data->redemption->points ?? 0) > 0) / Canjeados: {{ $document->point_system_data->redemption->points }}@endif</td>
         </tr>
     </table>
 @endif
@@ -288,6 +288,9 @@ foreach ($document->items as $row) {
             if($showLoteColumn) $colspan_total += 2;
             if($showModelColumn) $colspan_total++;
             if($showBrandColumn) $colspan_total++;
+
+            $total_items = $document->items->sum('quantity');
+            $total_items_display = ((int)$total_items == $total_items) ? (int)$total_items : $total_items;
         @endphp
         @foreach($document->items as $row)
         @inject('items', 'App\Models\Tenant\Item')
@@ -303,7 +306,7 @@ foreach ($document->items as $row) {
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-center align-top">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left">
                 @if($row->name_product_pdf)
                     {!!$row->name_product_pdf!!}
@@ -319,7 +322,9 @@ foreach ($document->items as $row) {
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
 
@@ -335,6 +340,11 @@ foreach ($document->items as $row) {
                 @if($row->item->used_points_for_exchange ?? false)
                     <br>
                     <span style="font-size: 9px">*** Canjeado por {{$row->item->used_points_for_exchange}}  puntos ***</span>
+                @endif
+
+                @if($row->item->points_redeemed ?? false)
+                    <br>
+                    <span style="font-size: 9px">*** Desc. por {{$row->item->points_redeemed}} puntos ***</span>
                 @endif
 
             </td>
@@ -360,8 +370,8 @@ foreach ($document->items as $row) {
             @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
             @if ($showLoteColumn)
                 @php
-                    $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                    $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+                    $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+                    $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
                 @endphp
             @endif
 
@@ -407,7 +417,7 @@ foreach ($document->items as $row) {
             <td colspan="{{ $colspan_total+1 }}" class="border-bottom"></td>
         </tr>
     @endforeach
-        @if($document->total_exportation > 0)
+        {{-- @if($document->total_exportation > 0)
             <tr>
                 <td colspan="{{ $colspan_total }}" class="text-right font-bold">OP. EXPORTACIÓN: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold">{{ number_format($document->total_exportation, 2) }}</td>
@@ -430,14 +440,27 @@ foreach ($document->items as $row) {
                 <td colspan="{{ $colspan_total }}" class="text-right font-bold">OP. EXONERADAS: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold">{{ number_format($document->total_exonerated, 2) }}</td>
             </tr>
-        @endif
+        @endif --}}
         {{-- @if($document->total_taxed > 0)
              <tr>
                 <td colspan="6" class="text-right font-bold">OP. GRAVADAS: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold">{{ number_format($document->total_taxed, 2) }}</td>
             </tr>
         @endif --}}
-        @if($document->total_discount_with_igv > 0)
+        @php
+            // Descuento con IGV (por ítem + global, afecte o no la base).
+            $discount_with_igv = $document->total_discount_with_igv;
+            // Suma antes de descuentos: total - cargos + descuentos. No se usa subtotal porque,
+            // con descuento global que afecta la base, ya viene neto de los descuentos por ítem.
+            $sum_amounts = $document->total - (float) $document->total_charge + $discount_with_igv;
+        @endphp
+        @if($discount_with_igv > 0 && $sum_amounts > 0)
+            <tr>
+                <td colspan="{{ $colspan_total }}" class="text-right font-bold">SUMA DE IMPORTES: {{ $document->currency_type->symbol }}</td>
+                <td class="text-right font-bold">{{ number_format($sum_amounts, 2) }}</td>
+            </tr>
+        @endif
+        @if($discount_with_igv > 0)
             <tr>
                 <td colspan="{{ $colspan_total }}" class="text-right font-bold">{{(($document->total_prepayment > 0) ? 'ANTICIPO':'DESCUENTO TOTAL')}}: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold">{{ number_format($document->total_discount_with_igv, 2) }}</td>
@@ -456,8 +479,8 @@ foreach ($document->items as $row) {
         @endif
 
         <tr>
-            <td colspan="{{ ceil(($colspan_total + 1) / 2) }}" class="text-left font-bold" style="white-space: nowrap;">Productos: {{ rtrim(rtrim(number_format(collect($document->items)->sum(function ($item) { return (float) data_get($item, 'quantity', 0); }), 2, '.', ''), '0'), '.') }}</td>
-            <td colspan="{{ floor(($colspan_total + 1) / 2) - 1 }}" class="text-right font-bold">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
+            <td colspan="{{ ceil(($colspan_total + 1) / 2) - 1 }}" class="text-left font-bold" style="white-space: nowrap;">Productos: {{ rtrim(rtrim(number_format(collect($document->items)->sum(function ($item) { return (float) data_get($item, 'quantity', 0); }), 2, '.', ''), '0'), '.') }}</td>
+            <td colspan="{{ floor(($colspan_total + 1) / 2) }}" class="text-right font-bold">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
             <td class="text-right font-bold">{{ number_format($document->total, 2) }}</td>
         </tr>
 

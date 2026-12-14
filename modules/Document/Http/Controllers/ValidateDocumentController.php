@@ -16,6 +16,7 @@ use App\Models\Tenant\StateType;
 use Modules\Document\Http\Requests\ValidateDocumentsRequest;
 // use App\CoreFacturalo\Services\Extras\ValidateCpe2;
 use App\Models\Tenant\Company;
+use App\CoreFacturalo\Helpers\Storage\CdrInSystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\CoreFacturalo\Helpers\Storage\StorageDocument;
@@ -28,6 +29,7 @@ use App\CoreFacturalo\Services\IntegratedQuery\{
 class ValidateDocumentController extends Controller
 {
     use StorageDocument;
+    use CdrInSystem;
 
     protected $access_token;
 
@@ -60,15 +62,20 @@ class ValidateDocumentController extends Controller
             $config = new Configuration();
         }
         $records_paginate = $records->paginate($config->getNewValidatorPagination());
+        $state_type_ids = StateType::pluck('id');
 
         // dd($this->access_token, $records_paginate->getCollection());
 
+        // la empresa es la misma para todos los comprobantes: se consulta una sola vez
+        $company = null;
+
         foreach ($records_paginate->getCollection() as $document)
         {
+            if (!$company) $company = Company::first();
 
             $validate_cpe = new ValidateCpe(
                                 $this->access_token,
-                                $document->company->number,
+                                $company->number,
                                 $document->document_type_id,
                                 $document->series,
                                 $document->number,
@@ -87,12 +94,18 @@ class ValidateDocumentController extends Controller
                 $document->code = $response['data']['estadoCp'];
                 $document->response = $response;
 
+                //no existe en sunat: se verifica si el cdr está almacenado en el sistema
+                $document->cdr_in_system = $state_type_ids->contains($document->sunat_state_type_id)
+                    ? null
+                    : $this->hasAcceptedCdrInSystem($document);
+
             } else{
 
                 $document->message = $response['message'];
                 $document->sunat_state_type_id = null;
                 $document->code = '-2';  //custom code
                 $document->response = $response;
+                $document->cdr_in_system = null;
 
             }
 
@@ -149,14 +162,20 @@ class ValidateDocumentController extends Controller
 
         $records = $this->getRecords($request)->get();
         $state_types = StateType::get();
+        $shipping_time_days = (int) Configuration::value('shipping_time_days');
 
-        $data = DB::connection('tenant')->transaction(function() use($records, $state_types){
+        $data = DB::connection('tenant')->transaction(function() use($records, $state_types, $shipping_time_days){
+
+            // la empresa es la misma para todos los comprobantes: se consulta una sola vez
+            $company = null;
 
             foreach ($records as $document)
             {
+                if (!$company) $company = Company::first();
+
                 $validate_cpe = new ValidateCpe(
                                     $this->access_token,
-                                    $document->company->number,
+                                    $company->number,
                                     $document->document_type_id,
                                     $document->series,
                                     $document->number,
@@ -194,13 +213,26 @@ class ValidateDocumentController extends Controller
                                 $this->ensureCdrStored($document);
                             }
 
-                        }else{
-                            //cpe no existe, entonces el documento se cambia de estado a rechazado (09)
-                            $document->update([
-                                'state_type_id' => '09'
-                            ]);
+                        }elseif($this->hasAcceptedCdrInSystem($document)){
+                            //cpe no existe en sunat pero el cdr vive en el sistema: no se cambia a registrado/rechazado
+                            //para evitar reenviar un comprobante que ya tiene constancia de recepción
+                            $results [] = $this->getResult($document, 'No existe en Sunat pero el CDR aceptado existe en el sistema - no se cambió el estado', false, $document->state_type_id);
 
-                            $results [] = $this->getResult($document, 'No existe en Sunat', false, $sunat_state_type_id);
+                        }else{
+                            //cpe no existe: si aún está dentro del plazo de envío (shipping_time_days) pasa a registrado (01)
+                            //para poder reenviarlo, si el plazo caducó se cambia a rechazado (09)
+                            $in_shipping_time = ($shipping_time_days - $document->getDiffInDaysDateOfIssue()) > 0;
+                            $new_state_type_id = $in_shipping_time ? '01' : '09';
+
+                            $description = $in_shipping_time
+                                ? 'No existe en Sunat - dentro del plazo de envío, se cambió a Registrado'
+                                : 'No existe en Sunat - plazo de envío caducado, se cambió a Rechazado';
+
+                            $results [] = $this->getResult($document, $description, true, $new_state_type_id);
+
+                            $document->update([
+                                'state_type_id' => $new_state_type_id
+                            ]);
                         }
 
                     }else{

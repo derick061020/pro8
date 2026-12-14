@@ -32,7 +32,7 @@ class WorkerController extends Controller
 
     public function records(Request $request)
     {
-        $records = Worker::where($request->column, 'like', "%{$request->value}%")->orderBy('name');
+        $records = Worker::where($request->column, 'like', "%{$request->value}%")->with('identity_document_type')->orderBy('name');
         return new WorkerCollection($records->paginate(config('tenant.items_per_page')));
     }
 

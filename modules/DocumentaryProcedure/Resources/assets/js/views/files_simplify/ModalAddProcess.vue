@@ -32,10 +32,10 @@
                         <span class="text-danger">*</span></label>
                     <el-date-picker
                         v-model="guide.created_at "
-                        format="yyyy/MM/dd HH:mm"
+                        format="dd/MM/yyyy HH:mm"
                         placeholder="Fecha/Hora de registro"
                         type="datetime"
-                        value-format="yyyy-MM-dd HH:mm"
+                        value-format="yyyy-MM-dd HH:mm:ss"
                     >
                     </el-date-picker>
                     <small
@@ -93,10 +93,11 @@
                     </label>
                     <el-date-picker
                         v-model="guide.date_take "
-                        format="yyyy/MM/dd HH:mm"
+                        format="dd/MM/yyyy HH:mm"
                         placeholder="Fecha cuando se toma la etapa"
                         type="datetime"
-                        value-format="yyyy-MM-dd HH:mm"
+                        value-format="yyyy-MM-dd HH:mm:ss"
+                        @change="calculateDays"
                     >
                     </el-date-picker>
                 </div>
@@ -107,7 +108,7 @@
                     class="form-group col-sm-12 col-md-6 col-lg-4 ">
 
                     <label>
-                        Dias que toma el etapa
+                        Días que toma la etapa
                         <small>
                             {{type_calc}}
                         </small>
@@ -124,15 +125,15 @@
                     :class="{ 'has-danger': errors.created_at }"
                     class="form-group col-sm-12 col-md-6 col-lg-4 ">
                     <label>
-                        Fecha de finalizacion
+                        Fecha de finalización
                     </label>
                     <el-date-picker
                         v-model="guide.date_end "
                         :disabled="true"
-                        format="yyyy/MM/dd HH:mm"
-                        placeholder="Fecha de finalizacion"
+                        format="dd/MM/yyyy HH:mm"
+                        placeholder="Fecha de finalización"
                         type="datetime"
-                        value-format="yyyy-MM-dd HH:mm"
+                        value-format="yyyy-MM-dd HH:mm:ss"
                         @keyup="calculateDays"
                         @change="calculateDays"
                     >
@@ -213,7 +214,7 @@
                     :class="{ 'has-danger': errors.total_day }"
                     class="form-group col-sm-12 col-md-6 col-lg-4 ">
                     <label>
-                        Calculo por dias Hábiles
+                        Cálculo por días hábiles
                     </label>
                     <el-checkbox
                         v-model="guide.by_day"
@@ -222,28 +223,6 @@
 
                 </div>
 
-                <div class="row text-center col-12 p-t-20">
-
-                    <div class="col-6">
-                        <el-button class="btn-block second-buton"
-                                   @click="onClose">Cancelar
-                        </el-button>
-                    </div>
-                    <div
-                        class="col-6">
-                        <el-button
-                            v-if="editable"
-                            :disabled="disableWhileData"
-                            :loading="loading"
-                            class="btn-block"
-                            native-type="submit"
-                            type="primary"
-                            @click="addRow"
-                        >Guardar
-                        </el-button
-                        >
-                    </div>
-                </div>
 
 
                 <template v-if="guide.files !== undefined && guide.files.length > 0">
@@ -278,7 +257,7 @@
                                     {{ archive.public_name }}
                                 </td>
                                 <td>
-                                    <el-button type="primary"
+                                    <el-button class="me-1" type="primary"
                                                @click.prevent="downloadFile(archive.public_url)">Descargar
                                     </el-button>
                                     <el-button :loading="borrando"
@@ -297,6 +276,21 @@
 
             </div>
 
+            <span slot="footer" class="dialog-footer">
+                <el-button class="second-buton"
+                           @click="onClose">Cancelar
+                </el-button>
+                <el-button
+                    v-if="editable"
+                    :disabled="disableWhileData"
+                    :loading="loading"
+                    native-type="submit"
+                    type="primary"
+                    @click="addRow"
+                >Guardar
+                </el-button
+                >
+            </span>
         </el-dialog>
     </div>
 </template>
@@ -570,6 +564,11 @@ export default {
                 // this.onGetDataForNewFile();
             } else {
                 this.guide = this.guides
+                // Etapas guardadas antes de existir by_day: por defecto días hábiles
+                if (this.guide.by_day === undefined || this.guide.by_day === null) {
+                    this.$set(this.guide, 'by_day', true);
+                }
+                this.type_calc = this.guide.by_day ? '(Días hábiles)' : '(Días calendario)';
                 this.title = "Editar Etapa";
                 /*
                 this.filename = this.onGetFilenameFromPath(this.guide.attached_file);
@@ -645,7 +644,7 @@ export default {
         removeFile(id,index) {
             this.borrando = true;
             this.$http
-                .get(`/documentary-procedure/file/remove/${id}`)
+                .delete(`/documentary-procedure/file/remove/${id}`)
                 .then((result) => {
                     //reload
                     // this.updateFile(documentary_file_id)

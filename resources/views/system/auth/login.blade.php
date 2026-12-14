@@ -26,7 +26,7 @@
                 <div class="card-header bg-info d-flex align-items-center justify-content-between py-3">
                     <p class="card-title mb-0 text-white font-weight-bold">Acceso al Sistema</p>
                     <span class="login-version">
-                        <i class="ti ti-sparkles"></i> Versión <b>9</b>
+                        <i class="ti ti-sparkles"></i> Versión <b>9.5</b>
                     </span>
                 </div>
 
@@ -77,7 +77,7 @@
                             </a>
                         </div>
 
-                        <button type="submit" class="btn btn-primary btn-lg btn-block login-submit">
+                        <button type="submit" id="btn-login" class="btn btn-primary btn-lg btn-block login-submit">
                             <i class="ti ti-login-2"></i> Iniciar sesión
                         </button>
                     </form>
@@ -102,6 +102,20 @@
                 input.type = show ? 'text' : 'password';
                 if (icon) icon.className = show ? 'ti ti-eye-off' : 'ti ti-eye';
                 btn.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            });
+
+            const btnLogin = document.getElementById('btn-login');
+            const btnLoginHtml = btnLogin.innerHTML;
+            btnLogin.form.addEventListener('submit', function () {
+                btnLogin.disabled = true;
+                btnLogin.style.pointerEvents = 'none';
+                btnLogin.innerHTML = '<i class="ti ti-loader-2 fa-spin d-inline-block"></i> Ingresando...';
+            });
+            window.addEventListener('pageshow', function (e) {
+                if (!e.persisted) return;
+                btnLogin.disabled = false;
+                btnLogin.style.pointerEvents = '';
+                btnLogin.innerHTML = btnLoginHtml;
             });
         </script>
     @endpush

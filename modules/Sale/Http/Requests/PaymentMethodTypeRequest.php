@@ -16,13 +16,16 @@ class PaymentMethodTypeRequest extends FormRequest
     {
         $id = $this->input('id');
         return [
+            // El codigo lo asigna el servidor al crear; al editar viene el que
+            // ya tiene el registro. Nunca lo escribe el usuario.
             'id' => [
-                'required',
+                'nullable',
                 Rule::unique('tenant.payment_method_types')->ignore($id),
             ],
             'description' => [
                 'required',
-            ], 
+            ],
+            'destination_rule' => ['nullable', 'string', 'max:40'],
         ];
     }
 }

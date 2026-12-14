@@ -66,9 +66,11 @@
             $office
                 ->setDescription($request->description)
                 ->setName($request->name)
+                ->setDays((int)$request->days)
                 // ->setParentId($request->parent_id)
                 // ->setOrder($request->order)
             ;
+            $office->color = $request->color;
             $office->fill($request->only('active'));
             $office->push();
 
@@ -83,7 +85,7 @@
             }
             return response()->json([
                 'data' => $office,
-                'message' => 'Oficina guardada de forma correcta.',
+                'message' => 'Etapa guardada de forma correcta.',
                 'succes' => true,
             ], 200);
         }
@@ -105,20 +107,21 @@
             $stage
                 ->setDescription($request->description)
                 ->setName($request->name)
-                ->setDays($request->days)
+                ->setDays((int)$request->days)
             ;
             $stage->color = $request->color;
             $stage->fill($request->only('active'));
 
 
             $stage->push();
-            if ($request->has('users') && !empty($request->users)) {
-
+            if ($request->has('users')) {
+                // Se quitan los usuarios que ya no están asignados (si la lista llega vacía, se quitan todos)
+                $users = (array)$request->users;
                 $stages = UserRelStages::where('documentary_office_id', $stage->id)
-                    ->wherenotin('user_id', $request->users)
+                    ->wherenotin('user_id', $users)
                     ->delete();
 
-                foreach ($request->users as $user) {
+                foreach ($users as $user) {
                     $e = UserRelStages::firstOrCreate([
                         'documentary_office_id' => $stage->id,
                         'user_id' => $user,
@@ -128,7 +131,7 @@
             }
             return response()->json([
                 'data' => $stage->getCollectionData(),
-                'message' => 'Oficina actualizada de forma correcta.',
+                'message' => 'Etapa actualizada de forma correcta.',
                 'succes' => true,
             ], 200);
         }
@@ -152,7 +155,7 @@
 
                 return response()->json([
                     'data' => null,
-                    'message' => 'Oficina eliminada de forma correcta.',
+                    'message' => 'Etapa eliminada de forma correcta.',
                     'succes' => true,
                 ], 200);
             } catch (Throwable $th) {

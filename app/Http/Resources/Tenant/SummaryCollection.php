@@ -2,10 +2,13 @@
 
 namespace App\Http\Resources\Tenant;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class SummaryCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -14,6 +17,9 @@ class SummaryCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // Relaciones que cada fila lee al transformarse: se cargan una sola vez
+        $this->loadCollectionRelations(['state_type', 'summary_status_type']);
+
         return $this->collection->transform(function ($row, $key) {
             $btn_ticket = false;
             $has_xml = false;

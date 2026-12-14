@@ -7,9 +7,13 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Support\Facades\Log;
 use App\Models\Tenant\Catalogs\CurrencyType;
 use App\Models\Tenant\PriceLabel;
+use App\Models\Tenant\Item;
+use App\Traits\LoadsCollectionRelations;
 
 class PosCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -18,28 +22,63 @@ class PosCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return $this->collection->transform(function ($row, $key) {
+        // Lo que no depende de la fila se consulta una sola vez para todo el listado
+        $configuration = app(\App\Services\Items\ItemSearchService::class)->configuration();
+        $allPricesLabel = PriceLabel::all();
+        $default_currency = null;
 
-            $configuration = Configuration::first();
+        $relations = ['brand', 'category', 'sets.individual_item', 'item_unit_types.prices.priceLabel'];
+        if ($configuration->active_warehouse_prices) $relations[] = 'warehousePrices';
+        $items = $this->loadCollectionRelations($relations, Item::class);
+
+        // stock del almacen del usuario, incluidas las variaciones ya cargadas
+        $items_stock = collect($items->all());
+        foreach ($items as $item) {
+            if ($item->relationLoaded('variations')) $items_stock = $items_stock->merge($item->variations->all());
+        }
+        Item::preloadStockByWarehouse($items_stock);
+
+        return $this->collection->transform(function ($row, $key) use ($configuration, $allPricesLabel, &$default_currency) {
+
             $sale_unit_price = $this->getSaleUnitPrice($row, $configuration);
 
             $currency = $row->currency_type;
             if(empty($currency )){
-                $currency = CurrencyType::first();
+                $default_currency = $default_currency ?? CurrencyType::first();
+                $currency = $default_currency;
             }
 
             $defaultImage = $configuration->product_default_image ?? 'imagen-no-disponible.jpg';
             $defaultImagePath = $defaultImage === 'imagen-no-disponible.jpg'
                 ? asset('logo/imagen-no-disponible.jpg')
                 : asset('storage/defaults/' . $defaultImage); 
-            
-            $allPricesLabel = PriceLabel::all();
 
 
             return [
                 'stock' => $row->getStockByWarehouse(),
                 'id' => $row->id,
                 'item_id' => $row->id,
+                'parent_item_id' => $row->parent_item_id,
+                'variations_count' => (int) ($row->variations_count ?? 0),
+                'variations_stock' => !is_null($row->variations_stock) ? (float) $row->variations_stock : null,
+                'variations' => ($row->relationLoaded('variations') && ((int) ($row->variations_count ?? 0)) > 0)
+                    ? collect($row->variations)->map(function ($variation) use ($defaultImagePath) {
+                        return [
+                            'id' => $variation->id,
+                            'description' => $variation->description,
+                            'variation_label' => $variation->variation_label,
+                            'variation_attributes' => $variation->getVariationAttributesData(),
+                            'internal_id' => $variation->internal_id,
+                            'barcode' => $variation->barcode,
+                            'stock' => $variation->getStockByWarehouse(),
+                            'stock_min' => (float) $variation->stock_min,
+                            'sale_unit_price' => (float) $variation->sale_unit_price,
+                            'image_url' => ($variation->image && $variation->image !== 'imagen-no-disponible.jpg')
+                                ? asset('storage/uploads/items/' . $variation->image)
+                                : $defaultImagePath,
+                        ];
+                    })->values()
+                    : [],
                 'full_description' => ($row->internal_id) ? $row->internal_id . ' - ' . $row->description : $row->description,
                 'name' => $row->name,
                 'second_name' => $row->second_name,
@@ -76,48 +115,7 @@ class PosCollection extends ResourceCollection
                         $r->individual_item->description,
                     ];
                 }),
-                'item_unit_types' => collect($row->item_unit_types)->transform(function($row) use($configuration, $allPricesLabel){
-                    $row->load('prices');
-                    $labels_id = $row->prices->pluck('price_label_id')->toArray();
-                    $prices = $row->prices->map(function($price)  use($row, $configuration) {
-                            $price_label = $price->priceLabel;
-                                return [
-                                    'id'             => $price->id,
-                                    'price_label_id' => $price->price_label_id,
-                                    'position'       => $price_label->position,
-                                    'description'    => $row->description,  
-                                    'unit_type_id'   => $row->unit_type_id,
-                                    'quantity_unit' => (float)number_format($row->quantity_unit, $configuration->decimal_quantity, ".",""),
-                                    'label'          => $price_label->label,
-                                    'price'          => $price ? number_format($price->price, 2, '.', '') : 0,
-                                    'is_active'      => $price ? (bool) $price->is_active : false,
-                                ];
-                            });
-                    
-                    
-                    $missingLabel = $allPricesLabel->whereNotIn('id', $labels_id)->first();
-
-                    if ($missingLabel) {
-                        $prices->push([
-                            'id' => null,
-                            'price_label_id' => $missingLabel->id,
-                            'position' => $missingLabel->position,
-                            'label' => $missingLabel->label,
-                            'price' => 0,
-                            'is_active' => $missingLabel->is_active
-                        ]);
-                    }
-                    return [
-                        'id' => $row->id,
-                        'description' => "{$row->description}",
-                        'item_id' => $row->item_id,
-                        'unit_type_id' => $row->unit_type_id,
-                        'quantity_unit' => (float)number_format($row->quantity_unit, $configuration->decimal_quantity, ".",""),
-                        'price_default' => $row->price_default,
-                        'barcode' => $row->barcode ?? '',
-                        'prices' => $prices->toArray(),
-                    ];
-                }),
+                'item_unit_types' => $row->getItemUnitTypesForPos($configuration, $allPricesLabel),
                 'unit_type' => $row->item_unit_types,
                 'category' => ($row->category) ? $row->category->name : null,
                 'brand' => ($row->brand) ? $row->brand->name : null,
@@ -134,6 +132,8 @@ class PosCollection extends ResourceCollection
                 'quantity_of_points' => $row->quantity_of_points,
                 'exchanged_for_points' => false, //para determinar si desea canjear el producto
                 'used_points_for_exchange' => null, //total de puntos
+                'allow_points_discount' => (bool) $row->allow_points_discount, // permite descuento por puntos
+                'points_redeemed' => null, // puntos canjeados como descuento en la fila
                 'original_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                 'restrict_sale_cpe' => $row->restrict_sale_cpe,
             ];
@@ -147,7 +147,9 @@ class PosCollection extends ResourceCollection
         
         if($configuration->active_warehouse_prices){
 
-            $warehouse_price = $row->warehousePrices()->where('warehouse_id', auth()->user()->establishment->warehouse->id)->first();
+            // la relacion ya viene cargada para todo el listado
+            $warehouse_prices = $row->warehousePrices;
+            $warehouse_price = $warehouse_prices->firstWhere('warehouse_id', auth()->user()->establishment->warehouse->id);
 
             if($warehouse_price){
 
@@ -155,8 +157,8 @@ class PosCollection extends ResourceCollection
 
             }else{
 
-                if($row->warehousePrices()->count() > 0){
-                    $sale_unit_price = number_format($row->warehousePrices()->first()->price, $configuration->decimal_quantity, ".", "");
+                if($warehouse_prices->count() > 0){
+                    $sale_unit_price = number_format($warehouse_prices->first()->price, $configuration->decimal_quantity, ".", "");
                 }
 
             }

@@ -1,0 +1,26 @@
+{
+  "2026-10": [
+    "Puntos por compras y canje como descuento en el punto de venta",
+    "Editar los precios de venta desde compras",
+    "Notas de crédito y débito para comprobantes de otro sistema"
+  ],
+  "2026-09": [
+    "Modo comanda para cocina en Vendeya y Mozo",
+    "Yape y Plin como métodos de pago",
+    "Modo oscuro en todo el sistema"
+  ],
+  "2026-08": [
+    "Productos con variantes generadas desde sus atributos",
+    "Dashboard con widgets y filtro por sucursal",
+    "Tickets de 80 mm y 58 mm personalizables"
+  ],
+  "2026-07": [
+    "Nuevo módulo Marketplace",
+    "Nuevos estados de pedido para envíos en la tienda",
+    "Nuevo inicio de sesión y recuperación de contraseña"
+  ],
+  "2026-06": [
+    "Empieza el desarrollo de Pro 9",
+    "Editor de campos en los comprobantes"
+  ]
+}

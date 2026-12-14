@@ -145,8 +145,10 @@ class ReportItemController extends Controller
         }else{
             $data->whereHas('purchase',function($query) use($date_start, $date_end){
                 /** @var \Illuminate\Database\Eloquent\Builder $query */
+                // Por fecha de emisión, como ventas y como la fecha que muestra la tabla
+                // (antes date_of_due: ocultaba compras sin vencimiento y mezclaba periodos).
                 $query
-                    ->whereBetween('date_of_due', [$date_start, $date_end])
+                    ->whereBetween('date_of_issue', [$date_start, $date_end])
                     //->whereIn('document_type_id', ['01','03'])
                     ->WhereStateTypeAccepted()
                     ->latest()
@@ -154,7 +156,8 @@ class ReportItemController extends Controller
             });
         }
 
-        return $data;
+        // Comprobante (o compra) y producto de cada linea: se cargan una sola vez
+        return $data->with([($model !== PurchaseItem::class) ? 'document' : 'purchase', 'relation_item.web_platform']);
 
     }
 

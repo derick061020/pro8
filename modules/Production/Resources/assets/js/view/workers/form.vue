@@ -6,7 +6,7 @@
                @close="close"
                @open="create">
 
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="submit">
               
             <div class="form-body">
@@ -35,9 +35,9 @@
                                 class="form-group">
                             <label class="control-label">Número <span class="text-danger">*</span></label>
 
-                            <el-input v-model="form.number"
-                                        :maxlength="maxLength">
-                            </el-input>
+                            <x-input-service v-model="form.number"
+                                             :identity_document_type_id="form.identity_document_type_id"
+                                             @search="searchNumber"></x-input-service>
 
                             <small v-if="errors.number"
                                     class="form-control-feedback"
@@ -143,14 +143,15 @@
                 </div>
             </div>
 
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                <el-button :loading="loading_submit"
-                           native-type="submit"
-                           type="primary">Guardar
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -184,16 +185,6 @@ export default {
                 this.identity_document_types = response.data.identity_document_types;
             })
 
-    },
-    computed: {
-        maxLength: function () {
-            if (this.form.identity_document_type_id === '6') {
-                return 11
-            }
-            if (this.form.identity_document_type_id === '1') {
-                return 8
-            }
-        },
     },
     methods: {
         initForm() {
@@ -250,6 +241,10 @@ export default {
                 })
         },
         changeIdentityDocType() {
+        },
+        searchNumber(data) {
+            this.form.name = (this.form.identity_document_type_id === '1') ? data.nombre_completo : data.nombre_o_razon_social
+            if (data.address) this.form.address = data.address
         },
         close() {
             this.$emit('update:showDialog', false)

@@ -28,17 +28,8 @@ class CompanyRequest extends FormRequest
                 'required',
                 Rule::unique('tenant.companies')->ignore($id),
             ],
-            'soap_type_id' => [
-                'nullable'
-            ],
-            'soap_username' => [
-                'required_if:soap_type_id,"02"',
-                'required_if:soap_send_id,"02"'
-            ],
-            'soap_password' => [
-                'required_if:soap_type_id,"02"',
-                'required_if:soap_send_id,"02"'
-            ],
+            // Tipo, canal y credenciales se validan en CompanyEnvironmentRequest
+            // (companies/environment); este formulario ya no los guarda.
         ];
     }
 }

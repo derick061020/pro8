@@ -16,7 +16,7 @@
                 </div>
                 <span slot="footer" class="dialog-footer">
                     <el-button class="second-buton" @click="dialogVisible = false">Cerrar</el-button>
-                    <el-button @click="upload" class="submit" type="primary"
+                    <el-button @click="upload" type="primary"
                                :disabled="imageUrl == ''">Aplicar</el-button>
                 </span>
             </el-dialog>

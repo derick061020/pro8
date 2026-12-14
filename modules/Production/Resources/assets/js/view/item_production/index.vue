@@ -71,7 +71,7 @@
                     <tr slot-scope="{ index, row }">
                         <td>{{ index }}</td>
                         <td>{{ row.internal_id }}</td>
-                        <td>{{ row.unit_type_id }}</td>
+                        <td>{{ row.unit_type_label || row.unit_type_id }}</td>
                         <td>{{ row.description }}</td>
                         <td v-if="columns.description.visible">{{ row.name }}</td>
                         <td v-if="columns.model.visible">{{ row.model }}</td>
@@ -82,7 +82,7 @@
                                 <button type="button" class="btn waves-effect waves-light btn-xs btn-info" @click.prevent="clickWarehouseDetail(row.warehouses)"><i class="fa fa-search"></i></button>
                             </template>
                         </td> -->
-                        <td class="text-right">{{ row.sale_unit_price }}</td>
+                        <td class="text-right">{{ formatDecimalText(row.sale_unit_price) }}</td>
                         <td class="text-center">{{ row.has_igv_description }}</td>
                         <td class="text-right">
                             <template v-if="typeUser === 'admin'">
@@ -124,13 +124,14 @@ import DataTable from '../../../components/DataTable.vue'
 import {deletable} from '../../../mixins/deletable'
 import ItemsImportSetIndividual from './partials/import_set_individual.vue'
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
     props: [
         'configuration',
         'typeUser',
     ],
-    mixins: [deletable],
+    mixins: [deletable, decimalQuantity],
     components: {
         ItemsForm,
         ItemsImport,
@@ -153,7 +154,7 @@ export default {
             showImportSetDialog: false,
             showImportSetIndividualDialog: false,
             showWarehousesDetail: false,
-            resource: ' item-production',
+            resource: 'item-production',
             recordId: null,
             warehousesDetail: [],
             // config: {},

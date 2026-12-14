@@ -16,7 +16,7 @@
     <cbc:IssueTime>{{ $document->time_of_issue }}</cbc:IssueTime>
     <cbc:DespatchAdviceTypeCode>{{ $document->document_type_id }}</cbc:DespatchAdviceTypeCode>
     @if($document->observations)
-    <cbc:Note><![CDATA[{{ $document->observations }}]]></cbc:Note>
+    <cbc:Note><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document->observations) !!}]]></cbc:Note>
     @endif
     {{--{% if doc.docBaja -%}--}}
     {{--<cac:OrderReference>--}}
@@ -40,7 +40,7 @@
                 <cbc:ID>{{ $company->number }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
             </cac:PartyName>
         </cac:SignatoryParty>
         <cac:DigitalSignatureAttachment>
@@ -53,7 +53,7 @@
         <cbc:CustomerAssignedAccountID schemeID="6">{{ $company->number }}</cbc:CustomerAssignedAccountID>
         <cac:Party>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $company->name }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->name) !!}]]></cbc:RegistrationName>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:DespatchSupplierParty>
@@ -61,7 +61,7 @@
         <cbc:CustomerAssignedAccountID schemeID="{{ $document->customer->identity_document_type_id }}">{{ $document->customer->number }}</cbc:CustomerAssignedAccountID>
         <cac:Party>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $document->customer->name }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document->customer->name) !!}]]></cbc:RegistrationName>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:DeliveryCustomerParty>
@@ -98,7 +98,7 @@
                     <cbc:ID schemeID="{{ $dispatcher->identity_document_type_id }}">{{ $dispatcher->number }}</cbc:ID>
                 </cac:PartyIdentification>
                 <cac:PartyName>
-                    <cbc:Name><![CDATA[{{ $dispatcher->name }}]]></cbc:Name>
+                    <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($dispatcher->name) !!}]]></cbc:Name>
                 </cac:PartyName>
             </cac:CarrierParty>
             @endif
@@ -169,7 +169,7 @@
             <cbc:LineID>{{ $loop->iteration }}</cbc:LineID>
         </cac:OrderLineReference>
         <cac:Item>
-            <cbc:Name><![CDATA[{{ $row->item->description }}]]></cbc:Name>
+            <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row->item->description) !!}]]></cbc:Name>
             <cac:SellersItemIdentification>
                 <cbc:ID>{{ $row->item->internal_id }}</cbc:ID>
             </cac:SellersItemIdentification>

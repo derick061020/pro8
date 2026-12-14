@@ -5,6 +5,7 @@
         @close="close"
         @open="create">
         <form
+            :id="'dialog-form-' + _uid"
             autocomplete="off"
             @submit.prevent="submit">
             <el-tabs v-model="tabActive">
@@ -245,18 +246,18 @@
                                                     }}<br/><small>{{ row.affectation_igv_type.description }}</small>
                                                 </td>
                                                 <td class="text-end">{{ getSymbol(currency_type) }}
-                                                                       {{ getFormatUnitPriceRow(row.unit_value) }}
+                                                                       {{ formatDecimal(getFormatUnitPriceRow(row.unit_value)) }}
                                                 </td>
                                                 <td class="text-end">{{ getSymbol(currency_type) }}
-                                                                       {{ getFormatUnitPriceRow(row.unit_price) }}
+                                                                       {{ formatDecimal(getFormatUnitPriceRow(row.unit_price)) }}
                                                 </td>
 
                                                 <td class="text-end">{{ getSymbol(currency_type) }}
-                                                                       {{ row.total_value }}
+                                                                       {{ formatDecimal(row.total_value) }}
                                                 </td>
                                                 <!--<td class="text-right">{{  getSymbol(currency_type) }} {{ row.total_charge }}</td>-->
                                                 <td class="text-end">{{ getSymbol(currency_type) }} {{
-                                                        row.total
+                                                        formatDecimal(row.total)
                                                                        }}
                                                 </td>
                                             </tr>
@@ -344,7 +345,7 @@
                                         class="text-end">{{ row.due_date }}
                                     </td>
                                     <!-- Total -->
-                                    <td class="text-end">{{ row.total }}</td>
+                                    <td class="text-end">{{ formatDecimal(row.total) }}</td>
 
                                     <!--Comprobantes -->
                                     <td>
@@ -376,11 +377,10 @@
 
                                     <!-- Descarga -->
                                     <td class="text-end">
-                                        <button class="btn waves-effect waves-light btn-xs btn-info"
+                                        <button class="btn btn-xs btn-info btn-shad"
                                                 type="button"
                                                 @click.prevent="clickDownload(row.external_id)">
-                                            <i class="fas fa-file-pdf">
-                                            </i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-type-pdf"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /><path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" /><path d="M17 18h2" /><path d="M20 15h-3v6" /><path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1" /></svg>
                                         </button>
                                     </td>
                                 </tr>
@@ -467,13 +467,13 @@
                                     </template>
                                 </td>
                                 <td class="text-center">{{ row.currency_type_id }}</td>
-                                <td class="text-end">{{ row.total_igv }}</td>
-                                <td class="text-end">{{ row.total }}</td>
-                                <td class="text-end">{{ row.balance }}</td>
+                                <td class="text-end">{{ formatDecimal(row.total_igv) }}</td>
+                                <td class="text-end">{{ formatDecimal(row.total) }}</td>
+                                <td class="text-end">{{ formatDecimal(row.balance) }}</td>
                                 <td class="text-center">
                                     <button type="button"
                                             style="min-width: 41px"
-                                            class="btn waves-effect waves-light btn-xs btn-info m-1__2"
+                                            class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
                                             @click.prevent="clickDownloadExtra(row.download_pdf)"
                                             v-if="row.has_pdf">PDF
                                     </button>
@@ -503,19 +503,6 @@
                 -->
 
             </el-tabs>
-            <div class="form-actions text-end mt-4">
-                <el-button
-                    class="second-buton me-2"
-                    @click.prevent="close()">
-                    Cancelar
-                </el-button>
-                <el-button
-                    :loading="loading_submit"
-                    native-type="submit"
-                    type="primary">
-                    Guardar
-                </el-button>
-            </div>
         </form>
 
 
@@ -524,6 +511,7 @@
             :currency-type-id-active="config.currency_type_id"
             :displayDiscount="false"
             :exchange-rate-sale="exchange_rate"
+            :percentage-igv="percentage_igv"
             :recordItem="recordItem"
             :showDialog.sync="showDialogAddItem"
             :typeUser="config.typeUser"
@@ -545,6 +533,20 @@
             type="customers"
         ></tenant-documents-items-list>
         -->
+        <span slot="footer" class="dialog-footer">
+            <el-button
+                class="second-buton"
+                @click.prevent="close()">
+                Cancelar
+            </el-button>
+            <el-button
+                :loading="loading_submit"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary">
+                Guardar
+            </el-button>
+        </span>
     </el-dialog>
 
 </template>
@@ -560,10 +562,12 @@ import {
     showNamePdfOfDescription
 } from "@helpers/functions";
 import moment from 'moment'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
     mixins: [
-        serviceNumber
+        serviceNumber,
+        decimalQuantity
     ],
     props: [
         'showDialog',
@@ -572,6 +576,8 @@ export default {
     data() {
         return {
             is_editable: true,
+            // El formulario de ítems y calculateRowItem lo necesitan; sin él los gravados salían en NaN
+            percentage_igv: 0.18,
             loading_search: false,
             loading_submit: false,
             showDialogAddItem: false,
@@ -682,7 +688,10 @@ export default {
                 .then(() => {
                     // console.error(this.currency_type);
                     // this.changeCurrencyType()
-                    this.form.start_date = this.defaultStartDate
+                    // Solo en matrícula nueva: no pisar la fecha de una matrícula en edición
+                    if (!this.form.id && !this.form.start_date) {
+                        this.form.start_date = this.defaultStartDate
+                    }
                     this.changeStartDate()
                 })
         },
@@ -848,10 +857,19 @@ export default {
                     this.close()
                 })
                 .catch(error => {
-                    if (error.response.status === 422) {
-                        this.errors = error.response.data
+                    if (error.response && error.response.status === 422) {
+                        const data = error.response.data
+                        // 422 con {success:false, message} (p. ej. sin caja abierta): se muestra el mensaje;
+                        // si son errores de validación por campo, van bajo cada campo
+                        if (data && data.success === false && typeof data.message === 'string') {
+                            this.$message.error(data.message)
+                        } else {
+                            this.errors = data
+                        }
                     } else {
                         console.log(error)
+                        const data = error.response ? error.response.data : null
+                        this.$message.error((data && data.message) ? data.message : 'Ocurrió un error al guardar la matrícula')
                     }
                 })
                 .finally(() => {
@@ -1201,10 +1219,11 @@ export default {
         },
         changePlan() {
 
-            // this.form.start_date = moment().format('YYYY-MM-DD');
-            this.form.start_date = this.defaultStartDate
+            // El cambio de plan no modifica la fecha de inicio elegida
             let plan = _.find(this.plans, {'id': this.form.suscription_plan_id});
             this.form.items = [];
+            // Un plan sin ítems dejaba total_prepayment en null y los recibos fallaban en la base
+            this.form.total_prepayment = 0;
             this.form.total_charge = 0;
             this.form.total_discount = 0;
             this.form.total_exportation = 0;
@@ -1269,7 +1288,19 @@ export default {
                 if (plan.periods !== undefined)
                     period = plan.periods
             }
-            this.end_date = moment(date, 'YYYY-MM-DD').add(qty, period).format('YYYY-MM-DD');
+            // Códigos de cat_periods -> unidad de moment (igual que UserRelSuscriptionPlan::addPeriod)
+            const periodMap = {
+                D: [1, 'days'],
+                W: [1, 'weeks'],
+                Q: [15, 'days'],
+                M: [1, 'months'],
+                B: [2, 'months'],
+                T: [3, 'months'],
+                S: [6, 'months'],
+                Y: [1, 'years'],
+            }
+            const [factor, unit] = periodMap[String(period).toUpperCase()] || periodMap.M
+            this.end_date = moment(date, 'YYYY-MM-DD').add(qty * factor, unit).format('YYYY-MM-DD');
 
         },
         clickDownload(external_id) {

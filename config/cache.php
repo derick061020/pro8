@@ -75,6 +75,14 @@ return [
             'connection' => 'default',
         ],
 
+        // Consultas a catálogos (App\Models\Tenant\Catalogs\Cache). Prefijo fijo: el store por defecto
+        // cambia de prefijo por hostname (CacheServiceProvider) y web, colas y comandos deben ver las mismas claves.
+        'catalog' => [
+            'driver' => 'redis',
+            'connection' => 'default',
+            'prefix' => env('CATALOG_CACHE_PREFIX', 'catalog_cache'),
+        ],
+
     ],
 
     /*

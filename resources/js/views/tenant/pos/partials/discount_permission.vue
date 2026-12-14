@@ -1,6 +1,6 @@
 <template>
     <el-dialog width="40%" :title="titleDialog" :visible="showDialog" @open="create" :close-on-click-modal="false" :close-on-press-escape="false" :show-close="false">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row" >
                     <div class="col-md-12">
@@ -14,18 +14,18 @@
                     <div class="col-md-12 mt-3">
                         <div :class="{ 'has-danger': errors.token }" class="form-group">
                             <label class="control-label">Token de autorización</label>
-                            <el-input v-model="form.token"></el-input>
+                            <el-input v-model="form.token" @focus="$event.target.select()"></el-input>
                             <small v-if="errors.token" class="form-control-feedback" v-text="errors.token[0]"></small>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="form-actions text-right mt-3">
-                <el-button @click.prevent="close()">Cerrar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit">Validar token</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit">Validar token</el-button>
+        </span>
     </el-dialog>
 </template>
 

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Tarjeta de crédito">
+  <defs>
+    <linearGradient id="credito-bg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5a53ea"/>
+      <stop offset="1" stop-color="#312a9c"/>
+    </linearGradient>
+    <linearGradient id="credito-gloss" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="credito-shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#000000" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#credito-bg)"/>
+  <rect width="64" height="64" rx="14" fill="url(#credito-gloss)"/>
+  <g filter="url(#credito-shadow)">
+    <rect x="17" y="13" width="38" height="26" rx="4" fill="#a9b0ff"/>
+    <rect x="9" y="21" width="40" height="28" rx="4.5" fill="#ffffff"/>
+    <rect x="14" y="27" width="9" height="7" rx="1.6" fill="#f5c451"/>
+    <path d="M14 30.5h9M18.5 27v7" stroke="#c98f1c" stroke-width=".9"/>
+    <path d="M37.5 27.3a4.2 4.2 0 0 1 0 5.4M40.3 25.6a7 7 0 0 1 0 8.8" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="14" y="38.5" width="5.6" height="2.6" rx="1.3" fill="#c7cbfb"/>
+    <rect x="21.6" y="38.5" width="5.6" height="2.6" rx="1.3" fill="#c7cbfb"/>
+    <rect x="29.2" y="38.5" width="5.6" height="2.6" rx="1.3" fill="#c7cbfb"/>
+    <rect x="36.8" y="38.5" width="5.6" height="2.6" rx="1.3" fill="#c7cbfb"/>
+    <rect x="14" y="43" width="13" height="2" rx="1" fill="#c7cbfb" opacity=".6"/>
+  </g>
+</svg>

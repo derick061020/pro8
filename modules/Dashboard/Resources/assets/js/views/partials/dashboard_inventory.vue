@@ -46,7 +46,7 @@
                     <td  >{{ row.product }}</td>
                     <td class="text-center">{{ row.stock }}</td>
                     <td> {{ row.lot }} </td>
-                    <td> {{ row.price }} </td>
+                    <td> {{ formatDecimal(row.price) }} </td>
                     <td> {{ row.date }} </td>
                     <td>{{ row.warehouse }} </td>
 
@@ -61,8 +61,10 @@
 
     import InventoryDataTable from '../../components/InventoryDataTable.vue'
     import { VclTable } from 'vue-content-loading';
+    import { decimalQuantity } from '@mixins/decimal-quantity';
 
     export default {
+        mixins: [decimalQuantity],
         components: {InventoryDataTable, VclTable},
 
         data () {

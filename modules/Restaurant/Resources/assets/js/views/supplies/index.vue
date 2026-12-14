@@ -2,7 +2,7 @@
     <div>
         <div class="page-header pr-0">
             <h2>
-                <a href="/restaurant/supplies">
+                <a href="/restaurant/list/items">
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
                         style="margin-top: -5px;"
@@ -37,25 +37,32 @@
                     >
                         <i class="fa fa-plus-circle"></i> Nuevo
                     </button>
+                    <button
+                        type="button"
+                        class="btn btn-secondary btn-sm mt-2 me-2"
+                        @click.prevent="openImportDialog()"
+                    >
+                        <i class="fa fa-upload"></i> Importar
+                    </button>
                 </template>
             </div>
         </div>
-        <div class="card tab-content-default row-new mb-0">
+        <div class="card mb-0">
             <div class="card-body">
                 <!-- Tabla de insumos -->
                 <div class="table-responsive">
-                    <table class="table">
+                    <table class="table table-striped table-hover">
                         <thead>
                             <tr>
-                                <!-- <th>#</th> -->
+                                <th>#</th>
                                 <th>Nombre</th>
-                                <th class="text-end">Costo</th>
-                                <th class="text-center">Unidad</th>
-                                <th class="text-end">Merma %</th>
-                                <th class="text-end">Stock</th>
-                                <th class="text-end">Stock Mínimo</th>
+                                <th class="text-right">Costo</th>
+                                <th>Unidad</th>
+                                <th class="text-right">Merma %</th>
+                                <th class="text-right">Stock</th>
+                                <th class="text-right">Stock Mínimo</th>
                                 <th class="text-center">Estado Stock</th>
-                                <th class="text-end">Acciones</th>
+                                <th class="text-center">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -64,9 +71,9 @@
                                 :key="row.id"
                                 :class="{ 'disable_color': row.stock < row.minimum_stock }"
                             >
-                                <!-- <td>{{ index + 1 }}</td> -->
+                                <td>{{ index + 1 }}</td>
                                 <td>{{ row.name }}</td>
-                                <td class="text-end">S/ {{ formatNumber(row.cost) }}</td>
+                                <td class="text-end">S/ {{ formatDecimal(row.cost || 0) }}</td>
                                 <td class="text-center">{{ row.unit_type ? row.unit_type.description : '-' }}</td>
                                 <td class="text-end">{{ formatNumber(row.waste_percentage) }}%</td>
                                 <td class="text-end">{{ formatNumber(row.stock) }}</td>
@@ -87,7 +94,7 @@
                                         Normal
                                     </el-tag>
                                 </td>
-                                <td class="text-end">
+                                <td class="text-center">
                                     <button
                                         type="button"
                                         class="btn btn-xs btn-info btn-shad me-2" title="Editar"
@@ -107,7 +114,7 @@
 
                             <tr v-if="records.length === 0">
                                 <td colspan="9" class="text-center text-muted">
-                                    <empty-state/>
+                                    No hay insumos registrados
                                 </td>
                             </tr>
                         </tbody>
@@ -123,19 +130,45 @@
             ref="supplyForm"
             @save="handleSave"
         ></supply-form>
+
+        <!-- Dialog de Importación -->
+        <el-dialog
+            title="Importar Insumos"
+            :visible.sync="showImportDialog"
+            width="30%"
+            @close="closeImportDialog"
+        >
+            <div class="form-group">
+                <label>Archivo Excel (xlsx, xls)</label>
+                <input type="file" ref="fileInput" class="form-control" accept=".xlsx, .xls">
+            </div>
+            <div class="form-group mt-3">
+                 <el-switch
+                    v-model="importUpdateExisting"
+                    active-text="Actualizar insumos existentes"
+                    inactive-text="Ignorar existentes">
+                </el-switch>
+            </div>
+            <div slot="footer" class="dialog-footer">
+                <el-button @click="closeImportDialog">Cancelar</el-button>
+                <el-button type="primary" @click="submitImport" :loading="loading">Importar</el-button>
+            </div>
+            <div class="mt-3">
+                <a href="#" @click.prevent="downloadTemplate">Descargar plantilla de ejemplo</a>
+            </div>
+        </el-dialog>
     </div>
 </template>
 
 <script>
 import { deletable } from "@mixins/deletable";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 import SupplyForm from './form.vue';
-import EmptyState from '@/components/EmptyState.vue';
 
 export default {
-    mixins: [deletable],
+    mixins: [deletable, decimalQuantity],
     components: {
-        SupplyForm,
-        EmptyState
+        SupplyForm
     },
     data() {
         return {
@@ -143,7 +176,9 @@ export default {
             resource: "restaurant/supplies",
             records: [],
             unitTypes: [],
-            showDialog: false
+            showDialog: false,
+            showImportDialog: false,
+            importUpdateExisting: true,
         };
     },
     async created() {
@@ -151,6 +186,47 @@ export default {
         await this.getRecords();
     },
     methods: {
+        openImportDialog() {
+            this.showImportDialog = true;
+            this.importUpdateExisting = true; // Reset to default
+        },
+        closeImportDialog() {
+            this.showImportDialog = false;
+            if (this.$refs.fileInput) {
+                this.$refs.fileInput.value = '';
+            }
+        },
+        async submitImport() {
+            const file = this.$refs.fileInput.files[0];
+            if (!file) {
+                this.$message.error('Por favor seleccione un archivo');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('update_existing', this.importUpdateExisting);
+
+            this.loading = true;
+            try {
+                const response = await this.$http.post(`/${this.resource}/import`, formData);
+                if (response.data.success) {
+                    this.$message.success(response.data.message);
+                    this.closeImportDialog();
+                    this.getRecords();
+                } else {
+                    this.$message.error(response.data.message);
+                }
+            } catch (error) {
+                console.error(error);
+                this.$message.error('Error al importar el archivo');
+            } finally {
+                this.loading = false;
+            }
+        },
+        downloadTemplate() {
+             window.location.href = `/${this.resource}/download-template`;
+        },
         /**
          * Abre el dialog para crear un nuevo insumo
          */

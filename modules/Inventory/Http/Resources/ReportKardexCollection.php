@@ -57,11 +57,20 @@ class ReportKardexCollection extends ResourceCollection
                 $cpe_input = ($row->quantity > 0) ?  (isset($row->inventory_kardexable->sale_note_id) || isset($row->inventory_kardexable->order_note_id) ? "-" : $row->quantity):"-";
                 $cpe_output = ($row->quantity < 0) ?  (isset($row->inventory_kardexable->sale_note_id) || isset($row->inventory_kardexable->order_note_id) ? "-" : $row->quantity):"-";
                 $cpe_discounted_stock = false;
-                $cpe_doc_asoc = isset($row->inventory_kardexable->note) ? $row->inventory_kardexable->note->affected_document->getNumberFullAttribute() : '-';
+                $cpe_doc_asoc = '-';
+                if (isset($row->inventory_kardexable->note)) {
+                    $kardex_note = $row->inventory_kardexable->note;
+                    // la nota de un comprobante externo no tiene affected_document
+                    if ($kardex_note->affected_document) {
+                        $cpe_doc_asoc = $kardex_note->affected_document->getNumberFullAttribute();
+                    } elseif ($kardex_note->data_affected_document) {
+                        $cpe_doc_asoc = $kardex_note->getNumberFullAttributeExternal();
+                    }
+                }
 
                 if(isset($row->inventory_kardexable->dispatch)){
 
-                    if($row->inventory_kardexable->dispatch->transfer_reason_type->discount_stock){
+                    if($row->inventory_kardexable->dispatch->hasDiscountedPhysicalStockForItem((int) $row->item_id)){
                         // $cpe_input = '-';
                         $cpe_output = '-';
                         $cpe_discounted_stock = true;
@@ -204,12 +213,17 @@ class ReportKardexCollection extends ResourceCollection
                 ];
 
             case $models[6]: // Dispatch
+                $dispatch_reason = isset($row->inventory_kardexable->transfer_reason_type->description)
+                    ? $row->inventory_kardexable->transfer_reason_type->description
+                    : 'Guía';
 
                 return [
                     'id' => $row->id,
                     'item_name' => $row->item->description,
                     'date_time' => $row->created_at->format('Y-m-d H:i:s'),
-                    'type_transaction' =>  isset($row->inventory_kardexable->transfer_reason_type->description) ? $row->inventory_kardexable->transfer_reason_type->description : '',
+                    'type_transaction' => ($row->quantity > 0)
+                        ? $dispatch_reason.' (Anulación)'
+                        : $dispatch_reason,
                     // 'type_transaction' => "Guía",
                     'date_of_issue' => isset($row->inventory_kardexable->date_of_issue) ? $row->inventory_kardexable->date_of_issue->format('Y-m-d') : '',
                     'number' => optional($row->inventory_kardexable)->number_full,
@@ -298,7 +312,7 @@ class ReportKardexCollection extends ResourceCollection
                     $cpe_discounted_stock = false;
                     //para cpe que provienen de una guia
                     if (isset($data[$i]->inventory_kardexable->dispatch)) {
-                        if ($data[$i]->inventory_kardexable->dispatch->transfer_reason_type->discount_stock) {
+                        if ($data[$i]->inventory_kardexable->dispatch->hasDiscountedPhysicalStockForItem((int) $data[$i]->item_id)) {
                             $cpe_discounted_stock = true;
                         }
                     }

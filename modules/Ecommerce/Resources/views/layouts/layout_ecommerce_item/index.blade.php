@@ -262,6 +262,7 @@
     <script src="{{ asset( 'porto-ecommerce/assets/js/nouislider.min.js' ) }}"></script>
 
      <!-- Main JS File -->
+     <script src="{{ asset('porto-ecommerce/assets/js/cart.js') }}?v={{ filemtime(public_path('porto-ecommerce/assets/js/cart.js')) }}"></script>
      <script src="{{ asset('porto-ecommerce/assets/js/main.js') }}"></script>
      <script src="{{ asset('porto-ecommerce/assets/js/vue.min.js') }}"></script>
      <script src="{{ asset('porto-ecommerce/assets/js/rating.js') }}"></script>

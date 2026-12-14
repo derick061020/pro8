@@ -1,7 +1,1 @@
-var _export_sfc = (sfc, props) => {
-  for (const [key, val] of props) {
-    sfc[key] = val;
-  }
-  return sfc;
-};
-export { _export_sfc as _ };
+var a=(r,o)=>{for(const[e,t]of o)r[e]=t;return r};export{a as _};

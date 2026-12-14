@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant\Api;
 
+use App\CoreFacturalo\Helpers\Xml\GlobalDiscountProration;
 use App\Http\Controllers\Tenant\EmailController;
 use App\Models\Tenant\Configuration;
 use App\Models\Tenant\Establishment as EstablishmentModel;
@@ -25,6 +26,7 @@ use App\CoreFacturalo\Template;
 use App\Models\Tenant\SaleNote;
 use App\CoreFacturalo\Facturalo;
 use App\Models\Tenant\StateType;
+use App\Models\Tenant\Document;
 use Modules\Item\Models\ItemLot;
 use Mpdf\Config\ConfigVariables;
 use App\Mail\Tenant\SaleNoteEmail;
@@ -39,11 +41,13 @@ use App\CoreFacturalo\Helpers\Storage\StorageDocument;
 use App\CoreFacturalo\Requests\Inputs\Common\PersonInput;
 use App\CoreFacturalo\Requests\Inputs\Common\EstablishmentInput;
 use Illuminate\Support\Arr;
+use Modules\Sale\Services\PointSystemService;
 
 
 class SaleNoteController extends Controller
 {
     use StorageDocument;
+    use \App\Traits\ValidatesApiDocumentReferences;
 
     protected $sale_note;
 
@@ -65,11 +69,44 @@ class SaleNoteController extends Controller
         return $records;
     }
 
+    /**
+     * Devuelve una nota de venta por su id.
+     *
+     * whereTypeUser() evita que un vendedor pueda leer notas de otro usuario
+     * pasando ids ajenos; para los demás perfiles no restringe nada.
+     */
+    public function record($id)
+    {
+        $record = SaleNote::whereTypeUser()->find($id);
+
+        if (!$record) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se encontró la nota de venta solicitada.',
+            ], 404);
+        }
+
+        // Se conserva el envoltorio "data" que agregaba JsonResource para no cambiar
+        // la forma de la respuesta.
+        return response()->json([
+            'data' => $record->getApiResourceFind(),
+        ]);
+    }
+
     public function store(Request $request)
     {
         $request['establishment_id'] = $request['establishment_id'] ? $request['establishment_id'] : auth()->user()->establishment_id;
         $force_create_if_not_exist = isset($request['force_create_if_not_exist']) ? (bool)$request['force_create_if_not_exist'] : false;
         $request['force_create_if_not_exist'] = $force_create_if_not_exist;
+
+        // ids inexistentes → 422 (antes 500 por la llave foránea). Con
+        // force_create_if_not_exist el cliente y los productos se crean al vuelo.
+        if (!$force_create_if_not_exist) {
+            $this->validateApiDocumentReferences($request, ['customer_id'], true, [
+                'customer_id' => ['required', 'integer', 'exists:tenant.persons,id'],
+                'series_id' => ['nullable', 'integer', 'exists:tenant.series,id'],
+            ]);
+        }
 
         // Acciones de impresión directa (mismo contrato que el flujo de documentos):
         // wrapper "acciones" en español; campos nuevos en inglés.
@@ -81,6 +118,14 @@ class SaleNoteController extends Controller
             'client_public_ip' => $acciones['client_public_ip'] ?? null,
         ];
         $print_result = ['auto_printed' => false, 'print_order_id' => null, 'reason' => null];
+
+        // Editar una NV anulada la reactivaba (mergeData pone 01) sin volver a descontar
+        if ($request->input('id') && SaleNote::where('id', $request->input('id'))->where('state_type_id', '11')->exists()) {
+            return [
+                'success' => false,
+                'message' => 'La nota de venta está anulada, no se puede editar.',
+            ];
+        }
 
         $data = [];
         if ($request['force_create_if_not_exist']) {
@@ -98,28 +143,24 @@ class SaleNoteController extends Controller
                 $data
             );
 
-            $this->sale_note->payments()->delete();
+            // Uno por uno, para que el libro de caja se entere: el borrado por
+            // consulta dejaba los cobros viejos sumando junto a los nuevos.
+            $old_payments = $this->sale_note->payments()->get();
 
-            foreach ($data['items'] as $row) {
-                $item_id = isset($row['id']) ? $row['id'] : null;
-                $sale_note_item = SaleNoteItem::firstOrNew(['id' => $item_id]);
+            foreach ($old_payments as $old_payment) {
+                app(\App\Services\Tenant\CashLedger::class)->assertNotInClosedCash(get_class($old_payment), $old_payment->id, 'editar');
+            }
 
-                if (isset($row['item']['lots'])) {
-                    $row['item']['lots'] = isset($row['lots']) ? $row['lots'] : $row['item']['lots'];
-                }
+            foreach ($old_payments as $old_payment) {
+                $old_payment->cashDocumentPayments()->delete();
+                $old_payment->delete();
+            }
 
-                $this->setIdLoteSelectedToItem($row);
-                $sale_note_item->fill($row);
-                $sale_note_item->sale_note_id = $this->sale_note->id;
-                $sale_note_item->save();
+            $this->syncItems($this->sale_note, $data['items']);
 
-                if (isset($row['lots'])) {
-                    foreach ($row['lots'] as $lot) {
-                        $record_lot = ItemLot::findOrFail($lot['id']);
-                        $record_lot->has_sale = true;
-                        $record_lot->update();
-                    }
-                }
+            // al editar, los puntos se recalculan con el total, el cliente y el canje nuevos
+            if ($request->input('id')) {
+                PointSystemService::resyncEditedSale($this->sale_note->fresh(), $data);
             }
             //pagos
             /*foreach ($data['payments'] as $row) {
@@ -160,6 +201,39 @@ class SaleNoteController extends Controller
                 "customer_telephone" => optional($this->sale_note->person)->telephone
             ]
         ];
+    }
+
+    /**
+     * Líneas de la NV. Igual que la web: al editar se borran una a una (el evento revierte su
+     * stock) y se crean de nuevo (el evento descuenta). Antes firstOrNew(['id' => $row['id']])
+     * actualizaba la línea sin mover stock, no quitaba las líneas retiradas y, con
+     * force_create_if_not_exist (id = id del producto), podía tomar la línea de otra NV.
+     */
+    public function syncItems(SaleNote $sale_note, array $items): void
+    {
+        $sale_note->items()->get()->each->delete();
+
+        foreach ($items as $row) {
+            unset($row['id']);
+            $sale_note_item = new SaleNoteItem();
+
+            if (isset($row['item']['lots'])) {
+                $row['item']['lots'] = isset($row['lots']) ? $row['lots'] : $row['item']['lots'];
+            }
+
+            $this->setIdLoteSelectedToItem($row);
+            $sale_note_item->fill($row);
+            $sale_note_item->sale_note_id = $sale_note->id;
+            $sale_note_item->save();
+
+            if (isset($row['lots'])) {
+                foreach ($row['lots'] as $lot) {
+                    $record_lot = ItemLot::findOrFail($lot['id']);
+                    $record_lot->has_sale = true;
+                    $record_lot->update();
+                }
+            }
+        }
     }
 
     public function mergeData($inputs)
@@ -287,6 +361,14 @@ class SaleNoteController extends Controller
             'number' => $data_series['number']
         ];
 
+        if ($inputs['id']) {
+            // al editar se conserva el snapshot guardado; el canje lo recalcula resyncEditedSale
+            $inputs->offsetUnset('point_system');
+            $inputs->offsetUnset('point_system_data');
+        } else {
+            $values = array_merge($values, PointSystemService::saleNoteData($inputs->all(), Configuration::getDataPointSystem()));
+        }
+
         $inputs->merge($values);
 
         return $inputs->all();
@@ -294,9 +376,30 @@ class SaleNoteController extends Controller
 
     private function getDataSeries($series_id, $id, $number)
     {
-        $series = Series::find($series_id)->number;
+        $series_row = Series::find($series_id);
+        $series = $series_row->number;
 
-        if (!$id) {
+        // Misma regla que los comprobantes: una serie asignada a una máquina
+        // VendeYa se numera en la máquina — el flujo online no puede usarla.
+        if (
+            !app()->bound('sync.batch.bypass')
+            && $series_row->series_device_group_id
+            && class_exists(\Modules\Sync\Models\OfflineMachine::class)
+            && \Modules\Sync\Models\OfflineMachine::tableExists()
+            && \Modules\Sync\Models\OfflineMachine::where('series_device_group_id', $series_row->series_device_group_id)->exists()
+        ) {
+            throw new \Exception(
+                "La serie {$series} está asignada a una máquina VendeYa (conexión offline): " .
+                'usa otra serie o libérala desde el panel de Conexión Offline.'
+            );
+        }
+
+        // Canal offline (VendeYa): la serie es dedicada de la máquina y el
+        // número ya se imprimió en el ticket — se respeta tal cual. El flujo
+        // online mantiene su asignación automática (último + 1).
+        $forced_offline_number = !$id && $number && app()->bound('sync.batch.bypass');
+
+        if (!$id && !$forced_offline_number) {
             $sale_note = SaleNote::select('number')->where('soap_type_id', $this->company->soap_type_id)
                 ->where('series', $series)
                 ->orderBy('number', 'desc')
@@ -340,69 +443,21 @@ class SaleNoteController extends Controller
     }
 
     /**
-     * Crea una orden de impresión server-side para la app mozo, evitando el
-     * segundo roundtrip (descargar PDF, convertir a base64 y consumir /print-orders).
-     *
-     * Reutiliza el PDF que createPdf ya generó (formato del payload), almacenado
-     * bajo el file_type 'sale_note'. El PrintOrderObserver lo publica en Redis.
-     *
-     * Activación: acciones.auto_print === true.
+     * Antes creaba una orden de impresión para BuhoPrinter vía Redis
+     * (acciones.auto_print). Ya no: imprime siempre el BuhoPrinter del equipo que
+     * emite. Se mantiene la respuesta `print`: auto_printed = false le dice al
+     * cliente que imprima él.
      *
      * @param  array $actions
      * @return array{auto_printed: bool, print_order_id: int|null, reason: string|null}
      */
     private function generatePrintOrder($actions)
     {
-        $result = ['auto_printed' => false, 'print_order_id' => null, 'reason' => null];
-
-        if (empty($actions['auto_print'])) {
-            $result['reason'] = 'disabled';
-            return $result;
-        }
-
-        // Validación de impresión local: misma regla que PrintOrderController@store.
-        // Un fallo aquí NO interrumpe la nota de venta: degrada al fallback del mozo.
-        $config = \Modules\Restaurant\Models\RestaurantConfiguration::first();
-        if ($config && $config->print_local_enabled && $config->printer_public_ip) {
-            $clientIp = $actions['client_public_ip'] ?? null;
-            if ($clientIp !== $config->printer_public_ip) {
-                $result['reason'] = 'ip_mismatch';
-                return $result;
-            }
-        }
-
-        // Resolver impresora: la enviada o la predeterminada
-        $printerName = $actions['name_printer'] ?? null;
-        if (empty($printerName)) {
-            $default = \Modules\Restaurant\Models\Printer::where('active', true)
-                ->where('is_default', true)
-                ->first();
-            if (!$default) {
-                $result['reason'] = 'no_printer';
-                return $result;
-            }
-            $printerName = $default->name;
-        }
-
-        try {
-            // El PDF ya fue generado por createPdf en el formato del payload y
-            // almacenado bajo 'sale_note'. Se reutiliza tal cual, sin regenerar.
-            $pdf_b64 = base64_encode($this->getStorage($this->sale_note->filename, 'sale_note'));
-
-            $order = \Modules\Restaurant\Models\PrintOrder::create([
-                'name_printer' => $printerName,
-                'status'       => 0,
-                'pdf_b64'      => $pdf_b64,
-            ]);
-
-            $result['auto_printed']   = true;
-            $result['print_order_id'] = $order->id;
-        } catch (\Throwable $e) {
-            Log::error("SaleNote generatePrintOrder: error generando orden de impresión — {$e->getMessage()}");
-            $result['reason'] = 'error';
-        }
-
-        return $result;
+        return [
+            'auto_printed'   => false,
+            'print_order_id' => null,
+            'reason'         => empty($actions['auto_print']) ? 'disabled' : 'direct_print',
+        ];
     }
 
     public function toPrint($external_id, $format)
@@ -416,7 +471,7 @@ class SaleNoteController extends Controller
         $this->reloadPDF($sale_note, $format, $sale_note->filename);
         $temp = tempnam(sys_get_temp_dir(), 'sale_note');
 
-        file_put_contents($temp, $this->getStorage($sale_note->filename, 'sale_note'));
+        file_put_contents($temp, $this->getGeneratedPdf($sale_note->filename, 'sale_note'));
 
         $headers = [
             'Content-Type' => 'application/pdf',
@@ -439,7 +494,16 @@ class SaleNoteController extends Controller
         $this->company = ($this->company != null) ? $this->company : Company::active();
         $this->document = ($sale_note != null) ? $sale_note : $this->sale_note;
 
-        $base_template = config('tenant.pdf_template');
+        // Misma regla que la ruta web (Tenant\SaleNoteController@createPdf) y
+        // Facturalo: se respeta la plantilla configurada en el establecimiento
+        // (ticket o A4 según el formato) y solo si no hay se usa la del .env.
+        $establishment = EstablishmentModel::find($this->document->establishment_id);
+        $establishment_template = in_array($format_pdf, ['ticket', 'ticket_58', 'ticket_80'])
+            ? optional($establishment)->template_ticket_pdf
+            : optional($establishment)->template_pdf;
+        $base_template = !empty($establishment_template)
+            ? $establishment_template
+            : config('tenant.pdf_template');
 
         $html = $template->pdf($base_template, 'sale_note', $this->company, $this->document, $format_pdf);
 
@@ -587,6 +651,15 @@ class SaleNoteController extends Controller
             DIRECTORY_SEPARATOR . $base_template .
             DIRECTORY_SEPARATOR . 'style.css');
 
+        // La plantilla del establecimiento puede no traer style.css: se usa el
+        // de default, igual que en Facturalo.
+        if (!file_exists($path_css)) {
+            $path_css = app_path('CoreFacturalo' . DIRECTORY_SEPARATOR . 'Templates' .
+                DIRECTORY_SEPARATOR . 'pdf' .
+                DIRECTORY_SEPARATOR . 'default' .
+                DIRECTORY_SEPARATOR . 'style.css');
+        }
+
         $stylesheet = file_get_contents($path_css);
 
 
@@ -678,6 +751,30 @@ class SaleNoteController extends Controller
                 'message' => 'La nota de venta asociada no existe.'
             ], 500);
         }
+
+        // Una NV anulada o ya convertida en un comprobante vigente no se vuelve a convertir:
+        // antes se copiaba su estado (11) y salía un comprobante "Anulado", o un segundo CPE.
+        if ($saleNote->state_type_id === '11') {
+            return [
+                'success' => false,
+                'message' => 'La nota de venta está anulada, no se puede convertir en comprobante.',
+            ];
+        }
+
+        $converted = Document::query()
+            ->where(function ($query) use ($saleNote) {
+                $query->where('sale_note_id', $saleNote->id)
+                    ->when($saleNote->document_id, fn ($q) => $q->orWhere('id', $saleNote->document_id));
+            })
+            ->whereNotIn('state_type_id', Document::VOIDED_REJECTED_IDS)
+            ->first();
+
+        if ($converted) {
+            return [
+                'success' => false,
+                'message' => "La nota de venta ya se convirtió en {$converted->number_full}.",
+            ];
+        }
         $saleNote->items = $saleNote->items
             ->each(function ($item) {
                 $itemBD = Item::without(['item_type', 'unit_type', 'currency_type', 'warehouses', 'item_unit_types', 'tags'])
@@ -688,6 +785,9 @@ class SaleNoteController extends Controller
                 $itemToArray['item_code'] = $itemBD->item_code ?? '';
                 $itemToArray['item_code_gs1'] = $itemBD->item_code_gs1 ?? '';
                 $itemToArray['IdLoteSelected'] = null;
+                // Las plantillas del comprobante leen item->lots; la copia guardada en
+                // la NV no siempre lo trae y el PDF reventaba con 500.
+                $itemToArray['lots'] = $itemToArray['lots'] ?? [];
 
                 $item->item = $itemToArray;
                 return (object)$item;
@@ -698,11 +798,13 @@ class SaleNoteController extends Controller
             'type' => 'invoice',
             'group_id' => '01',
             'user_id' => $user->id,
-            'external_id' => $saleNote['external_id'],
+            // uuid propio: antes reutilizaba el de la NV y el comprobante y la nota compartían external_id
+            'external_id' => (string) Str::uuid(),
             'establishment_id' => $saleNote['establishment_id'],
             'establishment' => $saleNote['establishment'],
             "soap_type_id" => $saleNote['soap_type_id'],
-            "state_type_id" => $saleNote['state_type_id'],
+            // El comprobante nace registrado; no hereda el estado de la NV
+            "state_type_id" => '01',
             "ubl_version" => "2.1",
             "filename" => "",
             "document_type_id" => $request->codigo_tipo_documento,
@@ -735,6 +837,8 @@ class SaleNoteController extends Controller
             "total_taxes" => $saleNote['total_taxes'],
             "total_value" => $saleNote['total_value'],
             "total" => $saleNote['total'],
+            // TaxInclusiveAmount del XML: sin esto salia vacio (no pasa por DocumentInput)
+            "subtotal" => ((float) ($saleNote['subtotal'] ?? 0) > 0) ? $saleNote['subtotal'] : $saleNote['total'],
             "has_prepayment" => 0,
             "affectation_type_prepayment" => null,
             "was_deducted_prepayment" => 0,
@@ -771,6 +875,9 @@ class SaleNoteController extends Controller
             'payment_condition_id' => $request->codigo_condicion_de_pago,
         ];
 
+
+        // Descuento 00 en la cabecera de la NV (SUNAT 3277): se reparte en las lineas
+        $data = GlobalDiscountProration::forInputs($data);
 
         $dataToRequest = new Request($data);
 

@@ -38,7 +38,7 @@
                                 listName="Tipo de Documento"
                                 listAgencyName="PE:SUNAT">{{ $document['document_type_id'] }}</cbc:DespatchAdviceTypeCode>
     @if($document['observations'])
-        <cbc:Note><![CDATA[{{ $document['observations'] }}]]></cbc:Note>
+        <cbc:Note><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['observations']) !!}]]></cbc:Note>
     @else
         <cbc:Note/>
     @endif
@@ -67,7 +67,7 @@
                 <cbc:ID>{{ $document['company_number'] }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $document['company_name'] }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['company_name']) !!}]]></cbc:Name>
             </cac:PartyName>
         </cac:SignatoryParty>
         <cac:DigitalSignatureAttachment>
@@ -86,7 +86,12 @@
                         schemeID="6">{{ $document['company_number'] }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $document['company_name'] }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['company_name']) !!}]]></cbc:RegistrationName>
+                {{-- NUMERO DE REGISTRO MTC DEL TRANSPORTISTA (configurado en Empresa > MTC) --}}
+                @php $company_mtc_code = trim((string) ($document['company_mtc_code'] ?? '')); @endphp
+                @if($company_mtc_code !== '')
+                <cbc:CompanyID>{{ $company_mtc_code }}</cbc:CompanyID>
+                @endif
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:DespatchSupplierParty>
@@ -100,7 +105,7 @@
                         schemeID="{{ $document['receiver_identity_document_type_id'] }}">{{ $document['receiver_number'] }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $document['receiver_name'] }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['receiver_name']) !!}]]></cbc:RegistrationName>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:DeliveryCustomerParty>
@@ -112,7 +117,7 @@
                 <cbc:ID schemeID="{{$document['payer_identity_document_type_id']}}">{{ $document['payer_number'] }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $document['payer_name']}}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['payer_name']) !!}]]></cbc:RegistrationName>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:OriginatorCustomerParty>
@@ -174,7 +179,7 @@
                 <cbc:ID schemeAgencyName="PE:INEI"
                         schemeName="Ubigeos">{{ $document['receiver_address_location_id'] }}</cbc:ID>
                 <cac:AddressLine>
-                    <cbc:Line><![CDATA[{{ $document['receiver_address_address'] }}]]></cbc:Line>
+                    <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['receiver_address_address']) !!}]]></cbc:Line>
                 </cac:AddressLine>
             </cac:DeliveryAddress>
             <cac:Despatch>
@@ -185,7 +190,7 @@
                             schemeName="Ubigeos">{{ $document['sender_address_location_id'] }}</cbc:ID>
                     <!-- DIRECCION COMPLETA Y DETALLADA DE PARTIDA -->
                     <cac:AddressLine>
-                        <cbc:Line><![CDATA[{{ $document['sender_address_address'] }}]]></cbc:Line>
+                        <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['sender_address_address']) !!}]]></cbc:Line>
                     </cac:AddressLine>
                 </cac:DespatchAddress>
                 <!-- DATOS DEL REMITENTE -->
@@ -197,7 +202,7 @@
                                 schemeID="{{ $document['sender_identity_document_type_id'] }}">{{ $document['sender_number'] }}</cbc:ID>
                     </cac:PartyIdentification>
                     <cac:PartyLegalEntity>
-                        <cbc:RegistrationName><![CDATA[{{ $document['sender_name'] }}]]></cbc:RegistrationName>
+                        <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($document['sender_name']) !!}]]></cbc:RegistrationName>
                     </cac:PartyLegalEntity>
                 </cac:DespatchParty>
             </cac:Despatch>
@@ -217,11 +222,13 @@
                 <!-- VEHICULOS SECUNDARIOS -->
                 @if($document['secondary_transports'])
                     @foreach($document['secondary_transports'] as $row)
+                    @php $secondary_tuc = trim((string) ($row['tuc'] ?? '')); @endphp
                     <cac:AttachedTransportEquipment>
                         <cbc:ID>{{ $row['plate_number'] }}</cbc:ID>
-                        @if($document['transport_tuc'])
+                        {{-- Cada vehiculo secundario lleva su propia TUC, no la del principal --}}
+                        @if($secondary_tuc !== '')
                             <cac:ApplicableTransportMeans>
-                                <cbc:RegistrationNationalityID>{{ $document['transport_tuc'] }}</cbc:RegistrationNationalityID>
+                                <cbc:RegistrationNationalityID>{{ $secondary_tuc }}</cbc:RegistrationNationalityID>
                             </cac:ApplicableTransportMeans>
                         @endif
                     </cac:AttachedTransportEquipment>
@@ -243,9 +250,9 @@
                     <cbc:LineID>{{ $loop->iteration }}</cbc:LineID>
             </cac:OrderLineReference>
             <cac:Item>
-                <cbc:Description><![CDATA[{{ $row['name'] }}]]></cbc:Description>
+                <cbc:Description><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row['name']) !!}]]></cbc:Description>
                 <cac:SellersItemIdentification>
-                    <cbc:ID><![CDATA[{{ $row['internal_id'] }}]]></cbc:ID>
+                    <cbc:ID><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row['internal_id']) !!}]]></cbc:ID>
                 </cac:SellersItemIdentification>
              </cac:Item>
         </cac:DespatchLine>

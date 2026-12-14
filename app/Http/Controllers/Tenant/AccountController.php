@@ -11,6 +11,7 @@ use App\Models\Tenant\AccountPayment;
 use App\Models\System\ClientPayment;
 use App\Models\System\PaymentOrder;
 use App\Models\System\PaymentOrderState;
+use Carbon\Carbon;
 use Culqi\Culqi;
 use Culqi\CulqiException;
 use Illuminate\Support\Facades\Mail;
@@ -32,11 +33,90 @@ class AccountController extends Controller
 
     public function tables()
     {
-        $plans = Plan::all();
+        $plans = Plan::active()->get();
         $configuration = Configuration::first();
 
 
         return compact('plans', 'configuration');
+    }
+
+    public function myAccount()
+    {
+        $user = auth()->user();
+        $company = Company::active();
+
+        $types = [
+            'admin' => 'Administrador',
+            'seller' => 'Vendedor',
+            'client' => 'Cliente',
+        ];
+
+        $account = [
+            'user' => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'type' => $types[$user->type] ?? ucfirst((string) $user->type),
+                'photo' => $user->getPhotoForView(),
+                'initials' => $this->initials($user->name),
+                'establishment' => optional($user->establishment)->description,
+                'names' => $user->names,
+                'last_names' => $user->last_names,
+                'position' => $user->position,
+                'number' => $user->number,
+                'phone' => $user->corporate_cell_phone ?: ($user->personal_cell_phone ?: $user->telephone),
+                'corporate_email' => $user->corporate_email,
+                'last_password_update' => $user->last_password_update
+                    ? Carbon::parse($user->last_password_update)->format('d/m/Y')
+                    : null,
+                'created_at' => optional($user->created_at)->format('d/m/Y'),
+            ],
+            'company' => [
+                'number' => optional($company)->number,
+                'name' => optional($company)->trade_name ?: optional($company)->name,
+            ],
+            'plan' => $user->modules()->pluck('value')->contains('cuenta')
+                ? $this->currentPlanSummary()
+                : null,
+        ];
+
+        return view('tenant.account.my_account', compact('account'));
+    }
+
+    private function initials($name)
+    {
+        $parts = preg_split('/\s+/', trim((string) $name));
+        if (count($parts) >= 2) {
+            return mb_strtoupper(mb_substr($parts[0], 0, 1) . mb_substr($parts[1], 0, 1));
+        }
+
+        return mb_strtoupper(mb_substr((string) $name, 0, 2));
+    }
+
+    private function currentPlanSummary()
+    {
+        $client = $this->getCurrentSystemClient();
+        if (!$client) {
+            return null;
+        }
+
+        $pending = PaymentOrder::where('client_id', $client->id)
+            ->whereIn('order_state_id', [1, 3])
+            ->get();
+        $legacyPending = AccountPayment::all()->filter(function ($row) {
+            return !$row->state;
+        });
+
+        return [
+            'name' => optional($client->plan)->name ?? 'Sin plan',
+            'price' => isset($client->price) ? $client->price : optional($client->plan)->pricing,
+            'period' => optional($client->period)->name ?? 'Mensual',
+            'ending' => $client->ending_billing_cycle
+                ? Carbon::parse($client->ending_billing_cycle)->format('d/m/Y')
+                : null,
+            'active' => $client->ending_billing_cycle ? $client->activeService() : true,
+            'pending_count' => $pending->count() + $legacyPending->count(),
+            'pending_amount' => round((float) $pending->sum('amount') + (float) $legacyPending->sum('payment'), 2),
+        ];
     }
 
     public function paymentIndex()
@@ -147,7 +227,7 @@ class AccountController extends Controller
     public function planChangeTables()
     {
         $client = $this->getCurrentSystemClient();
-        $plans = Plan::orderBy('pricing')->get();
+        $plans = Plan::active()->orderBy('pricing')->get();
 
         return [
             'plans' => $plans,
@@ -169,7 +249,7 @@ class AccountController extends Controller
             ], 422);
         }
 
-        $targetPlan = Plan::find($request->plan_id);
+        $targetPlan = Plan::active()->findOrFail($request->plan_id);
         if ((int) $client->plan_id === (int) $targetPlan->id) {
             return response()->json([
                 'success' => false,

@@ -2,6 +2,7 @@
 
 namespace Modules\Report\Http\Resources;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Carbon\Carbon;
 use App\Models\Tenant\Item;
@@ -11,6 +12,8 @@ use Modules\Report\Traits\ReportAnalysisTrait;
 
 class CommercialAnalysisCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -19,7 +22,21 @@ class CommercialAnalysisCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return $this->collection->transform(function($row, $key){
+        // Comprobantes de cada cliente, categorias y productos vendidos: una sola consulta por tipo
+        $customers = $this->loadCollectionRelations(['documents']);
+        $category_names = Category::all()->pluck('name');
+
+        $item_ids = $customers->pluck('documents')->flatten()
+                        ->pluck('items')->flatten()
+                        ->pluck('item_id')->filter()->unique()->values()->all();
+
+        $items = empty($item_ids) ? collect() : Item::whereFilterWithOutRelations()
+                        ->with('category')
+                        ->whereIn('id', $item_ids)
+                        ->get()
+                        ->keyBy('id');
+
+        return $this->collection->transform(function($row, $key) use ($category_names, $items) {
 
             $customer = $row;
             $documents = $row->documents;
@@ -59,7 +76,7 @@ class CommercialAnalysisCollection extends ResourceCollection
 
 
             $calculate_categories_count = array();
-            $categories = Category::all()->pluck('name');
+            $categories = $category_names;
             foreach ($categories as $item) {
                 $calculate_categories_count[strtoupper($item)] = 0;
             }
@@ -68,7 +85,7 @@ class CommercialAnalysisCollection extends ResourceCollection
                 foreach ($documents as $doc) {
                     foreach ($doc->items as $it) {
 
-                        $item = Item::findOrFail($it->item_id);
+                        $item = $items->get($it->item_id) ?: Item::findOrFail($it->item_id);
                         if($item->category){
                             $name_category = strtoupper($item->category->name);
                             if(!isset($calculate_categories_count[$name_category])) $calculate_categories_count[$name_category]= 0;

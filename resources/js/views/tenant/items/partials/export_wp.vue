@@ -1,18 +1,18 @@
 <template>
     <el-dialog title="Exportar Productos Woocommerce" :visible="showDialog" @close="close" class="dialog-import">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-12">
                         <p>Se exportarán todos los productos en formato Woocommerce.</p>
                     </div>
                 </div>
-                <div class="form-actions text-end mt-4">
-                    <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                    <el-button type="primary" native-type="submit" :loading="loading_submit">Exportar</el-button>
-                </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit">Exportar</el-button>
+        </span>
     </el-dialog>
 </template>
 

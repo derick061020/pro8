@@ -120,12 +120,17 @@
                         $acum_total_taxed_usd=0;
                         $acum_total_igv_usd=0;
                         $acum_total_usd=0;
+                        // Sucursal: columna opcional, sale si está marcada en las columnas del listado
+                        $show_establishment = \Modules\Report\Helpers\ReportPreloadHelper::isColumnVisible($filters['columns'] ?? null, 'establishment');
                     @endphp
                     <table class="" style="font-size:10px;">
                         <thead>
                             <tr>
                                 <th>#</th>
                                 <th class="celda1">Usuario/Vendedor</th>
+                                @if ($show_establishment)
+                                <th>Sucursal</th>
+                                @endif
                                 <th>Tipo Doc</th>
                                 <th class="celda1">Número</th>
                                 <th>Fecha emisión</th>
@@ -157,7 +162,7 @@
                     /** @var \App\Models\Tenant\Document|App\Models\Tenant\SaleNote  $value */
                                     $iteration = $loop->iteration;
                                     // $user = $value->user->name;
-                    $document_type = $value->getDocumentType();
+                    $document_type = \Modules\Report\Helpers\ReportPreloadHelper::getDocumentType($value);
                                 $seller = \App\CoreFacturalo\Helpers\Template\ReportHelper::getSellerData($value);
                                 try{
                                     $user = $seller->name;
@@ -171,8 +176,11 @@
                                 <tr>
                         <td class="celda">{{$iteration}}</td>
                         <td class="celda">{{$user}}</td>
+                        @if ($show_establishment)
+                        <td class="celda">{{ \Modules\Report\Helpers\ReportPreloadHelper::getEstablishmentName($value) }}</td>
+                        @endif
                                     <td class="celda">{{$document_type->id}}</td>
-                                    <td class="celda">{{$value->series}}-{{$value->number}}</td>
+                                    <td class="celda">{{ $value instanceof \App\Models\Tenant\Quotation ? $value->number_full : $value->series.'-'.$value->number }}</td>
                                     <td class="celda">{{$value->date_of_issue->format('Y-m-d')}}</td>
                                     <td class="celda">{{isset($value->invoice)?$value->invoice->date_of_due->format('Y-m-d'):''}}</td>
                                         @if(in_array($document_type->id,["07","08"]) && $value->note)
@@ -199,7 +207,7 @@
 
                                     <td class="celda">{{$value->currency_type_id}}</td>
                                     <td class="celda">
-                                        @foreach ($value->getPlatformThroughItems() as $platform)
+                                        @foreach (\Modules\Report\Helpers\ReportPreloadHelper::getWebPlatforms($value) as $platform)
                                             <label class="d-block">{{$platform->name}}</label>
                                         @endforeach
                                     </td>
@@ -316,14 +324,14 @@
                                 @endphp
                             @endforeach
                             <tr>
-                                <td class="celda" colspan="15"></td>
+                                <td class="celda" colspan="{{ $show_establishment ? 16 : 15 }}"></td>
                                 <td class="celda" >Totales PEN</td>
                                 <td class="celda">{{$acum_total_taxed}}</td>
                                 <td class="celda">{{$acum_total_igv}}</td>
                                 <td class="celda">{{$acum_total}}</td>
                             </tr>
                             <tr>
-                                <td class="celda" colspan="15"></td>
+                                <td class="celda" colspan="{{ $show_establishment ? 16 : 15 }}"></td>
                                 <td class="celda" >Totales USD</td>
                                 <td class="celda">{{$acum_total_taxed_usd}}</td>
                                 <td class="celda">{{$acum_total_igv_usd}}</td>

@@ -25,15 +25,8 @@
 
         <span slot="footer"
               class="dialog-footer">
-            <div class="row">
-                <div class="col-6">&nbsp;</div>
-            <div class=" col-md-3">
-                <el-button @click.prevent="save()">Guardar</el-button>
-            </div>
-            <div class="col-md-3">
-                <el-button @click="clickClose">Cerrar</el-button>
-            </div>
-            </div>
+            <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
+            <el-button type="primary" :loading="loading" @click.prevent="save()">Guardar</el-button>
         </span>
     </el-dialog>
 </template>
@@ -137,6 +130,7 @@ export default {
             }
 
             let param = this.ccolor;
+            this.loading = true
             this.$http.post(`/extra_info_items/${this.resource}/save/${id}`, {param})
                 .then((response) => {
                     this.ccolor = response;
@@ -145,6 +139,7 @@ export default {
                     console.error(error)
                 })
                 .then(()=>{
+                    this.loading = false
                     this.clickClose()
                 })
             return null;

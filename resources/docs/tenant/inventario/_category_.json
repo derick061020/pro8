@@ -1,0 +1,10 @@
+{
+    "label": "Inventario",
+    "position": 8,
+    "icon": "building-warehouse",
+    "link": {
+        "type": "generated-index",
+        "slug": "inventario",
+        "description": "Todo lo del menú Inventario: ingresos y salidas de mercadería, traslados entre almacenes, ajustes de stock, devoluciones a proveedores y los reportes de kardex e inventario."
+    }
+}

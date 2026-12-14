@@ -6,7 +6,7 @@
                @close="close"
                @open="create"
                @opened="opened">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="submit">
             <div class="form-body">
                 <el-tabs v-model="activeName">
@@ -42,33 +42,9 @@
                                         <span class="text-danger">*</span>
                                         </label>
 
-                                    <div v-if="api_service_token != false">
-                                        <x-input-service v-model="form.number"
-                                                         :identity_document_type_id="form.identity_document_type_id"
-                                                         @search="searchNumber"></x-input-service>
-                                    </div>
-                                    <div v-else>
-                                        <el-input v-model="form.number"
-                                                  :maxlength="maxLength"
-                                                  dusk="number">
-                                            <template
-                                                v-if="form.identity_document_type_id === '6' || form.identity_document_type_id === '1'">
-                                                <el-button slot="append"
-                                                           :loading="loading_search"
-                                                           :disabled="loading_data"
-                                                           icon="el-icon-search"
-                                                           type="primary"
-                                                           @click.prevent="searchCustomer">
-                                                    <template v-if="form.identity_document_type_id === '6'">
-                                                        SUNAT
-                                                    </template>
-                                                    <template v-if="form.identity_document_type_id === '1'">
-                                                        RENIEC
-                                                    </template>
-                                                </el-button>
-                                            </template>
-                                        </el-input>
-                                    </div>
+                                    <x-input-service v-model="form.number"
+                                                     :identity_document_type_id="form.identity_document_type_id"
+                                                     @search="searchNumber"></x-input-service>
 
                                     <small v-if="errors.number"
                                            class="form-control-feedback"
@@ -125,7 +101,7 @@
 <div class="col-md-3">
       <div :class="{'has-danger': errors.credit_days}"
            class="form-group">
-          <label class="control-label">Dias de crédito</label>
+          <label class="control-label">Días de crédito</label>
           <el-input-number
               v-model="form.credit_days"
               :controls="false"
@@ -532,15 +508,16 @@
                     -->
                 </el-tabs>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                <el-button :loading="loading_submit"
-                           :disabled="loading_data"
-                           native-type="submit"
-                           type="primary">Guardar
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit"
+                       :disabled="loading_data"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -691,11 +668,7 @@ export default {
 
             if (this.external && this.input_person) {
                 if (this.form.number.length === 8 || this.form.number.length === 11) {
-                    if (this.api_service_token != false) {
-                        await this.$eventHub.$emit('enableClickSearch')
-                    } else {
-                        this.searchCustomer()
-                    }
+                    await this.$eventHub.$emit('enableClickSearch')
                 }
             }
 

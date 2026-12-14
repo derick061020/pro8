@@ -167,7 +167,7 @@
 
         public function tables()
         {
-            $machines = Machine::query()->get()->transform(function (Machine $row) {
+            $machines = Machine::query()->with('machine_type')->get()->transform(function (Machine $row) {
                 return $row->getCollectionData();
             });
             return [
@@ -179,10 +179,14 @@
 
         public static function optionsItemProduction()
         {
-            return Item::ProductEnded()
-                ->get()
-                ->transform(function (Item $row) {
-                    $data = $row->getCollectionData();
+            // se trae de una sola vez lo que getCollectionData consultaba por cada producto
+            $configuration = \App\Models\Tenant\Configuration::first();
+            $items = Item::ProductEnded()->get();
+            Item::preloadCollectionData($items, $configuration);
+
+            return $items
+                ->transform(function (Item $row) use ($configuration) {
+                    $data = $row->getCollectionData($configuration);
 
 
                     return $data;
@@ -204,11 +208,9 @@
             $query = Item::query()
                 ->ProductEnded()
                 ->with('item_lots', 'item_lots.item_loteable', 'lots_group');
-            if ($search) {
-                $query->where('description', 'like', "%{$search}%")
-                    ->orWhere('barcode', 'like', "%{$search}%")
-                    ->orWhere('internal_id', 'like', "%{$search}%");
-            }
+            // Agrupado: antes un barcode/código interno saltaba el filtro de producto terminado
+            app(\App\Services\Items\ItemSearchService::class)->applyTextMatch($query, $search);
+            $query->whereIsActive()->whereNotHiddenSearch();
             if ($take) {
                 $query->take($take);
             }
@@ -228,7 +230,8 @@
         {
             $data_of_period = $this->getDatesOfPeriod($request);
 
-            $data = Production::query();
+            // relaciones que lee getCollectionData por cada fila
+            $data = Production::query()->with(['machine', 'item.supplies', 'user']);
             if (!empty($data_of_period['d_start'])) {
                 $data->where('date_start', '>=', $data_of_period['d_start']);
             }

@@ -4,13 +4,12 @@
     $path[2] = (array_key_exists(2, $path)> 0)?$path[2]:'';
     $path[0] = ($path[0] === '')?'documents':$path[0];
     $sysAdmin = auth()->guard('admin')->user();
+    $configuration = \App\Models\System\Configuration::first();
 @endphp
-<aside id="sidebar-left" class="sidebar-left mt-0" style="z-index: 900">
+<aside id="sidebar-left" class="sidebar-left mt-0">
         <div class="header-mobile d-flex flex-column d-md-none">
             <div class="logo-container m-2 d-flex align-items-center justify-content-between w-100">
             @php
-                use App\Models\System\Configuration;
-                $configuration = Configuration::first();
                 $logo = $configuration->login->logo ?? null;
             @endphp
             @if ($logo)
@@ -84,6 +83,22 @@
             </nav>
             <nav id="menu" class="nav-main" role="navigation">
                 <ul class="nav nav-main">
+                    {{-- La clave de permiso es 'marketplace' porque el middleware
+                         reseller.system.admin la deriva del primer segmento de la URL.
+                         config('marketplace.enabled') es el interruptor maestro del
+                         .env: apagado, el módulo no tiene rutas y el enlace se oculta. --}}
+                    @if(config('marketplace.enabled', false) && $sysAdmin && ($sysAdmin->reseller_id === null || $sysAdmin->canAccessSystemModule('marketplace')))
+                    <li class="{{ ($path[0] === 'marketplace')?'nav-active':'' }}">
+                        <a class="nav-link" href="{{ route('marketplace.admin.index') }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-building-store"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 21l18 0" /><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" /><path d="M5 21l0 -10.15" /><path d="M19 21l0 -10.15" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /></svg>
+                            <span>Marketplace</span>
+                        </a>
+                    </li>
+                    @endif
+                </ul>
+            </nav>
+            <nav id="menu" class="nav-main" role="navigation">
+                <ul class="nav nav-main">
                     @if($sysAdmin && $sysAdmin->canAccessSystemModule('payment-orders'))
                     <li class="{{ ($path[0] === 'payment-orders')?'nav-active':'' }}">
                         <a class="nav-link" href="{{route('system.payments.index')}}">
@@ -120,6 +135,19 @@
             </nav>
             @endif
 
+            @if($sysAdmin && $sysAdmin->canAccessSystemModule('business-turns'))
+            <nav id="menu" class="nav-main" role="navigation">
+                <ul class="nav nav-main">
+                    <li class="{{ ($path[0] === 'business-turns')?'nav-active':'' }}">
+                        <a class="nav-link" href="{{route('system.business-turns.index')}}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-briefcase"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9" /><path d="M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2" /><path d="M12 12l0 .01" /><path d="M3 13a20 20 0 0 0 18 0" /></svg>
+                            <span>Giro de Negocio</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            @endif
+
             @if($sysAdmin && $sysAdmin->canAccessSystemModule('massive-invoice'))
             <nav id="menu" class="nav-main" role="navigation">
                 <ul class="nav nav-main">
@@ -127,6 +155,16 @@
                         <a class="nav-link" href="{{route('system.massive-invoice.index')}}">
                             <svg  xmlns="http://www.w3.org/2000/svg"  width="30"  height="30" viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-files"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 3v4a1 1 0 0 0 1 1h4" /><path d="M18 17h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h4l5 5v7a2 2 0 0 1 -2 2z" /><path d="M16 17v2a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h2" /></svg>
                             <span>Facturación Masiva</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <nav id="menu" class="nav-main" role="navigation">
+                <ul class="nav nav-main">
+                    <li class="{{ ($path[0] === 'storage-management')?'nav-active':'' }}">
+                        <a class="nav-link" href="{{route('system.storage-management.index')}}">
+                            <svg  xmlns="http://www.w3.org/2000/svg"  width="30"  height="30" viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-database"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" /><path d="M4 6v6a8 3 0 0 0 16 0v-6" /><path d="M4 12v6a8 3 0 0 0 16 0v-6" /></svg>
+                            <span>Almacenamiento</span>
                         </a>
                     </li>
                 </ul>
@@ -184,6 +222,20 @@
                 </ul>
             </nav>
             @endif
+
+            @if(Route::has('system.services'))
+            <nav id="menu" class="nav-main" role="navigation">
+                <ul class="nav nav-main">
+                    <li class="{{ ($path[0] === 'services')?'nav-active':'' }}">
+                        <a class="nav-link" href="{{ route('system.services') }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-apps"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 3h-4a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2z" /><path d="M9 13h-4a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2z" /><path d="M19 13h-4a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2z" /><path d="M17 3a1 1 0 0 1 .993 .883l.007 .117v2h2a1 1 0 0 1 .117 1.993l-.117 .007h-2v2a1 1 0 0 1 -1.993 .117l-.007 -.117v-2h-2a1 1 0 0 1 -.117 -1.993l.117 -.007h2v-2a1 1 0 0 1 1 -1z" /></svg>
+                            <span>Servicios Extras</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            @endif
+
             @if($sysAdmin && $sysAdmin->canAccessSystemModule('logs'))
             <nav id="menu" class="nav-main" role="navigation">
                 <ul class="nav nav-main">
@@ -204,6 +256,18 @@
                         <a class="nav-link" href="{{ route('system.list-reports') }}">
                             <svg  xmlns="http://www.w3.org/2000/svg"  width="30"  height="30"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-report-analytics"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" /><path d="M9 17v-5" /><path d="M12 17v-1" /><path d="M15 17v-3" /></svg>
                             <span>Reportes</span>
+                        </a>
+                    </li>
+                </ul>
+            @endif
+
+            @if($configuration && $configuration->enable_help_center)
+            <nav id="menu" class="nav-main pb-2" role="navigation">
+                <ul class="nav nav-main">
+                    <li>
+                        <a class="nav-link" href="#" data-open-help="system">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-book"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6l0 13" /><path d="M12 6l0 13" /><path d="M21 6l0 13" /></svg>
+                            <span>Centro de ayuda</span>
                         </a>
                     </li>
                 </ul>
@@ -244,18 +308,37 @@
                 }
             });
         </script>
-
     </div>
+
     @if($sysAdmin && ($sysAdmin->reseller_id === null || $sysAdmin->canAccessSystemModule('configurations')))
     <nav id="menu" class="nav-main configuration-nav pt-0 px-2" role="navigation">
-        <ul class="nav nav-main">
-            <li class="{{ ($path[0] === 'configurations')?'nav-active':'' }}">
-                <a class="nav-link" href="{{route('system.configuration.index')}}">
-                    <svg  xmlns="http://www.w3.org/2000/svg"  width="30"  height="30" viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-settings"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg>
-                    <span>Configuración</span>
-                </a>
-            </li>
-        </ul>
+        <div class="more-config more-config-mobile">
+            <div class="nano-content nano-content-config pt-0">
+                <ul class="nav nav-main">
+                    <li class="mb-0">
+                        <a class="nav-link configuration-dropdown-trigger" href="#" aria-haspopup="true" aria-expanded="false">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-settings"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg>
+                            <span>Configuración</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <ul class="nav list-config">
+                <li class="{{ ($path[0] === 'configurations' && $path[1] === 'mozo') ? 'nav-active' : '' }}">
+                    <a class="nav-link text-nowrap" href="{{ route('system.mozo.index') }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-building-store"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 21l18 0" /><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" /><path d="M5 21l0 -10.15" /><path d="M19 21l0 -10.15" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /></svg>
+                        Mozo y Vendeya
+                    </a>
+                </li>
+                <li class="{{ ($path[0] === 'configurations' && $path[1] !== 'mozo') ? 'nav-active' : '' }}">
+                    <a class="nav-link text-nowrap" href="{{ route('system.configuration.index') }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-settings"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg>
+                        Configuraciones globales
+                    </a>
+                </li>
+            </ul>
+        </div>
         <ul class="nav nav-main d-md-none">
             <li class="{{ ($path[0] === 'users')?'nav-active':'' }}">
                 <a class="nav-link" href="{{ route('system.users.create') }}">
@@ -287,6 +370,45 @@
 
 <script>
     (function () {
+        function getHelpHub() {
+            if (window.__systemEventHub) return window.__systemEventHub;
+            var root = document.getElementById('main-wrapper');
+            return root && root.__vue__ && root.__vue__.$eventHub;
+        }
+
+        function emitHelp(topic) {
+            if (!topic) return;
+            var hub = getHelpHub();
+            if (hub) {
+                hub.$emit('openHelpDrawer', topic);
+                return;
+            }
+            document.dispatchEvent(new CustomEvent('system-open-help', { detail: topic }));
+        }
+
+        document.addEventListener('click', function (e) {
+            var helpTrigger = e.target.closest('[data-open-help]');
+            if (helpTrigger) {
+                e.preventDefault();
+                emitHelp(helpTrigger.getAttribute('data-open-help'));
+                return;
+            }
+
+            var configMenu = document.querySelector('#sidebar-left .configuration-nav .more-config');
+            var configTrigger = e.target.closest('.configuration-dropdown-trigger');
+            if (configTrigger && configMenu && configMenu.contains(configTrigger)) {
+                e.preventDefault();
+                var isOpen = configMenu.classList.toggle('is-open');
+                configTrigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                return;
+            }
+            if (configMenu && !configMenu.contains(e.target)) {
+                configMenu.classList.remove('is-open');
+                var menuTrigger = configMenu.querySelector('.configuration-dropdown-trigger');
+                if (menuTrigger) menuTrigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
         var sidebar = document.getElementById('sidebar-left');
         if (!sidebar) return;
 
@@ -294,7 +416,6 @@
         var OPEN_CLASS = 'sidebar-left-opened';
         var mql = window.matchMedia('(max-width: 767.98px)');
 
-        // Agrega/quita la clase sidebar-mobile según el ancho de pantalla (< 768px).
         function toggleSidebarMobile(e) {
             sidebar.classList.toggle('sidebar-mobile', e.matches);
             if (!e.matches) {
@@ -315,7 +436,6 @@
             html.classList.toggle(OPEN_CLASS);
         }
 
-        // Botones de apertura/cierre (header y sidebar).
         var toggles = document.querySelectorAll('.toggle-sidebar-left');
         for (var i = 0; i < toggles.length; i++) {
             toggles[i].addEventListener('click', toggleSidebar);
@@ -326,21 +446,20 @@
             });
         }
 
-        // Cierra al hacer clic fuera del sidebar (solo en móvil).
         document.addEventListener('click', function (e) {
             if (!mql.matches || !html.classList.contains(OPEN_CLASS)) return;
             if (sidebar.contains(e.target) || e.target.closest('.toggle-sidebar-left')) return;
             closeSidebar();
         });
 
-        // Cierra al tocar cualquier opción del menú (solo en móvil).
         sidebar.addEventListener('click', function (e) {
-            if (mql.matches && e.target.closest('.nav-link, a, li')) {
+            if (!mql.matches) return;
+            if (e.target.closest('.configuration-dropdown-trigger')) return;
+            if (e.target.closest('.nav-link, a, li')) {
                 closeSidebar();
             }
         });
 
-        // Cierra con la tecla Escape.
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeSidebar();
         });

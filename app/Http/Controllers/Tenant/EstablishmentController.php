@@ -73,6 +73,7 @@ class EstablishmentController extends Controller
             $has_igv_31556 = ($request->input('has_igv_31556') === 'true');
             $addresses = ($request->input('addresses'))??[];
             $establishment = Establishment::firstOrNew(['id' => $id]);
+            $originalCode = $establishment->exists ? $establishment->code : null;
             if ($request->hasFile('file') && $request->file('file')->isValid()) {
                 $request->validate(['file' => 'mimes:jpeg,png,jpg,webp|max:1024']);
                 $file = $request->file('file');
@@ -102,10 +103,25 @@ class EstablishmentController extends Controller
                 $path = 'storage/uploads/logos/' . $outputFilename;
                 $request->merge(['logo' => $path]);
             }
+
+            $delete_logo = filter_var($request->input('delete_logo'), FILTER_VALIDATE_BOOLEAN);
+
             if ($request->hasFile('file')) {
+                if ($establishment->exists && $establishment->logo) {
+                    $this->deleteEstablishmentLogoFile($establishment->logo);
+                }
                 $establishment->fill($request->all());
+            } elseif ($delete_logo) {
+                if ($establishment->exists && $establishment->logo) {
+                    $this->deleteEstablishmentLogoFile($establishment->logo);
+                }
+                $establishment->fill($request->except('logo'));
+                $establishment->logo = null;
             } else {
                 $establishment->fill($request->except('logo'));
+            }
+            if ($id) {
+                $establishment->code = $originalCode;
             }
             $establishment->has_igv_31556 = $has_igv_31556;
             $establishment->email = $request->email;
@@ -180,6 +196,15 @@ class EstablishmentController extends Controller
 
     public function changeUserEstablishment(Request $request)
     {
+        // El selector de sucursal solo se muestra al admin: sin esta comprobación
+        // cualquier usuario podía pasarse a otra sucursal (series, caja, stock).
+        if (auth()->user()->type !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Solo un administrador puede cambiar de establecimiento.',
+            ], 403);
+        }
+
         $request->validate([
             'establishment_id' => ['required', 'integer', 'exists:tenant.establishments,id'],
         ]);
@@ -192,5 +217,46 @@ class EstablishmentController extends Controller
             'success' => true,
             'message' => 'Establecimiento actualizado con éxito',
         ], 200);
+    }
+    
+    private function deleteEstablishmentLogoFile($logoPath)
+    {
+        if (empty($logoPath) || !is_string($logoPath)) return;
+
+        $normalized = str_replace('\\', '/', $logoPath);
+        $basename = basename($normalized);
+
+        if (empty($basename)) return;
+
+        $storagePath = 'public/uploads/logos/' . $basename;
+
+        try {
+            if (Storage::exists($storagePath)) {
+                Storage::delete($storagePath);
+            }
+        } catch (Exception $e) {
+            $this->generalWriteErrorLog($e);
+        }
+    }
+
+    public function deleteLogo($id)
+    {
+        try {
+            $establishment = Establishment::findOrFail($id);
+
+            if ($establishment->logo) {
+                $this->deleteEstablishmentLogoFile($establishment->logo);
+                $establishment->logo = null;
+                $establishment->save();
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Logo eliminado con éxito',
+            ];
+        } catch (Exception $e) {
+            $this->generalWriteErrorLog($e);
+            return $this->generalResponse(false, 'Error al eliminar el logo: ' . $e->getMessage());
+        }
     }
 }

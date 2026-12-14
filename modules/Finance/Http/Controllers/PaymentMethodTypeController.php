@@ -61,11 +61,22 @@ class PaymentMethodTypeController extends Controller
             'date_end'   => $data_of_period['d_end'],
         ];
 
-        $payment_method_types = PaymentMethodType::whereFilterPayments($params)->get();
+        // Solo medios de pago: las condiciones de pago (Crédito, A 30 días,
+        // Contado...) viven en la misma tabla pero nunca reciben cobros.
+        $payment_method_types = PaymentMethodType::where('is_credit', 0)
+            ->where('is_payment_medium', true)
+            ->whereFilterPayments($params)
+            ->get();
         $expense_method_types = ExpenseMethodType::whereFilterPayments($params)->get();
 
         $records_by_pmt = $this->getRecordsByPaymentMethodTypes($payment_method_types);
-        $records_by_emt = $this->getRecordsByExpenseMethodTypes($expense_method_types);
+        // Catálogo antiguo de métodos de gasto: solo se muestra la fila si tuvo
+        // movimientos en el periodo (los gastos nuevos usan el catálogo común).
+        $records_by_emt = $this->getRecordsByExpenseMethodTypes($expense_method_types)
+            ->filter(function ($row) {
+                return (float) $row['expense_payment'] != 0;
+            })
+            ->values();
         $totals = $this->getTotalsPaymentMethodType($records_by_pmt, $records_by_emt);
 
         return [
@@ -115,6 +126,14 @@ class PaymentMethodTypeController extends Controller
     {
         $id = $request->input('id');
         $unit_type = PaymentMethodType::findOrFail($id);
+
+        if ($request->boolean('is_active') && $unit_type->hasNoUse()) {
+            return [
+                'success' => false,
+                'message' => 'Este método no sirve para cobrar ni para pagar. Edítalo y marca al menos un uso para activarlo.',
+            ];
+        }
+
         $unit_type->is_active = $request->boolean('is_active') ? 1 : 0;
         $unit_type->save();
 

@@ -76,7 +76,7 @@
                             <td class="text-start" v-if="columns.user.visible">
                                 {{ row.user_name }}
                             </td>
-                            <td class="text-center">{{ row.total }}</td>
+                            <td class="text-center">{{ formatDecimal(row.total) }}</td>
                             <td class="text-center">
                                 {{ row.state_description }}
                             </td>
@@ -90,8 +90,10 @@
 
 <script>
 import DataTable from "../../components/DataTableOrderNotesConsolidated.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     components: { DataTable },
     data() {
         return {

@@ -38,7 +38,7 @@
             </table>
         </div>
         <br>
-        @if(!empty($records))
+        @if(count($records) > 0)
             <div class="">
                 <div class=" ">
                     <table class="">
@@ -67,23 +67,22 @@
                             @foreach($records as $key => $value)
                             <tr>
                                 <td>{{$loop->iteration}}</td>
-                                <td>{{$value->name}}</td>
-                                <td>{{$value->identity_document_type->description}}</td>
-                                <td>{{$value->number}}</td>
-                                <td>{{$value->sex}}</td>
-                                <td>{{$value->ocupation}}</td>
-                                <td >{{ $value->age }}</td>
-                                <td >{{ $value->civil_status }}</td>
-                                <td >{{ $value->nacionality }}</td>
-                                <td>{{ $value->origin}}</td>
-                                <td>{{ $value->room_number}}</td>
-                                <td>{{ $value->date_entry}}</td>
-                                <td>{{ $value->time_entry}}</td>
-                                <td>{{ $value->date_exit}}</td>
-                                <td>{{ $value->time_exit}}</td>
-                                <td>{{ $value->document->number_full}}</td>
-                                <td>{{ $value->document->total}}</td>
-                        
+                                <td>{{ $value['name'] }}</td>
+                                <td>{{ $value['identity_document_type_description'] }}</td>
+                                <td>{{ $value['number'] }}</td>
+                                <td>{{ $value['sex'] }}</td>
+                                <td>{{ $value['ocupation'] }}</td>
+                                <td>{{ $value['age'] }}</td>
+                                <td>{{ $value['civil_status'] }}</td>
+                                <td>{{ $value['nacionality'] }}</td>
+                                <td>{{ $value['origin'] }}</td>
+                                <td>{{ $value['room_number'] }}</td>
+                                <td>{{ $value['date_entry'] }}</td>
+                                <td>{{ $value['time_entry'] }}</td>
+                                <td>{{ $value['date_exit'] }}</td>
+                                <td>{{ $value['time_exit'] }}</td>
+                                <td>{{ $value['document'] }}</td>
+                                <td>{{ $value['total'] }}</td>
                             </tr>
                             @endforeach
                         </tbody>

@@ -4,13 +4,13 @@
     $accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
 
     $establishment = $document->establishment;
-    $customer = $document->customer;
+    $customer = \App\CoreFacturalo\Helpers\Template\TemplateHelper::syncCustomerUbigeo($document->customer);
     $invoice = $document->invoice;
     $document_base = ($document->note) ? $document->note : null;
 
     //$path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style1.css');
     $document_number = $document->series.'-'.str_pad($document->number, 8, '0', STR_PAD_LEFT);
-    $accounts = \App\Models\Tenant\BankAccount::where('show_in_documents', true)->get();
+    $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->where('show_in_documents', true)->get();
 
     if($document_base) {
 
@@ -26,7 +26,7 @@
     $document->load('reference_guides');
     
     $total_payment = $document->payments->sum('payment');
-    $balance = ($document->total - $total_payment) - $document->payments->sum('change');
+    $balance = ($document->total + (method_exists($document, 'collectedTipAmount') ? $document->collectedTipAmount() : 0) - $total_payment) - $document->payments->sum('change');
 
     $totalProductos = count($document->items);
     $totalFilas = 6 + $totalProductos;
@@ -87,12 +87,12 @@
 @if($document->state_type->id == '11')
     <div class="company_logo_box" style="position: absolute; text-align: center; top: 30%; left: 0; right: 0;">
         <img 
-            src="data:{{ mime_content_type(public_path('status_images/anulado.png')) }};base64,{{ base64_encode(file_get_contents(public_path('status_images/anulado.png'))) }}" 
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri('status_images/anulado.png') }}" 
             alt="anulado" 
             style="opacity: 0.6; max-width: 300px; width: auto; height: auto;"
         >
     </div>
-@else
+@elseif(!\App\CoreFacturalo\Helpers\Template\TemplateHelper::isTestDocument($document, $configuration ?? null))
     <div class="item_watermark" style="
         position: absolute;
         top: 35%;
@@ -103,7 +103,7 @@
     ">
     @if (isset($logo))
         <img 
-            src="data:{{ mime_content_type(public_path("{$logo}")) }};base64,{{ base64_encode(file_get_contents(public_path("{$logo}"))) }}" 
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}" 
             alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" 
             style="width: 100%; height: auto; object-fit: contain; opacity: 0.1;"
         >
@@ -113,25 +113,16 @@
 @if($document->state_type->id == '09')
     <div style="position: absolute; width: 100%; text-align: center; top:30%; left: 0; right: 0; margin: auto;">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."rechazado.png") }}"
             alt="rechazado" class="" style="opacity: 0.6; width: 50%;">
     </div>
 @endif
-@if(isset($configuration['is_preview']) && $configuration['is_preview'])
+@if(\App\CoreFacturalo\Helpers\Template\TemplateHelper::isTestDocument($document, $configuration ?? null))
     <div style="position: absolute; width: 100%; text-align: center; top:30%; left: 0; right: 0; margin: auto;">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."vista_previa.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."vista_previa.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri(\App\CoreFacturalo\Helpers\Template\TemplateHelper::testDocumentStampPath($configuration ?? null)) }}"
             alt="vista previa" class="" style="opacity: 0.6; width: 50%;">
     </div>
-@endif
-@if ($type->soap_type_id === '01')
-    <table class="full-width">
-        <tr>
-            <td style="width: 100%;text-align: center">
-                <span style="color: red; font-weight: bold; font-size: 1.6rem;">Esta factura es solo de prueba</span>
-            </td>
-        </tr>
-    </table>
 @endif
 <table class="full-width">
 
@@ -139,7 +130,7 @@
         @if($company->logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("{$logo}"))}};base64, {{base64_encode(file_get_contents(public_path("{$logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 250px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 250px;">
                 </div>
             </td>
             <td width="40%" class="text-center">
@@ -430,7 +421,7 @@
         <tr class="">
             <th class="border-top-bottom text-center py-1 desc" class="cell-solid"  width="8%">CÓDIGO</th>
             <th class="border-top-bottom text-center py-1 desc" class="cell-solid"  width="6%">CANT.</th>
-            <th class="border-top-bottom text-center py-1 desc" class="cell-solid"  width="6%">U.M.</th>
+            <th class="border-top-bottom text-center py-1 desc" class="cell-solid"  width="9%">U.M.</th>
             <th class="border-top-bottom text-center py-1 desc" class="cell-solid">DESCRIPCIÓN</th>
             @php
                 $showSerieColumn = false;
@@ -460,8 +451,8 @@
                 LOTE
             </th> @endif
             @if($showLoteColumn) <th class="border-top-bottom text-center py-1 desc" class="cell-solid"> F. VENC. </th> @endif
+            <th class="border-top-bottom text-center py-1 desc" class="cell-solid"  width="8%">V.UNIT</th>
             <th class="border-top-bottom text-center py-1 desc col-total" class="cell-solid">P.UNIT</th>
-            <th class="border-top-bottom text-center py-1 desc" class="cell-solid"  width="8%">SIN IGV</th>
             <th class="border-top-bottom text-center py-1 desc col-total" class="cell-solid">TOTAL</th>
         </tr>
     </thead>
@@ -476,6 +467,9 @@
             $colspan_total++;
             $colspan_total++;
         }
+
+        $total_items = $document->items->sum('quantity');
+        $total_items_display = ((int)$total_items == $total_items) ? (int)$total_items : $total_items;
     @endphp
     <tbody class="">
         @foreach($document->items as $row)
@@ -488,10 +482,10 @@
                         {{ number_format($row->quantity, 0) }}
                     @endif
                 </td>
-                <td class="p-1 text-center align-top desc cell-solid-rl">{{ $row->item->unit_type_id }}</td>
+                <td class="p-1 text-center align-top desc cell-solid-rl" style="white-space:nowrap;">{{ func_unit_type_display_mode() === 'code' ? ($row->item->unit_type_id === 'NIU' ? 'UNIDADES' : $row->item->unit_type_id) : func_unit_type_display($row->item->unit_type_id) }}</td>
                 <td class="p-1 text-left align-top desc text-upp cell-solid-rl">
                     @if($row->name_product_pdf)
-                        {!!$row->name_product_pdf!!}
+                        <div style="white-space:pre-line;line-height:1.35;">{!! \App\CoreFacturalo\Helpers\Template\TemplateHelper::formatNameProductPdfForTicket($row->name_product_pdf) !!}</div>
                     @else
                         {!!$row->item->description!!}
                     @endif
@@ -510,14 +504,18 @@
                     @endif
                     {{-- @if($row->discounts)
                         @foreach($row->discounts as $dtos)
-                            <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                            @if(!($dtos->from_global_distribution ?? false))
+                                <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                            @endif
                         @endforeach
                     @endif --}}
 
                     @if($row->item->is_set == 1)
                      <br>
                      @inject('itemSet', 'App\Services\ItemSetService')
-                        {{join( "-", $itemSet->getItemsSet($row->item_id) )}}
+                        @foreach ($itemSet->getItemsSet($row->item_id) as $item)
+                            {{ $item }}<br>
+                        @endforeach
                     @endif
                 </td>
                 @empty($showSerieColumn) @else
@@ -542,8 +540,8 @@
                 @endif
                 @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
                 @php
-                    $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                    $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+                    $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+                    $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
                 @endphp
 
                 @if($showLoteColumn)
@@ -568,8 +566,8 @@
                         {{ $cleanedDate }}
                     </td>
                 @endif
-                <td class="p-1 text-center align-top desc cell-solid-rl">{{ number_format($row->unit_price, 2) }}</td>
                 <td class="p-1 text-center align-top desc cell-solid-rl">{{ number_format($row->unit_value, 2) }}</td>
+                <td class="p-1 text-center align-top desc cell-solid-rl">{{ number_format($row->unit_price, 2) }}</td>
                 <td class="p-1 text-center align-top desc cell-solid-rl">{{ number_format($row->total, 2) }}</td>
             </tr>
 
@@ -728,12 +726,13 @@
         <tr>
 
             <td class="p-1 text-right align-top desc cell-solid font-bold" colspan="{{ $colspan_total }}">
-                IGV. {{$document->currency_type->symbol}}
+                IGV ({{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::getDocumentIgvPercentage($document) }}%). {{$document->currency_type->symbol}}
             </td>
             <td class="p-1 text-right align-top desc cell-solid font-bold">{{ number_format($document->total_igv, 2) }}</td>
         </tr>
         <tr>
-            <td class="p-1 text-right align-top desc cell-solid font-bold" colspan="{{ $colspan_total }}">
+            <td style="white-space: nowrap;" class="p-1 text-left font-bold desc cell-solid"><strong>Productos: {{ $total_items_display }}</strong></td>
+            <td class="p-1 text-right align-top desc cell-solid font-bold" colspan="{{ $colspan_total - 1 }}">
                 TOTAL A PAGAR. {{$document->currency_type->symbol}}
             </td>
             <td class="p-1 text-right align-top desc cell-solid font-bold">{{ number_format($document->total, 2) }}</td>

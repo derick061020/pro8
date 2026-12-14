@@ -4388,7 +4388,22 @@ window.theme.fn = {
             this.sidebars.left.$nano.nanoScroller({
                 scrollTop: initialPosition,
                 alwaysVisible: true,
-                preventPageScrolling: $html.hasClass( 'fixed' )
+                preventPageScrolling: $html.hasClass( 'fixed' ),
+                // nanoScroller mide el menú en CADA evento resize, en forma
+                // síncrona; con un modal grande abierto eso fuerza el layout de
+                // toda la página decenas de veces. Se recalcula una sola vez al
+                // terminar de redimensionar.
+                disableResize: true
+            });
+
+            var $leftNano = this.sidebars.left.$nano,
+                leftNanoResizeTimer;
+
+            $( window ).on( 'resize orientationchange', function() {
+                clearTimeout( leftNanoResizeTimer );
+                leftNanoResizeTimer = setTimeout(function() {
+                    $leftNano.nanoScroller();
+                }, 150);
             });
 
             return this;

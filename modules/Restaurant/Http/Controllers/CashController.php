@@ -52,6 +52,7 @@ class CashController extends Controller
                         ->where($request->column, 'like', "%{$request->value}%")
                         ->where('reference_number', 'like', "%{$request->reference_number}%")
                         ->whereTypeUser()
+                        ->with('user')
                         ->orderBy('date_closed', 'DESC')
                         ->orderBy('time_closed', 'DESC');
 
@@ -150,75 +151,17 @@ class CashController extends Controller
     }
 
 
+    /**
+     * El cierre es el mismo para todas las cajas.
+     *
+     * Esta copia sumaba el TOTAL de cada comprobante en lugar de sus pagos, con
+     * lo que una venta al credito entraba entera como efectivo. Delegar deja un
+     * unico cierre: con transaccion, verificacion de estado, control de mesas
+     * pendientes y el saldo tomado del libro de caja.
+     */
     public function close($id) {
 
-        $cash = Cash::findOrFail($id);
-
-        // dd($cash->cash_documents);
-
-        $cash->date_closed = date('Y-m-d');
-        $cash->time_closed = date('H:i:s');
-
-        $final_balance = 0;
-        $income = 0;
-
-        foreach ($cash->cash_documents as $cash_document) {
-
-
-            if($cash_document->sale_note){
-
-                if(in_array($cash_document->sale_note->state_type_id, ['01','03','05','07','13'])){
-                    $final_balance += ($cash_document->sale_note->currency_type_id == 'PEN') ? $cash_document->sale_note->total : ($cash_document->sale_note->total * $cash_document->sale_note->exchange_rate_sale);
-                }
-
-                // $final_balance += $cash_document->sale_note->total;
-
-            }
-            else if($cash_document->document){
-
-                if(in_array($cash_document->document->state_type_id, ['01','03','05','07','13'])){
-                    $final_balance += ($cash_document->document->currency_type_id == 'PEN') ? $cash_document->document->total : ($cash_document->document->total * $cash_document->document->exchange_rate_sale);
-                }
-
-                // $final_balance += $cash_document->document->total;
-
-            }
-            else if($cash_document->expense_payment){
-
-                if($cash_document->expense_payment->expense->state_type_id == '05'){
-                    $final_balance -= ($cash_document->expense_payment->expense->currency_type_id == 'PEN') ? $cash_document->expense_payment->payment:($cash_document->expense_payment->payment  * $cash_document->expense_payment->expense->exchange_rate_sale);
-                }
-
-                // $final_balance -= $cash_document->expense_payment->payment;
-
-            }
-            else if($cash_document->purchase){
-                if(in_array($cash_document->purchase->state_type_id, ['01','03','05','07','13'])){
-                    if($cash_document->purchase->total_canceled == 1) {
-                        $final_balance -= ($cash_document->purchase->currency_type_id == 'PEN') ? $cash_document->purchase->total : ($cash_document->purchase->total * $cash_document->purchase->exchange_rate_sale);
-                    }
-
-                }
-            }
-
-            // else if($cash_document->purchase){
-            //     $final_balance -= $cash_document->purchase->total;
-            // }
-            // else if($cash_document->expense){
-            //     $final_balance -= $cash_document->expense->total;
-            // }
-
-        }
-
-        $cash->final_balance = round($final_balance + $cash->beginning_balance, 2);
-        $cash->income = round($final_balance, 2);
-        $cash->state = false;
-        $cash->save();
-
-        return [
-            'success' => true,
-            'message' => 'Caja cerrada con éxito',
-        ];
+        return app(\App\Http\Controllers\Tenant\CashController::class)->close($id);
 
     }
 
@@ -330,33 +273,32 @@ class CashController extends Controller
     }
 
 
+    /**
+     * El mismo reporte de caja que el resto del sistema.
+     *
+     * Antes esta copia renderizaba su propia vista, que recorria los
+     * cash_documents con su propia aritmetica y recibia los totales por metodo
+     * de pago en cero para que la plantilla los recalculara por su cuenta.
+     */
     public function report($cash) {
 
-
         $cash = Cash::query()->findOrFail($cash);
-        $company = Company::query()->first();
 
-        $methods_payment = collect(PaymentMethodType::all())->transform(function($row){
-            return (object)[
-                'id' => $row->id,
-                'name' => $row->description,
-                'sum' => 0
-            ];
-        });
+        $content = app(\Modules\CashReport\Services\CashReportRenderer::class)->pdfContent('cash', $cash);
 
-        set_time_limit(0);
+        $temp = tempnam(sys_get_temp_dir(), 'cash_report_');
+        file_put_contents($temp, $content);
 
-        $pdf = PDF::loadView('tenant.cash.report_pdf', compact("cash", "company", "methods_payment"));
-
-        $filename = "Reporte_POS - {$cash->user->name} - {$cash->date_opening} {$cash->time_opening}";
-
-        return $pdf->stream($filename.'.pdf');
+        return response()->file($temp, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Reporte de caja"',
+        ])->deleteFileAfterSend(true);
     }
 
     public function report_general()
     {
         $cashes = Cash::select('id')->where('apply_restaurant', 1)->whereDate('date_opening', date('Y-m-d'))->pluck('id');
-        $cash_documents =  CashDocument::whereIn('cash_id', $cashes)->get();
+        $cash_documents =  CashDocument::whereIn('cash_id', $cashes)->with(['sale_note', 'document'])->get();
         // dd($cash_documents);
 
         $company = Company::first();
@@ -368,32 +310,21 @@ class CashController extends Controller
 
     }
 
+    /**
+     * Legacy: productos del turno. La logica vive en Modules\CashReport.
+     */
     public function report_products($id)
     {
-
-        $data = $this->getDataReport($id);
-        $pdf = PDF::loadView('tenant.cash.report_product_pdf', $data);
-        $filename = "Reporte_POS_PRODUCTOS - {$data['cash']->user->name} - {$data['cash']->date_opening} {$data['cash']->time_opening}";
-
-        return $pdf->stream($filename.'.pdf');
-
+        return app(\Modules\CashReport\Services\CashReportRenderer::class)
+            ->render('products', Cash::findOrFail($id), ['action' => 'preview']);
     }
 
     public function report_products_excel($id)
     {
+        $renderer = app(\Modules\CashReport\Services\CashReportRenderer::class);
+        $cash = Cash::findOrFail($id);
 
-        $data = $this->getDataReport($id);
-        $filename = "Reporte_POS_PRODUCTOS - {$data['cash']->user->name} - {$data['cash']->date_opening} {$data['cash']->time_opening}";
-
-        $cashProductExport = new CashProductExport();
-        $cashProductExport
-            ->documents($data['documents'])
-            ->company($data['company'])
-            ->cash($data['cash']);
-        // return $cashProductExport->view();
-        return $cashProductExport
-                ->download($filename.'.xlsx');
-
+        return $renderer->excelExport('products', $cash)->download($renderer->filename('products', $cash).'.xlsx');
     }
 
 

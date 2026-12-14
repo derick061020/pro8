@@ -42,7 +42,7 @@
             $requirement->push();
             return response()->json([
                                         'data'    => $requirement->getCollectionData(),
-                                        'message' => "El requerimiento se ha guardado exitsamente",
+                                        'message' => "El requerimiento se ha guardado exitosamente",
                                         'succes'  => true,
                                     ], 200);
 
@@ -68,7 +68,7 @@
 
             return response()->json([
                                         'data'    => $data,
-                                        'message' => 'El requerimiento se ha actualizado exitsamente',
+                                        'message' => 'El requerimiento se ha actualizado exitosamente',
                                         'succes'  => true,
                                     ], 200);
 

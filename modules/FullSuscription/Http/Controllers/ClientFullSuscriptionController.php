@@ -5,6 +5,7 @@
     use App\Http\Controllers\SearchCustomerController;
     use App\Http\Controllers\Tenant\PersonController;
     use App\Http\Requests\Tenant\PersonRequest;
+    use App\Services\Crud\SubscriptionCrudService;
     use App\Models\Tenant\Catalogs\Country;
     use App\Models\Tenant\Catalogs\Department;
     use App\Models\Tenant\Catalogs\District;
@@ -18,7 +19,6 @@
     use Illuminate\View\View;
     use Modules\FullSuscription\Http\Resources\SuscriptionPersonCollection;
     use Modules\FullSuscription\Models\Tenant\FullSuscriptionServerDatum;
-    use Modules\FullSuscription\Models\Tenant\FullSuscriptionUserDatum;
 
     class ClientFullSuscriptionController extends FullSuscriptionController
     {
@@ -156,39 +156,14 @@
             $servers = ($request->has('servers'))?$request->servers:null;
             $demo = [];
             $person_id = $data['id'];
+
+            // Servidores y datos extra: compartido con la API (/api/subscriptions/subscribers).
+            // El web edita un servidor por id sin acotar al cliente, como antes.
+            $service = app(SubscriptionCrudService::class);
             if(!empty($servers)) {
-                foreach ($servers as $server) {
-                    $server_data = (isset($server['id'])) ?
-                        FullSuscriptionServerDatum::find($server['id']) :
-                        new FullSuscriptionServerDatum($server);
-                    $server_data
-                        ->setPersonId($person_id)
-                        ->setHost($server['host'] ?? null)
-                        ->setIp($server['ip'] ?? null)
-                        ->setUser($server['user'] ?? null)
-                        ->setPassword($server['password'] ?? null)
-                        ->push();
-
-                }
+                $service->saveSubscriberServers($person_id, $servers, false);
             }
-            $extra_fields = [];
-
-            $extra_data_req = $request->all();
-            $extra_fields['discord_user'] = $extra_data_req['discord_user'] ?? null;
-            $extra_fields['slack_channel'] = $extra_data_req['slack_channel'] ?? null;
-            $extra_fields['discord_channel'] = $extra_data_req['discord_channel'] ?? null;
-            $extra_fields['gitlab_user'] = $extra_data_req['gitlab_user'] ?? null;
-            $extra_data = FullSuscriptionUserDatum::where('person_id', $person_id)->first();
-            if (empty($extra_data)) {
-                $extra_data = new FullSuscriptionUserDatum($extra_fields);
-            }
-            $extra_data
-                ->setPersonId($person_id)
-                ->setDiscordUser($extra_fields['discord_user'])
-                ->setSlackChannel($extra_fields['slack_channel'])
-                ->setDiscordChannel($extra_fields['discord_channel'])
-                ->setGitlabUser($extra_fields['gitlab_user'])
-                ->push();
+            $service->saveSubscriberExtras($person_id, $request->all());
 
             $data[] = $demo;
             return $data;

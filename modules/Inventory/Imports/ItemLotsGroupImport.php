@@ -24,7 +24,7 @@ class ItemLotsGroupImport implements ToCollection
 
     public function collection(Collection $rows)
     {
-        $total = count($rows);
+        $total = max(count($rows) - 1, 0);
         $warehouse_id = request('warehouse_id');
         $registered = 0;
         $inventory_transaction_id = '102'; //Entrada por importacion masiva (xlsx)
@@ -33,8 +33,9 @@ class ItemLotsGroupImport implements ToCollection
         unset($rows[0]);
 
         // dd($rows);
-        foreach ($rows as $row) 
+        foreach ($rows as $index => $row) 
         {
+            $row_number = $index + 1;
             $internal_id = $row[0];
             $lot_code = $row[1];
             $stock = $row[2];
@@ -68,26 +69,28 @@ class ItemLotsGroupImport implements ToCollection
         
                     $res = app(InventoryController::class)->store_transaction($request);
 
-                    $this->setResponse($res['success'], $res['message']);
+                    $this->setResponse($res['success'], $res['success'] ? $res['message'] : "Fila {$row_number}: {$res['message']}");
 
-        
-                    $registered += 1;
+                    if ($res['success']) {
+                        $registered += 1;
+                    }
                 }
                 else
                 {
-                    $this->setResponse(false, "El producto no maneja lotes.");
+                    $this->setResponse(false, "Fila {$row_number}: el producto {$internal_id} no maneja lotes.");
                 }
             }
             else
             {
-                $this->setResponse(false, "El producto con código interno {$internal_id} no existe.");
+                $this->setResponse(false, "Fila {$row_number}: el producto con código interno {$internal_id} no existe.");
             }
 
         }
 
         Log::info("Log de lotes importados: ". json_encode($this->response));
 
-        $this->data = compact('total', 'registered');
+        $errors = $this->getErrors();
+        $this->data = compact('total', 'registered', 'errors');
 
     }
 
@@ -106,6 +109,21 @@ class ItemLotsGroupImport implements ToCollection
         ];
     }
     
+
+    /**
+     * Mensajes de las filas que no se registraron.
+     *
+     * @return array
+     */
+    public function getErrors()
+    {
+        return collect($this->response ?? [])
+            ->where('success', false)
+            ->pluck('message')
+            ->values()
+            ->all();
+    }
+
 
     public function getData()
     {

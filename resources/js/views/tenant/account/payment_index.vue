@@ -75,7 +75,7 @@
                   <button
                     v-if="canPay(record)"
                     type="button"
-                    class="btn btn-info btn-xs"
+                    class="btn btn-xs btn-info btn-shad btn-shad-text"
                     @click.prevent="clickPayment(record)"
                   >
                     Pagar

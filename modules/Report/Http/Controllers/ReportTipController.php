@@ -38,7 +38,13 @@ class ReportTipController extends Controller
         
         FunctionsHelper::setDateInPeriod($request, $date_start, $date_end);
 
-        return Tip::with(['origin'])->whereBetween('origin_date_of_issue', [$date_start, $date_end])->latest();
+        // Las propinas de ventas anuladas o rechazadas no son del empleado.
+        return Tip::with(['origin'])
+            ->whereBetween('origin_date_of_issue', [$date_start, $date_end])
+            ->whereHasMorph('origin', [\App\Models\Tenant\Document::class, \App\Models\Tenant\SaleNote::class], function ($query) {
+                $query->whereNotIn('state_type_id', ['09', '11']);
+            })
+            ->latest();
 
     }
 

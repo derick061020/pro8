@@ -23,7 +23,8 @@ class ConsignedController extends Controller
 
     public function records(Request $request)
     {
-        $records = Consigned::all();
+        // paginate() es del query builder: sobre la colección de all() daba 500
+        $records = Consigned::query()->orderBy('id', 'desc');
 
         return new ConsignedCollection($records->paginate(config('tenant.items_per_page')));
     }
@@ -117,6 +118,13 @@ class ConsignedController extends Controller
                 'message' => 'Debe ingresar ubigeo',
             ];
         }
+        if (!\App\Models\Tenant\Person::whereKey($request->input('person_id'))->exists()) {
+            return [
+                'success' => false,
+                'message' => 'El cliente no existe',
+            ];
+        }
+
         $addressFound = PersonAddress::where('district_id', $location_id[2])
             ->where('person_id', $request->person_id)
             ->where('address', $request->address)->first();
@@ -149,7 +157,8 @@ class ConsignedController extends Controller
         $person_address->address = $request->address;
         $person_address->phone = $request->telephone;
         $person_address->main = 0;
-        $person_address->establishment_code = $request->establishment_code;
+        // La columna no admite NULL: sin código se usa el del domicilio fiscal ('0000', su valor por defecto)
+        $person_address->establishment_code = $request->input('establishment_code') ?: '0000';
         $person_address->has_consigned = 1 ; 
         $person_address->consigned_id = $consignedFound ? $consignedFound->id : $consigned->id;
         $person_address->save();

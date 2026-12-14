@@ -92,35 +92,24 @@
                     >
                     </el-input-number>
                 </div>
-                <div class="col-12">
-                    &nbsp;
-                </div>
-                <div class="col-4">
-                    &nbsp;
-                </div>
-                <div class="col-4">
-                    <el-button
-                        class="submit"
-                        style="width: 100%;"
-                        @click.prevent="clickClose">
-                        Cerrar
-                    </el-button>
-                </div>
-                <div class="col-4">
-                    <el-button
-                        :disabled="!fullLoad || transfer_amount.amount_transform == 0"
-                        class="submit "
-                        style="width: 100%;"
-                        type="primary"
-                        @click.prevent="transferAmount">
-                        <i class="fa fa-cash-register"></i>
-                        Transferir
-                    </el-button>
-                </div>
 
 
             </div>
         </div>
+        <span slot="footer" class="dialog-footer">
+            <el-button
+                class="second-buton"
+                @click.prevent="clickClose">
+                Cerrar
+            </el-button>
+            <el-button
+                :disabled="!fullLoad || transfer_amount.amount_transform == 0"
+                type="primary"
+                @click.prevent="transferAmount">
+                <i class="fa fa-cash-register"></i>
+                Transferir
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -130,6 +119,7 @@ import {mapActions, mapState} from "vuex/dist/vuex.mjs";
 export default {
     props: [
         'showDialogTransfer',
+        'reloadAccounts',
     ],
     computed: {
         ...mapState([
@@ -255,10 +245,19 @@ export default {
         transferAmount() {
             this.$http.post(`/${this.resource}/transfer`, {data: this.transfer_amount}).then((resource) => {
                 let data = resource.data;
-                this.cashs = data.cash
-            }).then(() => {
+                // Antes se cerraba igual aunque el servidor rechazara el traspaso.
+                if (data.success === false) {
+                    this.$message.error(data.message || 'No se pudo registrar el traspaso.')
+                    return
+                }
+                this.$message.success(data.message || 'Traspaso registrado.')
                 this.$emit('reloadAccounts', true)
+                if (typeof this.reloadAccounts === 'function') {
+                    this.reloadAccounts()
+                }
                 this.clickClose()
+            }).catch((error) => {
+                this.$message.error((error.response && error.response.data && error.response.data.message) || 'No se pudo registrar el traspaso.')
             })
 
         },

@@ -22,7 +22,7 @@
                         </el-option>
                     </el-select>
                 </div>
-                <div class="col-3">
+                <div class="col-3" v-if="enableGlobalDiscount">
                     <el-switch v-model="enabled_discount"
                                         active-text="Descuento"
                                         class="control-label font-weight-semibold m-0 text-center m-b-0"
@@ -35,6 +35,7 @@
                         <label class="control-label">Ingrese monto</label>
                         <el-input ref="enter_amount"
                                     v-model="enter_amount"
+                                    @focus="$event.target.select()"
                                     @input="enterAmount()"
                                     @keyup.enter.native="keyupEnterAmount()">
                             <template slot="prepend" style="px-1">{{ currencyTypeActive.symbol }}</template>
@@ -50,11 +51,11 @@
                             <template slot="prepend">{{currencyTypeActive.symbol}}</template>
                         </el-input> -->
                         <h4 class="control-label font-weight-semibold m-0 text-center m-b-0">
-                            {{ currencyTypeActive.symbol }} {{ difference }}</h4>
+                            {{ currencyTypeActive.symbol }} {{ formatDecimal(difference) }}</h4>
                     </div>
                 </div>
                 <div class="col-5">
-                    <button class="btn btn-sm btn-block btn-primary" @click="clickAddPayment()">
+                    <button class="btn btn-sm w-100 btn-primary" @click="clickAddPayment()">
                         Agregar Pagos
                     </button>
                 </div>
@@ -72,7 +73,7 @@
                     <div :key="pay.id"
                             class="col-lg-5">
                         <label><strong>{{ currencyTypeActive.symbol }}
-                                        {{ pay.payment }}</strong> </label>
+                                        {{ formatDecimal(pay.payment) }}</strong> </label>
                     </div>
                 </template>
             </div>
@@ -82,6 +83,7 @@
                         <label class="control-label">Monto descuento</label>
                         <el-input v-model="discount_amount"
                                     :disabled="!enabled_discount"
+                                    @focus="$event.target.select()"
                                     @input="inputDiscountAmount()">
                             <template slot="prepend">{{ currencyTypeActive.symbol }}</template>
                         </el-input>
@@ -95,7 +97,7 @@
                         <div class="col-md-6 col-lg-6">
                             <div class="form-group">
                                 <label class="control-label">N° Placa</label>
-                                <el-input v-model="form.plate_number" type="textarea"></el-input>
+                                <el-input v-model="form.plate_number" type="textarea" @focus="$event.target.select()"></el-input>
                             </div>
                         </div>
                     </div>
@@ -111,7 +113,7 @@
                             <div class="col-sm-6 py-1 text-right">
                                 <p class="font-weight-semibold mb-0">
                                     {{ currencyTypeActive.symbol }}
-                                    {{ form.total_taxed }}
+                                    {{ formatDecimal(form.total_taxed) }}
                                 </p>
                             </div>
                         </div>
@@ -122,7 +124,7 @@
                             <div class="col-sm-6 py-1 text-right">
                                 <p class="font-weight-semibold mb-0">
                                     {{ currencyTypeActive.symbol }}
-                                    {{ form.total_igv }}
+                                    {{ formatDecimal(form.total_igv) }}
                                 </p>
                             </div>
                         </div>
@@ -133,7 +135,7 @@
                             <div class="col-sm-6 py-1 text-right">
                                 <p class="font-weight-semibold mb-0">
                                     {{ currencyTypeActive.symbol }}
-                                    {{ form.total_plastic_bag_taxes }}
+                                    {{ formatDecimal(form.total_plastic_bag_taxes) }}
                                 </p>
                             </div>
                         </div>
@@ -145,7 +147,7 @@
                             </div>
                             <div class="col-sm-6 py-1 text-right">
                                 <p class="font-weight-semibold mb-0">
-                                    {{ currencyTypeActive.symbol }} {{form.total_taxed}}
+                                    {{ currencyTypeActive.symbol }} {{ formatDecimal(form.total_taxed) }}
                                 </p>
                             </div>
                         </div>
@@ -155,7 +157,7 @@
                             </div>
                             <div class="col-sm-6 py-1 text-right">
                                 <p class="font-weight-semibold mb-0">
-                                    {{ currencyTypeActive.symbol }}{{ form.total_igv }}
+                                    {{ currencyTypeActive.symbol }}{{ formatDecimal(form.total_igv) }}
                                 </p>
                             </div>
                         </div>
@@ -165,18 +167,18 @@
                             <p class="font-weight-semibold mb-0">TOTAL</p>
                         </div>
                         <div class="col-sm-6 py-2 text-right">
-                            <h4 class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }} {{form.total}}</h4>
+                            <h4 class="font-weight-semibold mb-0">{{ currencyTypeActive.symbol }} {{ formatDecimal(form.total) }}</h4>
                         </div>
                     </div>
                     <div class="row m-0 p-0 h-25 d-flex align-items-center bg-white">
                         <div class="col-lg-6">
                             <button :disabled="button_payment"
-                                    class="btn btn-block btn-primary"
+                                    class="btn w-100 btn-primary"
                                     @click="clickPayment">PAGAR
                             </button>
                         </div>
                         <div class="col-lg-6">
-                            <button class="btn btn-block btn-danger"
+                            <button class="btn w-100 btn-danger"
                                     @click="clickCancel">CANCELAR
                             </button>
                         </div>
@@ -205,6 +207,12 @@
         <card-brands-form :external="true"
                           :recordId="null"
                           :showDialog.sync="showDialogNewCardBrand"></card-brands-form>
+
+        <discount-permission-form
+                    :showDialog.sync="showDialogDiscountPermission"
+                    :totalDiscountPercentage="totalDiscountPercentage"
+                    :sellers-discount-limit="sellersDiscountLimit"
+                    @tokenValidated="tokenValidated"></discount-permission-form>
     </div>
 </template>
 <style>
@@ -248,13 +256,15 @@ import CardBrandsForm from '../../card_brands/form.vue'
 import SaleNotesOptions from '../../sale_notes/partials/options.vue'
 import OptionsForm from './options.vue'
 import MultiplePaymentForm from './multiple_payment.vue'
+import DiscountPermissionForm from './discount_permission.vue'
 import { buhoprinter } from '@mixins/buhoprinter'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
-    components: {OptionsForm, CardBrandsForm, SaleNotesOptions, MultiplePaymentForm, Keypress},
-    mixins: [buhoprinter],
+    components: {OptionsForm, CardBrandsForm, SaleNotesOptions, MultiplePaymentForm, Keypress, DiscountPermissionForm},
+    mixins: [buhoprinter, decimalQuantity],
 
-    props: ['form', 'customer', 'configuration','currencyTypeActive', 'exchangeRateSale', 'is_payment', 'soapCompany', 'businessTurns', 'isPrint', 'rowsItems'],
+    props: ['form', 'customer', 'configuration', 'config', 'currencyTypeActive', 'exchangeRateSale', 'is_payment', 'soapCompany', 'businessTurns', 'isPrint', 'rowsItems', 'typeUser'],
     data() {
         return {
             enabled_discount: false,
@@ -264,6 +274,8 @@ export default {
             showDialogMultiplePayment: false,
             showDialogSaleNote: false,
             showDialogNewCardBrand: false,
+            showDialogDiscountPermission: false,
+            totalDiscountPercentage: 0,
             documentNewId: null,
             printTicketUrl: null,
             saleNotesNewId: null,
@@ -320,6 +332,19 @@ export default {
     mounted() {
         // console.log(this.currencyTypeActive)
     },
+    computed: {
+        enableGlobalDiscount() {
+            return !!(this.configuration && this.configuration.enable_global_discount);
+        },
+        appliesSellerDiscountRestriction() {
+            return !!(this.configuration
+                && this.configuration.restrict_seller_discount
+                && this.typeUser !== 'admin')
+        },
+        sellersDiscountLimit() {
+            return parseFloat(this.configuration && this.configuration.sellers_discount_limit) || 0
+        },
+    },
     methods: {
         handleFn113() {
             const code = this.form.document_type_id
@@ -357,11 +382,64 @@ export default {
             if (!this.enabled_discount) {
 
                 this.discount_amount = 0
+                this.form.token_validated_for_discount = false
                 this.deleteDiscountGlobal()
                 this.reCalculateTotal()
 
             }
 
+        },
+        getPendingDiscountPercentageFromInput() {
+            const value = parseFloat(this.discount_amount)
+            if (!value || isNaN(value) || value <= 0) return 0
+
+            const current = _.find(this.form.discounts, { discount_type_id: '03' })
+            let base = parseFloat(this.form.total)
+            if (current) {
+                base = _.round(base + parseFloat(current.amount || 0), 2)
+            }
+            if (!base || base <= 0) return 0
+
+            return (value / base) * 100
+        },
+        getDiscountPercentages() {
+            if (this.form.discounts) {
+                return _.sumBy(this.form.discounts, (discount) => {
+                    return discount.factor * 100
+                })
+            }
+            return 0
+        },
+        assertSellerDiscountWithinLimit() {
+            if (!this.appliesSellerDiscountRestriction) return true
+            if (this.form.token_validated_for_discount) return true
+
+            const percentage = this.getPendingDiscountPercentageFromInput()
+            if (percentage <= this.sellersDiscountLimit) return true
+
+            this.totalDiscountPercentage = _.round(percentage, 2)
+            this.showDialogDiscountPermission = true
+            return false
+        },
+        tokenValidated() {
+            this.form.token_validated_for_discount = true
+            this.inputDiscountAmount()
+        },
+        validateRestrictSellerDiscount() {
+            if (this.appliesSellerDiscountRestriction) {
+                const all_percentages = Math.max(
+                    this.getDiscountPercentages(),
+                    this.getPendingDiscountPercentageFromInput()
+                )
+
+                if (all_percentages > this.sellersDiscountLimit && !this.form.token_validated_for_discount) {
+                    this.totalDiscountPercentage = _.round(all_percentages, 2)
+                    this.showDialogDiscountPermission = true
+                    return { success: false }
+                }
+            }
+
+            return { success: true }
         },
         inputDiscountAmount() {
 
@@ -371,6 +449,10 @@ export default {
 
                     if (this.discount_amount >= this.form.total)
                         return this.$message.error("El monto de descuento debe ser menor al total de venta")
+
+                    if (!this.assertSellerDiscountWithinLimit()) {
+                        return
+                    }
 
                     this.deleteDiscountGlobal()
                     this.reCalculateTotal()
@@ -531,6 +613,7 @@ export default {
 
         },
         clickAddPayment() {
+            this.payments = JSON.parse(JSON.stringify(this.form.payments || []))
             this.showDialogMultiplePayment = true
         },
         reloadDataCardBrands(card_brand_id) {
@@ -759,6 +842,9 @@ export default {
         async clickPayment() {
             // if(this.has_card && !this.form_payment.card_brand_id) return this.$message.error('Seleccione una tarjeta');
 
+            const validate_restrict_seller_discount = this.validateRestrictSellerDiscount()
+            if (!validate_restrict_seller_discount.success) return
+
             if(this.businessTurns.active) {
                 if(this.form.document_type_id == '01' && !this.form.plate_number) {
                     return this.$message.warning('Debe ingresar placa');
@@ -769,12 +855,34 @@ export default {
                 return this.$message.warning('Debe agregar productos');
             }
 
-            if (!moment(moment().format("YYYY-MM-DD")).isSame(this.form.date_of_issue)) {
-                return this.$message.error('La fecha de emisión no coincide con la del día actual');
+            // Fecha y hora reales del cobro: el formulario se arma al terminar la venta
+            // anterior (o al abrir la pantalla) y quedaba con esa fecha/hora. Si quedó
+            // abierto desde otro día, se pasa a hoy en vez de bloquear la venta.
+            const issuedAt = moment();
+            const today = issuedAt.format("YYYY-MM-DD");
+            const previousDate = this.form.date_of_issue ? moment(this.form.date_of_issue).format("YYYY-MM-DD") : null;
+            if (previousDate !== today) {
+                this.form.date_of_issue = today;
+                if (!this.form.date_of_due || moment(this.form.date_of_due).format("YYYY-MM-DD") === previousDate) {
+                    this.form.date_of_due = today;
+                }
+                (this.form.payments || []).forEach((row) => {
+                    if (row.date_of_payment && moment(row.date_of_payment).format("YYYY-MM-DD") === previousDate) {
+                        row.date_of_payment = today;
+                    }
+                });
             }
+            this.form.time_of_issue = issuedAt.format("HH:mm:ss");
 
             if (!this.form.series_id) {
                 return this.$message.warning('El sucursal no tiene series disponibles para el comprobante');
+            }
+
+            this.form.created_from_pos = true;
+            this.form.show_terms_condition = true;
+            const cfg = this.config || this.configuration || {};
+            if (cfg.terms_condition_sale) {
+                this.form.terms_condition = cfg.terms_condition_sale;
             }
 
             if (this.form.document_type_id === "80") {
@@ -796,32 +904,39 @@ export default {
 
             await this.$http.post(`/${this.resource_documents}`, this.form).then(async (response) => {
                 if (response.data.success) {
-                    let response_sent = response
+                    let shouldSendSunat = false
 
                     if (this.form.document_type_id === "80") {
 
                         // this.form_payment.sale_note_id = response.data.data.id;
                         this.form_cash_document.sale_note_id = response.data.data.id;
+                        this.statusDocument = {}
 
                     } else {
 
-                        if (this.configuration.send_auto && this.form.document_type_id === '01') {
-                            response_sent = await this.sendDocument(response.data.data.id);
-                            this.statusDocument = response_sent.data.response
-                        } else if (this.configuration.ticket_single_shipment && this.form.document_type_id === '03') {
-                            response_sent = await this.sendDocument(response.data.data.id);
-                            this.statusDocument = response_sent.data.response
-                        }
+                        shouldSendSunat = (this.configuration.send_auto && this.form.document_type_id === '01')
+                            || (this.configuration.ticket_single_shipment && this.form.document_type_id === '03')
+
+                        this.statusDocument = shouldSendSunat
+                            ? {
+                                sent: false,
+                                pending: true,
+                                description: 'Comprobante registrado. Esperando respuesta de SUNAT.',
+                            }
+                            : {}
 
                         // this.form_payment.document_id = response.data.data.id;
                         this.form_cash_document.document_id = response.data.data.id;
-                        this.statusDocument = response.data.data.response
 
                     }
 
                     this.documentNewId   = response.data.data.id;
                     this.printTicketUrl  = response.data?.links?.print_ticket ?? null;
                     this.showDialogOptions = true;
+
+                    if (shouldSendSunat) {
+                        this.notifySunatResult(response.data.data.id)
+                    }
 
                     // this.savePaymentMethod();
                     this.saveCashDocument();
@@ -836,15 +951,62 @@ export default {
                     this.$message.error(response.data.message);
                 }
             }).catch(error => {
-                if (error.response.status === 422) {
+                if (error.response && error.response.status === 422) {
                     this.errors = error.response.data;
                 } else {
-                    this.$message.error(error.response.data.message);
+                    const message = (error.response && error.response.data && error.response.data.message)
+                        || 'No se pudo registrar el comprobante.';
+                    this.$message.error(message);
                 }
             }).then(() => {
                 this.loading_submit = false;
                 this.locked_submit = false
             });
+        },
+        notifySunatResult(id) {
+            this.$http.get(`/documents/send/${id}`, { timeout: 60000 })
+                .then(response => {
+                    const payload = response.data || {};
+
+                    if (payload.response) {
+                        this.statusDocument = Object.assign({ pending: false }, payload.response);
+                        if (!this.statusDocument.description && payload.message) {
+                            this.statusDocument.description = payload.message;
+                        }
+                    } else {
+                        this.statusDocument = {
+                            sent: false,
+                            pending: false,
+                            description: payload.message || 'El comprobante se registró, pero SUNAT no lo aceptó.',
+                        };
+                    }
+
+                    this.announceSunatStatus();
+                })
+                .catch(error => {
+                    const message = (error.response && error.response.data && error.response.data.message)
+                        || 'El comprobante se registró, pero no hubo respuesta de SUNAT. Puede imprimirlo y reenviarlo desde Boletas y Facturas.';
+                    this.statusDocument = { sent: false, pending: false, description: message };
+                    this.$message.error(message);
+                });
+        },
+        announceSunatStatus() {
+            const status = this.statusDocument || {};
+            const hasCode = status.code !== undefined && status.code !== null && status.code !== '';
+            const code = Number(status.code);
+            const text = status.description || 'SUNAT respondió.';
+
+            if (hasCode && code === 0) {
+                this.$message.success(text);
+                return;
+            }
+
+            if (hasCode && code >= 2000 && code < 4000) {
+                this.$message.error(text);
+                return;
+            }
+
+            this.$message.warning(text);
         },
         gethtml(){
             this.form.datahtml="";

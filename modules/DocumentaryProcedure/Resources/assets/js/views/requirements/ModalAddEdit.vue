@@ -6,7 +6,7 @@
         @close="onClose"
         @open="onCreate"
     >
-        <form autocomplete="off" @submit.prevent="onSubmit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="onSubmit">
             <div class="form-body">
                 <div class="form-group">
                     <label class="control-label" for="name">Nombre del requerimiento</label>
@@ -33,24 +33,20 @@
                     </div>
                 </div>
                 -->
-                <div class="row text-center">
-                    <div class="col-6">
-                        <el-button
-                            :disabled="loading"
-                            :loading="loading"
-                            class="btn-block"
-                            native-type="submit"
-                            type="primary"
-                        >Guardar
-                        </el-button
-                        >
-                    </div>
-                    <div class="col-6">
-                        <el-button class="btn-block second-buton" @click="onClose">Cancelar</el-button>
-                    </div>
-                </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click="onClose">Cancelar</el-button>
+            <el-button
+                :disabled="loading"
+                :loading="loading"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+            >Guardar
+            </el-button
+            >
+        </span>
     </el-dialog>
 </template>
 

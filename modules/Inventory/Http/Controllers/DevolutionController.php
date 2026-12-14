@@ -2,7 +2,9 @@
 
 namespace Modules\Inventory\Http\Controllers;
 
+use App\CoreFacturalo\Helpers\Storage\StoragePermission;
 use App\Http\Controllers\SearchItemController;
+use App\Http\Controllers\Concerns\SearchesItems;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Establishment;
@@ -10,6 +12,9 @@ use App\Models\Tenant\Item;
 use Illuminate\Support\Facades\DB;
 use App\Models\Tenant\Company;
 use App\Models\Tenant\Warehouse;
+use App\Models\Tenant\ItemWarehouse;
+use App\Models\Tenant\Person;
+use App\Models\Tenant\Purchase;
 use Illuminate\Support\Str;
 use App\CoreFacturalo\Helpers\Storage\StorageDocument;
 use App\CoreFacturalo\Template;
@@ -24,12 +29,11 @@ use Modules\Inventory\Http\Resources\DevolutionCollection;
 use Modules\Inventory\Http\Requests\DevolutionRequest;
 use App\Models\Tenant\Configuration;
 use Illuminate\Support\Facades\Storage;
-use Modules\Item\Models\ItemLot;
 
 
 class DevolutionController extends Controller
 {
-    use StorageDocument;
+    use StorageDocument, SearchesItems;
 
     protected $devolution;
     protected $company;
@@ -56,6 +60,7 @@ class DevolutionController extends Controller
     {
 
         $records = Devolution::where($request->column, 'like', "%{$request->value}%")
+                                ->with(['user', 'devolution_reason', 'supplier', 'purchase'])
                                 ->whereTypeUser()
                                 ->latest();
 
@@ -71,6 +76,58 @@ class DevolutionController extends Controller
         return compact('establishments', 'devolution_reasons', 'company');
     }
 
+
+    /**
+     * Proveedores para el selector remoto (por nombre o número de documento).
+     */
+    public function searchSuppliers(Request $request)
+    {
+        $input = trim((string) $request->input('input', ''));
+
+        $suppliers = Person::query()
+            ->whereType('suppliers')
+            ->when($input !== '', function ($query) use ($input) {
+                $query->where(function ($q) use ($input) {
+                    $q->where('name', 'like', "%{$input}%")
+                        ->orWhere('number', 'like', "%{$input}%");
+                });
+            })
+            ->orderBy('name')
+            ->take(20)
+            ->get(['id', 'name', 'number']);
+
+        return [
+            'suppliers' => $suppliers->map(function ($row) {
+                return [
+                    'id' => $row->id,
+                    'description' => "{$row->number} - {$row->name}",
+                ];
+            }),
+        ];
+    }
+
+    /**
+     * Compras no anuladas del proveedor, para indicar de cuál sale la devolución.
+     */
+    public function supplierPurchases(Request $request)
+    {
+        $purchases = Purchase::query()
+            ->where('supplier_id', $request->input('supplier_id'))
+            ->whereNotIn('state_type_id', ['11'])
+            ->latest('date_of_issue')
+            ->latest('id')
+            ->take(50)
+            ->get(['id', 'series', 'number', 'date_of_issue', 'currency_type_id', 'total']);
+
+        return [
+            'purchases' => $purchases->map(function ($row) {
+                return [
+                    'id' => $row->id,
+                    'description' => "{$row->number_full} | {$row->date_of_issue->format('d/m/Y')} | {$row->currency_type_id} {$row->total}",
+                ];
+            }),
+        ];
+    }
 
     public function item_tables() {
 
@@ -98,6 +155,14 @@ class DevolutionController extends Controller
 
     public function store(DevolutionRequest $request) {
 
+        $stock_error = $this->validateStock($request);
+        if ($stock_error) {
+            return [
+                'success' => false,
+                'message' => $stock_error,
+            ];
+        }
+
         DB::connection('tenant')->transaction(function () use ($request) {
 
             $data = $this->mergeData($request);
@@ -105,6 +170,11 @@ class DevolutionController extends Controller
             $this->devolution =  Devolution::create($data);
 
             foreach ($data['items'] as $row) {
+                $lots = self::lots($row);
+                $lots_group = $row['lots_group']
+                    ?? ($row['item']['lots_group'] ?? null);
+                $id_lote_selected = $row['IdLoteSelected']
+                    ?? ($row['item']['IdLoteSelected'] ?? $lots_group);
 
                 $this->devolution->items()->create([
                     'item_id' => $row['item_id'],
@@ -112,17 +182,16 @@ class DevolutionController extends Controller
                         'description' => trim($row['item']['description']),
                         'internal_id' => $row['item']['internal_id'],
                         'unit_type_id' => $row['item']['unit_type_id'],
-                        'lots_group_selected' => isset($row['lots_group']) ? $row['lots_group'] : null,
-//                        'lots' => self::lots($row),
-                        'lots_selected' =>  isset($row['item']['lots']) ? $row['item']['lots'] : null
+                        // Series seleccionadas (mismo formato que salidas de inventario)
+                        'lots' => $lots,
+                        'lots_selected' => $lots,
+                        // Lotes de vencimiento / cabecera
+                        'lots_group' => $lots_group,
+                        'lots_group_selected' => $lots_group,
+                        'IdLoteSelected' => $id_lote_selected,
                     ],
                     'quantity' => $row['quantity'],
                 ]);
-                $item_lot = ItemLot::where('item_id', $row['item_id'])->first();
-                if ($item_lot) {
-                    $item_lot->state = 'Inactivo';
-                    $item_lot->save();
-                }
             }
 
             $this->setFilename();
@@ -137,6 +206,53 @@ class DevolutionController extends Controller
                 'id' => $this->devolution->id,
             ],
         ];
+    }
+
+    /**
+     * No se puede devolver al proveedor más de lo que hay en el almacén del establecimiento.
+     *
+     * @param  DevolutionRequest $request
+     * @return string|null
+     */
+    private function validateStock($request)
+    {
+        $items = collect($request->input('items', []));
+        if ($items->isEmpty()) {
+            return 'Agregue al menos un producto.';
+        }
+
+        $warehouse = Warehouse::query()
+            ->where('establishment_id', $request->input('establishment_id'))
+            ->first();
+        if (!$warehouse) {
+            return 'El establecimiento no tiene almacén.';
+        }
+
+        $quantities = $items->groupBy('item_id')->map(function ($rows) {
+            return $rows->sum(function ($row) {
+                return (float) ($row['quantity'] ?? 0);
+            });
+        });
+
+        $stocks = ItemWarehouse::query()
+            ->where('warehouse_id', $warehouse->id)
+            ->whereIn('item_id', $quantities->keys())
+            ->pluck('stock', 'item_id');
+
+        foreach ($quantities as $item_id => $quantity) {
+            $row = $items->firstWhere('item_id', $item_id);
+            if (($row['item']['unit_type_id'] ?? null) === 'ZZ') {
+                continue;
+            }
+
+            $stock = (float) ($stocks[$item_id] ?? 0);
+            if ($quantity > $stock) {
+                $description = trim($row['item']['description'] ?? '');
+                return "Stock insuficiente para {$description}: disponible {$stock}, a devolver {$quantity}.";
+            }
+        }
+
+        return null;
     }
 
     private static function lots($row)
@@ -184,11 +300,18 @@ class DevolutionController extends Controller
     public function searchItems(Request $request)
     {
 
-        $query_items = Item::where('description','like', "%{$request->input}%")
-                            ->orWhere('internal_id','like', "%{$request->input}%")
-                            ->whereWarehouse()
+        // Búsqueda unificada: palabras en text_filter o barcode exacto, agrupadas para que no
+        // salten los filtros de almacén, conjunto y activo
+        $input = $this->itemSearchCriteria($request)->input;
+        $query = Item::query();
+        $this->itemSearch()->applyTextMatch($query, $input);
+        $this->itemSearch()->applyLimit($query, $input);
+
+        $query_items = $query->whereWarehouse()
                             ->whereNotIsSet()
                             ->whereIsActive()
+                            ->whereNotHiddenSearch()
+                            ->with(['lots_group', 'category', 'brand'])
                             ->orderBy('description')
                             ->get();
 
@@ -227,7 +350,7 @@ class DevolutionController extends Controller
 
             case 'items':
 
-                $items = Item::whereWarehouse()->whereIsActive()->whereNotIsSet()->orderBy('description')->take(20)->get();
+                $items = Item::whereWarehouse()->whereIsActive()->whereNotIsSet()->with(['lots_group', 'category', 'brand'])->orderBy('description')->take(20)->get();
 
                 return collect($items)->transform(function($row){
 
@@ -274,7 +397,7 @@ class DevolutionController extends Controller
         $this->createPdf($devolution, "a4", $devolution->filename);
 
         $path = Storage::disk('tenant')->path($this->_folder.DIRECTORY_SEPARATOR.$this->_filename);
-        return response()->download($path, $this->_filename, ['Content-Type' => 'application/pdf'] , 'inline');
+        return StoragePermission::downloadFile($path, $this->_filename, ['Content-Type' => 'application/pdf'], 'inline', Storage::disk('tenant')->path(''));
 
         // return $this->downloadStorage($devolution->filename, 'devolution');
     }

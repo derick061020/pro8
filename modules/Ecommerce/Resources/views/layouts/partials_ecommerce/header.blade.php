@@ -1,4 +1,6 @@
-
+<script>
+    window.__storefront_show_prices = {!! json_encode($storefront_show_prices ?? true) !!};
+</script>
 <style>
 #header_bar .header-menu {
     max-height: 300px !important;
@@ -174,6 +176,62 @@ div.cart-dropdown {
     height: auto;
 }
 
+.search-suggestion {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+}
+
+.search-suggestion__product {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.search-suggestion__product img {
+    width: 56px;
+    height: 56px;
+    max-width: 56px;
+    object-fit: contain;
+    flex: 0 0 56px;
+}
+
+.search-suggestion .search_title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 1em;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.search-suggestion__meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.search-suggestion__price {
+    white-space: nowrap;
+    font-weight: 700;
+}
+
+@media (max-width: 575.98px) {
+    .search-suggestion__meta {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+    }
+}
+
 /* Ícono de búsqueda en el botón - cursor pointer */
 .btn-search-icon {
     cursor: pointer;
@@ -189,6 +247,156 @@ div.cart-dropdown {
     max-width: 90vw;
     display: none;
     z-index: 15;
+}
+
+.header .customlinks {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    margin-right: 15px;
+    white-space: nowrap;
+}
+.header .customlinks a {
+    display: inline-block;
+    margin-left: 12px;
+    color: var(--title-color);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.header .btn-search-icon {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    line-height: 1;
+    background: transparent;
+    border: 0;
+}
+
+@media (max-width: 991.98px) {
+    .header .header-middle .container {
+        align-items: center;
+        gap: 4px;
+        min-height: 42px;
+    }
+    .header .mobile-menu-toggler,
+    .header .btn-search-icon,
+    .header .header-right .cart-dropdown > .dropdown-toggle,
+    .header .header-right .ecommerce-guest-login {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        margin: 0;
+        padding: 0 !important;
+        color: var(--title-color);
+        border-radius: 12px;
+        transition: background-color .2s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .header .mobile-menu-toggler:active,
+    .header .mobile-menu-toggler:focus-visible,
+    .header .btn-search-icon:active,
+    .header .btn-search-icon:focus-visible,
+    .header .header-right .cart-dropdown > .dropdown-toggle:active,
+    .header .header-right .cart-dropdown > .dropdown-toggle:focus-visible,
+    .header .header-right .cart-dropdown.show > .dropdown-toggle,
+    .header .header-right .ecommerce-guest-login:active,
+    .header .header-right .ecommerce-guest-login:focus-visible {
+        outline: none;
+        background-color: var(--header-action-hover, hsl(var(--primary-h), var(--primary-s), 95%)) !important;
+    }
+    @media (hover: hover) {
+        .header .mobile-menu-toggler:hover,
+        .header .btn-search-icon:hover,
+        .header .header-right .cart-dropdown > .dropdown-toggle:hover,
+        .header .header-right .ecommerce-guest-login:hover {
+            background-color: var(--header-action-hover, hsl(var(--primary-h), var(--primary-s), 95%)) !important;
+        }
+    }
+    .header .mobile-menu-toggler {
+        margin-left: -8px;
+    }
+    .header .mobile-menu-toggler svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .header .header-left {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin-left: 2px;
+    }
+    .header .header-left .logo {
+        max-width: min(100%, 168px) !important;
+    }
+    .header .header-left .logo img {
+        width: auto;
+        max-width: 100%;
+        max-height: 40px;
+        object-fit: contain;
+    }
+    .header .customlinks {
+        display: none;
+    }
+
+    .header .header-center,
+    .header .header-right {
+        flex: 0 0 auto;
+        gap: 4px;
+        height: auto;
+        margin: 0;
+    }
+    .header .btn-search-icon.mr-3 {
+        margin-right: 0 !important;
+    }
+    .header .btn-search-icon svg {
+        width: 22px;
+        height: 22px;
+        stroke-width: 2.6;
+    }
+    .header .header-right .cart-dropdown {
+        height: auto;
+        margin-left: 0 !important;
+        background: transparent;
+    }
+    .header .header-right .minicart-dropdown > .dropdown-toggle svg {
+        width: 23px;
+        height: 23px;
+    }
+    .header .header-right .minicart-dropdown .cart-count {
+        top: 2px;
+        right: 0;
+        min-width: 18px;
+        height: 18px;
+        margin: 0;
+        padding: 0 5px;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 18px;
+        text-align: center;
+        border-radius: 9px;
+        box-shadow: 0 0 0 2px var(--header-surface, #fff);
+        transform: none;
+    }
+    .header .header-right .ecommerce-guest-login svg,
+    .header .header-right .user-name-ecommerce .icon-tabler-user-circle {
+        width: 25px;
+        height: 25px;
+    }
+    .header .header-right .cart-dropdown > .dropdown-toggle-ecommerce {
+        border-radius: 50%;
+        background-color: var(--header-action-tint, hsl(var(--primary-h), var(--primary-s), 93%)) !important;
+    }
+    .header .header-right .dropdown-toggle-ecommerce .user-name-ecommerce {
+        color: var(--primary-color);
+    }
+    .header .header-right .user-name-ecommerce .icon-tabler-chevron-down {
+        display: none;
+    }
 }
 </style>
 <div id="search-overlay"></div>
@@ -214,13 +422,13 @@ div.cart-dropdown {
             <span class="">Productos sugeridos</span>
             <div class="suggestions-list">
                 <li class="mt-2 py-2" v-for="result in results">
-                    <div class="row mx-0">
-                        <a :href="'/ecommerce/item/' + result.slug" class="d-flex col-7 px-0" @click="suggestionClick(result)">
-                            <img style="max-width: 80px" class="img-product-results" :src="result.image_url_small" alt="">
-                            <span class="search_title d-flex align-items-end ml-3" style="font-size: 1.0em;"> @{{ result.description }} </span>
+                    <div class="search-suggestion">
+                        <a :href="'/ecommerce/item/' + result.slug" class="search-suggestion__product" @click="suggestionClick(result)">
+                            <img class="img-product-results" :src="result.image_url_small" alt="">
+                            <span class="search_title">@{{ result.description }}</span>
                         </a>
-                        <div class="col-5 px-0 d-flex justify-content-between align-items-center">
-                            <span>@{{ result.sale_unit_price }}</span>
+                        <div class="search-suggestion__meta">
+                            <span class="search-suggestion__price" v-if="showPrices">@{{ result.sale_unit_price }}</span>
                             <div>
                                 <button class="btn-add-cart btn-success" v-if="!getCartQuantity(result.id)" @click.stop.prevent="addToCart(result)">
                                     Agregar al carrito
@@ -258,6 +466,10 @@ div.cart-dropdown {
 <header class="header">
     <div class="header-middle">
         <div class="container">
+            <button class="mobile-menu-toggler" type="button" aria-label="Abrir menú">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+            </button>
+
             <div class="header-left">
                 <a href="{{ route("tenant.ecommerce.index") }}" class="logo" style="max-width: 180px">
                     @php
@@ -280,76 +492,91 @@ div.cart-dropdown {
             </div>
 
             <div class="category-dropdown" id="category-dropdown">
-                <button type="button" class="category-dropdown-toggle" id="category-toggle" @if(count($categories) == 0) style="cursor: default; pointer-events: none;" @endif>
-                    <span class="category-toggle-left">
-                        <span>Categorías</span>
-                    </span>
+                <button type="button" class="category-dropdown-toggle" id="category-toggle" @if(count($categories) == 0) style="cursor: default; pointer-events: none;" @else aria-haspopup="true" aria-controls="category-menu" aria-expanded="false" @endif>
+                    <span>Categorías</span>
 
                     @if(count($categories) > 0)
-                    <svg class="category-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                    <svg class="category-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M6 9l6 6l6 -6" />
                     </svg>
                     @endif
                 </button>
 
                 @if(count($categories) > 0)
+                @php
+                    $headerCategorySlug = request()->route('category');
+                @endphp
                 <div class="category-menu" id="category-menu">
-                    <div class="category-menu-grid">
+                    <ul class="category-menu-list">
                         @foreach ($categories as $category)
-                        <a href="{{ route('tenant.ecommerce.category', \Illuminate\Support\Str::slug($category->name, '-')) }}" class="category-item">
-                            <div class="category-item-icon">
-                                @if($category->image && file_exists(public_path('storage/uploads/categories/'. $category->image)))
-                                    <img src="{{ asset('storage/uploads/categories/'. $category->image) }}"
-                                         alt="{{ $category->name }}"
-                                         style="width:40px; height:40px; object-fit:cover; border-radius:8px;">
-                                @else
-                                    <img src="{{ asset('logo/Image_not_available.png') }}"
-                                         alt="{{ $category->name }}"
-                                         style="width:40px; height:40px; object-fit:cover; border-radius:8px;">
-                                @endif
-                            </div>
-                            <div class="category-item-content">
-                                <span class="category-item-title">{{ $category->name }}</span>
-                            </div>
-                        </a>
+                            @php
+                                $categorySlug = \Illuminate\Support\Str::slug($category->name, '-');
+                            @endphp
+                            <li>
+                                <a href="{{ route('tenant.ecommerce.category', $categorySlug) }}" class="category-item {{ $headerCategorySlug == $categorySlug ? 'is-active' : '' }}" @if($headerCategorySlug == $categorySlug) aria-current="page" @endif>
+                                    <span class="category-item-title" title="{{ $category->name }}">{{ $category->name }}</span>
+                                    <svg class="category-item-chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                                </a>
+                            </li>
                         @endforeach
-                    </div>
+                    </ul>
                 </div>
                 @endif
             </div>
+
+            @if(isset($brands) && count($brands) > 0)
+            <div class="category-dropdown brand-dropdown" id="brand-dropdown" style="margin-left: 12px;">
+                <button type="button" class="category-dropdown-toggle" id="brand-toggle" aria-haspopup="true" aria-controls="brand-menu" aria-expanded="false">
+                    <span>Marcas</span>
+                    <svg class="category-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 9l6 6l6 -6" />
+                    </svg>
+                </button>
+
+                <div class="category-menu brand-menu" id="brand-menu">
+                    <ul class="category-menu-list">
+                        @foreach ($brands as $brandItem)
+                            @php
+                                $bSlug = \Illuminate\Support\Str::slug($brandItem->name, '-');
+                                $isBrandActive = isset($brand) && $brand->id == $brandItem->id;
+                            @endphp
+                            <li>
+                                <a href="{{ route('tenant.ecommerce.brand', ['slug' => $bSlug ?: 'marca']) }}" class="category-item {{ $isBrandActive ? 'is-active' : '' }}" @if($isBrandActive) aria-current="page" @endif>
+                                    <span class="category-item-title" title="{{ $brandItem->name }}">{{ $brandItem->name }}</span>
+                                    <svg class="category-item-chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+            @endif
             @php($customLinks = $customLinks ?? \App\Models\Tenant\ConfigurationEcommerce::getCustomLinks())
-            <div class="customlinks" style="display: flex !important; align-items: center; flex-shrink: 0; white-space: nowrap; margin-right: 15px !important;">
-                @if(!empty($customLinks['title_one']) && !empty($customLinks['link_one']))
-                    <a href="{{ $customLinks['link_one'] }}" style="display: inline-block !important; font-weight: 500; font-size: 14px; color: var(--title-color); text-decoration: none; margin-left: 12px; white-space: nowrap;" target="_blank">{{ $customLinks['title_one'] }}</a>
-                @endif
-                @if(!empty($customLinks['title_two']) && !empty($customLinks['link_two']))
-                    <a href="{{ $customLinks['link_two'] }}" style="display: inline-block !important; font-weight: 500; font-size: 14px; color: var(--title-color); text-decoration: none; margin-left: 12px; white-space: nowrap;" target="_blank">{{ $customLinks['title_two'] }}</a>
-                @endif
-                @if(!empty($customLinks['title_three']) && !empty($customLinks['link_three']))
-                    <a href="{{ $customLinks['link_three'] }}" style="display: inline-block !important; font-weight: 500; font-size: 14px; color: var(--title-color); text-decoration: none; margin-left: 12px; white-space: nowrap;" target="_blank">{{ $customLinks['title_three'] }}</a>
-                @endif
+            {{-- Bajo 992px estos enlaces se ocultan y pasan al menú lateral (mobile_menu) --}}
+            <div class="customlinks">
+                @foreach (['one', 'two', 'three'] as $customLinkKey)
+                    @if(!empty($customLinks['title_'.$customLinkKey]) && !empty($customLinks['link_'.$customLinkKey]))
+                        <a href="{{ $customLinks['link_'.$customLinkKey] }}" target="_blank">{{ $customLinks['title_'.$customLinkKey] }}</a>
+                    @endif
+                @endforeach
             </div>
 
             <div id="header_bar" class="header-center header-dropdowns">
 
                 <!-- Botón lupa -->
-                <div class="mr-3 btn-search-icon" id="btn-search-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <button type="button" class="mr-3 btn-search-icon" id="btn-search-icon" aria-label="Buscar productos">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
                         <path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/>
                         <path d="M21 21l-6 -6"/>
                     </svg>
-                </div>
+                </button>
 
                 <!-- Wrapper del buscador (posición absoluta centrada) -->
 
             </div>
 
             <div class="header-right">
-                <button class="mobile-menu-toggler" type="button">
-                    <i class="icon-menu"></i>
-                </button>
                 @include('ecommerce::layouts.partials_ecommerce.cart_dropdown')
                 @include('ecommerce::partials.headers.session')
             </div>
@@ -410,23 +637,56 @@ div.cart-dropdown {
         var categoryToggle = document.getElementById('category-toggle');
 
         if (categoryDropdown && categoryToggle) {
+            function setCategoryMenuOpen(isOpen) {
+                categoryDropdown.classList.toggle('active', isOpen);
+                categoryToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            }
+
             categoryToggle.addEventListener('click', function(e) {
-                if (window.innerWidth <= 991) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    categoryDropdown.classList.toggle('active');
-                }
+                e.preventDefault();
+                e.stopPropagation();
+                setCategoryMenuOpen(!categoryDropdown.classList.contains('active'));
             });
 
             document.addEventListener('click', function(e) {
                 if (!categoryDropdown.contains(e.target)) {
-                    categoryDropdown.classList.remove('active');
+                    setCategoryMenuOpen(false);
                 }
             });
 
             document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape') {
-                    categoryDropdown.classList.remove('active');
+                if (e.key === 'Escape' && categoryDropdown.classList.contains('active')) {
+                    setCategoryMenuOpen(false);
+                    categoryToggle.focus();
+                }
+            });
+        }
+
+        var brandDropdown = document.getElementById('brand-dropdown');
+        var brandToggle = document.getElementById('brand-toggle');
+
+        if (brandDropdown && brandToggle) {
+            function setBrandMenuOpen(isOpen) {
+                brandDropdown.classList.toggle('active', isOpen);
+                brandToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            }
+
+            brandToggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                setBrandMenuOpen(!brandDropdown.classList.contains('active'));
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!brandDropdown.contains(e.target)) {
+                    setBrandMenuOpen(false);
+                }
+            });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && brandDropdown.classList.contains('active')) {
+                    setBrandMenuOpen(false);
+                    brandToggle.focus();
                 }
             });
         }
@@ -445,11 +705,13 @@ div.cart-dropdown {
                     resource: 'ecommerce',
                     results: [],
                     cartQuantities: {},
+                    showPrices: window.__storefront_show_prices !== false && window.__storefront_show_prices !== 0,
                 },
                 created() {
                     this.getItems();
                     this.loadCartQuantities();
                     window.addEventListener('productAddedToCart', this.loadCartQuantities);
+                    window.addEventListener('cartUpdated', this.loadCartQuantities);
                 },
                 methods: {
                     clearInput() {
@@ -483,39 +745,60 @@ div.cart-dropdown {
                         this.value = item.description;
                     },
                     addToCart(item) {
+                        var imageSmall = 'imagen-no-disponible.jpg';
+                        if (item.image_url_small) {
+                            imageSmall = item.image_url_small.split(/[\\/]/).pop();
+                        }
+
+                        // amount_sale_unit_price es el precio en la moneda del producto.
+                        // sale_unit_price de la búsqueda ya viene convertido a soles.
+                        let priceClean = item.amount_sale_unit_price != null && item.amount_sale_unit_price !== ''
+                            ? item.amount_sale_unit_price
+                            : item.sale_unit_price;
+                        if (typeof priceClean === 'string') {
+                            priceClean = priceClean.replace(/[^\d.,-]/g, '').replace(',', '.');
+                        }
+                        priceClean = parseFloat(priceClean) || 0;
+
+                        const cartItem = {
+                            id: item.id,
+                            description: item.description,
+                            sale_unit_price: priceClean,
+                            original_price: priceClean,
+                            sale_unit_price_display: item.sale_unit_price,
+                            image_small: imageSmall,
+                            image: imageSmall,
+                            sale_affectation_igv_type_id: item.sale_affectation_igv_type_id || '10',
+                            currency_type_id: item.currency_type_id || 'PEN',
+                            currency_type_symbol: item.currency_type_symbol || 'S/',
+                            unit_type_id: item.unit_type_id || 'NIU',
+                            internal_id: item.internal_id || '',
+                            quantity: 1,
+                            stock: item.stock != null ? parseInt(item.stock, 10) : undefined,
+                        };
+
                         let array = localStorage.getItem('products_cart');
                         array = array ? JSON.parse(array) : [];
-                        if (!array.some(x => x.id == item.id)) {
-                            var imageSmall = 'imagen-no-disponible.jpg';
-                            if (item.image_url_small) {
-                                imageSmall = item.image_url_small.split(/[\\/]/).pop();
-                            }
+                        const found = array.some(x => x.id == item.id);
 
-                            let priceClean = item.sale_unit_price;
-                            if (typeof priceClean === 'string') {
-                                priceClean = priceClean.replace(/[^\d.,-]/g, '').replace(',', '.');
-                            }
-                            priceClean = parseFloat(priceClean) || 0;
-
-                            array.push({
-                                id: item.id,
-                                description: item.description,
-                                sale_unit_price: priceClean,
-                                sale_unit_price_display: item.sale_unit_price,
-                                image_small: imageSmall,
-                                image: imageSmall,
-                                // campos que necesita detail.blade.php
-                                sale_affectation_igv_type_id: item.sale_affectation_igv_type_id || '10',
-                                currency_type_id: item.currency_type_id || 'PEN',
-                                currency_type_symbol: item.currency_type_symbol || 'S/',
-                                unit_type_id: item.unit_type_id || 'NIU',
-                                internal_id: item.internal_id || '',
-                                quantity: 1
+                        if (typeof cartAddOrUpdateItem === 'function') {
+                            cartAddOrUpdateItem(cartItem, {
+                                quantity: 1,
+                                mode: found ? 'exists' : 'added',
                             });
+                            return;
+                        }
 
+                        if (!found) {
+                            array.push(cartItem);
                             localStorage.setItem('products_cart', JSON.stringify(array));
                             this.cartQuantities = Object.assign({}, this.cartQuantities, { [item.id]: 1 });
-                            window.dispatchEvent(new Event('productAddedToCart'));
+                            if (typeof window.cartRefreshHeader === 'function') {
+                                window.cartRefreshHeader();
+                            } else {
+                                window.dispatchEvent(new Event('productAddedToCart'));
+                                window.dispatchEvent(new Event('cartUpdated'));
+                            }
                         }
                     },
                     getCartQuantity(id) {
@@ -536,9 +819,15 @@ div.cart-dropdown {
                         let found = array.find(x => x.id == item.id);
                         if (found) {
                             found.quantity = (found.quantity || 1) + 1;
+                            found.cantidad = found.quantity;
                             localStorage.setItem('products_cart', JSON.stringify(array));
                             this.cartQuantities[item.id] = found.quantity;
-                            window.dispatchEvent(new Event('productAddedToCart'));
+                            if (typeof window.cartRefreshHeader === 'function') {
+                                window.cartRefreshHeader();
+                            } else {
+                                window.dispatchEvent(new Event('productAddedToCart'));
+                                window.dispatchEvent(new Event('cartUpdated'));
+                            }
                         }
                     },
                     decrementQuantity(item) {
@@ -547,9 +836,15 @@ div.cart-dropdown {
                         let found = array.find(x => x.id == item.id);
                         if (found && found.quantity > 1) {
                             found.quantity--;
+                            found.cantidad = found.quantity;
                             localStorage.setItem('products_cart', JSON.stringify(array));
                             this.cartQuantities[item.id] = found.quantity;
-                            window.dispatchEvent(new Event('productAddedToCart'));
+                            if (typeof window.cartRefreshHeader === 'function') {
+                                window.cartRefreshHeader();
+                            } else {
+                                window.dispatchEvent(new Event('productAddedToCart'));
+                                window.dispatchEvent(new Event('cartUpdated'));
+                            }
                         } else if (found && found.quantity <= 1) {
                             this.removeFromCart(item);
                         }
@@ -562,9 +857,15 @@ div.cart-dropdown {
                         let found = array.find(x => x.id == item.id);
                         if (found) {
                             found.quantity = qty;
+                            found.cantidad = qty;
                             localStorage.setItem('products_cart', JSON.stringify(array));
                             this.cartQuantities[item.id] = qty;
-                            window.dispatchEvent(new Event('productAddedToCart'));
+                            if (typeof window.cartRefreshHeader === 'function') {
+                                window.cartRefreshHeader();
+                            } else {
+                                window.dispatchEvent(new Event('productAddedToCart'));
+                                window.dispatchEvent(new Event('cartUpdated'));
+                            }
                         }
                     },
                     removeFromCart(item) {
@@ -573,7 +874,12 @@ div.cart-dropdown {
                         array = array.filter(x => x.id != item.id);
                         localStorage.setItem('products_cart', JSON.stringify(array));
                         this.$set(this.cartQuantities, item.id, 0);
-                        window.dispatchEvent(new Event('productAddedToCart'));
+                        if (typeof window.cartRefreshHeader === 'function') {
+                            window.cartRefreshHeader();
+                        } else {
+                            window.dispatchEvent(new Event('productAddedToCart'));
+                            window.dispatchEvent(new Event('cartUpdated'));
+                        }
                     }
                 }
             });

@@ -1,0 +1,10 @@
+{
+    "label": "Errores en el servidor",
+    "position": 7,
+    "icon": "alert-triangle",
+    "link": {
+        "type": "generated-index",
+        "slug": "errores-servidor",
+        "description": "Errores frecuentes de contenedores y migraciones, y cómo resolverlos."
+    }
+}

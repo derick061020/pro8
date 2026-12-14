@@ -1,0 +1,11 @@
+{
+    "label": "Vendeya Escritorio",
+    "position": 6,
+    "icon": "device-desktop",
+    "collapsible": false,
+    "link": {
+        "type": "generated-index",
+        "slug": "escritorio",
+        "description": "Vendeya instalada en Windows para vender sin internet: preparar el facturador, configurar la máquina, vender, cerrar caja y enviar a la nube."
+    }
+}

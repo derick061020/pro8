@@ -8,7 +8,7 @@
         @close="onClose"
         @open="onCreate"
     >
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="onSubmit">
             <div class="form-body row">
                 <div class="form-group col-md-12">
@@ -62,26 +62,22 @@
                     <el-switch v-model="form.active"></el-switch>
                 </div>
                 -->
-                <div class="row text-center col-md-12">
-                    <div class="col-6">
-                        <el-button
-                            :disabled="loading"
-                            :loading="loading"
-                            class="btn-block"
-                            native-type="submit"
-                            type="primary"
-                        >Guardar
-                        </el-button
-                        >
-                    </div>
-                    <div class="col-6">
-                        <el-button class="btn-block second-buton"
-                                   @click="onClose">Cancelar
-                        </el-button>
-                    </div>
-                </div>
             </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton"
+                       @click="onClose">Cancelar
+            </el-button>
+            <el-button
+                :disabled="loading"
+                :loading="loading"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+            >Guardar
+            </el-button
+            >
+        </span>
     </el-dialog>
 </template>
 

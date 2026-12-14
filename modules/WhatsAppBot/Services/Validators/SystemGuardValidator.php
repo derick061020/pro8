@@ -23,7 +23,9 @@ class SystemGuardValidator implements DocumentValidator
             return ValidationResult::fail('El RUC del negocio no es válido.', 'invalid_company_ruc');
         }
 
-        if ($company->soap_type_id === '02' && (empty($company->soap_username) || empty($company->soap_password))) {
+        // Con PSE el envío no usa estas credenciales
+        if ($company->soap_type_id === '02' && !$company->send_document_to_pse
+            && (empty($company->soap_username) || empty($company->soap_password))) {
             return ValidationResult::fail('SOAP está en modo Producción pero faltan las credenciales SUNAT.', 'sunat_credentials_missing_in_prod');
         }
 

@@ -1,12 +1,12 @@
 @php
     $establishment = $document->establishment;
-    $customer = $document->customer;
+    $customer = \App\CoreFacturalo\Helpers\Template\TemplateHelper::syncCustomerUbigeo($document->customer);
     $invoice = $document->invoice;
     $document_base = ($document->note) ? $document->note : null;
 
     //$path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style.css');
     $document_number = $document->series.'-'.str_pad($document->number, 8, '0', STR_PAD_LEFT);
-    $accounts = \App\Models\Tenant\BankAccount::all();
+    $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
 
     if($document_base) {
 
@@ -22,7 +22,7 @@
     $document->load('reference_guides');
 
     $total_payment = $document->payments->sum('payment');
-    $balance = ($document->total - $total_payment) - $document->payments->sum('change');
+    $balance = ($document->total + (method_exists($document, 'collectedTipAmount') ? $document->collectedTipAmount() : 0) - $total_payment) - $document->payments->sum('change');
 
 @endphp
 <html>
@@ -33,13 +33,13 @@
 <body>
 @if($document->state_type->id == '11')
     <div class="company_logo_box" style="position: absolute; text-align: center; top:30%;">
-        <img src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png")))}}" alt="anulado" class="" style="opacity: 0.6;">
+        <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."anulado.png") }}" alt="anulado" class="" style="opacity: 0.6;">
     </div>
 @endif
 @if($document->state_type->id == '09')
     <div style="position: absolute; width: 100%; text-align: center; top:30%; left: 0; right: 0; margin: auto;">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."rechazado.png") }}"
             alt="rechazado" class="" style="opacity: 0.6; width: 50%;">
     </div>
 @endif
@@ -48,7 +48,7 @@
         @if($company->logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
         @else
@@ -360,7 +360,7 @@
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-center align-top">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left align-top">
                 @if($row->name_product_pdf)
                     {!!$row->name_product_pdf!!}
@@ -392,7 +392,7 @@
             </td>
             <td class="text-center align-top">
                 @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
-                {{ $itemLotGroup->getLote($row->item->IdLoteSelected) }}
+                {{ optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '' }}
 
             </td>
             <td class="text-center align-top">

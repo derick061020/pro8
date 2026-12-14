@@ -44,6 +44,8 @@
                             <el-option label="En prueba"           value="en_prueba"></el-option>
                             <el-option label="Pendiente de pago"   value="pendiente_pago"></el-option>
                             <el-option label="Vencida"             value="vencida"></el-option>
+                            <el-option label="Pausada"             value="pausada"></el-option>
+                            <el-option label="Cancelada"           value="cancelada"></el-option>
                         </el-select>
                     </div>
 
@@ -157,6 +159,13 @@ export default {
     },
     created() {
         this.loadConfiguration();
+
+        // "Ver suscripciones" de un plan llega con ?plan_id=ID
+        const plan_id = new URLSearchParams(window.location.search).get('plan_id');
+        if (plan_id) {
+            this.filters.plan_id = Number(plan_id);
+            this.isVisible = true;
+        }
 
         this.$eventHub.$on('reloadData', () => {
             this.getRecords();

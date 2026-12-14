@@ -67,8 +67,8 @@
                             Mostrar columnas <i class="el-icon-arrow-down el-icon--right"></i>
                         </el-button>
                         <el-dropdown-menu slot="dropdown">
-                            <el-dropdown-item v-for="(col, key) in tableColumns" :key="key">
-                                <el-checkbox v-model="col.visible" @change="saveTableColumns">
+                            <el-dropdown-item v-for="col in orderedColumns" :key="col.key">
+                                <el-checkbox v-model="tableColumns[col.key].visible" @change="saveColumnVisibility">
                                     {{ col.title }}
                                 </el-checkbox>
                             </el-dropdown-item>
@@ -83,8 +83,9 @@
                             placeholder="Código"
                             size="small"
                             clearable
-                            @input="onFilterChange"
+                            @input="searchDebounced('onFilterChange', $event)"
                             @clear="onFilterChange"
+                            @focus="$event.target.select()"
                         ></el-input>
                     </div>
                     <div class="col-lg-4 col-md-5 col-sm-6 col-12">
@@ -93,8 +94,9 @@
                             placeholder="Nombre o N° documento"
                             size="small"
                             clearable
-                            @input="onFilterChange"
+                            @input="searchDebounced('onFilterChange', $event)"
                             @clear="onFilterChange"
+                            @focus="$event.target.select()"
                         ></el-input>
                     </div>
                     <div class="col-lg-6 col-md-4 col-sm-12 col-12">
@@ -107,6 +109,7 @@
                             size="small"
                             style="width:100%"
                             @change="onFilterChange"
+                            @focus="$event.target.select()"
                         ></el-date-picker>
                     </div>
                     <!-- Fila 2: Estado · Tipo · Canal · Registros -->
@@ -176,7 +179,7 @@
                     :status-claims="tables.status_claims"
                     :loading="loading"
                     :pagination="pagination"
-                    :columns="tableColumns"
+                    :visible-columns="visibleColumns"
                     :highlight-rows="highlightRows"
                     @status-change="onStatusChange"
                     @assign-change="onAssignChange"
@@ -210,7 +213,7 @@
             :showDialog.sync="showDetailModal"
             :claimId="selectedClaimId"
             :status-claims="tables.status_claims"
-            @updated="loadRecords"
+            @updated="onDetailUpdated"
         ></claim-detail-modal>
 
         <!-- Modal de código de integración (widget embed) -->
@@ -268,6 +271,7 @@
 </style>
 
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 import StatusClaimModal        from './partials/status_claim_modal.vue'
 import ClaimChannelsModal      from './partials/claim_channels_modal.vue'
 import ClaimDetailModal        from './partials/claim_detail_modal.vue'
@@ -275,19 +279,24 @@ import ClaimsDataTable         from './components/ClaimsDataTable.vue'
 import ClaimStatusChangeDialog from './partials/ClaimStatusChangeDialog.vue'
 import ClaimEmbedModal         from './partials/ClaimEmbedModal.vue'
 import ClaimsMetrics           from './components/ClaimsMetrics.vue'
+import { columnVisibility }    from '@mixins/column-visibility'
 
-const CLAIMS_COLS_KEY = 'claims_table_columns'
 const defaultTableColumns = () => ({
-    tipo:        { title: 'Tipo',        visible: true  },
-    fecha:       { title: 'Fecha',       visible: true  },
-    vencimiento: { title: 'Vencimiento', visible: true  },
-    comprobante: { title: 'Comprobante', visible: true  },
-    monto:       { title: 'Monto',       visible: false },
-    canal:       { title: 'Canal',       visible: true  },
-    responsable: { title: 'Responsable', visible: true  },
+    code:        { title: 'Código', visible: true, order: 0 },
+    customer:    { title: 'Cliente', visible: true, order: 1 },
+    tipo:        { title: 'Tipo', visible: true, order: 2 },
+    fecha:       { title: 'Fecha', visible: true, order: 3 },
+    vencimiento: { title: 'Vencimiento', visible: true, order: 4 },
+    comprobante: { title: 'Comprobante', visible: true, order: 5 },
+    monto:       { title: 'Monto', visible: false, order: 6 },
+    canal:       { title: 'Canal', visible: true, order: 7 },
+    estado:      { title: 'Estado', visible: true, order: 8 },
+    responsable: { title: 'Responsable', visible: true, order: 9 },
+    options:     { title: 'Opciones', visible: true, order: 10 },
 })
 
 export default {
+    mixins: [searchDebounce, columnVisibility('claims_index', { prop: 'tableColumns', legacyKey: 'claims_table_columns' })],
     components: {
         StatusClaimModal,
         ClaimChannelsModal,
@@ -305,6 +314,12 @@ export default {
             required: false
         },
     },
+    computed: {
+        visibleColumns() {
+            return this.orderedColumns.filter(col => col.visible)
+        },
+    },
+
     data() {
         return {
             loading: false,
@@ -315,7 +330,8 @@ export default {
             filters: {
                 code: '',
                 search: '',
-                dateRange: this.defaultDateRange(),
+                // Sin rango por defecto: las tarjetas cuentan todo el histórico y la lista también
+                dateRange: [],
                 status_claim_id: '',
                 claim_type: '',
                 channel: '',
@@ -335,18 +351,7 @@ export default {
             },
 
             // Columnas visibles de la tabla
-            tableColumns: (() => {
-                try {
-                    const saved = localStorage.getItem(CLAIMS_COLS_KEY)
-                    if (saved) {
-                        const parsed = JSON.parse(saved)
-                        const cols = defaultTableColumns()
-                        Object.keys(cols).forEach(k => { if (parsed[k] !== undefined) cols[k].visible = parsed[k].visible })
-                        return cols
-                    }
-                } catch (e) { /* */ }
-                return defaultTableColumns()
-            })(),
+            tableColumns: defaultTableColumns(),
 
             // Control de modales
             showStatusModal:   false,
@@ -354,7 +359,7 @@ export default {
             showDetailModal:   false,
             showEmbedModal:    false,
             selectedClaimId:   null,
-            showClosed:        false,
+            showClosed:        true, // los cerrados se listan por defecto (614080f80); "Ocultar cerrados" envía show_closed=0
             highlightRows:     false,
 
             // Cambio de estado
@@ -367,6 +372,7 @@ export default {
     },
 
     created() {
+        this.loadColumnVisibility()
         this.loadTables()
         this.loadRecords()
 
@@ -385,12 +391,6 @@ export default {
 
         toggleInformation() {
             this.isVisible = !this.isVisible;
-        },
-
-        saveTableColumns() {
-            try {
-                localStorage.setItem(CLAIMS_COLS_KEY, JSON.stringify(this.tableColumns))
-            } catch (e) { /* */ }
         },
 
         onFilterChange() {
@@ -426,7 +426,8 @@ export default {
 
         buildParams() {
             const p = { page: this.pagination.current_page }
-            if (this.showClosed)             p.show_closed    = 1
+            // Siempre: el servidor lista los cerrados salvo que reciba show_closed=0
+            p.show_closed = this.showClosed ? 1 : 0
             if (this.filters.code)           p.code           = this.filters.code
             if (this.filters.search)         p.search         = this.filters.search
             if (this.filters.status_claim_id) p.status_claim_id = this.filters.status_claim_id
@@ -537,6 +538,12 @@ export default {
                 })
         },
 
+        // Al guardar desde el detalle cambian el listado y las métricas (resueltos, pendientes…)
+        onDetailUpdated() {
+            this.loadRecords()
+            this.$refs.metrics && this.$refs.metrics.reload()
+        },
+
         // Maneja el cambio de responsable desde la tabla (emitted by ClaimsDataTable)
         onAssignChange(row, userId) {
             // En caso de fallo, recargamos los registros para sincronizar el estado
@@ -567,16 +574,6 @@ export default {
             return d
         },
 
-        // Rango de fechas por defecto: primer y último día del mes actual
-        defaultDateRange() {
-            const now   = new Date()
-            const year  = now.getFullYear()
-            const month = now.getMonth()
-            const first = `${year}-${String(month + 1).padStart(2, '0')}-01`
-            const last  = new Date(year, month + 1, 0)
-            const lastStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`
-            return [first, lastStr]
-        },
     }
 }
 </script>

@@ -1,11 +1,15 @@
 <?php
 
 namespace App\Models\Tenant\Catalogs;
+
+use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
 use Illuminate\Database\Eloquent\Builder;
 use App\Models\Tenant\ModelTenant;
 
 class Tag extends ModelTenant
 {
+    use CachesCatalogQueries;
+
     protected static function boot()
     {
         parent::boot();

@@ -42,7 +42,11 @@ class TransferCollection extends ResourceCollection
             return [
                 'id' => $row->id,
                 'description' => $row->description,
-                'quantity' => round($row->quantity, 1),
+                // Unidades trasladadas (la columna quantity del traslado guarda la cantidad de productos distintos)
+                'quantity' => $row->inventory->isNotEmpty()
+                    ? round((float) $row->inventory->sum('quantity'), 2)
+                    : round($row->quantity, 1),
+                'products_count' => $row->inventory->isNotEmpty() ? $row->inventory->count() : (int) $row->quantity,
                 'warehouse' => optional($row->warehouse)->description,
                 'warehouse_destination' => optional($row->warehouse_destination)->description,
                 'created_at' => $row->created_at->format('d-m-Y h:iA'),

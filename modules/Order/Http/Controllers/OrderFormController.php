@@ -99,6 +99,7 @@ class OrderFormController extends Controller
                 'internal_id' => $item->internal_id,
                 'quantity' => $items->quantity,
                 'unit_type_id' => $item->unit_type_id,
+                'unit_type_label' => func_unit_type_display($item->unit_type_id),
                 'name_product_pdf' => $name_product_pdf
             ];
 
@@ -169,6 +170,7 @@ class OrderFormController extends Controller
                     'sale_unit_price' => $row->sale_unit_price,
                     'purchase_unit_price' => $row->purchase_unit_price,
                     'unit_type_id' => $row->unit_type_id,
+                    'unit_type_label' => func_unit_type_display($row->unit_type_id),
                     'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                     'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id
                 ];
@@ -201,7 +203,8 @@ class OrderFormController extends Controller
 
 
         $locations = [];
-        $departments = Department::whereActive()->get();
+        // provincias y distritos en una sola carga (antes: una consulta por departamento y por provincia)
+        $departments = Department::whereActive()->with('provinces.districts')->get();
         foreach ($departments as $department)
         {
             $children_provinces = [];
@@ -340,7 +343,7 @@ class OrderFormController extends Controller
 
         $this->reloadPDF($order_form, $format, $order_form->filename);
 
-        return $this->downloadStorage($order_form->filename, 'order_form');
+        return $this->downloadGeneratedPdf($order_form->filename, 'order_form');
 
     }
 
@@ -353,7 +356,7 @@ class OrderFormController extends Controller
         $this->reloadPDF($order_form, $format, $order_form->filename);
         $temp = tempnam(sys_get_temp_dir(), 'order_form');
 
-        file_put_contents($temp, $this->getStorage($order_form->filename, 'order_form'));
+        file_put_contents($temp, $this->getGeneratedPdf($order_form->filename, 'order_form'));
 
         /*
         $headers = [

@@ -7,11 +7,12 @@
             @click.prevent="submit"
         >
             <span class="checkout-pay__label">
-                <span v-if="!isReady" class="checkout-pay__spinner"></span>
-                {{ isReady ? 'Pagar con Culqi' : 'Cargando...' }}
+                <span v-if="showSpinner" class="checkout-pay__spinner"></span>
+                {{ buttonLabel }}
             </span>
             <span class="checkout-pay__amount">{{ formattedAmount }}</span>
         </button>
+        <p v-if="statusMessage" class="checkout-pay__notice">{{ statusMessage }}</p>
     </div>
 </template>
 <script>
@@ -51,8 +52,12 @@ export default {
         },
     },
     created() {
+        this.openedInWhatsApp = /WhatsApp/i.test(navigator.userAgent || '');
         this.loadScript();
         this.loadConfiguration();
+    },
+    beforeDestroy() {
+        this.clearLoadTimer();
     },
     data() {
         return {
@@ -68,7 +73,12 @@ export default {
                 // cuotealo: true,
             },
             publicKey: null,
-            scriptLoaded: false
+            scriptLoaded: false,
+            configLoaded: false,
+            scriptFailed: false,
+            loadTimedOut: false,
+            openedInWhatsApp: false,
+            loadTimer: null,
         }
     },
     computed: {
@@ -77,6 +87,31 @@ export default {
         },
         isReady() {
             return this.scriptLoaded && !!this.publicKey;
+        },
+        blockReason() {
+            if (this.isReady) return null;
+            if (this.configLoaded && !this.publicKey) return 'missing-key';
+            if (this.openedInWhatsApp) return 'whatsapp';
+            if (this.scriptFailed || this.loadTimedOut) return 'script';
+            return null;
+        },
+        showSpinner() {
+            return !this.isReady && !this.blockReason;
+        },
+        buttonLabel() {
+            if (this.isReady) return 'Pagar con Culqi';
+            if (this.blockReason === 'missing-key') return 'Culqi no está configurado';
+            if (this.blockReason === 'whatsapp' || this.blockReason === 'script') return 'Abre el link en el navegador';
+            return 'Cargando...';
+        },
+        statusMessage() {
+            if (this.blockReason === 'whatsapp') {
+                return 'Abre este link en Chrome o Safari. El navegador de WhatsApp no carga el pago.';
+            }
+            if (this.blockReason === 'script') {
+                return 'No se pudo cargar el pago. Ábrelo en Chrome o Safari.';
+            }
+            return null;
         },
         formattedAmount() {
             const amount = Number(this.form.amount || 0) / 100;
@@ -88,29 +123,48 @@ export default {
         }
     },
     methods:  {
+        clearLoadTimer() {
+            if (this.loadTimer) {
+                clearTimeout(this.loadTimer);
+                this.loadTimer = null;
+            }
+        },
+        startLoadTimer() {
+            this.clearLoadTimer();
+            this.loadTimer = setTimeout(() => {
+                if (!this.scriptLoaded) this.loadTimedOut = true;
+            }, 10000);
+        },
+        markScriptReady() {
+            this.scriptLoaded = true;
+            this.clearLoadTimer();
+        },
+        markScriptFailed() {
+            this.scriptFailed = true;
+            this.clearLoadTimer();
+        },
         loadScript() {
-            // Ya está disponible (cargado previamente por otra instancia)
             if (window.CulqiCheckout) {
-                this.scriptLoaded = true;
+                this.markScriptReady();
                 return;
             }
 
             const existing = document.querySelector('script[src="https://js.culqi.com/checkout-js"]');
             if (existing) {
-                existing.addEventListener('load', () => { this.scriptLoaded = true; });
-                // Por si ya terminó de cargar antes de registrar el listener
-                if (window.CulqiCheckout) this.scriptLoaded = true;
+                existing.addEventListener('load', () => { this.markScriptReady(); });
+                existing.addEventListener('error', () => { this.markScriptFailed(); });
+                if (window.CulqiCheckout) this.markScriptReady();
+                else if (!this.openedInWhatsApp) this.startLoadTimer();
                 return;
             }
 
             const script = document.createElement('script');
             script.src = "https://js.culqi.com/checkout-js";
             script.async = true;
-            script.addEventListener('load', () => { this.scriptLoaded = true; });
-            script.addEventListener('error', () => {
-                this.$message.error('No se pudo cargar el procesador de pagos. Verifique su conexión.');
-            });
+            script.addEventListener('load', () => { this.markScriptReady(); });
+            script.addEventListener('error', () => { this.markScriptFailed(); });
             document.head.appendChild(script);
+            if (!this.openedInWhatsApp) this.startLoadTimer();
         },
         submit() {
             if (!this.isReady || typeof CulqiCheckout === 'undefined') {
@@ -160,7 +214,7 @@ export default {
                     this.form.email = Culqi.token.email ? Culqi.token.email : this.form.email;
 
                     const token = Culqi.token.id;
-                    this.$http.post(`${this.resource}/charge`, {
+                    this.$http.post(`${this.resource}/charge?isTenant=${this.isTenant}`, {
                         source_id: token,
                         installments: this.form.installments,
                         description : this.form.description,
@@ -169,24 +223,27 @@ export default {
                         currency_code: this.form.currency,
                     }).then(response => {
                         const data = response.data
-                        
+
+                        // outcome solo viene cuando el cargo se concretó, el backend ya resuelve paid
                         this.$emit('submit', {
-                            status : response.data.result.outcome.type,
+                            status : data.result?.outcome?.type || (data.paid ? 'venta_exitosa' : null),
                             customer: this.form._customer,
                             data: data
                         });
                         Culqi.close();
                     }).catch(error => {
                         console.log(error);
-                        
-                        const msg = error.response?.data?.user_message
+
+                        const data = error.response?.data;
+
+                        const msg = data?.user_message
+                            || data?.merchant_message
                             || 'Error al procesar el pago. Intente nuevamente.';
-                        
-                        let status = error.response?.data?.result?.type ;
+
                         this.$emit('submit', {
-                            status : status,
+                            status : data?.result?.type || null,
                             customer: this.form._customer,
-                            data: error.response.data
+                            data: data || null
                         });
                         Culqi.close();
 
@@ -247,8 +304,16 @@ export default {
         loadConfiguration() {
             this.$http.get(`${this.resource}/record?isTenant=${this.isTenant}`)
                 .then(response => {
-                    this.publicKey = response.data.publickey_culqi;
+                    const key = response.data && response.data.publickey_culqi;
+                    const text = typeof key === 'string' ? key.trim() : '';
+                    this.publicKey = text || null;
                 })
+                .catch(() => {
+                    this.publicKey = null;
+                })
+                .then(() => {
+                    this.configLoaded = true;
+                });
         }
     }
 
@@ -315,5 +380,12 @@ export default {
     padding: 4px 12px;
     border-radius: 6px;
     white-space: nowrap;
+}
+.checkout-pay__notice {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+    color: #a8071a;
 }
 </style>

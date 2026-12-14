@@ -107,18 +107,17 @@
                 <div class="row">
                     <div class="col-lg-7 col-md-7 col-sm-12" style="margin-top:29px">
                         <el-button :loading="loading_submit"
-                                   class="submit"
                                    icon="el-icon-search"
                                    type="primary"
                                    @click.prevent="getRecordsByFilter">Buscar
                         </el-button>
                         <template v-if="records.length>0">
-                            <el-button class="submit"
+                            <el-button class="me-2"
                                        icon="el-icon-tickets"
                                        type="danger"
                                        @click.prevent="clickDownload('pdf')">Exportar PDF
                             </el-button>
-                            <el-button class="submit"
+                            <el-button
                                        type="success"
                                        @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel"></i> Exportar Excel
                             </el-button>
@@ -143,10 +142,10 @@
                             <tr v-for="(row, index) in records" :key="row.id">
                                 <td>{{ customIndex(index) }}</td>
                                 <td>{{ row.user_name }}</td>
-                                <td class="text-center">{{ row.total_out_of_range }}</td>
-                                <td class="text-center">{{ row.total_within_range }}</td>
-                                <td class="text-center">{{ row.total_completed }}</td>
-                                <td class="text-center">{{ row.commission }}</td>
+                                <td class="text-center">{{ formatDecimal(row.total_out_of_range) }}</td>
+                                <td class="text-center">{{ formatDecimal(row.total_within_range) }}</td>
+                                <td class="text-center">{{ formatDecimal(row.total_completed) }}</td>
+                                <td class="text-center">{{ formatDecimal(row.commission) }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -168,8 +167,10 @@
 <script>
 import moment from 'moment'
 import queryString from 'query-string'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     props: {
         resource: String,
     },

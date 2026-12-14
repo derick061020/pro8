@@ -230,14 +230,13 @@
                                     <el-select
                                         v-model="form.payment_method_type_id"
                                         filterable
-                                        @change="changePaymentMethodType"
-                                    >
+                                        @change="changePaymentMethodType(); onPaymentMethodChange(form)">
                                         <el-option
-                                            v-for="option in payment_method_types"
+                                            v-for="option in collectable_payment_methods"
                                             :key="option.id"
                                             :value="option.id"
                                             :label="option.description"
-                                        ></el-option>
+                                        ><span class="pm-badge"><img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo"><span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span><span>{{ option.description }}</span></span></el-option>
                                     </el-select>
                                     <small
                                         class="form-control-feedback"
@@ -495,32 +494,32 @@
                                                 <td class="text-center">
                                                     {{ currency_type.symbol }}
                                                     {{
-                                                        getFormatUnitPriceRow(
+                                                        formatDecimal(getFormatUnitPriceRow(
                                                             row.unit_value
-                                                        )
+                                                        ))
                                                     }}
                                                 </td>
                                                 <td class="text-center">
                                                     {{ currency_type.symbol }}
                                                     {{
-                                                        getFormatUnitPriceRow(
+                                                        formatDecimal(getFormatUnitPriceRow(
                                                             row.unit_price
-                                                        )
+                                                        ))
                                                     }}
                                                 </td>
 
                                                 <td class="text-center">
                                                     {{ currency_type.symbol }}
-                                                    {{ row.total_value }}
+                                                    {{ formatDecimal(row.total_value) }}
                                                 </td>
                                                 <!--<td class="text-right">{{ currency_type.symbol }} {{ row.total_charge }}</td>-->
                                                 <td class="text-center">
                                                     {{ currency_type.symbol }}
-                                                    {{ row.total }}
+                                                    {{ formatDecimal(row.total) }}
                                                 </td>
                                                 <td class="text-center">
                                                     <button
-                                                        class="btn waves-effect waves-light btn-xs btn-info"
+                                                        class="btn btn-xs btn-info btn-shad"
                                                         type="button"
                                                         @click="
                                                             clickEditItem(
@@ -529,18 +528,18 @@
                                                             )
                                                         "
                                                     >
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        class="btn waves-effect waves-light btn-xs btn-danger ms-1"
+                                                        class="btn btn-xs btn-danger btn-shad ms-1"
                                                         @click.prevent="
                                                             clickRemoveItem(
                                                                 index
                                                             )
                                                         "
                                                     >
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -557,7 +556,7 @@
                                 <div class="pb-2">
                                     <button
                                         type="button"
-                                        class="btn waves-effect waves-light btn-primary"
+                                        class="btn btn-primary"
                                         @click.prevent="clickAddItem"
                                     >
                                         + Agregar Producto
@@ -582,191 +581,113 @@
                                     v-if="form.total_exportation > 0"
                                 >
                                     OP.EXPORTACIÓN: {{ currency_type.symbol }}
-                                    {{ form.total_exportation }}
+                                    {{ formatDecimal(form.total_exportation) }}
                                 </p>
                                 <p
                                     class="text-end"
                                     v-if="form.total_free > 0"
                                 >
                                     OP.GRATUITAS: {{ currency_type.symbol }}
-                                    {{ form.total_free }}
+                                    {{ formatDecimal(form.total_free) }}
                                 </p>
                                 <p
                                     class="text-end"
                                     v-if="form.total_unaffected > 0"
                                 >
                                     OP.INAFECTAS: {{ currency_type.symbol }}
-                                    {{ form.total_unaffected }}
+                                    {{ formatDecimal(form.total_unaffected) }}
                                 </p>
                                 <p
                                     class="text-end"
                                     v-if="form.total_exonerated > 0"
                                 >
                                     OP.EXONERADAS: {{ currency_type.symbol }}
-                                    {{ form.total_exonerated }}
+                                    {{ formatDecimal(form.total_exonerated) }}
                                 </p>
                                 <p
                                     class="text-end"
                                     v-if="form.total_taxed > 0"
                                 >
                                     OP.GRAVADA: {{ currency_type.symbol }}
-                                    {{ form.total_taxed }}
+                                    {{ formatDecimal(form.total_taxed) }}
                                 </p>
                                 <p class="text-end" v-if="form.total_igv > 0">
                                     IGV: {{ currency_type.symbol }}
-                                    {{ form.total_igv }}
+                                    {{ formatDecimal(form.total_igv) }}
                                 </p>
                                 <h3 class="text-end" v-if="form.total > 0">
                                     <b>TOTAL A PAGAR: </b
-                                    >{{ currency_type.symbol }} {{ form.total }}
+                                    >{{ currency_type.symbol }} {{ formatDecimal(form.total) }}
                                 </h3>
                             </div>
 
                             <!-- pago -->
-                            <div class="col-12">
-                                <div
-                                    class="p-2 payment-container col-12 col-lg-8 ms-auto"
-                                    v-if="showPayments && !form.quotation_id"
-                                >
-                                    <table>
-                                        <thead>
-                                            <tr width="100%">
-                                                <th
-                                                    v-if="
-                                                        form.payments.length > 0
-                                                    "
-                                                    class="pb-2"
-                                                >
-                                                    Método de pago
-                                                </th>
-                                                <th
-                                                    v-if="
-                                                        form.payments.length > 0
-                                                    "
-                                                    class="pb-2"
-                                                >
+                            <div v-if="showPayments && !form.quotation_id" class="col-12 col-lg-8 ms-auto mt-3">
+                                <div class="checkout-panel__payment">
+                                    <div class="table-overflow-x-auto px-1">
+                                        <div class="payment-lines">
+                                            <div v-if="form.payments.length > 0" class="payment-lines__head">
+                                                <span class="payment-lines__cell">Método de pago</span>
+                                                <span class="payment-lines__cell">
                                                     Destino
-                                                </th>
-                                                <th
-                                                    v-if="
-                                                        form.payments.length > 0
-                                                    "
-                                                    class="pb-2"
-                                                >
-                                                    Referencia
-                                                </th>
-                                                <th
-                                                    v-if="
-                                                        form.payments.length > 0
-                                                    "
-                                                    class="pb-2"
-                                                >
-                                                    Monto
-                                                </th>
-                                                <th width="15%">
-                                                    <a
-                                                        href="#"
-                                                        @click.prevent="
-                                                            clickAddPayment
-                                                        "
-                                                        class="text-center font-weight-bold text-info"
-                                                        >[+ Agregar]</a
-                                                    >
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr
-                                                v-for="(row,
-                                                index) in form.payments"
-                                                :key="index"
-                                            >
-                                                <td>
-                                                    <div
-                                                        class="form-group mb-2 me-2"
-                                                    >
-                                                        <el-select
-                                                            v-model="
-                                                                row.payment_method_type_id
-                                                            "
-                                                        >
-                                                            <el-option
-                                                                v-for="option in payment_method_types"
-                                                                :key="option.id"
-                                                                :value="
-                                                                    option.id
-                                                                "
-                                                                :label="
-                                                                    option.description
-                                                                "
-                                                            ></el-option>
-                                                        </el-select>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div
-                                                        class="form-group mb-2 me-2"
-                                                    >
-                                                        <el-select
-                                                            v-model="
-                                                                row.payment_destination_id
-                                                            "
-                                                            filterable
-                                                        >
-                                                            <el-option
-                                                                v-for="option in payment_destinations"
-                                                                :key="option.id"
-                                                                :value="
-                                                                    option.id
-                                                                "
-                                                                :label="
-                                                                    option.description
-                                                                "
-                                                            ></el-option>
-                                                        </el-select>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div
-                                                        class="form-group mb-2 me-2"
-                                                    >
-                                                        <el-input
-                                                            v-model="
-                                                                row.reference
-                                                            "
-                                                        ></el-input>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div
-                                                        class="form-group mb-2 me-2"
-                                                    >
-                                                        <el-input
-                                                            v-model="
-                                                                row.payment
-                                                            "
-                                                        ></el-input>
-                                                    </div>
-                                                </td>
-                                                <td
-                                                    class="series-table-actions text-center"
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        class="btn waves-effect waves-light btn-xs btn-danger"
-                                                        @click.prevent="
-                                                            clickCancel(index)
-                                                        "
-                                                    >
-                                                        <i
-                                                            class="fa fa-trash"
-                                                        ></i>
+                                                </span>
+                                                <span class="payment-lines__cell">Referencia</span>
+                                                <span class="payment-lines__cell payment-lines__cell--amount">Monto</span>
+                                                <span class="payment-lines__cell payment-lines__cell--action"></span>
+                                            </div>
+                                            <div v-for="(row, index) in form.payments" :key="index" class="payment-lines__row">
+                                                <div class="payment-lines__cell" data-label="Método de pago">
+                                                    <el-select v-model="row.payment_method_type_id" @change="onPaymentMethodChange(row)">
+                                                        <span v-if="paymentMethodOf(row)" slot="prefix" class="payment-lines__prefix">
+                                                            <img v-if="paymentMethodOf(row).logo_url" :src="paymentMethodOf(row).logo_url" alt="" class="pm-badge__logo">
+                                                            <span v-else class="pm-badge__monogram" :style="{ backgroundColor: paymentMethodOf(row).monogram_color }">{{ paymentMethodOf(row).initials }}</span>
+                                                        </span>
+                                                        <el-option v-for="option in collectable_payment_methods" :key="option.id" :value="option.id" :label="option.description">
+                                                            <span class="pm-badge">
+                                                                <img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo">
+                                                                <span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span>
+                                                                <span>{{ option.description }}</span>
+                                                            </span>
+                                                        </el-option>
+                                                    </el-select>
+                                                </div>
+                                                <div class="payment-lines__cell" data-label="Destino">
+                                                    <el-select v-model="row.payment_destination_id" filterable
+                                                               :disabled="destinationLockedForRow(row)"
+                                                               @change="onPaymentDestinationChange(row)">
+                                                        <el-option v-for="option in destinationsForRow(row)" :key="option.id" :value="option.id" :label="option.description"></el-option>
+                                                    </el-select>
+                                                </div>
+                                                <div class="payment-lines__cell" data-label="Referencia">
+                                                    <el-input v-model="row.reference" placeholder="Opcional"></el-input>
+                                                </div>
+                                                <div class="payment-lines__cell payment-lines__cell--amount" data-label="Monto">
+                                                    <el-input v-model="row.payment">
+                                                        <span slot="prefix" class="payment-lines__prefix">{{ currency_type.symbol }}</span>
+                                                    </el-input>
+                                                </div>
+                                                <div class="payment-lines__cell payment-lines__cell--action">
+                                                    <button type="button" class="btn btn-xs btn-danger btn-shad payment-lines__remove" title="Eliminar pago" @click.prevent="clickCancel(index)">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
-                                                </td>
-                                                <br />
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                                </div>
+                                            </div>
+                                            <div class="payment-lines__footer">
+                                                <button type="button" class="btn btn-sm btn-link text-decoration-none px-0" @click.prevent="clickAddPayment">
+                                                    <i class="fa fa-plus"></i> Agregar pago
+                                                </button>
+                                                <span v-if="form.payments.length > 0" class="payment-lines__balance">
+                                                    Pagado <strong>{{ currency_type.symbol }} {{ formatDecimal(paymentsBalance.paid) }}</strong>
+                                                    <span v-if="paymentsBalance.diff > 0">
+                                                        · Por cobrar {{ currency_type.symbol }} {{ formatDecimal(paymentsBalance.diff) }}
+                                                    </span>
+                                                    <span v-else-if="paymentsBalance.diff < 0" class="text-danger">
+                                                        · Excede {{ currency_type.symbol }} {{ formatDecimal(Math.abs(paymentsBalance.diff)) }}
+                                                    </span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             <!-- final pago -->
@@ -782,7 +703,7 @@
                             >Cancelar</el-button
                         >
                         <el-button
-                            class="submit btn btn-primary btn-submit-default"
+                            class="btn btn-primary btn-submit-default"
                             type="primary"
                             native-type="submit"
                             :loading="loading_submit"
@@ -929,11 +850,15 @@
 }
 </style>
 <script>
+
+    import {paymentDestinations} from '@mixins/payment-destinations'
+    import {defaultCurrencyTypeId} from '@helpers/default-currency'
 import TermsCondition from "./partials/terms_condition.vue";
 import ContractFormItem from "./partials/item.vue";
 import PersonForm from "@views/persons/form.vue";
 import ContractOptionsPdf from "./partials/options_pdf.vue";
 import { functions, exchangeRate } from "@mixins/functions";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 import { calculateRowItem, showNamePdfOfDescription } from "@helpers/functions";
 import Logo from "@views/companies/logo.vue";
 
@@ -947,6 +872,14 @@ export default {
         TermsCondition
     },
     computed: {
+        paymentsBalance() {
+            const paid = _.round(_.sumBy(this.form.payments || [], row => parseFloat(row.payment) || 0), 2)
+
+            return {
+                paid,
+                diff: _.round((parseFloat(this.form.total) || 0) - paid, 2),
+            }
+        },
         getCurrentLogo() {
             const isDarkMode = document.documentElement.classList.contains('dark');
         
@@ -977,7 +910,7 @@ export default {
             return term
         },
     },
-    mixins: [functions, exchangeRate],
+    mixins: [functions, exchangeRate, decimalQuantity, paymentDestinations],
     data() {
         return {
             isVisible: false,
@@ -1033,10 +966,7 @@ export default {
             this.discount_types = data.discount_types;
             this.charges_types = data.charges_types;
             this.company = data.company;
-            this.form.currency_type_id =
-                this.currency_types.length > 0
-                    ? this.currency_types[0].id
-                    : null;
+            this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, data.configuration);
             this.form.establishment_id =
                 this.establishments.length > 0
                     ? this.establishments[0].id
@@ -1050,7 +980,6 @@ export default {
             this.changeDateOfIssue();
             this.changeCurrencyType();
             this.allCustomers();
-            this.selectDestinationSale();
         });
         await this.getPercentageIgv();
         this.loading_form = true;
@@ -1076,29 +1005,11 @@ export default {
                 this.configuration.show_pdf_name
             );
         },
-        selectDestinationSale() {
-            if (
-                this.configuration.destination_sale &&
-                this.payment_destinations.length > 0 &&
-                this.showPayments
-            ) {
-                let cash = _.find(this.payment_destinations, { id: "cash" });
-                this.form.payments[0].payment_destination_id = cash
-                    ? cash.id
-                    : this.payment_destinations[0].id;
-            }
-        },
-        getPaymentDestinationId() {
-            if (
-                this.configuration.destination_sale &&
-                this.payment_destinations.length > 0
-            ) {
-                let cash = _.find(this.payment_destinations, { id: "cash" });
+        defaultPaymentMethodId() {
+            const methods = this.collectable_payment_methods;
+            const cash = methods.find(method => method.goes_to_cash_drawer);
 
-                return cash ? cash.id : this.payment_destinations[0].id;
-            }
-
-            return null;
+            return cash ? cash.id : (methods.length ? methods[0].id : null);
         },
         async generateFromQuotation() {
             if (this.quotationId) {
@@ -1149,15 +1060,16 @@ export default {
             }
         },
         clickAddPayment() {
-            this.form.payments.push({
+            const row = {
                 id: null,
                 contract_id: null,
                 date_of_payment: moment().format("YYYY-MM-DD"),
-                payment_method_type_id: "01",
+                payment_method_type_id: this.defaultPaymentMethodId(),
                 reference: null,
-                payment_destination_id: this.getPaymentDestinationId(),
+                payment_destination_id: null,
                 payment: 0
-            });
+            };
+            this.form.payments.push(this.initPaymentDestination(row));
             this.showPayments = true; // Asegurar que la tabla se muestre
         },
         clickCancel(index) {
@@ -1255,18 +1167,11 @@ export default {
                 payments: [],
                 quotation_id: null
             };
-
-            if (this.showPayments) {
-                this.clickAddPayment();
-            }
         },
         resetForm() {
             this.activePanel = 0;
             this.initForm();
-            this.form.currency_type_id =
-                this.currency_types.length > 0
-                    ? this.currency_types[0].id
-                    : null;
+            this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, this.configuration);
             this.form.establishment_id =
                 this.establishments.length > 0
                     ? this.establishments[0].id
@@ -1403,16 +1308,14 @@ export default {
             }
 
             let error_by_item = 0;
-            let acum_total = 0;
 
             this.form.payments.forEach(item => {
-                acum_total += parseFloat(item.payment);
                 if (item.payment <= 0 || item.payment == null) error_by_item++;
             });
 
             return {
                 error_by_item: error_by_item,
-                acum_total: acum_total
+                acum_total: this.paymentsBalance.paid
             };
         },
         async submit() {

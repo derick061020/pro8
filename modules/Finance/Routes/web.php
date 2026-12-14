@@ -1,9 +1,7 @@
 <?php
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($hostname) {
-    Route::domain($hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth', 'redirect.module', 'locked.tenant','check.email.verified'])->group(function() {
 
 
@@ -55,7 +53,7 @@ if($hostname) {
                     Route::get('/unpaidall', 'UnpaidController@unpaidall')->name('unpaidall');
                     Route::get('/report-payment-method-days', 'UnpaidController@reportPaymentMethodDays');
                     Route::get('/pdf', 'UnpaidController@pdf');
-                    Route::get('/print/{document_id}/{type}/{format}', 'UnpaidController@toPrint');
+                    Route::get('/print/{document_id}/{type}/{format?}', 'UnpaidController@toPrint');
                     
                     Route::get('/customer-expired-days/{customer_id}', 'UnpaidController@customerExpiredDays');
                 });
@@ -75,6 +73,7 @@ if($hostname) {
                 Route::prefix('to-pay')->group(function () {
                     Route::get('', 'ToPayController@index')->name('tenant.finances.to_pay.index');
                     Route::get('/filter', 'ToPayController@filter');
+                    Route::get('/search-suppliers', 'ToPayController@searchSuppliers');
                     Route::post('/records', 'ToPayController@records');
                     Route::get('/to-pay-all', 'ToPayController@toPayAll')->name('toPayAll');
                     Route::get('/to-pay', 'ToPayController@toPay');
@@ -174,4 +173,3 @@ if($hostname) {
 
         });
     });
-}

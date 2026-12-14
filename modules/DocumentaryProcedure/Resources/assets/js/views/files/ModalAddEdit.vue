@@ -6,11 +6,11 @@
             @close="onClose"
             @open="onCreate"
         >
-            <form autocomplete="off" @submit.prevent="onSubmit">
+            <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="onSubmit">
                 <div class="form-body">
                     <el-tabs v-model="tabActive">
                         <el-tab-pane class name="first">
-                            <span slot="label">Datos del Tramite</span>
+                            <span slot="label">Datos del Trámite</span>
                             <div class="row">
                                 <!-- Tipo de tramite -->
                                 <div
@@ -292,24 +292,21 @@
 
                         </el-tab-pane>
                     </el-tabs>
-                    <div class="row text-center col-12 p-t-20">
-                        <div class="col-6" v-if="!onlyShow">
-                            <el-button
-                                :disabled="canSubmit"
-                                :loading="loading"
-                                class="btn-block"
-                                native-type="submit"
-                                type="primary"
-                            >Guardar
-                            </el-button
-                            >
-                        </div>
-                        <div class="col-6">
-                            <el-button class="btn-block second-buton" @click="onClose">Cancelar</el-button>
-                        </div>
-                    </div>
                 </div>
             </form>
+            <span slot="footer" class="dialog-footer">
+                <el-button class="second-buton" @click="onClose">Cancelar</el-button>
+                <el-button
+                    v-if="!onlyShow"
+                    :disabled="canSubmit"
+                    :loading="loading"
+                    native-type="submit"
+                    :form="'dialog-form-' + _uid"
+                    type="primary"
+                >Guardar
+                </el-button
+                >
+            </span>
         </el-dialog>
         <person-form
             :document_type_id="form.document_type_id"

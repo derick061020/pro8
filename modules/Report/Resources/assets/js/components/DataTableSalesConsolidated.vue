@@ -121,8 +121,7 @@
                                 <el-option key="CREADOR"
                                            label="Registrado por"
                                            value="CREADOR"></el-option>
-                                <el-option v-show="form.document_type_id !== '80'"
-                                           key="VENDEDOR"
+                                <el-option key="VENDEDOR"
                                            label="Vendedor asignado"
                                            value="VENDEDOR"></el-option>
                             </el-select>
@@ -170,15 +169,15 @@
                     <!-- Botones de accion -->
 
                         <div class="col-lg-7 col-md-7 col-md-7 col-sm-12" style="margin-top:29px">
-                            <el-button class="submit me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
+                            <el-button class="me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
 
                             <template v-if="records.length>0">
 
-                                <el-button class="submit me-2" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportal Excel</el-button>
-                                <el-button class="submit me-2" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
+                                <el-button class="me-2" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
+                                <el-button class="me-2" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
 
                                 <template v-if="resource == 'reports/sales-consolidated'">
-                                    <el-button class="submit" type="success"  icon="el-icon-search" @click.prevent="clickTotalByItem()" >Ver totales por producto</el-button>
+                                    <el-button type="success"  icon="el-icon-search" @click.prevent="clickTotalByItem()" >Ver totales por producto</el-button>
                                 </template>
 
                             </template>
@@ -267,6 +266,7 @@ export default {
                 search: {},
                 totals_sale: {},
                 totals: {},
+                server_totals: null,
                 establishment: null,
                 establishment_id: null,
                 parameters: null,
@@ -381,41 +381,54 @@ export default {
                 this.persons = this.all_persons
             },
             async clickDownload(type) {
-                // Excel: sin cambios (no tiene lógica de bandeja por ahora)
-                if (type === 'excel') {
-                    window.open(`/${this.resource}/${type}/?${this.getQueryParameters()}`, '_blank');
-                    return;
-                }
+                const mimeTypes = {
+                    excel: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    pdf: 'application/pdf',
+                };
+                const extensions = {
+                    excel: 'xlsx',
+                    pdf: 'pdf',
+                };
 
-                // PDF: puede volver un PDF (liviano) o un JSON (pesado → bandeja)
                 try {
                     const response = await this.$http.get(
                         `/${this.resource}/${type}/?${this.getQueryParameters()}`,
                         { responseType: 'blob' }
                     );
 
-                    // Cuando la respuesta es JSON, el blob tiene type 'application/json'
-                    if (response.data.type === 'application/json') {
+                    const contentType = (response.headers && (response.headers['content-type'] || response.headers['Content-Type'])) || response.data.type || '';
+                    const looksLikeJsonHeader = contentType.includes('application/json') || contentType.includes('text/json');
+
+                    if (looksLikeJsonHeader || !contentType.includes('pdf') && !contentType.includes('sheet') && !contentType.includes('octet-stream')) {
                         const text = await response.data.text();
-                        const data = JSON.parse(text);
-                        this.$message.success(
-                            data.message || 'El reporte se está procesando; revísalo en la bandeja de descargas.'
-                        );
-                        return;
+                        const trimmed = (text || '').trim();
+                        if (trimmed.startsWith('{')) {
+                            try {
+                                const data = JSON.parse(trimmed);
+                                if (data && (data.success !== undefined || data.message)) {
+                                    this.$message.success(
+                                        data.message || 'El reporte se está procesando; revísalo en la bandeja de descargas.'
+                                    );
+                                    return;
+                                }
+                            } catch (e) {
+                                // no era JSON válido
+                            }
+                        }
+                        // Reconstruir blob si no era mensaje de bandeja
+                        response.data = new Blob([text], { type: mimeTypes[type] || contentType || 'application/octet-stream' });
                     }
 
-                    // Es PDF → abrir en pestaña nueva
-                    const blob = new Blob([response.data], { type: 'application/pdf' });
+                    const blob = new Blob([response.data], { type: mimeTypes[type] || response.data.type });
                     const url = window.URL.createObjectURL(blob);
-                    // reemplazo del window.open para el PDF
+                    const extension = extensions[type] || 'bin';
                     const a = document.createElement('a');
                     a.href = url;
-                    a.download = `Reporte_Consolidado_Items_Ventas_${Date.now()}.pdf`;
+                    a.download = `Reporte_Consolidado_Items_${Date.now()}.${extension}`;
                     document.body.appendChild(a);
                     a.click();
                     a.remove();
                     setTimeout(() => window.URL.revokeObjectURL(url), 10000);
-
                 } catch (error) {
                     console.log(error);
                     this.$message.error('Ocurrió un error al generar el reporte');
@@ -454,6 +467,12 @@ export default {
 
             },
             getTotals(){
+                if (this.server_totals) {
+                    this.totals = this.server_totals.totals
+                    this.totals_sale = this.server_totals.totals_sale
+                    return
+                }
+                // Respaldo: suma solo la página visible
                 this.totals = _.sumBy(this.records, (it) => parseFloat(it.item_quantity));
                 this.totals_sale = _.sumBy(this.records, (it) => parseFloat(it.total_sale));
             },
@@ -465,6 +484,11 @@ export default {
                         this.records = response.data.data
                         this.pagination = response.data.meta
                         this.pagination.per_page = parseInt(response.data.meta.per_page)
+                        // Totales de todo el filtro calculados en el servidor (si llegan)
+                        this.server_totals = (response.data.totals !== undefined)
+                            ? { totals: response.data.totals, totals_sale: response.data.totals_sale }
+                            : null
+                        this.getTotals()
                     })
                     .finally(()=>{
                         this.loading_submit = false
@@ -488,9 +512,6 @@ export default {
             },
 
             ChangedSalesnote(){
-                if(this.form.document_type_id == '80' && this.form.user_type != null ){
-                    this.form.user_type = 'CREADOR';
-                }
                 this.form.person_id = null
                 this.form.user_id = [];
                 this.$eventHub.$emit('changeFilterColumn', 'seller')

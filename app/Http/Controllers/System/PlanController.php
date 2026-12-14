@@ -4,6 +4,7 @@ namespace App\Http\Controllers\System;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller; 
+use App\Models\System\BusinessTurn;
 use App\Models\System\Plan;
 use App\Models\System\PlanDocument;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,19 @@ class PlanController extends Controller
     public function popular()
     {
         return [
-            'popular_plan' => Plan::where('is_popular', true)->select('id', 'name')->first(),
+            'popular_plan' => Plan::active()->where('is_popular', true)->select('id', 'name')->first(),
+        ];
+    }
+
+    public function setStatus(Request $request, Plan $plan)
+    {
+        $request->validate(['is_active' => 'required|boolean']);
+        $plan->is_active = $request->boolean('is_active');
+        $plan->save();
+        return [
+            'success' => true,
+            'message' => $plan->is_active ? 'Plan activado' : 'Plan desactivado',
+            'is_active' => $plan->is_active,
         ];
     }
 
@@ -76,69 +89,16 @@ class PlanController extends Controller
                 return $this->prepareModules($module);
             });
 
-        $group_basic = Module::with('levels')
-            ->whereIn('id', [7,1,6,17,18,5,14])
-            ->orderBy('sort')
-            ->get()
-            ->each(function ($module) {
-                return $this->prepareModules($module);
-            });
-        $group_hotel = Module::with('levels')
-            ->whereIn('id', [7,1,6,17,18,5,14,8,4])
-            ->orderBy('sort')
-            ->get()
-            ->each(function ($module) {
-                return $this->prepareModules($module);
-            });
-        $group_pharmacy = Module::with('levels')
-            ->whereIn('id', [7,1,6,17,18,5,14,8,4])
-            ->orderBy('sort')
-            ->get()
-            ->each(function ($module) {
-                return $this->prepareModules($module);
-            });
-        $group_restaurant = Module::with('levels')
-            ->whereIn('id', [7,1,6,17,18,5,14,8,4])
-            ->orderBy('sort')
-            ->get()
-            ->each(function ($module) {
-                return $this->prepareModules($module);
-            });
-        $group_hotel_apps = Module::with('levels')
-            ->whereIn('id', [15])
-            ->orderBy('sort')
-            ->get()
-            ->each(function ($module) {
-                return $this->prepareModules($module);
-            });
-        $group_pharmacy_apps = Module::with('levels')
-            ->whereIn('id', [19])
-            ->orderBy('sort')
-            ->get()
-            ->each(function ($module) {
-                return $this->prepareModules($module);
-            });
-        $group_restaurant_apps = Module::with('levels')
-            ->whereIn('id', [23])
-            ->orderBy('sort')
-            ->get()
-            ->each(function ($module) {
-                return $this->prepareModules($module);
-            });
+        // Giros de negocio administrables desde el panel system.
+        $business_turns = BusinessTurn::formOptions();
 
-        $popular_plan = Plan::where('is_popular', true)->select('id', 'name')->first();
+        $popular_plan = Plan::active()->where('is_popular', true)->select('id', 'name')->first();
 
         return compact(
             'plan_documents',
             'modules',
             'apps',
-            'group_basic',
-            'group_hotel',
-            'group_pharmacy',
-            'group_restaurant',
-            'group_hotel_apps',
-            'group_pharmacy_apps',
-            'group_restaurant_apps',
+            'business_turns',
             'popular_plan'
         );
     }
@@ -165,6 +125,14 @@ class PlanController extends Controller
     {
         $id = $request->input('id');
         $plan = Plan::firstOrNew(['id' => $id]);
+
+        if ($plan->exists && $plan->locked) {
+            return [
+                'success' => false,
+                'message' => "El plan «{$plan->name}» es de solo lectura y no se puede modificar.",
+            ];
+        }
+
         $plan->fill($request->all());
 
         if ($request->has('module_permissions')) {
@@ -182,6 +150,14 @@ class PlanController extends Controller
     public function destroy($id)
     {
         $plan = Plan::findOrFail($id);
+
+        if ($plan->locked) {
+            return [
+                'success' => false,
+                'message' => "El plan «{$plan->name}» es de solo lectura y no se puede eliminar.",
+            ];
+        }
+
         $plan->delete();
 
         return [

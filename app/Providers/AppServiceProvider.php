@@ -7,6 +7,9 @@ use App\Models\Tenant\Document;
 use App\Models\Tenant\Purchase;
 use App\Observers\DocumentObserver;
 use App\Observers\PaymentOrderObserver;
+use App\Observers\CashDocumentPaymentObserver;
+use App\Observers\CashObserver;
+use App\Observers\GlobalPaymentObserver;
 use App\Observers\PurchaseObserver;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -17,17 +20,32 @@ use Modules\LevelAccess\Helpers\SessionLifetimeHelper;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
 use App\Models\System\Configuration;
-use Illuminate\Support\Facades\Schema;
+use App\Services\System\TenantSchedules\TenantScheduleRegistry;
+use Modules\FullSuscription\Services\SuscriptionOrderScheduler;
 
 class AppServiceProvider extends ServiceProvider
 {
 	public function boot()
 	{
 		View::addLocation(app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'));
+		$this->configureLocalNgrokUrl();
 
 		// Evitar ejecutar en consola; aplicar sólo en contexto web
 		if (!app()->runningInConsole()) {
 			SessionLifetimeHelper::setTenantSessionLifetime();
+
+			// ngrok conserva el host público en X-Forwarded-Host aunque reescriba
+			// Host para que Hyn resuelva el tenant mediante local.pro9.test.
+			$forwardedHost = trim(explode(',', request()->header('X-Forwarded-Host', ''))[0]);
+			$forwardedProto = strtolower(trim(explode(',', request()->header('X-Forwarded-Proto', 'https'))[0]));
+
+			if (
+				$forwardedHost !== '' &&
+				in_array($forwardedProto, ['http', 'https'], true) &&
+				preg_match('/\A[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?\z/i', $forwardedHost)
+			) {
+				URL::forceRootUrl("{$forwardedProto}://{$forwardedHost}");
+			}
 		}
 
 		if (config('tenant.force_https')) {
@@ -36,6 +54,30 @@ class AppServiceProvider extends ServiceProvider
 		Document::observe(DocumentObserver::class);
 		PaymentOrder::observe(PaymentOrderObserver::class);
 		Purchase::observe(PurchaseObserver::class);
+		// Recalcula tenant_schedules cuando cambian recordatorios, campañas o suscripciones
+		TenantScheduleRegistry::registerModelListeners();
+		// Agenda de ordenes de suscripcion (suscription_order_schedules)
+		SuscriptionOrderScheduler::registerModelListeners();
+
+		// Libro de caja: todo pago con destino caja genera su movimiento.
+		\Modules\Finance\Models\GlobalPayment::observe(GlobalPaymentObserver::class);
+		\App\Models\Tenant\Cash::observe(CashObserver::class);
+		\App\Models\Tenant\CashDocumentPayment::observe(CashDocumentPaymentObserver::class);
+
+		// Anular cualquier operacion con pagos saca su dinero de la caja. Antes
+		// solo lo hacian los comprobantes.
+		foreach ([
+			\App\Models\Tenant\SaleNote::class,
+			\App\Models\Tenant\Purchase::class,
+			\App\Models\Tenant\Quotation::class,
+			\Modules\Expense\Models\Expense::class,
+			\Modules\Finance\Models\Income::class,
+			// Sus pagos tambien entran al libro: anularlos debe sacarlos.
+			\Modules\Sale\Models\Contract::class,
+			\App\Models\Tenant\PurchaseSettlement::class,
+		] as $voidable) {
+			$voidable::observe(\App\Observers\VoidableRecordObserver::class);
+		}
 
 		// ── AGREGADO (RECIENTE) ──────────────────────────────────────
         // Se movió este método desde ForgotPasswordController para centralizar
@@ -44,9 +86,9 @@ class AppServiceProvider extends ServiceProvider
         // conexion MySQL puede fallar con credenciales default. El bootstrap
         // no debe romper la app si la BD no responde aqui.
         try {
-            if (Schema::hasTable('configurations')) {
-                $this->configurarCorreoDesdeDB();
-            }
+            // sin Schema::hasTable previo (una consulta a information_schema por
+            // petición): si la tabla no existe, la consulta falla y cae en el catch
+            $this->configurarCorreoDesdeDB();
         } catch (\Throwable $e) {
             // silencioso a proposito
         }
@@ -54,14 +96,43 @@ class AppServiceProvider extends ServiceProvider
 
 	public function register()
 	{
+		$this->app->singleton(\App\Services\CentrifugoService::class);
+		// una instancia por request/job: memoiza configuración, almacén y plan de búsqueda
+		$this->app->scoped(\App\Services\Items\ItemSearchService::class);
 	}
+
+    /**
+     * Keep the tenant's internal Host header while generating public ngrok URLs.
+     */
+    private function configureLocalNgrokUrl(): void
+    {
+        if (! app()->environment('local') || app()->runningInConsole() || ! request()->headers->has('x-forwarded-host')) {
+            return;
+        }
+
+        $forwardedHost = trim(explode(',', request()->header('x-forwarded-host'))[0]);
+        $forwardedProto = strtolower(trim(explode(',', request()->header('x-forwarded-proto', 'https'))[0]));
+
+        if (! preg_match('/^[a-z0-9-]+\.(ngrok-free\.(app|dev)|ngrok\.app)$/i', $forwardedHost)) {
+            return;
+        }
+
+        if (! in_array($forwardedProto, ['http', 'https'], true)) {
+            $forwardedProto = 'https';
+        }
+
+        URL::forceRootUrl("{$forwardedProto}://{$forwardedHost}");
+    }
 
 	/**
      * Configura el correo dinámicamente usando los datos de Configuration
      */
     private function configurarCorreoDesdeDB(): void
     {
-        $config = Configuration::first();
+        // solo las columnas de correo: la fila de configuración tiene ~80 columnas
+        $config = Configuration::query()
+            ->select(['mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_password'])
+            ->first();
         if (!$config) {
             return; // Si no hay configuración, salimos sin alterar nada
         }
@@ -76,7 +147,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $encryption = $config->mail_encryption;
-        $host = $config->mail_host;
+        $host = $config->mail_host ?: env('MAIL_HOST', '127.0.0.1');
 
         if ($encryption === 'none' || $encryption === '') {
             $encryption = null;

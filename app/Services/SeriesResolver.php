@@ -146,7 +146,7 @@ class SeriesResolver
         $group_id = ($force_group_id === false) ? $this->activeGroupId() : $force_group_id;
 
         if ($this->isNrus()) {
-            $query->whereIn('document_type_id', SeriesCodeGenerator::nrusDocumentTypeIds());
+            SeriesCodeGenerator::restrictToNrus($query);
         }
 
         return $query->usableInContext($group_id);

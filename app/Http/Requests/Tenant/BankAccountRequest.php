@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Tenant;
 
+use Illuminate\Validation\Rule;
+
 use Illuminate\Foundation\Http\FormRequest;
 
 class BankAccountRequest extends FormRequest
@@ -11,15 +13,30 @@ class BankAccountRequest extends FormRequest
 		return true;
 	}
 
+	/**
+	 * @return bool
+	 */
+	private function isBankAccount()
+	{
+		return $this->input('type', \App\Models\Tenant\BankAccount::TYPE_BANK) === \App\Models\Tenant\BankAccount::TYPE_BANK;
+	}
+
 	public function rules()
 	{
 		$id = $this->input('id');
 		$select_establishment_bank_account = $this->input('select_establishment_bank_account') ?? false;
 		
 		return [
-			'bank_id' => [
+			'type' => [
 				'required',
+				\Illuminate\Validation\Rule::in(array_keys(\App\Models\Tenant\BankAccount::TYPES)),
 			],
+			// Solo una cuenta bancaria pertenece a un banco: una pasarela o una
+			// billetera pertenecen a un proveedor del catalogo.
+			'bank_id' => [
+				$this->isBankAccount() ? 'required' : 'nullable',
+			],
+
 			'description' => [
 				'required',
 			],
@@ -38,8 +55,9 @@ class BankAccountRequest extends FormRequest
 				'required',
 				'boolean'
 			],
+			// Sin sucursal, la cuenta es general: aparece en todas.
 			'establishment_id' => [
-				$select_establishment_bank_account ? 'required' : '',
+				'nullable',
 			],
 		];
 	}

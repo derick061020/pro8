@@ -123,7 +123,7 @@
                                 class="text-center"
                             >
                                 <button
-                                    class="btn waves-effect waves-light btn-xs btn-info m-1__2"
+                                    class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
                                     type="button"
                                     @click.prevent="clickOptions(row.id)"
                                 >
@@ -137,13 +137,13 @@
                             </td>
                             <td class="text-center">
                                 <button
-                                    class="btn waves-effect waves-light btn-xs btn-primary"
+                                    class="btn btn-xs btn-primary btn-shad"
                                     type="button"
                                     @click.prevent="
                                         clickViewProducts(row.items)
                                     "
                                 >
-                                    <i class="fa fa-eye"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-eye"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></svg>
                                 </button>
                             </td>
                             <td>{{ row.state_type_description }}</td>
@@ -151,108 +151,124 @@
                             <td>{{ row.currency_type_id }}</td>
                             <td v-if="columns.total_charge.visible">
                                 {{
-                                    row.document_type_id == "07"
-                                        ? row.total_charge == 0
+                                    formatDecimal(
+                                        row.document_type_id == "07"
+                                            ? row.total_charge == 0
+                                                ? "0.00"
+                                                : "-" + row.total_charge
+                                            : row.document_type_id != "07" &&
+                                              (row.state_type_id == "11" ||
+                                                  row.state_type_id == "09")
                                             ? "0.00"
-                                            : "-" + row.total_charge
-                                        : row.document_type_id != "07" &&
-                                          (row.state_type_id == "11" ||
-                                              row.state_type_id == "09")
-                                        ? "0.00"
-                                        : row.total_charge
+                                            : row.total_charge
+                                    )
                                 }}
                             </td>
 
                             <td>
                                 {{
-                                    row.document_type_id == "07"
-                                        ? row.total_exonerated == 0
+                                    formatDecimal(
+                                        row.document_type_id == "07"
+                                            ? row.total_exonerated == 0
+                                                ? "0.00"
+                                                : "-" + row.total_exonerated
+                                            : row.document_type_id != "07" &&
+                                              (row.state_type_id == "11" ||
+                                                  row.state_type_id == "09")
                                             ? "0.00"
-                                            : "-" + row.total_exonerated
-                                        : row.document_type_id != "07" &&
-                                          (row.state_type_id == "11" ||
-                                              row.state_type_id == "09")
-                                        ? "0.00"
-                                        : row.total_exonerated
+                                            : row.total_exonerated
+                                    )
                                 }}
                             </td>
 
                             <td>
                                 {{
-                                    row.document_type_id == "07"
-                                        ? row.total_unaffected == 0
+                                    formatDecimal(
+                                        row.document_type_id == "07"
+                                            ? row.total_unaffected == 0
+                                                ? "0.00"
+                                                : "-" + row.total_unaffected
+                                            : row.document_type_id != "07" &&
+                                              (row.state_type_id == "11" ||
+                                                  row.state_type_id == "09")
                                             ? "0.00"
-                                            : "-" + row.total_unaffected
-                                        : row.document_type_id != "07" &&
-                                          (row.state_type_id == "11" ||
-                                              row.state_type_id == "09")
-                                        ? "0.00"
-                                        : row.total_unaffected
+                                            : row.total_unaffected
+                                    )
                                 }}
                             </td>
                             <td>
                                 {{
-                                    row.document_type_id == "07"
-                                        ? row.total_free == 0
+                                    formatDecimal(
+                                        row.document_type_id == "07"
+                                            ? row.total_free == 0
+                                                ? "0.00"
+                                                : "-" + row.total_free
+                                            : row.document_type_id != "07" &&
+                                              (row.state_type_id == "11" ||
+                                                  row.state_type_id == "09")
                                             ? "0.00"
-                                            : "-" + row.total_free
-                                        : row.document_type_id != "07" &&
-                                          (row.state_type_id == "11" ||
-                                              row.state_type_id == "09")
-                                        ? "0.00"
-                                        : row.total_free
+                                            : row.total_free
+                                    )
                                 }}
                             </td>
                             <td>
                                 {{
-                                    row.document_type_id == "07"
-                                        ? row.total_taxed == 0
+                                    formatDecimal(
+                                        row.document_type_id == "07"
+                                            ? row.total_taxed == 0
+                                                ? "0.00"
+                                                : "-" + row.total_taxed
+                                            : row.document_type_id != "07" &&
+                                              (row.state_type_id == "11" ||
+                                                  row.state_type_id == "09")
                                             ? "0.00"
-                                            : "-" + row.total_taxed
-                                        : row.document_type_id != "07" &&
-                                          (row.state_type_id == "11" ||
-                                              row.state_type_id == "09")
-                                        ? "0.00"
-                                        : row.total_taxed
+                                            : row.total_taxed
+                                    )
                                 }}
                             </td>
                             <td>
                                 {{
-                                    row.document_type_id == "07"
-                                        ? row.total_igv == 0
+                                    formatDecimal(
+                                        row.document_type_id == "07"
+                                            ? row.total_igv == 0
+                                                ? "0.00"
+                                                : "-" + row.total_igv
+                                            : row.document_type_id != "07" &&
+                                              (row.state_type_id == "11" ||
+                                                  row.state_type_id == "09")
                                             ? "0.00"
-                                            : "-" + row.total_igv
-                                        : row.document_type_id != "07" &&
-                                          (row.state_type_id == "11" ||
-                                              row.state_type_id == "09")
-                                        ? "0.00"
-                                        : row.total_igv
+                                            : row.total_igv
+                                    )
                                 }}
                             </td>
                             <td v-if="columns.total_isc.visible">
                                 {{
-                                    row.document_type_id == "07"
-                                        ? row.total_isc == 0
+                                    formatDecimal(
+                                        row.document_type_id == "07"
+                                            ? row.total_isc == 0
+                                                ? "0.00"
+                                                : "-" + row.total_isc
+                                            : row.document_type_id != "07" &&
+                                              (row.state_type_id == "11" ||
+                                                  row.state_type_id == "09")
                                             ? "0.00"
-                                            : "-" + row.total_isc
-                                        : row.document_type_id != "07" &&
-                                          (row.state_type_id == "11" ||
-                                              row.state_type_id == "09")
-                                        ? "0.00"
-                                        : row.total_isc
+                                            : row.total_isc
+                                    )
                                 }}
                             </td>
                             <td>
                                 {{
-                                    row.document_type_id == "07"
-                                        ? row.total == 0
+                                    formatDecimal(
+                                        row.document_type_id == "07"
+                                            ? row.total == 0
+                                                ? "0.00"
+                                                : "-" + row.total
+                                            : row.document_type_id != "07" &&
+                                              (row.state_type_id == "11" ||
+                                                  row.state_type_id == "09")
                                             ? "0.00"
-                                            : "-" + row.total
-                                        : row.document_type_id != "07" &&
-                                          (row.state_type_id == "11" ||
-                                              row.state_type_id == "09")
-                                        ? "0.00"
-                                        : row.total
+                                            : row.total
+                                    )
                                 }}
                             </td>
 
@@ -286,8 +302,10 @@
 import DataTable from "../../components/DataTableReports.vue";
 import DocumentOptions from "@views/documents/partials/options.vue";
 import ProductSale from "./partials/product_sale.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     props: ["configuration"],
     components: { DataTable, DocumentOptions, ProductSale },
     data() {

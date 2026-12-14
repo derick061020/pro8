@@ -1,10 +1,10 @@
 <template>
     <el-dialog :title="titleDialog" :visible="showDialog" @close="close" @open="create" width="70%">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <el-tabs v-model="tabActive">
                 <el-tab-pane class name="first">
                     <span slot="label">
-                        Datos de la suscripcion
+                        Datos de la suscripción
                     </span>
                     <div class="form-body">
                         <div class="row">
@@ -147,17 +147,17 @@
                                                             }}</small>
                                                     </td>
                                                     <td class="text-end">{{ getSymbol(currency_type) }}
-                                                        {{ getFormatUnitPriceRow(row.unit_value) }}
+                                                        {{ formatDecimal(getFormatUnitPriceRow(row.unit_value)) }}
                                                     </td>
                                                     <td class="text-end">{{ getSymbol(currency_type) }}
-                                                        {{ getFormatUnitPriceRow(row.unit_price) }}
+                                                        {{ formatDecimal(getFormatUnitPriceRow(row.unit_price)) }}
                                                     </td>
 
                                                     <td class="text-end">{{ getSymbol(currency_type) }}
-                                                        {{ row.total_value }}
+                                                        {{ formatDecimal(row.total_value) }}
                                                     </td>
                                                     <td class="text-end">{{ getSymbol(currency_type) }} {{
-                                                        row.total
+                                                        formatDecimal(row.total)
                                                     }}
                                                     </td>
                                                 </tr>
@@ -173,23 +173,23 @@
                                             <tbody>
                                                 <tr v-if="form.total_taxed > 0">
                                                     <td class="text-muted py-1">OP. GRAVADA</td>
-                                                    <td class="text-end py-1">{{ getSymbol(currency_type) }} {{ form.total_taxed }}</td>
+                                                    <td class="text-end py-1">{{ getSymbol(currency_type) }} {{ formatDecimal(form.total_taxed) }}</td>
                                                 </tr>
                                                 <tr v-if="form.total_exonerated > 0">
                                                     <td class="text-muted py-1">OP. EXONERADA</td>
-                                                    <td class="text-end py-1">{{ getSymbol(currency_type) }} {{ form.total_exonerated }}</td>
+                                                    <td class="text-end py-1">{{ getSymbol(currency_type) }} {{ formatDecimal(form.total_exonerated) }}</td>
                                                 </tr>
                                                 <tr v-if="form.total_unaffected > 0">
                                                     <td class="text-muted py-1">OP. INAFECTA</td>
-                                                    <td class="text-end py-1">{{ getSymbol(currency_type) }} {{ form.total_unaffected }}</td>
+                                                    <td class="text-end py-1">{{ getSymbol(currency_type) }} {{ formatDecimal(form.total_unaffected) }}</td>
                                                 </tr>
                                                 <tr v-if="form.total_igv > 0">
-                                                    <td class="text-muted py-1">IGV<template v-if="percentage_igv"> ({{ percentage_igv }}%)</template></td>
-                                                    <td class="text-end py-1">{{ getSymbol(currency_type) }} {{ form.total_igv }}</td>
+                                                    <td class="text-muted py-1">IGV<template v-if="percentage_igv"> ({{ Number((percentage_igv * 100).toFixed(2)) }}%)</template></td>
+                                                    <td class="text-end py-1">{{ getSymbol(currency_type) }} {{ formatDecimal(form.total_igv) }}</td>
                                                 </tr>
                                                 <tr class="border-top">
                                                     <td class="py-1"><strong>TOTAL DEL PLAN</strong></td>
-                                                    <td class="text-end py-1"><strong class="text-primary">{{ getSymbol(currency_type) }} {{ form.total }}</strong></td>
+                                                    <td class="text-end py-1"><strong class="text-primary">{{ getSymbol(currency_type) }} {{ formatDecimal(form.total) }}</strong></td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -238,7 +238,7 @@
                                         <td class="text-center">{{ row.currency_type_id }}</td>
                                         <td class="text-end">{{ row.due_date }}
                                         </td>
-                                        <td class="text-end">{{ row.total }}</td>
+                                        <td class="text-end">{{ formatDecimal(row.total) }}</td>
 
                                         <td>
                                             <template v-for="(document, i) in row.documents">
@@ -254,10 +254,9 @@
                                             </span>
                                         </td>
                                         <td class="text-end">
-                                            <button class="btn waves-effect waves-light btn-xs btn-info" type="button"
+                                            <button class="btn btn-xs btn-info btn-shad" type="button"
                                                 @click.prevent="clickDownload(row.external_id)">
-                                                <i class="fas fa-file-pdf">
-                                                </i>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-type-pdf"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /><path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" /><path d="M17 18h2" /><path d="M20 15h-3v6" /><path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1" /></svg>
                                             </button>
                                         </td>
                                     </tr>
@@ -332,12 +331,12 @@
                                         </template>
                                     </td>
                                     <td class="text-center">{{ row.currency_type_id }}</td>
-                                    <td class="text-end">{{ row.total_igv }}</td>
-                                    <td class="text-end">{{ row.total }}</td>
-                                    <td class="text-end">{{ row.balance }}</td>
+                                    <td class="text-end">{{ formatDecimal(row.total_igv) }}</td>
+                                    <td class="text-end">{{ formatDecimal(row.total) }}</td>
+                                    <td class="text-end">{{ formatDecimal(row.balance) }}</td>
                                     <td class="text-center">
                                         <button type="button" style="min-width: 41px"
-                                            class="btn waves-effect waves-light btn-xs btn-info m-1__2"
+                                            class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
                                             @click.prevent="clickDownloadExtra(row.download_pdf)" v-if="row.has_pdf">PDF
                                         </button>
                                     </td>
@@ -347,20 +346,20 @@
                     </div>
                 </el-tab-pane>
             </el-tabs>
-            <div class="form-actions text-end mt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()">
-                    Cancelar
-                </el-button>
-                <el-button :loading="loading_submit" native-type="submit" type="primary">
-                    Guardar
-                </el-button>
-            </div>
         </form>
         <tenant-quotations-item-form :configuration="config" :currency-type-id-active="config.currency_type_id"
             :displayDiscount="false" :exchange-rate-sale="exchange_rate" :recordItem="recordItem"
             :showDialog.sync="showDialogAddItem" :typeUser="config.typeUser" @add="addRow">
 
         </tenant-quotations-item-form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">
+                Cancelar
+            </el-button>
+            <el-button :loading="loading_submit" native-type="submit" :form="'dialog-form-' + _uid" type="primary">
+                Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -375,11 +374,13 @@ import {
     showNamePdfOfDescription
 } from "@helpers/functions";
 import moment from 'moment'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
     mixins: [
         serviceNumber,
-        functions
+        functions,
+        decimalQuantity
     ],
     props: [
         'showDialog',
@@ -757,7 +758,10 @@ export default {
                 let citems = this.form.items;
                 Object.keys(citems).forEach(key => {
                     let row = citems[key] // value of the current key
-                    items.push(calculateRowItem(row, this.form.currency_type_id, this.form.exchange_rate_sale, this.percentage_igv))
+                    let calculated = calculateRowItem(row, this.form.currency_type_id, this.form.exchange_rate_sale, this.percentage_igv)
+                    // calculateRowItem no conserva en qué cobro aplica el producto
+                    calculated.apply_in_period = row.apply_in_period || 'all'
+                    items.push(calculated)
                 })
             }
 
@@ -1006,8 +1010,10 @@ export default {
         },
         changeStartDate() {
             let plan = _.find(this.plans, { 'id': this.form.suscription_plan_id });
+            // Sin plan elegido no hay último cobro que calcular (antes tomaba el primer plan de la lista)
             if (plan === undefined) {
-                plan = this.plans[0];
+                this.end_date = null;
+                return;
             }
 
             // Si el plan tiene período de prueba, el primer cobro = inicio de prueba + días de prueba
@@ -1042,8 +1048,9 @@ export default {
         },
         // Formatea una fecha YYYY-MM-DD a DD/MM/YYYY para mostrar
         formatDisplayDate(date) {
-            if (!date) return '—';
-            return moment(date, 'YYYY-MM-DD').format('DD/MM/YYYY');
+            const m = date ? moment(date, 'YYYY-MM-DD') : null;
+            // Mientras no hay fecha de inicio o plan, evita mostrar "Invalid date"
+            return m && m.isValid() ? m.format('DD/MM/YYYY') : '—';
         },
         clickDownload(external_id) {
             window.open(`/sale-notes/downloadExternal/${external_id}`, '_blank');

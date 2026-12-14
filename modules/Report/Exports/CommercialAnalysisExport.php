@@ -29,13 +29,20 @@ class CommercialAnalysisExport implements  FromView, ShouldAutoSize
         
         return $this;
     }
+
+    public function items($items) {
+        $this->items = $items;
+
+        return $this;
+    }
      
     
     public function view(): View {
         return view('report::commercial_analysis.report_excel', [
             'records'=> $this->records,
             'company' => $this->company,
-            'categories' => $this->categories
+            'categories' => $this->categories,
+            'items' => $this->items ?? collect(),
         ]);
     }
 }

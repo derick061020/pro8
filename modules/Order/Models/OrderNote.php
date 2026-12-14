@@ -123,6 +123,7 @@
         protected $fillable = [
             'id',
             'user_id',
+            'seller_id',
             'external_id',
             'establishment_id',
             'establishment',
@@ -179,6 +180,7 @@
             'delivery_date' => 'date',
             'quotation_id' => 'int',
             'user_id' => 'int',
+            'seller_id' => 'int',
             'establishment_id' => 'int',
             'customer_id' => 'int',
             'exchange_rate_sale' => 'float',
@@ -328,6 +330,30 @@
         public function user()
         {
             return $this->belongsTo(User::class);
+        }
+
+        /**
+         * Vendedor asignado (independiente del usuario creador).
+         *
+         * @return BelongsTo
+         */
+        public function seller()
+        {
+            return $this->belongsTo(User::class, 'seller_id');
+        }
+
+        /**
+         * Nombre a mostrar en PDF: vendedor asignado o, si no hay, el creador.
+         *
+         * @return string
+         */
+        public function getPdfSellerName()
+        {
+            if (!empty($this->seller_id) && $this->seller) {
+                return $this->seller->name;
+            }
+
+            return optional($this->user)->name ?? '';
         }
 
         /**
@@ -710,12 +736,64 @@
         }
 
         /**
+         * Datos ya consultados por preloadCollectionData() para los listados:
+         * ['quotations', 'dispatches', 'mi_tienda_pe', 'items']. null = sin precargar.
+         * No es una columna: no se guarda ni se incluye al serializar el modelo.
+         *
+         * @var array|null
+         */
+        public $preloaded_collection_data = null;
+
+        /**
+         * Carga de una sola vez lo que getCollectionData() consulta por cada pedido.
+         *
+         * @param  iterable $records
+         * @return void
+         */
+        public static function preloadCollectionData($records)
+        {
+            $records = new \Illuminate\Database\Eloquent\Collection(collect($records)->filter(function ($record) {
+                return $record instanceof self;
+            })->values()->all());
+
+            if ($records->isEmpty()) return;
+
+            $records->loadMissing(['documents', 'sale_notes', 'seller']);
+
+            $ids = $records->pluck('id')->all();
+            $quotation_ids = $records->pluck('quotation_id')->filter()->unique()->values()->all();
+            $item_ids = $records->flatMap(function ($record) {
+                return $record->items->pluck('item_id');
+            })->filter()->unique()->values()->all();
+
+            $dispatches = Dispatch::whereIn('reference_order_note_id', $ids)->orderBy('id')->get();
+            Dispatch::preloadCollectionData($dispatches);
+
+            $data = [
+                'quotations' => empty($quotation_ids) ? collect() : Quotation::whereIn('id', $quotation_ids)->get()->keyBy('id'),
+                'dispatches' => $dispatches->groupBy('reference_order_note_id'),
+                // orden descendente: si hubiera mas de uno queda el de menor id, igual que ->first()
+                'mi_tienda_pe' => MiTiendaPe::whereIn('order_note_id', $ids)->orderBy('id', 'desc')->get()->keyBy('order_note_id'),
+                'items' => empty($item_ids) ? collect() : Item::whereIn('id', $item_ids)->get()->groupBy('id'),
+            ];
+
+            foreach ($records as $record) {
+                $record->preloaded_collection_data = $data;
+            }
+        }
+
+        /**
          * @return array
          */
         public function getCollectionData()
         {
+            $preloaded = $this->preloaded_collection_data;
             $btn_generate = (count($this->documents) > 0 || count($this->sale_notes) > 0) ? false : true;
-            $quotation = Quotation::find($this->quotation_id);
+            if ($preloaded !== null) {
+                $quotation = $this->quotation_id ? $preloaded['quotations']->get($this->quotation_id) : null;
+            } else {
+                $quotation = $this->quotation_id ? Quotation::find($this->quotation_id) : null;
+            }
             if ($quotation !== null) {
                 $quotation = [
                     'id' => $quotation->id,
@@ -732,7 +810,9 @@
                 $state_type_description = 'Despachado';
                 // #596
             }
-            $miTiendaPe = MiTiendaPe::where('order_note_id',$this->id)->first();
+            $miTiendaPe = ($preloaded !== null)
+                ? $preloaded['mi_tienda_pe']->get($this->id)
+                : MiTiendaPe::where('order_note_id',$this->id)->first();
             if(empty($miTiendaPe)){
                 $miTiendaPe =[
                     'order_number'=>null,
@@ -769,6 +849,13 @@
             });
             $total_payment_sale_notes = $sale_notes->sum('total_payments');
 
+            // Los productos de todas las lineas se consultan una sola vez, no por cada linea
+            $items_details = ($preloaded !== null)
+                ? $preloaded['items']
+                : Item::whereIn('id', $this->items->pluck('item_id')->filter()->unique()->values()->all())
+                                ->get()
+                                ->groupBy('id');
+
             return [
                 'id' => $this->id,
                 'quotation' => (object)$quotation,
@@ -778,7 +865,10 @@
                 'date_of_due' => ($this->date_of_due) ? $this->date_of_due->format('Y-m-d') : null,
                 'delivery_date' => ($this->delivery_date) ? $this->delivery_date->format('Y-m-d') : null,
                 'identifier' => $this->identifier,
+                'user_id' => $this->user_id,
                 'user_name' => $this->user->name,
+                'seller_id' => $this->seller_id ?: $this->user_id,
+                'seller_name' => $this->getPdfSellerName(),
                 'customer_name' => $this->customer->name,
                 'customer_number' => $this->customer->number,
                 'customer_telephone' => optional($this->customer)->telephone,
@@ -798,10 +888,10 @@
                 'has_payment_documents' => ($total_payment_documents == $this->total),
                 'sale_notes' => $sale_notes,
                 'has_payment_sale_notes' => ($total_payment_sale_notes == $this->total),
-                'items_details' => $this->items->transform(function ($row) {
+                'items_details' => $this->items->transform(function ($row) use ($items_details) {
                     /** @var Document $row */
                     return [
-                        'item_details' => Item::where('id',$row->item_id)->get(),
+                        'item_details' => $items_details->get($row->item_id, new \Illuminate\Database\Eloquent\Collection()),
                         'item' => $row->item,
                         'discounts' => $row->discounts,
                         'quantity' => $row->quantity,
@@ -840,6 +930,11 @@
          */
         public function getDispatches()
         {
+            if ($this->preloaded_collection_data !== null) {
+                // copia: quien llama transforma la coleccion
+                return new \Illuminate\Database\Eloquent\Collection(collect($this->preloaded_collection_data['dispatches']->get($this->id, []))->all());
+            }
+
             return Dispatch::where('reference_order_note_id', $this->id)->get();
         }
 
@@ -907,8 +1002,12 @@
         {
             $query->whereDoesntHave('documents')
                     ->whereDoesntHave('sale_notes')
-                    ->where('establishment_id', $establishment_id)
                     ->whereStateTypeAccepted();
+
+            if($establishment_id)
+            {
+                $query->where('establishment_id', $establishment_id);
+            }
 
             if($date_start && $date_end)
             {

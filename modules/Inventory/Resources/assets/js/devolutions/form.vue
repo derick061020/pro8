@@ -68,6 +68,40 @@
                             </div>
                         </div>
 
+                        <div class="row mt-1">
+                            <div class="col-lg-6 pb-2">
+                                <div class="form-group" :class="{'has-danger': errors.supplier_id}">
+                                    <label class="control-label font-weight-bold">
+                                        Proveedor
+                                    </label>
+                                    <el-select v-model="form.supplier_id" filterable remote clearable
+                                               placeholder="Buscar por nombre o RUC"
+                                               :remote-method="searchSuppliers"
+                                               :loading="loading_suppliers"
+                                               @change="changeSupplier">
+                                        <el-option v-for="option in suppliers" :key="option.id"
+                                                   :value="option.id" :label="option.description"></el-option>
+                                    </el-select>
+                                    <small class="form-control-feedback" v-if="errors.supplier_id"
+                                           v-text="errors.supplier_id[0]"></small>
+                                </div>
+                            </div>
+                            <div class="col-lg-6 pb-2">
+                                <div class="form-group" :class="{'has-danger': errors.purchase_id}">
+                                    <label class="control-label">Compra (opcional)</label>
+                                    <el-select v-model="form.purchase_id" filterable clearable
+                                               :disabled="!form.supplier_id"
+                                               :loading="loading_purchases"
+                                               placeholder="Compra de la que sale la devolución">
+                                        <el-option v-for="option in purchases" :key="option.id"
+                                                   :value="option.id" :label="option.description"></el-option>
+                                    </el-select>
+                                    <small class="form-control-feedback" v-if="errors.purchase_id"
+                                           v-text="errors.purchase_id[0]"></small>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="row mt-3">
                             <div class="col-md-12">
                                 <div class="table-responsive">
@@ -97,8 +131,8 @@
                                             </td>
                                             <td class="text-end">
                                                 <button type="button"
-                                                        class="btn waves-effect waves-light btn-xs btn-danger"
-                                                        @click.prevent="clickRemoveItem(index)">x
+                                                        class="btn btn-xs btn-danger btn-shad"
+                                                        @click.prevent="clickRemoveItem(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
@@ -111,7 +145,7 @@
                             </div>
                             <div class="col-lg-12 col-md-6 d-flex align-items-end">
                                 <div class="form-group">
-                                    <button type="button" class="btn waves-effect waves-light btn-primary"
+                                    <button type="button" class="btn btn-primary"
                                             @click.prevent="showDialogAddItem = true">+ Agregar Producto
                                     </button>
                                 </div>
@@ -121,7 +155,7 @@
 
                     <div class="form-actions footer-card-default text-end mt-4 px-4 py-3">
                         <el-button class="second-buton btn btn-default second-buton-default" @click.prevent="close()">Cancelar</el-button>
-                        <el-button class="submit btn btn-primary btn-submit-default" type="primary" native-type="submit" :loading="loading_submit"
+                        <el-button class="btn btn-primary btn-submit-default" type="primary" native-type="submit" :loading="loading_submit"
                                    v-if="form.items.length > 0">Generar
                         </el-button>
                     </div>
@@ -169,6 +203,10 @@ export default {
             company: null,
             establishments: [],
             establishment: null,
+            suppliers: [],
+            purchases: [],
+            loading_suppliers: false,
+            loading_purchases: false,
         }
     },
     async created() {
@@ -183,6 +221,7 @@ export default {
                 this.changeEstablishment()
             })
 
+        this.searchSuppliers('')
         this.loading_form = true
     },
     methods: {
@@ -197,7 +236,10 @@ export default {
                 items: [],
                 observation: null,
                 devolution_reason_id: null,
+                supplier_id: null,
+                purchase_id: null,
             }
+            this.purchases = []
 
         },
         resetForm() {
@@ -208,12 +250,35 @@ export default {
         changeEstablishment() {
             this.establishment = _.find(this.establishments, {'id': this.form.establishment_id})
         },
+        searchSuppliers(input) {
+            this.loading_suppliers = true
+            this.$http.get(`/${this.resource}/search-suppliers`, {params: {input}})
+                .then(response => {
+                    this.suppliers = response.data.suppliers
+                })
+                .finally(() => {
+                    this.loading_suppliers = false
+                })
+        },
+        changeSupplier() {
+            this.form.purchase_id = null
+            this.purchases = []
+            if (!this.form.supplier_id) return
+
+            this.loading_purchases = true
+            this.$http.get(`/${this.resource}/supplier-purchases`, {params: {supplier_id: this.form.supplier_id}})
+                .then(response => {
+                    this.purchases = response.data.purchases
+                })
+                .finally(() => {
+                    this.loading_purchases = false
+                })
+        },
         addRow(row) {
             this.form.items.push(JSON.parse(JSON.stringify(row)));
         },
         clickRemoveItem(index) {
             this.form.items.splice(index, 1)
-            this.calculateTotal()
         },
         async submit() {
 

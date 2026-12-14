@@ -134,7 +134,7 @@
                                 <th  class="text-center">Documento</th>
                                 <th  class="text-center">Cod. Interno</th>
                                 <th  class="text-center">Unidad</th>
-                                <th  class="text-center">Categoria</th>
+                                <th  class="text-center">Categoría</th>
                                 <th  class="text-left">Producto</th>
                                 <th  class="text-center">Cantidad</th>
                                 <th  class="text-center">Total de venta</th>
@@ -152,7 +152,7 @@
                                     $unit_type_id = $value->item->presentation->unit_type_id;
                                 }
                                 if($unit_type_id !== 'ZZ'){
-                                    $item = \App\Models\Tenant\Item::select('brand_id')->where('internal_id',$value->item->internal_id)->first();
+                                    $item = $value->relationLoaded('report_brand_item') ? $value->getRelation('report_brand_item') : \App\Models\Tenant\Item::select('brand_id')->where('internal_id',$value->item->internal_id)->first();
                                     if(!empty($item)){
                                         $brand = $item->brand;
                                         $brand = $brand['name'];

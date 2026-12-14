@@ -10,13 +10,13 @@
 <body>
 @if($document->state_type->id == '11')
     <div class="company_logo_box" style="position: absolute; text-align: center; top:30%;">
-        <img src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png")))}}" alt="anulado" class="" style="opacity: 0.6;">
+        <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."anulado.png") }}" alt="anulado" class="" style="opacity: 0.6;">
     </div>
 @endif
 @if($document->state_type->id == '09')
     <div style="position: absolute; width: 100%; text-align: center; top:30%; left: 0; right: 0; margin: auto;">
         <img
-            src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png")))}}"
+            src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."rechazado.png") }}"
             alt="rechazado" class="" style="opacity: 0.6; width: 50%;">
     </div>
 @endif
@@ -25,7 +25,7 @@
         @if($company->logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
         @else
@@ -73,6 +73,20 @@
         <td width="8px">:</td>
         <td>{{$document->date_of_issue->format('Y-m-d')}}</td>
     </tr>
+    @if($document->supplier)
+    <tr>
+        <td width="120px">PROVEEDOR</td>
+        <td width="8px">:</td>
+        <td>{{ $document->supplier->number }} - {{ $document->supplier->name }}</td>
+    </tr>
+    @endif
+    @if($document->purchase)
+    <tr>
+        <td width="120px">COMPRA</td>
+        <td width="8px">:</td>
+        <td>{{ $document->purchase->number_full }} ({{ $document->purchase->date_of_issue->format('Y-m-d') }})</td>
+    </tr>
+    @endif
     <tr>
         <td width="120px">MOTIVO</td>
         <td width="8px">:</td>
@@ -108,7 +122,7 @@
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-center align-top">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left align-top">
                 {!!$row->item->description!!}
             </td>

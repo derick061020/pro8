@@ -4,6 +4,11 @@ namespace Modules\MobileApp\Http\Controllers\Api;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use App\Models\Tenant\Catalogs\DetractionType;
+use App\Models\Tenant\Catalogs\OperationType;
+use App\Models\Tenant\Catalogs\PaymentMethodType as CatPaymentMethodType;
+use App\Models\Tenant\Company;
+use App\Models\Tenant\Configuration;
 use App\Models\Tenant\Document;
 use App\Models\Tenant\SaleNote;
 use Modules\MobileApp\Http\Resources\Api\DocumentCentralizedCollection;
@@ -121,6 +126,64 @@ class DocumentCentralizedController extends Controller
             'pagination' => [
                 'next_cursor' => $records->nextCursor()?->encode() ?? null,
                 'has_more'    => $records->hasMorePages(),
+            ],
+        ];
+    }
+
+    /**
+     * Catalogos para "Operacion sujeta a detraccion" (1001) en la app movil.
+     * La app habilita la opcion solo si detraction_account esta configurada Y
+     * el tipo de operacion 1001 esta activo en el tenant (mismo doble gating que la web).
+     * Los porcentajes vienen del catalogo (editable por tenant): nunca hardcodear.
+     *
+     * @return array
+     */
+    public function detractionTables()
+    {
+        $company = Company::select('detraction_account')->first();
+        $configuration = Configuration::select('detraction_amount_rounded_int', 'available_detraction_for_amount_minor')->first();
+
+        $mapDetractionType = fn($row) => [
+            'id' => (string) $row->id,
+            'description' => $row->description,
+            'percentage' => (float) $row->percentage,
+        ];
+
+        $detraction_types = DetractionType::whereActive()
+            ->where('operation_type_id', '1001')
+            ->get()
+            ->map($mapDetractionType)
+            ->values();
+
+        // Operacion 1004 (servicio de transporte de carga, 027). Va en claves aparte
+        // para que las versiones anteriores de la app no la emitan como 1001.
+        $transport_detraction_types = DetractionType::whereActive()
+            ->where('operation_type_id', '1004')
+            ->get()
+            ->map($mapDetractionType)
+            ->values();
+
+        // Catalogo 59 SUNAT (cat_payment_method_types) - distinto de los metodos de pagos[] del comprobante
+        $payment_methods = CatPaymentMethodType::whereActive()
+            ->get()
+            ->map(fn($row) => [
+                'id' => (string) $row->id,
+                'description' => $row->description,
+            ])
+            ->values();
+
+        return [
+            'success' => true,
+            'data' => [
+                'detraction_account' => $company->detraction_account ?: null,
+                'operation_type_active' => OperationType::where('id', '1001')->where('active', true)->exists(),
+                'detraction_types' => $detraction_types,
+                'transport_operation_type_active' => OperationType::where('id', '1004')->where('active', true)->exists(),
+                'transport_detraction_types' => $transport_detraction_types,
+                'payment_methods' => $payment_methods,
+                'amount_rounded_int' => true, // la detracción siempre va en soles enteros (RS 183-2004/SUNAT)
+                'allow_amount_minor' => (bool) optional($configuration)->available_detraction_for_amount_minor,
+                'minimum_total' => 700,
             ],
         ];
     }

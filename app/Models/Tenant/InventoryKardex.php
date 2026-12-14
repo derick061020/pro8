@@ -12,7 +12,9 @@ class InventoryKardex extends ModelTenant
         'inventory_kardexable_id',
         'inventory_kardexable_type',
         'warehouse_id',
-        'quantity', 
+        'quantity',
+        'affects_stock',
+        'line_id', 
     ];
  
 

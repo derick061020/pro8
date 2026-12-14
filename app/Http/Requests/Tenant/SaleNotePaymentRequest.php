@@ -28,6 +28,8 @@ class SaleNotePaymentRequest extends FormRequest
             ],
             'payment' => [
                 'required',
+                'numeric',
+                'gt:0',
             ],
         ];
     }

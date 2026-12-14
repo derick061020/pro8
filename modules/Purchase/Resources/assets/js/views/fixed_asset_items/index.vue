@@ -31,7 +31,7 @@
                     <tr slot-scope="{ index, row }" >
                         <!-- <td>{{ index }}</td> -->
                         <td>{{ row.internal_id }}</td>
-                        <td>{{ row.unit_type_id }}</td>
+                        <td>{{ row.unit_type_label || row.unit_type_id }}</td>
                         <td>{{ row.name }}</td>
                         <td>{{ row.description }}</td>
                         <td v-if="typeUser != 'seller'" class="text-end">{{ formatDecimal(row.purchase_unit_price) }}</td>

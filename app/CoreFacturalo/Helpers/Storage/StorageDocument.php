@@ -9,6 +9,7 @@ trait StorageDocument
 {
     protected $_folder;
     protected $_filename;
+    protected $_uploaded = [];
 
     public function uploadStorage($filename, $file_content, $file_type, $root = null)
     {
@@ -25,18 +26,45 @@ trait StorageDocument
             return;
         }
         Storage::disk('tenant')->put($this->_folder.DIRECTORY_SEPARATOR.$this->_filename, $file_content);
+        $this->_uploaded[$this->_folder] = [$this->_filename, $file_content];
     }
 
     public function downloadStorage($filename, $file_type, $root = null)
     {
         $this->setData($filename, $file_type, $root);
-        return Storage::disk('tenant')->download($this->_folder.DIRECTORY_SEPARATOR.$this->_filename);
+        return StoragePermission::download('tenant', $this->_folder.DIRECTORY_SEPARATOR.$this->_filename);
     }
 
     public function getStorage($filename, $file_type, $root = null)
     {
         $this->setData($filename, $file_type, $root);
-        return Storage::disk('tenant')->get($this->_folder.DIRECTORY_SEPARATOR.$this->_filename);
+        return StoragePermission::get('tenant', $this->_folder.DIRECTORY_SEPARATOR.$this->_filename);
+    }
+
+    public function getGeneratedPdf($filename, $file_type, $root = null)
+    {
+        return $this->uploadedContent($filename, $file_type, $root) ?? $this->getStorage($filename, $file_type, $root);
+    }
+
+    public function downloadGeneratedPdf($filename, $file_type, $root = null)
+    {
+        $content = $this->uploadedContent($filename, $file_type, $root);
+
+        if ($content === null) {
+            return $this->downloadStorage($filename, $file_type, $root);
+        }
+
+        return response()->streamDownload(function () use ($content) {
+            echo $content;
+        }, $this->_filename, ['Content-Type' => 'application/pdf']);
+    }
+
+    private function uploadedContent($filename, $file_type, $root)
+    {
+        $this->setData($filename, $file_type, $root);
+        $uploaded = $this->_uploaded[$this->_folder] ?? null;
+
+        return ($uploaded && $uploaded[0] === $this->_filename) ? $uploaded[1] : null;
     }
 
     private function setData($filename, $file_type, $root)
@@ -111,7 +139,11 @@ trait StorageDocument
                 break;
             case 'income':
                 $extension = 'pdf';
+                break;
             case 'expense':
+                $extension = 'pdf';
+                break;
+            case 'unpaid':
                 $extension = 'pdf';
                 break;
         }

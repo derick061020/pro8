@@ -70,7 +70,8 @@ class DispatchController extends Controller
                 'message' => 'El external id es incorrecto'
             ];
         }
-        return ((new ServiceDispatchController())->send($external_id));
+        // Desde el contenedor: los tests reemplazan el cliente de SUNAT (curl crudo)
+        return app(ServiceDispatchController::class)->send($external_id);
     }
 
     public function statusTicket(Request $request)
@@ -85,7 +86,7 @@ class DispatchController extends Controller
                 'message' => 'El external id es incorrecto'
             ];
         }
-        $res = ((new ServiceDispatchController())->statusTicket($external_id));
+        $res = app(ServiceDispatchController::class)->statusTicket($external_id);
         (new Facturalo())->createPdf($record, 'dispatch', 'a4');
         return $res;
 
@@ -139,12 +140,37 @@ class DispatchController extends Controller
         $records = Dispatch::query()
             ->where('document_type_id', '09')
             ->when($input, function ($query) use ($input) {
-                return $query
-                    ->where('series', 'like', '%' . $input . '%')
-                    ->orWhere('number', 'like', '%' . $input . '%');
+                // Agrupado: sin el paréntesis el orWhere saltaba el filtro por tipo de guía
+                return $query->where(function ($query) use ($input) {
+                    $query->where('series', 'like', '%' . $input . '%')
+                        ->orWhere('number', 'like', '%' . $input . '%');
+                });
             })
             ->latest();
         return new DispatchCollection($records->paginate(config('tenant.items_per_page')));
     }
 
+
+    /**
+     * Devuelve una guia de remision por su id.
+     *
+     * whereTypeUser() evita que un vendedor pueda leer registros de otro usuario
+     * pasando ids ajenos; para los demas perfiles no restringe nada.
+     */
+    public function record($id)
+    {
+        $record = Dispatch::whereTypeUser()->find($id);
+
+        if (!$record) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se encontró la guía de remisión solicitada.',
+            ], 404);
+        }
+
+        // Mismo envoltorio "data" que document/find y sale-note/find.
+        return response()->json([
+            'data' => $record->getApiResourceFind(),
+        ]);
+    }
 }

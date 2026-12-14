@@ -7,6 +7,7 @@ use App\Http\Controllers\Tenant\VoidedController;
 use App\Models\Tenant\Configuration;
 use App\Models\Tenant\Document;
 use App\Models\Tenant\Summary;
+use App\Services\Tenant\VoidedShippingWindow;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use DB;
@@ -14,7 +15,7 @@ use DB;
 trait SummaryTrait
 {
     public function save($request) {
-        $validate = $this->validateVoided($request);
+        $validate = $this->validateSummary($request);
 
         if (!$validate['success']) return $validate;
         if (Facturalo::validateCertificate()) return $this->generalResponse(false, 'Ocurrió un error: Certificado digital no encontrado.');
@@ -43,25 +44,38 @@ trait SummaryTrait
      * @param VoidedRequest $request
      * @return array
      */
-    public function validateVoided($request)
+    public function validateSummary($request)
     {
+        // Resumen de anulación de boletas (tipo 3): mismo plazo que la
+        // comunicación de baja de facturas (restrict_voided_send).
+        if ((string) $request->summary_status_type_id === '3') {
+            $error = VoidedShippingWindow::check(
+                collect($request->documents)->pluck('document_id'),
+                $request->date_of_issue
+            );
 
-        $configuration = Configuration::select('restrict_voided_send', 'shipping_time_days_voided')->firstOrFail();
+            return [
+                'success' => $error === null,
+                'message' => $error
+            ];
+        }
+
+        $configuration = Configuration::select('restrict_receipt_date', 'shipping_time_days')->firstOrFail();
         $voided_date_of_issue = Carbon::parse($request->date_of_issue);
 
-        if($configuration->restrict_voided_send)
+        if($configuration->restrict_receipt_date)
         {
             foreach ($request->documents as $row)
             {
                 $document = Document::whereFilterWithOutRelations()->select('date_of_issue')->findOrFail($row['document_id']);
 
-                $difference_days = $configuration->shipping_time_days_voided - $document->getDiffInDaysDateOfIssue($voided_date_of_issue);
+                $difference_days = $configuration->shipping_time_days - $document->getDiffInDaysDateOfIssue($voided_date_of_issue);
 
                 if($difference_days < 0)
                 {
                     return [
                         'success' => false,
-                        'message' => "El documento excede los {$configuration->shipping_time_days_voided} días válidos para ser anulado."
+                        'message' => "El documento excede los {$configuration->shipping_time_days} días válidos para ser anulado."
                     ];
                 }
             }

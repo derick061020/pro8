@@ -17,6 +17,7 @@ class PlanCollection extends ResourceCollection
         return $this->collection->transform(function($row, $key) {
             return [
                 'id' => $row->id,
+                'is_active' => $row->is_active,
                 'name' => $row->name,
                 'pricing' => $row->pricing,
                 'is_popular' => (bool) $row->is_popular,

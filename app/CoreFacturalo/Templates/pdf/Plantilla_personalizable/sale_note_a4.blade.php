@@ -8,7 +8,7 @@
     $left =  ($document->series) ? $document->series : $document->prefix;
     $tittle = $left.'-'.str_pad($document->number, 8, '0', STR_PAD_LEFT);
     $payments = $document->payments;
-    // $accounts = \App\Models\Tenant\BankAccount::all();
+    // $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
     $accounts = (new TemplatePdf)->getBankAccountsForPdf($document->establishment_id);
 
     $logo = "storage/uploads/logos/{$company->logo}";
@@ -51,7 +51,7 @@
         @if($company->logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("{$logo}"))}};base64, {{base64_encode(file_get_contents(public_path("{$logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("{$logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
             <td width="50%" class="text-center">
@@ -217,7 +217,7 @@
 
             <td width="140px">PUNTOS POR LA COMPRA</td>
             <td width="8px">:</td>
-            <td>{{ $document->getPointsBySale() }}</td>
+            <td>{{ $document->getPointsBySale() }}@if(($document->point_system_data->redemption->points ?? 0) > 0) / Canjeados: {{ $document->point_system_data->redemption->points }}@endif</td>
         </tr>
     </table>
 @endif
@@ -335,7 +335,7 @@ foreach ($document->items as $row) {
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td> @endif
-            @if($showColumns['unidad'])<td class="text-center align-top">{{ $row->item->unit_type_id }}</td>@endif
+            @if($showColumns['unidad'])<td class="text-center align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>@endif
             @if($showColumns['descripcion'])<td class="text-left">
                 @if($row->name_product_pdf)
                     {!!$row->name_product_pdf!!}
@@ -351,7 +351,9 @@ foreach ($document->items as $row) {
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
 
@@ -367,6 +369,11 @@ foreach ($document->items as $row) {
                 @if($row->item->used_points_for_exchange ?? false)
                     <br>
                     <span style="font-size: 9px">*** Canjeado por {{$row->item->used_points_for_exchange}}  puntos ***</span>
+                @endif
+
+                @if($row->item->points_redeemed ?? false)
+                    <br>
+                    <span style="font-size: 9px">*** Desc. por {{$row->item->points_redeemed}} puntos ***</span>
                 @endif
 
             </td> @endif
@@ -391,8 +398,8 @@ foreach ($document->items as $row) {
             @endif
             @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
             @php
-                $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+                $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+                $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
             @endphp
 
             @if( $showColumns['lote'] && $showLoteColumn)
@@ -485,12 +492,9 @@ foreach ($document->items as $row) {
             </tr>
         @endif
 
-        {{-- <tr>
-            <td colspan="{{ $colspan_total - 1 }}" class="text-left font-bold" style="white-space: nowrap;">Productos: {{ rtrim(rtrim(number_format(collect($document->items)->sum(function ($item) { return (float) data_get($item, 'quantity', 0); }), 2, '.', ''), '0'), '.') }}</td>
-            <td class="text-right font-bold"></td>
-        </tr> --}}
         <tr>
-            <td colspan="{{ $colspan_total - 1 }}" class="text-right font-bold">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
+            <td colspan="{{ max(1, ceil($colspan_total / 2) - 1) }}" class="text-left font-bold" style="white-space: nowrap;">Productos: {{ rtrim(rtrim(number_format(collect($document->items)->sum(function ($item) { return (float) data_get($item, 'quantity', 0); }), 2, '.', ''), '0'), '.') }}</td>
+            <td colspan="{{ max(1, floor($colspan_total / 2)) }}" class="text-right font-bold">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
             <td class="text-right font-bold">{{ number_format($document->total, 2) }}</td>
         </tr>
 

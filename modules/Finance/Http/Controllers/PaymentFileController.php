@@ -3,6 +3,7 @@
 namespace Modules\Finance\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\CoreFacturalo\Helpers\Storage\StoragePermission;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Modules\Finance\Models\PaymentFile;
@@ -14,7 +15,7 @@ class PaymentFileController extends Controller
 { 
 
     public function download($filename, $type) { 
-        return Storage::disk('tenant')->download('payment_files'.DIRECTORY_SEPARATOR.$type.DIRECTORY_SEPARATOR.$filename);
+        return StoragePermission::download('tenant', 'payment_files'.DIRECTORY_SEPARATOR.$type.DIRECTORY_SEPARATOR.$filename);
     }
 
     public function uploadAttached(Request $request)

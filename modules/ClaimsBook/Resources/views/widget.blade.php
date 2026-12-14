@@ -91,6 +91,6 @@
             setInterval(sendHeight, 400);
         }
     }());
-    <\/script>
+    </script>
 </body>
 </html>

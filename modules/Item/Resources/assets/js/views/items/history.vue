@@ -19,12 +19,12 @@
                                         <tr v-for="(row, index) in data.warehouses" :key="index">
                                             <td>{{ row.warehouse_description }}</td>
                                             <td class="text-right">{{ row.stock }}</td>
-                                            <td class="text-right">
+                                            <td class="text-end">
                                                 
-                                                <button type="button" class="btn waves-effect waves-light btn-xs btn-info" 
+                                                <button type="button" class="btn btn-xs btn-info btn-shad" 
                                                     @click.prevent="clickSearchItemLots(row)" v-if="row.series_enabled"
                                                 >
-                                                    <i class="fa fa-search"></i>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-search"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
@@ -54,8 +54,8 @@
                                                     <td  class="text-center">{{ row.number_full }}</td>
                                                     <td class="text-left">{{ row.customer_name }}<br/><small v-text="row.customer_number"></small></td>
                                                     <td class="text-center">{{ row.quantity }} </td>    
-                                                    <td class="text-center">{{ row.price }} </td>    
-                                                    <td class="text-center">{{ row.total }} </td>    
+                                                    <td class="text-center">{{ formatDecimal(row.price) }} </td>    
+                                                    <td class="text-center">{{ formatDecimal(row.total) }} </td>    
                                             </tr>
                                         </tbody>
                                     </table>
@@ -97,8 +97,8 @@
                                                     <td  class="text-center">{{ row.number_full }}</td>
                                                     <td class="text-left">{{ row.supplier_name }}<br/><small v-text="row.supplier_number"></small></td>
                                                     <td class="text-center">{{ row.quantity }} </td>    
-                                                    <td class="text-center">{{ row.price }} </td>    
-                                                    <td class="text-center">{{ row.total }} </td>    
+                                                    <td class="text-center">{{ formatDecimal(row.price) }} </td>    
+                                                    <td class="text-center">{{ formatDecimal(row.total) }} </td>    
                                             </tr>
                                         </tbody>
                                     </table>
@@ -120,9 +120,6 @@
                 
 
             </div>
-            <div class="form-actions text-right pt-2">
-                <el-button @click.prevent="close()">Cerrar</el-button>
-            </div>
         </form>
         
         <item-lots-index
@@ -130,6 +127,9 @@
             :selecteWarehouse="selecteWarehouse"
         >
         </item-lots-index>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -137,12 +137,14 @@
 
     import ItemLotsIndex from "./item_lots/index.vue";
     import queryString from 'query-string'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
     export default {
         props:['showDialog', 'recordId'],
         components: {
             ItemLotsIndex,
         },
+        mixins: [decimalQuantity],
         data() {
             return {
                 showImportDialog: false,

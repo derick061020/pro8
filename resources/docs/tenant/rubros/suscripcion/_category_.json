@@ -1,0 +1,10 @@
+{
+    "label": "Suscripción",
+    "position": 5,
+    "icon": "calendar-month",
+    "link": {
+        "type": "generated-index",
+        "slug": "suscripcion",
+        "description": "Todo lo del menú Suscripción: crea planes con cobro periódico, suscribe a tus clientes, cobra cada orden con su boleta o factura y envía recordatorios de pago."
+    }
+}

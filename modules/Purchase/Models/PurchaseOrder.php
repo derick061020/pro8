@@ -51,7 +51,10 @@ class PurchaseOrder extends ModelTenant
         'purchase_quotation_id',
         'payment_method_type_id',
         'sale_opportunity_id',
-
+        'document_type_id',
+        'series',
+        'number',
+        'observation',
     ];
 
     protected $casts = [
@@ -158,7 +161,10 @@ class PurchaseOrder extends ModelTenant
     {
         $show_actions_row = true;
 
-        $has_accepted_purchases = $this->purchases()->whereStateTypeAccepted()->count();
+        // si el listado ya trajo el conteo (loadCount) no se consulta por cada fila
+        $has_accepted_purchases = array_key_exists('accepted_purchases_count', $this->attributes)
+            ? $this->attributes['accepted_purchases_count']
+            : $this->purchases()->whereStateTypeAccepted()->count();
 
         if($has_accepted_purchases > 0 || $this->isVoidedOrRejected())
         {

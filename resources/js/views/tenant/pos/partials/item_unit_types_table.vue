@@ -36,10 +36,10 @@
                     </div> 
                 </div>   
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button @click.prevent="close()">Cerrar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+        </span>
     </el-dialog>
 </template> 
 <script>
@@ -125,7 +125,7 @@
                         break; 
                 }
 
-                return `Precio: ${price} - Unidad: ${option.unit_type_id}`
+                return `Precio: ${price} - Unidad: ${option.unit_type_label || option.unit_type_id}`
             },  
             create() {
                 

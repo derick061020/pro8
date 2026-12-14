@@ -36,7 +36,7 @@ class SaleNotePaymentController extends Controller
     public function tables()
     {
         return [
-            'payment_method_types' => PaymentMethodType::all(),
+            'payment_method_types' => PaymentMethodType::getPaymentMethodTypes(),
             'payment_destinations' => $this->getPaymentDestinations()
         ];
     }
@@ -48,7 +48,8 @@ class SaleNotePaymentController extends Controller
 
         $total_paid = round(collect($sale_note->payments)->sum('payment'), 2);
         $total = $sale_note->total;
-        $total_difference = round($total - $total_paid, 2);
+        // La propina cobrada va dentro de los pagos: no es sobrepago.
+        $total_difference = round($total + $sale_note->collectedTipAmount() - $total_paid, 2);
 
         $sale_note->total_canceled = $total_difference <= 0;
         $sale_note->save();
@@ -73,6 +74,7 @@ class SaleNotePaymentController extends Controller
 
             $record = SaleNotePayment::firstOrNew(['id' => $id]);
             $record->fill($request->all());
+            $this->assertNotDuplicatePayment($record, 'sale_note_id');
             $record->save();
             $this->createGlobalPayment($record, $request->all());
             $this->saveFiles($record, $request, 'sale_notes');
@@ -81,7 +83,7 @@ class SaleNotePaymentController extends Controller
             $sale_note = SaleNote::find($request->sale_note_id);
 
             $total_paid = round((float) $sale_note->payments()->sum('payment'), 2);
-            $total = round((float) $sale_note->total, 2);
+            $total = round((float) $sale_note->total + $sale_note->collectedTipAmount(), 2);
             $total_difference = round($total - $total_paid, 2);
 
             $sale_note->total_canceled = $total_difference <= 0;
@@ -119,6 +121,7 @@ class SaleNotePaymentController extends Controller
     public function destroy($id)
     {
         $item = SaleNotePayment::findOrFail($id);
+        app(\App\Services\Tenant\CashLedger::class)->assertNotInClosedCash(SaleNotePayment::class, $item->id, 'eliminar');
         $sale_note_id = $item->sale_note_id;
         $item->cashDocumentPayments()->delete();
         $item->delete();
@@ -139,10 +142,12 @@ class SaleNotePaymentController extends Controller
     {
         $sale_note = SaleNote::find($sale_note_id);
         $total_paid = round(collect($sale_note->payments)->sum('payment'), 2);
-        $total = $sale_note->total;
+        // La propina cobrada va dentro de los pagos: sin sumarla, una NV pagada
+        // con propina quedaba como pendiente con solo imprimirla.
+        $total = $sale_note->total + $sale_note->collectedTipAmount();
         $total_difference = round($total - $total_paid, 2);
 
-        if($total_difference == 0) {
+        if($total_difference <= 0) {
             Log::info('true '.$total_difference);
             $sale_note->total_canceled = true;
         } else {
@@ -233,7 +238,7 @@ class SaleNotePaymentController extends Controller
     {
         $filename = $this->createPdf($sale_note_id, $format);
         $temp = tempnam(sys_get_temp_dir(), 'sale_note');
-        file_put_contents($temp, $this->getStorage($filename, 'sale_note'));
+        file_put_contents($temp, $this->getGeneratedPdf($filename, 'sale_note'));
 
         /*
         $headers = [

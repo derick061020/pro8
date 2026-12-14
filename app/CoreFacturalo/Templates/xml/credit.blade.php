@@ -9,6 +9,21 @@
     $document_type_id = ($note->affected_document) ? $note->affected_document->document_type_id : $note->data_affected_document->document_type_id;
     $number = ($note->affected_document) ? $note->affected_document->number : $note->data_affected_document->number;
 
+    $document_xml_service = new \Modules\Document\Services\DocumentXmlService;
+
+    // Cargos globales que no afectan la base (46, 50): van en ChargeTotalAmount y, como en la
+    // factura, no forman parte de TaxInclusiveAmount.
+    $tot_charges = $document_xml_service->getGlobalChargesNoBase($document);
+
+    // La nota no tiene descuentos globales (cac:AllowanceCharge) ni AllowanceTotalAmount: SUNAT
+    // calcula su importe total como valores de venta + tributos de las lineas (3280 si se resta
+    // un descuento aqui). Los que no afectan la base (01, 03) vienen repartidos en las lineas
+    // (helpers/credit_note_discounts.js), asi la nota no supera al comprobante (4028 en PSE/OSE).
+    // PayableAmount = valores de venta + tributos (TaxInclusiveAmount) + ChargeTotalAmount
+    $tax_inclusive_amount = ($tot_charges > 0)
+        ? number_format($document->total - $tot_charges, 2, '.', '')
+        : $document->total;
+
 @endphp
 {!!  '<'.'?xml version="1.0" encoding="utf-8" standalone="no"?'.'>'  !!}
 <CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"
@@ -27,7 +42,7 @@
     <cbc:IssueDate>{{ $document->date_of_issue->format('Y-m-d') }}</cbc:IssueDate>
     <cbc:IssueTime>{{ $document->time_of_issue }}</cbc:IssueTime>
     @foreach($document->legends as $leg)
-    <cbc:Note languageLocaleID="{{ $leg->code }}"><![CDATA[{{ $leg->value }}]]></cbc:Note>
+    <cbc:Note languageLocaleID="{{ $leg->code }}"><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($leg->value) !!}]]></cbc:Note>
     @endforeach
     <cbc:DocumentCurrencyCode>{{ $document->currency_type_id }}</cbc:DocumentCurrencyCode>
     <cac:DiscrepancyResponse>
@@ -49,7 +64,7 @@
     @if($document->guides)
     @foreach($document->guides as $guide)
     <cac:DespatchDocumentReference>
-        <cbc:ID>{{ $guide->number }}</cbc:ID>
+        <cbc:ID>{{ \App\Models\Tenant\Document::cleanGuideNumber($guide->number) }}</cbc:ID>
         <cbc:DocumentTypeCode>{{ $guide->document_type_id }}</cbc:DocumentTypeCode>
     </cac:DespatchDocumentReference>
     @endforeach
@@ -70,7 +85,7 @@
                 <cbc:ID>{{ $company->number }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
             </cac:PartyName>
         </cac:SignatoryParty>
         <cac:DigitalSignatureAttachment>
@@ -85,10 +100,10 @@
                 <cbc:ID schemeID="6">{{ $company->number }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
             </cac:PartyName>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $company->name }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->name) !!}]]></cbc:RegistrationName>
                 <cac:RegistrationAddress>
                     <cbc:ID>{{ $establishment->district_id }}</cbc:ID>
                     <cbc:AddressTypeCode>{{ $establishment->code }}</cbc:AddressTypeCode>
@@ -100,7 +115,7 @@
                     <cbc:District>{{ $establishment->district->description }}</cbc:District>
                     @if($establishment->address && $establishment->address !== '-')
                     <cac:AddressLine>
-                        <cbc:Line><![CDATA[{{ $establishment->address }}]]></cbc:Line>
+                        <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($establishment->address) !!}]]></cbc:Line>
                     </cac:AddressLine>
                     @endif
                     <cac:Country>
@@ -126,14 +141,14 @@
                 <cbc:ID schemeID="{{ $customer->identity_document_type_id }}">{{ $customer->number }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $customer->name }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($customer->name) !!}]]></cbc:RegistrationName>
                 @if($customer->address && $customer->address !== '-')
                 <cac:RegistrationAddress>
                     @if($customer->district_id)
                     <cbc:ID>{{ $customer->district_id }}</cbc:ID>
                     @endif
                     <cac:AddressLine>
-                        <cbc:Line><![CDATA[{{ $customer->address }}]]></cbc:Line>
+                        <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($customer->address) !!}]]></cbc:Line>
                     </cac:AddressLine>
                     <cac:Country>
                         <cbc:IdentificationCode>{{ $customer->country_id }}</cbc:IdentificationCode>
@@ -289,7 +304,7 @@
     </cac:TaxTotal>
     <cac:LegalMonetaryTotal>
         <cbc:LineExtensionAmount currencyID="{{ $document->currency_type_id }}">{{ $note->note_credit_type_id === '13' ? '0.00' : $document->total_value }}</cbc:LineExtensionAmount>
-        <cbc:TaxInclusiveAmount currencyID="{{ $document->currency_type_id }}">{{ $note->note_credit_type_id === '13' ? '0.00' : $document->total }}</cbc:TaxInclusiveAmount>
+        <cbc:TaxInclusiveAmount currencyID="{{ $document->currency_type_id }}">{{ $note->note_credit_type_id === '13' ? '0.00' : $tax_inclusive_amount }}</cbc:TaxInclusiveAmount>
         @if($document->total_charge > 0)
         <cbc:ChargeTotalAmount currencyID="{{ $document->currency_type_id }}">{{ $document->total_charge }}</cbc:ChargeTotalAmount>
         @endif
@@ -376,7 +391,7 @@
             @endif
         </cac:TaxTotal>
         <cac:Item>
-            <cbc:Description><![CDATA[{{ $row->item->description }}]]></cbc:Description>
+            <cbc:Description><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row->item->description) !!}]]></cbc:Description>
             @if($row->item->internal_id)
             <cac:SellersItemIdentification>
                 <cbc:ID>{{ $row->item->internal_id }}</cbc:ID>
@@ -395,9 +410,9 @@
             @if($row->attributes)
             @foreach($row->attributes as $attr)
             <cac:AdditionalItemProperty>
-                <cbc:Name><![CDATA[{{ $attr->description }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($attr->description) !!}]]></cbc:Name>
                 <cbc:NameCode>{{ $attr->attribute_type_id }}</cbc:NameCode>
-                @if($attr->value)
+                @if(\App\CoreFacturalo\Requests\Inputs\Common\ItemAttributeInput::sendsValue($attr))
                 <cbc:Value>{{ $attr->value }}</cbc:Value>
                 @endif
                 @if($attr->start_date || $attr->end_date || $attr->duration)

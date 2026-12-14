@@ -43,6 +43,16 @@ class ItemLot extends ModelTenant
         return $this->belongsTo(Item::class);
     }
 
+    /**
+     * Carga el producto sin sus relaciones por defecto y solo con las columnas que leen los listados/reportes
+     */
+    public function scopeWithItemForList($query)
+    {
+        return $query->with(['item' => function ($q) {
+            $q->whereFilterWithOutRelations()->select('id', 'description', 'unit_type_id', 'internal_id');
+        }]);
+    }
+
     public function item_loteable()
     {
         return $this->morphTo();
@@ -236,5 +246,107 @@ class ItemLot extends ModelTenant
         $query->where('item_id', $item_id)->where('has_sale', false)->where('warehouse_id', $this->getCurrentWarehouseId());
     }
 
+    /**
+     * Extrae IDs de series desde el JSON del ítem (lots / lots_selected).
+     *
+     * @param  mixed $itemData
+     * @param  bool  $onlyFlagged  Si true, solo lots con has_sale truthy (legacy factura/NV)
+     * @return int[]
+     */
+    public static function extractLotIdsFromItemData($itemData, bool $onlyFlagged = false): array
+    {
+        if (!$itemData) {
+            return [];
+        }
+
+        $itemData = is_array($itemData) ? (object) $itemData : $itemData;
+        $sources = [];
+
+        if (!empty($itemData->lots)) {
+            $sources[] = $itemData->lots;
+        }
+        if (!empty($itemData->lots_selected)) {
+            $sources[] = $itemData->lots_selected;
+        }
+
+        $ids = [];
+
+        foreach ($sources as $source) {
+            foreach ((array) $source as $lot) {
+                $lot = is_array($lot) ? (object) $lot : $lot;
+                if (empty($lot->id)) {
+                    continue;
+                }
+                if ($onlyFlagged && empty($lot->has_sale)) {
+                    continue;
+                }
+                $ids[(int) $lot->id] = true;
+            }
+        }
+
+        return array_keys($ids);
+    }
+
+    /**
+     * Marca series como vendidas (idempotente).
+     *
+     * @param  int[] $ids
+     * @return int Filas actualizadas
+     */
+    public static function markAsSoldByIds(array $ids): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (empty($ids)) {
+            return 0;
+        }
+
+        return (int) static::query()
+            ->whereIn('id', $ids)
+            ->where('has_sale', false)
+            ->update(['has_sale' => true]);
+    }
+
+    /**
+     * Libera series (has_sale = false). Idempotente.
+     *
+     * @param  int[] $ids
+     * @return int
+     */
+    public static function markAsAvailableByIds(array $ids): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (empty($ids)) {
+            return 0;
+        }
+
+        return (int) static::query()
+            ->whereIn('id', $ids)
+            ->where('has_sale', true)
+            ->update(['has_sale' => false]);
+    }
+
+    /**
+     * Marca vendidas las series del JSON del ítem.
+     *
+     * @param  mixed $itemData
+     * @param  bool  $onlyFlagged
+     * @return int
+     */
+    public static function markSoldFromItemData($itemData, bool $onlyFlagged = false): int
+    {
+        return static::markAsSoldByIds(static::extractLotIdsFromItemData($itemData, $onlyFlagged));
+    }
+
+    /**
+     * Libera las series del JSON del ítem (anulación / reingreso).
+     *
+     * @param  mixed $itemData
+     * @param  bool  $onlyFlagged
+     * @return int
+     */
+    public static function markAvailableFromItemData($itemData, bool $onlyFlagged = false): int
+    {
+        return static::markAsAvailableByIds(static::extractLotIdsFromItemData($itemData, $onlyFlagged));
+    }
 
 }

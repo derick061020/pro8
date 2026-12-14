@@ -22,24 +22,59 @@ class UploadFileHelper
      * @param  string $column
      * @param  string $mimes
      * @param  bool $is_image
+     * @param  int|null $max_kb  Tamaño máximo permitido en kilobytes (null = sin limite)
      * @return array
      */
-    public static function validateUploadFile($request, $column = 'file', $mimes = 'jpg,jpeg,png,gif,svg,webp,pdf,xlsx', $is_image = true)
+    public static function validateUploadFile($request, $column = 'file', $mimes = 'jpg,jpeg,png,gif,svg,webp,pdf,xlsx', $is_image = true, $max_kb = null)
     {
-        
+
+        $rules = ['mimes:'.$mimes];
+
+        if($max_kb) $rules[] = 'max:'.$max_kb;
+
         $validator = Validator::make($request->all(), [
-            $column => 'mimes:'.$mimes
+            $column => implode('|', $rules)
         ]);
 
         if ($validator->fails()) { 
+
+            $file = $request->file($column);
+
+            // Si el archivo supera los límites de php (upload_max_filesize/post_max_size)
+            // no llega nada en la petición, por lo que el error de mimes es engañoso
+            if(!$file)
+            {
+                return [
+                    'success' => false,
+                    'message' =>  'No se recibió el archivo, verifique que no exceda el tamaño máximo permitido',
+                ];
+            }
+
+            if($max_kb && $file->getSize() > ($max_kb * 1024))
+            {
+                return [
+                    'success' => false,
+                    'message' =>  'El archivo excede el tamaño máximo permitido de '.self::formatMaxSize($max_kb),
+                ];
+            }
+
             return [
                 'success' => false,
-                'message' =>  'Tipo de archivo no permitido',
+                'message' =>  'Tipo de archivo no permitido, solo se aceptan: '.str_replace(',', ', ', $mimes),
             ];
         }
 
         if($is_image)
         {
+            // Sin archivo, 'mimes' no falla (no es required) y getPathName() reventaba sobre null
+            if(!$request->hasFile($column))
+            {
+                return [
+                    'success' => false,
+                    'message' =>  'No se recibió el archivo ('.$column.'), verifique que no exceda el tamaño máximo permitido',
+                ];
+            }
+
             $processed = self::imageCanBeProcessed($request->file($column)->getPathName());
             if(!$processed['success']) return $processed;
         }
@@ -53,6 +88,19 @@ class UploadFileHelper
     } 
 
      
+    /**
+     * 
+     * Formato legible del tamaño máximo permitido
+     *
+     * @param  int $max_kb
+     * @return string
+     */
+    private static function formatMaxSize($max_kb)
+    {
+        return ($max_kb >= 1024) ? (round($max_kb / 1024, 1).'MB') : ($max_kb.'KB');
+    }
+
+
     /**
      * 
      * Obtener archivo temporal en base64
@@ -385,7 +433,44 @@ class UploadFileHelper
     public static function getFileExtension($filename)
     {
         $data = explode('.', $filename);
-        return end($data);
+
+        return strtolower((string) end($data));
+    }
+
+
+    /**
+     * Resuelve la extensión permitida usando el nombre y, si hace falta, el MIME del archivo.
+     *
+     * @param  string $filename
+     * @param  string $temp_path
+     * @param  string $mimes
+     * @return string
+     */
+    public static function resolveExtensionFromFile($filename, $temp_path, $mimes = 'jpg,jpeg,png,gif,svg,webp,pdf')
+    {
+        $allowed_extensions = explode(',', $mimes);
+        $extension = self::getFileExtension($filename);
+
+        if (in_array($extension, $allowed_extensions, true)) {
+            return $extension;
+        }
+
+        $mime = @mime_content_type($temp_path) ?: '';
+        $mime_map = [
+            'image/jpeg' => 'jpg',
+            'image/jpg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/svg+xml' => 'svg',
+            'image/webp' => 'webp',
+            'application/pdf' => 'pdf',
+        ];
+
+        if (isset($mime_map[$mime]) && in_array($mime_map[$mime], $allowed_extensions, true)) {
+            return $mime_map[$mime];
+        }
+
+        return $extension;
     }
 
 

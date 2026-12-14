@@ -30,6 +30,11 @@ class ViewServiceProvider extends ServiceProvider
 
         view()->composer(
             'tenant.layouts.partials.header',
+            'App\Http\ViewComposers\Tenant\NotificationViewComposer'
+        );
+
+        view()->composer(
+            'tenant.layouts.partials.header',
             'Modules\Report\Http\ViewComposers\DownloadTryViewComposer'
         );
 
@@ -61,6 +66,10 @@ class ViewServiceProvider extends ServiceProvider
         view()->composer(
             'tenant.layouts.app',
             'App\Http\ViewComposers\Tenant\CompactSidebarViewComposer'
+        );
+        view()->composer(
+            'tenant.layouts.app',
+            'App\Http\ViewComposers\Tenant\SystemAdsViewComposer'
         );
         view()->composer(
             'tenant.layouts.app_pos',
@@ -141,7 +150,22 @@ class ViewServiceProvider extends ServiceProvider
         );
 
         view()->composer(
+            'tenant.account.my_account',
+            'Modules\LevelAccess\Http\ViewComposers\ModuleLevelViewComposer'
+        );
+
+        view()->composer(
+            'tenant.account.my_account',
+            'App\Http\ViewComposers\Tenant\ModuleViewComposer'
+        );
+
+        view()->composer(
             'tenant.layouts.partials.sidebar_styles',
+            'App\Http\ViewComposers\Tenant\ConfigurationVisualViewComposer'
+        );
+
+        view()->composer(
+            'tenant.layouts.partials.outdoor_mode',
             'App\Http\ViewComposers\Tenant\ConfigurationVisualViewComposer'
         );
 
@@ -178,7 +202,6 @@ class ViewServiceProvider extends ServiceProvider
                 'tenant.reports.list',
                 'tenant.settings.list_settings',
                 'tenant.layouts.partials.sidebar',
-                'tenant.layouts.partials.sidebar'
             ],
             'App\Http\ViewComposers\Tenant\CompanyViewComposer'
         );

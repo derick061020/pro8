@@ -57,8 +57,11 @@
         public function scopeWhereFilterPayments(Builder $query, $params)
         {
 
+            // Solo los gastos que no tienen metodo del catalogo comun: el resto
+            // ya se cuenta en PaymentMethodType::expense_payments.
             return $query->with(['expense_payments' => function ($q) use ($params) {
-                $q->whereBetween('date_of_payment', [$params->date_start, $params->date_end])
+                $q->whereNull('payment_method_type_id')
+                    ->whereBetween('date_of_payment', [$params->date_start, $params->date_end])
                     ->whereHas('associated_record_payment', function ($p) {
                         $p->whereStateTypeAccepted()->whereTypeUser();
                     });

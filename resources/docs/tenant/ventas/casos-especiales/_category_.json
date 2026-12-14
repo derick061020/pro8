@@ -1,0 +1,10 @@
+{
+    "label": "Casos especiales",
+    "position": 20,
+    "icon": "puzzle",
+    "link": {
+        "type": "generated-index",
+        "slug": "casos-especiales",
+        "description": "Opciones para ventas que no son las de todos los días: productos sin registrar, exportaciones, anticipos, descuentos y más."
+    }
+}

@@ -25,6 +25,9 @@ class DevolutionCollection extends ResourceCollection
                 'devolution_reason_id' => $row->devolution_reason_id,
                 'devolution_reason_description' => $row->devolution_reason->description,
                 'observation' => $row->observation,
+                'supplier_name' => optional($row->supplier)->name,
+                'supplier_number' => optional($row->supplier)->number,
+                'purchase_number' => optional($row->purchase)->number_full,
                 'number_full' => $row->number_full,
             ];
         });

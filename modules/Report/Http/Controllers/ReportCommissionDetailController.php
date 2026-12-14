@@ -47,7 +47,7 @@ class ReportCommissionDetailController extends Controller
     {
         $sales_notes = $this->getRecords($request->all(), SaleNoteItem::class);
         $documents = $this->getRecords($request->all(), DocumentItem::class);
-        $merge = ($sales_notes->get())->merge($documents->get());
+        $merge = ($sales_notes->get())->concat($documents->get()); // concat: merge pisa filas con el mismo id
 
         return new ReportCommissionDetailCollection($merge);
     }
@@ -134,7 +134,8 @@ class ReportCommissionDetailController extends Controller
 
             $this->filterByCategory($data, $category_id);
     
-            return $data;
+            // Las vistas y el listado leen el comprobante y el producto de cada fila
+            return $data->with(['document', 'relation_item']);
 
 
         }
@@ -166,7 +167,7 @@ class ReportCommissionDetailController extends Controller
 
             $this->filterByCategory($data, $category_id);
     
-            return $data;
+            return $data->with(['sale_note', 'relation_item']);
 
         }
 
@@ -197,7 +198,7 @@ class ReportCommissionDetailController extends Controller
 
         $sales_notes = $this->getRecords($request->all(), SaleNoteItem::class);
         $documents = $this->getRecords($request->all(), DocumentItem::class);
-        $records = ($sales_notes->get())->merge($documents->get());
+        $records = ($sales_notes->get())->concat($documents->get()); // concat: merge pisa filas con el mismo id
 
 
         $pdf = PDF::loadView('report::commissions_detail.report_pdf', compact("records", "company", "establishment"))->setPaper('a4', 'landscape');
@@ -217,7 +218,7 @@ class ReportCommissionDetailController extends Controller
 
         $sales_notes = $this->getRecords($request->all(), SaleNoteItem::class);
         $documents = $this->getRecords($request->all(), DocumentItem::class);
-        $records = ($sales_notes->get())->merge($documents->get());
+        $records = ($sales_notes->get())->concat($documents->get()); // concat: merge pisa filas con el mismo id
 
         return (new CommissionDetailExport)
                 ->records($records)

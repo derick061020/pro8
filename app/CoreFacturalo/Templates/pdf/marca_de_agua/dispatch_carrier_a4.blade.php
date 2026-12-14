@@ -6,78 +6,7 @@
 <head>
 </head>
 <body>
-@php
-    $logo = null;
-
-    if (!empty($establishment->logo)) {
-        $logo = $establishment->logo;
-    } elseif (!empty($company->logo)) {
-        $logo = "storage/uploads/logos/{$company->logo}";
-    }
-@endphp
-
-@if($logo)
-    <div class="item_watermark" style="
-        position: absolute;
-        top: 35%;
-        left: 10%;
-        width: 80%;
-        height: 300px;
-        text-align: center;
-    ">
-        <img
-            src="data:{{ mime_content_type(public_path($logo)) }};base64,{{ base64_encode(file_get_contents(public_path($logo))) }}"
-            alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}"
-            style="width: 100%; height: auto; object-fit: contain; opacity: 0.1;"
-        >
-    </div>
-@endif
-<table class="full-width">
-    <tr>
-        @if($company->logo)
-            <td width="10%">
-                <img src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 300px">
-            </td>
-                <td width="50%" class="text-center">
-                <div class="text-left">
-                    @include('pdf.partials.company_document_header_names', ['tagPrimary' => 'h3', 'tagLegal' => 'h4'])
-                    <h4>{{ 'RUC '.$company->number }}</h4>
-                    <h5 style="text-transform: uppercase;">
-                        {{ ($establishment->address !== '-')? $establishment->address : '' }}
-                        {{ ($establishment->district_id !== '-')? ', '.$establishment->district->description : '' }}
-                        {{ ($establishment->province_id !== '-')? ', '.$establishment->province->description : '' }}
-                        {{ ($establishment->department_id !== '-')? '- '.$establishment->department->description : '' }}
-                    </h5>
-                    <h5>{{ ($establishment->email !== '-')? $establishment->email : '' }}</h5>
-                    <h5>{{ ($establishment->telephone !== '-')? $establishment->telephone : '' }}</h5>
-                </div>
-            </td>
-            <td width="40%" class="border-box p-4 text-center">
-                <h4 class="text-center">{{ $document->document_type->description }}</h4>
-                <h3 class="text-center">{{ $document_number }}</h3>
-            </td>
-        @else
-            <td width="50%" class="pl-1">
-                <div class="text-left">
-                    @include('pdf.partials.company_document_header_names', ['tagPrimary' => 'h3', 'tagLegal' => 'h4'])
-                    <h4>{{ 'RUC '.$company->number }}</h4>
-                    <h5 style="text-transform: uppercase;">
-                        {{ ($establishment->address !== '-')? $establishment->address : '' }}
-                        {{ ($establishment->district_id !== '-')? ', '.$establishment->district->description : '' }}
-                        {{ ($establishment->province_id !== '-')? ', '.$establishment->province->description : '' }}
-                        {{ ($establishment->department_id !== '-')? '- '.$establishment->department->description : '' }}
-                    </h5>
-                    <h5>{{ ($establishment->email !== '-')? $establishment->email : '' }}</h5>
-                    <h5>{{ ($establishment->telephone !== '-')? $establishment->telephone : '' }}</h5>
-                </div>
-            </td>
-            <td width="40%" class="border-box p-4 text-center">
-                <h4 class="text-center">{{ $document->document_type->description }}</h4>
-                <h3 class="text-center">{{ $document_number }}</h3>
-            </td>
-        @endif        
-    </tr>
-</table>
+@include('pdf.marca_de_agua.partials.document_header_a4')
 <table class="full-width border-box mt-10 mb-10">
     <tbody>
     <tr>
@@ -87,7 +16,7 @@
         <td>Fecha Inicio de Traslado: {{ $document->date_of_shipping->format('Y-m-d') }}</td>
     </tr>
     <tr>
-        <td>Peso Bruto Total({{ $document->unit_type_id }}): {{ $document->total_weight }}</td>
+        <td>Peso Bruto Total({{ func_unit_type_display($document->unit_type_id) }}): {{ $document->total_weight }}</td>
     </tr>
     <tr>
         <td>
@@ -269,8 +198,8 @@ foreach($document->items as $row) {
         $showBrand = true;
     }
 
-    $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-    $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+    $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+    $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
 
     if (!empty($lot)) {
         $showLot = true;
@@ -332,7 +261,9 @@ foreach($document->items as $row) {
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
                 @if($row->relation_item->is_set == 1)
@@ -367,8 +298,8 @@ foreach($document->items as $row) {
             @endif
             @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
             @php
-                $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+                $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+                $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
             @endphp
 
             @if($showLot)
@@ -393,7 +324,7 @@ foreach($document->items as $row) {
                     {{ $cleanedDate }}
                 </td>
             @endif
-            <td class="text-center">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-right">
                 @if(((int)$row->quantity != $row->quantity))
                     {{ $row->quantity }}

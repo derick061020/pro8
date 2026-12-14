@@ -38,6 +38,10 @@ foreach ($columns as $value) {
 }
 //dd(count($records));
 $document_types=DocumentType::OnlyAvaibleDocuments()->get();
+// Las cotizaciones no están en el catálogo: se agregan con su código (COT)
+$document_types->push((new \App\Models\Tenant\Quotation())->getDocumentType());
+// Sucursal: columna opcional (las configuraciones guardadas antes no la traen)
+$show_establishment = \Modules\Report\Helpers\ReportPreloadHelper::isColumnVisible($columns, 'establishment');
 
 
 
@@ -121,9 +125,9 @@ $document_types=DocumentType::OnlyAvaibleDocuments()->get();
                 $clear_type=[];
                 $clear_series=[];
                 foreach ($records as $key => $value) {
-                    $document_type = $value->getDocumentType();
+                    $document_type = \Modules\Report\Helpers\ReportPreloadHelper::getDocumentType($value);
                     $clear_type[] = $document_type->id;
-                    $clear_series[] = $value->series;
+                    $clear_series[] = \Modules\Report\Helpers\ReportPreloadHelper::getReportSeries($value);
                     
                 }
                 $clear_type=array_unique($clear_type);
@@ -142,7 +146,7 @@ $document_types=DocumentType::OnlyAvaibleDocuments()->get();
                                 'id'=>$document_types[$c],
                                 'description'=>$document_types[$c]->description,
                             ];
-                            $series_document=Series::FilterDocumentType($document_types[$c]->id)->select('number')->get();
+                            $series_document=\Modules\Report\Helpers\ReportPreloadHelper::getReportSeriesOfType($document_types[$c]->id, $records);
                             //dd($document_types[$c]->id==$clear_type[$i]);
                             $title=$document_types[$c]->description;
                             //dd($series_document);
@@ -179,6 +183,9 @@ $document_types=DocumentType::OnlyAvaibleDocuments()->get();
                         <th>#</th>
                         @if ($columns->user_seller->visible)
                             <th class="">Usuario/Vendedor</th>
+                        @endif
+                        @if ($show_establishment)
+                            <th>Sucursal</th>
                         @endif
                         
                         <th>Tipo Doc</th>
@@ -300,7 +307,7 @@ $document_types=DocumentType::OnlyAvaibleDocuments()->get();
                         /** @var \App\Models\Tenant\Document|App\Models\Tenant\SaleNote  $value */
                         //$iteration = $loop->iteration;
                                         $userCreator = $value->user->name;
-                        $document_type = $value->getDocumentType();
+                        $document_type = \Modules\Report\Helpers\ReportPreloadHelper::getDocumentType($value);
                         $seller = \App\CoreFacturalo\Helpers\Template\ReportHelper::getSellerData($value);
                         try{
                             $user = $seller->name;
@@ -312,7 +319,7 @@ $document_types=DocumentType::OnlyAvaibleDocuments()->get();
     
                         ?>
                         @if ($document_types[$c]->id==$document_type->id)
-                        @if ($serie_type['number']==$value->series)
+                        @if ($serie_type['number']==\Modules\Report\Helpers\ReportPreloadHelper::getReportSeries($value))
                         <tr>
                             <td class="celda">{{$t+1}}</td>
                             @if ($columns->user_seller->visible)
@@ -324,9 +331,12 @@ $document_types=DocumentType::OnlyAvaibleDocuments()->get();
                                 @endif
                             </td>
                             @endif
+                            @if ($show_establishment)
+                            <td class="celda">{{ \Modules\Report\Helpers\ReportPreloadHelper::getEstablishmentName($value) }}</td>
+                            @endif
                             <td class="celda">{{$document_type->id}}</td>
-                            <td class="celda">{{$value->series}}</td>
-                            <td class="celda">{{$value->number}}</td>
+                            <td class="celda">{{ \Modules\Report\Helpers\ReportPreloadHelper::getReportSeries($value) }}</td>
+                            <td class="celda">{{ \Modules\Report\Helpers\ReportPreloadHelper::getReportNumber($value) }}</td>
                             <td class="celda">{{$value->date_of_issue->format('Y-m-d')}}</td>
                             <td class="celda">{{isset($value->invoice) ? $value->invoice->date_of_due->format('Y-m-d'):''}}</td>
                             @if(in_array($document_type->id,["07","08"]) && $value->note)
@@ -390,7 +400,7 @@ $document_types=DocumentType::OnlyAvaibleDocuments()->get();
                             
                             @if ($columns->web_platforms->visible)
                             <td class="celda">
-                                @foreach ($value->getPlatformThroughItems() as $platform)
+                                @foreach (\Modules\Report\Helpers\ReportPreloadHelper::getWebPlatforms($value) as $platform)
                                     <label class="d-block">{{$platform->name}}</label>
                                 @endforeach
                             </td>
@@ -417,7 +427,7 @@ $document_types=DocumentType::OnlyAvaibleDocuments()->get();
                             @endif
                             @if ($columns->payment_form->visible)
                             <td class="celda">
-                                {{ ($value->payments()->count() > 0) ? $value->payments()->first()->payment_method_type->description : ''}}
+                                {{ ($value->payments->count() > 0) ? $value->payments->first()->payment_method_type->description : ''}}
                             </td>
                             @endif
                             @if ($columns->payment_method->visible)

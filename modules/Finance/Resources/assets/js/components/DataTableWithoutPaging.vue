@@ -82,23 +82,22 @@
                     <div class="col-lg-7 col-md-7 col-md-7 col-sm-12" style="margin-top:29px">
                         <el-button
                             :loading="loading_submit"
-                            class="submit me-2"
+                            class="me-2"
                             icon="el-icon-search"
                             type="primary"
                             @click.prevent="getRecordsByFilter">Buscar
                         </el-button>
                         <template v-if="records.length>0">
                             <el-button
-                                class="submit me-2"
+                                class="me-2"
                                 icon="el-icon-tickets"
                                 type="danger"
                                 @click.prevent="clickDownload('pdf')">Exportar PDF
                             </el-button>
                             <el-button
-                                class="submit"
                                 type="success"
                                 @click.prevent="clickDownload('excel')">
-                                <i class="fa fa-file-excel"></i> Exportal Excel
+                                <i class="fa fa-file-excel"></i> Exportar Excel
                             </el-button>
                         </template>
                     </div>
@@ -133,31 +132,31 @@
                         <tr v-for="(row, index) in records">
                             <td><!-- {{ index + 1 }}  --></td>
                             <td class="text-left pl-0">{{ row.description }}</td>
-                            <td class="text-center"  v-if="resource !== 'finances/payment-method-types'">{{ row.initial_balance | DecimalText}}</td>
-                            <td class="text-right">{{ row.document_payment | DecimalText}}</td>
-                            <td class="text-right">{{ row.sale_note_payment | DecimalText}}</td>
-                            <td  class="text-right">{{ row.quotation_payment | DecimalText}}</td>
-                            <td  class="text-right">{{ row.contract_payment | DecimalText}}</td>
-                            <td  class="text-right">{{ row.technical_service_payment | DecimalText}}</td>
-                            <td class="text-right">{{ row.income_payment | DecimalText}}</td>
-                            <td class="text-right">{{ row.purchase_payment | DecimalText}}</td>
-                            <td class="text-right">{{ row.expense_payment | DecimalText}}</td>
-                            <td class="text-right">S/ {{ row.balance | DecimalText}}</td>
+                            <td class="text-center"  v-if="resource !== 'finances/payment-method-types'">{{ formatDecimal(row.initial_balance) }}</td>
+                            <td class="text-right">{{ formatDecimal(row.document_payment) }}</td>
+                            <td class="text-right">{{ formatDecimal(row.sale_note_payment) }}</td>
+                            <td  class="text-right">{{ formatDecimal(row.quotation_payment) }}</td>
+                            <td  class="text-right">{{ formatDecimal(row.contract_payment) }}</td>
+                            <td  class="text-right">{{ formatDecimal(row.technical_service_payment) }}</td>
+                            <td class="text-right">{{ formatDecimal(row.income_payment) }}</td>
+                            <td class="text-right">{{ formatDecimal(row.purchase_payment) }}</td>
+                            <td class="text-right">{{ formatDecimal(row.expense_payment) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(row.balance) }}</td>
                         </tr>
                         </tbody>
                         <tfoot>
                         <tr>
                             <td class="text-left pl-3" colspan="2">Totales</td>
-                            <td class="text-right" v-if="resource !== 'finances/payment-method-types'">S/ {{ totals.t_initial_balance | DecimalText }}</td>
-                            <td class="text-right">S/ {{ totals.t_documents | DecimalText }}</td>
-                            <td class="text-right">S/ {{ totals.t_sale_notes | DecimalText}}</td>
-                            <td class="text-right">S/ {{ totals.t_quotations | DecimalText}}</td>
-                            <td class="text-right">S/ {{ totals.t_contracts | DecimalText}}</td>
-                            <td class="text-right">S/ {{ totals.t_technical_services | DecimalText}}</td>
-                            <td class="text-right">S/ {{ totals.t_income | DecimalText}}</td>
-                            <td class="text-right">S/ {{ totals.t_purchases | DecimalText}}</td>
-                            <td class="text-right">S/ {{ totals.t_expenses | DecimalText}}</td>
-                            <td class="text-right">S/ {{ totals.t_balance | DecimalText}}</td>
+                            <td class="text-right" v-if="resource !== 'finances/payment-method-types'">S/ {{ formatDecimal(totals.t_initial_balance) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(totals.t_documents) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(totals.t_sale_notes) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(totals.t_quotations) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(totals.t_contracts) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(totals.t_technical_services) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(totals.t_income) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(totals.t_purchases) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(totals.t_expenses) }}</td>
+                            <td class="text-right">S/ {{ formatDecimal(totals.t_balance) }}</td>
                         </tr>
                         </tfoot>
                     </table>
@@ -174,8 +173,10 @@
 <script>
 import moment from 'moment'
 import queryString from 'query-string'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     props: {
         resource: String,
         applyCustomer: {type: Boolean, required: false, default: false}

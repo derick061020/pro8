@@ -33,10 +33,10 @@
                         <tr slot-scope="{ index, row }">
                             <td>{{ index }}</td>
                             <td>{{ row.user_name }}</td>
-                            <td class="text-center">{{ row.total_out_of_range }}</td>
-                            <td class="text-center">{{ row.total_within_range }}</td>
-                            <td class="text-center">{{ row.total_completed }}</td>
-                            <td class="text-center">{{ row.commission }}</td>
+                            <td class="text-center">{{ formatDecimal(row.total_out_of_range) }}</td>
+                            <td class="text-center">{{ formatDecimal(row.total_within_range) }}</td>
+                            <td class="text-center">{{ formatDecimal(row.total_completed) }}</td>
+                            <td class="text-center">{{ formatDecimal(row.commission) }}</td>
                         </tr>
                     </data-table>
                 </div>
@@ -47,8 +47,10 @@
 
 <script>
 import DataTable from '../../components/DataTablePendingAccounts.vue'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     components: { DataTable },
     data() {
         return {

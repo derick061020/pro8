@@ -30,6 +30,22 @@
             </ol>
             <div class="right-wrapper pull-right">
                 <template>
+                    <!--<button
+                        type="button"
+                        class="btn btn-warning btn-sm  mt-2 me-2"
+                        @click.prevent="clickImportSupplies()"
+                    >
+                        <i class="fa fa-upload"></i> Importar Insumo/Prod
+                    </button> -->
+                    <a
+                        href="/lista"
+                        target="_blank"
+                        rel="noopener"
+                        class="btn btn-custom btn-sm mt-2 me-2"
+                        title="Abre la carta de tus platos publicados para compartirla con tus clientes"
+                    >
+                        <i class="fas fa-external-link-alt"></i> Carta digital
+                    </a>
                     <button
                         type="button"
                         class="btn btn-custom btn-sm  mt-2 me-2"
@@ -95,7 +111,7 @@
                     <tr slot-scope="{ index, row, showRestaurantStock }">
                         <!-- <td>{{ index }}</td> -->
                         <td>{{ row.internal_id }}</td>
-                        <td>{{ row.unit_type_id }}</td>
+                        <td>{{ row.unit_type_label || row.unit_type_id }}</td>
                         <td class="text-center">
                             <a @click="viewImages(row)" href="#">
                                 <img
@@ -133,7 +149,7 @@
                             </template>
                         </td>
                         <td>{{ row.description }}</td>
-                        <td class="text-end">{{ row.sale_unit_price }}</td>
+                        <td class="text-end">{{ formatDecimalText(row.sale_unit_price) }}</td>
                         <td
                             class="text-end"
                             :class="{
@@ -189,6 +205,7 @@
             ></items-form>
 
             <items-import :showDialog.sync="showImportDialog"></items-import>
+            <item-supplies-import :showDialog.sync="showImportSuppliesDialog"></item-supplies-import>
 
             <warehouses-detail
                 :showDialog.sync="showWarehousesDetail"
@@ -233,15 +250,12 @@
                         />
                     </div>
                 </div>
-                <div class="row text-end pt-2">
-                    <div class="col align-self-end">
-                        <el-button
-                            type="primary"
-                            @click="showImageDetail = false"
-                            >Cerrar</el-button
-                        >
-                    </div>
-                </div>
+                <span slot="footer" class="dialog-footer">
+                    <el-button class="second-buton"
+                        @click="showImageDetail = false"
+                        >Cerrar</el-button
+                    >
+                </span>
             </el-dialog>
         </div>
     </div>
@@ -263,17 +277,20 @@
 import ItemsForm from "@views/items/form.vue";
 import WarehousesDetail from "@views/items_ecommerce/partials/warehouses.vue";
 import ItemsImport from "./import.vue";
+import ItemSuppliesImport from "./import_supplies.vue";
 import DataTable from "@components/DataTable.vue";
 import { deletable } from "@mixins/deletable";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
     props: [],
-    mixins: [deletable],
+    mixins: [deletable, decimalQuantity],
     components: { ItemsForm, DataTable, WarehousesDetail, ItemsImport },
     data() {
         return {
             showDialog: false,
             showImportDialog: false,
+            showImportSuppliesDialog: false,
             showWarehousesDetail: false,
             showImageDetail: false,
             resource: "restaurant",
@@ -347,6 +364,9 @@ export default {
         },
         clickImport() {
             this.showImportDialog = true;
+        },
+        clickImportSupplies() {
+            this.showImportSuppliesDialog = true;
         },
         clickDelete(id) {
             this.destroy(`/items/${id}`).then(() =>

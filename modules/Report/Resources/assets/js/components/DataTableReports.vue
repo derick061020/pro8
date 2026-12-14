@@ -264,7 +264,7 @@
                     <div class="col-lg-7 col-md-7 col-md-7 col-sm-12"
                          style="margin-top:29px">
                         <el-button :loading="loading_submit"
-                                   class="submit me-2"
+                                   class="me-2"
                                    icon="el-icon-search"
                                    type="primary"
                                    @click.prevent="getRecordsByFilter">Buscar
@@ -272,21 +272,21 @@
 
                         <template v-if="records.length>0 && resource  !== 'reports/document-detractions'">
 
-                            <el-button v-if="resource!='reports/state-account'" class="submit me-2"
+                            <el-button v-if="resource!='reports/state-account'" class="me-2"
                                        icon="el-icon-tickets"
                                        type="danger"
                                        @click.prevent="clickDownload('pdf')">Exportar PDF
                             </el-button>
 
-                            <el-button  v-if="resource == 'reports/sales'" class="submit me-2"
+                            <el-button  v-if="resource == 'reports/sales'" class="me-2"
                                        icon="el-icon-tickets"
                                        type="danger"
                                        @click.prevent="clickDownload('pdf-simple')">Exportar PDF Simple
                             </el-button>
 
-                            <el-button class="submit"
+                            <el-button
                                        type="success"
-                                       @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel"></i> Exportal
+                                       @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel"></i> Exportar
                                                                                                                 Excel
                             </el-button>
 
@@ -324,14 +324,14 @@
                                     <td v-if="visibleColumns.web_platforms.visible"></td>
                                     <td v-if="visibleColumns.total_charge.visible"></td>
                                     <td><strong>Totales PEN</strong></td>
-                                    <td>{{ totals.acum_total_exonerated }}</td>
-                                    <td>{{ totals.acum_total_unaffected }}</td>
-                                    <td>{{ totals.acum_total_free }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_exonerated) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_unaffected) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_free) }}</td>
 
-                                    <td>{{ totals.acum_total_taxed }}</td>
-                                    <td>{{ totals.acum_total_igv }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_taxed) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_igv) }}</td>
                                     <td v-if="visibleColumns.total_isc.visible"></td>
-                                    <td>{{ totals.acum_total }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total) }}</td>
                                 </tr>
                                 <tr>
                                     <td :colspan="13"></td>
@@ -343,10 +343,10 @@
                                     <td></td>
                                     <td></td>
                                     <td></td>
-                                    <td>{{ totals.acum_total_taxed_usd }}</td>
-                                    <td>{{ totals.acum_total_igv_usd }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_taxed_usd) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_igv_usd) }}</td>
                                     <td v-if="visibleColumns.total_isc.visible"></td>
-                                    <td>{{ totals.acum_total_usd }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_usd) }}</td>
                                 </tr>
 
                             </template>
@@ -356,13 +356,13 @@
                                 <tr>
                                     <td :colspan="colspanFootPurchase"></td>
                                     <td><strong>Totales PEN</strong></td>
-                                    <td>{{ totals.acum_total_exonerated }}</td>
-                                    <td>{{ totals.acum_total_unaffected }}</td>
-                                    <td>{{ totals.acum_total_free }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_exonerated) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_unaffected) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_free) }}</td>
 
-                                    <td>{{ totals.acum_total_taxed }}</td>
-                                    <td>{{ totals.acum_total_igv }}</td>
-                                    <td>{{ totals.acum_total }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_taxed) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_igv) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total) }}</td>
                                 </tr>
                                 <tr>
                                     <td :colspan="colspanFootPurchase"></td>
@@ -371,9 +371,9 @@
                                     <td></td>
                                     <td></td>
 
-                                    <td>{{ totals.acum_total_taxed_usd }}</td>
-                                    <td>{{ totals.acum_total_igv_usd }}</td>
-                                    <td>{{ totals.acum_total_usd }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_taxed_usd) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_igv_usd) }}</td>
+                                    <td>{{ formatDecimal(totals.acum_total_usd) }}</td>
                                 </tr>
                                 </template>
                             </template>
@@ -403,8 +403,10 @@
 
 import moment from 'moment'
 import queryString from 'query-string'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     props: {
         resource: String,
         applyCustomer: {
@@ -713,7 +715,23 @@ export default {
                 this.pagination.per_page = parseInt(response.data.meta.per_page)
                 this.loading_submit = false
                 // this.initTotals()
-                if (this.resource == 'reports/sales' || this.resource == 'reports/purchases' || this.resource == 'reports/fixed-asset-purchases' || this.resource === 'reports/state-account') this.getTotals(response.data.data)
+                if (this.resource == 'reports/sales' || this.resource == 'reports/purchases' || this.resource == 'reports/fixed-asset-purchases' || this.resource === 'reports/state-account') {
+                    // Totales de todo el filtro calculados en el servidor; si no llegan, se suma la página
+                    if (response.data.totals) {
+                        this.totals = response.data.totals
+                    } else {
+                        this.getTotals(response.data.data)
+                    }
+                }
+            }).catch((error) => {
+                // Si la búsqueda falla no se dejan en pantalla los datos de la búsqueda anterior.
+                this.records = []
+                this.initTotals()
+                this.loading_submit = false
+                const message = (error.response && error.response.data && error.response.data.message)
+                    ? error.response.data.message
+                    : 'No se pudo cargar el reporte'
+                this.$message.error(message)
             });
 
 

@@ -1,0 +1,10 @@
+{
+    "label": "Configuración y más",
+    "position": 20,
+    "icon": "settings",
+    "link": {
+        "type": "generated-index",
+        "slug": "configuracion",
+        "description": "Todo lo del menú Configuración y más: usuarios, sucursales y series, y cada sección de Configuraciones Globales: empresa, cobros, SUNAT, métodos de pago, plantillas PDF, opciones avanzadas y comisiones."
+    }
+}

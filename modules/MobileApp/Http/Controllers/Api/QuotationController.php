@@ -36,7 +36,12 @@ class QuotationController extends Controller
         // Validar límite máximo
         $limit = min($limit, 100);
 
-        $query = Quotation::with(['user', 'soap_type', 'state_type', 'currency_type', 'items', 'payments', 'person'])
+        // seller, sale_notes y el conteo de documentos los lee QuotationCollection en cada fila
+        $query = Quotation::with(['user', 'soap_type', 'state_type', 'currency_type', 'items', 'payments', 'person', 'seller', 'sale_notes'])
+            ->withCount(Quotation::getAcceptedDocumentsCountRelation())
+            ->whereSourceAdmin()
+            // Un vendedor solo ve sus cotizaciones, como en la web y en quotation/find
+            ->whereTypeUser()
             ->orderBy('created_at', 'desc');
 
         // Filtros opcionales

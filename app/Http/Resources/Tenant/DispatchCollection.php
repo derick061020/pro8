@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Tenant;
 
 use App\Models\Tenant\Dispatch;
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 /**
@@ -13,6 +14,8 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
  */
 class DispatchCollection extends ResourceCollection
 {
+	use LoadsCollectionRelations;
+
 	/**
 	 * Transform the resource collection into an array.
 	 *
@@ -21,6 +24,9 @@ class DispatchCollection extends ResourceCollection
 	 */
 	public function toArray($request)
 	{
+		// Relaciones y catalogos que cada fila lee al transformarse: se cargan una sola vez
+		Dispatch::preloadCollectionData($this->getCollectionModels(Dispatch::class));
+
 		return $this->collection->transform(function ($row, $key) {
 		    /** @var Dispatch $row */
             return $row->getCollectionData();

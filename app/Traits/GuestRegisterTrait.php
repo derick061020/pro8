@@ -161,7 +161,7 @@ trait GuestRegisterTrait
     private function inputsToRegister($request)
     {
         $basic_module_levels = $this->getBasicModuleLevels();
-        $plan = Plan::where('locked', false)->findOrFail($request->plan_id);
+        $plan = Plan::active()->where('locked', false)->findOrFail($request->plan_id);
 
         $inputs = [
             'name' => $request->name,
@@ -203,7 +203,7 @@ trait GuestRegisterTrait
         $moduleNames = Module::pluck('description', 'id');
         $allLevels = ModuleLevel::get(['id', 'description', 'module_id'])->keyBy('id');
 
-        return Plan::where('locked', false)
+        return Plan::active()->where('locked', false)
             ->select(
                 'id', 'name', 'pricing', 'is_popular',
                 'test_days',

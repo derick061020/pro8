@@ -2,6 +2,8 @@
 
 namespace Modules\Order\Http\Resources;
 
+use App\Models\Tenant\Company;
+use App\Services\Tenant\SunatCredentials;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class DispatchResource extends JsonResource
@@ -19,23 +21,24 @@ class DispatchResource extends JsonResource
         $response_type = null;
         $code = null;
 
-        if($this->soap_shipping_response){
-            if($this->soap_shipping_response->sent){
+        // el accessor del modelo devuelve un stdClass vacio cuando la columna trae
+        // json invalido, y un objeto vacio pasa como verdadero: por eso se consulta
+        // la propiedad directamente en lugar de chequear el objeto
+        if($this->soap_shipping_response->sent ?? false){
 
-                $response_message = $this->soap_shipping_response->description;
-                $code =  (int) $this->soap_shipping_response->code;
+            $response_message = $this->soap_shipping_response->description ?? null;
+            $code =  (int) $this->soap_shipping_response->code;
 
-                if($code === 0) {
-                    $response_type = 'success';
-                }elseif($code < 2000) {
-                    $response_type = 'error';
-                }elseif ($code < 4000) {
-                    $response_type = 'error';
-                } else {
-                    $response_type = 'warning';
-                }
-
+            if($code === 0) {
+                $response_type = 'success';
+            }elseif($code < 2000) {
+                $response_type = 'error';
+            }elseif ($code < 4000) {
+                $response_type = 'error';
+            } else {
+                $response_type = 'warning';
             }
+
         }
 
         $has_cdr = false;
@@ -65,10 +68,43 @@ class DispatchResource extends JsonResource
                 'extension_only' => 'pdf'
             ],
             'send_to_pse' => $this->send_to_pse,
+            'sunat_error_response' => $this->sunat_error_response,
+            'credential_alert' => $this->credentialAlert(),
             'response_signature_pse' => optional($this->response_signature_pse)->message,
             'response_send_cdr_pse' => optional($this->response_send_cdr_pse)->message,
             'reference_documents' => $this->reference_documents,
 
         ];
+    }
+
+    /**
+     * La guía sigue registrada y el envío directo a SUNAT no puede pedir token.
+     */
+    private function credentialAlert(): ?string
+    {
+        if ((string) $this->state_type_id !== '01') {
+            return null;
+        }
+
+        $company = Company::query()->first();
+        if (!$company || !SunatCredentials::billsDirectlyToSunat($company)) {
+            return null;
+        }
+
+        $credentials = SunatCredentials::fromCompany($company);
+        if (!$credentials->username()) {
+            return 'Falta el usuario SOL para enviar la guía a SUNAT.';
+        }
+        if (!$credentials->password()) {
+            return 'Falta la clave SOL para enviar la guía a SUNAT.';
+        }
+        if (!$credentials->clientId()) {
+            return 'Debe configurar el Client ID en Entorno del sistema para enviar la guía a SUNAT.';
+        }
+        if (!$credentials->clientSecret()) {
+            return 'Falta el Client Secret para enviar la guía a SUNAT.';
+        }
+
+        return null;
     }
 }

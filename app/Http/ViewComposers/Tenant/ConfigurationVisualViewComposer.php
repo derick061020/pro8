@@ -4,10 +4,17 @@ namespace App\Http\ViewComposers\Tenant;
 
 use App\Http\Resources\Tenant\ConfigurationResource;
 use App\Models\Tenant\Configuration;
+use App\Support\RequestMemo;
 
 class ConfigurationVisualViewComposer
 {
     public function compose($view)
+    {
+        // Se compone en varias vistas del layout por request: se calcula una vez.
+        $view->visual = RequestMemo::remember('vc_visual', fn () => $this->visual());
+    }
+
+    private function visual()
     {
         $configuration = Configuration::first();
         if(is_null($configuration->visual)) {
@@ -21,6 +28,6 @@ class ConfigurationVisualViewComposer
         }
         $configuration = Configuration::first();
         $record = new ConfigurationResource($configuration);
-        $view->visual = $record->visual;
+        return $record->visual;
     }
 }

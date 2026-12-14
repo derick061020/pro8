@@ -1,0 +1,10 @@
+{
+    "label": "SUNAT",
+    "position": 3,
+    "icon": "building-bank",
+    "link": {
+        "type": "generated-index",
+        "slug": "configuracion/sunat",
+        "description": "Las listas que usa el sistema para facturar: unidades, detracciones, afectaciones del IGV, atributos y métodos de pago."
+    }
+}

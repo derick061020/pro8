@@ -120,6 +120,10 @@ export default {
             if (topic.startsWith('/')) {
                 topic = topic.substring(1);
             }
+            // Una página puede indicar la sección de su guía (p. ej. la pestaña activa)
+            if (this.$eventHub.helpSection) {
+                topic += `#${this.$eventHub.helpSection}`;
+            }
             this.$eventHub.$emit('openHelpDrawer', topic);
         },
         startTour() {

@@ -28,12 +28,12 @@
                     <tr slot="heading">
                         <!-- <th>#</th> -->
                         <th>Fecha</th>
-                        <th>Almacen Inicial</th>
+                        <th>Almacén Inicial</th>
 
-                        <th>Almacen Destino</th>
+                        <th>Almacén Destino</th>
                         <th>Detalle</th>
                         <th>Detalle Productos</th>
-                        <th class="text-end">Cantidad Total Productos</th>
+                        <th class="text-end">Cantidad total (unidades)</th>
                         <th class="text-end">Acciones</th>
                     </tr>
                     <tr></tr>
@@ -79,7 +79,7 @@
                         <td class="text-end">{{ row.quantity }}</td>
                         <td class="text-end">
                             <button
-                                class="btn waves-effect waves-light btn-xs btn-info"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text"
                                 type="button"
                                 @click.prevent="clickDownload('pdf',row.id)"
                             >

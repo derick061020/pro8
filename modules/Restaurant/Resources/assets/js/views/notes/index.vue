@@ -10,7 +10,7 @@
                         ></el-input>
                     </div>
                     <div class="col-md-3">
-                        <el-button type="primary" @click.prevent="save()"
+                        <el-button type="primary" :loading="loading" @click.prevent="save()"
                             >Guardar</el-button
                         >
                     </div>

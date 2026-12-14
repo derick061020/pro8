@@ -54,7 +54,7 @@ class CreateStatusClaimsTable extends Migration
                 'updated_at'       => now(),
             ],
             [
-                'description'      => 'Leido',
+                'description'      => 'Leído',
                 'color'            => '#67C23A',
                 'sort_order'       => 1,
                 'is_initial'       => false,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Tenant;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Support\Collection;
 
@@ -12,6 +13,8 @@ use Illuminate\Support\Collection;
  */
 class PurchaseCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -20,6 +23,9 @@ class PurchaseCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // Relaciones que cada fila lee al transformarse: se cargan una sola vez
+        $this->loadCollectionRelations(['customer']);
+
         return $this->collection->transform(function($row, $key) {
 
             /** @var \App\Models\Tenant\Purchase  $row */

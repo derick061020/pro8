@@ -106,60 +106,66 @@ class DemoBackupDatabase extends Command
         $tenancy = app(Environment::class);
         $tenancy->tenant($client->hostname->website);
 
-        $items = DB::connection('tenant')->table('items')->get(['image', 'image_medium', 'image_small'])->where('image','<>','imagen-no-disponible.jpg');
-        $categories = DB::connection('tenant')->table('categories')->get(['image'])->where('image','<>','imagen-no-disponible.jpg');
-        $promotions = DB::connection('tenant')->table('promotions')->get(['image'])->where('image','<>','imagen-no-disponible.jpg');
+        $items = DB::connection('tenant')->table('items')->get(['image', 'image_medium', 'image_small']);
+        $categories = DB::connection('tenant')->table('categories')->get(['image']);
+        $promotions = DB::connection('tenant')->table('promotions')->get(['image']);
         $company = DB::connection('tenant')->table('companies')->select('logo')->first();
-        
+
         $imagesFolder = storage_path('app/public/uploads/items');
         $categoriesFolder = storage_path('app/public/uploads/categories');
         $promotionsFolder = storage_path('app/public/uploads/promotions');
         $logosFolder = storage_path('app/public/uploads/logos');
 
-        $tempFolder = storage_path('app/demo_backups/temp');
-        if (!File::exists($tempFolder)) {
-            File::makeDirectory($tempFolder, 0755, true);
-        }
-
         $zipFileName = $new_database . '.zip';
-        $zipFilePath = $tempFolder . '/' . $zipFileName;
+        $zipFilePath = storage_path('app/demo_backups/demo/' . $zipFileName);
 
         $zip = new ZipArchive;
 
-        if ($zip->open($zipFilePath, ZipArchive::CREATE) === TRUE) {
+        if ($zip->open($zipFilePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === TRUE) {
 
             $filesAdded = false;
 
             foreach ($items as $item) {
                 foreach (['image', 'image_medium', 'image_small'] as $size) {
-                    $imagePath = $imagesFolder . '/' . $item->$size;
-                    if (!empty($item->$size) && file_exists($imagePath)) {
-                        $zip->addFile($imagePath, "items/" . basename($item->$size));
-                        $filesAdded = true;
+                    $fileName = $item->$size;
+                    if (!empty($fileName) && $fileName !== 'imagen-no-disponible.jpg') {
+                        $imagePath = $imagesFolder . '/' . $fileName;
+                        if (file_exists($imagePath)) {
+                            $zip->addFile($imagePath, "items/" . basename($fileName));
+                            $filesAdded = true;
+                        }
                     }
                 }
             }
 
             foreach ($categories as $item) {
-                $imagePath = $categoriesFolder . '/' . $item->image;
-                if (!empty($item->image) && file_exists($imagePath)) {
-                    $zip->addFile($imagePath, "categories/" . basename($item->image));
-                    $filesAdded = true;
+                $fileName = $item->image;
+                if (!empty($fileName) && $fileName !== 'imagen-no-disponible.jpg') {
+                    $imagePath = $categoriesFolder . '/' . $fileName;
+                    if (file_exists($imagePath)) {
+                        $zip->addFile($imagePath, "categories/" . basename($fileName));
+                        $filesAdded = true;
+                    }
                 }
             }
 
             foreach ($promotions as $item) {
-                $imagePath = $promotionsFolder . '/' . $item->image;
-                if (!empty($item->image) && file_exists($imagePath)) {
-                    $zip->addFile($imagePath, "promotions/" . basename($item->image));
-                    $filesAdded = true;
+                $fileName = $item->image;
+                if (!empty($fileName) && $fileName !== 'imagen-no-disponible.jpg') {
+                    $imagePath = $promotionsFolder . '/' . $fileName;
+                    if (file_exists($imagePath)) {
+                        $zip->addFile($imagePath, "promotions/" . basename($fileName));
+                        $filesAdded = true;
+                    }
                 }
             }
 
-            $imagePath = $logosFolder . '/' . $company->logo;
-            if (!empty($company->logo) && file_exists($imagePath)) {
-                $zip->addFile($imagePath, "logos/" . basename($company->logo));
-                $filesAdded = true;
+            if ($company && !empty($company->logo) && $company->logo !== 'imagen-no-disponible.jpg') {
+                $imagePath = $logosFolder . '/' . $company->logo;
+                if (file_exists($imagePath)) {
+                    $zip->addFile($imagePath, "logos/" . basename($company->logo));
+                    $filesAdded = true;
+                }
             }
 
             if (!$filesAdded) {
@@ -168,22 +174,7 @@ class DemoBackupDatabase extends Command
 
             $zip->close();
 
-            if (file_exists($zipFilePath)) {
-
-                $destinationFolder = 'demo_backups/demo';
-                $destinationPath = $destinationFolder . '/' . $zipFileName;
-
-                if (!Storage::exists($destinationFolder)) {
-                    Storage::makeDirectory($destinationFolder);
-                }
-
-                Storage::putFileAs($destinationFolder, new \Illuminate\Http\File($zipFilePath), $zipFileName);
-                File::delete($zipFilePath);
-
-                Log::info('Backup ' . $new_database . ' with images created successfully.');
-            } else {
-                Log::error('Backup failed: ZIP file not found after creation.');
-            }
+            Log::info('Backup ' . $new_database . ' with images created successfully.');
         } else {
             Log::error("Backup with images failed: Unable to create ZIP file.");
         }

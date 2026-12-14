@@ -26,7 +26,7 @@
                                         <input type="hidden" value="{{$a}}" name="a">
                                         <input type="hidden" value="{{$td}}" name="td">
                                         <input type="hidden" value="{{$establishment}}" name="establishment">
-                                        <button class="btn btn-custom   mt-2 mr-2" type="submit"><i class="fa fa-file-pdf"></i> Exportar PDF</button>
+                                        <button class="btn btn-custom   mt-2 me-2" type="submit"><i class="fa fa-file-pdf"></i> Exportar PDF</button>
                                         {{-- <label class="pull-right">Se encontraron {{$reports->count()}} registros.</label> --}}
                                     </form>
                                 <form action="{{route('tenant.report_excel')}}" class="d-inline" method="POST">
@@ -35,7 +35,7 @@
                                     <input type="hidden" value="{{$td}}" name="td">
                                     <input type="hidden" value="{{$a}} " name="a">
                                     <input type="hidden" value="{{$establishment}}" name="establishment">
-                                    <button class="btn btn-custom   mt-2 mr-2" type="submit"><i class="fa fa-file-excel"></i> Exportar Excel</button>
+                                    <button class="btn btn-custom   mt-2 me-2" type="submit"><i class="fa fa-file-excel"></i> Exportar Excel</button>
                                     {{-- <label class="pull-right">Se encontraron {{$reports->count()}} registros.</label> --}}
                                 </form>
                                 @endif

@@ -96,10 +96,12 @@
 
                     <th class="">P. Bancarios</th>
                     <th class="">Pago P. Bancarios</th>
+                    <th class="">Traspasos</th>
                     <th class="">Saldo</th>
                 </tr>
                 </thead>
                 <tbody>
+                @php($symbol = $data['symbol'] ?? 'S/')
                 @foreach($data['records'] as $key => $value)
                     <?php
 
@@ -118,6 +120,7 @@
 
                     $bank_loan = $value['bank_loan']??0;
                     $bank_loan_payment = $value['bank_loan_payment']??0;
+                    $transfer = $value['transfer_beween_account'] ?? 0;
                     ?>
                     <tr>
                         <td class="celda">
@@ -127,39 +130,42 @@
                             {{$description}}
                         </td>
                         <td class="celda">
-                            S/ {{$initial_balance}}
+                            {{ $symbol }} {{$initial_balance}}
                         </td>
                         <td class="celda">
-                            S/ {{$document_payment}}
+                            {{ $symbol }} {{$document_payment}}
                         </td>
                         <td class="celda">
-                            S/ {{$sale_note_payment}}
+                            {{ $symbol }} {{$sale_note_payment}}
                         </td>
                         <td class="celda">
-                            S/ {{$quotation_payment}}
+                            {{ $symbol }} {{$quotation_payment}}
                         </td>
                         <td class="celda">
-                            S/ {{$contract_payment}}
+                            {{ $symbol }} {{$contract_payment}}
                         </td>
                         <td class="celda">
-                            S/ {{$technical_service_payment}}
+                            {{ $symbol }} {{$technical_service_payment}}
                         </td>
                         <td class="celda">
-                            S/ {{$income_payment}}
+                            {{ $symbol }} {{$income_payment}}
                         </td>
                         <td class="celda">
-                            S/ {{$purchase_payment}}
+                            {{ $symbol }} {{$purchase_payment}}
                         </td>
                         <td class="celda">
-                            S/ {{$expense_payment}}
+                            {{ $symbol }} {{$expense_payment}}
                         </td>
                             <td class="celda">
-                            S/ {{$bank_loan}}
+                            {{ $symbol }} {{$bank_loan}}
                         </td>
                         <td class="celda">
-                            S/ {{$bank_loan_payment}}
+                            {{ $symbol }} {{$bank_loan_payment}}
                         </td>
-                        <td class="celda">S/ {{$balance}}
+                        <td class=\"celda\">
+                            {{ $symbol }} {{$transfer}}
+                        </td>
+                        <td class="celda">{{ $symbol }} {{$balance}}
                         </td>
                     </tr>
                 @endforeach
@@ -169,18 +175,19 @@
                 <tfoot>
                 <tr>
                     <td class="text-center celda" colspan="2">Totales</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_initial_balance'] }}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_documents'] }}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_sale_notes']}}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_quotations']}}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_contracts']}}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_technical_services']}}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_income']}}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_purchases']}}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_expenses']}}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_bank_loan']}}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_bank_loan_payment']}}</td>
-                    <td class="text-center celda">S/ {{ $data['totals']['t_balance']}}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_initial_balance'] }}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_documents'] }}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_sale_notes']}}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_quotations']}}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_contracts']}}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_technical_services']}}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_income']}}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_purchases']}}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_expenses']}}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_bank_loan']}}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_bank_loan_payment']}}</td>
+                    <td class=\"text-center celda\">{{ $symbol }} {{ $data['totals']['t_transfers'] ?? '0.00' }}</td>
+                    <td class="text-center celda">{{ $symbol }} {{ $data['totals']['t_balance']}}</td>
                 </tr>
                 </tfoot>
 

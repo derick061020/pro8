@@ -8,6 +8,13 @@
                width="30%"
                @open="create">
 
+        <el-alert v-if="guideAlert"
+                  class="mb-3"
+                  :closable="false"
+                  :title="guideAlert"
+                  type="warning"
+                  show-icon>
+        </el-alert>
         <div v-if="form.response_message"
              class="row mb-4">
             <div class="col-md-12">
@@ -39,57 +46,58 @@
         </div>
 
         <div class="row">
-
-            <template v-if="form.has_cdr">
-                <div v-if="form && form.external_id && form.external_id != null"
-                     class="col-lg-6 col-md-6 col-sm-6 text-center font-weight-bold mt-3">
-                    <button class="btn btn-lg btn-info waves-effect waves-light"
-                            type="button"
-                            @click="clickDownload('a4')">
-                        <i class="fa fa-file-alt"></i>
-                    </button>
-                    <p>Descargar A4</p>
-                </div>
-                <!-- se agregaron templates con el issue #1435 -->
-                <div v-if="form && form.external_id && form.external_id != null"
-                     class="col-lg-6 col-md-6 col-sm-6 text-center font-weight-bold mt-3">
-                    <button class="btn btn-lg btn-info waves-effect waves-light"
-                            type="button"
-                            @click="clickDownload('ticket')">
-                        <i class="fa fa-file-alt"></i>
-                    </button>
-                    <p>80MM</p>
-                </div>
-                <div v-if="form && form.external_id && form.external_id != null"
-                     class="col-lg-6 col-md-6 col-sm-6 text-center font-weight-bold mt-3">
-                    <button class="btn btn-lg btn-info waves-effect waves-light"
-                            type="button"
-                            @click="clickDownload('ticket_58')">
-                        <i class="fa fa-file-alt"></i>
-                    </button>
-                    <p>58MM</p>
-                </div>
-                <div v-if="form && form.external_id && form.external_id != null"
-                     class="col-lg-6 col-md-6 col-sm-6 text-center font-weight-bold mt-3">
-                    <button class="btn btn-lg btn-info waves-effect waves-light"
-                            type="button"
-                            @click="clickDownloadCdr()">
-                        <i class="fa fa-file-download"></i>
-                    </button>
-                    <p>Descargar CDR</p>
-                </div>
-            </template>
-            <template v-else>
-                <div class="col-lg-12 col-md-12 col-sm-12 text-center font-weight-bold mt-3">
-                    <button class="btn btn-lg btn-info waves-effect waves-light"
-                            type="button"
-                            @click="clickDownload()">
-                        <i class="fa fa-file-alt"></i>
-                    </button>
-                    <p>Descargar A4</p>
-                </div>
-            </template>
-
+            <div
+                v-if="form && form.external_id"
+                class="col-lg-4 col-md-4 col-sm-6 text-center font-weight-bold mt-3"
+            >
+                <button
+                    class="btn btn-lg btn-info"
+                    type="button"
+                    @click="clickDownload('a4')"
+                >
+                    <i class="fa fa-file-alt"></i>
+                </button>
+                <p>A4</p>
+            </div>
+            <div
+                v-if="form && form.external_id"
+                class="col-lg-4 col-md-4 col-sm-6 text-center font-weight-bold mt-3"
+            >
+                <button
+                    class="btn btn-lg btn-info"
+                    type="button"
+                    @click="clickDownload('ticket')"
+                >
+                    <i class="fa fa-file-alt"></i>
+                </button>
+                <p>80MM</p>
+            </div>
+            <div
+                v-if="form && form.external_id"
+                class="col-lg-4 col-md-4 col-sm-6 text-center font-weight-bold mt-3"
+            >
+                <button
+                    class="btn btn-lg btn-info"
+                    type="button"
+                    @click="clickDownload('ticket_58')"
+                >
+                    <i class="fa fa-file-alt"></i>
+                </button>
+                <p>58MM</p>
+            </div>
+            <div
+                v-if="form.has_cdr && form.external_id"
+                class="col-lg-4 col-md-4 col-sm-6 text-center font-weight-bold mt-3"
+            >
+                <button
+                    class="btn btn-lg btn-info"
+                    type="button"
+                    @click="clickDownloadCdr()"
+                >
+                    <i class="fa fa-file-download"></i>
+                </button>
+                <p>Descargar CDR</p>
+            </div>
         </div>
         <div class="row mt-3">
             <div class="col-md-12">
@@ -127,7 +135,7 @@
         <span slot="footer"
               class="dialog-footer">
             <template v-if="showClose">
-                <el-button @click="clickClose">Cerrar</el-button>
+                <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
             </template>
             <template v-else>
                 <el-button class="list"
@@ -141,6 +149,8 @@
 </template>
 
 <script>
+import {dispatchCredentialAlert} from '../../../../helpers/dispatch-credential-alert'
+
 export default {
     props: ['showDialog', 'recordId', 'showClose', 'isUpdate'],
     data() {
@@ -159,6 +169,11 @@ export default {
         this.initForm()
 
         this.text_button = 'Nueva guía'
+    },
+    computed: {
+        guideAlert() {
+            return this.form.credential_alert || dispatchCredentialAlert(this.form.sunat_error_response)
+        },
     },
     methods: {
 

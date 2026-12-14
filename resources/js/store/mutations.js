@@ -8,6 +8,9 @@ function writeLocal(variable, data) {
 
 export default {
     setConfiguration(state, config) {
+        if (config == null) {
+            return;
+        }
         if (config !== undefined && config.company !== undefined) {
             state.company = config.company
             writeLocal('company', JSON.stringify(config.company))
@@ -24,6 +27,11 @@ export default {
         writeLocal('config', JSON.stringify(config))
     },
     setEstablishment(state, establishment) {
+        // Ademas de guardarlo en localStorage se actualiza el store: si no, la
+        // primera vez (localStorage vacio) state.establishment se queda en null.
+        if (establishment !== undefined && establishment !== null) {
+            state.establishment = establishment
+        }
         writeLocal('establishment', JSON.stringify(establishment))
         return establishment;
     },

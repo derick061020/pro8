@@ -4,14 +4,15 @@ namespace App\Exports;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use App\Models\Tenant\Documents;
+use App\Exports\Concerns\HighlightsVoidedDocumentNumber;
 use Maatwebsite\Excel\Concerns\FromView;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithEvents;
 
-class PaymentExport implements  FromView, ShouldAutoSize
+class PaymentExport implements  FromView, ShouldAutoSize, WithEvents
 {
-    use Exportable;
+    use Exportable, HighlightsVoidedDocumentNumber;
 
     public function records($records) {
         $this->records = $records;

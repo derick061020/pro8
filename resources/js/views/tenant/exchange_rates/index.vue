@@ -26,7 +26,7 @@
             </div>
             <div class="row">
                 <div class="col">
-                    <el-button type="primary" @click.prevent="clickGet" :loading="loading_search_exchange_rate">Obtener</el-button>
+                    <el-button class="me-2" type="primary" @click.prevent="clickGet" :loading="loading_search_exchange_rate">Obtener</el-button>
                     <el-button type="primary" @click.prevent="clickCreate" >Obtener uno</el-button>
                 </div>
             </div>

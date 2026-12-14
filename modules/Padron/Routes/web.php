@@ -11,11 +11,15 @@
 |
 */
 
-Route::prefix('padron')->group(function() {
+Route::middleware('tenant.required')->prefix('padron')->group(function() {
     //Route::get('/', 'PadronController@index');
     Route::get('consulta/{ruc}', 'PadronController@consulta');
-    Route::get('charges_data', 'PadronController@charges_data');
-    Route::get('list_history', 'PadronController@list_history');
-    Route::get('demo', 'PadronController@demo');
 
+    // Vacían y recargan la tabla padrones (descarga de SUNAT): antes cualquiera podía
+    // llamarlas sin sesión, y en el dominio del sistema daban 500.
+    Route::middleware('auth')->group(function() {
+        Route::get('charges_data', 'PadronController@charges_data');
+        Route::get('list_history', 'PadronController@list_history');
+        Route::get('demo', 'PadronController@demo');
+    });
 });

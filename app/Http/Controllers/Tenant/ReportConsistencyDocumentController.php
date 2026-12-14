@@ -29,14 +29,17 @@ class ReportConsistencyDocumentController extends Controller
      */
     public function lists(Request $request) {
         $dates = [
-            'min' =>  Carbon::parse(Document::select('created_at')->min('created_at')),
-            'max' =>  Carbon::parse(Document::select('created_at')->max('created_at')),
+            // Se usa la fecha de emisión, igual que el filtro
+            'min' =>  Carbon::parse(Document::min('date_of_issue')),
+            'max' =>  Carbon::parse(Document::max('date_of_issue')),
         ];
-        $dates['start_date'] = ($dates['max']->addMonth(-1) < $dates['max'])?$dates['max']->addMonth(-1):$dates['max'];
-        $dates['end_date'] = $dates['max'];
+        // copy() para no modificar la fecha máxima
+        $dates['start_date'] = $dates['max']->copy()->addMonth(-1);
+        $dates['end_date'] = $dates['max']->copy();
         if ($request->has('date_start') && !empty($request->date_start) && is_array($request->date_start)) {
-            $start_date = Carbon::parse($request->date_start[0]);
-            $end_date = Carbon::parse($request->date_start[1]);
+            // La vista puede enviar fechas ISO en UTC: se llevan a la zona horaria del sistema
+            $start_date = Carbon::parse($request->date_start[0])->setTimezone(config('app.timezone'));
+            $end_date = Carbon::parse($request->date_start[1])->setTimezone(config('app.timezone'));
             /*
              // Se remueve la validacion de  getIsClient por la aplicacion del issue #425
             if (!$this->getIsClient()) {
@@ -54,10 +57,9 @@ class ReportConsistencyDocumentController extends Controller
         return Series::query()
             ->select('number')
             ->with(['documents' => function ($queryDocuments) use ($dates) {
-                $queryDocuments->whereBetween('created_at', [
-                        $dates['start_date'],
-                        $dates['end_date']
-                    ]);
+                // Por fecha de emisión, con el último día incluido
+                $queryDocuments->whereDate('date_of_issue', '>=', $dates['start_date']->format('Y-m-d'))
+                    ->whereDate('date_of_issue', '<=', $dates['end_date']->format('Y-m-d'));
 
                 $queryDocuments->select('series', 'number', 'state_type_id');
             }])
@@ -66,13 +68,17 @@ class ReportConsistencyDocumentController extends Controller
                 $start = $serie->documents->min('number') ?? 0;
                 $end = $serie->documents->max('number') ?? 0;
                 $numbers = (count($serie->documents) > 0) ? $serie->documents->pluck('number')->toArray() : [0];
-                $registered = (count($serie->documents) > 0) ? $serie->documents()->where('state_type_id', '01')->pluck('number')->toArray() : [];
-                $sent = (count($serie->documents) > 0) ? $serie->documents()->where('state_type_id', '03')->pluck('number')->toArray() : [];
-                $accepted = (count($serie->documents) > 0) ? $serie->documents()->where('state_type_id', '05')->pluck('number')->toArray() : [];
-                $observed = (count($serie->documents) > 0) ? $serie->documents()->where('state_type_id', '07')->pluck('number')->toArray() : [];
-                $rejected = (count($serie->documents) > 0) ? $serie->documents()->where('state_type_id', '09')->pluck('number')->toArray() : [];
-                $canceled = (count($serie->documents) > 0) ? $serie->documents()->where('state_type_id', '11')->pluck('number')->toArray() : [];
-                $byVoiding = (count($serie->documents) > 0) ? $serie->documents()->where('state_type_id', '13')->pluck('number')->toArray() : [];
+                // Estados calculados sobre los documentos ya filtrados por rango
+                $byState = function ($state_type_id) use ($serie) {
+                    return $serie->documents->where('state_type_id', $state_type_id)->pluck('number')->sort()->values()->toArray();
+                };
+                $registered = $byState('01');
+                $sent = $byState('03');
+                $accepted = $byState('05');
+                $observed = $byState('07');
+                $rejected = $byState('09');
+                $canceled = $byState('11');
+                $byVoiding = $byState('13');
 
                 return [
                     'serie' => $serie,

@@ -1,7 +1,7 @@
 <template>
     <el-dialog :title="titleDialog" :visible="showDialog" @open="create" @close="close" top="7vh"
                :close-on-click-modal="false">
-        <form autocomplete="off" @submit.prevent="clickAddItem">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="clickAddItem">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-6 col-lg-6 col-xl-6 col-sm-6">
@@ -66,11 +66,6 @@
 
                 </div>
             </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="me-2" @click.prevent="close()">Cerrar</el-button>
-                <el-button class="add" type="primary" native-type="submit" v-if="form.item_id">{{ titleAction }}
-                </el-button>
-            </div>
         </form>
 
         <lots-group
@@ -94,6 +89,11 @@
         </select-lots-form>
 
 
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button class="add" type="primary" native-type="submit" :form="'dialog-form-' + _uid" v-if="form.item_id">{{ titleAction }}
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -219,22 +219,24 @@ export default {
 
             let IdLoteSelected = this.form.IdLoteSelected
 
-            let select_lots = await _.filter(this.form.item.lots, {'has_sale': true})
-            let un_select_lots = await _.filter(this.form.item.lots, {'has_sale': false})
-
-            // console.log(select_lots.length)
+            // Series seleccionadas (el diálogo de series emite solo las marcadas)
+            let select_lots = _.filter(this.lots || [], {'has_sale': true})
+            if ((!select_lots || select_lots.length === 0) && this.form.item && this.form.item.lots) {
+                select_lots = _.filter(this.form.item.lots, {'has_sale': true})
+            }
 
             if (this.form.item.series_enabled) {
-                if (select_lots.length != this.form.quantity)
-                    return this.$message.error('La cantidad de series seleccionadas son diferentes a la cantidad a vender');
+                if (select_lots.length != this.form.quantity) {
+                    return this.$message.error('La cantidad de series seleccionadas es diferente a la cantidad a devolver');
+                }
+                // Persistir en el ítem para que el backend las desactive
+                this.form.item.lots = select_lots
             }
 
             if (IdLoteSelected) {
                 this.form.item.lot_selected = await _.find(this.form.lots_group, {id: IdLoteSelected, checked: true})
             }
 
-            // this.form.IdLoteSelected = IdLoteSelected
-            // this.form.IdLoteSelected = null;
             this.$emit('add', this.form);
 
             this.initForm();
@@ -252,6 +254,9 @@ export default {
         },
         addRowSelectLot(lots) {
             this.lots = lots
+            if (this.form.item) {
+                this.form.item.lots = lots
+            }
         },
         validateQuantity() {
 

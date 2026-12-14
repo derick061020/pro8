@@ -1,0 +1,10 @@
+{
+    "label": "Avanzado",
+    "position": 6,
+    "icon": "adjustments",
+    "link": {
+        "type": "generated-index",
+        "slug": "configuracion/avanzado",
+        "description": "Inventarios, campos personalizados, editor de etiquetas, atributos de productos, tareas programadas, webhooks y otras opciones avanzadas."
+    }
+}

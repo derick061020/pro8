@@ -6,6 +6,7 @@ use App\Models\Tenant\Catalogs\AffectationIgvType;
 use App\Models\Tenant\Catalogs\PriceType;
 use App\Models\Tenant\Catalogs\SystemIscType;
 use App\Traits\AttributePerItems;
+use App\Traits\SanitizesItemPresentation;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Item\Models\ItemLot;
 use Modules\Purchase\Models\WeightedAverageCost;
@@ -35,6 +36,7 @@ use Modules\Purchase\Models\WeightedAverageCost;
 class PurchaseItem extends ModelTenant
 {
     use AttributePerItems;
+    use SanitizesItemPresentation;
     protected $with = ['affectation_igv_type', 'system_isc_type', 'price_type', 'lots', 'warehouse'];
     public $timestamps = false;
 

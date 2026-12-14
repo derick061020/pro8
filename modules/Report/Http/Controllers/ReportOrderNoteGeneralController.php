@@ -102,7 +102,12 @@ class ReportOrderNoteGeneralController extends Controller
 
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
-        $records = $this->getRecordsOrderNotes($request->all(), OrderNote::class)->get();
+        // La vista solo cuenta los comprobantes de cada pedido
+        $records = $this->getRecordsOrderNotes($request->all(), OrderNote::class)
+                        ->with(['documents' => function ($query) {
+                            $query->whereFilterWithOutRelations();
+                        }])
+                        ->get();
         $params = $request->all();
 
         $pdf = PDF::loadView('report::order_notes_general.report_pdf', compact("records", "company", "establishment", "params"));
@@ -115,7 +120,11 @@ class ReportOrderNoteGeneralController extends Controller
     public function excel(Request $request) {
 
         $company = Company::first();
-        $records = $this->dataGeneral($request->all())->get();
+        // Relaciones que cada fila lee al armar sus datos (getCollectionData) y en la vista
+        // Mismos filtros que el listado y el PDF
+        $records = $this->getRecordsOrderNotes($request->all(), OrderNote::class)
+                        ->with(['documents', 'sale_notes', 'seller', 'payment_method_type'])
+                        ->get();
         /* dd($records); */
         $documentHotelExport = new ReportOrderGeneralExport();
         $documentHotelExport

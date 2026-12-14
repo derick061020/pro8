@@ -12,12 +12,26 @@ use App\Models\Tenant\Catalogs\District;
 
 class PersonInput
 {
+    /**
+     * Para documentos donde la persona es opcional (guías de transportista, guías de
+     * remitente con motivo 04/09): sin id devuelve null. Si el id viene informado se
+     * delega en set(), que sigue avisando cuando la persona no existe.
+     */
+    public static function setOptional($person_id, $address_id = null, $itinerant = false)
+    {
+        if (empty($person_id)) {
+            return null;
+        }
+
+        return self::set($person_id, $address_id, $itinerant);
+    }
+
     public static function set($person_id, $address_id = null, $itinerant = false)
     {
         $person = PersonModel::find($person_id);
 
-        if(!$person) {
-            return null;
+        if (!$person) {
+            throw new \Exception('No se encontró el cliente seleccionado. Verifique que exista y no haya sido eliminado.');
         }
 
         $customer_address = null;
@@ -40,22 +54,22 @@ class PersonInput
             'country_id' => $person->country_id,
             'country' => [
                 'id' => ($customer_address) ? $customer_address->country_id : $person->country_id,
-                'description' => ($itinerant) == true ?  optional($customer_address->country)->description :  optional($person->country)->description,
+                'description' => ($customer_address) ? optional($customer_address->country)->description : optional($person->country)->description,
             ],
             'department_id' =>  ($customer_address) ? $customer_address->department_id : $person->department_id,
             'department' => [
                 'id' =>  ($customer_address) ? $customer_address->department_id : $person->department_id,  //$person->department_id,
-                'description' => ($itinerant) == true ? optional($customer_address->department)->description :  optional($person->department)->description, // optional($person->department)->description,
+                'description' => ($customer_address) ? optional($customer_address->department)->description : optional($person->department)->description, // optional($person->department)->description,
             ],
             'province_id' => ($customer_address) ? $customer_address->province_id : $person->province_id, //$person->province_id,
             'province' => [
                 'id' => ($customer_address) ? $customer_address->province_id : $person->province_id, //$person->province_id,
-                'description' => ($itinerant) == true ?  optional($customer_address->province)->description :  optional($person->province)->description, //optional($person->province)->description,
+                'description' => ($customer_address) ? optional($customer_address->province)->description : optional($person->province)->description, //optional($person->province)->description,
             ],
             'district_id' =>  ($customer_address) ? $customer_address->district_id : $person->district_id, //$person->district_id,
             'district' => [
                 'id' => ($customer_address) ? $customer_address->district_id : $person->district_id, //$person->district_id,
-                'description' => ($itinerant) == true ?  optional($customer_address->district)->description :  optional($person->district)->description, //optional($person->district)->description,
+                'description' => ($customer_address) ? optional($customer_address->district)->description : optional($person->district)->description, //optional($person->district)->description,
             ],
             'address' =>  ($customer_address) ? $customer_address->address : $person->address,//$person->address,
             'email' => ($itinerant) == true ? $customer_address  : $person->email,  //$person->email,

@@ -147,7 +147,7 @@
                         <div class="col-lg-2">
                             <div :class="{'has-danger': errors.total_weight}" class="form-group">
                                 <label class="control-label">Peso total<span class="text-danger"> *</span></label>
-                                <el-input-number v-model="form.total_weight" :max="9999999999" :min="0" :precision="2"
+                                <el-input-number v-model="form.total_weight" :max="9999999999" :min="0" :precision="3"
                                                  :step="1"></el-input-number>
                                 <small v-if="errors.total_weight" class="form-control-feedback"
                                        v-text="errors.total_weight[0]"></small>
@@ -288,8 +288,8 @@
                                  class="form-group">
                                 <label class="control-label">Tipo Doc. Identidad<span
                                     class="text-danger"> *</span></label>
-                                <el-select v-model="form.dispatcher.identity_document_type_id" filterable>
-                                    <el-option v-for="option in identityDocumentTypes" :key="option.id"
+                                <el-select v-model="form.dispatcher.identity_document_type_id" filterable disabled>
+                                    <el-option v-for="option in identityDocumentTypes.filter(o => o.id === '6')" :key="option.id"
                                                :label="option.description" :value="option.id"></el-option>
                                 </el-select>
                                 <small v-if="errors['dispatcher.identity_document_type_id']"
@@ -300,9 +300,9 @@
                         <div class="col-lg-4">
                             <div :class="{'has-danger': errors['dispatcher.number']}" class="form-group">
                                 <label class="control-label">Número<span class="text-danger"> *</span></label>
-                                <el-input v-model="form.dispatcher.number" :maxlength="11"
-
-                                          placeholder="Número..."></el-input>
+                                <x-input-service v-model="form.dispatcher.number"
+                                                 :identity_document_type_id="form.dispatcher.identity_document_type_id"
+                                                 @search="searchDispatcher"></x-input-service>
                                 <small v-if="errors['dispatcher.number']" class="form-control-feedback"
                                        v-text="errors['dispatcher.number'][0]"></small>
                             </div>
@@ -352,8 +352,10 @@
                         <div class="col-lg-4">
                             <div :class="{'has-danger': errors['driver.number']}" class="form-group">
                                 <label class="control-label">Número</label>
-                                <el-input v-model="form.driver.number" :maxlength="11"
-                                          placeholder="Número..."></el-input>
+                                <x-input-service v-model="form.driver.number"
+                                                 :identity_document_type_id="form.driver.identity_document_type_id"
+                                                 :search_license="true"
+                                                 @search="searchDriver"></x-input-service>
                                 <small v-if="errors['driver.number']" class="form-control-feedback"
                                        v-text="errors['driver.number'][0]"></small>
                             </div>
@@ -362,8 +364,9 @@
                             <div :class="{'has-danger': errors.license_plate}" class="form-group">
                                 <label class="control-label">Número de placa del vehiculo
                                 </label>
-                                <el-input v-model="form.license_plate" :maxlength="8"
-                                          placeholder="Numero de placa del vehiculo..."></el-input>
+                                <x-input-service v-model="form.license_plate"
+                                                 service_type="placa"
+                                                 @search="searchLicensePlate"></x-input-service>
                                 <small v-if="errors.license_plate" class="form-control-feedback"
                                        v-text="errors.license_plate[0]"></small>
                             </div>
@@ -371,14 +374,17 @@
                         <div class="col-lg-4">
                             <div class="form-group">
                                 <label class="control-label">Licencia del conductor</label>
-                                <el-input v-model="form.driver.license"
-                                ></el-input>
+                                <x-input-service v-model="form.driver.license"
+                                                 service_type="licencia"
+                                                 @search="searchDriverLicense"></x-input-service>
                             </div>
                         </div>
                         <div class="col-lg-4">
                             <div class="form-group">
                                 <label class="control-label">N° placa semirremolque</label>
-                                <el-input v-model="form.secondary_license_plates.semitrailer"></el-input>
+                                <x-input-service v-model="form.secondary_license_plates.semitrailer"
+                                                 service_type="placa"
+                                                 @search="searchSemitrailerPlate"></x-input-service>
                             </div>
                         </div>
                     </div>
@@ -423,25 +429,25 @@
                                                 style="padding-right: 5px ;padding-left: 12px"
                                                 @click="clickIncrease(index)"></el-button>
                                     </el-input>
-                                    <td class="text-right">
-                                        <button class="btn waves-effect waves-light btn-xs btn-success"
+                                    <td class="text-end">
+                                        <button class="btn btn-xs btn-success btn-shad btn-shad-text"
                                                 type="button"
                                                 @click.prevent="clickEditSuccess(index)">Modificar
                                         </button>
                                     </td>
                                 </template>
                                 <template v-if="document&&!filterIndex(index)">
-                                    <td class="text-right">
-                                        <button class="btn waves-effect waves-light btn-xs btn-primary"
+                                    <td class="text-end">
+                                        <button class="btn btn-xs btn-info btn-shad"
                                                 type="button"
-                                                @click.prevent="clickEditQuantity(index)"><span style='font-size:10px;'>&#9998;</span>
+                                                @click.prevent="clickEditQuantity(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
                                         </button>
                                     </td>
                                 </template>
                                 <td class="text-right">{{ row.quantity }}</td>
-                                <td class="text-right">
-                                    <button class="btn waves-effect waves-light btn-xs btn-danger" type="button"
-                                            @click.prevent="clickRemoveItem(index)">x
+                                <td class="text-end">
+                                    <button class="btn btn-xs btn-danger btn-shad" type="button"
+                                            @click.prevent="clickRemoveItem(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                     </button>
                                 </td>
                             </tr>
@@ -449,8 +455,8 @@
                         </table>
                     </div>
                 </div>
-                <div class="form-actions text-right mt-4">
-                    <el-button @click.prevent="close()">Cancelar</el-button>
+                <div class="form-actions text-end mt-4">
+                    <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
                     <el-button v-if="(form.items.length > 0)" :loading="loading_submit" native-type="submit"
                                type="primary">Generar
                     </el-button>
@@ -470,6 +476,7 @@ import Items from './items.vue';
 import DispatchOptions from './partials/options.vue'
 import {mapActions, mapState} from "vuex";
 import {showNamePdfOfDescription} from '@helpers/functions'
+import {setFreshDispatchDates, refreshStaleDispatchDates, syncServerClock} from '@helpers/dispatch_dates'
 import {setDefaultSeriesByMultipleDocumentTypes} from '@mixins/functions'
 
 export default {
@@ -525,12 +532,14 @@ export default {
                 dispatcher: {
                     number: null,
                     name: null,
-                    identity_document_type_id: null,
+                    identity_document_type_id: '6',
                 }
             },
             showEditQuantity:[],
             indexAffect:[],
             quantityNew:[],
+            // Fecha de emisión puesta sola (no elegida por el usuario).
+            autoIssueDate: null,
         }
     },
     created() {
@@ -540,6 +549,7 @@ export default {
     },
     mounted() {
         this.$http.post(`/${this.resource}/tables`).then(response => {
+            syncServerClock(response.data.server_clock);
             this.identityDocumentTypes = response.data.identityDocumentTypes;
             this.transferReasonTypes = response.data.transferReasonTypes;
             this.transportModeTypes = response.data.transportModeTypes;
@@ -554,8 +564,9 @@ export default {
             this.related_document_types = response.data.related_document_types
         }).then(() => {
             this.form.establishment_id = this.document.establishment_id
-            this.form.date_of_issue = this.document.date_of_issue
-            this.form.date_of_shipping = this.form.date_of_issue
+            // Emisión de hoy: antes tomaba la fecha del comprobante de origen y SUNAT la rechazaba.
+            this.form.date_of_shipping = null
+            this.autoIssueDate = setFreshDispatchDates(this.form)
             this.form.customer_id = this.document.customer_id
             this.form.transfer_reason_type_id = '01'
             this.form.transport_mode_type_id = '02'
@@ -684,10 +695,8 @@ export default {
             }
         },
         setDescriptionOfItem(item) {
-            if (this.configuration.show_pdf_name) {
-                if (item.name_product_pdf !== '' && !_.isNull(item.name_product_pdf)) {
-                    return item.name_product_pdf;
-                }
+            if (item.name_product_pdf !== '' && !_.isNull(item.name_product_pdf)) {
+                return item.name_product_pdf;
             }
             return item.description;
         },
@@ -724,6 +733,52 @@ export default {
                 this.form.dispatcher.name = v.name;
                 this.form.dispatcher.identity_document_type_id = v.identity_document_type_id;
             }
+        },
+        searchDispatcher(data) {
+            this.form.dispatcher.name = (this.form.dispatcher.identity_document_type_id === '1') ? data.nombre_completo : data.nombre_o_razon_social
+        },
+        searchDriver(data) {
+            this.form.driver.name = (this.form.driver.identity_document_type_id === '1') ? data.nombre_completo : data.nombre_o_razon_social
+
+            // La licencia llega junto con el DNI (search_license): el MTC la
+            // resuelve por número de documento.
+            if (data.license) this.form.driver.license = data.license
+
+            const license_data = data.license_data
+            if (license_data) {
+                const detail = [license_data.category, license_data.state].filter(v => v).join(' - ')
+                if (detail) this.$message.success(`Licencia: ${detail}`)
+            }
+        },
+        // Consulta MTC de la licencia del conductor. El nombre y el número solo
+        // se completan si están vacíos, para no pisar lo consultado a RENIEC.
+        searchDriverLicense(data) {
+            if (!data) return
+
+            if (data.license) this.form.driver.license = data.license
+            if (data.name && !this.form.driver.name) this.form.driver.name = data.name
+            if (data.number && !this.form.driver.number) this.form.driver.number = data.number
+
+            const detail = [data.category, data.state].filter(v => v).join(' - ')
+            if (detail) this.$message.success(`Licencia: ${detail}`)
+        },
+        // Consulta de placa: normaliza el número y avisa marca/modelo hallados.
+        searchLicensePlate(data) {
+            if (!data) return
+
+            if (data.plate_number) this.form.license_plate = data.plate_number
+
+            const detail = [data.brand, data.model].filter(v => v).join(' ')
+            if (detail) this.$message.success(`Vehículo: ${detail}`)
+        },
+        // Consulta de placa del semirremolque.
+        searchSemitrailerPlate(data) {
+            if (!data) return
+
+            if (data.plate_number) this.form.secondary_license_plates.semitrailer = data.plate_number
+
+            const detail = [data.brand, data.model].filter(v => v).join(' ')
+            if (detail) this.$message.success(`Semirremolque: ${detail}`)
         },
         changeDriver() {
             let v = _.find(this.drivers, {'id': this.driver})
@@ -767,6 +822,7 @@ export default {
                 return;
             }
 
+            this.autoIssueDate = refreshStaleDispatchDates(this.form, this.autoIssueDate);
             this.loading_submit = true;
             this.$http.post(`/${this.resource}`, this.form).then(response => {
                 if (response.data.success) {

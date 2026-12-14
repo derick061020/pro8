@@ -7,12 +7,13 @@
     />
     <input
       type="file"
+      accept=".jpg,.jpeg,.png,.gif,.svg,.webp"
       @change="onGeneratePreview"
       ref="inputFile"
       class="hidden"
     />
-    <small class="form-control-feedback">Se recomienda una imagen de 747 x 547px con fondo transparente en formato PNG o SVG</small>
-    <el-button type="primary" class="btn-block" @click="onShowFilePicker" :loading="loading" :disabled="loading"
+    <small class="form-control-feedback text-muted">Se recomienda una imagen de 747 x 547px con fondo transparente en formato PNG o SVG (máximo 2 MB)</small>
+    <el-button type="primary" class="w-100" @click="onShowFilePicker" :loading="loading" :disabled="loading"
       >Cambiar imagen de fondo</el-button
     >
   </div>
@@ -42,11 +43,6 @@ export default {
     onGeneratePreview(event) {
       const files = event.target.files;
       if (files.length > 0) {
-        const fileReader = new FileReader();
-        fileReader.addEventListener("load", () => {
-          this.imageUrl = fileReader.result;
-        });
-        fileReader.readAsDataURL(files[0]);
         const image = files[0];
         const payload = new FormData();
         payload.append("image", image);
@@ -54,17 +50,27 @@ export default {
         this.$http
           .post("/login-page/upload-bg-image", payload)
           .then((response) => {
+            const fileReader = new FileReader();
+            fileReader.addEventListener("load", () => {
+              this.imageUrl = fileReader.result;
+            });
+            fileReader.readAsDataURL(image);
             this.$message({
               message: response.data.message,
               type: "success",
             });
           })
           .catch(error => {
-              if (error.response.status === 500) {
-                  this.$message.error(error.response.data.message)
-              }
+            const data = error.response && error.response.data;
+            const errors = data && (data.errors || (typeof data.message === 'object' && data.message) || data);
+            const message = errors && errors.image && errors.image[0];
+            const serverMessage = data && typeof data.message === 'string' && data.message;
+            this.$message.error(message || serverMessage || 'No se pudo cargar la imagen. Inténtelo nuevamente.');
           })
-          .finally(() => this.loading = false);
+          .finally(() => {
+            this.loading = false;
+            this.$refs.inputFile.value = '';
+          });
       }
     },
   },

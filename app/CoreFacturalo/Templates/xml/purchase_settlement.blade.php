@@ -21,7 +21,7 @@
     <cbc:IssueTime>{{ $document->time_of_issue }}</cbc:IssueTime>
     <cbc:InvoiceTypeCode listID="{{ $document->operation_type_id }}">{{ $document->document_type_id }}</cbc:InvoiceTypeCode>
     @foreach($document->legends as $leg)
-    <cbc:Note languageLocaleID="{{ $leg->code }}"><![CDATA[{{ $leg->value }}]]></cbc:Note>
+    <cbc:Note languageLocaleID="{{ $leg->code }}"><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($leg->value) !!}]]></cbc:Note>
     @endforeach
 	<cbc:DocumentCurrencyCode>{{ $document->currency_type_id }}</cbc:DocumentCurrencyCode>
 	<cac:Signature>
@@ -32,7 +32,7 @@
                 <cbc:ID>{{ $company->number }}</cbc:ID>
 			</cac:PartyIdentification>
 			<cac:PartyName>
-                <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
 			</cac:PartyName>
 		</cac:SignatoryParty>
 		<cac:DigitalSignatureAttachment>
@@ -47,10 +47,10 @@
 				<cbc:ID schemeID="6">{{ $company->number }}</cbc:ID>
 			</cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
             </cac:PartyName> 
 			<cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $company->name }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->name) !!}]]></cbc:RegistrationName>
 				<cac:RegistrationAddress>
                     <cbc:ID>{{ $establishment->district_id }}</cbc:ID>
                     @if($establishment->urbanization)
@@ -60,7 +60,7 @@
                     <cbc:CountrySubentity>{{ $establishment->department->description }}</cbc:CountrySubentity>
                     <cbc:District>{{ $establishment->district->description }}</cbc:District>
 					<cac:AddressLine>
-                        <cbc:Line><![CDATA[{{ $establishment->address }}]]></cbc:Line>
+                        <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($establishment->address) !!}]]></cbc:Line>
 					</cac:AddressLine>
 					<cac:Country>
                         <cbc:IdentificationCode>{{ $establishment->country_id }}</cbc:IdentificationCode>
@@ -75,7 +75,7 @@
                 <cbc:ID schemeID="{{ $supplier->identity_document_type_id }}">{{ $supplier->number }}</cbc:ID>
 			</cac:PartyIdentification>
 			<cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $supplier->name }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($supplier->name) !!}]]></cbc:RegistrationName>
                 <cac:RegistrationAddress>
                     <cbc:ID>{{ $supplier->district_id }}</cbc:ID>
                     <cbc:AddressTypeCode>{{ $supplier->address_type_id }}</cbc:AddressTypeCode>
@@ -83,7 +83,7 @@
                     <cbc:CountrySubentity>{{ $supplier->department->description }}</cbc:CountrySubentity>
                     <cbc:District>{{ $supplier->district->description }}</cbc:District>
                     <cac:AddressLine>
-                        <cbc:Line><![CDATA[{{ $supplier->address }}]]></cbc:Line>
+                        <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($supplier->address) !!}]]></cbc:Line>
                     </cac:AddressLine>
                     <cac:Country>
                         <cbc:IdentificationCode>{{ $supplier->country_id }}</cbc:IdentificationCode>
@@ -101,7 +101,7 @@
                 <cbc:CountrySubentity>{{ $operation_data->department->description }}</cbc:CountrySubentity>
                 <cbc:District>{{ $operation_data->district->description }}</cbc:District>
 				<cac:AddressLine>
-                    <cbc:Line><![CDATA[{{ $operation_data->address }}]]></cbc:Line>
+                    <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($operation_data->address) !!}]]></cbc:Line>
 				</cac:AddressLine>
 				<cac:Country>
                     <cbc:IdentificationCode>{{ $operation_data->country_id }}</cbc:IdentificationCode>
@@ -185,7 +185,7 @@
                 </cac:TaxSubtotal>
             </cac:TaxTotal>
             <cac:Item>
-                <cbc:Description><![CDATA[{{ $row->item->description }}]]></cbc:Description>
+                <cbc:Description><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row->item->description) !!}]]></cbc:Description>
                 @if($row->item->internal_id)
                     <cac:SellersItemIdentification>
                         <cbc:ID>{{ $row->item->internal_id }}</cbc:ID>

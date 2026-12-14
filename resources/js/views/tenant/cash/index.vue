@@ -42,7 +42,7 @@
                         class="btn btn-custom btn-sm  mt-2 me-2"
                         @click.prevent="clickDownloadGeneral()"
                     >
-                        <i class="fas fa-shopping-cart"></i> Reporte general
+                        <i class="fas fa-file-invoice"></i> Consolidado del día
                     </button>
 
                     <button
@@ -70,8 +70,12 @@
                         <th>Vendedor</th>
                         <th class="text-start">Apertura</th>
                         <th class="text-start">Cierre</th>
+                        <template v-if="canViewBalances">
                         <th class="text-end">Saldo inicial</th>
-                        <th class="text-end">Saldo final</th>
+                        <th class="text-end">Efectivo teórico</th>
+                        <th class="text-end" title="Efectivo teórico más lo cobrado por tarjeta, transferencia o billetera y los dólares en efectivo, todo en soles">Total teórico</th>
+                        <th class="text-end">Arqueo</th>
+                        </template>
                         <!-- <th>Ingreso</th> -->
                         <!-- <th>Egreso</th> -->
                         <th>Estado</th>
@@ -89,139 +93,85 @@
                         </td>
                         <td class="text-start">{{ formatDate(row.opening) }}</td>
                         <td class="text-start">{{ formatDate(row.closed) }}</td>
-                        <td class="text-end">{{ row.beginning_balance }}</td>
-                        <td class="text-end">{{ row.final_balance }}</td>
+                        <template v-if="canViewBalances">
+                        <td class="text-end">{{ formatDecimal(row.beginning_balance) }}</td>
+                        <td class="text-end">{{ formatDecimal(row.final_balance) }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total_theoretical) }}</td>
+                        <td class="text-end">
+                            <template v-if="row.state">
+                                <span class="text-muted">&mdash;</span>
+                            </template>
+                            <template v-else-if="!row.has_arqueo">
+                                <span class="badge bg-secondary" title="Se cerró sin declarar el efectivo contado">Sin arqueo</span>
+                            </template>
+                            <template v-else>
+                                <span :class="differenceClass(row)" :title="row.closing_notes">
+                                    {{ row.difference_label }}
+                                    <template v-if="row.difference != 0">{{ signed(row.difference) }}</template>
+                                </span>
+                            </template>
+                        </td>
+                        </template>
                         <!-- <td>{{ row.income }}</td>
                         <td>{{ row.expense }}</td> -->
                         <td>{{ row.state_description }}</td>
-                        <td class="text-end">
-                            <template v-if="availableReportForSeller">
-                            <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-primary" @click.prevent="clickDownload(row.id)">Reporte</button> -->
-
-                            <div class="btn-group flex-wrap">
-                                <el-dropdown trigger="click">
-                                    <button
-                                        type="button"
-                                        class="btn waves-effect waves-light btn-xs btn-primary dropdown-toggle me-1"
-                                        aria-expanded="false"
-                                    >
-                                        Reporte <span class="caret"></span>
-                                    </button>
-                                    <el-dropdown-menu slot="dropdown">
-                                        <el-dropdown-item @click.native.prevent="clickDownloadReport(row.id, 'a4')">PDF A4</el-dropdown-item>
-                                        <el-dropdown-item @click.native.prevent="clickDownloadReport(row.id, 'ticket')">PDF Ticket</el-dropdown-item>
-                                        <el-dropdown-item @click.native.prevent="clickDownloadReport(row.id, 'ticket', '58')">PDF Ticket 58</el-dropdown-item>
-                                        <el-dropdown-item @click.native.prevent="clickDownloadReport(row.id, 'ticket', '80', 1)">PDF Ticket Resumen</el-dropdown-item>
-                                        <el-dropdown-item @click.native.prevent="clickDownloadReport(row.id, 'simple_a4')">Simple A4</el-dropdown-item>
-                                        <el-dropdown-item @click.native.prevent="clickDownloadReport(row.id, 'excel')">Excel</el-dropdown-item>
-                                        <el-dropdown-item @click.native.prevent="clickReportSummaryDailyOperations(row.id)">Resumen de Operaciones Diarias</el-dropdown-item>
-                                        <el-tooltip
-                                            class="item"
-                                            content="Reporte general de caja asociado a los pagos al contado con destino caja"
-                                            effect="dark"
-                                            placement="right-end"
-                                        >
-                                            <el-dropdown-item @click.native.prevent="clickReportCashWithPayments(row.id)">Reporte general caja V2</el-dropdown-item>
-                                        </el-tooltip>
-                                    </el-dropdown-menu>
-                                </el-dropdown>
-                            </div>
-
-                            <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-primary" @click.prevent="clickDownloadProducts(row.id)">Reporte Productos</button> -->
-
-                            <div class="btn-group flex-wrap">
-                                <el-dropdown trigger="click">
-                                    <button
-                                        type="button"
-                                        class="btn waves-effect waves-light btn-xs btn-primary dropdown-toggle me-1"
-                                        aria-expanded="false"
-                                    >
-                                        Reporte Efectivo <span class="caret"></span>
-                                    </button>
-                                    <el-dropdown-menu slot="dropdown">
-                                        <el-tooltip
-                                            class="item"
-                                            content="Ingresos en efectivo con destino caja"
-                                            effect="dark"
-                                            placement="right-end"
-                                        >
-                                            <el-dropdown-item @click.native.prevent="clickCashPaymentReportExcel(row.id)">Excel</el-dropdown-item>
-                                        </el-tooltip>
-                                        <el-dropdown-item @click.native.prevent="clickDownloadReportIncomeEgress(row.id)">Ingresos y egresos</el-dropdown-item>
-                                        <el-tooltip
-                                            class="item"
-                                            content="Ingresos en efectivo con destino caja - Disponible para facturas, boletas y notas de venta"
-                                            effect="dark"
-                                            placement="right-end"
-                                        >
-                                            <el-dropdown-item @click.native.prevent="clickReportPaymentsAssociatedCash(row.id)">Pagos asociados a caja</el-dropdown-item>
-                                        </el-tooltip>
-                                    </el-dropdown-menu>
-                                </el-dropdown>
-                            </div>
-
-                            <div class="btn-group flex-wrap">
-                                <el-dropdown trigger="click">
-                                    <button
-                                        type="button"
-                                        class="btn waves-effect waves-light btn-xs btn-primary dropdown-toggle me-1"
-                                        aria-expanded="false"
-                                    >
-                                        Reporte Productos
-                                        <span class="caret"></span>
-                                    </button>
-                                    <el-dropdown-menu slot="dropdown">
-                                        <el-dropdown-item @click.native.prevent="clickDownloadProducts(row.id, 'pdf')">Punto de venta - PDF</el-dropdown-item>
-                                        <el-dropdown-item @click.native.prevent="clickDownloadProducts(row.id, 'excel')">Punto de venta - Excel</el-dropdown-item>
-                                        <el-dropdown-item @click.native.prevent="clickDownloadProducts(row.id, 'pdf', true)">Venta rápida - PDF</el-dropdown-item>
-                                    </el-dropdown-menu>
-                                </el-dropdown>
-                            </div>
-
-                            <button
-                                type="button"
-                                class="btn waves-effect waves-light btn-xs btn-success me-1"
-                                @click.prevent="
-                                    clickDownloadIncomeSummary(row.id)
-                                "
+                        <td class="text-end" @click.stop>
+                            <el-dropdown
+                                trigger="click"
+                                @command="handleRowCommand"
                             >
-                                R. Ingreso
-                            </button>
-                            </template>
+                                <button
+                                    class="btn btn-default btn-sm btn-dropdown-toggle"
+                                    type="button"
+                                >
+                                    <i class="fas fa-ellipsis-v"></i>
+                                    <i class="fas fa-ellipsis-h" style="display: none;"></i>
+                                </button>
+                                <el-dropdown-menu slot="dropdown" class="actions-dropdown">
+                                    <el-dropdown-item
+                                        v-if="availableReportForSeller"
+                                        :command="{ action: 'reports', row }"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-report-analytics me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2" /><path d="M9 17v-5" /><path d="M12 17v-1" /><path d="M15 17v-3" /></svg>
+                                        Reportes
+                                    </el-dropdown-item>
 
-                            <template v-if="row.state">
-                                <button
-                                    type="button"
-                                    class="btn waves-effect waves-light btn-xs btn-warning me-1"
-                                    @click.prevent="clickCloseCash(row.id)"
-                                >
-                                    Cerrar caja
-                                </button>
-                                <button
-                                    v-if="typeUser === 'admin'"
-                                    type="button"
-                                    class="btn waves-effect waves-light btn-xs btn-info me-1"
-                                    @click.prevent="clickCreate(row.id)"
-                                >
-                                    Editar
-                                </button>
-                                <button
-                                    v-if="typeUser === 'admin'"
-                                    type="button"
-                                    class="btn waves-effect waves-light btn-xs btn-danger me-1"
-                                    @click.prevent="clickDelete(row.id)"
-                                >
-                                    Eliminar
-                                </button>
-                            </template>
+                                    <el-dropdown-item
+                                        v-if="row.state"
+                                        :command="{ action: 'close', id: row.id }"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-lock me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" /><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M8 11v-4a4 4 0 1 1 8 0v4" /></svg>
+                                        Cerrar caja
+                                    </el-dropdown-item>
 
-                            <button
-                                type="button"
-                                class="btn waves-effect waves-light btn-xs btn-info me-1"
-                                @click.prevent="clickOptions(row.id)"
-                            >
-                                C. Electrónico
-                            </button>
+                                    <el-dropdown-item
+                                        v-if="row.state && typeUser === 'admin'"
+                                        :command="{ action: 'edit', id: row.id }"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" /><path d="M16 5l3 3" /></svg>
+                                        Editar
+                                    </el-dropdown-item>
+
+                                    <el-dropdown-item
+                                        :command="{ action: 'email', id: row.id }"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-mail me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10" /><path d="M3 7l9 6l9 -6" /></svg>
+                                        Correo electrónico
+                                    </el-dropdown-item>
+
+                                    <template v-if="row.state && typeUser === 'admin'">
+                                        <el-dropdown-item divided />
+
+                                        <el-dropdown-item
+                                            :command="{ action: 'delete', id: row.id }"
+                                            class="text-danger option-delete"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                            Eliminar
+                                        </el-dropdown-item>
+                                    </template>
+                                </el-dropdown-menu>
+                            </el-dropdown>
                         </td>
                     </tr>
                 </data-table>
@@ -237,6 +187,17 @@
             :showDialog.sync="showDialogOptions"
             :recordId="recordId"
         ></cash-options>
+
+        <cash-reports
+            :showDialog.sync="showDialogReports"
+            :recordId="recordId"
+            :cashLabel="cashLabel"
+        ></cash-reports>
+
+        <cash-closing
+            :showDialog.sync="showDialogClosing"
+            :recordId="recordId"
+        ></cash-closing>
     </div>
 </template>
 <style>
@@ -255,17 +216,28 @@
 <script>
 import DataTable from "../../../components/DataTable.vue";
 import { deletable } from "../../../mixins/deletable";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 import CashForm from "./form.vue";
 import CashOptions from "./partials/options.vue";
+import CashReports from "./partials/reports.vue";
+import CashClosing from './partials/closing.vue'
 
 export default {
-    mixins: [deletable],
-    components: { DataTable, CashForm, CashOptions },
-    props: ["typeUser", "configuration"],
+    mixins: [deletable, decimalQuantity],
+    components: { DataTable, CashForm, CashOptions, CashReports, CashClosing },
+    props: {
+        typeUser: String,
+        configuration: Object,
+        // false cuando el administrador oculto todos los reportes de caja
+        hasCashReports: { type: Boolean, default: true },
+    },
     data() {
         return {
             showDialog: false,
             showDialogOptions: false,
+            showDialogReports: false,
+            showDialogClosing: false,
+            cashLabel: null,
             open_cash: true,
             resource: "cash",
             recordId: null,
@@ -286,7 +258,19 @@ export default {
         this.checkRedirectReason();
     },
     computed:{
+        isRestrictedSeller() {
+            return this.typeUser === 'seller';
+        },
+        // Los permisos nacen encendidos: solo un false explicito restringe.
+        // Sin arqueo, el vendedor cierra y el sistema registra el teorico.
+        autoCashCount() {
+            return this.isRestrictedSeller && !!this.configuration && this.configuration.seller_does_cash_count === false;
+        },
+        canViewBalances() {
+            return !(this.isRestrictedSeller && this.configuration && this.configuration.seller_can_view_cash_balances === false);
+        },
         availableReportForSeller() {
+            if (!this.hasCashReports) return false;
             return this.typeUser === 'admin' ? true : (this.typeUser === 'seller' && this.configuration.available_cash_report_seller ? true : false);
         }
     },
@@ -344,95 +328,81 @@ export default {
                 ? parsedDate.format("DD-MM-YYYY h:mmA")
                 : null;
         },
+        differenceClass(row) {
+            if (row.difference == 0) return 'badge bg-success';
+            return row.difference < 0 ? 'badge bg-danger' : 'badge bg-warning text-dark';
+        },
+        signed(value) {
+            const n = parseFloat(value || 0);
+            return `${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(2)}`;
+        },
+        handleRowCommand(command) {
+            if (!command || !command.action) {
+                return;
+            }
+
+            const { action, id, row } = command;
+
+            switch (action) {
+                case "reports":
+                    this.clickReports(row);
+                    break;
+                case "close":
+                    this.clickCloseCash(id);
+                    break;
+                case "edit":
+                    this.clickCreate(id);
+                    break;
+                case "email":
+                    this.clickOptions(id);
+                    break;
+                case "delete":
+                    this.clickDelete(id);
+                    break;
+            }
+        },
+        clickReports(row) {
+            this.recordId = row.id;
+            this.cashLabel = `${row.user} · Apertura ${this.formatDate(row.opening)}`;
+            this.showDialogReports = true;
+        },
         clickOptions(recordId) {
             this.showDialogOptions = true;
             this.recordId = recordId;
-        },
-        clickDownloadReport(id, template, mm = 80, summary = 0) {
-            if (template == "ticket") {
-                window.open(
-                    `/${
-                        this.resource
-                    }/report-${template}/${id}/${mm}/${summary}`,
-                    "_blank"
-                );
-            } else if (template == "simple_a4") {
-                window.open(
-                    `/${this.resource}/simple/report-a4/${id}/`,
-                    "_blank"
-                );
-            } else {
-                window.open(
-                    `/${this.resource}/report-${template}/${id}`,
-                    "_blank"
-                );
-            }
-        },
-        clickDownload(id) {
-            window.open(`/${this.resource}/report/${id}`, "_blank");
-        },
-        clickDownloadIncomeSummary(id) {
-            window.open(
-                `/${this.resource}/report/income-summary/${id}`,
-                "_blank"
-            );
         },
         clickCreate(recordId = null) {
             this.recordId = recordId;
             this.showDialog = true;
         },
         clickCloseCash(recordId) {
+            if (this.autoCashCount) {
+                this.closeWithAutoCount(recordId);
+                return;
+            }
+            // El cierre pasa por el arqueo: se declara el efectivo contado y
+            // queda registrada la diferencia. Antes era solo un "¿está seguro?".
             this.recordId = recordId;
-            const h = this.$createElement;
-            this.$msgbox({
-                title: "Cerrar caja chica POS",
-                type: "warning",
-                message: h("p", null, [
-                    h(
-                        "p",
-                        { style: "text-align: justify; font-size:15px" },
-                        "¿Está seguro de cerrar la caja?"
-                    )
-                ]),
-
-                showCancelButton: true,
-                confirmButtonText: "Cerrar",
-                cancelButtonText: "Cancelar",
-                beforeClose: (action, instance, done) => {
-                    if (action === "confirm") {
-                        this.createRegister(instance, done);
-                    } else {
-                        done();
-                    }
-                }
-            })
-                .then(action => {})
-                .catch(action => {});
+            this.showDialogClosing = true;
         },
-        createRegister(instance, done) {
-            instance.confirmButtonLoading = true;
-            instance.confirmButtonText = "Cerrando caja...";
-
-            this.$http
-                .get(`/${this.resource}/close/${this.recordId}`)
-                .then(response => {
-                    if (response.data.success) {
-                        this.$eventHub.$emit("reloadData");
-                        this.open_cash = true;
-                        this.$message.success(response.data.message);
+        closeWithAutoCount(recordId) {
+            this.$confirm(
+                'La caja se cerrará y el arqueo se registrará automáticamente. ¿Desea continuar?',
+                'Cerrar caja',
+                { confirmButtonText: 'Cerrar caja', cancelButtonText: 'Cancelar', type: 'warning' }
+            ).then(async () => {
+                try {
+                    const { data } = await this.$http.get(`/${this.resource}/close/${recordId}`);
+                    if (data.success) {
+                        this.$message.success(data.message);
+                        this.$eventHub.$emit('reloadData');
+                        this.$eventHub.$emit('closeCash');
                     } else {
-                        console.log(response);
-                        this.$message.success(response.data.message);
+                        this.$message.error(data.message);
                     }
-                })
-                .catch(error => {
-                    console.log(error);
-                })
-                .then(() => {
-                    instance.confirmButtonLoading = false;
-                    instance.confirmButtonText = "Iniciar prueba";
-                    done();
-                });
+                } catch (error) {
+                    this.$message.error('No se pudo cerrar la caja.');
+                }
+            }).catch(() => {});
         },
         clickOpenPos() {
             window.open("/pos");
@@ -443,61 +413,8 @@ export default {
             );
         },
         clickDownloadGeneral() {
-            window.open(`/${this.resource}/report`, "_blank");
+            window.open(`/cash-reports/daily?format=pdf&action=preview`, "_blank");
         },
-        clickDownloadProducts(id, type, is_garage = false) {
-            if (type == "excel") {
-                window.open(
-                    `/${this.resource}/report/products-excel/${id}`,
-                    "_blank"
-                );
-                return;
-            }
-
-            window.open(
-                `/${this.resource}/report/products/${id}/${is_garage}`,
-                "_blank"
-            );
-            // window.open(`/${this.resource}/report/products/${id}`, '_blank');
-        },
-        clickDownloadReportCash(id, type) {
-            if (type == "excel") {
-                window.open(
-                    `/${this.resource}/report/cash-excel/${id}`,
-                    "_blank"
-                );
-                return;
-            }
-
-            window.open(`/${this.resource}/report/products/${id}`, "_blank");
-        },
-        clickDownloadReportIncomeEgress(id) {
-            window.open(
-                `/${this.resource}/report-cash-income-egress/${id}`,
-                "_blank"
-            );
-        },
-        clickReportSummaryDailyOperations(id) {
-            window.open(
-                `/cash-reports/summary-daily-operations/${id}`,
-                "_blank"
-            );
-        },
-        clickReportPaymentsAssociatedCash(id) {
-            window.open(
-                `/cash-reports/payments-associated-cash/${id}`,
-                "_blank"
-            );
-        },
-        clickReportCashWithPayments(id) {
-            window.open(`/cash-reports/general-with-payments/${id}`, "_blank");
-        },
-        clickCashPaymentReportExcel(id) {
-            window.open(
-                `/cash-reports/cash-payment-report-excel/${id}`,
-                "_blank"
-            );
-        }
     }
 };
 </script>

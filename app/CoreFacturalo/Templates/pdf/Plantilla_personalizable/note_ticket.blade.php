@@ -27,7 +27,14 @@
 
     //$path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style.css');
     // $optional = $document->optional;
-    $accounts = \App\Models\Tenant\BankAccount::all();
+    $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
+
+    extract(\App\CoreFacturalo\Helpers\Template\TemplateHelper::getPersonalizableTicketShowColumns(
+        $document->establishment_id,
+        ['codigo', 'cantidad', 'unidad', 'descripcion', 'precio_unitario', 'total']
+    ));
+
+    $person_type = $document->person?->person_type;
 @endphp
 <html>
 <head>
@@ -38,21 +45,21 @@
 @if($document->state_type->id == '11') 
 <div class="company_logo_box" style="position: absolute; text-align: center; top:30%;">
     <img
-        src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."anulado.png")))}}"
+        src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."anulado.png") }}"
         alt="anulado" class="" style="opacity: 0.6;">
 </div>
 @endif
 @if($document->state_type->id == '09')
 <div class="company_logo_box" style="position: absolute; text-align: center; top:30%;">
     <img
-        src="data:{{mime_content_type(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png"))}};base64, {{base64_encode(file_get_contents(public_path("status_images".DIRECTORY_SEPARATOR."rechazado.png")))}}"
+        src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("status_images".DIRECTORY_SEPARATOR."rechazado.png") }}"
         alt="rechazado" class="" style="opacity: 0.6;">
 </div>
 @endif
 
 @if($company->logo)
     <div class="text-center company_logo_box pt-5">
-        <img src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo_ticket contain">
+        <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo_ticket contain">
     </div>
 @else
     <div class="text-center company_logo_box pt-5">
@@ -168,18 +175,19 @@
 <table class="full-width mt-10 mb-10">
     <thead class="">
     <tr>
-        <th class="border-top-bottom desc-9 text-left">COD.</th>
-        <th class="border-top-bottom desc-9 text-left">CANT.</th>
-        <th class="border-top-bottom desc-9 text-left">UNIDAD</th>
-        <th class="border-top-bottom desc-9 text-left">DESCRIPCIÓN</th>
-        <th class="border-top-bottom desc-9 text-left">P.UNIT</th>
-        <th class="border-top-bottom desc-9 text-left">TOTAL</th>
+        @if($show_codigo) <th class="border-top-bottom desc-9 text-left">COD.</th> @endif
+        @if($show_cantidad) <th class="border-top-bottom desc-9 text-left">CANT.</th> @endif
+        @if($show_unidad) <th class="border-top-bottom desc-9 text-left">UNIDAD</th> @endif
+        @if($show_descripcion) <th class="border-top-bottom desc-9 text-left">DESCRIPCIÓN</th> @endif
+        @if($show_precio_unitario) <th class="border-top-bottom desc-9 text-left">P.UNIT</th> @endif
+        @if($show_total) <th class="border-top-bottom desc-9 text-left">TOTAL</th> @endif
     </tr>
     </thead>
     <tbody>
     @foreach($document->items as $row)
         <tr>
-            <td class="text-center desc-9 align-top font-bold">{{ $row->item->internal_id }}</td>
+            @if($show_codigo) <td class="text-center desc-9 align-top font-bold">{{ $row->item->internal_id }}</td> @endif
+            @if($show_cantidad)
             <td class="text-center desc-9 align-top">
                 @if(((int)$row->quantity != $row->quantity))
                     {{ $row->quantity }}
@@ -187,71 +195,133 @@
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-center desc-9 align-top">{{ $row->item->unit_type_id }}</td>
+            @endif
+            @if($show_unidad) <td class="text-center desc-9 align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td> @endif
+            @if($show_descripcion)
             <td class="text-left desc-9 align-top">
                 {!! $row->item->description !!}
+                @if($show_marca && !empty($row->m_item->brand->name ?? null))
+                    <br/><small>Marca: {{ $row->m_item->brand->name }}</small>
+                @endif
+                @if($show_modelo && !empty($row->item->model ?? null))
+                    <br/><small>Modelo: {{ $row->item->model }}</small>
+                @endif
                 @if($row->attributes)
                     @foreach($row->attributes as $attr)
                         <br/>{!! $attr->description !!} : {{ $attr->value }}
                     @endforeach
                 @endif
-                @if($row->discounts)
+                @if($show_descuento && $row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><small>{{ $dtos->factor * 100 }}% {{$dtos->description }}</small>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><small>{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</small>
+                        @endif
                     @endforeach
                 @endif
+                @if($show_serie)
+                    @isset($row->item->lots)
+                        @foreach($row->item->lots as $lot)
+                            @if(isset($lot->has_sale) && $lot->has_sale)
+                                <br/><small>Serie: {{ $lot->series }}</small>
+                            @endif
+                        @endforeach
+                    @endisset
+                @endif
             </td>
-            <td class="text-right desc-9 align-top">{{ number_format($row->unit_price, 2) }}</td>
-            <td class="text-right desc-9 align-top">{{ number_format($row->total, 2) }}</td>
+            @endif
+            @php
+                // Igual que en la factura: precio original del item, descuento propio de la linea
+                // (sin la parte del descuento global repartido) y total de linea antes de ese global.
+                // La nota lleva el descuento ya deducido en unit_price y unit_value, porque su XML
+                // no admite AllowanceCharge; estos valores son solo para mostrar.
+                $note_igv_factor = \App\Models\Tenant\Document::igvFactorByItem($row);
+                $note_unit_price = $row->discounts
+                    ? $row->getUnitPrice((isset($configuration['is_preview']) ? $configuration['is_preview'] : false), $document)
+                    : $row->unit_price;
+                $note_discount_line = 0;
+                $note_global_discount = 0;
+                foreach (($row->discounts ?: []) as $disto) {
+                    $note_amount = $disto->discount_type_id == '00'
+                        ? ($disto->amount_without_rounded ?? $disto->amount) * $note_igv_factor
+                        : $disto->amount;
+                    if (!empty($disto->from_global_distribution)) {
+                        // solo el 00 bajo el importe de la linea; el 01 se resto del total del documento
+                        $note_global_discount += $disto->discount_type_id == '00' ? $note_amount : 0;
+                    } else {
+                        $note_discount_line += $note_amount;
+                    }
+                }
+                $note_line_total = $row->total + $note_global_discount;
+            @endphp
+            @if($show_precio_unitario) <td class="text-right desc-9 align-top">{{ number_format($note_unit_price, 2) }}</td> @endif
+            @if($show_total) <td class="text-right desc-9 align-top">{{ number_format($row->total, 2) }}</td> @endif
         </tr>
         <tr>
-            <td colspan="6" class="border-bottom"></td>
+            <td colspan="{{ $colspan_total }}" class="border-bottom"></td>
         </tr>
     @endforeach
         @if($document->total_exportation > 0)
             <tr>
-                <td colspan="5" class="text-right font-bold desc">OP. EXPORTACIÓN: {{ $document->currency_type->symbol }}</td>
+                <td colspan="{{ $colspan_label }}" class="text-right font-bold desc">OP. EXPORTACIÓN: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold desc">{{ number_format($document->total_exportation, 2) }}</td>
             </tr>
         @endif
         @if($document->total_free > 0)
             <tr>
-                <td colspan="5" class="text-right font-bold desc">OP. GRATUITAS: {{ $document->currency_type->symbol }}</td>
+                <td colspan="{{ $colspan_label }}" class="text-right font-bold desc">OP. GRATUITAS: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold desc">{{ number_format($document->total_free, 2) }}</td>
             </tr>
         @endif
         @if($document->total_unaffected > 0)
             <tr>
-                <td colspan="5" class="text-right font-bold desc">OP. INAFECTAS: {{ $document->currency_type->symbol }}</td>
+                <td colspan="{{ $colspan_label }}" class="text-right font-bold desc">OP. INAFECTAS: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold desc">{{ number_format($document->total_unaffected, 2) }}</td>
             </tr>
         @endif
         @if($document->total_exonerated > 0)
             <tr>
-                <td colspan="5" class="text-right font-bold desc">OP. EXONERADAS: {{ $document->currency_type->symbol }}</td>
+                <td colspan="{{ $colspan_label }}" class="text-right font-bold desc">OP. EXONERADAS: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold desc">{{ number_format($document->total_exonerated, 2) }}</td>
             </tr>
         @endif
         @if($document->total_taxed > 0)
             <tr>
-                <td colspan="5" class="text-right font-bold desc">OP. GRAVADAS: {{ $document->currency_type->symbol }}</td>
+                <td colspan="{{ $colspan_label }}" class="text-right font-bold desc">OP. GRAVADAS: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold desc">{{ number_format($document->total_taxed, 2) }}</td>
             </tr>
         @endif
         @if($document->total_discount_with_igv > 0)
             <tr>
-                <td colspan="5" class="text-right font-bold">{{(($document->total_prepayment > 0) ? 'ANTICIPO':'DESCUENTO TOTAL')}}: {{ $document->currency_type->symbol }}</td>
+                <td colspan="{{ $colspan_label }}" class="text-right font-bold">{{(($document->total_prepayment > 0) ? 'ANTICIPO':'DESCUENTO TOTAL')}}: {{ $document->currency_type->symbol }}</td>
                 <td class="text-right font-bold">{{ number_format($document->total_discount_with_igv, 2) }}</td>
             </tr>
         @endif
         <tr>
-            <td colspan="5" class="text-right font-bold desc">IGV: {{ $document->currency_type->symbol }}</td>
+            <td colspan="{{ $colspan_label }}" class="text-right font-bold desc">IGV: {{ $document->currency_type->symbol }}</td>
             <td class="text-right font-bold desc">{{ number_format($document->total_igv, 2) }}</td>
         </tr>
+        @if($document->total_charge > 0)
         <tr>
-            <td colspan="5" class="text-right font-bold desc">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
+            <td colspan="{{ $colspan_label }}" class="text-right font-bold desc">CARGOS: {{ $document->currency_type->symbol }}</td>
+            <td class="text-right font-bold desc">{{ number_format($document->total_charge, 2) }}</td>
+        </tr>
+        @endif
+        <tr>
+            <td colspan="{{ $colspan_label }}" class="text-right font-bold desc">TOTAL A PAGAR: {{ $document->currency_type->symbol }}</td>
             <td class="text-right font-bold desc">{{ number_format($document->total, 2) }}</td>
         </tr>
+        @if($show_nro_producto)
+            <tr>
+                <td colspan="{{ $colspan_total }}" class="text-left font-bold desc">N° DE PRODUCTOS: {{ $document->items->count() }}</td>
+            </tr>
+        @endif
+        @if($show_tipo_persona && $person_type && $person_type->enabled_description_person_type)
+            <tr>
+                <td colspan="{{ $colspan_total }}" class="text-left desc">
+                    <span class="font-bold">{{ $person_type->description }}:</span> {{ $person_type->description_person_type }}
+                </td>
+            </tr>
+        @endif
     </tbody>
 </table>
 <table class="full-width">

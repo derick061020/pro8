@@ -2,12 +2,18 @@
 
 namespace Modules\Inventory\Models;
 
+use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
+use App\Models\Tenant\Catalogs\Cache\CatalogCache;
 use App\Models\Tenant\ModelTenant;
 use Illuminate\Database\Eloquent\Builder;
 
 
 class InventoryConfiguration extends ModelTenant
 {
+    use CachesCatalogQueries;
+
+    protected $catalogCacheScope = CatalogCache::SCOPE_REQUEST;
+
 
     protected $fillable = [ 
         'stock_control',

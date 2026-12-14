@@ -35,7 +35,7 @@
                                     <td class="text-center">{{ row.date_of_issue }}</td>
                                     <td>{{ row.customer_name }}<br/><small v-text="row.customer_number"></small></td>
                                     <td>{{ row.identifier }}
-                                    <td class="text-right">{{ row.total }}</td>
+                                    <td class="text-right">{{ formatDecimal(row.total) }}</td>
                                     <td>
                                         <el-select v-model="row.document_type_id" @change="changeDocumentType(row, index)">
                                             <el-option v-for="option in row.document_types" :key="option.id" :value="option.id" :label="option.description"></el-option>
@@ -62,10 +62,10 @@
                 </div>
             </div>
         </div>
-        <div class="form-actions text-right pt-2">
+        <span slot="footer" class="dialog-footer">
             <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
             <el-button type="primary" @click="submit" v-if="documents.length > 0" :loading="loading_submit">Generar</el-button>
-        </div>
+        </span>
     </el-dialog>
 </template>
 
@@ -73,8 +73,10 @@
 
     import moment from 'moment'
     import queryString from 'query-string'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
     export default {
+        mixins: [decimalQuantity],
         props: ['showDialog'],
         data() {
             return {
@@ -232,7 +234,7 @@
                 row.prefix = 'NV'
 
                 row.order_note_id = this.records[index].index_id
-                row.seller_id = q.user_id
+                row.seller_id = q.seller_id || q.user_id
 
                 return row
             },

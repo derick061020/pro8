@@ -262,7 +262,7 @@
                 <el-button class="second-buton" @click.prevent="close()"
                     >Cancelar</el-button
                 >
-                <el-button type="primary" @click.prevent="clickSubmit"
+                <el-button type="primary" :loading="loading_submit" @click.prevent="clickSubmit"
                     >Guardar</el-button
                 >
             </span>
@@ -291,6 +291,7 @@ export default {
             formLabelWidth: "120px",
             modules: [],
             showDialog: false,
+            loading_submit: false,
             menu: {
                 menu_extra_1: {
                     link: '',
@@ -451,6 +452,7 @@ export default {
             });
         },
         clickSubmit() {
+            this.loading_submit = true;
             this.$http
                 .post(`/configurations/visual/set_menu`, this.form)
                 .then(response => {

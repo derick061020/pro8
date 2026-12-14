@@ -3,8 +3,10 @@
 namespace Modules\Restaurant\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Modules\Restaurant\Models\PrintOrder;
-use Modules\Restaurant\Observers\PrintOrderObserver;
+use Modules\Restaurant\Models\Supply;
+use Modules\Restaurant\Observers\ItemWarehouseStockObserver;
+use Modules\Restaurant\Observers\SupplyStockObserver;
+use Modules\Restaurant\Services\RestaurantStockSync;
 // use Illuminate\Database\Eloquent\Factory;
 
 class RestaurantServiceProvider extends ServiceProvider
@@ -22,7 +24,10 @@ class RestaurantServiceProvider extends ServiceProvider
     // $this->registerFactories();
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
 
-        PrintOrder::observe(PrintOrderObserver::class);
+        // Stock en vivo del POS: se sincroniza desde las fuentes reales de stock.
+        \App\Models\Tenant\ItemWarehouse::observe(ItemWarehouseStockObserver::class);
+        \Modules\Inventory\Models\ItemWarehouse::observe(ItemWarehouseStockObserver::class);
+        Supply::observe(SupplyStockObserver::class);
     }
 
     /**
@@ -33,6 +38,9 @@ class RestaurantServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+
+        // Singleton: agrupa los cambios del request en una sola publicacion.
+        $this->app->singleton(RestaurantStockSync::class);
     }
 
     /**

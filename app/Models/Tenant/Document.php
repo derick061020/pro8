@@ -6,6 +6,8 @@ use App\CoreFacturalo\Helpers\QrCode\QrCodeGenerate;
 use App\Http\Controllers\Tenant\DownloadController;
 use App\Models\Tenant\Catalogs\CurrencyType;
 use App\Models\Tenant\Catalogs\DocumentType;
+use App\Models\Tenant\Catalogs\District;
+use App\Traits\ApiResourceFindTrait;
 use App\Traits\SellerIdTrait;
 use Carbon\Carbon;
 use Eloquent;
@@ -31,6 +33,7 @@ use Modules\Sale\Models\TechnicalService;
 use phpDocumentor\Reflection\Utils;
 use Modules\Pos\Models\Tip;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Sale\Models\Agent;
 
 
@@ -143,12 +146,20 @@ class Document extends ModelTenant
 {
     use UsesTenantConnection;
     use SellerIdTrait;
+    use ApiResourceFindTrait;
+
+    public const CORRELATIVE_INDEX = 'documents_correlative_index';
 
     public const DOCUMENT_TYPE_TICKET = '03';
 
     public const GROUP_INVOICE = '01';
 
     public const GROUP_TICKET = '02';
+
+    // memo del QR generado en esta instancia (ver getQrAttribute); propiedades declaradas
+    // para que Eloquent no las trate como atributos ni intente guardarlas
+    protected $qr_company_number = null;
+    protected $qr_memo = null;
 
 
     protected $with = [
@@ -327,39 +338,290 @@ class Document extends ModelTenant
         });
     }
 
+    /**
+     * Factor para llevar un importe sin IGV a su valor con IGV según la afectación del ítem.
+     * Solo la operación onerosa gravada (10) lleva IGV; exonerado, inafecto, exportación
+     * y gratuitos se muestran tal cual.
+     *
+     * @param object $item
+     * @return float
+     */
+    public static function igvFactorByItem($item)
+    {
+        if ((string) data_get($item, 'affectation_igv_type_id') !== '10') {
+            return 1;
+        }
+
+        $percentage_igv = data_get($item, 'percentage_igv');
+
+        return 1 + ((is_numeric($percentage_igv) ? (float) $percentage_igv : 18) / 100);
+    }
+
+    /**
+     * Descuentos del comprobante con IGV, separados según afecten o no la base imponible.
+     *
+     * - total: todo el descuento (fila DESCUENTO TOTAL del PDF).
+     * - base:  solo lo que redujo la base (tipo 00). El subtotal ya viene neto de este
+     *          importe, así que es lo único que hay que sumarle para la SUMA DE IMPORTES.
+     *          Los que no afectan la base (01 / global 03) no tocan la línea ni el
+     *          subtotal: solo se restan del total.
+     *
+     * Con anticipo, total_discount guarda el anticipo deducido (se muestra aparte con
+     * total_prepayment), por eso no se usa como descuento.
+     *
+     * @param Document|SaleNote $document
+     * @return array{total: float, base: float}
+     */
+    public static function discountsWithIgvBreakdown($document)
+    {
+        $total = 0;
+        $base = 0;
+
+        // En factura/boleta el descuento global se reparte entre los ítems (from_global_distribution);
+        // en nota de venta y documentos antiguos queda solo a nivel de documento.
+        $global_distributed = false;
+
+        foreach ($document->items as $item) {
+            if (!$item->discounts) {
+                continue;
+            }
+
+            $factor = self::igvFactorByItem($item);
+
+            foreach ($item->discounts as $dis) {
+                if (!empty($dis->from_global_distribution)) {
+                    $global_distributed = true;
+                }
+
+                if ($dis->discount_type_id == '00') {
+                    $amount = ($dis->amount_without_rounded ?? $dis->amount) * $factor;
+                    $base += $amount;
+                } else {
+                    $amount = $dis->amount;
+                }
+
+                $total += $amount;
+            }
+        }
+
+        // Descuento global sin repartir: se suma al de los ítems (pueden coexistir).
+        // Con anticipo, total_discount/discounts guardan el anticipo: se muestra aparte.
+        if (!$global_distributed && !($document->total_prepayment > 0)) {
+            $globals = collect($document->discounts ?: [])->filter(function ($dis) {
+                return in_array(data_get($dis, 'discount_type_id'), ['02', '03']);
+            });
+
+            // 02 se aplica sobre la gravada y se guarda sin IGV
+            $igv_factor = ($document->total_taxed ?? 0) > 0 && ($document->total_igv ?? 0) > 0
+                ? 1 + round($document->total_igv / $document->total_taxed, 2)
+                : 1.18;
+
+            foreach ($globals as $dis) {
+                if (data_get($dis, 'discount_type_id') == '02') {
+                    // Monto ingresado con IGV (nota de venta): tal cual, evita diferencias por redondeo.
+                    $amount = data_get($dis, 'is_amount') && data_get($dis, 'input_amount') !== null
+                        ? (float) data_get($dis, 'input_amount')
+                        : (float) data_get($dis, 'amount') * $igv_factor;
+                    $base += $amount;
+                } else {
+                    $amount = (float) data_get($dis, 'amount');
+                }
+
+                $total += $amount;
+            }
+
+            // Documentos muy antiguos: total_discount sin detalle en discounts.
+            if ($total == 0 && $globals->isEmpty() && $document->total_value > 0 && $document->total_discount > 0) {
+                $total = $document->total_discount;
+            }
+        }
+
+        return [
+            'total' => round($total, 2),
+            'base' => round($base, 2),
+        ];
+    }
+
     public function getTotalDiscountWithIgvAttribute()
     {
-        // dd($this->items);
-        $total_discount_item = 0;
-        $total_discount_global = 0;
-        $this->items->each(function ($it) use (&$total_discount_item, &$total_discount_global) {
-            if ($it->discounts) {
-                foreach ($it->discounts as $dis) {
-                    $amount = $dis->discount_type_id == "00" ? $dis->amount_without_rounded * 1.18 : $dis->amount;
-                    if (isset($dis->from_global_distribution) && $dis->from_global_distribution)  {
-                        $total_discount_global += $amount;
-                    } else {
-                        $total_discount_item +=  $amount;
+        return self::discountsWithIgvBreakdown($this)['total'];
+    }
 
-                    }
+    /**
+     * Parte del descuento con IGV que redujo la base imponible (ya descontada del subtotal).
+     *
+     * @return float
+     */
+    public function getTotalDiscountBaseWithIgvAttribute()
+    {
+        return self::discountsWithIgvBreakdown($this)['base'];
+    }
+
+    /**
+     * Datos esenciales de una factura/boleta para consumo por API.
+     *
+     * Los descuentos siguen el mismo criterio que getTotalDiscountWithIgvAttribute():
+     * los que traen from_global_distribution provienen de repartir el descuento global
+     * entre los ítems, así que se acumulan aparte y no se mezclan con el descuento
+     * propio de cada línea.
+     *
+     * @return array
+     */
+    public function getApiResourceFind()
+    {
+        $global_discount = 0;
+        $person = $this->customer_id ? Person::find($this->customer_id) : null;
+        $person_ubigeo = $this->resolvePersonUbigeo($person);
+
+        $items = $this->items->map(function ($row) use (&$global_discount) {
+            $item_discount = 0;
+
+            foreach (($row->discounts ?: []) as $discount) {
+                // discount_type_id "00" guarda el importe sin IGV.
+                $amount = $discount->discount_type_id == '00'
+                    ? ($discount->amount_without_rounded ?? $discount->amount) * 1.18
+                    : $discount->amount;
+
+                if (!empty($discount->from_global_distribution)) {
+                    $global_discount += $amount;
+                } else {
+                    $item_discount += $amount;
                 }
             }
-        });
 
+            return [
+                'quantity'       => (float) $row->quantity,
+                'unit_type_id'   => optional($row->item)->unit_type_id,
+                'internal_id'    => optional($row->item)->internal_id,
+                'description'    => $row->name_product_pdf ?: optional($row->item)->description,
+                'unit_price'     => round((float) $row->unit_price, 2),
+                // Solo el descuento propio de la linea, sin la parte repartida del global.
+                'total_discount' => round($item_discount, 2),
+                'total'          => round((float) $row->total, 2),
+            ];
+        })->values()->all();
 
-        // if ($this->discounts) {
-        //     foreach ($this->discounts as $dis) {
-        //         $total_discount_global +=  $dis->discount_type_id == "02" ? $dis->amount_without_rounded * 1.18 : $dis->amount;
-        //     }
-        // }
+        return [
+            'series'                 => $this->series,
+            'number'                 => $this->number,
+            'document_type_id'       => $this->document_type_id,
+            'date_of_issue'          => optional($this->date_of_issue)->format('Y-m-d'),
+            'time_of_issue'          => $this->time_of_issue,
+            'date_of_due'            => optional(optional($this->invoice)->date_of_due)->format('Y-m-d'),
+            'currency_type_id'       => $this->currency_type_id,
 
-        if ($this->total_value > 0 && $total_discount_item == 0 && $total_discount_global == 0) {
-            $factor = ($this->total_value + $this->total_taxes) / $this->total_value;
-            return round($this->total_discount * $factor, 2);
+            'customer_name'          => optional($this->customer)->name,
+            'customer_number'        => optional($this->customer)->number,
+            'customer_address'       => $this->getApiResourceCustomerAddress(),
+            'department_id'          => $person_ubigeo['department_id'],
+            'province_id'            => $person_ubigeo['province_id'],
+            'district_id'            => $person_ubigeo['district_id'],
+
+            'qr'                     => $this->qr,
+
+            // Operaciones segun su afectacion al IGV.
+            'total_taxed'            => round((float) $this->total_taxed, 2),
+            'total_exonerated'       => round((float) $this->total_exonerated, 2),
+            'total_unaffected'       => round((float) $this->total_unaffected, 2),
+            'total_exportation'      => round((float) $this->total_exportation, 2),
+            'total_free'             => round((float) $this->total_free, 2),
+
+            'total_igv'              => round((float) $this->total_igv, 2),
+            'subtotal'               => round((float) $this->subtotal, 2),
+            // Descuento global (con IGV), reconstruido desde los items.
+            'total_discount_global'  => round($global_discount, 2),
+            'total'                  => round((float) $this->total, 2),
+
+            'items'                  => $items,
+            'terms_condition'        => $this->terms_condition,
+            'legends'                => $this->legends,
+            // Solo id y nombre: el modelo User completo exponia password (hash) y api_token.
+            'seller'                 => $this->seller ? ['id' => $this->seller->id, 'name' => $this->seller->name] : null,
+
+            // Pie de la representacion impresa (plantilla modern-2027): cajero,
+            // hash, condicion de pago y pagos aplicados.
+            'hash'                            => $this->hash,
+            'user_name'                       => optional($this->user)->name,
+            'payment_condition_id'            => $this->payment_condition_id,
+            'payment_condition_name'          => optional($this->payment_condition)->name,
+            'payment_method_type_id'          => $this->payment_method_type_id,
+            'payment_method_type_description' => optional($this->payment_method_type)->description,
+            'payments'                        => $this->buildApiResourcePayments($this->payments),
+            'affected_document'               => $this->resolveAffectedDocumentNumber(),
+        ];
+    }
+
+    /**
+     * Ubigeo del cliente, con respaldo en su direccion principal.
+     *
+     * Las columnas department_id / province_id / district_id de persons pueden quedar
+     * vacias cuando el ubigeo solo llego a person_addresses (la fila main). Person::find()
+     * no mira esa tabla, asi que aqui se consulta antes de devolver null.
+     *
+     * @param  \App\Models\Tenant\Person|null  $person
+     * @return array
+     */
+    private function resolvePersonUbigeo($person)
+    {
+        $empty = ['department_id' => null, 'province_id' => null, 'district_id' => null];
+
+        if (!$person) {
+            return $empty;
         }
-        
-        // $factor = ($this->total_value + $this->total_taxes) / $this->total_value;
-        return round($total_discount_global + $total_discount_item, 2);
+
+        if ($person->department_id && $person->province_id && $person->district_id) {
+            return [
+                'department_id' => $person->department_id,
+                'province_id'   => $person->province_id,
+                'district_id'   => $person->district_id,
+            ];
+        }
+
+        $address = $person->addresses()
+            ->orderByDesc('main')
+            ->orderBy('id')
+            ->first();
+
+        if (!$address || !$address->department_id || !$address->province_id || !$address->district_id) {
+            return $empty;
+        }
+
+        return [
+            'department_id' => $address->department_id,
+            'province_id'   => $address->province_id,
+            'district_id'   => $address->district_id,
+        ];
+    }
+
+    /**
+     * Arma la direccion del cliente igual que las plantillas PDF: la direccion
+     * registrada mas distrito, provincia y departamento, sin partes vacias.
+     *
+     * @return string|null
+     */
+    private function getApiResourceCustomerAddress()
+    {
+        $customer = $this->customer;
+
+        if (!$customer) {
+            return null;
+        }
+
+        $ubigeo = (isset($customer->district_id) && $customer->district_id !== '-')
+            ? District::find($customer->district_id)
+            : null;
+
+        $parts = [
+            $customer->address ?? null,
+            optional($customer->district)->description ?: optional($ubigeo)->description,
+            optional($customer->province)->description ?: optional(optional($ubigeo)->province)->description,
+            optional($customer->department)->description
+                ?: optional(optional(optional($ubigeo)->province)->department)->description,
+        ];
+
+        $parts = array_filter($parts, fn ($part) => !empty(trim((string) $part)));
+
+        return $parts ? implode(', ', $parts) : null;
     }
 
     public function getAdditionalDataAttribute($value)
@@ -386,6 +648,38 @@ class Document extends ModelTenant
             return $t->number;
         }
         return 0;
+    }
+
+    /**
+     * Busca el comprobante sin precargar sus relaciones ($with), para los
+     * procesos de la emisión que solo consultan campos del comprobante. Las
+     * relaciones que lleguen a usarse se cargan al acceder a ellas.
+     *
+     * @param  int $id
+     * @return static|null
+     */
+    public static function findWithoutRelations($id)
+    {
+        return static::query()->setEagerLoads([])->find($id);
+    }
+
+    /**
+     * Indica si el tenant ya tiene el índice compuesto del correlativo.
+     *
+     * La lectura con bloqueo del último número solo es barata con ese índice:
+     * sin él recorrería (y dejaría bloqueados) comprobantes de otras series.
+     * Mientras la migración no haya corrido se mantiene la lectura anterior.
+     *
+     * @return bool
+     */
+    public static function hasCorrelativeIndex()
+    {
+        $model = new static;
+
+        return !empty($model->getConnection()->select(
+            "SHOW INDEX FROM `{$model->getTable()}` WHERE Key_name = ?",
+            [self::CORRELATIVE_INDEX]
+        ));
     }
 
     public function getEstablishmentAttribute($value)
@@ -445,7 +739,39 @@ class Document extends ModelTenant
 
     public function setGuidesAttribute($value)
     {
+        if (is_iterable($value)) {
+            $guides = [];
+            foreach ($value as $guide) {
+                if (is_array($guide) && array_key_exists('number', $guide)) {
+                    $guide['number'] = self::cleanGuideNumber($guide['number']);
+                } elseif (is_object($guide) && isset($guide->number)) {
+                    $guide->number = self::cleanGuideNumber($guide->number);
+                }
+                $guides[] = $guide;
+            }
+            $value = $guides;
+        }
+
         $this->attributes['guides'] = (is_null($value)) ? null : json_encode($value);
+    }
+
+    /**
+     * Normaliza el número de una guía (serie-correlativo) para el XML de SUNAT:
+     * mayúsculas y solo letras, dígitos y un guion. "t001 - 100" => "T001-100".
+     */
+    public static function cleanGuideNumber($number)
+    {
+        if (is_null($number)) {
+            return null;
+        }
+
+        $number = mb_strtoupper((string) $number);
+        // Separadores alternativos (guion largo, barra, punto, guion bajo) pasan a guion.
+        $number = preg_replace('/[\x{2010}-\x{2015}\x{2212}\/\\\\._]/u', '-', $number);
+        $number = preg_replace('/[^A-Z0-9\-]/', '', $number);
+        $number = preg_replace('/-+/', '-', $number);
+
+        return trim($number, '-');
     }
 
     public function getRelatedAttribute($value)
@@ -838,7 +1164,11 @@ class Document extends ModelTenant
             $user = auth()->user();
         }
 
-        return ($user->type === 'admin') ? null : $query->where('user_id', $user->id)->orWhere('seller_id', $user->id)->latest();
+        // Agrupado: sin paréntesis, los filtros que se agregan después (fecha, estado...)
+        // solo se aplicaban a la parte de seller_id.
+        return ($user->type === 'admin') ? null : $query->where(function ($q) use ($user) {
+            $q->where('user_id', $user->id)->orWhere('seller_id', $user->id);
+        })->latest();
         // return ($user->type == 'seller') ? $query->where('user_id', $user->id) : null;
     }
 
@@ -867,7 +1197,10 @@ class Document extends ModelTenant
      */
     public function scopeWhereHasPrepayment($query)
     {
-        return $query->where([['has_prepayment', true], ['was_deducted_prepayment', false], ['state_type_id', '05']]);
+        return $query->where([['has_prepayment', true], ['was_deducted_prepayment', false], ['state_type_id', '05']])
+            ->whereDoesntHave('affected_documents', function ($q) {
+                $q->where('note_type', 'credit');
+            });
     }
 
     /**
@@ -944,6 +1277,16 @@ class Document extends ModelTenant
     /**
      * @return BelongsTo
      */
+    /**
+     * Comprobante emitido al credito.
+     *
+     * @return bool
+     */
+    public function isCreditSale()
+    {
+        return (string) $this->payment_condition_id === '02';
+    }
+
     public function payment_condition()
     {
         return $this->belongsTo(PaymentCondition::class);
@@ -1059,6 +1402,9 @@ class Document extends ModelTenant
      */
     public function getOrderNoteCollection()
     {
+        // Sin pedido asociado no hay nada que consultar
+        if (!$this->order_note_id) return [];
+
         $orderNote = OrderNote::find($this->order_note_id);
         if ($orderNote === null) return [];
         return $orderNote->getCollectionData();
@@ -1093,7 +1439,14 @@ class Document extends ModelTenant
     {
         return $query->whereStateTypeAccepted()
             ->whereTypeUser()
-            ->whereBetween('date_of_issue', [$params->date_start, $params->date_end]);
+            ->whereBetween('date_of_issue', [$params->date_start, $params->date_end])
+            ->whereNull('sale_note_id')
+            ->whereNull('order_note_id')
+            ->whereNull('dispatch_id')
+            ->where(function ($q) {
+                $q->whereNull('sale_notes_relateds')
+                    ->orWhere('sale_notes_relateds', '[]');
+            });
     }
 
 
@@ -1108,6 +1461,21 @@ class Document extends ModelTenant
     public function tip()
     {
         return $this->morphOne(Tip::class, 'origin');
+    }
+
+    /**
+     * Propina que el cliente pago junto con la venta y esta dentro de los pagos.
+     *
+     * La solo anotada o la de antes de la marca (null) no se suma: sus pagos no
+     * la incluyen o no se puede saber.
+     *
+     * @return float
+     */
+    public function collectedTipAmount()
+    {
+        $tip = $this->tip;
+
+        return ($tip && $tip->collected === true) ? max(0, round((float) $tip->total, 2)) : 0.0;
     }
 
     /**
@@ -1330,7 +1698,9 @@ class Document extends ModelTenant
      */
     public function setSaleNotesRelatedsAttribute($value)
     {
-        $this->attributes['sale_notes_relateds'] = (is_null($value)) ? null : json_encode($value);
+        // Lista vacía = sin NV relacionadas: guardada como '[]' el getter devolvía un objeto vacío
+        // (verdadero) y la venta no descontaba stock como si viniera de una NV
+        $this->attributes['sale_notes_relateds'] = (is_null($value) || $value === [] || $value === '' || $value === '[]') ? null : json_encode($value);
     }
 
     /**
@@ -1535,7 +1905,34 @@ class Document extends ModelTenant
      */
     public function scopeFilterDocumentsForSummary($query, $date_of_reference, $soap_type_id)
     {
-        return $query->where('date_of_issue', $date_of_reference)
+        return $query->whereFilterWithOutRelations()
+            ->with([
+                'document_type' => function ($q) {
+                    $q->select('id', 'description');
+                },
+            ])
+            ->select([
+                'id',
+                'series',
+                'number',
+                'document_type_id',
+                'currency_type_id',
+                'total_exportation',
+                'total_free',
+                'total_unaffected',
+                'total_exonerated',
+                'total_charge',
+                'total_taxed',
+                'total_igv',
+                'total',
+                // columnas usadas solo por los filtros del where
+                'date_of_issue',
+                'soap_type_id',
+                'group_id',
+                'state_type_id',
+                'ticket_single_shipment',
+            ])
+            ->where('date_of_issue', $date_of_reference)
             ->where('soap_type_id', $soap_type_id)
             ->where('group_id', '02')
             ->where('state_type_id', '01')
@@ -1767,11 +2164,8 @@ class Document extends ModelTenant
 
         if($this->isPointSystem())
         {
-            $point_system_data = $this->point_system_data;
-            $total = $this->total;
-
-            $value_quantity_points = ($total / $point_system_data->point_system_sale_amount) * $point_system_data->quantity_of_points;
-            $calculate_quantity_points = $point_system_data->round_points_of_sale ? intval($value_quantity_points) : round($value_quantity_points, 2);
+            // redondeo siempre hacia abajo, igual que al registrar los puntos
+            $calculate_quantity_points = \Modules\Sale\Services\PointSystemService::earnedPointsForSale($this);
         }
 
         return $calculate_quantity_points;
@@ -1782,10 +2176,13 @@ class Document extends ModelTenant
         if(!is_null($value)) {
             return $value;
         }
-        $company = Company::query()->first();
+        // con save_qrcode apagado el QR se arma en cada lectura (plantilla PDF, respuesta
+        // del API, webhook): se memoiza en la instancia por el texto, asi un cambio de
+        // hash o totales igual regenera la imagen
+        $this->qr_company_number = $this->qr_company_number ?? Company::query()->value('number');
         $customer = $this->customer;
         $text = join('|', [
-            $company->number,
+            $this->qr_company_number,
             $this->document_type_id,
             $this->series,
             $this->number,
@@ -1797,8 +2194,15 @@ class Document extends ModelTenant
             $this->hash.'|'
         ]);
 
+        if ($this->qr_memo !== null && $this->qr_memo[0] === $text) {
+            return $this->qr_memo[1];
+        }
+
         $qrCode = new QrCodeGenerate();
-        return $qrCode->displayPNGBase64($text);
+        $png = $qrCode->displayPNGBase64($text);
+        $this->qr_memo = [$text, $png];
+
+        return $png;
     }
 
 
@@ -1861,6 +2265,72 @@ class Document extends ModelTenant
      *
      * @return bool
      */
+    /**
+     * Nota de credito que no devuelve mercaderia.
+     *
+     * Catalogo 09 de SUNAT: 03 corrige la descripcion, 04 y 05 son descuentos,
+     * 09 disminuye el valor y 13 ajusta montos o fechas de pago. Ninguna
+     * implica que el producto vuelva al almacen; antes todas salvo la 13
+     * devolvian stock.
+     * La nota de un comprobante emitido en otro sistema tampoco: esa venta no
+     * salio de este inventario.
+     *
+     * @return bool
+     */
+    public function isCreditNoteWithoutStock()
+    {
+        if (!$this->isCreditNote() || !$this->note) {
+            return false;
+        }
+
+        if ($this->isExternalNote()) {
+            return true;
+        }
+
+        return in_array((string) $this->note->note_credit_type_id, ['03', '04', '05', '09', '13'], true);
+    }
+
+    /**
+     * Nota de crédito o débito de un comprobante emitido en otro sistema: no tiene
+     * comprobante relacionado, solo sus datos (data_affected_document).
+     *
+     * @return bool
+     */
+    public function isExternalNote()
+    {
+        if (!in_array($this->document_type_id, ['07', '08'], true) || !$this->note) {
+            return false;
+        }
+
+        return !$this->note->affected_document_id && !empty($this->note->data_affected_document);
+    }
+
+    /**
+     * Serie y número del comprobante afectado por una nota de crédito o débito
+     * (p. ej. "F001-57"), tanto si el documento afectado está registrado en el
+     * sistema como si proviene de data_affected_document (nota externa).
+     *
+     * @return string|null
+     */
+    public function resolveAffectedDocumentNumber(): ?string
+    {
+        if (!in_array($this->document_type_id, ['07', '08'], true) || !$this->note) {
+            return null;
+        }
+
+        if ($this->note->affected_document) {
+            return $this->note->affected_document->number_full;
+        }
+
+        $data = $this->note->data_affected_document;
+        if ($data && isset($data->series, $data->number) && $data->series !== '' && $data->number !== '') {
+            return $data->series . '-' . $data->number;
+        }
+
+        return null;
+    }
+
+
     public function isCreditNoteAndType13()
     {
         if($this->isCreditNote())

@@ -95,7 +95,7 @@
               <el-button
                 :loading="loading"
                 :disabled="loading"
-                class="btn-block mt-3"
+                class="w-100 mt-3"
                 @click="onSubmit"
                 type="primary"
                 >GUARDAR</el-button

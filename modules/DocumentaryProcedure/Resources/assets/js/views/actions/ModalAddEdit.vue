@@ -6,7 +6,7 @@
     @open="onCreate"
     width="400px"
   >
-    <form autocomplete="off" @submit.prevent="onSubmit">
+    <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="onSubmit">
       <div class="form-body">
         <div class="form-group">
           <label for="name">Nombre de la acción</label>
@@ -38,23 +38,19 @@
           <label>Mostrar acción</label>
           <el-switch v-model="form.active"></el-switch>
         </div>
-        <div class="row text-center">
-          <div class="col-6">
-            <el-button
-              native-type="submit"
-              :disabled="loading"
-              type="primary"
-              class="btn-block"
-              :loading="loading"
-              >Guardar</el-button
-            >
-          </div>
-          <div class="col-6">
-            <el-button class="btn-block" @click="onClose">Cancelar</el-button>
-          </div>
-        </div>
       </div>
     </form>
+    <span slot="footer" class="dialog-footer">
+      <el-button class="second-buton" @click="onClose">Cancelar</el-button>
+      <el-button
+        native-type="submit"
+        :form="'dialog-form-' + _uid"
+        :disabled="loading"
+        type="primary"
+        :loading="loading"
+        >Guardar</el-button
+      >
+    </span>
   </el-dialog>
 </template>
 

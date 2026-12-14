@@ -8,6 +8,7 @@ use Illuminate\Routing\Controller;
 use App\Models\Tenant\Item;
 use Modules\Item\Models\Category;
 use Modules\Inventory\Models\InventoryConfiguration;
+use Modules\Inventory\Models\Warehouse;
 use Modules\Restaurant\Http\Resources\ItemCollection;
 use App\Models\Tenant\Promotion;
 use App\Http\Controllers\Tenant\Api\ServiceController;
@@ -32,6 +33,12 @@ use App\Models\Tenant\Configuration;
 use App\Models\Tenant\Company;
 use Modules\BusinessTurn\Models\BusinessTurn;
 use Modules\MobileApp\Models\AppConfiguration;
+use App\Services\System\MozoConfigurationService;
+use App\Services\System\VendeyaConfigurationService;
+use App\Services\System\VendeyaLogoService;
+use Illuminate\Support\Facades\File;
+use App\Helpers\MozoAccessHelper;
+use App\Models\Tenant\User;
 
 
 class RestaurantController extends Controller
@@ -44,22 +51,50 @@ class RestaurantController extends Controller
         return view('restaurant::mozo.index');
     }
 
-    public function config()
+    public function mozoEntrar(string $hash)
     {
-        return $this->buildConfigResponse([
-            'brandName' => 'Mozo.pe',
-            'Primary' => '#32a56a',
-            'Secondary' => '#f58f00',
-            'Accent' => '#115733',
-            'Background' => '#f4f5f6',
-            'Text' => '#1d3a3a',
-            'lightText' => '#a2a5b9',
-            'darkPrimary' => '#222225',
-            'darkSecondary' => '#27272a',
-            'darkAccent' => '#313135',
-            'darkBackground' => '#3b3b40',
-            'darkLightText' => '#d0d2dc'
+        $helper = new MozoAccessHelper();
+        $user = $helper->findUserByHash($hash);
+
+        if (!$user) {
+            abort(401, 'Enlace inválido o expirado.');
+        }
+
+        return view('restaurant::mozo.entrar', [
+            'sessionData' => $this->buildMozoSessionData($user, 'MOZO'),
         ]);
+    }
+
+    public function mozoDirecto()
+    {
+        return view('restaurant::mozo.entrar', [
+            'sessionData' => $this->buildMozoSessionData(auth()->user(), 'ADM'),
+        ]);
+    }
+
+    private function buildMozoSessionData(User $user, string $defaultRole = 'ADM'): array
+    {
+        if (!$user->api_token) {
+            $user->api_token = Str::random(50);
+            $user->save();
+        }
+
+        $user->loadMissing('restaurant_role');
+
+        return [
+            'token' => $user->api_token,
+            'email' => $user->email,
+            'name' => $user->name,
+            'userRole' => optional($user->restaurant_role)->code ?? $defaultRole,
+            'establishmentId' => (string) ($user->establishment_id ?? ''),
+            'sellerId' => (string) $user->id,
+            'sellerName' => $user->name,
+        ];
+    }
+
+    public function config(MozoConfigurationService $service)
+    {
+        return $this->buildConfigResponse($service->get());
     }
 
     /**
@@ -67,25 +102,88 @@ class RestaurantController extends Controller
      */
     public function publicVendeya()
     {
-        return view('restaurant::vendeya.index');
+        $user = auth()->user();
+        $allowed = $user && $user->levels()->where('value', 'vendeya')->exists();
+
+        if (!$allowed) {
+            abort(403, 'No tiene permiso para usar Vendeya.');
+        }
+
+        $user->loadMissing('restaurant_role');
+
+        if (!$user->api_token) {
+            $user->api_token = Str::random(50);
+            $user->save();
+        }
+
+        $roleCode = optional($user->restaurant_role)->code;
+        if (!$roleCode) {
+            $roleCode = $user->type === 'admin' ? 'ADM' : 'NOTHING';
+        }
+
+        return view('restaurant::vendeya.index', [
+            'vendeyaSession' => [
+                'token' => $user->api_token,
+                'email' => $user->email,
+                'name' => $user->name,
+                'userRole' => $roleCode,
+                'establishmentId' => (string) ($user->establishment_id ?? ''),
+                'sellerId' => (string) $user->id,
+                'sellerName' => $user->name,
+            ],
+        ]);
     }
 
-    public function configVendeya()
+    public function configVendeya(VendeyaConfigurationService $service)
     {
-        return $this->buildConfigResponse([
-            'brandName' => 'Vendeya.pe',
-            'Primary' => '#ff7d00',
-            'Secondary' => '#d5e8e8',
-            'Background' => '#eef5f5',
-            'White' => '#ffffff',
-            'Text' => '#004850',
-            'lightText' => '#a2a5b9',
-            'darkPrimary' => '#121c22',
-            'darkSecondary' => '#1c2a32',
-            'darkrAccent' => '#253945',
-            'darkBackground' => '#1b262c',
-            'darkText' => '#a9a9b2'
-        ]);
+        return $this->buildConfigResponse($service->get());
+    }
+
+    /**
+     * Manifest de la PWA de vendeya: parte del manifest.webmanifest del build y
+     * cambia los íconos por los generados del logo configurado, si existen.
+     */
+    public function manifestVendeya(VendeyaConfigurationService $service, VendeyaLogoService $logoService)
+    {
+        $path = public_path('vendeya/manifest.webmanifest');
+        $manifest = File::exists($path) ? json_decode((string) File::get($path), true) : null;
+
+        if (!is_array($manifest)) {
+            $manifest = [
+                'name' => 'Vendeya.pe - Software',
+                'short_name' => 'Vendeya.pe',
+                'display' => 'standalone',
+                'background_color' => '#ffffff',
+                'theme_color' => '#ffffff',
+                'icons' => [],
+            ];
+        }
+
+        $manifest['id'] = '/vendeya/';
+        $manifest['scope'] = '/vendeya/';
+        $manifest['start_url'] = '/vendeya/app';
+        $manifest['lang'] = 'es';
+
+        $version = $service->get()['logoVersion'] ?? null;
+        $customIcons = $logoService->pwaManifestIcons($version ? (int) $version : null);
+
+        if ($customIcons !== null) {
+            $manifest['icons'] = $customIcons;
+        } else {
+            // Los src del build son relativos: se dejan absolutos para no depender de la URL del manifest.
+            $manifest['icons'] = array_map(static function ($icon) {
+                if (is_array($icon) && isset($icon['src']) && !preg_match('#^(/|https?:)#', $icon['src'])) {
+                    $icon['src'] = '/vendeya/' . $icon['src'];
+                }
+
+                return $icon;
+            }, $manifest['icons'] ?? []);
+        }
+
+        return response()
+            ->json($manifest, 200, [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+            ->header('Content-Type', 'application/manifest+json')
+            ->header('Cache-Control', 'no-cache, must-revalidate, max-age=0');
     }
 
     /**
@@ -97,13 +195,27 @@ class RestaurantController extends Controller
         try {
             $currentHostname = app(\Hyn\Tenancy\Contracts\CurrentHostname::class)?->fqdn;
             $fqdn = $currentHostname ?: request()->getHost();
-            $protocol = request()->getScheme() . '://';
+            $protocol = (config('tenant.force_https', false) || request()->secure() || strtolower(request()->header('X-Forwarded-Proto', '')) === 'https') ? 'https://' : 'http://';
+
+            // WebSocket público (Centrifugo) para las apps mozo/vendeya.
+            // Es un ÚNICO subdominio ws.{dominio-base} por instalación, compartido
+            // por todos los tenants (el canal restaurant:{fqdn} diferencia a cada uno).
+            // Se deriva del fqdn del tenant quitando el label del subdominio:
+            //   1.facturaloperu-pro8.oo  ->  wss://ws.facturaloperu-pro8.oo
+            // OJO: esto NO es CENTRIFUGO_URL del .env (esa es la ruta INTERNA
+            // Laravel->Centrifugo para publicar vía HTTP API dentro de docker).
+            $firstDot = strpos($fqdn, '.');
+            $baseDomain = $firstDot !== false ? substr($fqdn, $firstDot + 1) : $fqdn;
+            $wsScheme = config('tenant.force_https') ? 'wss' : 'ws';
+            $wsUrl = "{$wsScheme}://ws.{$baseDomain}";
+            // $wsUrl = "ws://localhost:8000"; // temporal para desarrollo local, reemplazar por la línea anterior en producción
 
             return response()->json(array_merge([
                 'apiSsl' => $protocol,
                 'apiUrl' => $fqdn,
+                'wsUrl' => $wsUrl,
                 'isStoreEnabled' => 'false',
-            ], $branding));
+            ], $branding))->header('Cache-Control', 'no-store, no-cache, must-revalidate');
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -129,7 +241,7 @@ class RestaurantController extends Controller
             'restaurant_role_id' => $user->restaurant_role_id,
             'restaurant_role_code' => $user->restaurant_role_id ? $user->restaurant_role->code : null,
             'ruc' => $company->number,
-            'app_logo' => $company->app_logo,
+            'app_logo' => $company->logo,
             'app_logo_base64' => '',
             'company' => [
                 'name' => $company->name,
@@ -162,11 +274,20 @@ class RestaurantController extends Controller
     }
 
     public function __construct(){
+        // En un middleware y no en el constructor: Laravel crea el controlador antes de
+        // correr los middlewares; en un host sin tenant la consulta fallaba con un 500.
+        $this->middleware(function ($request, $next) {
+            // Estas rutas no llevan tenant.required: host sin tenant => 404, como en las demás.
+            if (!app(\Hyn\Tenancy\Contracts\CurrentHostname::class)) {
+                abort(404);
+            }
 
-        // Compartir descripción restaurante globalmente usando el modelo Company
-        $companyModel = \App\Models\Tenant\Company::first();
-        $restaurantDescription = self::getRestaurantDescription($companyModel);
-        view()->share('restaurantDescription', $restaurantDescription);
+            // Compartir descripción restaurante globalmente usando el modelo Company
+            $companyModel = \App\Models\Tenant\Company::first();
+            view()->share('restaurantDescription', self::getRestaurantDescription($companyModel));
+
+            return $next($request);
+        });
     }
 
     public function menu($name = null)
@@ -251,19 +372,71 @@ class RestaurantController extends Controller
 
     public function items(Request $request){
 
-        $warehouse_id = auth()->user()->establishment->id;
+        // El almacen se busca por establecimiento: su id no tiene por que coincidir
+        // con el del establecimiento (p. ej. si se borro y recreo alguno).
+        $warehouse_id = optional(Warehouse::forEstablishment(auth()->user()->establishment_id))->id;
 
-        $items = Item::where('apply_restaurant', 1)
+        $configuration = Configuration::first();
+        $enable_list_product = (bool) optional($configuration)->enable_list_product;
+
+        // Agrupar variantes es opt-in (?group_variations=1): el cliente que aun no
+        // implementa el modal sigue recibiendo cada variacion como producto suelto.
+        $group_variations = $request->group_variations == 1;
+
+        $itemsQuery = Item::where('apply_restaurant', 1)
             ->whereNotNull('internal_id')
             ->where(function($query) use ($warehouse_id) {
                 $query->whereHas('warehouses', function ($q) use ($warehouse_id) {
                     $q->where('warehouse_id', $warehouse_id);
                 })->orWhereHas('restaurantSupplies');
             })
-            ->with(['restaurantSupplies'])
-            ->get();
+            // Relaciones que ItemCollection lee fila por fila: sin eager loading cada
+            // producto dispara sus propias consultas (N+1). Los items del set se
+            // serializan completos, por eso llevan tambien sus modificadores.
+            ->with(['restaurantSupplies', 'preparationArea', 'modifierGroups', 'items_sets.modifierGroups'])
+            // Valores de variacion de la propia fila (Talla M, Rojo...): sin esto
+            // variation_label y variation_attributes salen vacios.
+            ->with('variationValues.value.variable');
 
-        $records = new ItemCollection($items);
+        if ($group_variations) {
+            // El padre pasa a ser la tarjeta y sus hijas viajan dentro, con la
+            // misma forma de fila para que la elegida se use como cualquier producto.
+            // Sin este eager loading el resource no toca la relacion (evita N+1) y
+            // variation_variables/variations salen vacios.
+            $itemsQuery->whereNull('parent_item_id')
+                ->withCount('variations')
+                ->with(['variations' => function ($query) use ($enable_list_product) {
+                    $query->whereIsActive()
+                        ->with([
+                            'restaurantSupplies',
+                            'preparationArea',
+                            'modifierGroups',
+                            'items_sets.modifierGroups',
+                            'variationValues.value.variable',
+                        ])
+                        ->orderBy('id');
+
+                    if ($enable_list_product) {
+                        $query->with('item_unit_types.prices.priceLabel');
+                    }
+                }]);
+        }
+
+        if ($enable_list_product) {
+            $itemsQuery->with('item_unit_types.prices.priceLabel');
+        }
+
+        $items = $itemsQuery->get();
+
+        // El stock del almacen en una sola consulta, no una por producto. Las
+        // variaciones entran al mismo precargado: su stock es el que decide el modal.
+        $stock_targets = $group_variations
+            ? $items->concat($items->pluck('variations')->filter()->flatten())
+            : $items;
+
+        Item::preloadStockByWarehouse($stock_targets);
+
+        $records = (new ItemCollection($items))->withConfiguration($configuration);
 
         return [
             'success' => true,
@@ -350,7 +523,10 @@ class RestaurantController extends Controller
             'promotion_id' => $promotion_id,
         ];
 
-        return view('restaurant::items.record', compact('record'));
+        // El layout del plato incluye el menú móvil del ecommerce, que lista las categorías
+        $categories = Category::get();
+
+        return view('restaurant::items.record', compact('record', 'categories'));
     }
 
 
@@ -373,13 +549,25 @@ class RestaurantController extends Controller
         if (auth('ecommerce')->user()) {
             $email_user = auth('ecommerce')->user()->email;
             $history_records = Order::where('apply_restaurant', 1)->where('customer', 'LIKE', '%'.$email_user.'%')
+                    // Relaciones que getCollectionData() lee por cada pedido
+                    ->with([
+                        'status_order',
+                        'payment_status_order',
+                        'shipping_status_order',
+                        'discount_coupon' => function ($query) {
+                            $query->withCount('usages');
+                        },
+                    ])
                     ->get()
                     ->transform(function($row) {
                         /** @var  Order $row */
                         return $row->getCollectionData();
                     })->toArray();
         }
-        return view('restaurant::cart.detail', compact(['configuration','history_records']));
+        // El layout del carrito incluye el menú móvil del ecommerce, que lista las categorías
+        $categories = Category::get();
+
+        return view('restaurant::cart.detail', compact(['configuration','history_records','categories']));
     }
 
     public function paymentCash(Request $request)
@@ -519,7 +707,7 @@ class RestaurantController extends Controller
                 return ['success' => false, 'message' => 'La mesa destino no existe.'];
             }
 
-            DB::transaction(function() use ($table_origin, $table_destination, $defaultTableValues, $tableid_origin, $tableid_destination) {
+            DB::connection('tenant')->transaction(function() use ($table_origin, $table_destination, $defaultTableValues, $tableid_origin, $tableid_destination) {
 
                 $table_destination->update([
                     'status' => $table_origin->status,

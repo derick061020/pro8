@@ -31,10 +31,26 @@ class ValidateDocumentController extends Controller
     public function setToken()
     {
         $auth_api = (new AuthApi())->getToken();
-        if(!$auth_api['success']) return $auth_api;
+
+        if (empty($auth_api['success'])) {
+            $message = $auth_api['message'] ?? 'Error al obtener token de autenticación SUNAT';
+
+            // Sin credenciales de API SUNAT configuradas: error de configuración (500, documentado)
+            if (stripos($message, 'No ha configurado') !== false) {
+                throw new \Exception($message);
+            }
+
+            // SUNAT rechazó las credenciales o no respondió: error de negocio
+            return ['success' => false, 'message' => $message];
+        }
+
         $this->access_token = $auth_api['data']['access_token'] ?? null;
 
-        if(!$this->access_token) throw new Exception('Error al obtener token de autenticación SUNAT');
+        if (!$this->access_token) {
+            return ['success' => false, 'message' => 'Error al obtener token de autenticación SUNAT'];
+        }
+
+        return null;
     }
 
     
@@ -47,12 +63,20 @@ class ValidateDocumentController extends Controller
     public function validateDocument(ValidateDocumentRequest $request)
     {
         
-        $this->setToken();
+        $token_error = $this->setToken();
+        if ($token_error) return $token_error;
+
         $company_number = Company::getRecordIndividualColumn('number');
-        $this->validate_cpe = new ValidateCpe($this->access_token,$company_number, $request->document_type_id, $request->series, $request->number, $request->date_of_issue, $request->total);
+        $this->validate_cpe = new ValidateCpe($this->access_token,$company_number, $request->document_type_id, $request->series, $request->number, $request->date_of_issue, $request->total, $request->input('company_number'));
         $response = $this->validate_cpe->search();
 
-        if(!$response['success']) return $response;
+        // SUNAT puede responder un JSON de error sin "success" (p. ej. {cod, msg})
+        if (empty($response['success'])) {
+            return [
+                'success' => false,
+                'message' => $response['message'] ?? $response['msg'] ?? $response['error_description'] ?? 'SUNAT rechazó la consulta del comprobante.',
+            ];
+        }
 
         $data_response = [
             'message' => $response['message'],

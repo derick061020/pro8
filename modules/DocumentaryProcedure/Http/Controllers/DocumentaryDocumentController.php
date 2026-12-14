@@ -73,7 +73,7 @@ class DocumentaryDocumentController extends Controller
 
 			return response()->json([
                 'data' => null,
-                'message' => 'Documento eliminada de forma correcta.',
+                'message' => 'Documento eliminado de forma correcta.',
                 'succes' => true,
             ], 200);
 		} catch (\Throwable $th) {

@@ -103,7 +103,7 @@
                     <th class="th-cell">Estado</th>
                     <th class="th-cell">Frecuencia</th>
                     <th class="th-cell text-right">Periodos</th>
-                    <th class="th-cell text-right">Dias de prueba</th>
+                    <th class="th-cell text-right">Días de prueba</th>
                     <th class="th-cell text-right">Ítems</th>
                     <th class="th-cell text-right">Monto del plan</th>
                     <th class="th-cell text-right">Suscriptores</th>
@@ -136,7 +136,7 @@
                         <span class="text-muted-sm">{{ row.items.length }}</span>
                     </td>
                     <td class="td-cell text-right">
-                        <span class="plan-total">{{ row.currency.symbol }} {{ row.total }}</span>
+                        <span class="plan-total">{{ row.currency.symbol }} {{ formatDecimal(row.total) }}</span>
                     </td>
                     <td class="td-cell text-right">
                         <span class="text-muted-sm">{{ row.subscribers }}</span>
@@ -292,10 +292,11 @@ import PlansForm from './form.vue'
 import DataTable from '../components/SuscriptionsDataTable.vue'
 import {deletable} from '../../../../../../resources/js/mixins/deletable'
 import {exchangeRate} from "../../../../../../resources/js/mixins/functions";
+import {decimalQuantity} from "@mixins/decimal-quantity";
 
 export default {
     props: ['configuration', 'date'],
-    mixins: [deletable, exchangeRate],
+    mixins: [deletable, exchangeRate, decimalQuantity],
     components: { PlansForm, DataTable },
     data() {
         return {
@@ -349,6 +350,10 @@ export default {
             if (row.periods === undefined) row.periods = 'M';
             this.$store.commit('setFormData', row)
             this.showDialog = true
+        },
+        // Abre la lista de suscripciones filtrada por el plan
+        viewPlanSubscriptions(row) {
+            window.location.href = `/full_suscription/payments?plan_id=${row.id}`;
         },
         clickDelete(id) {
             this.destroy(`/full_suscription/${this.resource}/${id}`).then(() =>

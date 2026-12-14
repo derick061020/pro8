@@ -1,15 +1,14 @@
 <template>
     <el-dialog :title="titleDialog" :visible="showDialog" @close="close" @open="create" @opened="opened"
                :close-on-click-modal="false" append-to-body>
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group" :class="{'has-danger': errors.identity_document_type_id}">
                             <label class="control-label">Tipo Doc. Identidad <span class="text-danger">*</span></label>
-                            <el-select v-model="form.identity_document_type_id" filterable
-                                       popper-class="el-select-identity_document_type" dusk="identity_document_type_id"
-                                       @change="changeIdentityDocType">
+                            <el-select v-model="form.identity_document_type_id" filterable disabled
+                                       popper-class="el-select-identity_document_type" dusk="identity_document_type_id">
                                 <el-option v-for="option in identity_document_types" :key="option.id" :value="option.id"
                                            :label="option.description"></el-option>
                             </el-select>
@@ -24,26 +23,8 @@
                             <!-- <el-input v-model="form.number" :maxlength="maxLength" dusk="number">
                             </el-input> -->
 
-                            <div v-if="api_service_token != false">
-                                <x-input-service :identity_document_type_id="form.identity_document_type_id"
-                                                 v-model="form.number" @search="searchNumber"></x-input-service>
-                            </div>
-                            <div v-else>
-                                <el-input v-model="form.number" :maxlength="maxLength" dusk="number">
-                                    <template
-                                        v-if="form.identity_document_type_id === '6' || form.identity_document_type_id === '1'">
-                                        <el-button type="primary" slot="append" :loading="loading_search"
-                                                   icon="el-icon-search" @click.prevent="searchCustomer">
-                                            <template v-if="form.identity_document_type_id === '6'">
-                                                SUNAT
-                                            </template>
-                                            <template v-if="form.identity_document_type_id === '1'">
-                                                RENIEC
-                                            </template>
-                                        </el-button>
-                                    </template>
-                                </el-input>
-                            </div>
+                            <x-input-service :identity_document_type_id="form.identity_document_type_id"
+                                             v-model="form.number" @search="searchNumber"></x-input-service>
 
                             <small class="form-control-feedback" v-if="errors.number" v-text="errors.number[0]"></small>
                         </div>
@@ -59,7 +40,7 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group" :class="{'has-danger': errors.address}">
-                            <label class="control-label">Dirección fiscal</label>
+                            <label class="control-label">Dirección fiscal <span class="text-danger">*</span></label>
                             <el-input v-model="form.address" dusk="address"></el-input>
                             <small class="form-control-feedback" v-if="errors.address"
                                    v-text="errors.address[0]"></small>
@@ -85,11 +66,11 @@
                 </div>
 
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-1" @click.prevent="close()">Cancelar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit">Guardar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit">Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -121,16 +102,6 @@ export default {
             })
 
     },
-    computed: {
-        maxLength: function () {
-            if (this.form.identity_document_type_id === '6') {
-                return 11
-            }
-            if (this.form.identity_document_type_id === '1') {
-                return 8
-            }
-        }
-    },
     methods: {
         initForm() {
             this.errors = {}
@@ -156,6 +127,7 @@ export default {
                 this.$http.get(`/${this.resource}/record/${this.recordId}`)
                     .then(response => {
                         this.form = response.data.data
+                        this.form.identity_document_type_id = '6'
                     })
             }
         },
@@ -167,18 +139,14 @@ export default {
             const mtc = (this.form.number_mtc || '').trim()
             const hasLetter = /[A-Za-zÁÉÍÓÚáéíóúÑñ]/
 
-            if (!this.form.identity_document_type_id) {
-                errors.identity_document_type_id = ['Seleccione el tipo de documento.']
+            if (!this.form.identity_document_type_id || this.form.identity_document_type_id !== '6') {
+                errors.identity_document_type_id = ['El transportista solo puede registrarse con RUC.']
             }
 
             if (!number) {
                 errors.number = ['El número es obligatorio.']
-            } else if (this.form.identity_document_type_id === '6' && !/^(10|15|16|17|20)\d{9}$/.test(number)) {
+            } else if (!/^(10|15|16|17|20)\d{9}$/.test(number)) {
                 errors.number = ['El RUC debe tener 11 dígitos y un prefijo válido (10, 15, 16, 17 o 20).']
-            } else if (this.form.identity_document_type_id === '1' && !/^\d{8}$/.test(number)) {
-                errors.number = ['El DNI debe tener 8 dígitos.']
-            } else if (this.form.identity_document_type_id !== '6' && this.form.identity_document_type_id !== '1' && !/^[a-zA-Z0-9]{4,15}$/.test(number)) {
-                errors.number = ['El número debe tener entre 4 y 15 caracteres alfanuméricos.']
             }
 
             if (!name) {
@@ -187,7 +155,9 @@ export default {
                 errors.name = ['Ingrese un nombre válido (mínimo 2 caracteres y al menos una letra).']
             }
 
-            if (address && (address.length < 3 || !hasLetter.test(address))) {
+            if (!address) {
+                errors.address = ['La dirección fiscal es obligatoria.']
+            } else if (address.length < 3 || !hasLetter.test(address)) {
                 errors.address = ['Ingrese una dirección válida (mínimo 3 caracteres y al menos una letra).']
             }
 
@@ -199,7 +169,9 @@ export default {
             return Object.keys(errors).length === 0
         },
         submit() {
-            if (!this.validateForm()) return
+            if (!this.validateForm()) {
+                return this.$message.error(Object.values(this.errors)[0][0])
+            }
 
             this.loading_submit = true
             this.$http.post(`/${this.resource}`, this.form)
@@ -213,8 +185,10 @@ export default {
                     }
                 })
                 .catch(error => {
-                    if (error.response.status === 422) {
-                        this.errors = error.response.data
+                    if (error.response && error.response.status === 422) {
+                        this.errors = error.response.data.errors || error.response.data
+                        const first = Object.values(this.errors)[0]
+                        this.$message.error(Array.isArray(first) ? first[0] : (error.response.data.message || 'Revise los datos ingresados.'))
                     } else {
                         console.log(error)
                     }
@@ -240,9 +214,6 @@ export default {
         close() {
             this.$emit('update:showDialog', false)
             this.initForm()
-        },
-        searchCustomer() {
-            this.searchServiceNumberByType()
         },
         searchNumber(data) {
 

@@ -98,6 +98,7 @@ class ItemSetController extends Controller
                 'description' => $row->description,
                 'sale_unit_price' => $row->sale_unit_price,
                 'purchase_unit_price' => $row->purchase_unit_price,
+                'stock' => $row->getStockByWarehouse(),
             ];
         });
 

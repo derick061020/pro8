@@ -17,6 +17,7 @@ class OfficeRequest extends FormRequest
 		return [
 			'name' => ['required', 'max:50', Rule::unique('tenant.documentary_offices', 'name')->ignore($this->id)],
             'description' => 'max:250',
+            'color'       => 'nullable|string|max:255',
 			'active'      => 'required|boolean',
 		];
 	}

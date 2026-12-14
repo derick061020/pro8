@@ -19,6 +19,7 @@ class Kernel extends HttpKernel
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
         \App\Http\Middleware\TrustProxies::class,
+        \App\Http\Middleware\ForceHttps::class,
         \Fruitcake\Cors\HandleCors::class,
     ];
 
@@ -41,7 +42,10 @@ class Kernel extends HttpKernel
         ],
 
         'api' => [
-            'throttle:60,1',
+            \App\Http\Middleware\ForceJsonResponse::class,
+            \App\Http\Middleware\ApiVersionHeader::class,
+            // Límite por usuario definido en RouteServiceProvider (API_RATE_LIMIT).
+            'throttle:api',
             'bindings',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
@@ -57,6 +61,7 @@ class Kernel extends HttpKernel
     protected $routeMiddleware = [
         'auth' => \App\Http\Middleware\Authenticate::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
+        'auth.machine' => \Modules\Sync\Http\Middleware\AuthenticateMachine::class,
         'bindings' => \Illuminate\Routing\Middleware\SubstituteBindings::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
         'can' => \Illuminate\Auth\Middleware\Authorize::class,
@@ -68,6 +73,7 @@ class Kernel extends HttpKernel
         //'module' => \App\Http\Middleware\CheckModule::class,
         'redirect.module' => \App\Http\Middleware\RedirectModule::class,
         'redirect.level' => \App\Http\Middleware\RedirectModuleLevel::class,
+        'access' => \App\Http\Middleware\EnsureAccess::class,
         'locked.tenant' => \App\Http\Middleware\LockedTenant::class,
         //'locked.admin' => \App\Http\Middleware\LockedAdmin::class,
         'tenant.internal.mode' => \App\Http\Middleware\InternalModeTenant::class,
@@ -75,5 +81,27 @@ class Kernel extends HttpKernel
         'check.email.verified' => \Modules\LevelAccess\Http\Middleware\CheckEmailIsVerified::class,
         'enable.guest.register' => \App\Http\Middleware\EnableGuestRegister::class,
         'reseller.system.admin' => \App\Http\Middleware\EnsureResellerSystemAdminPermissions::class,
+        'tenant.required' => \App\Http\Middleware\TenantRequired::class,
+    ];
+
+    /**
+     * Prioridad de Laravel 9 más tenant.required antes de autenticar y de
+     * resolver bindings: en el dominio del sistema las rutas del tenant deben
+     * responder 404 antes de tocar la conexión `tenant`.
+     *
+     * @var string[]
+     */
+    protected $middlewarePriority = [
+        \Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests::class,
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \App\Http\Middleware\TenantRequired::class,
+        \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+        \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
+        \Illuminate\Contracts\Session\Middleware\AuthenticatesSessions::class,
+        \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        \Illuminate\Auth\Middleware\Authorize::class,
     ];
 }

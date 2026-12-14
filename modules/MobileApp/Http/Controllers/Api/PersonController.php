@@ -180,6 +180,14 @@ class PersonController extends Controller
     {
 
         $record = Person::findOrFail($request->id);
+
+        if ($record->isVariousClients()) {
+            return [
+                'success' => false,
+                'message' => Person::variousClientsProtectionMessage('editar'),
+            ];
+        }
+
         $record->fill($request->only('identity_document_type_id', 'number', 'name', 'trade_name', 'address', 'telephone', 'email'));
 
         $location_id = $request->input('location_id');
@@ -270,6 +278,14 @@ class PersonController extends Controller
     public function changeEnabled($id, $enabled)
     {
         $record = Person::findOrFail($id);
+
+        if ($record->isVariousClients()) {
+            return [
+                'success' => false,
+                'message' => Person::variousClientsProtectionMessage('inhabilitar'),
+            ];
+        }
+
         $record->enabled = $enabled;
         $record->save();
         $type = $record->getTitlePersonDescription();

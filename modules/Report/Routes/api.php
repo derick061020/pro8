@@ -1,9 +1,7 @@
 <?php
 
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
-if ($hostname) {
-    Route::domain($hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth:api', 'locked.tenant'])->group(function () {
             Route::prefix('reports')->group(function(){
                 Route::get('quotations', 'Api\ReportController@quotations');
@@ -13,5 +11,3 @@ if ($hostname) {
         });
 
     });
-
-}

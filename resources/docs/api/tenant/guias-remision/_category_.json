@@ -1,0 +1,10 @@
+{
+  "label": "Guías de remisión",
+  "icon": "truck-delivery",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "slug": "guias-remision",
+    "description": "Emisión, envío y consulta de guías de remisión."
+  }
+}

@@ -1,6 +1,10 @@
 <?php
 
 namespace App\CoreFacturalo;
+
+use App\CoreFacturalo\Helpers\Template\TemplateHelper;
+use App\Models\Tenant\Establishment;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 
 class Template
@@ -16,7 +20,7 @@ class Template
 
         $path_template =  $this->validate_template($base_template, $template, $format_pdf);
         // Log::info($document);
-        return self::render($path_template, $company, $document, $configuration);
+        return $this->render($path_template, $company, $document, $configuration, true);
     }
 
     public function preprintedpdf($base_template, $template, $company, $format_pdf)
@@ -32,14 +36,73 @@ class Template
 
     public function xml($template, $company, $document)
     {
-        return self::render('xml.'.$template, $company, $document, null);
+        return $this->render('xml.'.$template, $company, $document, null);
     }
 
-    private function render($view, $company, $document, $configuration = null)
+    private function render($view, $company, $document, $configuration = null, $syncEstablishmentLogo = false)
     {
-        view()->addLocation(__DIR__.'/Templates');
+        $restore = $syncEstablishmentLogo
+            ? $this->overrideEstablishmentLogoForPdf($document)
+            : static function () {};
 
-        return view($view, compact('company', 'document', 'configuration'))->render();
+        try {
+            view()->addLocation(__DIR__.'/Templates');
+
+            return view($view, compact('company', 'document', 'configuration'))->render();
+        } finally {
+            $restore();
+        }
+    }
+
+    /**
+     * El PDF lee documents.establishment (JSON congelado). Si la sucursal
+     * ya no tiene logo, o el archivo ya no existe, se quita solo en memoria
+     * para que las plantillas usen el de empresa. No se guarda el documento.
+     */
+    private function overrideEstablishmentLogoForPdf($document): callable
+    {
+        $noop = static function () {};
+
+        if (!$document instanceof Model) {
+            return $noop;
+        }
+
+        $attributes = $document->getAttributes();
+        if (!array_key_exists('establishment', $attributes) || empty($attributes['establishment'])) {
+            return $noop;
+        }
+
+        $encoded = $attributes['establishment'];
+        $raw = is_string($encoded) ? json_decode($encoded, true) : (is_array($encoded) ? $encoded : null);
+        if (!is_array($raw)) {
+            return $noop;
+        }
+
+        $hasLive = false;
+        $liveLogo = null;
+        if (!empty($document->establishment_id)) {
+            $liveLogo = Establishment::where('id', $document->establishment_id)->value('logo');
+            $hasLive = true;
+        }
+
+        $snapshot = isset($raw['logo']) && $raw['logo'] !== '' && $raw['logo'] !== null
+            ? (string) $raw['logo']
+            : null;
+        $resolved = TemplateHelper::establishmentLogoForPdf($snapshot, $hasLive, $liveLogo);
+
+        if ($snapshot === $resolved) {
+            return $noop;
+        }
+
+        $raw['logo'] = $resolved;
+        $attributes['establishment'] = json_encode($raw);
+        $document->setRawAttributes($attributes, false);
+
+        return static function () use ($document, $encoded) {
+            $attrs = $document->getAttributes();
+            $attrs['establishment'] = $encoded;
+            $document->setRawAttributes($attrs, false);
+        };
     }
 
     private function preprintedrender($view, $company)
@@ -137,7 +200,7 @@ class Template
     public function pdfWithoutFormat($base_template, $template, $company, $document)
     {
         $path_template =  $this->validateTemplateWithoutFormat($base_template, $template);
-        return self::render($path_template, $company, $document);
+        return $this->render($path_template, $company, $document, null, true);
     }
 
 

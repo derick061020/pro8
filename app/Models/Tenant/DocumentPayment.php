@@ -27,11 +27,17 @@ class DocumentPayment extends ModelTenant
         'change',
         'payment',
         'payment_received',
+        // Repite lo cobrado en una nota de venta: no entra al libro de caja.
+        'from_sale_note',
+        // Repite un adelanto cobrado en una cotizacion: no entra al libro de caja.
+        'from_quotation',
     ];
 
     protected $casts = [
         'date_of_payment' => 'date',
         'payment_received' => 'bool',
+        'from_sale_note' => 'bool',
+        'from_quotation' => 'bool',
     ];
 
     public function payment_method_type()

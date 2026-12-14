@@ -26,6 +26,7 @@ class WarehouseController extends Controller
     public function records(Request $request)
     {
         $records = Warehouse::where($request->column, 'like', "%{$request->value}%")
+                            ->with('establishment')
                             ->orderBy('description');
 
         return new WarehouseCollection($records->paginate(config('tenant.items_per_page')));

@@ -1,0 +1,10 @@
+{
+  "label": "Mensajería",
+  "icon": "mail",
+  "position": 40,
+  "link": {
+    "type": "generated-index",
+    "slug": "mensajeria",
+    "description": "Envío de comprobantes y mensajes por WhatsApp (QR o Cloud API)."
+  }
+}

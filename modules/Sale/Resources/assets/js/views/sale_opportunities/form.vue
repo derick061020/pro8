@@ -186,24 +186,24 @@
                                             <td class="text-end">{{ row.quantity }}</td>
                                             <!-- <td class="text-end">{{currency_type.symbol}} {{row.unit_price}}</td> -->
                                             <td class="text-end">{{ currency_type.symbol }}
-                                                {{ getFormatUnitPriceRow(row.unit_price) }}
+                                                {{ formatDecimal(getFormatUnitPriceRow(row.unit_price)) }}
                                             </td>
 
-                                            <td class="text-end">{{ currency_type.symbol }} {{ row.total_value }}</td>
+                                            <td class="text-end">{{ currency_type.symbol }} {{ formatDecimal(row.total_value) }}</td>
                                             <!--<td class="text-end">{{ currency_type.symbol }} {{ row.total_charge }}</td>-->
-                                            <td class="text-end">{{ currency_type.symbol }} {{ row.total }}</td>
+                                            <td class="text-end">{{ currency_type.symbol }} {{ formatDecimal(row.total) }}</td>
                                             <td class="text-end">
                                                 <button
-                                                    class="btn waves-effect waves-light btn-xs btn-info"
+                                                    class="btn btn-xs btn-info btn-shad"
                                                     type="button"
                                                     @click="clickEditItem(row, index)"
                                                 >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
                                                 </button>
                                                 <button type="button"
-                                                        class="btn waves-effect waves-light btn-xs btn-danger ms-1"
+                                                        class="btn btn-xs btn-danger btn-shad ms-1"
                                                         @click.prevent="clickRemoveItem(index)">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
@@ -216,7 +216,7 @@
                             </div>
                             <div class="col-lg-12 col-md-6 d-flex flex-column align-items-start">
                                 <div class="pb-2">
-                                    <button type="button" class="btn waves-effect waves-light btn-primary"
+                                    <button type="button" class="btn btn-primary"
                                             @click.prevent="clickAddItem">+ Agregar Producto
                                     </button>
                                 </div>
@@ -232,20 +232,20 @@
 
                             <div class="col-md-4">
                                 <p class="text-end" v-if="form.total_exportation > 0">OP.EXPORTACIÓN:
-                                    {{ currency_type.symbol }} {{ form.total_exportation }}</p>
+                                    {{ currency_type.symbol }} {{ formatDecimal(form.total_exportation) }}</p>
                                 <p class="text-end" v-if="form.total_free > 0">OP.GRATUITAS: {{
                                         currency_type.symbol
-                                    }} {{ form.total_free }}</p>
+                                    }} {{ formatDecimal(form.total_free) }}</p>
                                 <p class="text-end" v-if="form.total_unaffected > 0">OP.INAFECTAS:
-                                    {{ currency_type.symbol }} {{ form.total_unaffected }}</p>
+                                    {{ currency_type.symbol }} {{ formatDecimal(form.total_unaffected) }}</p>
                                 <p class="text-end" v-if="form.total_exonerated > 0">OP.EXONERADAS:
-                                    {{ currency_type.symbol }} {{ form.total_exonerated }}</p>
+                                    {{ currency_type.symbol }} {{ formatDecimal(form.total_exonerated) }}</p>
                                 <p class="text-end" v-if="form.total_taxed > 0">OP.GRAVADA: {{ currency_type.symbol }}
-                                    {{ form.total_taxed }}</p>
+                                    {{ formatDecimal(form.total_taxed) }}</p>
                                 <p class="text-end" v-if="form.total_igv > 0">IGV: {{ currency_type.symbol }}
-                                    {{ form.total_igv }}</p>
+                                    {{ formatDecimal(form.total_igv) }}</p>
                                 <h3 class="text-end" v-if="form.total > 0"><b>TOTAL A
-                                    PAGAR: </b>{{ currency_type.symbol }} {{ form.total }}</h3>
+                                    PAGAR: </b>{{ currency_type.symbol }} {{ formatDecimal(form.total) }}</h3>
                             </div>
 
                         </div>
@@ -255,7 +255,7 @@
 
                     <div class="form-actions footer-card-default text-end mt-4 ps-4 pe-4 pb-3 pt-3 d-flex justify-content-between">
                         <el-button class="second-buton btn btn-default second-buton-default" @click.prevent="close()">Cancelar</el-button>
-                        <el-button class="submit btn btn-primary btn-submit-default" type="primary" native-type="submit" :loading="loading_submit"
+                        <el-button class="btn btn-primary btn-submit-default" type="primary" native-type="submit" :loading="loading_submit"
                                    v-if="form.items.length > 0">Generar
                         </el-button>
                     </div>
@@ -296,9 +296,11 @@
 
 <script>
 import SaleOpportunityFormItem from './partials/item.vue'
+import {defaultCurrencyTypeId} from '@helpers/default-currency'
 import PersonForm from '@views/persons/form.vue'
 import SaleOpportunityOptions from './partials/options.vue'
 import {functions, exchangeRate} from '@mixins/functions'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 import {calculateRowItem} from '@helpers/functions'
 import Logo from '@views/companies/logo.vue'
 
@@ -336,7 +338,7 @@ export default {
         }
     },
     components: {SaleOpportunityFormItem, PersonForm, SaleOpportunityOptions, Logo},
-    mixins: [functions, exchangeRate],
+    mixins: [functions, exchangeRate, decimalQuantity],
     data() {
         return {
             resource: 'sale-opportunities',
@@ -357,6 +359,7 @@ export default {
             establishments: [],
             establishment: null,
             currency_type: {},
+            configuration: null,
             saleOpportunityNewId: null,
             activePanel: 0,
             loading_search: false,
@@ -379,7 +382,8 @@ export default {
                 this.establishments = response.data.establishments
                 this.all_customers = response.data.customers
                 this.company = response.data.company
-                this.form.currency_type_id = (this.currency_types.length > 0) ? this.currency_types[0].id : null
+                this.configuration = response.data.configuration
+                this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, this.configuration)
                 this.form.establishment_id = (this.establishments.length > 0) ? this.establishments[0].id : null
 
                 this.changeEstablishment()
@@ -496,7 +500,7 @@ export default {
         resetForm() {
             this.activePanel = 0
             this.initForm()
-            this.form.currency_type_id = (this.currency_types.length > 0) ? this.currency_types[0].id : null
+            this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, this.configuration)
             this.form.establishment_id = (this.establishments.length > 0) ? this.establishments[0].id : null
             this.changeEstablishment()
             this.changeDateOfIssue()

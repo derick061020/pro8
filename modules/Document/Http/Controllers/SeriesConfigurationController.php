@@ -64,7 +64,9 @@ class SeriesConfigurationController extends Controller
         $establishmentId = auth()->user()->establishment_id;
         $document_type_ids = ['01', '03', '07', '08','09', '31'];
 
-        if ((bool) optional(Configuration::first())->isNrus()) {
+        $is_nrus = (bool) optional(Configuration::first())->isNrus();
+
+        if ($is_nrus) {
             $document_type_ids = array_values(array_intersect($document_type_ids, SeriesCodeGenerator::nrusDocumentTypeIds()));
         }
 
@@ -72,6 +74,7 @@ class SeriesConfigurationController extends Controller
 
         $series = Series::whereIn('document_type_id', $document_type_ids)
                         ->where('establishment_id', $establishmentId)
+                        ->when($is_nrus, fn ($query) => SeriesCodeGenerator::restrictToNrus($query))
                         ->doesntHave('series_configurations')
                         // ->doesntHave('documents')
                         ->get();

@@ -159,8 +159,8 @@
         {
             return [
                 'cat_period_id' => 'Periodos',
-                'name' => 'Descripción',
-                'description' => 'Nombre',
+                'name' => 'Nombre',
+                'description' => 'Descripción',
             ];
 
         }
@@ -227,7 +227,8 @@
         public function getLocationCascade()
         {
             $locations = [];
-            $departments = Department::where('active', true)->get();
+            // provincias y distritos en una sola carga (antes: una consulta por departamento y por provincia)
+            $departments = Department::where('active', true)->with('provinces.districts')->get();
             foreach ($departments as $department) {
                 $children_provinces = [];
                 foreach ($department->provinces as $province) {

@@ -27,7 +27,7 @@ class TechnicalServicePaymentController extends Controller
     public function tables()
     {
         return [
-            'payment_method_types' => PaymentMethodType::all(),
+            'payment_method_types' => PaymentMethodType::getPaymentMethodTypes(),
             'payment_destinations' => $this->getPaymentDestinations()
         ];
     }

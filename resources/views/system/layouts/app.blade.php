@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="sidebar-light sidebar-left-big-icons dashboard-system">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <meta name="googlebot" content="noindex">
     <meta name="robots" content="noindex">
 
@@ -10,6 +10,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>Facturación Electrónica</title>
+
+    @include('system.layouts.partials.favicon')
 
     <!-- Scripts -->
 
@@ -29,10 +31,16 @@
     <link rel="stylesheet" href="{{ asset('porto-light/vendor/datatables/media/css/dataTables.bootstrap4.css') }}" />
     <link rel="stylesheet" href="{{ asset('porto-light/css/theme.css') }}" />
     <link rel="stylesheet" href="{{ asset('porto-light/css/custom.css') }}" />
-    <link rel="stylesheet" href="{{ asset('theme/admin_styles.css') }}" />
+    <link rel="stylesheet" href="{{ asset('theme/admin_styles.css') }}?v={{ filemtime(public_path('theme/admin_styles.css')) }}" />
     @if (file_exists(public_path('theme/custom_styles.css')))
         <link rel="stylesheet" href="{{ asset('theme/custom_styles.css') }}" />
     @endif
+
+    {{-- Iconografía Tabler sobre las clases .fa-* existentes --}}
+    <link rel="stylesheet" href="{{ asset('porto-light/css/icons-tabler.css') }}?v={{ filemtime(public_path('porto-light/css/icons-tabler.css')) }}" />
+
+    {{-- Capa móvil global: siempre al final para ganar la cascada --}}
+    <link rel="stylesheet" href="{{ asset('porto-light/css/mobile.css') }}?v={{ filemtime(public_path('porto-light/css/mobile.css')) }}" />
 
     {{--<link rel="stylesheet" href="https://cdn.datatables.net/1.10.19/css/dataTables.bootstrap4.min.css" />--}}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/limonte-sweetalert2/7.26.29/sweetalert2.min.css" />
@@ -72,7 +80,7 @@
     @vite(['resources/js/system.js'])
 </head>
 <body class="pr-0">
-    <section class="body">
+    <section class="body" id="main-wrapper">
         <!-- start: header -->
         @include('system.layouts.partials.header')
         <!-- end: header -->
@@ -80,10 +88,11 @@
             <!-- start: sidebar -->
             @include('system.layouts.partials.sidebar')
             <!-- end: sidebar -->
-            <section role="main" class="content-body" id="main-wrapper">
+            <section role="main" class="content-body">
               @yield('content')
             </section>
         </div>
+        <system-help-drawer></system-help-drawer>
     </section>
 
     <!-- Vendor -->

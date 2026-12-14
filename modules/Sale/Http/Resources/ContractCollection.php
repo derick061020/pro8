@@ -2,10 +2,13 @@
 
 namespace Modules\Sale\Http\Resources;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class ContractCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -14,6 +17,9 @@ class ContractCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // Relaciones que cada fila lee al transformarse: se cargan una sola vez
+        $this->loadCollectionRelations(['quotation']);
+
         return $this->collection->transform(function ($row, $key) {
 
 

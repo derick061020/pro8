@@ -24,6 +24,7 @@ export default {
   },
   data() {
     return {
+      fetchSeq: 0,
       labels: [],
       income: [],
       egress: [],
@@ -98,7 +99,9 @@ export default {
       if (warning) this.egressColor = warning;
     },
     fetchData() {
+      const request = ++this.fetchSeq;
       this.$http.get("/dashboard/cash-flow", { params: this.filters || {} }).then((response) => {
+        if (request !== this.fetchSeq) return;
         const data = response.data;
         this.labels = data.labels || [];
         this.income = data.income || [];

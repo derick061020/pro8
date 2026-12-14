@@ -67,18 +67,18 @@
     <!-- Fontawesome -->
     <link rel="stylesheet" href="{{ asset('porto-ecommerce/assets/font-awesome/css/fontawesome-all.min.css') }}">
 
-    <link rel="stylesheet" href="{{ asset('porto-light/css/styles_orders.css') }}" />
+    <link rel="stylesheet" href="{{ asset('porto-light/css/styles_orders.css') }}?v={{ filemtime(public_path('porto-light/css/styles_orders.css')) }}" />
 </head>
 <body>
     <div class="page-wrapper">
         @include('restaurant::layouts.partials.header')
         @include('ecommerce::layouts.partials_ecommerce.header_bottom_sticky')
-        <main class="main">
+        <main class="main restaurant-cart-main">
             <nav aria-label="breadcrumb" class="breadcrumb-nav">
                 <div class="container">
                     <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="{{url('ecommerce')}}"><i class="icon-home"></i></a></li>
-                        <li class="breadcrumb-item active" aria-current="page">Shopping Cart</li>
+                        <li class="breadcrumb-item"><a href="/pedidos" aria-label="Inicio"><i class="icon-home"></i></a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Carrito</li>
                     </ol>
                 </div><!-- End .container -->
             </nav>

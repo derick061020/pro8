@@ -1,0 +1,10 @@
+{
+    "label": "Empresa",
+    "position": 2,
+    "icon": "building",
+    "link": {
+        "type": "generated-index",
+        "slug": "configuracion/empresa",
+        "description": "Los datos de tu empresa, la configuración avanzada, el giro de negocio, el correo, el link de pago y WhatsApp."
+    }
+}

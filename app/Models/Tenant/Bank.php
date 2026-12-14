@@ -2,6 +2,7 @@
 
     namespace App\Models\Tenant;
 
+    use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
     use Carbon\Carbon;
     use Hyn\Tenancy\Traits\UsesTenantConnection;
     use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +28,10 @@
      */
     class Bank extends ModelTenant
     {
+        use CachesCatalogQueries;
+
+        protected $catalogCacheTtl = 3600;
+
         use UsesTenantConnection;
 
         protected $casts = [

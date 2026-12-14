@@ -13,19 +13,16 @@
                 <div class="col-lg-12 col-md-12 col-sm-12 container-tabs">
                     <el-tabs v-model="activeName">
                         <el-tab-pane label="A4" name="first" v-if="!isNrus">
-                            <iframe :src="`${form.print_a4}?cache_bust=${Date.now()}`" width="100%" height="400px"/>
+                            <iframe v-if="form.print_a4" :src="`${form.print_a4}?cache_bust=${Date.now()}`" width="100%" height="400px"/>
                         </el-tab-pane>
                         <el-tab-pane label="Ticket 80mm" name="fourth" v-if="ShowTicket80">
-                            <iframe :src="`${form.print_ticket}?cache_bust=${Date.now()}`" type="application/pdf" width="100%" height="400px"/>
+                            <iframe v-if="form.print_ticket" :src="`${form.print_ticket}?cache_bust=${Date.now()}`" type="application/pdf" width="100%" height="400px"/>
                         </el-tab-pane>
                         <el-tab-pane label="Ticket 58mm" name="third" v-if="ShowTicket58">
-                            <iframe :src="`${form.print_ticket_58}?cache_bust=${Date.now()}`" type="application/pdf" width="100%" height="400px"/>
-                        </el-tab-pane>
-                        <el-tab-pane label="Ticket 50mm" name="fifth" v-if="ShowTicket50">
-                            <iframe :src="`${form.print_ticket_50}?cache_bust=${Date.now()}`" type="application/pdf" width="100%" height="400px"/>
+                            <iframe v-if="form.print_ticket_58" :src="`${form.print_ticket_58}?cache_bust=${Date.now()}`" type="application/pdf" width="100%" height="400px"/>
                         </el-tab-pane>
                         <el-tab-pane label="A5" name="second" v-if="!isNrus">
-                            <iframe :src="`${form.print_a5}?cache_bust=${Date.now()}`" type="application/pdf" width="100%" height="400px"/>
+                            <iframe v-if="form.print_a5" :src="`${form.print_a5}?cache_bust=${Date.now()}`" type="application/pdf" width="100%" height="400px"/>
                         </el-tab-pane>
                     </el-tabs>
                     <!--<el-tabs v-model="activeName">
@@ -37,9 +34,6 @@
                         </el-tab-pane>
                         <el-tab-pane label="Ticket 58mm" name="third" v-if="ShowTicket58">
                             <iframe :src="form.print_ticket_58" type="application/pdf" width="100%" height="400px"/>
-                        </el-tab-pane>
-                        <el-tab-pane label="Ticket 50mm" name="fifth" v-if="ShowTicket50">
-                            <iframe :src="form.print_ticket_50" type="application/pdf" width="100%" height="400px"/>
                         </el-tab-pane>
                         <el-tab-pane label="A5" name="second">
                             <iframe :src="form.print_a5" type="application/pdf" width="100%" height="400px"/>
@@ -64,11 +58,6 @@
                         <br>
                         <span>PDF TICKET 58mm</span>
                     </a>
-                    <a :href="`https://docs.google.com/viewer?url=${form.print_ticket_50}?format=pdf`" class="btn mx-3 btn-primary btn-lg" target="_BLANK">
-                        <i class="far fa-file-pdf"></i>
-                        <br>
-                        <span>PDF TICKET 50mm</span>
-                    </a>
                     <a :href="`https://docs.google.com/viewer?url=${form.print_ticket}?format=pdf`" class="btn mx-3 btn-primary btn-lg" target="_BLANK">
                         <i class="far fa-file-pdf"></i>
                         <br>
@@ -83,7 +72,7 @@
                     </el-input>
                 </div>
                 <div class="col-md-6"
-                    v-if="!config.qr_api_enable_ws">
+                    v-if="!config || !config.qr_api_enable_ws">
                     <el-input v-model="form.customer_telephone">
                         <template slot="prepend">+51</template>
                         <el-button slot="append"
@@ -114,7 +103,7 @@
                 </template>
                 <div class="form-actions text-end pt-2">
                     <template v-if="showClose">
-                        <el-button @click="clickClose">Cerrar</el-button>
+                        <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
                     </template>
                     <template v-else>
                         <el-button class="me-2" @click="clickFinalize">Ir al listado</el-button>
@@ -173,8 +162,9 @@ export default {
         this.initForm()
         this.loadConfiguration(this.$store)
         this.configuration = this.$store.state.config;
-        console.log('this.configuration asignado:', this.configuration);
-        this.$store.commit('setConfiguration', this.configuration)
+        if (this.configuration) {
+            this.$store.commit('setConfiguration', this.configuration)
+        }
 
     },
     mounted() {
@@ -198,11 +188,6 @@ export default {
             const value = this.config && this.config.show_ticket_80 !== undefined && this.config.show_ticket_80 !== null ? this.config.show_ticket_80 : false;
             console.log('ShowTicket80:', value);
             return value;
-        },
-        ShowTicket50() {
-            const value = this.config && this.config.show_ticket_50 !== undefined && this.config.show_ticket_50 !== null ? this.config.show_ticket_50 : false;
-            console.log('ShowTicket50:', value);
-            return value;
         }
     },
     methods: {
@@ -225,7 +210,7 @@ export default {
         create() {
             // En NRUS no hay A4/A5; seleccionar la primera pestaña de ticket disponible
             if (this.isNrus) {
-                this.activeName = this.ShowTicket80 ? 'fourth' : (this.ShowTicket58 ? 'third' : (this.ShowTicket50 ? 'fifth' : 'first'));
+                this.activeName = this.ShowTicket80 ? 'fourth' : (this.ShowTicket58 ? 'third' : 'first');
             }
             this.$http.get(`/${this.resource}/record/${this.recordId}`)
                 .then(response => {

@@ -1,4 +1,7 @@
 
+if (typeof qz === 'undefined') {
+    // QZ Tray solo se carga en las pantallas que imprimen con ese complemento.
+} else {
   qz.security.setCertificatePromise(function(resolve, reject) {
       //Preferred method - from server
 //        $.ajax("assets/signing/digital-certificate.txt").then(resolve, reject);
@@ -102,3 +105,4 @@
             })
         };
     });
+}

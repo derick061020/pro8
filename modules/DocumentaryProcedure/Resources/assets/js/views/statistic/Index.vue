@@ -117,7 +117,7 @@
                          style="margin-top:29px">
                         <el-button
                             :loading="loading"
-                            class="submit me-2"
+                            class="me-2"
                             icon="el-icon-search"
                             type="primary"
                             @click.prevent="onFilter">
@@ -127,7 +127,6 @@
 
                             <el-button
                                 v-if="total  > 0"
-                                class="submit"
                                 icon="el-icon-tickets"
                                 type="danger"
                                 @click.prevent="clickDownload('pdf')">

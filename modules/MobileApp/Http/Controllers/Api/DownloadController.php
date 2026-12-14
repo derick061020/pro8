@@ -30,9 +30,14 @@ class DownloadController extends Controller
     public function documentPrintPdf($model, $external_id, $format, $extend_pdf_height = 0) 
     {
         $path_model = "App\\Models\\Tenant\\".ucfirst($model);
+        if (!class_exists($path_model)) {
+            abort(404, "El recurso solicitado no existe.");
+        }
         $document = $path_model::where('external_id', $external_id)->first();
 
-        if (!$document) throw new Exception("El código {$external_id} es inválido, no se encontro documento relacionado");
+        if (!$document) {
+            abort(404, "El código {$external_id} es inválido, no se encontro documento relacionado");
+        }
 
         $html = $this->getHtmlPdf($model, $document, $format);
 
@@ -88,10 +93,6 @@ class DownloadController extends Controller
 
         switch ($format) 
         {
-            case 'ticket_50':
-                $size_width = 45;
-                break;
-            
             case 'ticket_58':
                 $size_width = 56;
                 break;

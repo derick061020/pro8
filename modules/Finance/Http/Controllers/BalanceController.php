@@ -4,6 +4,7 @@
 
     use App\Models\Tenant\BankAccount;
     use App\Models\Tenant\Cash;
+    use App\Services\Tenant\CashLedger;
     use App\Models\Tenant\Company;
     use App\Models\Tenant\Configuration;
     use App\Models\Tenant\Establishment;
@@ -21,6 +22,7 @@
     use Modules\Finance\Exports\BalanceExport;
     use Modules\Finance\Models\GlobalPayment;
     use Modules\Finance\Traits\FinanceTrait;
+    use Illuminate\Support\Facades\DB;
     use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
     class BalanceController extends Controller
@@ -68,8 +70,13 @@
         {
             $data['records'] = $record;
             $data['totals'] = [];
+            // La fila de cobros mal registrados con destino caja se muestra pero no suma.
+            $record = collect($record)->reject(fn ($row) => !empty($row['excluded_from_totals']));
 
-            $data['totals']['t_initial_balance'] = $this::FormatNumber($record->sum('initial_balance'));
+            // La caja no tiene saldo inicial ('-'): solo suman las cuentas
+            $data['totals']['t_initial_balance'] = $this::FormatNumber($record->sum(function ($row) {
+                return is_numeric($row['initial_balance']) ? (float) $row['initial_balance'] : 0;
+            }));
             $data['totals']['t_documents'] = $this::FormatNumber($record->sum('document_payment'));
             $data['totals']['t_sale_notes'] = $this::FormatNumber($record->sum('sale_note_payment'));
             $data['totals']['t_quotations'] = $this::FormatNumber($record->sum('quotation_payment'));
@@ -81,10 +88,14 @@
             $data['totals']['t_purchases'] = $this::FormatNumber($record->sum('purchase_payment'));
             $data['totals']['t_bank_loan'] = $this::FormatNumber($record->sum('bank_loan'));
             $data['totals']['t_bank_loan_payment'] = $this::FormatNumber($record->sum('bank_loan_payment'));
+            $data['totals']['t_transfers'] = $this::FormatNumber($record->sum('transfer_beween_account'));
             return $data;
         }
 
         /**
+         * Filas del Balance: una por cuenta bancaria, CAJA GENERAL y, si hay,
+         * los cobros no efectivo registrados con destino caja (no suman).
+         *
          * @param array $request
          *
          * @return \Illuminate\Database\Eloquent\Collection|Collection
@@ -93,6 +104,7 @@
         {
             set_time_limit(3900);
 
+            $currency = ($request['currency_type_id'] ?? 'PEN') === 'USD' ? 'USD' : 'PEN';
             $data_of_period = $this->getDatesOfPeriod($request);
 
             $params = (object)[
@@ -100,23 +112,79 @@
                 'date_end' => $data_of_period['d_end'],
             ];
 
-            $bank_accounts = BankAccount::where('currency_type_id', $request['currency_type_id'])
-            ->with(['global_destination' => function ($query) use ($params) {
-                $query->whereFilterPaymentType($params);
-            }])
+            $bank_accounts = BankAccount::where('currency_type_id', $currency)
+                ->with(['global_destination' => function ($query) use ($params) {
+                    $query->whereFilterPaymentType($params);
+                }, 'bank'])
                 ->get();
 
-            $all_cash = GlobalPayment::whereFilterPaymentType($params)
-                ->with(['payment'])
-                ->whereDestinationType(Cash::class)
-                ->get();
-            $balance_by_bank_acounts = $this->getBalanceByBankAcounts($bank_accounts, $request['currency_type_id']);
-            $balance_by_cash = $this->getBalanceByCash($all_cash, $request['currency_type_id']);
+            $balance_by_bank_acounts = $this->getBalanceByBankAcounts($bank_accounts, $currency, [
+                'date_start' => $params->date_start,
+                'date_end' => $params->date_end,
+                'previous' => $this->bankPaymentsBefore($bank_accounts, $params->date_start),
+            ]);
 
-            return $balance_by_bank_acounts->push($balance_by_cash);
-
+            return $balance_by_bank_acounts->toBase()->merge($this->cashRows($params->date_start, $params->date_end, $currency))->values();
         }
 
+        /**
+         * Pagos de cada cuenta anteriores al periodo, para su saldo de arrastre.
+         *
+         * @return array cuenta_id => Collection
+         */
+        private function bankPaymentsBefore($bank_accounts, $date_start)
+        {
+            if (!$date_start || $bank_accounts->isEmpty()) {
+                return [];
+            }
+
+            $params = (object)[
+                'date_start' => null,
+                'date_end' => Carbon::parse($date_start)->subDay()->format('Y-m-d'),
+            ];
+
+            return GlobalPayment::where('destination_type', BankAccount::class)
+                ->whereIn('destination_id', $bank_accounts->pluck('id'))
+                ->whereFilterPaymentType($params)
+                ->with('payment')
+                ->get()
+                ->groupBy('destination_id')
+                ->all();
+        }
+
+        /**
+         * CAJA GENERAL desde el libro de caja: la suma del arqueo de las cajas
+         * activas en el periodo.
+         *
+         * @return array
+         */
+        private function cashRows($date_start, $date_end, $currency)
+        {
+            $summary = app(CashLedger::class)->periodSummary($date_start, $date_end, $currency);
+            $count = count($summary['cash_ids']);
+
+            $rows = [$this->cashRow('cash', 'CAJA GENERAL'.($count ? " ({$count} ".($count === 1 ? 'caja' : 'cajas').')' : ''), $summary['cash'])];
+
+            $misfiled = $summary['misfiled'];
+            if (collect($misfiled)->except('balance')->filter(fn ($value) => $value != 0)->isNotEmpty()) {
+                $rows[] = $this->cashRow('cash_misfiled', 'Registrado con destino caja (no es efectivo, no suma)', $misfiled) + [
+                    'excluded_from_totals' => true,
+                ];
+            }
+
+            return $rows;
+        }
+
+        private function cashRow($id, $description, array $columns)
+        {
+            $row = ['id' => $id, 'description' => $description, 'bank_loan' => '0.00', 'bank_loan_payment' => '0.00'];
+
+            foreach ($columns as $key => $value) {
+                $row[$key] = $this::FormatNumber($value);
+            }
+
+            return $row;
+        }
 
         /**
          * @param Request $request
@@ -132,7 +200,8 @@
                 : auth()->user()->establishment;
             $records = $this->getRecords($request->all());
             $data = $this->setTotals([], $records);
-            $pdf = PDF::loadView('finance::balance.report_pdf', compact('records', 'company', 'establishment', 'data'));
+            $data['symbol'] = $request->currency_type_id === 'USD' ? '$' : 'S/';
+            $pdf = PDF::loadView('finance::balance.report_pdf', compact('records', 'company', 'establishment', 'data'))->setPaper('a4', 'landscape');
             $filename = 'Balance_' . date('YmdHis');
 
             return $pdf->download($filename . '.pdf');
@@ -153,6 +222,7 @@
                 : auth()->user()->establishment;
             $records = $this->getRecords($request->all());
             $data = $this->setTotals([], $records);
+            $data['symbol'] = $request->currency_type_id === 'USD' ? '$' : 'S/';
             $balance = new BalanceExport();
             $balance
                 ->records($records)
@@ -167,8 +237,25 @@
 
         public function getBankAcounts()
         {
-            $banks = BankAccount::where('status', 1)->get()->transform(function ($bank) {
+            // El saldo que ve el modal es el mismo del Balance y de la validacion
+            // del traspaso: getBalanceBySingleBankAcount sumaba tambien los pagos
+            // de comprobantes anulados y de notas de venta ya convertidas.
+            $params = (object)['date_start' => null, 'date_end' => null];
+            $accounts = BankAccount::where('status', 1)
+                ->with(['global_destination' => function ($query) use ($params) {
+                    $query->whereFilterPaymentType($params);
+                }, 'bank'])
+                ->get();
+            $balances = [];
+            foreach ($accounts->groupBy('currency_type_id') as $currency => $group) {
+                foreach ($this->getBalanceByBankAcounts($group, $currency ?: 'PEN') as $row) {
+                    $balances[$row['id']] = $row['balance'];
+                }
+            }
+
+            $banks = $accounts->transform(function ($bank) use ($balances) {
                 $data = $this->getBalanceBySingleBankAcount($bank);
+                $data['balance'] = str_replace(',', '', $balances[$bank->id] ?? '0');
                 $data['id'] = "B:" . $bank->id;
                 $data['bank_id'] = $bank->bank_id;
                 $data['description'] = $bank->description;
@@ -203,7 +290,15 @@
                     $data['reference_number'] = $cash->reference_number;
 
 
-                    $data['description'] = $data['reference_number'];
+                    // "Caja 0001 · abierta 15/10/2026"; sin referencia usa el id
+                    // ("Caja #1 ..."), antes salía una opción en blanco.
+                    $label = trim((string) $cash->reference_number) !== ''
+                        ? 'Caja ' . trim($cash->reference_number)
+                        : 'Caja #' . $cash->id;
+                    if ($cash->date_opening) {
+                        $label .= ' · abierta ' . Carbon::parse($cash->date_opening)->format('d/m/Y');
+                    }
+                    $data['description'] = $label;
                     return $data;
 
                 });
@@ -212,91 +307,162 @@
 
         public function makeTransfer(Request $request)
         {
-
-            $return = $request->toArray();
-            if ($request->has('data')) {
-                $data = $request->data;
-                $from = $data['from'];
-                $to = $data['to'];
-                $amount_transform = $data['amount_transform'];
-                $amount_transform_temp = $data['amount_transform_temp'];
-                $transfer = null;
-                $transfer_minus = null;
-                $origin = null;
-                $destiny = null;
-                self::setAcountToTransfer($origin, $from);
-                self::setAcountToTransfer($destiny, $to);
-
-                // getBalanceBySingleBankAcount
-                // Se debe validar el monto maximo
-                if (
-                    !empty($origin) &&
-                    !empty($destiny)
-                ) {
-
-                    $transfer = new TransferAccountPayment();
-                    $transfer_minus = new TransferAccountPayment();
-
-                    if (get_class($origin) == get_class($destiny)) {
-                        if (get_class($origin) == Cash::class) {
-                            $transfer->TransforFromCashToCash(
-                                $origin->id,
-                                $destiny->id,
-                                $amount_transform
-                            );
-                            $transfer_minus->TransforFromCashToCash(
-                                $destiny->id,
-                                $origin->id,
-                                $amount_transform_temp * (-1)
-                            );
-                        } elseif (get_class($origin) == BankAccount::class) {
-                            $transfer->TransforFromBankToBank(
-                                $origin->id,
-                                $destiny->id,
-                                $amount_transform
-                            );
-                            $transfer_minus->TransforFromBankToBank(
-                                $destiny->id,
-                                $origin->id,
-                                $amount_transform_temp * (-1)
-                            );
-                        }
-                    } else {
-                        if (get_class($origin) == Cash::class) {
-                            $transfer->TransforFromCashToBank(
-                                $origin->id,
-                                $destiny->id,
-                                $amount_transform
-                            );
-                            $transfer_minus->TransforFromBankToCash(
-                                $destiny->id,
-                                $origin->id,
-                                $amount_transform_temp * (-1)
-                            );
-                        } elseif (get_class($origin) == BankAccount::class) {
-                            $transfer->TransforFromBankToCash(
-                                $origin->id,
-                                $destiny->id,
-                                $amount_transform
-                            );
-                            $transfer_minus->TransforFromCashToBank(
-                                $destiny->id,
-                                $origin->id,
-                                $amount_transform_temp * (-1)
-                            );
-                        }
-                    }
-
-                    $transfer->push();
-                    $transfer_minus->push();
-                }
-                $return['modelo']['origin'] = $origin;
-                $return['modelo']['destiny'] = $destiny;
-                $return['modelo']['transfer'] = $transfer;
-                $return['modelo']['transfer_minus'] = $transfer_minus;
-
+            $data = $request->input('data');
+            if (!is_array($data)) {
+                return ['success' => false, 'message' => 'Faltan los datos del traspaso.'];
             }
-            return $return;
+
+            $origin = null;
+            $destiny = null;
+            self::setAcountToTransfer($origin, $data['from'] ?? '');
+            self::setAcountToTransfer($destiny, $data['to'] ?? '');
+
+            // Monto en la moneda de origen: es lo que sale de la cuenta.
+            $amount = round((float) ($data['amount_transform_temp'] ?? 0), 2);
+
+            $error = $this->transferError($origin, $destiny, $amount);
+            if ($error) {
+                return ['success' => false, 'message' => $error];
+            }
+
+            // Lo que llega se calcula aqui con el tipo de cambio del dia; antes
+            // lo mandaba el navegador y origen y destino podian no cuadrar.
+            $received = $this->convertTransfer($amount, $this->transferCurrency($origin), $this->transferCurrency($destiny), (float) ($data['amount_transform'] ?? 0));
+            if ($received === null) {
+                return ['success' => false, 'message' => 'No hay tipo de cambio para hoy: no se puede traspasar entre monedas.'];
+            }
+
+            [$transfer, $transfer_minus] = DB::connection('tenant')->transaction(function () use ($origin, $destiny, $amount, $received) {
+                $transfer = new TransferAccountPayment();
+                $transfer_minus = new TransferAccountPayment();
+
+                // Entra en destino (+) y sale de origen (-): cada registro es la
+                // mitad de su cuenta, y cada una genera su global_payment.
+                $this->fillTransfer($transfer, $origin, $destiny, $received);
+                $this->fillTransfer($transfer_minus, $destiny, $origin, $amount * (-1));
+
+                $transfer->push();
+                $transfer_minus->push();
+
+                return [$transfer, $transfer_minus];
+            });
+
+            return [
+                'success' => true,
+                'message' => 'Traspaso registrado.',
+                'modelo' => compact('origin', 'destiny', 'transfer', 'transfer_minus'),
+            ];
+        }
+
+        /**
+         * @param BankAccount|Cash|null $origin
+         * @param BankAccount|Cash|null $destiny
+         *
+         * @return string|null
+         */
+        private function transferError($origin, $destiny, float $amount)
+        {
+            if (empty($origin) || empty($destiny)) {
+                return 'Elige la cuenta de origen y la de destino.';
+            }
+
+            if ($amount <= 0) {
+                return 'El monto a traspasar debe ser mayor que cero.';
+            }
+
+            if (get_class($origin) === get_class($destiny) && $origin->id === $destiny->id) {
+                return 'La cuenta de origen y la de destino son la misma.';
+            }
+
+            foreach ([$origin, $destiny] as $account) {
+                // Una caja cerrada no recibe ni entrega dinero.
+                if ($account instanceof Cash && !$account->state) {
+                    return "La caja #{$account->id} está cerrada: no se puede traspasar dinero desde ni hacia ella.";
+                }
+                if ($account instanceof BankAccount && !$account->status) {
+                    return "La cuenta {$account->description} está inactiva.";
+                }
+            }
+
+            $symbol = $this->transferCurrency($origin) === 'USD' ? '$' : 'S/';
+
+            if ($origin instanceof Cash) {
+                // No se traspasa mas efectivo del que hay, en la moneda que sale.
+                $balance = app(CashLedger::class)->balance($origin);
+                $available = $this->transferCurrency($origin) === 'USD' ? $balance['expected_cash_usd'] : $balance['expected_cash'];
+
+                if ($amount > $available + 0.01) {
+                    return "La caja tiene {$symbol} ".number_format(max($available, 0), 2)." en efectivo; no alcanza para traspasar {$symbol} ".number_format($amount, 2).'.';
+                }
+            }
+
+            if ($origin instanceof BankAccount) {
+                $available = $this->bankAvailable($origin);
+
+                if ($amount > $available + 0.01) {
+                    return "La cuenta {$origin->description} tiene un saldo de {$symbol} ".number_format($available, 2)."; no alcanza para traspasar {$symbol} ".number_format($amount, 2).'.';
+                }
+            }
+
+            return null;
+        }
+
+        /**
+         * Saldo total de la cuenta con el mismo calculo del Balance.
+         */
+        private function bankAvailable(BankAccount $account)
+        {
+            $params = (object)['date_start' => null, 'date_end' => null];
+            $accounts = BankAccount::where('id', $account->id)
+                ->with(['global_destination' => function ($query) use ($params) {
+                    $query->whereFilterPaymentType($params);
+                }, 'bank'])
+                ->get();
+
+            return (float) $this->getBalanceByBankAcounts($accounts, $account->currency_type_id)->first()['balance'];
+        }
+
+        /**
+         * La caja cuenta en soles salvo que el traspaso sea de una cuenta en dolares.
+         */
+        private function transferCurrency($account)
+        {
+            return $account instanceof BankAccount ? ($account->currency_type_id ?: 'PEN') : 'PEN';
+        }
+
+        /**
+         * @return float|null null si hace falta un tipo de cambio y no hay
+         */
+        private function convertTransfer(float $amount, string $from, string $to, float $client_amount)
+        {
+            if ($from === $to) {
+                return $amount;
+            }
+
+            $rate = (float) \App\Models\Tenant\ExchangeRate::where('date', date('Y-m-d'))->value('sale');
+            if ($rate <= 0) {
+                // Sin tipo de cambio guardado se acepta el que uso la pantalla,
+                // que lo consulta en linea.
+                return $client_amount > 0 ? round($client_amount, 2) : null;
+            }
+
+            return round($from === 'PEN' ? $amount / $rate : $amount * $rate, 2);
+        }
+
+        private function fillTransfer(TransferAccountPayment $transfer, $origin, $destiny, $amount)
+        {
+            $origin_is_cash = $origin instanceof Cash;
+            $destiny_is_cash = $destiny instanceof Cash;
+
+            if ($origin_is_cash && $destiny_is_cash) {
+                $transfer->TransforFromCashToCash($origin->id, $destiny->id, $amount);
+            } elseif ($origin_is_cash) {
+                $transfer->TransforFromCashToBank($origin->id, $destiny->id, $amount);
+            } elseif ($destiny_is_cash) {
+                $transfer->TransforFromBankToCash($origin->id, $destiny->id, $amount);
+            } else {
+                $transfer->TransforFromBankToBank($origin->id, $destiny->id, $amount);
+            }
         }
 
 

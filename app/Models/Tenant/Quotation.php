@@ -2,9 +2,14 @@
 
 namespace App\Models\Tenant;
 
+use App\Helpers\CacheHelper;
+use App\Models\Tenant\Catalogs\DocumentType;
+use Modules\Item\Models\WebPlatform;
+
 use App\Models\Tenant\GuideFile;
 use App\Models\Tenant\Catalogs\CurrencyType;
 use App\Traits\SellerIdTrait;
+use App\Traits\ApiResourceFindTrait;
 use Illuminate\Support\Collection;
 use Modules\Order\Models\OrderNote;
 use Modules\Sale\Models\SaleOpportunity;
@@ -14,8 +19,27 @@ use Modules\Sale\Models\Contract;
 class Quotation extends ModelTenant
 {
     use SellerIdTrait;
+    use ApiResourceFindTrait;
+
+    public const SOURCE_ADMIN = 'admin';
+    public const SOURCE_ECOMMERCE = 'ecommerce';
+
+    /** Prefijo / serie estándar de 3 caracteres (mismo motor que back-office). */
+    public const SERIES_STANDARD = 'COT';
+
+    /**
+     * @deprecated Correlativo COTV descartado en Fase 3. Conservado solo para migraciones legacy.
+     */
+    public const SERIES_ECOMMERCE = 'COTV';
 
     protected $with = ['user', 'soap_type', 'state_type', 'currency_type', 'items', 'payments'];
+
+    /**
+     * Datos ya consultados por preloadCollectionData() para los listados (false = sin precargar).
+     * No son columnas: no se guardan ni se incluyen al serializar el modelo.
+     */
+    public $preloaded_order_note = false;
+    public $preloaded_seller = false;
 
     protected $fillable = [
         'id',
@@ -28,6 +52,10 @@ class Quotation extends ModelTenant
         'payment_method_type_id',
 
         'prefix',
+        'document_type_id',
+        'series',
+        'number',
+        'number_year',
 
         'date_of_issue',
         'time_of_issue',
@@ -69,6 +97,7 @@ class Quotation extends ModelTenant
         'account_number',
         'terms_condition',
         'referential_information',
+        'source',
         'contact',
         'phone',
         'seller_id',
@@ -77,11 +106,25 @@ class Quotation extends ModelTenant
         'custom_fields_data',
     ];
 
+    protected static function booted()
+    {
+        static::saved(function ($model) {
+            CacheHelper::flush(['quotation_list']);
+        });
+
+        static::deleted(function ($model) {
+            CacheHelper::flush(['quotation_list']);
+        });
+    }
+
     public static function boot()
     {
         parent::boot();
         static::creating(function (self $model) {
             self::adjustSellerIdField($model);
+            if (empty($model->source)) {
+                $model->source = self::SOURCE_ADMIN;
+            }
         });
 
     }
@@ -222,6 +265,64 @@ class Quotation extends ModelTenant
         return $this->belongsTo(CurrencyType::class, 'currency_type_id');
     }
 
+    /**
+     * Datos esenciales de la cotizacion para consumo por API.
+     *
+     * Mismo contrato que Document::getApiResourceFind() y
+     * SaleNote::getApiResourceFind(); se agrega terms_condition porque la cotizacion
+     * lo guarda en columna propia.
+     *
+     * @return array
+     */
+    public function getApiResourceFind()
+    {
+        $global_discount = 0;
+        $person = $this->customer_id ? Person::find($this->customer_id) : null;
+        $person_ubigeo = $this->resolvePersonUbigeo($person);
+
+        $items = $this->buildApiResourceItems($this->items, $global_discount);
+
+        return [
+            'prefix'                 => $this->prefix,
+            'series'                 => $this->series,
+            'number'                 => $this->number,
+            'document_type_id'       => $this->document_type_id,
+            'date_of_issue'          => optional($this->date_of_issue)->format('Y-m-d'),
+            'time_of_issue'          => $this->time_of_issue,
+            // date_of_due y delivery_date no estan casteados a date en este modelo
+            // (ver $casts), asi que se devuelven tal cual estan guardados.
+            'date_of_due'            => $this->date_of_due,
+            'delivery_date'          => $this->delivery_date,
+            'currency_type_id'       => $this->currency_type_id,
+
+            'customer_name'          => optional($this->customer)->name,
+            'customer_number'        => optional($this->customer)->number,
+            'customer_address'       => $this->buildApiResourcePersonAddress($this->customer, $person_ubigeo),
+            'department_id'          => $person_ubigeo['department_id'],
+            'province_id'            => $person_ubigeo['province_id'],
+            'district_id'            => $person_ubigeo['district_id'],
+
+            // Operaciones segun su afectacion al IGV.
+            'total_taxed'            => round((float) $this->total_taxed, 2),
+            'total_exonerated'       => round((float) $this->total_exonerated, 2),
+            'total_unaffected'       => round((float) $this->total_unaffected, 2),
+            'total_exportation'      => round((float) $this->total_exportation, 2),
+            'total_free'             => round((float) $this->total_free, 2),
+
+            'total_igv'              => round((float) $this->total_igv, 2),
+            'subtotal'               => round((float) $this->subtotal, 2),
+            // Descuento global (con IGV), reconstruido desde los items.
+            'total_discount_global'  => round($global_discount, 2),
+            'total'                  => round((float) $this->total, 2),
+
+            'items'                  => $items,
+            'terms_condition'        => $this->terms_condition,
+            // Observación de la cotización (la misma que imprime el PDF).
+            'description'            => $this->description,
+            'legends'                => $this->legends,
+        ];
+    }
+
     public function items()
     {
         return $this->hasMany(QuotationItem::class);
@@ -275,6 +376,34 @@ class Quotation extends ModelTenant
         return $this->prefix.'-'.$this->id;
     }
 
+    /**
+     * Código visible (tienda / admin): misma nomenclatura estándar COT-{id}.
+     */
+    public function getStorefrontCodeAttribute(): string
+    {
+        return $this->identifier;
+    }
+
+    /**
+     * Título para PDF: prefix + id con padding (motor estándar).
+     */
+    public function getPdfTitleAttribute(): string
+    {
+        return $this->prefix.'-'.str_pad((string) $this->id, 8, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Etiqueta legible del origen.
+     */
+    public function getSourceLabelAttribute(): string
+    {
+        if ($this->isFromEcommerce()) {
+            return 'Tienda virtual';
+        }
+
+        return 'Empresa';
+    }
+
     public function scopeWhereStateTypeAccepted($query)
     {
         return $query->whereIn('state_type_id', ['01']);
@@ -288,6 +417,62 @@ class Quotation extends ModelTenant
     public function scopeWhereNotChanged($query)
     {
         return $query->where('changed', false);
+    }
+
+    /**
+     * Cotizaciones creadas desde el back-office de la empresa (tenant).
+     */
+    public function scopeWhereSourceAdmin($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('source', self::SOURCE_ADMIN)
+                ->orWhereNull('source');
+        });
+    }
+
+    /**
+     * Cotizaciones creadas desde la tienda virtual (ecommerce).
+     */
+    public function scopeWhereSourceEcommerce($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('source', self::SOURCE_ECOMMERCE)
+                ->orWhere(function ($legacy) {
+                    // Compatibilidad con registros previos al campo source
+                    $legacy->where(function ($inner) {
+                        $inner->whereNull('source')->orWhere('source', '');
+                    })->where('referential_information', 'ecommerce');
+                });
+        });
+    }
+
+    public function isFromEcommerce(): bool
+    {
+        if ($this->source === self::SOURCE_ECOMMERCE) {
+            return true;
+        }
+
+        return empty($this->source) && $this->referential_information === 'ecommerce';
+    }
+
+    /**
+     * Cotización ecommerce registrada sin precios (pendiente de confirmación comercial).
+     */
+    public function needsPriceConfirmation(): bool
+    {
+        if (! $this->isFromEcommerce()) {
+            return false;
+        }
+
+        if (in_array((string) $this->state_type_id, ['11'], true)) {
+            return false;
+        }
+
+        if ($this->documents()->exists()) {
+            return false;
+        }
+
+        return (float) $this->total <= 0;
     }
 
     /**
@@ -343,7 +528,54 @@ class Quotation extends ModelTenant
      */
     public function hasAcceptedDocuments()
     {
+        // En listados el conteo ya viene calculado (withAcceptedDocumentsCount / preloadCollectionData)
+        if (array_key_exists('accepted_documents_count', $this->attributes)) {
+            return $this->attributes['accepted_documents_count'] > 0;
+        }
+
         return $this->documents()->whereStateTypeAccepted()->count() > 0;
+    }
+
+
+    /**
+     * Relacion para contar los documentos válidos de cada cotizacion en una sola consulta
+     *
+     * @return array
+     */
+    public static function getAcceptedDocumentsCountRelation()
+    {
+        return [
+            'documents as accepted_documents_count' => function ($query) {
+                $query->whereStateTypeAccepted();
+            }
+        ];
+    }
+
+
+    /**
+     * Carga de una sola vez lo que getCollectionData() lee por cada registro.
+     * Usado por los listados (collections) antes de transformar las filas.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection $records
+     * @return void
+     */
+    public static function preloadCollectionData($records)
+    {
+        if ($records->isEmpty()) return;
+
+        // loadMissing respeta lo que el controlador ya haya cargado
+        $records->loadMissing(['documents', 'sale_notes', 'contract', 'sale_opportunity']);
+        $records->loadCount(self::getAcceptedDocumentsCountRelation());
+
+        $order_notes = OrderNote::whereIn('quotation_id', $records->pluck('id')->all())->get()->groupBy('quotation_id');
+
+        $seller_ids = $records->pluck('seller_id')->filter()->unique()->values()->all();
+        $sellers = empty($seller_ids) ? collect() : User::whereIn('id', $seller_ids)->get()->keyBy('id');
+
+        $records->each(function ($record) use ($order_notes, $sellers) {
+            $record->preloaded_order_note = optional($order_notes->get($record->id))->first();
+            $record->preloaded_seller = $record->seller_id ? $sellers->get($record->seller_id) : null;
+        });
     }
 
 
@@ -383,7 +615,9 @@ class Quotation extends ModelTenant
         if($with_items === true) {
             $items = $row->items;
         }
-        $orderNote = OrderNote::where('quotation_id',$this->id)->first();
+        $orderNote = $this->preloaded_order_note !== false
+            ? $this->preloaded_order_note
+            : OrderNote::where('quotation_id',$this->id)->first();
         if($orderNote != null){
             $orderNote =[
               'id'=>$orderNote->id,
@@ -393,7 +627,9 @@ class Quotation extends ModelTenant
             $orderNote = [];
         }
 
-        $seller = User::find($this->seller_id);
+        $seller = $this->preloaded_seller !== false
+            ? $this->preloaded_seller
+            : ($this->seller_id ? User::find($this->seller_id) : null);
         if(empty($seller)){
             $seller = new User();
         }
@@ -410,6 +646,10 @@ class Quotation extends ModelTenant
             // 'delivery_date' => ($row->delivery_date) ? $row->delivery_date->format('Y-m-d') : null,
             'delivery_date' => $row->delivery_date,
             'identifier' => $row->identifier,
+            'source' => $row->source ?: self::SOURCE_ADMIN,
+            'source_label' => $row->source_label,
+            'needs_price_confirmation' => $row->needsPriceConfirmation(),
+            'storefront_code' => $row->isFromEcommerce() ? $row->identifier : null,
             'user_name' => $row->user->name,
             'seller_name' => $seller->name,
             'customer_id' => $row->customer_id,
@@ -482,6 +722,36 @@ class Quotation extends ModelTenant
         }
 
         return $this->delivery_date->format('Y-m-d');
+    }
+
+    /**
+     * Devuelve la fecha o tiempo de entrega formateado para comprobantes y reportes.
+     * Si es numérico (días) y se provee la fecha de emisión, calcula la fecha sumando los días.
+     * Si es una fecha Y-m-d, la formatea a d-m-Y. De lo contrario devuelve el texto original.
+     *
+     * @param \Carbon\Carbon|string|null $date_of_issue
+     * @return string|null
+     */
+    public function getFormattedDeliveryDate($date_of_issue = null)
+    {
+        if (empty($this->delivery_date)) {
+            return null;
+        }
+
+        $delivery_date = trim((string) $this->delivery_date);
+
+        if (is_numeric($delivery_date) && (int) $delivery_date > 0 && (int) $delivery_date < 3650 && $date_of_issue) {
+            $base = $date_of_issue instanceof \Carbon\Carbon ? $date_of_issue->copy() : \Carbon\Carbon::parse($date_of_issue);
+            return $base->addDays((int) $delivery_date)->format('d-m-Y');
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $delivery_date)) {
+            try {
+                return \Carbon\Carbon::parse($delivery_date)->format('d-m-Y');
+            } catch (\Throwable $e) {}
+        }
+
+        return $this->getStringDeliveryDate();
     }
 
 
@@ -700,6 +970,49 @@ class Quotation extends ModelTenant
     public function scopeWhereNotHasDocuments($query)
     {
         return $query->whereDoesntHave('documents');
+    }
+
+    /**
+     * Tipo de documento para los reportes de ventas: la cotizacion no esta en
+     * el catalogo, se arma uno con el codigo COT (sin guardar).
+     */
+    public function getDocumentType()
+    {
+        $document_type = new DocumentType();
+        $document_type->id = 'COT';
+        $document_type->description = $this->getDocumentTypeDescription();
+
+        return $document_type;
+    }
+
+    /**
+     * Vendedor asignado; si no hay, el usuario que la registro.
+     */
+    public function getSellerData()
+    {
+        return !empty($this->seller_id) ? $this->seller : $this->user;
+    }
+
+    /**
+     * Plataformas web de los productos de la cotizacion.
+     */
+    public function getPlatformThroughItems()
+    {
+        $web_platform_table_name = (new WebPlatform())->getTable();
+        $item_table_name = (new Item())->getTable();
+
+        return WebPlatform::leftJoin($item_table_name, "$web_platform_table_name.id", '=', "$item_table_name.web_platform_id")
+            ->select("$web_platform_table_name.id", "$web_platform_table_name.name")
+            ->whereIn("$item_table_name.id", $this->items->pluck('item_id'))
+            ->get();
+    }
+
+    /**
+     * La cotizacion no registra placa.
+     */
+    public function getPlateNumberSaleReport()
+    {
+        return null;
     }
 
 }

@@ -1,0 +1,10 @@
+{
+    "label": "Ingresos y egresos",
+    "position": 4,
+    "icon": "cash-banknote",
+    "link": {
+        "type": "generated-index",
+        "slug": "configuracion/ingresos-y-egresos",
+        "description": "Los métodos de pago con los que cobras y pagas, y los motivos y tipos de comprobante de tus ingresos y gastos."
+    }
+}

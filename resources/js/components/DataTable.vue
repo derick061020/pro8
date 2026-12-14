@@ -17,18 +17,17 @@
                     </el-button>
                 </div>
                 <div class="row filter-content m-0" v-if="applyFilter && isVisible">
-                    <div class="col-sm-12 pb-2"
+                    <div v-if="hasColumnChoice || !searchPlaceholder" class="col-12 pb-3">Filtrar por:</div>
+                    <!-- Con una sola columna (p. ej. productos: búsqueda general) no tiene sentido el selector -->
+                    <div v-if="hasColumnChoice" class="col-sm-12 pb-2"
                     :class="{
-                      'col-lg-4 col-md-4': !fromEcommerce && !fromRestaurant,
+                      'col-lg-3 col-md-3': !fromEcommerce && !fromRestaurant,
                       'col-md-6 col-lg-6': fromEcommerce || fromRestaurant
                     }">
-                        <div class="d-flex">
-                            <div class="d-flex align-items-center me-2 text-nowrap">
-                                Filtrar por:
-                            </div>
+                        <div class="d-flex">                            
                             <el-select
                                 v-model="search.column"
-                                placeholder="Select"
+                                placeholder="Seleccionar"
                                 @change="changeClearInput"
                             >
                                 <el-option
@@ -42,7 +41,8 @@
                     </div>
                     <div class="col-sm-12 pb-2"
                     :class="{
-                      'col-lg-3 col-md-3': !fromEcommerce && !fromRestaurant,
+                      'col-lg-3 col-md-3': hasColumnChoice && !fromEcommerce && !fromRestaurant,
+                      'col-lg-6 col-md-6': !hasColumnChoice && !fromEcommerce && !fromRestaurant,
                       'col-md-5 col-lg-5': fromEcommerce || fromRestaurant
                     }">
                         <template
@@ -65,11 +65,13 @@
                         </template>
                         <template v-else>
                             <el-input
-                                placeholder="Buscar"
+                                class="datatable-search-input"
+                                :placeholder="searchPlaceholder || 'Buscar'"
                                 v-model="search.value"
                                 style="width: 100%;"
                                 prefix-icon="el-icon-search"
-                                @input="getRecords"
+                                :maxlength="200"
+                                @input="searchDebounced('getRecords', $event)"
                             >
                             </el-input>
                         </template>
@@ -88,8 +90,8 @@
                                 @change="handleShowDisabledChange"
                             >
                                 <el-option label="Todos" value="all"></el-option>
-                                <el-option label="Habilitados" value="enabled"></el-option>
-                                <el-option label="Inhabilitados" value="disabled"></el-option>
+                                <el-option :label="filterEnabledLabel" value="enabled"></el-option>
+                                <el-option :label="filterDisabledLabel" value="disabled"></el-option>
                             </el-select>
                         </div>
                     </div>
@@ -177,7 +179,7 @@
                             <el-select
                                 class="pe-0"
                                 v-model="search.list_value"
-                                placeholder="Select"
+                                placeholder="Seleccionar"
                                 @change="handleListValueChange"
                             >
                                 <el-option
@@ -263,6 +265,10 @@
     text-overflow: ellipsis;
 }
 
+.datatable-search-input .el-input__inner {
+    text-overflow: ellipsis;
+}
+
 .datatable-filter-select {
     width: 100%;
     max-width: 220px;
@@ -278,8 +284,10 @@
 </style>
 <script>
 import queryString from "query-string";
+import { searchDebounce } from "@mixins/search-debounce";
 
 export default {
+    mixins: [searchDebounce],
     props: {
         productType: {
             type: String,
@@ -308,6 +316,11 @@ export default {
             default: false,
             required: false
         },
+        searchPlaceholder: {
+            type: String,
+            default: '',
+            required: false
+        },
         filterLabel: {
             type: String,
             default: 'Listar productos',
@@ -316,6 +329,16 @@ export default {
         filterPlaceholder: {
             type: String,
             default: 'Filtrar productos',
+            required: false
+        },
+        filterEnabledLabel: {
+            type: String,
+            default: 'Habilitados',
+            required: false
+        },
+        filterDisabledLabel: {
+            type: String,
+            default: 'Inhabilitados',
             required: false
         },
         customListColumns: {
@@ -366,6 +389,9 @@ export default {
         };
     },
     computed: {
+        hasColumnChoice() {
+            return Object.keys(this.columns || {}).length > 1;
+        },
         showRestaurantStock() {
             return this.search.list_value === 'with_supplies';
         },
@@ -495,10 +521,18 @@ export default {
         },
         getRecords() {
             this.loading_submit = true;
+            // Solo la última consulta pinta el listado: una respuesta lenta de una
+            // búsqueda anterior no debe pisar la actual
+            const request_id = (this.records_request_id = (this.records_request_id || 0) + 1);
             return this.$http
                 .get(`/${this.resource}/records?${this.getQueryParameters()}`)
                 .then(response => {
+                    if (request_id !== this.records_request_id) return;
                     this.records = response.data.data;
+                    if (this.fromEcommerce) {
+                        this.records =  response.data.data.filter(r => !r.parent_item_id)
+                    }
+
                     this.pagination = response.data.meta;
                     this.pagination.per_page = parseInt(
                         response.data.meta.per_page
@@ -508,7 +542,9 @@ export default {
                 })
                 .catch(error => {})
                 .then(() => {
-                    this.loading_submit = false;
+                    if (request_id === this.records_request_id) {
+                        this.loading_submit = false;
+                    }
                 });
         },
         getQueryParameters() {
@@ -545,9 +581,8 @@ export default {
             let response = await this.$http.post(`/${this.resource}/visibleMassive`,{
                 resource: this.fromRestaurant ? 'restaurant' : 'ecommerce',
             });
-            console.log(response);
-
-            if (response.status === 200) {
+            // El backend responde 200 con success:false cuando falla
+            if (response.status === 200 && response.data.success !== false) {
                 this.$message.success(response.data.message);
                 this.getRecords()
             } else {

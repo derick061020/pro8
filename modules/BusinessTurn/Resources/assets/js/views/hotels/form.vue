@@ -1,6 +1,6 @@
 <template>
     <el-dialog :title="titleDialog"   :visible="showDialog"  @open="create"  :close-on-click-modal="false" :close-on-press-escape="false" :show-close="false">
-         <form autocomplete="off" @submit.prevent="submit">
+         <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
 
@@ -35,18 +35,7 @@
                         <div class="form-group" :class="{'has-danger': errors.number}">
                             <label class="control-label">Número <span class="text-danger">*</span></label>
 
-                            <div v-if="api_service_token != false">
-                                <x-input-service :identity_document_type_id="identity_document_type_id" v-model="hotel.number" @search="searchNumber"></x-input-service>
-                            </div>
-                            <div v-else>
-                                <el-input v-model="hotel.number" :maxlength="maxLength" dusk="number">
-                                    <template v-if="identity_document_type_id === '1'">
-                                        <el-button type="primary" slot="append" :loading="loading_search" icon="el-icon-search" @click.prevent="searchCustomer">
-                                            RENIEC
-                                        </el-button>
-                                    </template>
-                                </el-input>
-                            </div>
+                            <x-input-service :identity_document_type_id="identity_document_type_id" v-model="hotel.number" @search="searchNumber"></x-input-service>
 
                             <small class="form-control-feedback" v-if="errors.number" v-text="errors.number[0]"></small>
                         </div>
@@ -54,7 +43,7 @@
                     <div class="col-md-6">
                         <div class="form-group" :class="{'has-danger': errors.name}">
                             <label class="control-label">Nombres y Apellidos</label>
-                            <el-input v-model="name"></el-input>
+                            <el-input v-model="name" @focus="$event.target.select()"></el-input>
                             <small class="form-control-feedback" v-if="errors.name" v-text="errors.name[0]"></small>
                         </div>
                     </div>
@@ -71,14 +60,14 @@
                     <div class="col-md-3">
                         <div class="form-group" :class="{'has-danger': errors.ocupation}">
                             <label class="control-label">Ocupación</label>
-                            <el-input v-model="hotel.ocupation"></el-input>
+                            <el-input v-model="hotel.ocupation" @focus="$event.target.select()"></el-input>
                             <small class="form-control-feedback" v-if="errors.ocupation" v-text="errors.ocupation[0]"></small>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="form-group" :class="{'has-danger': errors.age}">
                             <label class="control-label">Edad</label>
-                            <el-input v-model="hotel.age"></el-input>
+                            <el-input v-model="hotel.age" @focus="$event.target.select()"></el-input>
                             <small class="form-control-feedback" v-if="errors.age" v-text="errors.age[0]"></small>
                         </div>
                     </div>
@@ -103,21 +92,21 @@
                     <div class="col-md-3">
                         <div class="form-group" :class="{'has-danger': errors.room_number}">
                             <label class="control-label">N° Habitación</label>
-                            <el-input v-model="hotel.room_number"></el-input>
+                            <el-input v-model="hotel.room_number" @focus="$event.target.select()"></el-input>
                             <small class="form-control-feedback" v-if="errors.room_number" v-text="errors.room_number[0]"></small>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group" :class="{'has-danger': errors.nacionality}">
                             <label class="control-label">Nacionalidad</label>
-                            <el-input v-model="hotel.nacionality"></el-input>
+                            <el-input v-model="hotel.nacionality" @focus="$event.target.select()"></el-input>
                             <small class="form-control-feedback" v-if="errors.nacionality" v-text="errors.nacionality[0]"></small>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group" :class="{'has-danger': errors.origin}">
                             <label class="control-label">Procedencia</label>
-                            <el-input v-model="hotel.origin"></el-input>
+                            <el-input v-model="hotel.origin" @focus="$event.target.select()"></el-input>
                             <small class="form-control-feedback" v-if="errors.origin" v-text="errors.origin[0]"></small>
                         </div>
                     </div>
@@ -178,8 +167,8 @@
                                     <td>{{row.ocupation}}</td>
                                     <td>{{row.origin}}</td>
                                     <td class="series-table-actions text-center">
-                                        <button  type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickCancelGuest(index)">
-                                            <i class="fa fa-trash"></i>
+                                        <button  type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickCancelGuest(index)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                         </button>
                                     </td>
 
@@ -192,12 +181,12 @@
 
 
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button @click.prevent="close(true)">Cancelar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit">Guardar</el-button>
-            </div>
         </form>
         <guest :showDialog.sync="showDialogGuest" :identity_document_types = "identity_document_types" :api_service_token="api_service_token" :sexs="sexs" :civil_status="civil_status" @addRowGuest="addRowGuest"></guest>
+         <span slot="footer" class="dialog-footer">
+             <el-button class="second-buton" @click.prevent="close(true)">Cancelar</el-button>
+             <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit">Guardar</el-button>
+         </span>
     </el-dialog>
 </template>
 

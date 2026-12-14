@@ -2,6 +2,7 @@
 
 namespace App\Models\Tenant;
 
+use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
 use App\Models\Tenant\Catalogs\IdentityDocumentType;
 use App\Models\Tenant\SoapType;
 use Modules\LevelAccess\Models\SystemActivityLog;
@@ -15,6 +16,11 @@ use Modules\LevelAccess\Models\SystemActivityLog;
  */
 class Company extends ModelTenant
 {
+    use CachesCatalogQueries;
+
+    protected $catalogCacheTtl = 3600;
+    protected $catalogCacheEagerLoads = true; // $with apunta a un catálogo
+
     protected $with = ['identity_document_type'];
     protected $fillable = [
         'user_id',
@@ -60,6 +66,49 @@ class Company extends ModelTenant
 
     protected $casts = [
         'send_document_to_pse' => 'bool',
+    ];
+
+    /**
+     * Columnas con credenciales, certificados o tokens: no se devuelven en
+     * respuestas de la API (GET /api/company usa makeHidden con esta lista).
+     * Los usuarios de credenciales se ocultan junto a su clave.
+     */
+    public const SECRET_ATTRIBUTES = [
+        'soap_username',
+        'soap_password',
+        'certificate',
+        'digital_certificate_qztray',
+        'private_certificate_qztray',
+        'integrated_query_client_id',
+        'integrated_query_client_secret',
+        'user_pse',
+        'password_pse',
+        'client_id_pse',
+        'pse_username',
+        'pse_password',
+        'pse_token',
+        'ws_api_token',
+        'ws_api_phone_number_id',
+        'soap_sunat_username',
+        'soap_sunat_password',
+        'api_sunat_id',
+        'api_sunat_secret',
+        'sire_client_id',
+        'sire_client_secret',
+        'sire_username',
+        'sire_password',
+        'sunat_sol_username',
+        'sunat_sol_password',
+        'sunat_client_id',
+        'sunat_client_secret',
+        'qr_api_key_ws',
+        'security_code',
+        'secret_key_webhooks_mp',
+        'access_token',
+        'refresh_token',
+        'token_expires_at',
+        'user_mp',
+        'public_key',
     ];
 
     /**
@@ -226,20 +275,38 @@ class Company extends ModelTenant
 
     /**
      *
-     * Obtener logo de la app
+     * Obtener logo de la app, se toma del logo en modo claro
      *
      * @param  Builder $query
      * @return string
      */
     public static function getAppUrlLogo()
     {
-        $app_logo = self::select('app_logo')->firstOrFail()->app_logo;
+        $logo = self::select('logo')->firstOrFail()->logo;
 
-        if ($app_logo) {
-            $app_logo = asset('storage/uploads/logos/' . $app_logo);
+        if ($logo) {
+            $logo = asset('storage/uploads/logos/' . $logo);
         }
 
-        return $app_logo;
+        return $logo;
+    }
+
+
+    /**
+     *
+     * Obtener logo de la app para modo oscuro, null si no se ha subido
+     *
+     * @return string|null
+     */
+    public static function getAppUrlLogoDark()
+    {
+        $logo_dark = self::select('logo_dark')->firstOrFail()->logo_dark;
+
+        if ($logo_dark) {
+            $logo_dark = asset('storage/uploads/logos/' . $logo_dark);
+        }
+
+        return $logo_dark;
     }
 
 
@@ -255,17 +322,7 @@ class Company extends ModelTenant
         return $query->select('ws_api_token', 'ws_api_phone_number_id');
     }
 
-    /**
-     * Obtener unicamente los noombre del archivos de Qz Tray
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
-     */
-
-    public function scopeSelectCertificateQzTray($query)
-    {
-        return $query->select('digital_certificate_qztray', 'private_certificate_qztray')->withOut(['identity_document_type']);
-    }
-
+    
     public function scopeGetTypeSoap($query)
     {
         return $query->select('soap_type_id')->first();

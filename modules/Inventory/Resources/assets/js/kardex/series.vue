@@ -2,7 +2,7 @@
     <data-table :resource="resource">
         <tr slot="heading">
             <!-- <th width="5%">#</th> -->
-            <th>Codigo</th>
+            <th>Código</th>
             <th class="text-center">Serie</th>
             <th>Nombre</th>
 

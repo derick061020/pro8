@@ -176,7 +176,7 @@ class InventoryController extends Controller
 
             return  [
                 'success' => true,
-                'message' => 'Producto trasladado con éxito'
+                'message' => 'Producto retirado con éxito'
             ];
         });
 

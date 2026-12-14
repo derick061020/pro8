@@ -66,9 +66,9 @@
                     </el-checkbox>
                 </el-checkbox-group>
                 <small v-else class="text-muted">No hay series dedicadas sin agrupar. Crea series con emisión "Dedicado" y luego agrúpalas.</small>
-                <div class="text-end mt-2">
-                    <el-button size="small" type="primary" class="me-2" :disabled="savingGroup" @click="saveGroup">Guardar grupo</el-button>
-                    <el-button size="small" @click="cancelGroupForm">Cancelar</el-button>
+                <div class="form-actions text-end mt-2">
+                    <el-button size="small" class="second-buton me-2" @click="cancelGroupForm">Cancelar</el-button>
+                    <el-button size="small" type="primary" :loading="savingGroup" @click="saveGroup">Guardar grupo</el-button>
                 </div>
             </div>
         </div>
@@ -81,7 +81,12 @@
                     <th style="width:90px">Categoría</th>
                     <th>Tipo de documento</th>
                     <th>Número</th>
-                    <th style="width:120px">Correlativo</th>
+                    <th style="width:130px">
+                        Correlativo
+                        <el-tooltip content="Número correlativo donde terminó" placement="top">
+                            <i class="el-icon-info text-muted"></i>
+                        </el-tooltip>
+                    </th>
                     <th class="text-right"></th>
                 </tr>
                 </thead>
@@ -97,15 +102,15 @@
                         <small v-else-if="row.dedicated" class="text-muted ml-1">sin grupo</small>
                     </td>
                     <td>
-                        <el-input v-model.number="row.correlative" type="number" size="mini" :min="1"
+                        <el-input v-model.number="row.correlative" type="number" size="mini" :min="0"
                                   :disabled="row.in_use"
                                   :title="row.in_use ? 'La serie ya tiene comprobantes: correlativo bloqueado' : ''"
                                   @change="updateCorrelative(row)" style="width:90px"></el-input>
                     </td>
                     <td class="text-end">
                         <small v-if="row.in_use" class="text-muted" title="La serie ya tiene comprobantes">en uso</small>
-                        <button v-else class="btn waves-effect waves-light btn-xs btn-danger ms-1" type="button" @click="clickDelete(row)">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                        <button v-else class="btn btn-xs btn-danger btn-shad ms-1" type="button" @click="clickDelete(row)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                         </button>
                     </td>
                 </tr>
@@ -137,8 +142,13 @@
                           :disabled="form.emission !== 'contingency' && form.mode === 'auto'" style="width:130px"></el-input>
                 </div>
                 <div class="col-3 text-end">
-                    <el-input v-model.number="form.correlative" size="small" type="number" :min="1" style="width:160px">
-                        <template slot="prepend">Correlativo</template>
+                    <el-input v-model.number="form.correlative" size="small" type="number" :min="0" style="width:180px">
+                        <template slot="prepend">
+                            Correlativo
+                            <el-tooltip content="Número correlativo donde terminó" placement="top">
+                                <i class="el-icon-info text-muted"></i>
+                            </el-tooltip>
+                        </template>
                     </el-input>
                 </div>
             </div>
@@ -153,10 +163,10 @@
                     </el-radio-group>
                 </div>
                 <div class="col-8 text-end">
-                    <button class="btn waves-effect waves-light btn-xs btn-primary" :disabled="saving" type="button" @click="confirmCreate">
+                    <button class="btn btn-xs btn-primary btn-shad" :disabled="saving" type="button" @click="confirmCreate">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
                     </button>
-                    <button class="btn waves-effect waves-light btn-xs btn-danger ms-2" type="button" @click="cancelCreate">
+                    <button class="btn btn-xs btn-danger btn-shad ms-2" type="button" @click="cancelCreate">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-x"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M18 6l-12 12" /><path d="M6 6l12 12" /></svg>
                     </button>
                 </div>
@@ -242,7 +252,7 @@
         },
         methods: {
             emptyForm() {
-                return {seriesTypeKey: null, number: '', mode: 'auto', correlative: 1, emission: 'normal', error: ''}
+                return {seriesTypeKey: null, number: '', mode: 'auto', correlative: 0, emission: 'normal', error: ''}
             },
             async getTables() {
                 const {data} = await this.$http.get(`/${this.resource}/tables`)
@@ -433,7 +443,7 @@
                     number: (this.form.number || '').toUpperCase(),
                     contingency: this.form.emission === 'contingency',
                     dedicated: this.form.emission === 'dedicated',
-                    correlative: Math.max(1, parseInt(this.form.correlative) || 1),
+                    correlative: Math.max(0, parseInt(this.form.correlative) || 0),
                 }
                 try {
                     const {data} = await this.$http.post(`/${this.resource}`, payload)
@@ -458,7 +468,7 @@
                 }
             },
             async updateCorrelative(row) {
-                const correlative = Math.max(1, parseInt(row.correlative) || 1)
+                const correlative = Math.max(0, parseInt(row.correlative) || 0)
                 row.correlative = correlative
                 const {data} = await this.$http.post(`/${this.resource}/${row.id}/correlative`, {correlative})
                 if (data.success) {

@@ -99,6 +99,7 @@
 </template>
 
 <script>
+import {setCompanyEnvironment} from '../environment_state'
 
 export default {
     data() {
@@ -139,6 +140,9 @@ export default {
                 .then(response => {
                     if (response.data.success) {
                         this.$message.success(response.data.message)
+                        // Muestra u oculta certificado y credenciales de envío en las otras fichas
+                        setCompanyEnvironment({send_document_to_pse: this.form.send_document_to_pse})
+                        this.$eventHub.$emit('reloadDataCompany')
                     } else {
                         this.$message.error(response.data.message)
                     }

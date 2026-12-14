@@ -20,12 +20,12 @@
             <span>Formatos disponibles para la descarga del contrato:</span>
             <div class="row print-buttons-container mt-2">
                 <div class="col text-center font-weight-bold">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickToPrint('a4')">
+                    <button type="button" class="btn btn-lg btn-info w-100" @click="clickToPrint('a4')">
                         Imprimir A4
                     </button>
                 </div>  
                 <div class="col text-center font-weight-bold">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickDownload('a4')">
+                    <button type="button" class="btn btn-lg btn-info w-100" @click="clickDownload('a4')">
                         Descargar A4
                     </button>
                 </div>  

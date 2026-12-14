@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    title="Ajuste de stock para multiples productos"
+    title="Ajuste de stock para múltiples productos"
     width="80%"
     :visible="show"
     @open="create"
@@ -21,7 +21,7 @@
         ></el-input>
       </div>
       <div class="form-group col-6 col-md-2">
-        <el-button type="success" @click="setAllProducts" class="btn-block"
+        <el-button type="success" @click="setAllProducts"
           >Aplicar a todos</el-button
         >
       </div>
@@ -33,7 +33,7 @@
           <tr>
             <th width="200">Producto</th>
             <th>Almacén</th>
-            <th>Can. actual</th>
+            <th>Cant. actual</th>
             <th>Stock real</th>
           </tr>
         </thead>
@@ -49,10 +49,10 @@
         </tbody>
       </table>
     </div>
-    <div class="text-center">
-      <el-button type="primary" @click="onSubmit">Guardar</el-button>
-      <el-button @click="onClose">Cancelar</el-button>
-    </div>
+    <span slot="footer" class="dialog-footer">
+      <el-button class="second-buton" @click="onClose">Cancelar</el-button>
+      <el-button type="primary" :loading="loading" @click="onSubmit">Guardar</el-button>
+    </span>
   </el-dialog>
 </template>
 <script>

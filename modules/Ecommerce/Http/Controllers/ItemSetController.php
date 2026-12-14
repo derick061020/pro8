@@ -51,7 +51,6 @@ class ItemSetController extends Controller
     {
         $records = Item::whereTypeUser()
                         ->whereIsSet()
-                        ->where('apply_store', 1)
                         ->where($request->column, 'like', "%{$request->value}%")
                         ->orderBy('description');
 
@@ -121,7 +120,9 @@ class ItemSetController extends Controller
             $item = Item::firstOrNew(['id' => $id]);
             $item->item_type_id = '01';
             $item->fill($request->all());
-            $item->apply_store = 1;
+            if (!$id) {
+                $item->apply_store = 1;
+            }
 
 
             $temp_path = $request->input('temp_path');

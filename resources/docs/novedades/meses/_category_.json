@@ -1,0 +1,14 @@
+{
+  "label": "Por mes",
+  "position": 3,
+  "collapsed": false,
+  "customProps": {
+    "icon": "calendar"
+  },
+  "link": {
+    "type": "generated-index",
+    "title": "Novedades por mes",
+    "description": "Todos los cambios de Pro 9 mes a mes, agrupados por semana y con filtros por tipo y módulo.",
+    "slug": "/novedades/meses"
+  }
+}

@@ -1,0 +1,10 @@
+{
+    "label": "Paso a paso",
+    "position": 18,
+    "link": {
+        "type": "generated-index",
+        "slug": "paso-a-paso",
+        "description": "Tareas completas explicadas de principio a fin, aunque pasen por varias pantallas del panel."
+    },
+    "icon": "list-check"
+}

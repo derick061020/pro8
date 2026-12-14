@@ -48,7 +48,7 @@
             </div>
         </div>
         <span slot="footer" class="dialog-footer">
-            <el-button type="warning" @click="clickClose">Cancelar</el-button>
+            <el-button class="second-buton" @click="clickClose">Cancelar</el-button>
             <el-button type="primary" @click="downloadReport">Descargar</el-button>
         </span>
     </el-dialog>

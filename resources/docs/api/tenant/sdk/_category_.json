@@ -1,0 +1,10 @@
+{
+  "label": "SDKs",
+  "icon": "code",
+  "position": 90,
+  "link": {
+    "type": "generated-index",
+    "slug": "sdk",
+    "description": "Clientes generados, con el método de cada sección."
+  }
+}

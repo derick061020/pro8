@@ -33,7 +33,7 @@
                     <div class="card-body">
                         <div class="row m-b-10 mt-3">
                             <div class="col-md-4 mb-3 form-modern">
-                                <label class="control-label">Almacen</label>
+                                <label class="control-label">Almacén</label>
                                 <el-select v-model="form.warehouse_id"
                                            placeholder="Seleccionar almacén"
                                            @change="changeWarehouse">
@@ -170,7 +170,7 @@
                                             <th>Nombre</th>
                                             <th v-if="filters.description.visible">Descripción</th>
                                             <th v-if="filters.model.visible">Modelo</th>
-                                            <th>Categoria</th>
+                                            <th>Categoría</th>
                                             <th class="text-end">Stock mínimo</th>
                                             <th class="text-end">Stock actual</th>
                                             <th class="text-end">Precio de venta</th>
@@ -188,7 +188,7 @@
                                             <th>Ganancia Total
                                                 <el-tooltip
                                                     class="item"
-                                                    content="Precio de venta - Costo * Cantidad"
+                                                    content="(Precio de venta - Costo) × Stock actual"
                                                     effect="dark"
                                                     placement="top-start"
                                                 >
@@ -211,10 +211,10 @@
                                             <td>{{ row.item_category_name }}</td>
                                             <td class="text-end">{{ row.stock_min }}</td>
                                             <td class="text-end">{{ row.stock }}</td>
-                                            <td class="text-end">{{ row.sale_unit_price }}</td>
-                                            <td class="text-end">{{ row.purchase_unit_price }}</td>
-                                            <td class="text-end">{{ row.profit }}</td>
-                                            <td class="text-end">{{ Math.abs(row.profit * row.stock).toFixed(2) }}</td>
+                                            <td class="text-end">{{ formatDecimal(row.sale_unit_price) }}</td>
+                                            <td class="text-end">{{ formatDecimal(row.purchase_unit_price) }}</td>
+                                            <td class="text-end">{{ formatDecimal(row.profit) }}</td>
+                                            <td class="text-end">{{ formatDecimal(row.profit * row.stock) }}</td>
                                             <td>{{ row.brand_name }}</td>
                                             <td class="text-center">{{ row.date_of_due }}</td>
                                             <td>{{ row.warehouse_name }}</td>
@@ -223,13 +223,13 @@
                                         </tbody>
                                         <tfoot>
                                         <tr>
-                                            <td class="celda"
-                                                colspan="5"></td>
-                                            <td class="celda">S/ {{ totals.sale_unit_price }}</td>
-                                            <td class="celda">S/ {{ totals.purchase_unit_price }}</td>
-    
-                                            <td class="celda">S/ {{ total_profit }}</td>
-                                            <td class="celda">S/ {{ total_all_profit }}</td>
+                                            <td class="celda text-end"
+                                                :colspan="footerColspan">Total valorizado (precio × stock)</td>
+                                            <td class="celda text-end">S/ {{ formatDecimal(totals.sale_unit_price) }}</td>
+                                            <td class="celda text-end">S/ {{ formatDecimal(totals.purchase_unit_price) }}</td>
+                                            <td class="celda"></td>
+                                            <td class="celda text-end">S/ {{ formatDecimal(total_all_profit) }}</td>
+                                            <td class="celda" colspan="4"></td>
                                         </tr>
                                         </tfoot>
                                     </table>
@@ -265,7 +265,9 @@
 
 import moment from "moment";
 import queryString from "query-string";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 export default {
+    mixins: [decimalQuantity],
     props: [],
     data() {
         return {
@@ -329,6 +331,13 @@ export default {
             },
         }
     },
+    computed: {
+        // Columnas antes de "Precio de venta": Nombre, Categoría, Stock mínimo, Stock actual (+ Descripción y Modelo si están visibles)
+        footerColspan() {
+            return 4 + (this.filters.description && this.filters.description.visible ? 1 : 0)
+                + (this.filters.model && this.filters.model.visible ? 1 : 0)
+        },
+    },
     methods: {
         changeDisabledDates() {
             if (this.form.date_end < this.form.date_start) {
@@ -365,18 +374,20 @@ export default {
                 let el = this;
                 this.records.forEach(function (a, b) {
 
-                    el.total_profit += Math.abs(a.profit);
-                    el.total_all_profit += Math.abs(a.profit * a.stock);
+                    const stock = parseFloat(a.stock) || 0
+                    el.total_profit += parseFloat(a.profit) || 0;
+                    el.total_all_profit += (parseFloat(a.profit) || 0) * stock;
 
-                    el.totals.purchase_unit_price += parseFloat(a.purchase_unit_price)
-                    el.totals.sale_unit_price += parseFloat(a.sale_unit_price)
+                    // Valorizado: precio unitario × stock (no la suma de precios unitarios)
+                    el.totals.purchase_unit_price += (parseFloat(a.purchase_unit_price) || 0) * stock
+                    el.totals.sale_unit_price += (parseFloat(a.sale_unit_price) || 0) * stock
 
                 })
 
             }
 
-            this.total_profit = this.total_profit.toFixed(2)
-            this.total_all_profit = this.total_all_profit.toFixed(2)
+            this.total_profit = this.total_profit.toFixed(6)
+            this.total_all_profit = this.total_all_profit.toFixed(6)
 
             this.totals.purchase_unit_price = this.totals.purchase_unit_price.toFixed(6)
             this.totals.sale_unit_price = this.totals.sale_unit_price.toFixed(6)
@@ -447,6 +458,8 @@ export default {
                     brand_id: this.form.brand_id,
                     category_id: this.form.category_id,
                     active: this.form.active,
+                    date_start: this.filters.range.visible ? this.form.date_start : null,
+                    date_end: this.filters.range.visible ? this.form.date_end : null,
                 },
             })
                 .then(response => {

@@ -1,0 +1,10 @@
+{
+    "label": "Comprobantes pendientes",
+    "position": 11,
+    "icon": "file-alert",
+    "link": {
+        "type": "generated-index",
+        "slug": "comprobantes-pendientes",
+        "description": "Todo lo del menú Comprobantes pendientes: comprobantes que aún no llegan a SUNAT y resúmenes diarios de boletas."
+    }
+}

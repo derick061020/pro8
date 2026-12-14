@@ -29,7 +29,11 @@ class StockEstablishmentsImport implements ToCollection
             $establishemnts = Establishment::all();
             $internal_id = $row[0] ?: null;
             $item = Item::where('internal_id', str_replace("\t", "", $internal_id))
-                                    ->first(); 
+                                    ->first();
+
+            if ($item && $item->variations()->exists()) {
+                continue;
+            }
 
             $establishemnts->each(function($et, $index) use($row, $registered, $item) {
                 $quantity_real = $row[$index + 1];

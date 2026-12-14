@@ -3,10 +3,13 @@
 namespace Modules\Report\Http\Resources;
 
 use App\Models\Tenant\Item;
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class SaleConsolidatedCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -15,8 +18,21 @@ class SaleConsolidatedCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // El producto de cada linea y su marca se consultan una sola vez para todo el listado
+        $rows = $this->loadCollectionRelations(['relation_item.category']);
 
-        return $this->collection->transform(function($row, $key){
+        $internal_ids = $rows->map(function ($row) {
+            return data_get($row->item, 'internal_id');
+        })->filter()->unique()->values()->all();
+
+        $items_by_internal_id = empty($internal_ids) ? collect() : Item::select('brand_id', 'internal_id')
+                                    ->whereFilterWithOutRelations()
+                                    ->with('brand')
+                                    ->whereIn('internal_id', $internal_ids)
+                                    ->get()
+                                    ->groupBy('internal_id');
+
+        return $this->collection->transform(function($row, $key) use ($items_by_internal_id) {
             $unit_type_id = $row->relation_item->unit_type_id;
             $unit_price = 1;
             // $category  = [
@@ -43,7 +59,7 @@ class SaleConsolidatedCollection extends ResourceCollection
                 }
                 // unit_price
                 if($unit_type_id !== 'ZZ'){
-                    $item = Item::select('brand_id')->where('internal_id',$row->item->internal_id)->first();
+                    $item = optional($items_by_internal_id->get($row->item->internal_id))->first();
                     if(!empty($item)){
                         $brand = $item->brand;
                         // $category = $item->category;
@@ -60,6 +76,7 @@ class SaleConsolidatedCollection extends ResourceCollection
                 'id' => $row->id,
                 'item_internal_id' => $row->relation_item->internal_id,
                 'item_unit_type_id' => $unit_type_id,
+                'item_unit_type_label' => func_unit_type_display($unit_type_id),
                 // 'item_unit_type_id' => $row->relation_item->unit_type_id,
                 'brand' => $brand,
                 // 'category' => $category,

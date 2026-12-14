@@ -1,0 +1,10 @@
+{
+  "label": "Cuentas bancarias",
+  "icon": "building-bank",
+  "position": 24,
+  "link": {
+    "type": "generated-index",
+    "slug": "cuentas-bancarias",
+    "description": "Cuentas bancarias de la empresa, destino de cobros y pagos."
+  }
+}

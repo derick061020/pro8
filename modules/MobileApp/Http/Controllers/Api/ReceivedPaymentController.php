@@ -2,12 +2,16 @@
 
 namespace Modules\MobileApp\Http\Controllers\Api;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use App\Http\Controllers\Controller;
+use App\Http\Helpers\HeaderNotifications;
 use App\Models\Tenant\DocumentPayment;
+use App\Services\CentrifugoService;
+use Hyn\Tenancy\Contracts\CurrentHostname;
 use Modules\MobileApp\Models\ReceivedPayment;
 use App\Http\Requests\Tenant\DocumentPaymentRequest;
 use App\Http\Controllers\Tenant\DocumentPaymentController as DocumentPaymentControllerWeb;
@@ -20,6 +24,8 @@ use Modules\MobileApp\Http\Resources\Api\ReceivedPaymentCollection;
  *
  * Flujo:
  *  - El equipo-oido empuja cada pago capturado (store), idempotente por dedup_hash.
+ *    Un pago nuevo publica un evento por Centrifugo para que la web de escritorio
+ *    avise en el acto (campanita del header) sin esperar a su polling.
  *  - Todos los dispositivos del negocio listan la bandeja (byScroll).
  *  - Un usuario reclama un pago pendiente (claim): se asigna de forma atomica a
  *    un comprobante reutilizando DocumentPaymentController@store, que registra el
@@ -40,6 +46,10 @@ class ReceivedPaymentController extends Controller
      * Idempotente por dedup_hash: un re-push del mismo pago no duplica el registro,
      * devuelve el existente con duplicated = true.
      *
+     * Solo el camino de exito publica el evento en tiempo real: los dos caminos de
+     * duplicado salen antes, para que un re-push del drenado no vuelva a hacer sonar
+     * la campanita de la web.
+     *
      * @param  ReceivedPaymentStoreRequest $request
      * @return array
      */
@@ -52,7 +62,7 @@ class ReceivedPaymentController extends Controller
         }
 
         try {
-            $record = ReceivedPayment::create(array_merge($request->validated(), [
+            $record = ReceivedPayment::create(array_merge($this->normalizedStorePayload($request), [
                 'status' => ReceivedPayment::STATUS_PENDING,
             ]));
         } catch (QueryException $e) {
@@ -67,7 +77,35 @@ class ReceivedPaymentController extends Controller
             return $this->buildResponse(true, 'El pago ya habia sido registrado', $record, ['duplicated' => true]);
         }
 
+        $this->publishCreatedEvent();
+
         return $this->buildResponse(true, 'Pago registrado con exito', $record, ['duplicated' => false]);
+    }
+
+
+    /**
+     *
+     * Datos validados del push, con posted_at llevado a la zona horaria de la app.
+     *
+     * El equipo-oido manda posted_at en UTC (ISO 8601 con Z) y Eloquent guarda la hora
+     * de pared tal cual, sin convertir la zona. Un pago de las 20:00 en Lima quedaba
+     * como 01:00 del dia siguiente: la campanita lo mostraba 5 horas en el futuro y, al
+     * reclamarlo, el pago del comprobante salia con fecha del dia siguiente.
+     *
+     * Una fecha sin zona se interpreta en la de la app, asi que un cliente que ya mande
+     * hora local no cambia.
+     *
+     * @param  ReceivedPaymentStoreRequest $request
+     * @return array
+     */
+    private function normalizedStorePayload(ReceivedPaymentStoreRequest $request)
+    {
+        $data = $request->validated();
+        $timezone = config('app.timezone');
+
+        $data['posted_at'] = Carbon::parse($data['posted_at'], $timezone)->setTimezone($timezone);
+
+        return $data;
     }
 
 
@@ -151,6 +189,8 @@ class ReceivedPaymentController extends Controller
             return $received;
         });
 
+        HeaderNotifications::forgetCache();
+
         return $this->buildResponse(true, 'Pago reclamado y asignado al comprobante con exito', $record);
     }
 
@@ -220,7 +260,36 @@ class ReceivedPaymentController extends Controller
             return $received;
         });
 
+        HeaderNotifications::forgetCache();
+
         return $this->buildResponse(true, 'Pago descartado con exito', $record);
+    }
+
+
+    /**
+     *
+     * Avisa por Centrifugo que entro un pago nuevo a la bandeja.
+     *
+     * El evento va sin payload a proposito: el namespace del canal admite suscripcion
+     * anonima, asi que no se manda el pagador ni el monto. La web recibe el aviso y
+     * consulta el detalle por su endpoint autenticado.
+     *
+     * CentrifugoService::publish atrapa sus propias excepciones y solo loguea, por lo
+     * que un Centrifugo caido no puede romper el registro del pago.
+     *
+     * @return void
+     */
+    private function publishCreatedEvent()
+    {
+        $fqdn = app(CurrentHostname::class)?->fqdn ?? 'local';
+
+        // Antes de avisar: la web consulta el header apenas recibe el evento.
+        HeaderNotifications::forgetCache();
+
+        app(CentrifugoService::class)->publish("restaurant:{$fqdn}", [
+            'event'   => 'received-payment-created',
+            'payload' => null,
+        ]);
     }
 
 

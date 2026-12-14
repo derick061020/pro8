@@ -52,7 +52,7 @@ class DispatchSendCommand extends Command
                     );
                     if ($res['success']) {
                         $data = $res['data'];
-                        Log::info("Dispatch { $dispatch->filename } send response: ", $data);
+                        Log::info("Dispatch { $dispatch->filename } send response: ", ['data' => $data]); // $data puede venir null
                         if (is_array($data) && array_key_exists('numTicket', $data)) {
                             $ticket = $data['numTicket'];
                             $reception_date = $data['fecRecepcion'];

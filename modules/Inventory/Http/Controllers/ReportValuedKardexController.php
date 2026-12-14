@@ -78,7 +78,9 @@ class ReportValuedKardexController extends Controller
      */
     private function data($params)
     {
+        // category, brand y warehousePrices: los lee getReportValuedKardexCollection() por cada producto (listado y excel)
         $query = Item::whereFilterValuedKardex($params)
+                     ->with(['category', 'brand', 'warehousePrices'])
                      ->whereNotIsSet()
                      ->whereNotService()
                      ->orderBy('description');

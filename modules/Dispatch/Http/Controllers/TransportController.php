@@ -8,6 +8,9 @@ use Modules\Dispatch\Http\Requests\TransportRequest;
 use Modules\Dispatch\Http\Resources\TransportCollection;
 use Modules\Dispatch\Http\Resources\TransportResource;
 use Modules\Dispatch\Models\Transport;
+use Maatwebsite\Excel\Facades\Excel;
+use Modules\Dispatch\Imports\TransportsImport;
+use Modules\Dispatch\Exports\TransportsExport;
 
 class TransportController extends Controller
 {
@@ -124,4 +127,29 @@ class TransportController extends Controller
         ]);
     }
 
+    public function import(Request $request)
+    {
+        if ($request->hasFile('file')) {
+            try {
+                $import = new \Modules\Dispatch\Imports\TransportsImport();
+                $import->import($request->file('file'));
+                $data = $import->getData();
+                
+                return [
+                    'success' => true,
+                    'message' => "Se registraron {$data['registered']} de {$data['total']} vehículos correctamente"
+                ];
+            } catch (\Exception $e) {
+                return [
+                    'success' => false,
+                    'message' => $e->getMessage()
+                ];
+            }
+        }
+    }
+
+    public function downloadFormat()
+    {
+        return (new \Modules\Dispatch\Exports\TransportsExport)->download('Formato_Vehiculos.xlsx');
+    }
 }

@@ -164,6 +164,18 @@ class PurchaseSettlement extends ModelTenant
         return $this->belongsTo(DocumentType::class, 'document_type_id');
     }
 
+    /**
+     * Relaciones para el reporte de pagos - finanzas
+     */
+    public function scopeFilterRelationsGlobalPayment($query)
+    {
+        return $query->with([
+            'document_type' => function ($q) {
+                $q->select('id', 'description');
+            },
+        ]);
+    }
+
     public function currency_type()
     {
         return $this->belongsTo(CurrencyType::class, 'currency_type_id');
@@ -200,6 +212,25 @@ class PurchaseSettlement extends ModelTenant
         public function purchase_settlement_payment()
         {
             return $this->hasMany(PurchaseSettlementPayment::class);
+        }
+
+        /**
+         * Mismo nombre que el resto de operaciones con pagos: lo usa el libro
+         * de caja para anular los egresos de una liquidacion anulada.
+         *
+         * @return HasMany
+         */
+        public function payments()
+        {
+            return $this->hasMany(PurchaseSettlementPayment::class);
+        }
+
+        /**
+         * @return bool
+         */
+        public function isVoidedOrRejected()
+        {
+            return in_array((string) $this->state_type_id, self::VOIDED_REJECTED_IDS, true);
         }
 
     /**

@@ -23,13 +23,13 @@
 
         if ($document->payments) {
             $total_payment = $document->payments->sum('payment');
-            $balance = ($document->total - $total_payment) - $document->payments->sum('change');
+            $balance = ($document->total + (method_exists($document, 'collectedTipAmount') ? $document->collectedTipAmount() : 0) - $total_payment) - $document->payments->sum('change');
         }
 
 
     }
 
-    $accounts = \App\Models\Tenant\BankAccount::all();
+    $accounts = \App\Models\Tenant\BankAccount::onlyBanks()->get();
 
     $path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style.css');
 @endphp

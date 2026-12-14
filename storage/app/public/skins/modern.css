@@ -133,7 +133,8 @@ html .card-primary .card-header,
 .card-header.bg-info{
     background: var(--primary-color) !important;
 }
-.support-header {
+.support-header,
+.theme-sidebar-header {
     background: var(--primary-color);
 }
 .btn-custom {
@@ -649,8 +650,6 @@ html.sidebar-light:not(.dark) .page-header .breadcrumbs span {
     overflow: hidden;
 }
 .card-body.pointer.px-2.pt-2 .img-custom {
-    height: 150px !important;
-    object-fit: cover;
     filter: brightness(0.98);
     border-radius: 4px;
 }
@@ -724,11 +723,18 @@ html.sidebar-light:not(.dark) .style-switcher h5.title-visual{
 div.el-tab-pane {
     padding: 4px;
 }
-.el-tooltip__popper.is-dark {
-    background: var(--primary-color);
-    color: #fff;
-    max-width: 250px;
-    transition-duration: 0s;
+.el-tooltip__popper.is-dark{
+  background: color-mix(in srgb, #3d6bf5 30%, #000) !important;
+  color: #fff !important;
+}
+.el-tooltip__popper.is-light,
+html.dark .el-tooltip__popper.is-dark{
+  background:#fff !important;
+  color:#0e3069 !important;
+  border:1px solid #808a9c  !important;
+}
+.el-tooltip__popper{
+  border-radius:6px !important;
 }
 .popper__arrow{
     display: none !important;
@@ -784,10 +790,10 @@ html.fixed.sidebar-white:not(.dark) .sidebar-left, html.fixed.sidebar-white:not(
     margin: 0 10px;
 }
 .actions-cards-row .col a{
-    color: #66789c !important;
+    color: #ffffff !important;
     box-shadow: none !important;
-    border-color: #E0E6F7 !important;
-    border-radius: 8px !important;
+    border: none !important;
+    border-radius: 14px !important;
 }
 .actions-cards-container .border-top,
 .actions-card .card-header{
@@ -1607,6 +1613,17 @@ html.dark .minitour-tooltip p {
 html.dark .minitour-tooltip p b {
     color: #333 !important;
 }
+.kpi-col .card.card-dashboard {
+    margin-bottom: 0 !important;
+}
+.row.top.kpi-row {
+    margin-bottom: 8px !important;
+}
+@media only screen and (min-width: 768px) {
+    html.fixed.has-system-ads-toolbar .page-header {
+        top: 60px;
+    }
+}
 /* theme dark */
 html.dark,html.dark body{
     background-color: var(--md-bg-dark);
@@ -1921,10 +1938,13 @@ html.dark .actions-cards-container .border-top{
     border: none !important;
 }
 html.dark .actions-cards-row .col a{
-    background-color: var(--md-content-dark) !important;
-    border-color: var(--md-border-dark) !important;
-    color: #fff !important;
+    color: #ffffff !important;
+    border: none !important;
 }
+html.dark .actions-cards-row .col a.bg-danger{ background-color: var(--danger, #e74c3c) !important; }
+html.dark .actions-cards-row .col a.bg-warning{ background-color: var(--warning, #f0ad4e) !important; }
+html.dark .actions-cards-row .col a.bg-primary{ background-color: var(--primary, #3498db) !important; }
+html.dark .actions-cards-row .col a.bg-success{ background-color: var(--success, #2ecc71) !important; }
 html.dark .actions-card .card-body{
     background-color: transparent !important;
 }
@@ -2036,7 +2056,8 @@ html.dark .db-seg,
 html.dark .db-count {
     background-color: var(--md-input-dark);
 }
-html.dark .db-thumb {
+html.dark .db-thumb,
+html.dark .detail-drawer__inner {
     background-color: var(--md-content-dark);
 }
 html.dark .db-seg button.active {
@@ -2049,6 +2070,43 @@ html.dark .ls-item {
 }
 html.dark .advanced-settings .el-tabs__content {
     background-color: transparent !important;
+}
+html.dark .so-groups-collapse :deep(.el-collapse-item__header),
+html.dark .so-groups-collapse >>> .el-collapse-item__header {
+    background-color: var(--md-bg-dark);
+}
+html.dark .so-groups-collapse .el-collapse-item__header {
+    background-color: transparent;
+}
+html.dark .so-group-body,
+html.dark .so-groups-collapse .el-collapse-item__header {
+    border-color: var(--md-border-dark);
+}
+html.dark .so-action-item,
+html.dark .so-collapse .el-collapse-item__header{
+    background: var(--md-input-dark);
+    border: 1px solid var(--md-border-dark);
+}
+html.dark .detail-drawer__customer-field:first-child,
+html.dark .detail-drawer__customer-field,
+html.dark .detail-drawer__customer-summary,
+html.dark .detail-drawer__operation-card,
+html.dark .detail-drawer__operation-seller,
+html.dark .detail-drawer__totals-summary-card,
+html.dark .detail-drawer__totals-card,
+html.dark .detail-drawer__totals-row {
+    border-color: var(--md-border-dark);
+}
+html.dark .sidebar-favorites,
+html.dark .sidebar-favorites-title,
+html.dark .sidebar-menu-config-section-title,
+html.dark .sidebar-menu-config-section,
+html.dark .sidebar-menu-config-toolbar,
+html.dark .sidebar-menu-config-group {
+    border-color: var(--md-border-dark);
+}
+html.sidebar-left-collapsed.dark .nano.hovered .sidebar-favorites{
+    border-color: var(--md-border-dark) !important;
 }
 @media only screen and (max-width: 991px){
     .d-lg-block{

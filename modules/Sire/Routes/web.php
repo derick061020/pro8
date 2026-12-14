@@ -2,14 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 
-$current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($current_hostname) {
-    Route::domain($current_hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth','check.email.verified'])->group(function () {
             Route::prefix('sire')->group(function() {
-                Route::get('/configuration', 'SireController@getConfig')->name('tenant.sire.configuration');
-                Route::post('/configuration/update', 'SireController@updateConfig');
                 Route::get('/sale', 'SireController@index')->name('tenant.sire.sale')->middleware('redirect.level');
                 Route::get('/purchase', 'SireController@index')->name('tenant.sire.purchase')->middleware('redirect.level');
 
@@ -19,5 +15,4 @@ if($current_hostname) {
                 Route::get('/{type}/{period}/accept', 'SireController@accept');
             });
         });
-    });
-};
+    });;

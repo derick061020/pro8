@@ -137,7 +137,7 @@
                     /** @var \App\Models\Tenant\Document|App\Models\Tenant\SaleNote  $value */
                     $iteration = $loop->iteration;
                                     $userCreator = $value->user->name;
-                    $document_type = $value->getDocumentType();
+                    $document_type = \Modules\Report\Helpers\ReportPreloadHelper::getDocumentType($value);
                     $seller = \App\CoreFacturalo\Helpers\Template\ReportHelper::getSellerData($value);
                     try{
                         $user = $seller->name;
@@ -314,14 +314,9 @@
                         <td class="celda">
                             @php
                             $payments= [];
-                            if(
-                                get_class($value) == Document::class 
-                            ){
-                                $payments = DocumentPayment::where('document_id',$value->id)->sum('payment');
-                            }else{
-                                $payments = SaleNotePayment::where('sale_note_id',$value->id)->sum('payment');
-                            }
-                            $total_pending=$value->total-$payments;
+                            $payments = \Modules\Report\Helpers\ReportPreloadHelper::getPaymentsTotal($value);
+                            // La propina cobrada va dentro de los pagos.
+                            $total_pending=max(0, $value->total + (method_exists($value, 'collectedTipAmount') ? $value->collectedTipAmount() : 0) - $payments);
                             @endphp
                             {{$total_pending}}
                         </td>

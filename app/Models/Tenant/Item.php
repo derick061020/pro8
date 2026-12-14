@@ -118,6 +118,19 @@ class Item extends ModelTenant
     protected $with = ['item_type', 'unit_type', 'currency_type', 'warehouses','item_unit_types', 'tags','item_lots'];
     protected $appends = ['modifiers'];
 
+    /**
+     * Busca el producto sin precargar sus relaciones ($with), para los procesos
+     * de la emisión que solo consultan campos del producto. Las relaciones que
+     * lleguen a usarse se cargan al acceder a ellas.
+     *
+     * @param  int $id
+     * @return static|null
+     */
+    public static function findWithoutRelations($id)
+    {
+        return static::query()->setEagerLoads([])->find($id);
+    }
+
     public const SERVICE_UNIT_TYPE = 'ZZ';
 
     protected $fillable = [
@@ -169,6 +182,7 @@ class Item extends ModelTenant
         'lot_code',
         'lots_enabled',
         'active',
+        'hidden_search',
         'line',
         'series_enabled',
         'purchase_has_igv',
@@ -189,6 +203,7 @@ class Item extends ModelTenant
 
         'exchange_points',
         'quantity_of_points',
+        'allow_points_discount',
         'factory_code',
         'restrict_sale_cpe',
 
@@ -209,7 +224,9 @@ class Item extends ModelTenant
         'favorite' => 'boolean',
         'exchange_points' => 'boolean',
         'quantity_of_points' => 'float',
+        'allow_points_discount' => 'boolean',
         'restrict_sale_cpe' => 'boolean',
+        'hidden_search' => 'boolean',
     ];
 
     protected static function booted()
@@ -545,6 +562,35 @@ class Item extends ModelTenant
     {
         return $query->where('active', true);
     }
+    
+    public function scopeWithVariationsStock($query, $warehouse_id, array $variation_filters = [])
+    {
+        $stock = ItemWarehouse::query()
+            ->selectRaw('COALESCE(SUM(item_warehouse.stock), 0)')
+            ->join('items as variation_items', 'variation_items.id', '=', 'item_warehouse.item_id')
+            ->whereColumn('variation_items.parent_item_id', 'items.id')
+            ->where('item_warehouse.warehouse_id', $warehouse_id ?: 0);
+
+        foreach ($variation_filters as $column => $value) {
+            $stock->where("variation_items.{$column}", $value);
+        }
+
+        return $query->addSelect(['variations_stock' => $stock]);
+    }
+
+    /**
+     * Excluye los productos marcados como ocultos de los buscadores.
+     * Solo debe aplicarse en las búsquedas por texto/listado/código de barras,
+     * no cuando se carga un item por id (para no romper documentos existentes).
+     *
+     * @param Builder $query
+     *
+     * @return Builder
+     */
+    public function scopeWhereNotHiddenSearch($query)
+    {
+        return $query->where('hidden_search', false);
+    }
 
     /**
      * @param Builder $query
@@ -575,14 +621,39 @@ class Item extends ModelTenant
      */
     public function getStockByWarehouse()
     {
+        // Listados que ya precargaron el stock con preloadStockByWarehouse().
+        if ($this->preloaded_stock_by_warehouse !== null) {
+            return $this->preloaded_stock_by_warehouse;
+        }
+
         if(auth()->user())
         {
             $establishment_id = auth()->user()->establishment_id;
-            $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
+            $warehouse = Warehouse::forEstablishment($establishment_id);
             if ($warehouse) {
-                $this->unsetRelation('warehouses');
-                $item_warehouse = $this->warehouses->where('warehouse_id', $warehouse->id)->first();
-                return ($item_warehouse) ? $item_warehouse->stock : 0;
+                if ($this->is_set) {
+                    return self::availableSetQuantities([(int) $this->id], $warehouse->id)[(int) $this->id] ?? 0;
+                }
+
+                // El stock se lee siempre fresco de item_warehouse (no de la relacion
+                // cacheada), pero sin recargar warehouses ni su almacen: en listados
+                // eso costaba dos consultas por producto.
+                $stock = ItemWarehouse::where('item_id', $this->id)
+                    ->where('warehouse_id', $warehouse->id)
+                    ->value('stock');
+
+                return ($stock !== null) ? $stock : 0;
+            }
+        }
+
+        if ($this->is_set) {
+            $establishment = \App\Models\Tenant\Establishment::query()->orderBy('id')->first();
+            $warehouse = $establishment
+                ? Warehouse::forEstablishment($establishment->id)
+                : Warehouse::query()->orderBy('id')->first();
+
+            if ($warehouse) {
+                return self::availableSetQuantities([(int) $this->id], $warehouse->id)[(int) $this->id] ?? 0;
             }
         }
 
@@ -590,13 +661,439 @@ class Item extends ModelTenant
     }
 
     /**
+     * Packs que se pueden armar en un almacén: el mínimo de
+     * floor(stock del componente / cantidad que pide el pack).
+     * Si un componente no alcanza para uno, el pack queda en 0.
+     *
+     * @param  array<int>  $setIds
+     * @param  int  $warehouseId
+     * @return array<int, int>
+     */
+    public static function availableSetQuantities(array $setIds, $warehouseId)
+    {
+        static $stack = [];
+
+        $setIds = array_values(array_unique(array_filter(array_map('intval', $setIds))));
+        $warehouseId = (int) $warehouseId;
+
+        if (!$setIds || !$warehouseId) {
+            return [];
+        }
+
+        $pending = [];
+        foreach ($setIds as $setId) {
+            if (!isset($stack[$setId])) {
+                $pending[] = $setId;
+                $stack[$setId] = true;
+            }
+        }
+
+        if (!$pending) {
+            return array_fill_keys($setIds, 0);
+        }
+
+        $rows = ItemSet::query()
+            ->whereIn('item_id', $pending)
+            ->get(['item_id', 'individual_item_id', 'quantity']);
+
+        $componentIds = $rows->pluck('individual_item_id')->unique()->filter()->map(function ($id) {
+            return (int) $id;
+        })->values()->all();
+
+        $componentIsSet = $componentIds
+            ? self::whereIn('id', $componentIds)->pluck('is_set', 'id')
+            : collect();
+
+        $stocks = $componentIds
+            ? ItemWarehouse::where('warehouse_id', $warehouseId)
+                ->whereIn('item_id', $componentIds)
+                ->pluck('stock', 'item_id')
+            : collect();
+
+        $nestedIds = [];
+        foreach ($componentIds as $componentId) {
+            if ($componentIsSet->get($componentId)) {
+                $nestedIds[] = $componentId;
+            }
+        }
+
+        $nested = $nestedIds ? self::availableSetQuantities($nestedIds, $warehouseId) : [];
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $needed = (float) $row->quantity;
+            if ($needed <= 0) {
+                continue;
+            }
+
+            $componentId = (int) $row->individual_item_id;
+            $stock = $componentIsSet->get($componentId)
+                ? (float) ($nested[$componentId] ?? 0)
+                : (float) ($stocks->get($componentId) ?? 0);
+
+            $grouped[(int) $row->item_id][] = (int) max(0, floor($stock / $needed));
+        }
+
+        $result = [];
+        foreach ($setIds as $setId) {
+            $parts = $grouped[$setId] ?? null;
+            $result[$setId] = $parts ? min($parts) : 0;
+            unset($stack[$setId]);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Stock del almacen del usuario precargado para toda una coleccion.
+     * No es un atributo del modelo, asi que no se filtra en toArray().
+     *
+     * @var mixed
+     */
+    public $preloaded_stock_by_warehouse = null;
+
+    /**
+     * Resuelve en una sola consulta el stock de todos los productos de un listado,
+     * en lugar de una consulta por producto dentro de getStockByWarehouse().
+     *
+     * @param  iterable  $items
+     * @return void
+     */
+    public static function preloadStockByWarehouse($items)
+    {
+        if (!auth()->user()) {
+            return;
+        }
+
+        $items = collect($items);
+
+        if ($items->isEmpty()) {
+            return;
+        }
+
+        // Mismo almacen que resuelve getStockByWarehouse(), para no devolver
+        // el stock de otro establecimiento.
+        $warehouse = Warehouse::forEstablishment(auth()->user()->establishment_id);
+
+        if (!$warehouse) {
+            return;
+        }
+
+        $stocks = ItemWarehouse::where('warehouse_id', $warehouse->id)
+            ->whereIn('item_id', $items->pluck('id')->all())
+            ->pluck('stock', 'item_id');
+
+        $setIds = $items->filter(function ($item) {
+            return (bool) $item->is_set;
+        })->pluck('id')->map(function ($id) {
+            return (int) $id;
+        })->all();
+
+        $setStocks = $setIds ? self::availableSetQuantities($setIds, $warehouse->id) : [];
+
+        foreach ($items as $item) {
+            if ($item->is_set) {
+                $item->preloaded_stock_by_warehouse = $setStocks[(int) $item->id] ?? 0;
+                continue;
+            }
+
+            $item->preloaded_stock_by_warehouse = $stocks->get($item->id, 0);
+        }
+    }
+
+    /**
+     * Datos precargados para todo un listado por preloadCollectionData() /
+     * preloadDataToItemModal(). null = sin precargar: se consulta como siempre.
+     * No son atributos del modelo, asi que no salen en toArray().
+     */
+    public $preloaded_stock_by_category = null;
+    public $preloaded_price_labels = null;
+    public $preloaded_colors = null;
+    public $preloaded_extra_data = null;
+    public $preloaded_modal_warehouse = null;
+    public $preloaded_modal_item_warehouse = null;
+    public $preloaded_variations_warehouses = null;
+    /** @var \Illuminate\Support\Collection|null variaciones activas ya armadas (getVariationsData) */
+    public $preloaded_variations_data = null;
+    /** @var array|null ['warehouse_id' => int, 'quantity' => int] packs armables (getFullDescription) */
+    public $preloaded_set_stock = null;
+    /** @var bool preloadCollectionData() ya dejó price labels y stock por categoría */
+    public $preloaded_collection = false;
+    /** @var Warehouse|false|null almacén del establecimiento del usuario (false: no tiene) */
+    public $preloaded_establishment_warehouse = null;
+
+    /**
+     * Modelos Item de un listado (descarta filas ya transformadas a arreglo)
+     *
+     * @param  iterable  $items
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    private static function getModelsToPreload($items)
+    {
+        return new \Illuminate\Database\Eloquent\Collection(collect($items)->filter(function ($item) {
+            return $item instanceof self;
+        })->values()->all());
+    }
+
+    /**
+     * Trae de una sola vez lo que getCollectionData() consultaba producto por producto.
+     * Llamar antes de transformar el listado; sin esta llamada el metodo funciona igual.
+     *
+     * @param  iterable  $items
+     * @param  Configuration|null  $configuration
+     * @param  bool  $isRestaurant
+     * @return void
+     */
+    public static function preloadCollectionData($items, Configuration $configuration = null, $isRestaurant = false)
+    {
+        $items = self::getModelsToPreload($items);
+
+        if ($items->isEmpty()) {
+            return;
+        }
+
+        // unit_type y tags se leen por fila en getCollectionData
+        $relations = ['brand', 'category', 'supplies.item', 'supplies.individual_item', 'warehousePrices.warehouse', 'item_unit_types.prices', 'unit_type', 'tags'];
+
+        if ($items->contains(function ($item) { return !empty($item->parent_item_id); })) {
+            $relations = array_merge($relations, ['parent', 'variationValues.value', 'variationValues.variable']);
+        }
+        if ($configuration && $configuration->isPharmacy()) {
+            $relations[] = 'cat_digemid';
+        }
+        if ($isRestaurant) {
+            $relations = array_merge($relations, ['restaurantSupplies', 'items_sets.restaurantSupplies']);
+        }
+
+        $items->loadMissing($relations);
+
+        $ids = $items->pluck('id')->all();
+        $colors = ItemColor::whereIn('item_id', $ids)->get()->groupBy('item_id');
+        $price_labels = PriceLabel::all();
+        $stock_by_category = auth()->user()
+            ? ItemMovement::getStockByCategoryForItems($ids, auth()->user()->establishment_id)
+            : [];
+
+        self::preloadStockByWarehouse($items);
+        self::preloadVariationsWarehouses($items);
+
+        // getVariationsStockByWarehouse lo buscaba por cada padre con variaciones
+        $establishment_warehouse = null;
+        if (auth()->user() && $items->contains(function ($item) { return ((int) ($item->variations_count ?? 0)) > 0 || $item->relationLoaded('variations'); })) {
+            $establishment_warehouse = Warehouse::where('establishment_id', auth()->user()->establishment_id)->first() ?: false;
+        }
+
+        foreach ($items as $item) {
+            $item->preloaded_colors = $colors->get($item->id, new \Illuminate\Database\Eloquent\Collection());
+            $item->preloaded_price_labels = $price_labels;
+            $item->preloaded_stock_by_category = $stock_by_category[$item->id] ?? null;
+            $item->preloaded_collection = true;
+            if ($establishment_warehouse !== null) {
+                $item->preloaded_establishment_warehouse = $establishment_warehouse;
+            }
+        }
+    }
+
+    /**
+     * Trae de una sola vez lo que getDataToItemModal() consultaba producto por producto
+     * (busquedas de productos en los formularios de venta/compra).
+     *
+     * @param  iterable  $items
+     * @param  Warehouse|null  $warehouse  almacen que se pasara a getDataToItemModal()
+     * @param  bool  $aditional_data
+     * @return void
+     */
+    public static function preloadDataToItemModal($items, $warehouse = null, $aditional_data = true)
+    {
+        $items = self::getModelsToPreload($items);
+
+        if ($items->isEmpty() || !auth()->user()) {
+            return;
+        }
+
+        $modal_warehouse = $warehouse ?: Warehouse::where('establishment_id', auth()->user()->establishment_id)->first();
+
+        // warehouses (con su warehouse) y currency_type se leen por fila en getDataToItemModal
+        $items->loadMissing(['category', 'brand', 'lots_group', 'sale_affectation_igv_type', 'preparationArea', 'warehousePrices', 'item_unit_types.prices', 'warehouses', 'currency_type']);
+
+        $ids = $items->pluck('id')->all();
+
+        // si preloadCollectionData() ya pasó (notas de venta), no se repiten price labels ni stock por categoría
+        $already_preloaded = $items->every(function ($item) {
+            return $item->preloaded_collection === true;
+        });
+        $price_labels = $already_preloaded ? $items->first()->preloaded_price_labels : PriceLabel::all();
+
+        if ($modal_warehouse) {
+            self::preloadSetStocks($items, $modal_warehouse);
+        }
+        self::preloadVariationsData($items);
+        $stock_by_category = $already_preloaded
+            ? null
+            : ItemMovement::getStockByCategoryForItems($ids, auth()->user()->establishment_id);
+
+        // orden descendente: si hubiera filas repetidas queda la de menor id, igual que ->first()
+        $item_warehouses = $modal_warehouse
+            ? ItemWarehouse::where('warehouse_id', $modal_warehouse->id)->whereIn('item_id', $ids)->orderBy('id', 'desc')->get()->keyBy('item_id')
+            : collect();
+
+        $extra_data = [];
+        if ($aditional_data === true) {
+            $extra_classes = [
+                ItemColor::class, ItemUnitsPerPackage::class, ItemMoldProperty::class, ItemProductFamily::class, ItemMoldCavity::class,
+                ItemPackageMeasurement::class, ItemStatus::class, ItemUnitBusiness::class, ItemSize::class,
+            ];
+            foreach ($extra_classes as $class) {
+                $extra_data[$class] = $class::whereIn('item_id', $ids)->where('active', 1)->get()->groupBy('item_id');
+            }
+        }
+
+        foreach ($items as $item) {
+            $item->preloaded_price_labels = $price_labels;
+            if ($stock_by_category !== null) {
+                $item->preloaded_stock_by_category = $stock_by_category[$item->id] ?? null;
+            }
+            if ($modal_warehouse) {
+                $item->preloaded_modal_warehouse = $modal_warehouse;
+                $item->preloaded_modal_item_warehouse = [
+                    'warehouse_id' => $modal_warehouse->id,
+                    'item_warehouse' => $item_warehouses->get($item->id),
+                ];
+            }
+            if ($aditional_data === true) {
+                $item->preloaded_extra_data = [];
+                foreach ($extra_data as $class => $rows) {
+                    $item->preloaded_extra_data[$class] = $rows->get($item->id, new \Illuminate\Database\Eloquent\Collection());
+                }
+            }
+        }
+    }
+
+    /**
+     * Packs armables de los conjuntos del listado en una sola pasada (antes, por fila en getFullDescription).
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection  $items
+     * @param  Warehouse  $warehouse
+     */
+    public static function preloadSetStocks($items, $warehouse)
+    {
+        $set_ids = $items->filter(function ($item) {
+            return (bool) $item->is_set && $item->unit_type_id != 'ZZ';
+        })->pluck('id')->map(function ($id) {
+            return (int) $id;
+        })->all();
+
+        if (!$set_ids) {
+            return;
+        }
+
+        $quantities = self::availableSetQuantities($set_ids, $warehouse->id);
+        foreach ($items as $item) {
+            if (in_array((int) $item->id, $set_ids, true)) {
+                $item->preloaded_set_stock = [
+                    'warehouse_id' => (int) $warehouse->id,
+                    'quantity' => $quantities[(int) $item->id] ?? 0,
+                ];
+            }
+        }
+    }
+
+    /**
+     * Variaciones activas de todos los padres del listado en una consulta (antes ~5 por padre).
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection  $items
+     */
+    public static function preloadVariationsData($items)
+    {
+        $parents = $items->filter(function ($item) {
+            return ((int) ($item->variations_count ?? 0)) > 0 && $item->preloaded_variations_data === null;
+        });
+
+        if ($parents->isEmpty()) {
+            return;
+        }
+
+        $variations = self::query()
+            ->whereIn('parent_item_id', $parents->pluck('id')->all())
+            ->whereIsActive()
+            ->with(['variationValues.value', 'variationValues.variable'])
+            ->orderBy('id')
+            ->get();
+
+        // stock de todas las variaciones en una consulta
+        self::preloadStockByWarehouse($variations);
+
+        $by_parent = $variations->groupBy('parent_item_id');
+        foreach ($parents as $parent) {
+            $parent->preloaded_variations_data = $by_parent->get($parent->id, collect())
+                ->map(function ($variation) {
+                    return $variation->toVariationData();
+                })
+                ->values();
+        }
+    }
+
+    /**
+     * Filas activas de una tabla de datos extra (color, talla, etc.) del producto
+     *
+     * @param  string  $class
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    private function getActiveExtraData($class)
+    {
+        if (is_array($this->preloaded_extra_data) && isset($this->preloaded_extra_data[$class])) {
+            // copia: quien llama transforma la coleccion
+            return new \Illuminate\Database\Eloquent\Collection($this->preloaded_extra_data[$class]->all());
+        }
+
+        return $class::where('item_id', $this->id)->where('active', 1)->get();
+    }
+
+    /**
      * @return int
      */
+    /**
+     * Id del almacen principal por base de datos de tenant (false = no existe).
+     * Evita resolverlo de nuevo por cada producto de un listado.
+     *
+     * @var array
+     */
+    private static $main_warehouse_ids = [];
+
     public function getStockByWarehouseMain()
     {
-        $warehouse = Warehouse::where('establishment_id', 1)->first();
-        $item_warehouse = $this->warehouses->where('warehouse_id',$warehouse->id)->first();
-        return ($item_warehouse) ? $item_warehouse->stock : 0;
+        $tenant_database = $this->getConnection()->getDatabaseName();
+
+        if (!array_key_exists($tenant_database, self::$main_warehouse_ids)) {
+            $establishment = \App\Models\Tenant\Establishment::query()->orderBy('id')->first();
+            $main_warehouse = $establishment
+                ? Warehouse::forEstablishment($establishment->id)
+                : Warehouse::query()->orderBy('id')->first();
+
+            self::$main_warehouse_ids[$tenant_database] = $main_warehouse ? $main_warehouse->id : false;
+        }
+
+        if (!self::$main_warehouse_ids[$tenant_database]) {
+            return 0;
+        }
+
+        $warehouse = (object) ['id' => self::$main_warehouse_ids[$tenant_database]];
+
+        if ($this->is_set) {
+            return (float) (self::availableSetQuantities([(int) $this->id], $warehouse->id)[(int) $this->id] ?? 0);
+        }
+
+        if ($this->relationLoaded('warehouses')) {
+            $item_warehouse = $this->warehouses->firstWhere('warehouse_id', $warehouse->id);
+
+            return $item_warehouse ? (float) $item_warehouse->stock : 0;
+        }
+
+        $stock = ItemWarehouse::where('item_id', $this->id)
+            ->where('warehouse_id', $warehouse->id)
+            ->value('stock');
+
+        return $stock !== null ? (float) $stock : 0;
     }
 
 
@@ -668,6 +1165,85 @@ class Item extends ModelTenant
     }
 
     /**
+     * Producto principal del cual deriva esta variación
+     *
+     * @return BelongsTo
+     */
+    public function parent()
+    {
+        return $this->belongsTo(Item::class, 'parent_item_id');
+    }
+
+    /**
+     * Variaciones (items derivados) de este producto
+     *
+     * @return HasMany
+     */
+    public function variations()
+    {
+        return $this->hasMany(Item::class, 'parent_item_id');
+    }
+
+    /**
+     * Valores de variable que representa esta variación (Talla=M, Color=Rojo...)
+     *
+     * @return HasMany
+     */
+    public function variationValues()
+    {
+        return $this->hasMany(\Modules\Item\Models\ItemVariationValue::class, 'item_id');
+    }
+
+    /**
+     * Etiqueta legible de la variación, ej: "M / Rojo".
+     * No se agrega a $appends para evitar queries en cada serialización.
+     *
+     * @return string
+     */
+    public function getVariationLabelAttribute()
+    {
+        return $this->variationValues
+            ->map(function ($row) {
+                return $row->value ? $row->value->value : null;
+            })
+            ->filter()
+            ->implode(' / ');
+    }
+
+    /**
+     * Atributos de la variación listos para pintarse como etiquetas,
+     * ej: [['variable' => 'Color', 'value' => 'Rojo', 'color' => '#e53935']].
+     * El orden es el de creación (item_variation_values.id), igual que el
+     * de la etiqueta. Precargar variationValues.value y variationValues.variable
+     * para no disparar queries por fila.
+     *
+     * @return array
+     */
+    public function getVariationAttributesData()
+    {
+        if (!$this->parent_item_id) {
+            return [];
+        }
+
+        return $this->variationValues
+            ->sortBy('id')
+            ->map(function ($row) {
+                if (!$row->value) {
+                    return null;
+                }
+
+                return [
+                    'variable' => $row->variable ? $row->variable->name : null,
+                    'value' => $row->value->value,
+                    'color' => $row->value->color,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return HasMany
      */
     public function item_lots()
@@ -688,7 +1264,7 @@ class Item extends ModelTenant
      */
     public  function images()
     {
-        return $this->hasMany(ItemImage::class, 'item_id');
+        return $this->hasMany(ItemImage::class, 'item_id')->orderBy('id');
     }
 
     /**
@@ -723,6 +1299,41 @@ class Item extends ModelTenant
     }
 
     /**
+     * Indica si el producto tiene insumos asignados sin disparar una consulta
+     * cuando la relacion ya fue cargada (listados con eager loading).
+     *
+     * @return bool
+     */
+    public function hasRestaurantSupplies()
+    {
+        if ($this->relationLoaded('restaurantSupplies')) {
+            return $this->restaurantSupplies->isNotEmpty();
+        }
+
+        return $this->restaurantSupplies()->exists();
+    }
+
+    /**
+     * Indica si el producto es un set/combo, reutilizando la relacion cargada.
+     *
+     * @return bool
+     */
+    public function hasItemSets()
+    {
+        if ($this->relationLoaded('sets')) {
+            return $this->sets->isNotEmpty();
+        }
+
+        // items_sets recorre la misma tabla (item_sets) y la FK de
+        // individual_item_id impide filas huerfanas, asi que sirve igual.
+        if ($this->relationLoaded('items_sets')) {
+            return $this->items_sets->isNotEmpty();
+        }
+
+        return $this->sets()->exists();
+    }
+
+    /**
      * Calcula el stock disponible del producto en base a los insumos
      * Retorna la cantidad máxima de productos que se pueden preparar con el stock actual de insumos
      *
@@ -733,7 +1344,15 @@ class Item extends ModelTenant
      */
     public function getRestaurantStock()
     {
-        $itemSupplies = $this->restaurantItemSupplies()->with('supply')->get();
+        // En listados la relacion ya viene cargada; se usa esa data en lugar de
+        // volver a consultar los insumos producto por producto.
+        if ($this->relationLoaded('restaurantSupplies')) {
+            $itemSupplies = $this->restaurantSupplies->map(function ($supply) {
+                return (object) ['supply' => $supply, 'quantity' => $supply->pivot->quantity];
+            });
+        } else {
+            $itemSupplies = $this->restaurantItemSupplies()->with('supply')->get();
+        }
 
         // Si no tiene insumos asignados, retorna 0
         if ($itemSupplies->isEmpty()) {
@@ -790,20 +1409,21 @@ class Item extends ModelTenant
         $possibleStocks = [];
 
         foreach ($items as $item) {
-            if ($item->restaurantSupplies()->exists()) {
-                // Si el item del set tiene insumos asignados, se calcula su stock en base a esos insumos
-                $itemStock = $item->getRestaurantStock();
-                $possibleStocks[] = floor($itemStock / $item->pivot->quantity);
-                continue;
-            } else {
-                // Si el item del set no tiene insumos asignados, se toma su stock normal
-                $itemStock = $item->stock;
-                $possibleStocks[] = floor($itemStock / $item->pivot->quantity);
+            $needed = (float) $item->pivot->quantity;
+            if ($needed <= 0) {
                 continue;
             }
+
+            if ($item->hasRestaurantSupplies()) {
+                $itemStock = $item->getRestaurantStock();
+            } else {
+                $itemStock = $item->getStockByWarehouse();
+            }
+
+            $possibleStocks[] = (int) max(0, floor($itemStock / $needed));
         }
 
-        return min($possibleStocks);
+        return $possibleStocks ? min($possibleStocks) : 0;
     }
 
     /**
@@ -880,6 +1500,10 @@ class Item extends ModelTenant
         if (property_exists($params,'establishment_id') && $params->establishment_id) {
         // if ($params->establishment_id) {
             return $query->with(['document_items' => function ($q) use ($params) {
+                // el reporte lee el comprobante de cada item: se carga junto con los items, sin sus relaciones
+                $q->with(['document' => function ($q) {
+                    $q->whereFilterWithOutRelations();
+                }]);
                 $q->whereHas('document', function ($q) use ($params) {
                     $q->whereStateTypeAccepted()
                         ->whereTypeUser()
@@ -888,6 +1512,9 @@ class Item extends ModelTenant
                 });
             },
                 'sale_note_items' => function ($q) use ($params) {
+                    $q->with(['sale_note' => function ($q) {
+                        $q->whereFilterWithOutRelations();
+                    }]);
                     $q->whereHas('sale_note', function ($q) use ($params) {
                         $q->whereStateTypeAccepted()
                             ->whereNotChanged()
@@ -900,6 +1527,10 @@ class Item extends ModelTenant
         }
 
         return $query->with(['document_items' => function ($q) use ($params) {
+            // el reporte lee el comprobante de cada item: se carga junto con los items, sin sus relaciones
+            $q->with(['document' => function ($q) {
+                $q->whereFilterWithOutRelations();
+            }]);
             $q->whereHas('document', function ($q) use ($params) {
                 $q->whereStateTypeAccepted()
                     ->whereTypeUser()
@@ -907,6 +1538,9 @@ class Item extends ModelTenant
             });
         },
             'sale_note_items' => function ($q) use ($params) {
+                $q->with(['sale_note' => function ($q) {
+                    $q->whereFilterWithOutRelations();
+                }]);
                 $q->whereHas('sale_note', function ($q) use ($params) {
                     $q->whereStateTypeAccepted()
                         ->whereNotChanged()
@@ -984,7 +1618,12 @@ class Item extends ModelTenant
         $category = ($this->category) ? "{$this->category->name}" : '';
         $brand = ($this->brand) ? "{$this->brand->name}" : '';
         if ($this->unit_type_id != 'ZZ') {
-            if (isset($this['stock'])) {
+            if ($this->is_set && $warehouse) {
+                $set_quantity = ($this->preloaded_set_stock !== null && $this->preloaded_set_stock['warehouse_id'] === (int) $warehouse->id)
+                    ? $this->preloaded_set_stock['quantity']
+                    : (self::availableSetQuantities([(int) $this->id], $warehouse->id)[(int) $this->id] ?? 0);
+                $warehouse_stock = number_format($set_quantity, 2);
+            } elseif (isset($this['stock'])) {
                 $warehouse_stock = number_format($this['stock'], 2);
             } else {
                 $warehouse_stock = ($this->warehouses && $warehouse)
@@ -997,11 +1636,11 @@ class Item extends ModelTenant
         } else {
             $stock = '';
         }
-        if($extended == false) {
-            $desc = "{$desc} - {$brand}";
-        }else {
-            $desc = "{$desc} - {$category} - {$brand}";
-        }
+        // sin marca/categoría no se arrastra el separador ("00012 - Polo - ")
+        $parts = ($extended == false) ? [$desc, $brand] : [$desc, $category, $brand];
+        $desc = implode(' - ', array_filter($parts, function ($part) {
+            return trim($part) !== '';
+        }));
         return [
             'full_description'      => $desc,
             'brand'                 => $brand,
@@ -1062,8 +1701,12 @@ class Item extends ModelTenant
     ) {
 
         if ($warehouse == null) {
-            $establishment_id = auth()->user()->establishment_id;
-            $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
+            if ($this->preloaded_modal_warehouse !== null) {
+                $warehouse = $this->preloaded_modal_warehouse;
+            } else {
+                $establishment_id = auth()->user()->establishment_id;
+                $warehouse = Warehouse::where('establishment_id', $establishment_id)->first();
+            }
         }
         $detail = $this->getFullDescription($warehouse, $extended_description);
         $realtion_item_unit_types = $this->item_unit_types;
@@ -1139,12 +1782,16 @@ class Item extends ModelTenant
         $stock = $detail['stock'];
 
         // Obtiene el stock basado el en almacen itemwarehouse
-        $stockItemWarehouse = $this->getCurrentItemWarehouse($warehouse->id)->first();
+        if (is_array($this->preloaded_modal_item_warehouse) && $this->preloaded_modal_item_warehouse['warehouse_id'] == $warehouse->id) {
+            $stockItemWarehouse = $this->preloaded_modal_item_warehouse['item_warehouse'];
+        } else {
+            $stockItemWarehouse = $this->getCurrentItemWarehouse($warehouse->id)->first();
+        }
         if(is_object($stockItemWarehouse)) {
             $stock = $stockItemWarehouse->stock;
         }
 
-        $stockPerCategory = ItemMovement::getStockByCategory($this->id,auth()->user()->establishment_id);
+        $stockPerCategory = $this->preloaded_stock_by_category ?? ItemMovement::getStockByCategory($this->id,auth()->user()->establishment_id);
         $currency = $this->currency_type;
         if(empty($currency )){
             $currency = new CurrencyType();
@@ -1191,6 +1838,8 @@ class Item extends ModelTenant
             'purchase_unit_price'              => $purchase_unit_price,
             'unit_type_id'                     => $this->unit_type_id,
             'original_unit_type_id'                     => $this->unit_type_id,
+            'unit_type_label'                  => func_unit_type_display($this->unit_type_id),
+            'original_unit_type_label'         => func_unit_type_display($this->unit_type_id),
             'sale_affectation_igv_type'     => $this->sale_affectation_igv_type,
             'sale_affectation_igv_type_id'     => $this->sale_affectation_igv_type_id,
             'purchase_affectation_igv_type_id' => $this->purchase_affectation_igv_type_id,
@@ -1247,18 +1896,85 @@ class Item extends ModelTenant
             'quantity_of_points' => $this->quantity_of_points,
             'exchanged_for_points' => false, //para determinar si desea canjear el producto
             'used_points_for_exchange' => null, //total de puntos
+            'allow_points_discount' => (bool) $this->allow_points_discount, // permite descuento por puntos
+            'points_redeemed' => null, // puntos canjeados como descuento en la fila
             'factory_code' => $this->factory_code,
             'restrict_sale_cpe' => $this->restrict_sale_cpe,
             'image_url' => $this->getImageUrl(),
             'name' => $this->name,
             'preparation_area_id' => $this->preparation_area_id,
-            'preparation_area' => $this->preparationArea
+            'preparation_area' => $this->preparationArea,
+            'parent_item_id' => $this->parent_item_id,
+            'variations_count' => (int) ($this->variations_count ?? 0),
+            'variations' => $this->getVariationsData(),
         ];
 
-        // El nombre de producto, por defecto, sera la misma descripcion.
         $data['name_product_pdf']="<p>".$data['description']."</p>";
 
         return $data;
+    }
+
+    public function getVariationsData()
+    {
+        if (((int) ($this->variations_count ?? 0)) === 0) {
+            return [];
+        }
+
+        if ($this->preloaded_variations_data !== null) {
+            return $this->preloaded_variations_data;
+        }
+
+        return $this->variations()
+            ->whereIsActive()
+            ->with(['variationValues.value', 'variationValues.variable'])
+            ->orderBy('id')
+            ->get()
+            ->tap(function ($variations) {
+                // stock de todas las variaciones en una consulta
+                self::preloadStockByWarehouse($variations);
+            })
+            ->map(function ($variation) {
+                return $variation->toVariationData();
+            })
+            ->values();
+    }
+
+    /**
+     * Fila de una variación para el modal de producto (getVariationsData).
+     *
+     * @return array
+     */
+    public function toVariationData()
+    {
+        return [
+            'id' => $this->id,
+            'description' => $this->description,
+            'variation_label' => $this->variation_label,
+            'variation_attributes' => $this->getVariationAttributesData(),
+            'internal_id' => $this->internal_id,
+            'barcode' => $this->barcode,
+            'stock' => $this->getStockByWarehouse(),
+            'stock_min' => (float) $this->stock_min,
+            'sale_unit_price' => (float) $this->sale_unit_price,
+            'purchase_unit_price' => (float) $this->purchase_unit_price,
+            'unit_type_id' => $this->unit_type_id,
+            'unit_type_label' => func_unit_type_display($this->unit_type_id),
+        ];
+    }
+
+    public static function getParentItemsMessage($items)
+    {
+        $item_ids = collect($items)->pluck('item_id')->filter()->all();
+
+        $descriptions = self::whereIn('id', $item_ids)
+            ->whereHas('variations')
+            ->pluck('description');
+
+        if ($descriptions->isEmpty()) {
+            return null;
+        }
+
+        return 'Estos productos tienen variaciones, elige una variación en su lugar: ' . $descriptions->implode(', ');
     }
 
 
@@ -1301,6 +2017,70 @@ class Item extends ModelTenant
     }
 
     /**
+     * Retorna item_unit_types con sus precios en el formato que consume el POS
+     * (usado por PosCollection y por la busqueda de items por codigo de barras)
+     *
+     * @param Configuration|null $configuration
+     * @param Collection|null $all_prices_label
+     * @return Collection
+     */
+    public function getItemUnitTypesForPos($configuration = null, $all_prices_label = null)
+    {
+        $configuration = $configuration ?? Configuration::first();
+        $all_prices_label = $all_prices_label ?? PriceLabel::all();
+
+        return collect($this->item_unit_types)->transform(function ($row) use ($configuration, $all_prices_label) {
+
+            // ya viene transformado (arreglo plano), se retorna tal cual
+            if (is_array($row)) {
+                return $row;
+            }
+
+            $row->loadMissing('prices.priceLabel');
+            $labels_id = $row->prices->pluck('price_label_id')->toArray();
+            $prices = $row->prices->map(function ($price) use ($row, $configuration) {
+                $price_label = $price->priceLabel;
+
+                return [
+                    'id' => $price->id,
+                    'price_label_id' => $price->price_label_id,
+                    'position' => $price_label->position,
+                    'description' => $row->description,
+                    'unit_type_id' => $row->unit_type_id,
+                    'quantity_unit' => (float)number_format($row->quantity_unit, $configuration->decimal_quantity, ".", ""),
+                    'label' => $price_label->label,
+                    'price' => $price ? number_format($price->price, 2, '.', '') : 0,
+                    'is_active' => $price ? (bool)$price->is_active : false,
+                ];
+            });
+
+            $missingLabel = $all_prices_label->whereNotIn('id', $labels_id)->first();
+
+            if ($missingLabel) {
+                $prices->push([
+                    'id' => null,
+                    'price_label_id' => $missingLabel->id,
+                    'position' => $missingLabel->position,
+                    'label' => $missingLabel->label,
+                    'price' => 0,
+                    'is_active' => $missingLabel->is_active
+                ]);
+            }
+
+            return [
+                'id' => $row->id,
+                'description' => "{$row->description}",
+                'item_id' => $row->item_id,
+                'unit_type_id' => $row->unit_type_id,
+                'quantity_unit' => (float)number_format($row->quantity_unit, $configuration->decimal_quantity, ".", ""),
+                'price_default' => $row->price_default,
+                'barcode' => $row->barcode ?? '',
+                'prices' => $prices->toArray(),
+            ];
+        })->values();
+    }
+
+    /**
      * Obtener item_unit_types con prices dinámicos
      * Maneja tanto arrays (ya transformados) como relaciones Eloquent
      *
@@ -1309,7 +2089,7 @@ class Item extends ModelTenant
     protected function getItemUnitTypesWithPrices()
     {
         // Si ya es un array plano, retornar tal cual
-        $allPricesLabel = PriceLabel::all();
+        $allPricesLabel = $this->preloaded_price_labels ?? PriceLabel::all();
         if (is_array($this->item_unit_types)) {
             return $this->item_unit_types;
         }
@@ -1343,7 +2123,7 @@ class Item extends ModelTenant
 
                     $labels_id = $prices->pluck('price_label_id')->toArray();
 
-                    $prices =  $prices->map(function($price)  {
+                    $prices =  $prices->map(function($price) use ($allPricesLabel) {
                         if (is_array($price)) {
                             $price = (object) $price; // Convertir array a objeto para acceder a propiedades
                             return [
@@ -1355,7 +2135,10 @@ class Item extends ModelTenant
                                 'is_active'      => $price ? (bool) $price->is_active : false,
                             ];
                         } else {
-                            $price_label = $price->priceLabel;
+                            // la etiqueta sale de las ya consultadas, sin ir a la BD por cada precio
+                            $price_label = $price->relationLoaded('priceLabel')
+                                ? $price->priceLabel
+                                : ($allPricesLabel->firstWhere('id', $price->price_label_id) ?? $price->priceLabel);
                                 return [
                                     'id'             => $price->id,
                                     'price_label_id' => $price->price_label_id,
@@ -1388,6 +2171,7 @@ class Item extends ModelTenant
                         'description' => $row->description,
                         'item_id' => $row->item_id,
                         'unit_type_id' => $row->unit_type_id,
+                        'unit_type_label' => func_unit_type_display($row->unit_type_id),
                         'quantity_unit' => $row->quantity_unit,
                         'price_default' => $row->price_default,
                         'barcode' => $row->barcode,
@@ -1415,7 +2199,7 @@ class Item extends ModelTenant
         }
         $brand = null;
         if (!empty($this->brand_id)) {
-            $brand = $this->brand()->first()->name;
+            $brand = $this->relationLoaded('brand') ? $this->brand->name : $this->brand()->first()->name;
         }
         $has_igv_description = null;
         $purchase_has_igv_description = null;
@@ -1434,23 +2218,29 @@ class Item extends ModelTenant
             $purchase_has_igv_description = ((bool)$this->purchase_has_igv) ? 'Si' : 'No';
         }
         $digemid_exportable = false;
+        $digemid_linked = false;
         $name_disa = '';
         $laboratory = '';
-        $currentColors = ItemColor::where('item_id', $this->id)->get()->transform(function ($row) {
+        $currentColors = ($this->preloaded_colors !== null)
+            ? new \Illuminate\Database\Eloquent\Collection($this->preloaded_colors->all())
+            : ItemColor::where('item_id', $this->id)->get();
+        $currentColors = $currentColors->transform(function ($row) {
             return $row->TransformDatatoEdit();
         });
 
         if($configuration->isPharmacy()) {
-            $digemid = $this->getCatDigemid();
+            $digemid = $this->relationLoaded('cat_digemid') ? $this->cat_digemid : $this->getCatDigemid();
             if (!empty($digemid)) {
+                $digemid_linked = true;
                 $digemid_exportable = (bool)$digemid->active;
-                $name_disa = $digemid->getNomProd();
-                $laboratory = $digemid->getNomTitular();
+                // El catálogo puede traer celdas vacías
+                $name_disa = (string) $digemid->nom_prod;
+                $laboratory = (string) $digemid->nom_titular;
             }
         }
 
         $decimal_units = (int)$configuration->decimal_quantity;
-        $stockPerCategory = ItemMovement::getStockByCategory($this->id,auth()->user()->establishment_id);
+        $stockPerCategory = $this->preloaded_stock_by_category ?? ItemMovement::getStockByCategory($this->id,auth()->user()->establishment_id);
         $has_igv = (bool)$this->has_igv;
         $igv = 1.18; // El igv es de 18%
         $affectation_igv_types_exonerated_unaffected = self::AffectationIgvTypesExoneratedUnaffected();
@@ -1472,6 +2262,7 @@ class Item extends ModelTenant
         }
 
         $show_sale_unit_price = "{$currency->symbol} {$this->getFormatSaleUnitPrice()}";
+        $has_variations = (int) ($this->variations_count ?? 0) > 0;
 
         $defaultImage = $configuration->product_default_image ?? 'imagen-no-disponible.jpg';
         $defaultImagePath = $defaultImage === 'imagen-no-disponible.jpg'
@@ -1481,11 +2272,11 @@ class Item extends ModelTenant
         // Calcular stock de restaurant basado en insumos
         $restaurantStock = 0;
         if ($isRestaurant) {
-            $has_supplies = $this->restaurantSupplies()->exists();
+            $has_supplies = $this->hasRestaurantSupplies();
             if ($has_supplies) {
                 $restaurantStock = $this->getRestaurantStock();
             }
-            $has_sets = $this->items_sets()->exists();
+            $has_sets = $this->relationLoaded('items_sets') ? $this->items_sets->isNotEmpty() : $this->items_sets()->exists();
             if ($has_sets) {
                 $restaurantStock = $this->getRestaurantStockSet();
             }
@@ -1495,6 +2286,7 @@ class Item extends ModelTenant
             'name_disa' => $name_disa,
             'laboratory' => $laboratory,
             'exportable_pharmacy' => $digemid_exportable,
+            'digemid_linked' => $digemid_linked,
             'colors' => $currentColors,
             'stock_by_extra' => $stockPerCategory,
             'id' => $this->id,
@@ -1502,6 +2294,8 @@ class Item extends ModelTenant
             'cod_digemid' => $this->cod_digemid,
             'unit_type_id' => $this->unit_type_id,
             'unit_type_text' => $this->getUnitTypeText(),
+            // Unidad formateada según configuración (código/símbolo/nombre completo)
+            'unit_type_label' => func_unit_type_display($this->unit_type_id),
             'description' => $this->description,
             'name' => $this->name,
             'second_name' => $this->second_name,
@@ -1513,8 +2307,15 @@ class Item extends ModelTenant
             'internal_id' => $this->internal_id,
             'item_code' => $this->item_code,
             'item_code_gs1' => $this->item_code_gs1,
-            'stock' => $this->getStockByWarehouse(),
+            'stock' => $has_variations ? $this->getVariationsStockByWarehouse() : $this->getStockByWarehouse(),
             'stock_min' => $this->stock_min,
+            'parent_item_id' => $this->parent_item_id,
+            // Identificación de la variación en el listado: nombre del producto
+            // principal + atributos (Color, Talla...) como etiquetas
+            'base_description' => $this->parent_item_id ? optional($this->parent)->description : null,
+            'variation_attributes' => $this->getVariationAttributesData(),
+            'variations_count' => (int) ($this->variations_count ?? 0),
+            'variations_stock' => !is_null($this->variations_stock) ? (float) $this->variations_stock : null,
             'currency_type_id' => $this->currency_type_id,
             'currency_type_symbol' => $currency->symbol,
             'sale_affectation_igv_type_id' => $this->sale_affectation_igv_type_id,
@@ -1523,6 +2324,7 @@ class Item extends ModelTenant
             'calculate_quantity' => (bool)$this->calculate_quantity,
             'has_igv' => (bool)$this->has_igv,
             'active' => (bool)$this->active,
+            'hidden_search' => (bool)$this->hidden_search,
             'has_igv_description' => $has_igv_description,
             'purchase_has_igv_description' => $purchase_has_igv_description,
             'sale_unit_price' => $show_sale_unit_price,
@@ -1531,12 +2333,7 @@ class Item extends ModelTenant
             'purchase_unit_price' => "{$currency->symbol} {$this->purchase_unit_price}",
             'created_at' => ($this->created_at) ? $this->created_at->format('Y-m-d H:i:s') : '',
             'updated_at' => ($this->created_at) ? $this->updated_at->format('Y-m-d H:i:s') : '',
-            'warehouses' => collect($this->warehouses)->transform(function ($row) {
-                return [
-                    'warehouse_description' => $row->warehouse->description,
-                    'stock' => $row->stock,
-                ];
-            }),
+            'warehouses' => $has_variations ? $this->variationsWarehousesStockData() : $this->warehousesStockData(),
             'apply_store' => (bool)$this->apply_store,
             'apply_restaurant' => (bool)$this->apply_restaurant,
             'restaurant_stock' => $restaurantStock,
@@ -1558,7 +2355,7 @@ class Item extends ModelTenant
             'tags_id' => $this->tags->pluck('tag_id'),
             'item_unit_types' => $this->item_unit_types->transform(function ($row) use ($decimal_units) {
                 /** @var ItemUnitType $row */
-                return $row->getCollectionData($decimal_units);
+                return $row->getCollectionData($decimal_units, $this->preloaded_price_labels);
                 /** Movido al modelo */
                 return [
                     'id' => $row->id,
@@ -1797,7 +2594,7 @@ class Item extends ModelTenant
     }
 
     public function getItemUnitsPerPackage(){
-        return ItemUnitsPerPackage::where('item_id', $this->id)->where('active',1)->get();
+        return $this->getActiveExtraData(ItemUnitsPerPackage::class);
     }
     /**
      * Almacena los colores para poder guardarlos en la tabla.
@@ -1811,28 +2608,28 @@ class Item extends ModelTenant
     }
 
     public function getItemColor(){
-        return ItemColor::where('item_id', $this->id)->where('active',1)->get();
+        return $this->getActiveExtraData(ItemColor::class);
     }
 
     public function setItemMoldProperty($data = []) {
         return $this->setExtraData(ItemMoldProperty::class,'cat_item_mold_properties_id',$data);
     }
     public function getItemMoldProperty(){
-        return ItemMoldProperty::where('item_id', $this->id)->where('active',1)->get();
+        return $this->getActiveExtraData(ItemMoldProperty::class);
     }
     public function setItemUnitBusiness($data = []) {
         return $this->setExtraData(ItemUnitBusiness::class,'cat_item_unit_business_id',$data);
     }
 
     public function getItemUnitBusiness(){
-        return ItemUnitBusiness::where('item_id', $this->id)->where('active',1)->get();
+        return $this->getActiveExtraData(ItemUnitBusiness::class);
     }
     public function setItemStatus($data = []) {
         return $this->setExtraData(ItemStatus::class,'cat_item_status_id',$data);
     }
 
     public function getItemStatus(){
-        return ItemStatus::where('item_id', $this->id)->where('active',1)->get();
+        return $this->getActiveExtraData(ItemStatus::class);
     }
 
     public function setItemPackageMeasurement($data = []) {
@@ -1840,14 +2637,14 @@ class Item extends ModelTenant
     }
 
     public function getItemPackageMeasurement(){
-        return ItemPackageMeasurement::where('item_id', $this->id)->where('active',1)->get();
+        return $this->getActiveExtraData(ItemPackageMeasurement::class);
     }
     public function setItemMoldCavity($data = []) {
         return $this->setExtraData(ItemMoldCavity::class,'cat_item_mold_cavities_id',$data);
     }
 
     public function getItemMoldCavity(){
-        return ItemMoldCavity::where('item_id', $this->id)->where('active',1)->get();
+        return $this->getActiveExtraData(ItemMoldCavity::class);
     }
     public function setItemProductFamily($data = []) {
         return $this->setExtraData(ItemProductFamily::class,'cat_item_product_family_id',$data);
@@ -1857,10 +2654,10 @@ class Item extends ModelTenant
     }
 
     public function getItemProductFamily(){
-        return ItemProductFamily::where('item_id', $this->id)->where('active',1)->get();
+        return $this->getActiveExtraData(ItemProductFamily::class);
     }
     public function getItemSize(){
-        return ItemSize::where('item_id', $this->id)->where('active',1)->get();
+        return $this->getActiveExtraData(ItemSize::class);
     }
 
     /**
@@ -2294,6 +3091,12 @@ class Item extends ModelTenant
                             $q->whereValuedKardexFormatSunat($params)
                                 ->where('establishment_id', $params->establishment_id);
                         });
+                    },
+                    'sale_note_items' => function ($q) use ($params) {
+                        $q->whereHas('sale_note', function ($q) use ($params) {
+                            $q->whereValuedKardexFormatSunat($params)
+                                ->where('establishment_id', $params->establishment_id);
+                        });
                     }
                 ])
                 ->without([
@@ -2315,6 +3118,11 @@ class Item extends ModelTenant
                 },
                 'dispatch_items' => function ($q) use ($params) {
                     $q->whereHas('dispatch', function ($q) use ($params) {
+                        $q->whereValuedKardexFormatSunat($params);
+                    });
+                },
+                'sale_note_items' => function ($q) use ($params) {
+                    $q->whereHas('sale_note', function ($q) use ($params) {
                         $q->whereValuedKardexFormatSunat($params);
                     });
                 }
@@ -2599,7 +3407,15 @@ class Item extends ModelTenant
      */
     public function getItemUnitTypesBarcode($search_item_by_barcode_presentation = false, $barcode_presentation)
     {
-        return $search_item_by_barcode_presentation ? $this->item_unit_types()->where('barcode', $barcode_presentation)->get() : $this->item_unit_types;
+        if (!$search_item_by_barcode_presentation) {
+            return $this->item_unit_types;
+        }
+
+        // Se filtra lo ya cargado (con sus precios). Si el código leído es el del
+        // producto y no el de una presentación, se devuelven todas para poder elegir
+        $matched = $this->item_unit_types->where('barcode', $barcode_presentation)->values();
+
+        return $matched->isNotEmpty() ? $matched : $this->item_unit_types;
     }
 
     /**
@@ -2758,7 +3574,7 @@ class Item extends ModelTenant
      *
      * @return array
      */
-    public function getApiRowResource()
+    public function getApiRowResource($warehouse = null)
     {
 
         $currency = $this->currency_type;
@@ -2786,7 +3602,7 @@ class Item extends ModelTenant
             'purchase_unit_price' => $this->purchase_unit_price,
             'category_id' => $this->category_id,
             'active' => (bool) $this->active,
-            'stock' => $this->getWarehouseCurrentStock(),
+            'stock' => $this->getWarehouseCurrentStock($warehouse),
             'stock_min' => (float)$this->stock_min,
             'favorite' => $this->favorite,
             'has_isc' => (bool)$this->has_isc,
@@ -2808,13 +3624,85 @@ class Item extends ModelTenant
      */
     public function getApiDataWarehouses()
     {
-        return $this->warehouses->transform(function($row) {
+        return $this->warehousesStockData();
+    }
+
+    /**
+     * Stock por almacén. En un pack es la cantidad que se puede armar
+     * con los componentes de ese almacén, no el stock propio del pack.
+     */
+    public function warehousesStockData()
+    {
+        return collect($this->warehouses)->map(function ($row) {
+            $stock = $this->is_set
+                ? (self::availableSetQuantities([(int) $this->id], $row->warehouse_id)[(int) $this->id] ?? 0)
+                : $row->stock;
+
             return [
-                'warehouse_description' => $row->warehouse->description,
-                'stock' => $row->stock,
+                'warehouse_description' => optional($row->warehouse)->description,
+                'stock' => $stock,
                 'warehouse_id' => $row->warehouse_id,
+                'establishment_id' => optional($row->warehouse)->establishment_id,
             ];
+        })->values();
+    }
+
+    public static function preloadVariationsWarehouses($items)
+    {
+        $parents = collect($items)->filter(function ($item) {
+            return (int) ($item->variations_count ?? 0) > 0;
         });
+
+        if ($parents->isEmpty()) {
+            return;
+        }
+
+        $rows = self::variationsWarehousesQuery($parents->pluck('id')->all())->get()->groupBy('parent_item_id');
+
+        foreach ($parents as $parent) {
+            $parent->preloaded_variations_warehouses = $rows->get($parent->id, collect());
+        }
+    }
+
+    // El padre con variaciones muestra la suma de ellas: su stock propio ya no se mueve
+    public function variationsWarehousesStockData()
+    {
+        $rows = $this->preloaded_variations_warehouses ?? self::variationsWarehousesQuery([$this->id])->get();
+
+        return $rows->map(function ($row) {
+            return [
+                'warehouse_description' => $row->warehouse_description,
+                'stock' => round((float) $row->stock, 4),
+                'warehouse_id' => (int) $row->warehouse_id,
+                'establishment_id' => (int) $row->establishment_id,
+            ];
+        })->values();
+    }
+
+    public function getVariationsStockByWarehouse()
+    {
+        if ($this->preloaded_establishment_warehouse !== null) {
+            $warehouse = $this->preloaded_establishment_warehouse ?: null;
+        } else {
+            $warehouse = auth()->user() ? Warehouse::forEstablishment(auth()->user()->establishment_id) : null;
+        }
+
+        if (!$warehouse) {
+            return 0;
+        }
+
+        return round((float) $this->variationsWarehousesStockData()->where('warehouse_id', $warehouse->id)->sum('stock'), 4);
+    }
+
+    private static function variationsWarehousesQuery(array $parent_ids)
+    {
+        return ItemWarehouse::query()
+            ->join('items as variation_items', 'variation_items.id', '=', 'item_warehouse.item_id')
+            ->join('warehouses', 'warehouses.id', '=', 'item_warehouse.warehouse_id')
+            ->whereIn('variation_items.parent_item_id', $parent_ids)
+            ->groupBy('variation_items.parent_item_id', 'item_warehouse.warehouse_id', 'warehouses.description', 'warehouses.establishment_id')
+            ->orderBy('item_warehouse.warehouse_id')
+            ->selectRaw('variation_items.parent_item_id, item_warehouse.warehouse_id, warehouses.description as warehouse_description, warehouses.establishment_id, SUM(item_warehouse.stock) as stock');
     }
 
 
@@ -2938,11 +3826,19 @@ class Item extends ModelTenant
         {
             $warehouse = $warehouse ?? Warehouse::select('id')->where('establishment_id', auth()->user()->establishment_id)->first();
 
+            if($warehouse && $this->is_set)
+            {
+                return (float) (self::availableSetQuantities([(int) $this->id], $warehouse->id)[(int) $this->id] ?? 0);
+            }
+
             if($warehouse)
             {
-                $item_warehouse =  ItemWarehouse::select('stock')->where([['item_id', $this->id],['warehouse_id', $warehouse->id]])->first();
+                // En listados `warehouses` ya viene cargada: se lee de ahi para no consultar por cada item
+                $item_warehouse = $this->relationLoaded('warehouses')
+                    ? $this->warehouses->firstWhere('warehouse_id', $warehouse->id)
+                    : ItemWarehouse::select('stock')->where([['item_id', $this->id],['warehouse_id', $warehouse->id]])->first();
 
-                if($item_warehouse) $stock = $item_warehouse->stock;
+                if($item_warehouse) $stock = data_get($item_warehouse, 'stock');
             }
         }
 
@@ -2964,7 +3860,7 @@ class Item extends ModelTenant
         $category_id = $request->category_id ??  null;
         $favorite = $request->has('favorite') && (bool) $request->favorite;
         $record =  $query->whereFilterWithOutRelations()
-                    ->with(['category', 'brand', 'currency_type'])
+                    ->with(['category', 'brand', 'currency_type', 'warehouses', 'item_unit_types.prices'])
                     ->whereFilterRecordsApi($request->input,$request->search_by_barcode)
                     ->filterByCategory($category_id)
                     ->filterFavorite($favorite)
@@ -2974,7 +3870,51 @@ class Item extends ModelTenant
             $record->where('unit_type_id', '!=', 'ZZ');
         }
 
+        // Inventario (app): filtrar por el stock de un almacen concreto
+        $record->filterStockByWarehouse($request->warehouse_id ?? null, $request->stock_filter ?? null);
+
         return $record;
+    }
+
+    /**
+     *
+     * Filtrar por stock en un almacen (modulo inventario de la app).
+     * Misma semantica que InventoryController::getCommonRecords (modulo Inventory).
+     * Un item sin fila en item_warehouse cuenta como stock 0.
+     *
+     * @param  Builder $query
+     * @param  int|null $warehouse_id
+     * @param  string|null $stock_filter all|positive|negative|zero|min_alert|safe
+     * @return Builder
+     */
+    public function scopeFilterStockByWarehouse($query, $warehouse_id, $stock_filter)
+    {
+        if (!$stock_filter || $stock_filter === 'all') return $query;
+
+        $warehouse_id = $warehouse_id ?: optional(Warehouse::select('id')->where('establishment_id', auth()->user()->establishment_id)->first())->id;
+        if (!$warehouse_id) return $query;
+
+        $has_stock_row = function ($q) use ($warehouse_id, $stock_filter) {
+            $q->where('warehouse_id', $warehouse_id);
+            switch ($stock_filter) {
+                case 'positive': $q->where('stock', '>', 0); break;
+                case 'negative': $q->where('stock', '<', 0); break;
+                case 'zero': $q->where('stock', '=', 0); break;
+                case 'min_alert': $q->where('stock', '>', 0)->whereColumn('stock', '<=', 'items.stock_min'); break;
+                case 'safe': $q->whereColumn('stock', '>', 'items.stock_min'); break;
+            }
+        };
+
+        if ($stock_filter === 'zero') {
+            return $query->where(function ($q) use ($has_stock_row, $warehouse_id) {
+                $q->whereHas('warehouses', $has_stock_row)
+                  ->orWhereDoesntHave('warehouses', function ($w) use ($warehouse_id) {
+                      $w->where('warehouse_id', $warehouse_id);
+                  });
+            });
+        }
+
+        return $query->whereHas('warehouses', $has_stock_row);
     }
 
 
@@ -3000,16 +3940,36 @@ class Item extends ModelTenant
      *
      * @return array
      */
-    public function getSaleApiRowResource($warehouse)
+    /**
+     *
+     * Stock por almacen uniforme para la API movil (records-scroll, document/tables, search-items).
+     * Un establecimiento = un almacen: la app muestra el nombre del establecimiento.
+     *
+     * @param  \Illuminate\Support\Collection $warehouses
+     * @return \Illuminate\Support\Collection
+     */
+    public static function transformWarehousesForApi($warehouses)
     {
-        $configuration =  Configuration::first();
+        return collect($warehouses)->map(function ($row) {
+            return [
+                'warehouse_id' => $row->warehouse_id,
+                'establishment_id' => optional($row->warehouse)->establishment_id,
+                'warehouse_description' => optional($row->warehouse)->description,
+                'stock' => (float) $row->stock,
+            ];
+        })->values();
+    }
+
+    public function getSaleApiRowResource($warehouse, $configuration = null, $price_labels = null)
+    {
+        $configuration = $configuration ?? Configuration::first();
         $currency = $this->currency_type;
         $decimal_units = (int)$configuration->decimal_quantity;
 
         return [
             'id' => $this->id,
             'item_id' => $this->id,
-            'name' => $this->name,
+            'name' => $this->description,
             'full_description' => $this->getInternalIdDescription(),
             'description' => $this->description,
             'currency_type_id' => $this->currency_type_id,
@@ -3022,23 +3982,27 @@ class Item extends ModelTenant
             'unit_type_id' => $this->unit_type_id,
             'sale_affectation_igv_type_id' => $this->sale_affectation_igv_type_id,
             'has_igv' => (bool) $this->has_igv,
+            'purchase_has_igv' => (bool) $this->purchase_has_igv,
+            'purchase_affectation_igv_type_id' => $this->purchase_affectation_igv_type_id,
+            'percentage_of_profit' => (float) $this->percentage_of_profit,
             'favorite' => $this->favorite,
             'quantity' => 0,
-            'item_unit_types' => $this->item_unit_types->transform(function ($row) use ($decimal_units) {
+            'item_unit_types' => $this->item_unit_types->transform(function ($row) use ($decimal_units, $price_labels) {
                 /** @var ItemUnitType $row */
-                return $row->getCollectionData($decimal_units);
+                return $row->getCollectionData($decimal_units, $price_labels);
             }),
             'stock' => $this->getWarehouseCurrentStock($warehouse),
+            // inventario (app): minimo y flags de lotes/series para bloquear traslado/ajuste
+            'stock_min' => (float) $this->stock_min,
+            'lots_enabled' => (bool) $this->lots_enabled,
+            'series_enabled' => (bool) $this->series_enabled,
             'image_url' => $this->getImageUrl(),
             'brand_id' => $this->brand_id,
             'category_id' => $this->category_id,
             'is_set' => $this->is_set,
-            'warehouses' => collect($this->warehouses)->transform(function ($row) {
-                return [
-                    'warehouse_description' => $row->warehouse->description,
-                    'stock' => $row->stock,
-                ];
-            }),
+            'warehouses' => $this->is_set
+                ? $this->warehousesStockData()
+                : self::transformWarehousesForApi($this->warehouses),
         ];
     }
 

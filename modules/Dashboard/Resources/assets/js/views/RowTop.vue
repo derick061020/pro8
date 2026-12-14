@@ -1,86 +1,86 @@
 <template>
   <div class="row top px-2 kpi-row">
     <div class="kpi-col col">
-      <div class="card card-dashboard">
-        <div class="card-body card-kpi">
+      <div class="card card-dashboard h-100">
+        <div class="card-body card-kpi justify-content-start">
           <small class="text-muted">{{ salesTitle }}</small>
           <div class="kpi-main">
             <div class="kpi-values">
               <h3 class="font-weight-bold m-0 text-nowrap">S/ {{ monthly_sales | formatNumber }}</h3>
-              <small
-                v-if="changes.monthly_sales"
-                class="kpi-change"
-                :class="changes.monthly_sales.up ? 'is-up' : 'is-down'"
-              >
-                {{ changes.monthly_sales.up ? "▲" : "▼" }} {{ changes.monthly_sales.pct | formatNumber(1, 1) }}%
-                <span class="kpi-change-label text-muted">vs mes anterior</span>
-              </small>
             </div>
             <kpi-sparkline class="kpi-spark" :data="trend.monthly_sales" :labels="trend.labels" color="#0f766e"></kpi-sparkline>
           </div>
+          <small
+            v-if="changes.monthly_sales"
+            class="kpi-change"
+            :class="changes.monthly_sales.up ? 'is-up' : 'is-down'"
+          >
+            {{ changes.monthly_sales.up ? "▲" : "▼" }} {{ changes.monthly_sales.pct | formatNumber(1, 1) }}%
+            <span class="kpi-change-label text-muted">{{ changeLabel }}</span>
+          </small>
         </div>
       </div>
     </div>
     <div class="kpi-col col">
-      <div class="card card-dashboard">
-        <div class="card-body card-kpi">
+      <div class="card card-dashboard h-100">
+        <div class="card-body card-kpi justify-content-start">
           <small class="text-muted">Ticket promedio</small>
           <div class="kpi-main">
             <div class="kpi-values">
               <h3 class="font-weight-bold m-0 text-nowrap">S/ {{ average_ticket | formatNumber }}</h3>
-              <small
-                v-if="changes.average_ticket"
-                class="kpi-change"
-                :class="changes.average_ticket.up ? 'is-up' : 'is-down'"
-              >
-                {{ changes.average_ticket.up ? "▲" : "▼" }} {{ changes.average_ticket.pct | formatNumber(1, 1) }}%
-                <span class="kpi-change-label text-muted">vs mes anterior</span>
-              </small>
             </div>
             <kpi-sparkline class="kpi-spark" :data="trend.average_ticket" :labels="trend.labels" color="#0d9488"></kpi-sparkline>
           </div>
+          <small
+            v-if="changes.average_ticket"
+            class="kpi-change"
+            :class="changes.average_ticket.up ? 'is-up' : 'is-down'"
+          >
+            {{ changes.average_ticket.up ? "▲" : "▼" }} {{ changes.average_ticket.pct | formatNumber(1, 1) }}%
+            <span class="kpi-change-label text-muted">{{ changeLabel }}</span>
+          </small>
         </div>
       </div>
     </div>
     <div class="kpi-col col">
-      <div class="card card-dashboard">
-        <div class="card-body card-kpi">
+      <div class="card card-dashboard h-100">
+        <div class="card-body card-kpi justify-content-start">
           <small class="text-muted">Por cobrar</small>
           <div class="kpi-main">
             <div class="kpi-values">
               <h3 class="font-weight-bold m-0 text-nowrap">S/ {{ accounts_receivable | formatNumber }}</h3>
-              <small
-                v-if="changes.accounts_receivable"
-                class="kpi-change"
-                :class="changes.accounts_receivable.up ? 'is-up' : 'is-down'"
-              >
-                {{ changes.accounts_receivable.up ? "▲" : "▼" }} {{ changes.accounts_receivable.pct | formatNumber(1, 1) }}%
-                <span class="kpi-change-label text-muted">vs mes anterior</span>
-              </small>
             </div>
             <kpi-sparkline class="kpi-spark" :data="trend.accounts_receivable" :labels="trend.labels" color="#f59e0b"></kpi-sparkline>
           </div>
+          <small
+            v-if="changes.accounts_receivable"
+            class="kpi-change"
+            :class="changes.accounts_receivable.up ? 'is-up' : 'is-down'"
+          >
+            {{ changes.accounts_receivable.up ? "▲" : "▼" }} {{ changes.accounts_receivable.pct | formatNumber(1, 1) }}%
+            <span class="kpi-change-label text-muted">{{ changeLabel }}</span>
+          </small>
         </div>
       </div>
     </div>
     <div class="kpi-col col">
-      <div class="card card-dashboard">
-        <div class="card-body card-kpi">
+      <div class="card card-dashboard h-100">
+        <div class="card-body card-kpi justify-content-start">
           <small class="text-muted">Utilidad neta</small>
           <div class="kpi-main">
             <div class="kpi-values">
               <h3 class="font-weight-bold m-0 text-nowrap">S/ {{ net_utility | formatNumber }}</h3>
-              <small
-                v-if="changes.net_utility"
-                class="kpi-change"
-                :class="changes.net_utility.up ? 'is-up' : 'is-down'"
-              >
-                {{ changes.net_utility.up ? "▲" : "▼" }} {{ changes.net_utility.pct | formatNumber(1, 1) }}%
-                <span class="kpi-change-label text-muted">vs mes anterior</span>
-              </small>
             </div>
             <kpi-sparkline class="kpi-spark" :data="trend.net_utility" :labels="trend.labels" color="#16a34a"></kpi-sparkline>
           </div>
+          <small
+            v-if="changes.net_utility"
+            class="kpi-change"
+            :class="changes.net_utility.up ? 'is-up' : 'is-down'"
+          >
+            {{ changes.net_utility.up ? "▲" : "▼" }} {{ changes.net_utility.pct | formatNumber(1, 1) }}%
+            <span class="kpi-change-label text-muted">{{ changeLabel }}</span>
+          </small>
         </div>
       </div>
     </div>
@@ -96,6 +96,7 @@ export default {
   components: { KpiSparkline },
   data() {
     return {
+      fetchSeq: 0,
       document_total_global: 0,
       total_cpe: 0,
       sale_note_total_global: 0,
@@ -145,6 +146,19 @@ export default {
       });
       return result;
     },
+    changeLabel() {
+      const period = this.filters && this.filters.period ? this.filters.period : "month";
+      const labels = {
+        all: "vs mes anterior",
+        last_week: "vs semana anterior",
+        month: "vs mes anterior",
+        between_months: "vs periodo anterior",
+        date: "vs día anterior",
+        between_dates: "vs periodo anterior",
+      };
+
+      return labels[period] || "vs periodo anterior";
+    },
     salesTitle() {
       const period = this.filters && this.filters.period ? this.filters.period : "month";
       const titles = {
@@ -171,7 +185,9 @@ export default {
   },
   methods: {
     onFetchData() {
+      const request = ++this.fetchSeq;
       this.$http.get("/dashboard/global-data", { params: this.filters || {} }).then((response) => {
+        if (request !== this.fetchSeq) return;
         const data = response.data;
         this.document_total_global = Number(data.document_total_global) || 0;
         this.total_cpe = Number(data.total_cpe) || 0;
@@ -185,6 +201,36 @@ export default {
           this.trend = data.trend;
         }
       });
+    },
+    formatDate(value) {
+      if (!value) return "No definido";
+      return moment(value).format("DD/MM/YYYY");
+    },
+    statusClass(status) {
+      const normalized = String(status || "").toLowerCase();
+      if (normalized === "activo") return "status-active";
+      if (normalized === "vencido") return "status-expired";
+      if (normalized === "bloqueado") return "status-blocked";
+      return "status-neutral";
+    },
+    progressClass(progressPercent) {
+      const value = Number(progressPercent || 0);
+      if (value >= 90) return "progress-danger";
+      if (value >= 70) return "progress-warning";
+      return "progress-ok";
+    },
+    statusTooltip(status) {
+      const normalized = String(status || "").toLowerCase();
+      if (normalized === "activo") {
+        return "Servicio operativo. El tenant se encuentra vigente.";
+      }
+      if (normalized === "vencido") {
+        return "La fecha de vigencia del plan ya expiró.";
+      }
+      if (normalized === "bloqueado") {
+        return "El tenant fue bloqueado desde central.";
+      }
+      return "Estado del plan no disponible.";
     },
   },
   filters: {
@@ -235,52 +281,5 @@ export default {
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
-}
-.card-kpi {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.kpi-row .card-kpi small {
-  display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: 0.72rem;
-}
-.kpi-row .card-kpi h3 {
-  font-size: 1.6rem;
-}
-.kpi-row .kpi-main {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.kpi-row .kpi-values {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-top: auto;
-}
-.kpi-row .kpi-spark {
-  flex: 0 0 96px;
-  width: 96px;
-  max-width: 96px;
-}
-.kpi-row .card-kpi .kpi-change {
-  display: block;
-  text-transform: none;
-  letter-spacing: normal;
-  font-size: 0.74rem;
-  font-weight: 600;
-  margin: 4px 0 0;
-}
-.kpi-row .card-kpi .kpi-change.is-up {
-  color: var(--success);
-}
-.kpi-row .card-kpi .kpi-change.is-down {
-  color: var(--danger);
-}
-.kpi-row .card-kpi .kpi-change .kpi-change-label {
-  font-weight: 400;
-  margin-left: 4px;
 }
 </style>

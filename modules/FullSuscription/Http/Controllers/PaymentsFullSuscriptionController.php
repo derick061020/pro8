@@ -3,11 +3,13 @@
     namespace Modules\FullSuscription\Http\Controllers;
 
     use App\Http\Controllers\SearchCustomerController;
+    use App\Services\Crud\SubscriptionCrudService;
     use Carbon\Carbon;
     use Illuminate\Contracts\View\Factory;
     use Illuminate\Foundation\Application;
     use Illuminate\Http\Request;
     use Illuminate\Http\Response;
+    use Illuminate\Support\Facades\DB;
     use Illuminate\View\View;
     use Modules\FullSuscription\Http\Requests\PaymentsFullSuscriptionRequest;
     use Modules\FullSuscription\Http\Resources\UserRelSuscriptionPlansCollection;
@@ -23,8 +25,8 @@ use Modules\FullSuscription\Models\Tenant\SuscriptionPlan;
         {
             return [
                 'cat_period_id' => 'Periodos',
-                'name' => 'Descripción',
-                'description' => 'Nombre',
+                'name' => 'Nombre',
+                'description' => 'Descripción',
             ];
 
         }
@@ -37,7 +39,11 @@ use Modules\FullSuscription\Models\Tenant\SuscriptionPlan;
 
         public function Records(Request $request)
         {
-            $query = UserRelSuscriptionPlan::with(['suscription_plan', 'cat_period']);
+            // Las matrículas de Suscripción Escolar comparten la tabla y siempre tienen un hijo
+            $query = UserRelSuscriptionPlan::with(['suscription_plan', 'cat_period'])
+                ->where(function ($q) {
+                    $q->whereNull('children_customer_id')->orWhere('children_customer_id', 0);
+                });
 
             // Filtro por plan
             if ($request->filled('plan_id')) {
@@ -59,6 +65,9 @@ use Modules\FullSuscription\Models\Tenant\SuscriptionPlan;
 
             if ($needsPhpFilter) {
                 $records = $query->get();
+
+                // calculateStatus() consultaba las notas de venta de cada suscripcion
+                UserRelSuscriptionPlan::preloadCollectionData($records);
 
                 // Filtrar por estado calculado
                 if ($request->filled('status')) {
@@ -113,8 +122,10 @@ use Modules\FullSuscription\Models\Tenant\SuscriptionPlan;
             $customers = SearchCustomerController::getSuscriptionCustomers();
             $periods = CatPeriod::where('active', 1)->get();
             $startDate = Carbon::createFromFormat('Y-m-d', '2022-01-01')->format('Y-m-d');
-            $plans = SuscriptionPlan::where('id', '!=', 0)
-                ->get()
+            $plans = SuscriptionPlan::where('id', '!=', 0)->get();
+            // Relaciones, productos y suscriptores de todos los planes en consultas por lote
+            SuscriptionPlan::preloadCollectionData($plans);
+            $plans = $plans
                 ->transform(function ($row) {
                     return $row->getCollectionData();
                 });
@@ -146,7 +157,7 @@ use Modules\FullSuscription\Models\Tenant\SuscriptionPlan;
 
             return [
                 'success' => true,
-                'message' => 'Matrícula eliminada con éxito'
+                'message' => 'Suscripción eliminada con éxito'
             ];
 
         }
@@ -207,9 +218,17 @@ use Modules\FullSuscription\Models\Tenant\SuscriptionPlan;
 
         public function changeStatus($id, Request $request): array
         {
-            $record                    = UserRelSuscriptionPlan::findOrFail($id);
-            $record->subscription_status = $request->input('status');
-            $record->save();
+            $record = UserRelSuscriptionPlan::findOrFail($id);
+
+            // Mismas reglas que la API: cancelada y finalizada son estados finales
+            try {
+                app(SubscriptionCrudService::class)->changeSubscriptionStatus($record, (string) $request->input('status'));
+            } catch (\Exception $e) {
+                return [
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ];
+            }
 
             return [
                 'success' => true,
@@ -243,25 +262,47 @@ use Modules\FullSuscription\Models\Tenant\SuscriptionPlan;
             if ($request->has('id')) $id = (int)$request->id;
 
             $plan = UserRelSuscriptionPlan::firstOrNew(['id' => $id], []);
-            $plan->fill($request->all());
-            $plan->subscription_status = UserRelSuscriptionPlan::STATUS_AUTHORIZED;
-            $plan->push();
+            $is_new = !$plan->exists;
 
+            DB::connection('tenant')->transaction(function () use ($plan, $is_new, $request) {
+                // al editar no se tocan el estado ni el contador de órdenes
+                $plan->fill($request->except(['subscription_status', 'orders_created']));
 
-            $now = Carbon::now()->format('Y-m-d');
+                if ($is_new) {
+                    $plan->subscription_status = UserRelSuscriptionPlan::STATUS_AUTHORIZED;
+                }
 
-            $order = SuscriptionOrder::create([
-                'suscription_id' => $plan->id,
-                'type' => SuscriptionOrder::TYPE_SUSCRIPTION_ORDER,
-                'status' => SuscriptionOrder::STATUS_PENDING,
-                'amount' => $request->total,
-                'date_of_issue' => $now,
-                'date_of_due' => $plan->getCurrentDateOfDue(),
-                'count_notifications' => 0,
-            ]);
+                $plan->push();
 
-            $plan->orders_created = 1;
-            $plan->save();
+                if ($is_new) {
+                    // primera orden de cobro: solo al crear la suscripción
+                    SuscriptionOrder::create([
+                        'suscription_id' => $plan->id,
+                        'type' => SuscriptionOrder::TYPE_SUSCRIPTION_ORDER,
+                        'status' => SuscriptionOrder::STATUS_PENDING,
+                        'amount' => $plan->totalsForPeriod(1)['total'],
+                        'date_of_issue' => Carbon::now()->format('Y-m-d'),
+                        'date_of_due' => $plan->getCurrentDateOfDue(),
+                        'count_notification' => 0,
+                    ]);
+
+                    $plan->orders_created = 1;
+                    $plan->save();
+
+                    return;
+                }
+
+                // las órdenes pendientes sin comprobante pasan al nuevo total de su cobro
+                $plan->suscription_orders()
+                    ->where('type', SuscriptionOrder::TYPE_SUSCRIPTION_ORDER)
+                    ->where('status', SuscriptionOrder::STATUS_PENDING)
+                    ->whereNull('documentable_id')
+                    ->get()
+                    ->each(function (SuscriptionOrder $order) use ($plan) {
+                        $order->amount = $plan->totalsForPeriod($plan->periodNumberOfOrder($order))['total'];
+                        $order->save();
+                    });
+            });
 
 
             return [

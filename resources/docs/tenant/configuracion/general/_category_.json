@@ -1,0 +1,10 @@
+{
+    "label": "General",
+    "position": 1,
+    "icon": "building-bank",
+    "link": {
+        "type": "generated-index",
+        "slug": "configuracion/general",
+        "description": "Dónde entra y sale tu dinero (cuentas bancarias, billeteras, pasarelas y tarjetas), tus bancos, monedas, marcas de tarjeta y plataformas de venta."
+    }
+}

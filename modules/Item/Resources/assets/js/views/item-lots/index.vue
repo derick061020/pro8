@@ -33,7 +33,7 @@
                                         <div class="d-flex align-items-center" style="width:100px">
                                             Filtrar por:
                                         </div>
-                                        <el-select v-model="search.column"  placeholder="Select" @change="changeClearInput">
+                                        <el-select v-model="search.column"  placeholder="Seleccionar" @change="changeClearInput">
                                             <el-option v-for="(label, key) in columns" :key="key" :value="key" :label="label"></el-option>
                                         </el-select>
                                     </div>
@@ -54,7 +54,7 @@
                                             v-model="search.value"
                                             style="width: 100%;"
                                             prefix-icon="el-icon-search"
-                                            @input="getRecords">
+                                            @input="searchDebounced('getRecords', $event)">
                                         </el-input>
                                     </template>
                                 </div>
@@ -138,11 +138,13 @@
 }
 </style>
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 
     import ItemLotForm from './form.vue' 
     import queryString from 'query-string'
 
     export default {
+        mixins: [searchDebounce],
         components: {ItemLotForm},
         data() {
             return {

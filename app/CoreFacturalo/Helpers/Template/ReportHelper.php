@@ -148,7 +148,12 @@
             if ($customer !== null && !($customer instanceof \Illuminate\Database\Eloquent\Model)) {
                 $customer_id = $type_doc->customer_id ?? null;
                 if ($customer_id) {
-                    $customer = \App\Models\Tenant\Person::find($customer_id) ?? $customer;
+                    // En los listados la relacion `person` ya viene cargada: no se consulta por cada fila
+                    $person = ($type_doc instanceof \Illuminate\Database\Eloquent\Model && $type_doc->relationLoaded('person'))
+                        ? $type_doc->person
+                        : \App\Models\Tenant\Person::find($customer_id);
+
+                    $customer = $person ?? $customer;
                 }
             }
 

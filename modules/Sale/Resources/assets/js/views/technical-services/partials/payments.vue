@@ -37,10 +37,10 @@
                                         </button>
                                     </td> -->
                                     <td class="text-right">{{ row.payment }}</td>
-                                    <td class="series-table-actions text-right">
-                                        <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                    <td class="series-table-actions text-end">
+                                        <button title="Eliminar" class="btn btn-xs btn-danger btn-shad"
                                                 type="button"
-                                                @click.prevent="clickDelete(row.id)">Eliminar
+                                                @click.prevent="clickDelete(row.id)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                         </button>
                                     </td>
                                 </template>
@@ -62,11 +62,11 @@
                                     <td>
                                         <div :class="{'has-danger': row.errors.payment_method_type_id}"
                                              class="form-group mb-0">
-                                            <el-select v-model="row.payment_method_type_id">
-                                                <el-option v-for="option in payment_method_types"
+                                            <el-select v-model="row.payment_method_type_id" @change="onPaymentMethodChange(row)">
+                                                <el-option v-for="option in collectable_payment_methods"
                                                            :key="option.id"
                                                            :label="option.description"
-                                                           :value="option.id"></el-option>
+                                                           :value="option.id"><span class="pm-badge"><img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo"><span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color }">{{ option.initials }}</span><span>{{ option.description }}</span></span></el-option>
                                             </el-select>
                                             <small v-if="row.errors.payment_method_type_id"
                                                    class="form-control-feedback"
@@ -77,9 +77,9 @@
                                         <div :class="{'has-danger': row.errors.payment_destination_id}"
                                              class="form-group mb-0">
                                             <el-select v-model="row.payment_destination_id"
-                                                       :disabled="row.payment_destination_disabled"
-                                                       filterable>
-                                                <el-option v-for="option in payment_destinations"
+                                                       :disabled="row.payment_destination_disabled || destinationLockedForRow(row)"
+                                                       filterable @change="onPaymentDestinationChange(row)">
+                                                <el-option v-for="option in destinationsForRow(row)"
                                                            :key="option.id"
                                                            :label="option.description"
                                                            :value="option.id"></el-option>
@@ -125,16 +125,16 @@
                                                    v-text="row.errors.payment[0]"></small>
                                         </div>
                                     </td>
-                                    <td class="series-table-actions text-right">
-                                        <button class="btn waves-effect waves-light btn-xs btn-info"
+                                    <td class="series-table-actions text-end">
+                                        <button class="btn btn-xs btn-info btn-shad me-1"
                                                 type="button"
                                                 @click.prevent="clickSubmit(index)">
-                                            <i class="fa fa-check"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l5 5l10 -10" /></svg>
                                         </button>
-                                        <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                        <button class="btn btn-xs btn-danger btn-shad"
                                                 type="button"
                                                 @click.prevent="clickCancel(index)">
-                                            <i class="fa fa-trash"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                         </button>
                                     </td>
                                 </template>
@@ -181,11 +181,13 @@
 
 <script>
 
+    import {paymentDestinations} from '@mixins/payment-destinations'
+
 import {deletable} from '@mixins/deletable'
 
 export default {
     props: ['showDialog', 'recordId'],
-    mixins: [deletable],
+    mixins: [deletable, paymentDestinations],
     data() {
         return {
             title: null,

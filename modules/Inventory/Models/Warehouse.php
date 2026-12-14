@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Models;
 
+use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
 use App\Models\Tenant\Establishment;
 use App\Models\Tenant\ModelTenant;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class Warehouse extends ModelTenant
 {
+    use CachesCatalogQueries;
+
+    protected $catalogCacheTtl = 3600;
+
     protected $fillable = [
         'establishment_id',
         'description',
@@ -42,6 +47,17 @@ class Warehouse extends ModelTenant
     public function establishment()
     {
         return $this->belongsTo(Establishment::class);
+    }
+
+    /**
+     * Almacen del establecimiento.
+     *
+     * @param  int|string|null  $establishment_id
+     * @return Warehouse|null
+     */
+    public static function forEstablishment($establishment_id)
+    {
+        return static::where('establishment_id', $establishment_id)->first();
     }
 
     /**

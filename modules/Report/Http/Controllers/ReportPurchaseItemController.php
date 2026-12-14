@@ -74,7 +74,8 @@ class ReportPurchaseItemController extends Controller
      */
     public function records(Request $request)
     {
-        $records = $this->getRecords($request->all(), PurchaseItem::class);
+        // Cada fila arma sus datos a partir de la compra
+        $records = $this->getRecords($request->all(), PurchaseItem::class)->with('purchase.customer');
 
         return new PurchaseItemCollection($records->paginate(config('tenant.items_per_page')));
     }
@@ -89,7 +90,7 @@ class ReportPurchaseItemController extends Controller
 
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
-        $records = $this->getRecords($request->all(), Purchase::class)->get();
+        $records = $this->getRecords($request->all(), Purchase::class)->with(['payments', 'customer'])->get();
         $filters = $request->all();
 
         $pdf = PDF::loadView('report::purchases.report_pdf', compact("records", "company", "establishment", "filters"))->setPaper('a4', 'landscape');
@@ -109,7 +110,7 @@ class ReportPurchaseItemController extends Controller
 
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
-        $records = $this->getRecords($request->all(), Purchase::class)->get();
+        $records = $this->getRecords($request->all(), Purchase::class)->with(['payments', 'customer'])->get();
         $filters = $request->all();
 
         return (new PurchaseExport)

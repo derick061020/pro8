@@ -1,6 +1,6 @@
 <template>
     <el-dialog
-        title="Trasladar multiples productos entre almacenes"
+        title="Trasladar múltiples productos entre almacenes"
         width="80%"
         :visible="show"
         @open="create"
@@ -35,7 +35,7 @@
                 ></el-input>
             </div>
             <div class="form-group col-6 col-md-2">
-                <el-button type="success" @click="onApplyAll" class="btn-block"
+                <el-button type="success" @click="onApplyAll"
                     >Aplicar a todos</el-button
                 >
             </div>
@@ -47,7 +47,7 @@
                     <tr>
                         <th width="200">Producto</th>
                         <th>Almacén local</th>
-                        <th>Can. actual</th>
+                        <th>Cant. actual</th>
                         <th>Almacén final</th>
                         <th>Can. a trasladar</th>
                         <th>Motivo de traslado</th>
@@ -84,12 +84,12 @@
                 </tbody>
             </table>
         </div>
-        <div class="text-center">
-            <el-button type="primary" @click="onSubmit">Guardar</el-button>
+        <span slot="footer" class="dialog-footer">
             <el-button class="second-buton" @click="onClose"
                 >Cancelar</el-button
             >
-        </div>
+            <el-button type="primary" :loading="loading" @click="onSubmit">Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 <script>

@@ -85,6 +85,7 @@
                                 <th class="text-center">Documento</th>
                                 <th class="text-center">Estado</th>
                                 <th>Tipo documento</th>
+                                <th class="text-center">Propina</th>
                                 <th class="text-center">Total propina</th>
                             </tr>
                         </thead>
@@ -101,6 +102,7 @@
                                     <td class="celda">{{ $row['document_number_full'] }}</td> 
                                     <td class="celda">{{ $row['state_type_description'] }}</td> 
                                     <td class="celda">{{ $row['document_type_description'] }}</td> 
+                                    <td class="celda">{{ $row['collected_description'] ?? '-' }}</td>
                                     <td class="celda">{{ $row['total'] }}</td> 
                                 </tr>
                             @endforeach

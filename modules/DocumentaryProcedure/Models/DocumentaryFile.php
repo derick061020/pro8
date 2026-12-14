@@ -185,7 +185,7 @@
         /**
          * @return array
          */
-        public function getCollectionData($holiday = [])
+        public function getCollectionData()
         {
             $data = $this->toArray();
             $data['is_completed']= (bool)$this->is_completed;
@@ -215,7 +215,7 @@
             $data['last_guide'] = $lastGuide;
             $data['last_guide_status'] = $lastGuide->documentary_guides_number_status ?? null;
             $data['documentary_office'] = $documentary_file_office->getCollectionData();
-            $data['documentary_process'] = $documentary_process->getCollectionData($holiday);
+            $data['documentary_process'] = $documentary_process->getCollectionData();
             $data['documentary_process_id'] = (int)$this->documentary_process_id;
 
             /*

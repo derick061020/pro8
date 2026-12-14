@@ -3,11 +3,8 @@
 
     use Illuminate\Support\Facades\Route;
 
-    $current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-    if ($current_hostname) {
-        Route::domain($current_hostname->fqdn)
-            ->middleware(['redirect.level','redirect.module'])
+        Route::middleware(['tenant.required', 'redirect.level','redirect.module'])
             ->group(function () {
             Route::middleware(['auth', 'locked.tenant','check.email.verified'])
                 ->prefix('suscription')
@@ -124,4 +121,3 @@
                 });
         })
         ;
-    }

@@ -1,9 +1,7 @@
 <?php
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($hostname) {
-    Route::domain($hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth', 'locked.tenant'])->group(function() {
 
             Route::prefix('bussiness_turns')->group(function () {
@@ -11,7 +9,8 @@ if($hostname) {
                 Route::get('tables', 'BusinessTurnController@tables');
                 Route::get('records', 'BusinessTurnController@records');
                 Route::post('validate_hotel', 'BusinessTurnController@validate_hotel');
-                Route::post('', 'BusinessTurnController@store');
+                // Activar/desactivar giros exige el permiso Configuración › Empresa (antes cualquier usuario con sesión)
+                Route::post('', 'BusinessTurnController@store')->middleware('access:level=configuration_company');
                 Route::get('', 'BusinessTurnController@index')->name('tenant.bussiness_turns.index')->middleware('redirect.level');
 
                 Route::post('validate_transports', 'BusinessTurnController@validate_transports');
@@ -29,4 +28,3 @@ if($hostname) {
 
         });
     });
-}

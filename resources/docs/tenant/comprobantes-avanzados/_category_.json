@@ -1,0 +1,10 @@
+{
+    "label": "Comprobantes avanzados",
+    "position": 12,
+    "icon": "file-certificate",
+    "link": {
+        "type": "generated-index",
+        "slug": "comprobantes-avanzados",
+        "description": "Retenciones, percepciones, liquidaciones de compra, órdenes de pedido y comprobantes de contingencia."
+    }
+}

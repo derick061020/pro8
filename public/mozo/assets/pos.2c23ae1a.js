@@ -1,0 +1,1 @@
+import{b as e,e as a,f as t,g as s}from"./vendor.3cba43a8.js";import{p as o}from"./sidebarLayoutState.e9b25da1.js";const n={class:"page-content-inner"},l=e({setup(r){return o.value="POS",a({title:"Main POS"}),(c,i)=>(t(),s("div",n))}});export{l as default};

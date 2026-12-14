@@ -5,7 +5,7 @@
                top="7vh"
                @close="close"
                @open="create">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="clickAddItem">
             <div class="form-body">
                 <div class="row">
@@ -141,14 +141,6 @@
                     <!-- item_unit_types -->
                 </div>
             </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cerrar</el-button>
-                <el-button v-if="form.item_id"
-                           native-type="submit"
-                           type="primary">
-                    Agregar
-                </el-button>
-            </div>
         </form>
         <item-form :external="true"
                    :showDialog.sync="showDialogNewItem"></item-form>
@@ -158,6 +150,15 @@
                     :showDialog.sync="showWarehousesDetail"
                     :warehouses="warehousesDetail">
                 </warehouses-detail>-->
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button v-if="form.item_id"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">
+                Agregar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>

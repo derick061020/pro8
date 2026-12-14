@@ -28,7 +28,7 @@
                               v-model="form.input"
                               style="width: 100%;"
                               prefix-icon="el-icon-search"
-                              @input="getRecords">
+                              @input="searchDebounced('getRecords', $event)">
                     </el-input>
                 </template>
             </div>
@@ -71,17 +71,19 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-12 text-right">
-                <el-button @click.prevent="onSubmit" :disabled="toAttend < 0">Cerrar</el-button>
-            </div>
         </div>
+        <span slot="footer" class="dialog-footer" v-if="item">
+            <el-button class="second-buton" @click.prevent="onSubmit" :disabled="toAttend < 0">Cerrar</el-button>
+        </span>
     </el-dialog>
 </template>
 
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 import queryString from "query-string";
 
 export default {
+    mixins: [searchDebounce],
     name: 'StoreItemSeriesIndex',
     props: ['showDialog', 'item', 'documentId'],
     data() {

@@ -5,6 +5,8 @@ namespace App\Http\Resources\Tenant;
 use App\Models\Tenant\Company;
 use App\Models\Tenant\Configuration;
 use App\Models\Tenant\Quotation;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class QuotationCollection extends ResourceCollection
@@ -20,6 +22,14 @@ class QuotationCollection extends ResourceCollection
         $user = auth()->user();
         $company = Company::query()->first();
         $configuration = Configuration::query()->first();
+
+        // La coleccion puede traer el modelo directo o envuelto en un resource
+        $quotations = $this->collection->map(function ($row) {
+            return $row instanceof JsonResource ? $row->resource : $row;
+        })->filter(function ($row) {
+            return $row instanceof Quotation;
+        });
+        Quotation::preloadCollectionData(new EloquentCollection($quotations->values()->all()));
 
         return $this->collection->transform(function($row, $key) use($user, $company, $configuration) {
             /** @var Quotation $row */

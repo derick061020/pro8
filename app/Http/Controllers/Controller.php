@@ -187,6 +187,7 @@
                 ->whereType('customers')->orderBy('name')
                 ->whereIn('identity_document_type_id', $identity_document_type_id)
                 ->whereIsEnabled()
+                ->with(['addresses', 'person_type', 'seller', 'zone'])
                 ->get()->transform(function ($row) {
                     /** @var  Person $row */
                     return $row->getCollectionData();

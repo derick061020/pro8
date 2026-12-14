@@ -2,6 +2,7 @@
 
     namespace App\Models\Tenant;
 
+    use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
     use Illuminate\Database\Eloquent\Builder;
 
     /**
@@ -20,6 +21,10 @@
      */
     class PaymentCondition extends ModelTenant
     {
+        use CachesCatalogQueries;
+
+        protected $catalogCacheTtl = 3600;
+
         public $timestamps = false;
         public $incrementing = false;
 

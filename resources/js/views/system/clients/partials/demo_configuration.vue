@@ -126,6 +126,7 @@
                         this.form.restore_dbname_bkdemo = response.data.data.restore_dbname_bkdemo
                         this.form.restore_type_bkdemo = response.data.data.restore_type_bkdemo
                         this.form.enabled_cron_restore_bkdemo = response.data.data.enabled_cron_restore_bkdemo
+                        this.form.name = response.data.data.subdomain
                     });
                 this.getFiles();
                 

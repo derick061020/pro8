@@ -9,7 +9,7 @@ class PlanController extends Controller
 {
     public function records()
     {
-        $records = Plan::whereNot('id', 1)->get();
+        $records = Plan::active()->whereNot('id', 1)->get();
         return new PlansCollection($records);
     }
 }

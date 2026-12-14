@@ -16,7 +16,7 @@
 					
                     <template v-for="(row, index) in records">
 
-                        <div  class="col-lg-3 col-sm-6 text-center pb-4" style="padding:10px;" :key="index">
+                        <div  class="col-lg-3 col-sm-6 text-center pb-4" style="padding:10px;" :key="row.id">
 							<div class="plan most-popular h-100 d-flex flex-column plan-card">
                                 <div class="d-flex align-items-center">
                                     <h3 class="text-start fw-semibold">{{row.name}}</h3>
@@ -109,15 +109,38 @@
                                         <li :key="i" v-if="plan_document">{{plan_document.description}}</li>
                                     </template>                                   
 								</ul>                                 -->
-                                <div v-if="!row.locked" class="col-12 d-flex justify-content-center mt-auto">
-                                    <button type="button" class="btn waves-effect waves-light btn-xs btn-danger col-6 me-1" style="margin-left:6px;" @click.prevent="clickDelete(row.id)">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash" style="margin-top: -2px;"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
-                                        Eliminar plan
-                                    </button>
-                                    <button type="button" class="btn waves-effect waves-light btn-xs btn-primary col-6 ms-1"  @click.prevent="clickCreate(row.id)">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit" style="margin-top: -2px;"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" /><path d="M16 5l3 3" /></svg>
-                                        Editar plan
-                                    </button>
+                                <div class="plan-footer mt-auto">
+                                    <div class="plan-visibility" :aria-busy="loadingStatusPlanId === row.id">
+                                        <div class="plan-visibility-copy">
+                                            <div class="d-flex align-items-center">
+                                                <span class="plan-visibility-title">Visible en listados</span>
+                                                <el-tooltip content="Solo oculta el plan de los listados. No afecta a los clientes que ya tienen este plan." placement="top" effect="dark">
+                                                    <button type="button" class="plan-visibility-info text-muted" aria-label="Información sobre la visibilidad del plan">
+                                                        <i class="fa fa-info-circle" aria-hidden="true"></i>
+                                                    </button>
+                                                </el-tooltip>
+                                            </div>
+                                        </div>
+                                        <div class="plan-visibility-control">
+                                            <i v-if="loadingStatusPlanId === row.id" class="fa fa-spinner fa-spin text-muted" aria-hidden="true"></i>
+                                            <el-switch
+                                                :value="row.is_active"
+                                                :disabled="loadingStatusPlanId !== null"
+                                                :aria-label="(row.is_active ? 'Ocultar ' : 'Mostrar ') + row.name + ' en los listados'"
+                                                @change="setPlanStatus(row, $event)">
+                                            </el-switch>
+                                        </div>
+                                    </div>
+                                    <div v-if="!row.locked" class="plan-actions d-flex">
+                                        <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickDelete(row.id)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash" style="margin-top: -2px;"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                            Eliminar plan
+                                        </button>
+                                        <button type="button" class="btn waves-effect waves-light btn-xs btn-primary"  @click.prevent="clickCreate(row.id)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit" style="margin-top: -2px;"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" /><path d="M16 5l3 3" /></svg>
+                                            Editar plan
+                                        </button>
+                                    </div>
                                 </div>
 							</div>
 						</div>
@@ -149,6 +172,7 @@
                 records: [],                
                 plan_documents: [] ,
                 aux:[],
+                loadingStatusPlanId: null,
                 loadingPopularPlanId: null
             }
         },
@@ -190,6 +214,23 @@
                     this.$eventHub.$emit('reloadData')
                 )
             },
+            setPlanStatus(row, isActive) {
+                if (this.loadingStatusPlanId !== null) return
+                this.loadingStatusPlanId = row.id
+                this.$http.patch('/' + this.resource + '/status/' + row.id, {is_active: isActive})
+                    .then(response => {
+                        if (response.data.success) {
+                            row.is_active = response.data.is_active
+                            this.$message.success(response.data.message)
+                        } else {
+                            this.$message.error(response.data.message)
+                        }
+                    })
+                    .catch(error => {
+                        this.$message.error((error.response && error.response.data.message) || 'No se pudo cambiar el estado del plan')
+                    })
+                    .then(() => { this.loadingStatusPlanId = null })
+            },
             markAsPopular(row) {
                 if (row.is_popular || this.loadingPopularPlanId) return
 
@@ -218,6 +259,62 @@
 </script>
 
 <style>
+.plan-card .plan-footer {
+    padding-top: 24px;
+}
+
+.plan-card .plan-visibility {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0 6px 0;
+    border-top: 1px solid color-mix(in srgb, var(--primary-color) 18%, transparent);
+    text-align: left;
+}
+
+.plan-card .plan-visibility-title {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.plan-card .plan-visibility-state {
+    font-size: 12px;
+}
+
+.plan-card .plan-visibility-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    padding: 4px;
+    background: transparent;
+    font-size: 14px;
+    cursor: help;
+}
+
+.plan-card .plan-visibility-info:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+    border-radius: 50%;
+}
+
+.plan-card .plan-visibility-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.plan-card .plan-actions {
+    gap: 8px;
+}
+
+.plan-card .plan-actions > .btn {
+    flex: 1;
+    min-width: 0;
+}
+
 .plan-card .tag-popular-ghost {
     border: 1px dashed color-mix(in srgb, var(--accent-color) 80%, #000);
     background: transparent;

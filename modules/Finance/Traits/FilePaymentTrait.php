@@ -21,10 +21,11 @@ trait FilePaymentTrait
         if($temp_path) {
 
             $file_name_old = $request->filename;
-            $file_name_old_array = explode('.', $file_name_old);
             $file_content = file_get_contents($temp_path);
-            $extension = $file_name_old_array[1];
-            $file_name = Str::slug($file_name_old_array[0])."-{$type}-".$record->id.'.'.$extension;
+            $allowed_mimes = 'jpg,jpeg,png,gif,svg,webp,pdf';
+            $extension = UploadFileHelper::resolveExtensionFromFile($file_name_old, $temp_path, $allowed_mimes);
+            $base_name = pathinfo($file_name_old, PATHINFO_FILENAME);
+            $file_name = Str::slug($base_name)."-{$type}-".$record->id.'.'.$extension;
 
             // validaciones archivos
             $allowed_file_types_images = ['image/jpg', 'image/jpeg', 'image/png', 'image/gif', 'image/svg', 'image/webp'];

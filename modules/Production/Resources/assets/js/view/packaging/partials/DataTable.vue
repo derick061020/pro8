@@ -12,7 +12,7 @@
                             </div>
                             <el-select
                                 v-model="search.column"
-                                placeholder="Select"
+                                placeholder="Seleccionar"
                                 @change="changeClearInput"
                             >
                                 <el-option
@@ -49,7 +49,7 @@
                                 placeholder="Buscar"
                                 prefix-icon="el-icon-search"
                                 style="width: 100%;"
-                                @input="getRecords"
+                                @input="searchDebounced('getRecords', $event)"
                             >
                             </el-input>
                         </template>
@@ -89,9 +89,11 @@
 </template>
 
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 import queryString from "query-string";
 
 export default {
+    mixins: [searchDebounce],
     props: {
         productType: {
             type: String,

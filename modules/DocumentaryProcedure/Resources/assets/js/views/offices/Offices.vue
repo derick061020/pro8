@@ -84,7 +84,7 @@
                         <tr
                             v-for="(item,index) in items"
                             :key="item.id"
-                            :style="'background-color:'+ item.color"
+                            :style="item.color ? {'--bs-table-bg': item.color, 'background-color': item.color} : {}"
                         >
                             <!-- <td class="text-left">{{ index + 1 }}</td> -->
                             <td>{{ item.name }}</td>

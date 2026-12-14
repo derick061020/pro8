@@ -151,7 +151,7 @@ use Illuminate\Support\Facades\DB;
             'zone_id',
             'status',
             'parent_id',
-            'accumulated_points',
+            // accumulated_points no es fillable: solo cambia por PointSystemService (kardex de puntos)
             'has_discount',
             'discount_type',
             'discount_amount',
@@ -552,19 +552,9 @@ use Illuminate\Support\Facades\DB;
                     $optional_mail_send[] = $temp;
                 }
             }
-            /** @var \App\Models\Tenant\Catalogs\Department  $department */
-            $department = \App\Models\Tenant\Catalogs\Department::find($this->department_id);
-            if(!empty($department)){
-                $department = [
-                "id" => $department->id,
-                "description" => $department->description,
-                "active" => $department->active,
-                ];
-            }
-
             $location_id = [];
             /** @var \App\Models\Tenant\Catalogs\Department  $department */
-            $department = \App\Models\Tenant\Catalogs\Department::find($this->department_id);
+            $department = $this->department;
             if(!empty($department)){
                 $department = [
                 "id" => $department->id,
@@ -573,7 +563,7 @@ use Illuminate\Support\Facades\DB;
                 ];
                 array_push($location_id, $department['id']);
             }
-            $province = \App\Models\Tenant\Catalogs\Province::find($this->province_id);
+            $province = $this->province;
 
             if(!empty($province)){
                 $province = [
@@ -583,7 +573,7 @@ use Illuminate\Support\Facades\DB;
                 ];
                 array_push($location_id, $province['id']);
             }
-            $district = \App\Models\Tenant\Catalogs\District::find($this->district_id);
+            $district = $this->district;
 
             if(!empty($district)){
                 $district = [
@@ -593,7 +583,7 @@ use Illuminate\Support\Facades\DB;
                 ];
                 array_push($location_id, $district['id']);
             }
-            $seller = User::find($this->seller_id);
+            $seller = $this->seller;
             if(!empty($seller)){
                 $seller = $seller->getCollectionData();
             }
@@ -610,7 +600,7 @@ use Illuminate\Support\Facades\DB;
                 'barcode' => $this->barcode,
                 'observation' => $this->observation,
                 'seller' => $seller,
-                'zone' => $this->getZone(),
+                'zone' => $this->zone,
                 'zone_id' => $this->zone_id,
                 'seller_id' => $this->seller_id,
                 'website' => $this->website,
@@ -689,7 +679,7 @@ use Illuminate\Support\Facades\DB;
          */
         public function getOptionalEmailArray(): array
         {
-            $data = unserialize($this->optional_email);
+            $data = !empty($this->optional_email) ? unserialize($this->optional_email) : [];
             if ($data === false) {
                 $data = [];
             }
@@ -915,6 +905,7 @@ use Illuminate\Support\Facades\DB;
             return $query->where('name', 'like', "%{$input}%" )
                         ->orWhere('number','like', "%{$input}%")
                         ->whereType($type)
+                        ->with(['addresses.consigned'])
                         ->orderBy('name');
         }
 
@@ -958,7 +949,7 @@ use Illuminate\Support\Facades\DB;
         {
             return $query->whereType('customers')
                         ->whereFilterWithOutRelations()
-                        ->with(['identity_document_type'])
+                        ->with(['identity_document_type', 'addresses.consigned'])
                         ->orderBy('name')
                         ->take($take);
         }
@@ -977,6 +968,33 @@ use Illuminate\Support\Facades\DB;
                 ['number', '99999999'],
                 ['type', 'customers'],
             ]);
+        }
+
+
+        /**
+         *
+         * Determina si es el cliente varios por defecto (no se puede eliminar)
+         *
+         * @return bool
+         */
+        public function isVariousClients()
+        {
+            return (string) $this->identity_document_type_id === '0'
+                && (string) $this->number === '99999999'
+                && $this->type === 'customers';
+        }
+
+
+        /**
+         * Mensaje cuando se intenta modificar "Clientes - Varios", registro del
+         * sistema protegido (mismo texto que muestra el formulario web).
+         *
+         * @param string $action editar | eliminar | inhabilitar
+         * @return string
+         */
+        public static function variousClientsProtectionMessage(string $action = 'editar'): string
+        {
+            return "Clientes - Varios es un registro del sistema y no se puede {$action}.";
         }
 
 

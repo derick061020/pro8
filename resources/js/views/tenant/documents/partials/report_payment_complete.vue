@@ -57,7 +57,7 @@
             </div>
         </div>
         <span slot="footer" class="dialog-footer">
-            <el-button type="warning" @click="closeDialog">Cancelar</el-button>
+            <el-button class="second-buton" @click="closeDialog">Cancelar</el-button>
             <el-button type="primary" @click="downloadReportComplete('excel')">Descargar</el-button>
         </span>
     </el-dialog>

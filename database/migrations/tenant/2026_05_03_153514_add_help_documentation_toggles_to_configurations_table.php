@@ -15,7 +15,7 @@ return new class extends Migration
     {
         Schema::table('configurations', function (Blueprint $table) {
             $table->boolean('enable_help_center')->default(true)->after('auto_send_pdf_email');
-            $table->boolean('enable_interactive_tours')->default(true)->after('enable_help_center');
+            $table->boolean('enable_interactive_tours')->default(false)->after('enable_help_center');
         });
     }
 

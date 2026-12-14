@@ -24,7 +24,11 @@ class BankLoanCollection extends ResourceCollection
      */
     public function toArray($request): Collection
     {
-        $col = $this->collection->transform(function (BankLoan $row, $key) {
+        $col = $this->collection->transform(function ($item, $key) {
+            // Laravel envuelve cada fila en BankLoanResource (misma carpeta, mismo
+            // prefijo de nombre); aqui se trabaja con el modelo original.
+            /** @var BankLoan $row */
+            $row = $item instanceof BankLoan ? $item : $item->resource;
 
             $data = $row->toArray();
 

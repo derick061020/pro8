@@ -37,3 +37,61 @@ contra una lista cerrada para permitir extender el catálogo sin migración.
    `v-show="!isLayoutPinned('<field_key>')"` para evitar duplicación.
 
 No requiere migración — `pinned_fields` es JSON libre.
+
+---
+
+# Configuración del detalle (DocumentItemSetting)
+
+Opciones del detalle (lista de productos) del mismo formulario: hoy, qué columnas se ven. Se
+edita desde el botón de engranaje junto al título (`partials/item_settings.vue`).
+
+## Modelo
+
+Tabla `document_item_settings` (tenant DB). Una fila por `variant`, **única por tenant** (afecta a
+todos los usuarios):
+
+| Columna             | Tipo            | Notas                                                   |
+| ------------------- | --------------- | ------------------------------------------------------- |
+| `id`                | bigint PK       |                                                         |
+| `variant`           | string(32)      | UNIQUE. Valor soportado hoy: `invoice`.                 |
+| `settings`          | json            | `{ columns: { unit_type: true, ... }, totals: { allowance_charge: true } }` |
+| `updated_by_user_id`| bigint nullable | Auditoría informativa.                                   |
+| `created_at` / `updated_at` | timestamps |                                                         |
+
+Descripción y Total no se guardan: siempre son visibles.
+
+`settings.totals` guarda la visibilidad de filas del bloque de totales que no dependen de una
+opción de `configurations`. Hoy: `allowance_charge` (fila **Otros cargos**, visible por defecto).
+Al ocultarla, `applyItemTotalsVisibility()` limpia el cargo que se hubiera ingresado a mano.
+
+El modal también tiene una sección **Totales** que no se guarda aquí: son las opciones de
+`configurations` (las mismas de la pantalla de Configuración, afectan a todos los módulos) de las
+que dependen filas del bloque de totales, guardadas con
+`POST /configurations/document-totals-options` (lista cerrada, solo guarda lo que llega):
+
+| Campo                         | Fila del bloque de totales          |
+| ----------------------------- | ----------------------------------- |
+| `restaurant_tip_factor` (0–13) | Recargo por consumo (solo rubro Restaurante) |
+| `enable_global_discount`      | Descuento                           |
+| `enabled_guarantee_fund`      | Fondo de garantía                   |
+| `active_allowance_charge` + `percentage_allowance_charge` (0.01–99) | Otros cargos |
+
+`applyTotalsOptions()` en `invoice_generate.vue` los aplica en caliente y, al apagar, limpia lo
+que quedaría cargado sin campo visible. Solo van aquí opciones que afectan a ese bloque.
+
+## Endpoints (web, auth + locked.tenant)
+
+- `GET /document-item-settings/{variant}` → `{ success, data: { variant, settings } }`.
+  Devuelve `settings: []` si no hay fila; el frontend completa con los valores por defecto.
+- `PUT /document-item-settings/{variant}` con `{ settings: { columns: {...} } }` → upsert. Solo
+  reemplaza las secciones enviadas; las demás se conservan.
+
+## Cómo añadir una opción nueva
+
+1. Valor por defecto y limpieza en `resources/js/views/tenant/documents/_document_item_settings.js`
+   (`getDefaultItemSettings`, `normalizeItemSettings`, `toItemSettingsPayload`).
+2. Su control en `partials/item_settings.vue` y su uso en `invoice_generate.vue` (`item_settings`).
+3. Regla en `UpdateDocumentItemSettingRequest` y su rama en `DocumentItemSettingController::normalize()`;
+   lo que no esté ahí no se guarda.
+
+No requiere migración — `settings` es JSON.

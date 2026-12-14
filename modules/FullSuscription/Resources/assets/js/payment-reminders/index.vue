@@ -34,7 +34,7 @@
               min="1"
               style="width:240px;"
             />
-            <el-button type="primary" size="small" @click="submit">
+            <el-button type="primary" size="small" :loading="loading_submit" @click="submit">
             Guardar
             </el-button>
           </div>
@@ -161,6 +161,7 @@ export default {
       },
       errors: {},
       loading: false,
+      loading_submit: false,
       resource: '/full-suscription',
     }
   },
@@ -248,23 +249,50 @@ export default {
       }
 
       this.$http.post(`${this.resource}/payment-reminders`, { reminders })
-        .then(response => { if (response.data.success) this.getRecords() })
-        .catch(() => {})
+        .then(response => {
+          if (response.data.success) {
+            this.$message.success(response.data.message)
+            this.getRecords()
+          }
+        })
+        .catch(error => {
+          // 422: muestra el primer error de validación (medio, tipo, días u hora)
+          if (error.response?.status === 422) {
+            const first = Object.values(this.validationErrors(error.response.data))[0]
+            this.$message.error((first && first[0]) || 'Revisa los datos de los recordatorios')
+          } else {
+            this.$message.error('Ocurrió un error al guardar los recordatorios')
+          }
+        })
         .finally(() => { this.loading = false })
     },
 
     submit() {
+      this.loading_submit = true
       this.$http.post(`${this.resource}/payment-reminders/save-configuration`, {
         before_day_creation_suscription_order: this.form.before_day_creation_suscription_order,
       }).then(response => {
         if (response.data.success) this.$message.success(response.data.message)
       }).catch(error => {
         if (error.response?.status === 422) {
-          this.errors = error.response.data.errors || {}
+          this.errors = this.validationErrors(error.response.data)
         } else {
           this.$message.error('Ocurrió un error al guardar la configuración')
         }
+      }).finally(() => { this.loading_submit = false })
+    },
+
+    // Errores de validación según cómo los devuelva el servidor: en "errors", en "message"
+    // ({campo: [...]}) o, en las peticiones del panel, el propio objeto {campo: [...]}
+    validationErrors(data) {
+      if (!data || typeof data !== 'object') return {}
+      if (data.errors) return data.errors
+      if (data.message && typeof data.message === 'object') return data.message
+      const errors = {}
+      Object.keys(data).forEach((key) => {
+        if (Array.isArray(data[key])) errors[key] = data[key]
       })
+      return errors
     },
   },
 }

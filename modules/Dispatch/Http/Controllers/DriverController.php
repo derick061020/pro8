@@ -9,6 +9,9 @@ use Modules\Dispatch\Http\Requests\DriverRequest;
 use Modules\Dispatch\Http\Resources\DriverCollection;
 use Modules\Dispatch\Http\Resources\DriverResource;
 use Modules\Dispatch\Models\Driver;
+use Maatwebsite\Excel\Facades\Excel;
+use Modules\Dispatch\Imports\DriversImport;
+use Modules\Dispatch\Exports\DriversExport;
 
 class DriverController extends Controller
 {
@@ -135,4 +138,29 @@ class DriverController extends Controller
         ]);
     }
 
+    public function import(Request $request)
+    {
+        if ($request->hasFile('file')) {
+            try {
+                $import = new \Modules\Dispatch\Imports\DriversImport();
+                $import->import($request->file('file'));
+                $data = $import->getData();
+                
+                return [
+                    'success' => true,
+                    'message' => "Se registraron {$data['registered']} de {$data['total']} conductores correctamente"
+                ];
+            } catch (\Exception $e) {
+                return [
+                    'success' => false,
+                    'message' => $e->getMessage()
+                ];
+            }
+        }
+    }
+
+    public function downloadFormat()
+    {
+        return (new \Modules\Dispatch\Exports\DriversExport)->download('Formato_Conductores.xlsx');
+    }
 }

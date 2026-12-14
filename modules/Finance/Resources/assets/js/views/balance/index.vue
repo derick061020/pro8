@@ -34,18 +34,18 @@
                         <tr slot-scope="{ index, row }">
                             <td>{{ index }}</td>
                             <td>{{ row.description }}</td>
-                            <td class="text-center">{{cuurencySymbol}} {{ row.document_payment }}</td>
-                            <td class="text-center">{{cuurencySymbol}} {{ row.sale_note_payment }}</td>
-                            <td class="text-center">{{cuurencySymbol}} {{ row.quotation_payment }}</td>
-                            <td class="text-center">{{cuurencySymbol}} {{ row.contract_payment }}</td>
-                            <td class="text-center">{{cuurencySymbol}} {{ row.technical_service_payment }}</td>
-                            <td class="text-center">{{cuurencySymbol}} {{ row.income_payment }}</td>
-                            <td class="text-center">{{cuurencySymbol}} {{ row.purchase_payment }}</td>
-                            <td class="text-center">{{cuurencySymbol}} {{ row.expense_payment }}</td>
+                            <td class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.document_payment) }}</td>
+                            <td class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.sale_note_payment) }}</td>
+                            <td class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.quotation_payment) }}</td>
+                            <td class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.contract_payment) }}</td>
+                            <td class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.technical_service_payment) }}</td>
+                            <td class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.income_payment) }}</td>
+                            <td class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.purchase_payment) }}</td>
+                            <td class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.expense_payment) }}</td>
                             <td class="text-center">{{cuurencySymbol}} {{ row.bank_loan }}</td>
-                            <td class="text-center">{{cuurencySymbol}} {{ row.bank_loan_payment }}</td>
+                            <td class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.bank_loan_payment) }}</td>
                             <td v-show="seller_can_view_balance"
-                                class="text-center">{{cuurencySymbol}} {{ row.balance }}
+                                class="text-center">{{cuurencySymbol}} {{ formatDecimal(row.balance) }}
                             </td>
                         </tr>
                     </data-table>
@@ -62,13 +62,14 @@ import DataTable from './partial/Table.vue'
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
 import {exchangeRate, functions} from "@mixins/functions";
 import moment from "moment";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
     props: [
         'configuration',
         'user'
     ],
-    mixins: [functions, exchangeRate],
+    mixins: [functions, exchangeRate, decimalQuantity],
     components: {DataTable},
     data() {
         return {

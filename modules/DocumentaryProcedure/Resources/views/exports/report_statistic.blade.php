@@ -60,7 +60,7 @@
 </head>
 <body>
 <div>
-    <h3 align="center" class="title"><strong>Reporte Tramite</strong></h3>
+    <h3 align="center" class="title"><strong>Reporte Trámite</strong></h3>
 </div>
 <div style="margin-top:20px; margin-bottom:20px;">
     <table>

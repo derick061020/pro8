@@ -1,0 +1,10 @@
+{
+  "label": "Configuración y empresa",
+  "icon": "settings",
+  "position": 25,
+  "link": {
+    "type": "generated-index",
+    "slug": "configuracion",
+    "description": "Datos de inicio, configuración de la app, permisos del usuario, tasa de IGV y cambio de empresa (multiusuario)."
+  }
+}

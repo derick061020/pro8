@@ -1,6 +1,6 @@
 <template>
     <el-dialog :title="titleDialog" :visible="showDialog" @open="create" :close-on-click-modal="false" :close-on-press-escape="false" @close="handleCloseDialog">
-        <form autocomplete="off" @submit.prevent="clickAddItem">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="clickAddItem">
             <div class="form-body">
                 <div class="row">
                     <div class="" :class="{'col-md-6': affectation_igv_types.length > 1, 'col-12': affectation_igv_types.length <= 1}">
@@ -61,7 +61,7 @@
                     <div class="col-md-3 col-6">
                         <div class="form-group" :class="{'has-danger': errors.unit_price}">
                             <label class="control-label">Precio Unitario</label>
-                            <el-input v-model="form.unit_price">
+                            <el-input v-model="form.unit_price" decimal>
                                 <template slot="prepend" v-if="form.item.currency_type_symbol">{{ form.item.currency_type_symbol }}</template>
                             </el-input>
                             <small class="form-control-feedback" v-if="errors.unit_price" v-text="errors.unit_price[0]"></small>
@@ -107,7 +107,7 @@
                                                         <el-input v-model="row.percentage"></el-input>
                                                     </td>
                                                     <td>
-                                                        <button type="button" class="btn btn-danger" @click.prevent="clickRemoveDiscount(index)">x</button>
+                                                        <button type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickRemoveDiscount(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                                                     </td>
                                                 </tr>
                                                 </tbody>
@@ -143,7 +143,7 @@
                                                         <el-input v-model="row.percentage"></el-input>
                                                     </td>
                                                     <td>
-                                                        <button type="button" class="btn btn-danger" @click.prevent="clickRemoveCharge(index)">x</button>
+                                                        <button type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickRemoveCharge(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                                                     </td>
                                                 </tr>
                                                 </tbody>
@@ -175,7 +175,7 @@
                                                         <el-input v-model="row.value"></el-input>
                                                     </td>
                                                     <td>
-                                                        <button type="button" class="btn btn-danger" @click.prevent="clickRemoveAttribute(index)">x</button>
+                                                        <button type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickRemoveAttribute(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                                                     </td>
                                                 </tr>
                                                 </tbody>
@@ -187,10 +187,6 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="handleCloseDialog()">Cerrar</el-button>
-                <el-button type="primary" native-type="submit">Agregar</el-button>
-            </div>
         </form>
 
         <fa-item-form :showDialog.sync="showDialogNewItem"
@@ -198,6 +194,10 @@
                    :input_item="itemSearchTerm"></fa-item-form>
 
 
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="handleCloseDialog()">Cerrar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid">Agregar</el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -211,8 +211,10 @@
     import FaItemForm from '../../fixed_asset_items/form.vue'
     import {calculateRowItem} from '@helpers/functions'
     import { mapState } from 'vuex/dist/vuex.mjs'
+    import { ensureActiveAffectationIgvType } from "@mixins/ensure-active-affectation-igv-type";
 
     export default {
+        mixins: [ensureActiveAffectationIgvType],
         props: ['showDialog', 'currencyTypeIdActive', 'exchangeRateSale', 'percentageIgv'],
         components: {FaItemForm},
         computed: {
@@ -412,8 +414,11 @@
                 this.form.item = _.find(this.items, {'id': this.form.fixed_asset_item_id})
                 this.form.unit_price = this.form.item.purchase_unit_price > 0 ? this.formatDecimal(this.form.item.purchase_unit_price) : 0
                 this.form.affectation_igv_type_id = this.form.item.purchase_affectation_igv_type_id
+                this.ensureActiveAffectationIgvType()
             },
             async clickAddItem() {
+                if (!(await this.ensureActiveAffectationIgvType())) return false
+
 
 
                 this.form.item.unit_price = this.form.unit_price

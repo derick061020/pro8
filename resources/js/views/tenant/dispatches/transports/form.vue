@@ -5,7 +5,7 @@
              append-to-body
              @close="close"
              @open="create">
-    <form autocomplete="off"
+    <form :id="'dialog-form-' + _uid" autocomplete="off"
           @submit.prevent="submit">
       <div class="form-body">
         <div class="row">
@@ -13,8 +13,10 @@
             <div :class="{'has-danger': errors.plate_number}"
                  class="form-group">
               <label class="control-label">Nro. de Placa <span class="text-danger">*</span></label>
-              <el-input v-model="form.plate_number"
-                        dusk="name"></el-input>
+              <x-input-service v-model="form.plate_number"
+                               service_type="placa"
+                               dusk="name"
+                               @search="searchPlate"></x-input-service>
               <small v-if="errors.plate_number"
                      class="form-control-feedback"
                      v-text="errors.plate_number[0]"></small>
@@ -59,14 +61,15 @@
           </div>
         </div>
       </div>
-      <div class="form-actions text-end mt-4">
-        <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-        <el-button :loading="loading_submit"
-                   native-type="submit"
-                   type="primary">Guardar
-        </el-button>
-      </div>
     </form>
+    <span slot="footer" class="dialog-footer">
+      <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+      <el-button :loading="loading_submit"
+                 native-type="submit"
+                 :form="'dialog-form-' + _uid"
+                 type="primary">Guardar
+      </el-button>
+    </span>
   </el-dialog>
 </template>
 
@@ -98,6 +101,14 @@ export default {
         is_default: false,
         is_active: true,
       }
+    },
+    // Autocompleta marca y modelo con el resultado de la consulta de placa.
+    searchPlate(data) {
+      if (!data) return
+
+      if (data.plate_number) this.form.plate_number = data.plate_number
+      if (data.brand) this.form.brand = data.brand
+      if (data.model) this.form.model = data.model
     },
     async create() {
       this.initForm();

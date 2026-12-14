@@ -32,6 +32,9 @@ class Cash extends ModelTenant
 
     protected $fillable = [
         'user_id',
+        // La sucursal donde estuvo el dinero. Se fija al abrir y no sigue al
+        // usuario si luego lo cambian de sucursal.
+        'establishment_id',
         'date_opening',
         'time_opening',
         'date_closed',
@@ -41,7 +44,25 @@ class Cash extends ModelTenant
         'income',
         'state',
         'reference_number',
-        'apply_restaurant'
+        'apply_restaurant',
+        'closed_by_user_id',
+        'closed_at',
+        'counted_amount',
+        'difference',
+        'closing_notes',
+        // Los billetes de dolar se cuentan en dolares.
+        'beginning_balance_usd',
+        'counted_amount_usd',
+        'difference_usd',
+    ];
+
+    protected $casts = [
+        'closed_at' => 'datetime',
+        'counted_amount' => 'float',
+        'difference' => 'float',
+        'beginning_balance_usd' => 'float',
+        'counted_amount_usd' => 'float',
+        'difference_usd' => 'float',
     ];
 
 
@@ -51,6 +72,24 @@ class Cash extends ModelTenant
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Usuario que ejecuto el cierre (no siempre es el vendedor de la caja).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function establishment()
+    {
+        return $this->belongsTo(Establishment::class);
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function closed_by()
+    {
+        return $this->belongsTo(User::class, 'closed_by_user_id');
     }
 
     /**
@@ -209,79 +248,6 @@ class Cash extends ModelTenant
 
     /**
      * 
-     * Obtener total de ingresos por tipo de documento
-     *
-     * @return array
-     */
-    public function getTotalsIncomeSummary()
-    {
-
-        // Se excluyen los comprobantes de hotel: su ingreso se cuenta vía los
-        // pagos del módulo Hotel (getHotelRentIncome) para no duplicar.
-        $document_total_payments = $this->cash_documents()
-                            ->whereHas('document', function($q){
-                                $q->whereNotHotel();
-                            })
-                            ->get()
-                            ->sum(function($row){
-                                return $row->document->getTotalAllPayments();
-                            });
-
-
-        $sale_note_total_payments = $this->cash_documents()
-                            ->whereHas('sale_note', function($q){
-                                $q->whereNull('hotel_rent_id');
-                            })
-                            ->get()
-                            ->sum(function($row){
-                                return $row->sale_note->getTotalAllPayments();
-                            });
-
-        return [
-            'document_total_payments' => $this->generalApplyNumberFormat($document_total_payments),
-            'sale_note_total_payments' => $this->generalApplyNumberFormat($sale_note_total_payments),
-            'hotel_total_payments' => $this->generalApplyNumberFormat($this->getHotelRentIncome()),
-        ];
-        
-    }
-    
-    
-    /**
-     * 
-     * Obtener comprobantes y notas de venta ordenados para reporte ingresos en caja
-     *
-     * @return array
-     */
-    public function getIncomePaymentsData()
-    {
-        
-        // Se excluyen los comprobantes ligados a una renta de hotel: su ingreso
-        // se reporta vía los pagos del módulo Hotel (hotel_payments) para no
-        // duplicar el monto (el pago de hotel manda).
-        $documents = $this->cash_documents()
-                        ->join('documents', 'documents.id', '=', 'cash_documents.document_id')
-                        ->whereNull('documents.hotel_rent_id')
-                        ->orderBy('documents.document_type_id')
-                        ->orderBy('documents.created_at')
-                        ->get();
-
-        $sale_notes = $this->cash_documents()
-                            ->join('sale_notes', 'sale_notes.id', '=', 'cash_documents.sale_note_id')
-                            ->whereNull('sale_notes.hotel_rent_id')
-                            ->orderBy('sale_notes.created_at')
-                            ->get();
-
-        return [
-            'documents' => $documents,
-            'sale_notes' => $sale_notes,
-            'hotel_payments' => $this->getHotelRentPaymentsData(),
-        ];
-        
-    }
-
-
-    /**
-     * 
      * Filtrar cajas del usuario que realiza la petición
      * 
      * Usado en:
@@ -293,13 +259,29 @@ class Cash extends ModelTenant
      */
     public function scopeWhereFilterRecordsApi($query, $input)
     {
+        // Filtro obligatorio primero: es el unico que puede usar indice
+        // (user_id tiene indice por la foreign key).
+        $query->where('user_id', auth()->id());
 
-        return $query->where(function($q) use($input){
-                        $q->where('income', 'like', "%{$input}%" )
-                            ->orWhere('reference_number','like', "%{$input}%");
-                    })
-                    ->where('user_id', auth()->id())
-                    ->latest();
+        $input = trim((string) $input);
+
+        // Sin busqueda no se arma el bloque de LIKE. Es el caso habitual del
+        // listado y antes igual comparaba cadena por cadena en cada fila con
+        // un '%%' que siempre daba verdadero.
+        if ($input === '') {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($input) {
+            $q->where('reference_number', 'like', "%{$input}%");
+
+            // income es decimal(12,4): el LIKE obligaba a convertir la columna a
+            // texto fila por fila y anulaba su indice. Solo tiene sentido
+            // compararlo cuando lo buscado es un numero.
+            if (is_numeric($input)) {
+                $q->orWhere('income', $input);
+            }
+        });
     }
 
         
@@ -347,130 +329,133 @@ class Cash extends ModelTenant
 
     /**
      *
-     * Calcular montos actuales de la caja (ingresos y saldo final) al vuelo.
+     * Montos actuales de la caja.
      *
-     * Replica la lógica de cierre (CashController@close) pero sin persistir,
-     * usando la fecha/hora actual como tope cuando la caja sigue abierta.
-     * Se usa para exponer los montos en la app mientras la caja está aperturada.
+     * Antes esto eran seis agregados SQL propios que decidian por su cuenta que
+     * entra a caja, y no coincidian ni con el cierre ni con el reporte. Ahora
+     * leen del libro, que es el unico lugar donde esa decision esta escrita.
      *
      * @return array{income: float, final_balance: float}
      */
     public function getCurrentTotals()
     {
-        $id = $this->id;
-        $final_balance = 0;
-        $valid_states = ['01', '03', '05', '07', '13'];
-
-        foreach ($this->cash_documents as $cash_document) {
-
-            if ($cash_document->sale_note) {
-
-                if (in_array($cash_document->sale_note->state_type_id, $valid_states)) {
-                    $balance = $cash_document->sale_note->payments()
-                        ->whereHas('cashDocumentPayments', function ($query) use ($id) {
-                            $query->where('cash_id', $id);
-                        })
-                        ->sum('payment');
-
-                    $final_balance += ($cash_document->sale_note->currency_type_id == 'PEN')
-                        ? $balance
-                        : ($balance * $cash_document->sale_note->exchange_rate_sale);
-                }
-
-            }
-            else if ($cash_document->document) {
-
-                $note = $cash_document->document->getNotes();
-
-                if (is_null($note) || count($note) === 0) {
-                    if (in_array($cash_document->document->state_type_id, $valid_states)) {
-                        $balance = $cash_document->document->payments()
-                            ->whereHas('cashDocumentPayments', function ($query) use ($id) {
-                                $query->where('cash_id', $id);
-                            })
-                            ->sum('payment');
-                        $final_balance += ($cash_document->document->currency_type_id == 'PEN')
-                            ? $balance
-                            : ($balance * $cash_document->document->exchange_rate_sale);
-                    }
-                } else {
-                    foreach ($note as $n) {
-                        if ($n->isDebit()) {
-                            $final_balance += ($n->currency_type_id == 'PEN')
-                                ? $n->total
-                                : ($n->total * $n->exchange_rate_sale);
-                        } else {
-                            $final_balance -= ($n->currency_type_id == 'PEN')
-                                ? $n->total
-                                : ($n->total * $n->exchange_rate_sale);
-                        }
-                    }
-                }
-
-            }
-            else if ($cash_document->expense_payment) {
-
-                $expense = $cash_document->expense_payment->expense;
-                if ($expense->state_type_id == '05') {
-                    $final_balance -= ($expense->currency_type_id == 'PEN')
-                        ? $cash_document->expense_payment->payment
-                        : ($cash_document->expense_payment->payment * $expense->exchange_rate_sale);
-                }
-
-            }
-            else if ($cash_document->purchase) {
-
-                if (in_array($cash_document->purchase->state_type_id, $valid_states)) {
-                    if ($cash_document->purchase->total_canceled == 1) {
-                        $final_balance -= ($cash_document->purchase->currency_type_id == 'PEN')
-                            ? $cash_document->purchase->total
-                            : ($cash_document->purchase->total * $cash_document->purchase->exchange_rate_sale);
-                    }
-                }
-
-            }
-            else if ($cash_document->quotation) {
-
-                $final_balance += ($cash_document->quotation->applyQuotationToCash())
-                    ? $cash_document->quotation->getTransformTotal()
-                    : 0;
-
-            }
-
-        }
-
-        // Ingresos (finanzas): si la caja sigue abierta, usamos la fecha/hora actual como tope
-        $date_closed = $this->date_closed ?: date('Y-m-d');
-        $time_closed = $this->time_closed ?: date('H:i:s');
-
-        $incomes = \Modules\Finance\Models\Income::where('user_id', $this->user_id)
-            ->whereTypeUser()
-            ->whereBetween('date_of_issue', [$this->date_opening, $date_closed])
-            ->whereBetween('time_of_issue', [$this->time_opening, $time_closed])
-            ->get();
-
-        foreach ($incomes as $income) {
-            if (in_array($income->state_type_id, $valid_states)) {
-                $final_balance += ($income->currency_type_id == 'PEN')
-                    ? $income->total
-                    : ($income->total * $income->exchange_rate_sale);
-            }
-        }
+        $ledger = app(\App\Services\Tenant\CashLedger::class);
+        // El listado y el cierre deben decir lo mismo: si falta un movimiento,
+        // se repone aqui tambien y no solo al imprimir.
+        $ledger->reconcile($this);
+        $balance = $ledger->balance($this);
 
         return [
-            'income' => round($final_balance, 2),
-            'final_balance' => round($final_balance + $this->beginning_balance, 2),
+            // El saldo inicial ya es un movimiento del libro, asi que
+            // expected_cash es directamente el efectivo que deberia haber.
+            'income' => round($balance['expected_cash'] - (float) $this->beginning_balance, 2),
+            'final_balance' => $balance['expected_cash'],
+            'beyond_pen_cash' => $this->beyondPenCash($balance),
         ];
     }
 
-    
+
     /**
-     * 
+     * Todo lo que no es efectivo en soles, convertido a soles: tarjeta,
+     * transferencia, billetera y los dolares del cajon.
+     *
+     * @return float
+     */
+    public function getBeyondPenCash()
+    {
+        return $this->beyondPenCash(app(\App\Services\Tenant\CashLedger::class)->balance($this));
+    }
+
+
+    private function beyondPenCash(array $balance)
+    {
+        $foreign_cash = collect($balance['cash_by_currency'])->except('PEN')->sum('expected_pen');
+
+        return round($foreign_cash + $balance['other_income'] - $balance['other_egress'], 2);
+    }
+
+
+    /**
+     * Movimientos de esta caja, del mas reciente al mas antiguo.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function cash_movements()
+    {
+        return $this->hasMany(CashMovement::class);
+    }
+
+
+    /**
+     *
      * @return string
      */
     public function getStateDescriptionAttribute()
     {
         return ($this->state) ? 'Aperturada':'Cerrada';
+    }
+
+
+    /**
+     * Se cerro declarando cuanto efectivo habia realmente en el cajon.
+     *
+     * @return bool
+     */
+    public function hasArqueo()
+    {
+        return !$this->state && $this->counted_amount !== null;
+    }
+
+
+    /**
+     * Sobrante, faltante o cuadrada. Null si se cerro sin contar.
+     *
+     * @return string|null
+     */
+    public function getDifferenceLabelAttribute()
+    {
+        if (!$this->hasArqueo()) {
+            return null;
+        }
+
+        $difference = round((float) $this->difference, 2);
+
+        if ($difference > 0) {
+            return 'Sobrante';
+        }
+
+        return $difference < 0 ? 'Faltante' : 'Cuadrada';
+    }
+
+
+    /**
+     * Si se declararon los dolares contados al cerrar.
+     *
+     * @return bool
+     */
+    public function hasArqueoUsd()
+    {
+        return !$this->state && $this->counted_amount_usd !== null;
+    }
+
+    /**
+     * Sobrante, faltante o cuadrada. Null si se cerro sin contar.
+     *
+     * @return string|null
+     */
+    public function getDifferenceUsdLabelAttribute()
+    {
+        if (!$this->hasArqueoUsd()) {
+            return null;
+        }
+
+        $difference = round((float) $this->difference_usd, 2);
+
+        if ($difference > 0) {
+            return 'Sobrante';
+        }
+
+        return $difference < 0 ? 'Faltante' : 'Cuadrada';
     }
 
         
@@ -502,54 +487,4 @@ class Cash extends ModelTenant
     }
 
     
-    /**
-     * 
-     * Filtro para reporte general de caja v2
-     *
-     * @param  Builder $query
-     * @return Builder
-     */
-    public function scopeFilterDataGeneralCashReport($query)
-    {
-        return $query->with([
-            'global_destination' => function($query){
-                return $query->generalCashReportWithPayments()->latest();
-            }
-        ]);
-    }
-
-    
-    /**
-     * 
-     * Filtro para reporte de pagos en efectivo con destino caja
-     *
-     * @param  Builder $query
-     * @return Builder
-     */
-    public function scopeFilterDataCashPaymentReport($query)
-    {
-        return $query->with([
-            'global_destination' => function($query){
-                return $query->getDataCashPaymentReport()->latest();
-            }
-        ]);
-    }
-
-    
-    /**
-     * 
-     * Filtro para reporte de ingresos con destino caja - condicion de pago al contado
-     *
-     * @param  Builder $query
-     * @return Builder
-     */
-    public function scopeFilterDataIncomeSummaryPayment($query)
-    {
-        return $query->with([
-            'global_destination' => function($query){
-                return $query->getDataIncomeSummaryPayment();
-            }
-        ]);
-    }
-
 }

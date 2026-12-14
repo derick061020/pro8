@@ -1,0 +1,10 @@
+{
+  "label": "Notificaciones WhatsApp",
+  "icon": "brand-whatsapp",
+  "position": 7,
+  "link": {
+    "type": "generated-index",
+    "slug": "whatsapp",
+    "description": "Envío de texto, multimedia y comprobantes PDF mediante la instancia WhatsApp del sistema."
+  }
+}

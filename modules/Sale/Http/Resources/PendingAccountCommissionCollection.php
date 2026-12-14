@@ -2,10 +2,13 @@
 
 namespace Modules\Sale\Http\Resources;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class PendingAccountCommissionCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -14,6 +17,9 @@ class PendingAccountCommissionCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // Relaciones que cada fila lee al transformarse: se cargan una sola vez
+        $this->loadCollectionRelations(['seller']);
+
         return $this->collection->transform(function($row, $key) {
             return [
                 'id' => $row->id,

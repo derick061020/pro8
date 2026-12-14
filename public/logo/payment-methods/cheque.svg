@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cheque">
+  <defs>
+    <linearGradient id="cheque-bg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b3345f"/>
+      <stop offset="1" stop-color="#741a3b"/>
+    </linearGradient>
+    <linearGradient id="cheque-gloss" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="cheque-shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#000000" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#cheque-bg)"/>
+  <rect width="64" height="64" rx="14" fill="url(#cheque-gloss)"/>
+  <g filter="url(#cheque-shadow)">
+    <rect x="8.5" y="18.5" width="47" height="28" rx="3.5" fill="#ffffff"/>
+    <path d="M19 21.5v22" stroke="#f0bcd0" stroke-width="1.3" stroke-dasharray="2 2"/>
+    <rect x="11.5" y="24" width="4.5" height="1.8" rx=".9" fill="#f0bcd0"/>
+    <rect x="11.5" y="28" width="4.5" height="1.8" rx=".9" fill="#f0bcd0"/>
+    <rect x="23" y="24.5" width="15" height="2.2" rx="1.1" fill="#f3cddb"/>
+    <rect x="23" y="29.5" width="10" height="2.2" rx="1.1" fill="#f3cddb"/>
+    <rect x="41" y="23" width="11" height="6.5" rx="1.6" fill="#fbe7ef" stroke="#b3345f" stroke-width="1.2"/>
+    <path d="M24 40.2c1.6-3.6 3.4-4.6 3.8-2.6.4 2-.6 3.8.9 3.3 1.4-.5 2.2-3.4 3.4-3.1 1.2.3.2 2.9 1.5 3 1.2.1 2.3-1.6 3.4-1.7" fill="none" stroke="#9c2750" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 43.5h29" stroke="#e8a9c0" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+</svg>

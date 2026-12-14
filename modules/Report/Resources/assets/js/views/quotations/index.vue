@@ -83,13 +83,13 @@
                             </td>
                             <td>{{ row.sale_opportunity_number_full }}</td>
                             <td>{{ row.currency_type_id }}</td>
-                            <td>{{ row.total_exportation }}</td>
-                            <td>{{ row.total_unaffected }}</td>
-                            <td>{{ row.total_exonerated }}</td>
+                            <td>{{ formatDecimal(row.total_exportation) }}</td>
+                            <td>{{ formatDecimal(row.total_unaffected) }}</td>
+                            <td>{{ formatDecimal(row.total_exonerated) }}</td>
 
-                            <td>{{ row.total_taxed }}</td>
-                            <td>{{ row.total_igv }}</td>
-                            <td>{{ row.total }}</td>
+                            <td>{{ formatDecimal(row.total_taxed) }}</td>
+                            <td>{{ formatDecimal(row.total_igv) }}</td>
+                            <td>{{ formatDecimal(row.total) }}</td>
                         </tr>
                     </data-table>
                 </div>
@@ -100,8 +100,10 @@
 
 <script>
 import DataTable from "../../components/DataTableReports.vue";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
+    mixins: [decimalQuantity],
     components: { DataTable },
     data() {
         return {

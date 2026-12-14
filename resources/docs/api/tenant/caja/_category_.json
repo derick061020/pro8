@@ -1,0 +1,10 @@
+{
+  "label": "Caja",
+  "icon": "cash-register",
+  "position": 31,
+  "link": {
+    "type": "generated-index",
+    "slug": "caja",
+    "description": "Apertura, cierre, ventas asociadas y reportes PDF de caja."
+  }
+}

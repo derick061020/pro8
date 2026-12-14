@@ -1,0 +1,10 @@
+{
+  "label": "Categorías y marcas",
+  "icon": "tags",
+  "position": 28,
+  "link": {
+    "type": "generated-index",
+    "slug": "categorias-marcas",
+    "description": "Categorías y marcas de productos."
+  }
+}

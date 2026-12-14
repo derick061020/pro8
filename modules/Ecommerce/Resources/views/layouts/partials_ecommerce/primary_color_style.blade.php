@@ -48,6 +48,9 @@
 <style>
     /* Tema oscuro del encabezado: usa el color principal como fondo */
     .header {
+        --header-surface: var(--primary-color);
+        --header-action-hover: rgba(255, 255, 255, .14);
+        --header-action-tint: rgba(255, 255, 255, .18);
         background-color: var(--primary-color);
         border-bottom-color: rgba(0, 0, 0, 0.1);
     }
@@ -58,7 +61,8 @@
     .header .user-name-ecommerce .text-name,
     .user-name-ecommerce,
     .header .header-contact, .header .whatsapp-order,
-    .header .cart-dropdown .header-contact svg {
+    .header .cart-dropdown .header-contact svg,
+    .header .cart-dropdown .dropdown-toggle {
         color: #fff !important;
     }
     .header .btn-search-icon svg,

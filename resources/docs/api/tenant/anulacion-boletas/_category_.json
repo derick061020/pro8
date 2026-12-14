@@ -1,0 +1,10 @@
+{
+  "label": "Anulación de boletas",
+  "icon": "receipt-off",
+  "position": 8,
+  "link": {
+    "type": "generated-index",
+    "slug": "anulacion-boletas",
+    "description": "Baja de boletas mediante resumen."
+  }
+}

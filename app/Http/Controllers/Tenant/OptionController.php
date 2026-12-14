@@ -35,6 +35,7 @@ use App\Models\Tenant\{
     ItemMovement,
     Inventory,
     Item,
+    ItemImage,
     ItemUnitType
 };
 use Modules\Payment\Models\PaymentLink;
@@ -51,6 +52,7 @@ use Modules\Item\Models\{
 };
 use Modules\Purchase\Models\WeightedAverageCost;
 use Illuminate\Support\Facades\DB;
+use Modules\Inventory\Services\StockMovementService;
 use Modules\Hotel\Models\HotelRent;
 use Modules\Hotel\Models\HotelRentItem;
 use Modules\Hotel\Models\HotelRentItemPayment;
@@ -123,6 +125,7 @@ class OptionController extends Controller
         SaleOpportunity::where('soap_type_id', '01')->delete();
 
         Expense::where('soap_type_id', '01')->delete();
+        $this->deleteInventoryKardex(OrderNote::class, null, false);
         OrderNote::where('soap_type_id', '01')->delete();
         OrderForm::where('soap_type_id', '01')->delete();
 
@@ -142,6 +145,10 @@ class OptionController extends Controller
         Production::where('soap_type_id', '01')->delete();
         Packaging::where('soap_type_id', '01')->delete();
         $this->deleteMill();
+
+        // Los borrados de arriba son por consulta y no pasan por el libro de
+        // caja: sin esto los cobros de prueba seguian sumando en los reportes.
+        app(\App\Services\Tenant\CashLedger::class)->purgeOrphans();
 
         return [
             'success' => true,
@@ -230,6 +237,18 @@ class OptionController extends Controller
             });
         });
 
+        if ($model === SaleNote::class) {
+            // FKs a sale_notes sin cascade: se sueltan para poder borrar las notas de prueba
+            // sin tocar la reserva/comprobante que las referencia
+            $sale_note_ids = SaleNote::where('soap_type_id', '01')->pluck('id')->toArray();
+
+            if (count($sale_note_ids) > 0) {
+                HotelRentOrder::whereIn('sale_note_id', $sale_note_ids)->update(['sale_note_id' => null]);
+                Document::whereIn('sale_note_id', $sale_note_ids)->update(['sale_note_id' => null]);
+                DB::connection('tenant')->table('dispatch_sale_notes')->whereIn('sale_note_id', $sale_note_ids)->delete();
+            }
+        }
+
         // if ($model === SaleNote::class) {
         //     HotelRentItemPayment::query()->delete();
         //     HotelRentItem::query()->delete();
@@ -247,17 +266,27 @@ class OptionController extends Controller
     }
 
 
-    private function deleteInventoryKardex($model, $records = null){
+    private function deleteInventoryKardex($model, $records = null, bool $count = true){
 
         if(!$records){
             $records = $model::where('soap_type_id', '01')->get();
         }
 
-        $this->delete_quantity += $records->count();
+        if ($count) {
+            $this->delete_quantity += $records->count();
+        }
+
+        $stock = app(StockMovementService::class);
 
         foreach ($records as $record) {
-            $record->inventory_kardex()->delete();
-
+            // Primero se revierte lo que el documento movió en item_warehouse (espejo del ledger);
+            // borrar solo el kardex dejaba el stock sin las filas que lo explicaban
+            $stock->reverse($record);
+            if ($record instanceof SaleNote) {
+                // sale_note_items.inventory_kardex_id tiene FK al kardex
+                $record->items()->update(['inventory_kardex_id' => null]);
+            }
+            $stock->deleteKardexOf($record);
         }
     }
 
@@ -292,7 +321,7 @@ class OptionController extends Controller
         $deletedItem = 0;
     
         try{
-            DB::transaction(function () use ($ids_item_merge_array,&$deletedItem) {
+            DB::connection('tenant')->transaction(function () use ($ids_item_merge_array,&$deletedItem) {
                 $ids_item_delete = Item::whereNotIn('id', $ids_item_merge_array)->pluck('id');
                 $ids_item_delete_array = $ids_item_delete->toArray();
                 
@@ -303,7 +332,8 @@ class OptionController extends Controller
                 ItemUnitType::whereIn('item_id', $ids_item_delete_array)->delete();
                 ItemLot::whereIn('item_id', $ids_item_delete_array)->delete();
                 ItemLotsGroup::whereIn('item_id', $ids_item_delete_array)->delete();
-                
+                ItemImage::whereIn('item_id', $ids_item_delete_array)->delete();
+
                 $deletedItem = Item::whereIn('id', $ids_item_delete_array)->delete();
             });
 

@@ -58,7 +58,7 @@
                                 </el-switch>
                                 <small class="form-control-feedback" v-if="errors.enable_whatsapp" v-text="errors.enable_whatsapp[0]"></small>
                                 <br>
-                                <small class="form-control-feedback">Se mostrará un icono de Whatsapp en cada cliente.</small>
+                                <small class="form-control-feedback text-muted">Se mostrará un icono de Whatsapp en cada cliente.</small>
                             </div>
                         </div>
                     </div> -->

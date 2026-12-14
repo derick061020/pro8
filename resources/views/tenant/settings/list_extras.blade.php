@@ -49,7 +49,7 @@
                 </header>
                 <div class="card-body text-center">
                     <h3 class="font-weight-semibold mt-3 text-center">Trámite documentario</h3>
-                    <p class="text-center">Los documentos puede pasar por varias etapas y ser aprobados en cada una de
+                    <p class="text-center">Los documentos pueden pasar por varias etapas y ser aprobados en cada una de
                                            ellas.</p>
                     <span class="badge badge-{{in_array('documentary-procedure', $vc_modules) ? 'success' : 'default'}}">
                     {{in_array('documentary-procedure', $vc_modules) ? 'Activo' : 'Inactivo'}}
@@ -71,7 +71,7 @@
                 <div class="card-body text-center">
                     <h3 class="font-weight-semibold mt-3 text-center">Farmacia</h3>
                     <p class="text-center">Compara tus productos con los del listado de digemid y exporta tu listado
-                                           para tenerlos actualizado.</p>
+                                           para tenerlos actualizados.</p>
                     <span class="badge badge-{{in_array('digemid', $vc_modules) ? 'success' : 'default'}}">
                     {{in_array('digemid', $vc_modules) ? 'Activo' : 'Inactivo'}}
                 </span>
@@ -79,7 +79,7 @@
                     @if(!in_array('digemid', $vc_modules))
                         <small class="text-muted">Debe consultar con su administrador para poder habilitarlo</small>
                     @else
-                        <a href="{!! \Config('extra.wiki_pharmacy') !!}" target="_blank">Wiki</a></small>
+                        <a href="{{ $wiki_pharmacy }}" target="_blank" rel="noopener">Manual</a>
                     @endif
                 </div>
             </section>
@@ -99,7 +99,12 @@
                     </span>
                     <br>
                     <small class="text-muted">
-                        <a href="{{$apk_url != '' ? $apk_url : '#'}}" target="_blank">Descargala aquí</a></small>
+                        @if(!empty($apk_url))
+                            <a href="{{ $apk_url }}" target="_blank" rel="noopener">Descárgala</a>
+                        @else
+                            Pide el enlace de descarga a tu proveedor
+                        @endif
+                    </small>
                 </div>
             </section>
         </div>
@@ -111,20 +116,17 @@
                     </div>
                 </header>
                 <div class="card-body text-center">
-                    <h3 class="font-weight-semibold mt-3 text-center">Produccion</h3>
-                    <p class="text-center">Gestiona Ingreso de insumos, produccion de productos... </p>
-                    <!--
+                    <h3 class="font-weight-semibold mt-3 text-center">Producción</h3>
+                    <p class="text-center">Gestiona Ingreso de insumos, producción de productos... </p>
                     <span class="badge badge-{{in_array('production_app', $vc_modules) ? 'success' : 'default'}}">
                     {{in_array('production_app', $vc_modules) ? 'Activo' : 'Inactivo'}}
                     </span>
-                    -->
                     <br>
                     @if(!in_array('production_app', $vc_modules))
                         <small class="text-muted">Debe consultar con su administrador para poder habilitarlo</small>
                     @else
-                        <a href="{!! \Config('extra.wiki_production') !!}" target="_blank">Wiki</a></small>
-                        @endif
-                    <br>
+                        <a href="{{ $wiki_production }}" target="_blank" rel="noopener">Manual</a>
+                    @endif
                 </div>
             </section>
         </div>
@@ -154,8 +156,8 @@
                     </div>
                 </header>
                 <div class="card-body text-center">
-                    <h3 class="font-weight-semibold mt-3 text-center">Suscripcion Escolar</h3>
-                    <p class="text-center">Gestiona matriculas educativas, entre otros..</p>
+                    <h3 class="font-weight-semibold mt-3 text-center">Suscripción Escolar</h3>
+                    <p class="text-center">Gestiona matrículas educativas, entre otros..</p>
                     <br>
                     <span class="badge badge-{{in_array('suscription_app', $vc_modules) ? 'success' : 'default'}}">
                     {{in_array('suscription_app', $vc_modules) ? 'Activo' : 'Inactivo'}}
@@ -180,7 +182,6 @@
                     @else
                         <small class="text-muted">Debe consultar con su administrador para poder habilitarlo</small>
                     @endif
-                </span>
                     <br>
                 </div>
             </section>
@@ -236,15 +237,14 @@
                 <div class="card-body text-center">
                     <h3 class="font-weight-semibold mt-3 text-center">Generador de link de pago</h3>
                     <p class="text-center">Genera url con montos personalizados para tus pagos de facturación o externos.</p>
-                    @if(in_array('restaurant_app', $vc_modules))
-                        <span class="badge badge-success">
-                            Activo
-                        </span>
-                    @else
-                        <small class="text-muted">Debe consultar con su administrador para poder habilitarlo</small>
-                    @endif
-                </span>
+                    {{-- La página no depende de ningún módulo: se abre también desde Configuración. --}}
+                    <span class="badge badge-success">
+                        Activo
+                    </span>
                     <br>
+                    <small class="text-muted">
+                        <a href="{{ route('tenant.payment.generate.index') }}">Abrir</a>
+                    </small>
                 </div>
             </section>
         </div>

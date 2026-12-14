@@ -1,0 +1,10 @@
+{
+    "label": "Base de datos",
+    "position": 4,
+    "icon": "database",
+    "link": {
+        "type": "generated-index",
+        "slug": "base-de-datos",
+        "description": "Acceder a MariaDB, cambiar la contraseña root y corregir estados de comprobantes desde la base de datos."
+    }
+}

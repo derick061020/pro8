@@ -3,7 +3,6 @@
 namespace Modules\MultiUser\Http\Requests\System;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 
 class MultiUserRequest extends FormRequest
@@ -17,8 +16,13 @@ class MultiUserRequest extends FormRequest
     public function rules()
     { 
         return [
-            'destination_client_id' => [
+            'destination_client_ids' => [
                 'required',
+                'array',
+                'min:1',
+            ],
+            'destination_client_ids.*' => [
+                'integer',
             ],
             'composed_id' => [
                 'required',

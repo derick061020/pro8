@@ -2,7 +2,7 @@
     <div class="item-prices-table my-0">
         <div class="price-labels-container" :style="{ gridTemplateColumns: gridColumns }">
             <div v-for="(price, index) in localPrices" :key="index" class="mb-3">
-                <div class="form-group">
+                <div class="form-group" :class="{'has-danger': isEmptyPrice(price)}">
                     <label class="control-label prices">{{ price.label }}</label>
                     <el-input
                         class="mt-1"
@@ -13,6 +13,9 @@
                         :min="0"
                         @input="emitChanges"
                     />
+                    <small v-if="isEmptyPrice(price)" class="form-control-feedback">
+                        Obligatorio
+                    </small>
                 </div>
             </div>
         </div>
@@ -157,6 +160,16 @@ export default {
         /**
          * Emite los cambios al componente padre
          */
+        isEmptyPrice(price) {
+            if (!price) {
+                return true
+            }
+            const value = price.price
+            if (value === null || value === undefined) {
+                return true
+            }
+            return typeof value === 'string' && value.trim() === ''
+        },
         emitChanges() {
             this.$emit('input', this.localPrices);
         }

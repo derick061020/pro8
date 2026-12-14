@@ -21,8 +21,8 @@
                     <tr>
                         <td>{{ record }}</td>
                         <td class="text-end">
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-danger"
-                                    @click.prevent="clickDelete">Eliminar</button>
+                            <button title="Eliminar" type="button" class="btn btn-xs btn-danger btn-shad"
+                                    @click.prevent="clickDelete"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                         </td>
                     </tr>
                     </tbody>
@@ -68,9 +68,9 @@
                     </div>
                     <div class="row mt-4" v-if="showButtons">
                         <div class="col-md-12 text-end">
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-danger me-2"
+                                <button type="button" class="btn btn-xs btn-danger btn-shad btn-shad-text me-2"
                                         @click.prevent="removeCertificateQzTray">Eliminar</button>
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-primary"
+                                <button type="button" class="btn btn-xs btn-primary btn-shad btn-shad-text"
                                         @click.prevent="clickDownload()">Descargar Zip</button>
                         </div>
                     </div>

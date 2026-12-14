@@ -62,15 +62,8 @@
                             ></i>
                         </el-button>
                         <el-dropdown-menu slot="dropdown">
-                            <el-dropdown-item
-                                v-for="(column, index) in columns"
-                                :key="index"
-                            >
-                                <el-checkbox
-                                    v-model="column.visible"
-                                    @change="saveColumnVisibility"
-                                    >{{ column.title }}</el-checkbox
-                                >
+                            <el-dropdown-item v-for="col in availableColumns" :key="col.key">
+                                <el-checkbox v-model="columns[col.key].visible" @change="saveColumnVisibility">{{ col.title }}</el-checkbox>
                             </el-dropdown-item>
                         </el-dropdown-menu>
                     </el-dropdown>
@@ -376,119 +369,77 @@
                                     </div>
 
                                     <div class="row" v-loading="loading">
-                                        <div
-                                            class="col-md-12"
-                                            style="margin-top:29px"
-                                        >
-                                            <el-button
-                                                class="submit"
-                                                type="success"
-                                                @click.prevent="clickOpen()"
-                                            >
-                                                <i class="fa fa-file-excel"></i>
-                                                Exportar Todo
-                                            </el-button>
-
-                                            <el-button
-                                                v-if="records.length > 0"
-                                                class="submit"
-                                                type="success"
-                                                @click.prevent="
-                                                    clickDownload('excel')
-                                                "
-                                            >
-                                                <i class="fa fa-file-excel"></i>
-                                                Exportar Excel
-                                            </el-button>
-
-                                            <el-tooltip
-                                                class="item"
-                                                effect="dark"
-                                                content="Reporte por formas de pago (Días)"
-                                                placement="top-start"
-                                            >
+                                        <!-- Botones de exportación en una fila (se ajustan si no caben) -->
+                                        <div class="col-12 mt-4">
+                                            <div class="unpaid-actions">
                                                 <el-button
-                                                    v-if="records.length > 0"
-                                                    class="submit"
-                                                    type="primary"
-                                                    @click.prevent="
-                                                        clickDownloadPaymentMethod()
-                                                    "
+                                                    type="success"
+                                                    :disabled="!canExportResults"
+                                                    @click.prevent="clickOpen()"
                                                 >
-                                                    <i
-                                                        class="fa fa-file-excel"
-                                                    ></i>
-                                                    Formas de pago (Días)
+                                                    <i class="fa fa-file-excel"></i>
+                                                    Exportar Todo
                                                 </el-button>
-                                            </el-tooltip>
+                                                <el-button
+                                                    type="success"
+                                                    :disabled="!canExportResults"
+                                                    @click.prevent="clickDownload('excel')"
+                                                >
+                                                    <i class="fa fa-file-excel"></i>
+                                                    Exportar Excel
+                                                </el-button>
+                                                <el-tooltip
+                                                    class="item"
+                                                    effect="dark"
+                                                    content="Reporte por formas de pago (Días)"
+                                                    placement="top-start"
+                                                >
+                                                    <el-button
+                                                        type="primary"
+                                                        :disabled="!canExportResults"
+                                                        @click.prevent="clickDownloadPaymentMethod()"
+                                                    >
+                                                        <i class="fa fa-file-excel"></i>
+                                                        Formas de pago (Días)
+                                                    </el-button>
+                                                </el-tooltip>
+                                                <el-button
+                                                    type="danger"
+                                                    :disabled="!canExportResults"
+                                                    @click.prevent="clickDownload('pdf')"
+                                                >
+                                                    <i class="fa fa-file-pdf"></i>
+                                                    Exportar PDF
+                                                </el-button>
+                                            </div>
+                                        </div>
 
-                                            <el-button
-                                                v-if="records.length > 0"
-                                                class="submit"
-                                                type="danger"
-                                                @click.prevent="
-                                                    clickDownload('pdf')
-                                                "
-                                            >
-                                                <i class="fa fa-file-pdf"></i>
-                                                Exportar PDF
-                                            </el-button>
+                                        <!-- Totales como tarjetas (antes eran badges que se montaban sobre el texto) -->
+                                        <div class="col-12 mt-3 mb-3">
+                                            <div class="unpaid-totals">
+                                                <div class="unpaid-total">
+                                                    <span class="unpaid-total-label">Total comprobantes</span>
+                                                    <span class="unpaid-total-value">{{ getTotalRowsUnpaid }}</span>
+                                                </div>
+                                                <div class="unpaid-total">
+                                                    <span class="unpaid-total-label">Total facturado (PEN)</span>
+                                                    <span class="unpaid-total-value">{{ getTotalAmountUnpaid }}</span>
+                                                </div>
+                                                <div class="unpaid-total">
+                                                    <span class="unpaid-total-label">Saldo corriente (PEN)</span>
+                                                    <span class="unpaid-total-value unpaid-total-highlight">{{ getCurrentBalance }}</span>
+                                                </div>
+                                                <div class="unpaid-total">
+                                                    <span class="unpaid-total-label">Total facturado (USD)</span>
+                                                    <span class="unpaid-total-value">{{ getTotalAmountUnpaidUsd }}</span>
+                                                </div>
+                                                <div class="unpaid-total">
+                                                    <span class="unpaid-total-label">Saldo corriente (USD)</span>
+                                                    <span class="unpaid-total-value unpaid-total-highlight">{{ getCurrentBalanceUsd }}</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div
-                                            class="col-md-1 mt-5 text-end"
-                                        ></div>
 
-                                        <div class="col-md-2 mt-5 text-end">
-                                            <el-badge
-                                                :value="getTotalRowsUnpaid"
-                                                class="item"
-                                            >
-                                                <span size="small"
-                                                    >Total comprobantes</span
-                                                >
-                                            </el-badge>
-                                        </div>
-                                        <div class="col-md-2 mt-5 text-end">
-                                            <el-badge
-                                                :value="getTotalAmountUnpaid"
-                                                class="item"
-                                            >
-                                                <span size="small"
-                                                    >Monto general (PEN)</span
-                                                >
-                                            </el-badge>
-                                        </div>
-                                        <div class="col-md-2 mt-5 text-end">
-                                            <el-badge
-                                                :value="getCurrentBalance"
-                                                class="item"
-                                            >
-                                                <span size="small"
-                                                    >Saldo corriente (PEN)</span
-                                                >
-                                            </el-badge>
-                                        </div>
-                                        <div class="col-md-2 mt-5 text-end">
-                                            <el-badge
-                                                :value="getTotalAmountUnpaidUsd"
-                                                class="item"
-                                            >
-                                                <span size="small"
-                                                    >Monto general (USD)</span
-                                                >
-                                            </el-badge>
-                                        </div>
-                                        <div class="col-md-2 mt-5 text-end">
-                                            <el-badge
-                                                :value="getCurrentBalanceUsd"
-                                                class="item"
-                                            >
-                                                <span size="small"
-                                                    >Saldo corriente (USD)</span
-                                                >
-                                            </el-badge>
-                                        </div>
-                                        
                                         <div class="col-md-12 position-relative">
                                         <div class="scroll-shadow shadow-left" v-show="showLeftShadow"></div>
                                         <div class="scroll-shadow shadow-right" v-show="showRightShadow"></div>
@@ -497,61 +448,46 @@
                                             <table class="table">
                                                 <thead>
                                                     <tr>
-                                                        <!-- <th>#</th> -->
-                                                        <th>F.Emisión</th>
-                                                        <th>F.Vencimiento</th>
-                                                        <th>
-                                                            F.Límite de Pago
-                                                        </th>
-                                                        <th>Número</th>
-                                                        <th>Cliente</th>
-                                                        <th>Usuario</th>
-                                                        <th>Días de retraso</th>
-                                                        <th v-if="columns.estado.visible">Estado</th>
-                                                        <th>Penalidad</th>
-                                                        <th>Guías</th>
-                                                        <th
-                                                            class="text-center"
-                                                            v-if="
-                                                                columns
-                                                                    .web_platforms
-                                                                    .visible
-                                                            "
-                                                        >
-                                                            Plataforma
-                                                        </th>
-                                                        <th
-                                                            v-if="
-                                                                columns
-                                                                    .purchase_order
-                                                                    .visible
-                                                            "
-                                                        >
-                                                            Orden de compra
-                                                        </th>
-
-                                                        <th>Ver Cartera</th>
-                                                        <th>Moneda</th>
-                                                        <th class="text-end">
-                                                            Por cobrar
-                                                        </th>
-                                                        <th class="text-end">
-                                                            T. Nota Crédito
-                                                        </th>
-                                                        <th
-                                                            class="text-center"
-                                                            v-if="
-                                                                columns
-                                                                    .retention_amount
-                                                                    .visible
-                                                            "
-                                                        >
-                                                            Monto retención
-                                                        </th>
-                                                        <th class="text-end">
-                                                            Total
-                                                        </th>
-                                                        <th></th>
+                                                        <template v-for="col in visibleColumns">
+                                                            <th v-if="col.key === 'date_of_issue'" :key="col.key">F.Emisión</th>
+                                                            <th v-if="col.key === 'date_of_due'" :key="col.key">F.Vencimiento</th>
+                                                            <th v-if="col.key === 'date_limit_payment'" :key="col.key">
+                                                                F.Límite de Pago
+                                                            </th>
+                                                            <th v-if="col.key === 'number'" :key="col.key">Número</th>
+                                                            <th v-if="col.key === 'customer'" :key="col.key">Cliente</th>
+                                                            <th v-if="col.key === 'user'" :key="col.key">Usuario</th>
+                                                            <th v-if="col.key === 'delay_payment'" :key="col.key">Días de retraso</th>
+                                                            <th v-if="col.key === 'estado'" :key="col.key">Estado</th>
+                                                            <th v-if="col.key === 'penalty'" :key="col.key">Penalidad</th>
+                                                            <th v-if="col.key === 'guides'" :key="col.key">Guías</th>
+                                                            <th v-if="col.key === 'web_platforms'" :key="col.key"
+                                                                class="text-center"
+                                                            >
+                                                                Plataforma
+                                                            </th>
+                                                            <th v-if="col.key === 'purchase_order'" :key="col.key"
+                                                            >
+                                                                Orden de compra
+                                                            </th>
+                                                            <th v-if="col.key === 'portfolio'" :key="col.key">Ver Cartera</th>
+                                                            <th v-if="col.key === 'currency_type'" :key="col.key">Moneda</th>
+                                                            <th v-if="col.key === 'total_to_pay'" :key="col.key" class="text-end">
+                                                                Por cobrar
+                                                            </th>
+                                                            <th v-if="col.key === 'total_credit_notes'" :key="col.key" class="text-end">
+                                                                T. Nota Crédito
+                                                            </th>
+                                                            <th v-if="col.key === 'retention_amount'" :key="col.key"
+                                                                class="text-center"
+                                                            >
+                                                                Monto retención
+                                                            </th>
+                                                            <th v-if="col.key === 'total'" :key="col.key" class="text-end">
+                                                                Total
+                                                            </th>
+                                                            <th v-if="col.key === 'actions'" :key="col.key"></th>
+                                                        </template>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -566,330 +502,313 @@
                                                             "
                                                             :key="index"
                                                         >
-                                                            <!-- <td>{{ customIndex(index) }}</td> -->
-                                                            <td>
-                                                                {{
-                                                                    formatDate(
-                                                                        row.date_of_issue
-                                                                    )
-                                                                }}
-                                                            </td>
-                                                            <td>
-                                                                {{
-                                                                    row.date_of_due
-                                                                        ? formatDate(
-                                                                              row.date_of_due
-                                                                          )
-                                                                        : "No tiene fecha de vencimiento."
-                                                                }}
-                                                            </td>
-                                                            <td>
-                                                                {{
-                                                                    row.date_of_due
-                                                                        ? formatDate(
-                                                                              row.date_of_due
-                                                                          )
-                                                                        : "No tiene fecha límite."
-                                                                }}
-                                                            </td>
-                                                            <td>
-                                                                {{
-                                                                    row.number_full
-                                                                }}
-                                                            </td>
-                                                            <td>
-                                                                {{
-                                                                    row.customer_name
-                                                                }}
-                                                            </td>
-                                                            <td>
-                                                                {{
-                                                                    row.username
-                                                                }}
-                                                            </td>
-
-                                                            <td>
-                                                                {{
-                                                                    row.delay_payment
-                                                                        ? row.delay_payment
-                                                                        : "No tiene días atrasados."
-                                                                }}
-                                                            </td>
-
-                                                            <td v-if="columns.estado.visible">
-                                                                {{ getEstado(row.date_of_due) }}
-                                                            </td>
-
-                                                            <td>
-                                                                <el-popover
-                                                                    placement="right"
-                                                                    width="200"
-                                                                    trigger="click"
-                                                                >
-                                                                    <strong
-                                                                        >Penalidad:
-                                                                        {{
-                                                                            row.arrears
-                                                                        }}</strong
-                                                                    >
-                                                                    <el-button
-                                                                        slot="reference"
-                                                                    >
-                                                                        <i
-                                                                            class="fa fa-eye"
-                                                                        ></i>
-                                                                    </el-button>
-                                                                </el-popover>
-                                                            </td>
-                                                            <td>
-                                                                <template>
+                                                            <template v-for="col in visibleColumns">
+                                                                <td v-if="col.key === 'date_of_issue'" :key="col.key">
+                                                                    {{
+                                                                        formatDate(
+                                                                            row.date_of_issue
+                                                                        )
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'date_of_due'" :key="col.key">
+                                                                    {{
+                                                                        row.date_of_due
+                                                                            ? formatDate(
+                                                                                  row.date_of_due
+                                                                              )
+                                                                            : "No tiene fecha de vencimiento."
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'date_limit_payment'" :key="col.key">
+                                                                    {{
+                                                                        row.date_limit_payment
+                                                                            ? formatDate(
+                                                                                  row.date_limit_payment
+                                                                              )
+                                                                            : "No tiene fecha límite."
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'number'" :key="col.key">
+                                                                    {{
+                                                                        row.number_full
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'customer'" :key="col.key">
+                                                                    {{
+                                                                        row.customer_name
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'user'" :key="col.key">
+                                                                    {{
+                                                                        row.username
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'delay_payment'" :key="col.key">
+                                                                    {{
+                                                                        row.delay_payment
+                                                                            ? row.delay_payment
+                                                                            : "No tiene días atrasados."
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'estado'" :key="col.key">
+                                                                    {{ getEstado(row.date_limit_payment || row.date_of_due) }}
+                                                                </td>
+                                                                <td v-if="col.key === 'penalty'" :key="col.key">
                                                                     <el-popover
                                                                         placement="right"
-                                                                        width="400"
+                                                                        width="200"
                                                                         trigger="click"
                                                                     >
-                                                                        <el-table
-                                                                            :data="
-                                                                                row.guides
-                                                                            "
+                                                                        <strong v-if="arrears_enabled"
+                                                                            >Penalidad:
+                                                                            {{
+                                                                                row.arrears
+                                                                            }}</strong
                                                                         >
-                                                                            <el-table-column
-                                                                                width="120"
-                                                                                property="date_of_issue"
-                                                                                label="Fecha Emisión"
-                                                                            ></el-table-column>
-                                                                            <el-table-column
-                                                                                width="100"
-                                                                                property="number"
-                                                                                label="Número"
-                                                                            ></el-table-column>
-                                                                            <el-table-column
-                                                                                width="100"
-                                                                                property="date_of_shipping"
-                                                                                label="Fecha Envío"
-                                                                            ></el-table-column>
-                                                                            <el-table-column
-                                                                                fixed="right"
-                                                                                label="Descargas"
-                                                                                width="120"
-                                                                            >
-                                                                                <template
-                                                                                    slot-scope="scope"
-                                                                                >
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        class="btn waves-effect waves-light btn-xs btn-info"
-                                                                                        @click.prevent="
-                                                                                            clickDownloadDispatch(
-                                                                                                scope
-                                                                                                    .row
-                                                                                                    .download_external_xml
-                                                                                            )
-                                                                                        "
-                                                                                    >
-                                                                                        XML
-                                                                                    </button>
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        class="btn waves-effect waves-light btn-xs btn-info"
-                                                                                        @click.prevent="
-                                                                                            clickDownloadDispatch(
-                                                                                                scope
-                                                                                                    .row
-                                                                                                    .download_external_pdf
-                                                                                            )
-                                                                                        "
-                                                                                    >
-                                                                                        PDF
-                                                                                    </button>
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        class="btn waves-effect waves-light btn-xs btn-info"
-                                                                                        @click.prevent="
-                                                                                            clickDownloadDispatch(
-                                                                                                scope
-                                                                                                    .row
-                                                                                                    .download_external_cdr
-                                                                                            )
-                                                                                        "
-                                                                                    >
-                                                                                        CDR
-                                                                                    </button>
-                                                                                </template>
-                                                                            </el-table-column>
-                                                                        </el-table>
+                                                                        <span v-else class="text-muted"
+                                                                            >Penalidad no activada
+                                                                            (Configuración → Finanzas)</span
+                                                                        >
                                                                         <el-button
                                                                             slot="reference"
-                                                                            icon="el-icon-view"
-                                                                        ></el-button>
+                                                                        >
+                                                                            <i
+                                                                                class="fa fa-eye"
+                                                                            ></i>
+                                                                        </el-button>
                                                                     </el-popover>
-                                                                </template>
-                                                            </td>
-
-                                                            <td
-                                                                v-if="
-                                                                    columns
-                                                                        .web_platforms
-                                                                        .visible
-                                                                "
-                                                            >
-                                                                <template
-                                                                    v-for="(platform,
-                                                                    i) in row.web_platforms"
-                                                                    v-if="
-                                                                        row.web_platforms !==
-                                                                            undefined
-                                                                    "
+                                                                </td>
+                                                                <td v-if="col.key === 'guides'" :key="col.key">
+                                                                    <template>
+                                                                        <el-popover
+                                                                            placement="right"
+                                                                            width="400"
+                                                                            trigger="click"
+                                                                        >
+                                                                            <el-table
+                                                                                :data="
+                                                                                    row.guides
+                                                                                "
+                                                                            >
+                                                                                <el-table-column
+                                                                                    width="120"
+                                                                                    property="date_of_issue"
+                                                                                    label="Fecha Emisión"
+                                                                                ></el-table-column>
+                                                                                <el-table-column
+                                                                                    width="100"
+                                                                                    property="number"
+                                                                                    label="Número"
+                                                                                ></el-table-column>
+                                                                                <el-table-column
+                                                                                    width="100"
+                                                                                    property="date_of_shipping"
+                                                                                    label="Fecha Envío"
+                                                                                ></el-table-column>
+                                                                                <el-table-column
+                                                                                    fixed="right"
+                                                                                    label="Descargas"
+                                                                                    width="120"
+                                                                                >
+                                                                                    <template
+                                                                                        slot-scope="scope"
+                                                                                    >
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
+                                                                                            @click.prevent="
+                                                                                                clickDownloadDispatch(
+                                                                                                    scope
+                                                                                                        .row
+                                                                                                        .download_external_xml
+                                                                                                )
+                                                                                            "
+                                                                                        >
+                                                                                            XML
+                                                                                        </button>
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            class="btn btn-xs btn-info btn-shad btn-shad-text me-1"
+                                                                                            @click.prevent="
+                                                                                                clickDownloadDispatch(
+                                                                                                    scope
+                                                                                                        .row
+                                                                                                        .download_external_pdf
+                                                                                                )
+                                                                                            "
+                                                                                        >
+                                                                                            PDF
+                                                                                        </button>
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            class="btn btn-xs btn-info btn-shad btn-shad-text"
+                                                                                            @click.prevent="
+                                                                                                clickDownloadDispatch(
+                                                                                                    scope
+                                                                                                        .row
+                                                                                                        .download_external_cdr
+                                                                                                )
+                                                                                            "
+                                                                                        >
+                                                                                            CDR
+                                                                                        </button>
+                                                                                    </template>
+                                                                                </el-table-column>
+                                                                            </el-table>
+                                                                            <el-button
+                                                                                slot="reference"
+                                                                                icon="el-icon-view"
+                                                                            ></el-button>
+                                                                        </el-popover>
+                                                                    </template>
+                                                                </td>
+                                                                <td v-if="col.key === 'web_platforms'" :key="col.key"
                                                                 >
-                                                                    <label
-                                                                        class="d-block"
-                                                                        :key="i"
-                                                                        >{{
-                                                                            platform.name
-                                                                        }}</label
+                                                                    <template
+                                                                        v-for="(platform,
+                                                                        i) in row.web_platforms"
+                                                                        v-if="
+                                                                            row.web_platforms !==
+                                                                                undefined
+                                                                        "
                                                                     >
-                                                                </template>
-                                                            </td>
-                                                            <td
-                                                                v-if="
-                                                                    columns
-                                                                        .purchase_order
-                                                                        .visible
-                                                                "
-                                                            >
-                                                                {{
-                                                                    row.purchase_order
-                                                                }}
-                                                            </td>
-                                                            <td>
-                                                                <el-popover
-                                                                    placement="right"
-                                                                    width="300"
-                                                                    trigger="click"
-                                                                >
-                                                                    <p>
-                                                                        Saldo
-                                                                        actual:
-                                                                        <span
-                                                                            class="custom-badge"
+                                                                        <label
+                                                                            class="d-block"
+                                                                            :key="i"
                                                                             >{{
-                                                                                row.total_to_pay
-                                                                            }}</span
+                                                                                platform.name
+                                                                            }}</label
                                                                         >
-                                                                    </p>
-                                                                    <p>
-                                                                        Fecha
-                                                                        ultimo
-                                                                        pago:
-                                                                        <span
-                                                                            class="custom-badge"
-                                                                            >{{
-                                                                                row.date_payment_last
-                                                                                    ? row.date_payment_last
-                                                                                    : "No registra pagos."
-                                                                            }}</span
-                                                                        >
-                                                                    </p>
-
-                                                                    <el-button
-                                                                        icon="el-icon-view"
-                                                                        slot="reference"
-                                                                    ></el-button>
-                                                                </el-popover>
-                                                            </td>
-                                                            <td>
-                                                                {{
-                                                                    row.currency_type_id
-                                                                }}
-                                                            </td>
-                                                            <td
-                                                                class="text-end text-danger"
-                                                            >
-                                                                {{
-                                                                    row.total_to_pay
-                                                                }}
-                                                            </td>
-
-                                                            <td
-                                                                class="text-center"
-                                                            >
-                                                                <template
-                                                                    v-if="
-                                                                        row.type ==
-                                                                            'document'
-                                                                    "
+                                                                    </template>
+                                                                </td>
+                                                                <td v-if="col.key === 'purchase_order'" :key="col.key"
                                                                 >
                                                                     {{
-                                                                        row.total_credit_notes
+                                                                        row.purchase_order
                                                                     }}
-                                                                </template>
-                                                                <template
-                                                                    v-else
-                                                                >
-                                                                    -
-                                                                </template>
-                                                            </td>
+                                                                </td>
+                                                                <td v-if="col.key === 'portfolio'" :key="col.key">
+                                                                    <el-popover
+                                                                        placement="right"
+                                                                        width="300"
+                                                                        trigger="click"
+                                                                    >
+                                                                        <p>
+                                                                            Saldo
+                                                                            actual:
+                                                                            <span
+                                                                                class="custom-badge"
+                                                                                >{{
+                                                                                    formatDecimal(row.total_to_pay)
+                                                                                }}</span
+                                                                            >
+                                                                        </p>
+                                                                        <p>
+                                                                            Fecha
+                                                                            ultimo
+                                                                            pago:
+                                                                            <span
+                                                                                class="custom-badge"
+                                                                                >{{
+                                                                                    row.date_payment_last
+                                                                                        ? row.date_payment_last
+                                                                                        : "No registra pagos."
+                                                                                }}</span
+                                                                            >
+                                                                        </p>
 
-                                                            <td
-                                                                class="text-center"
-                                                                v-if="
-                                                                    columns
-                                                                        .retention_amount
-                                                                        .visible
-                                                                "
-                                                            >
-                                                                {{
-                                                                    row.type ==
-                                                                    "document"
-                                                                        ? row.retention_amount
-                                                                        : "-"
-                                                                }}
-                                                            </td>
-
-                                                            <td
-                                                                class="text-end"
-                                                            >
-                                                                {{ row.total }}
-                                                            </td>
-                                                            <td
-                                                                class="text-end"
-                                                            >
-                                                                <template
-                                                                    v-if="
-                                                                        row.type ===
-                                                                            'document'
-                                                                    "
+                                                                        <el-button
+                                                                            icon="el-icon-view"
+                                                                            slot="reference"
+                                                                        ></el-button>
+                                                                    </el-popover>
+                                                                </td>
+                                                                <td v-if="col.key === 'currency_type'" :key="col.key">
+                                                                    {{
+                                                                        row.currency_type_id
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'total_to_pay'" :key="col.key"
+                                                                    class="text-end text-danger"
                                                                 >
-                                                                    <button
-                                                                        type="button"
-                                                                        style="min-width: 41px"
-                                                                        class="btn waves-effect waves-light btn-xs btn-info m-1__2"
-                                                                        @click.prevent="
-                                                                            clickDocumentPayment(
-                                                                                row.id
-                                                                            )
+                                                                    {{
+                                                                        formatDecimal(row.total_to_pay)
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'total_credit_notes'" :key="col.key"
+                                                                    class="text-center"
+                                                                >
+                                                                    <template
+                                                                        v-if="
+                                                                            row.type ==
+                                                                                'document'
                                                                         "
                                                                     >
-                                                                        Pagos
-                                                                    </button>
-                                                                </template>
-                                                                <template
-                                                                    v-else
+                                                                        {{
+                                                                            formatDecimal(row.total_credit_notes)
+                                                                        }}
+                                                                    </template>
+                                                                    <template
+                                                                        v-else
+                                                                    >
+                                                                        -
+                                                                    </template>
+                                                                </td>
+                                                                <td v-if="col.key === 'retention_amount'" :key="col.key"
+                                                                    class="text-center"
                                                                 >
-                                                                    <button
-                                                                        type="button"
-                                                                        style="min-width: 41px"
-                                                                        class="btn waves-effect waves-light btn-xs btn-info m-1__2"
-                                                                        @click.prevent="
-                                                                            clickSaleNotePayment(
-                                                                                row.id
-                                                                            )
+                                                                    {{
+                                                                        row.type ==
+                                                                        "document"
+                                                                            ? formatDecimal(row.retention_amount)
+                                                                            : "-"
+                                                                    }}
+                                                                </td>
+                                                                <td v-if="col.key === 'total'" :key="col.key"
+                                                                    class="text-end"
+                                                                >
+                                                                    {{ formatDecimal(row.total) }}
+                                                                </td>
+                                                                <td v-if="col.key === 'actions'" :key="col.key"
+                                                                    class="text-end"
+                                                                >
+                                                                    <template
+                                                                        v-if="
+                                                                            row.type ===
+                                                                                'document'
                                                                         "
                                                                     >
-                                                                        Pagos
-                                                                    </button>
-                                                                </template>
-                                                            </td>
+                                                                        <button
+                                                                            type="button"
+                                                                            style="min-width: 41px"
+                                                                            class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
+                                                                            @click.prevent="
+                                                                                clickDocumentPayment(
+                                                                                    row.id
+                                                                                )
+                                                                            "
+                                                                        >
+                                                                            Pagos
+                                                                        </button>
+                                                                    </template>
+                                                                    <template
+                                                                        v-else
+                                                                    >
+                                                                        <button
+                                                                            type="button"
+                                                                            style="min-width: 41px"
+                                                                            class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
+                                                                            @click.prevent="
+                                                                                clickSaleNotePayment(
+                                                                                    row.id
+                                                                                )
+                                                                            "
+                                                                        >
+                                                                            Pagos
+                                                                        </button>
+                                                                    </template>
+                                                                </td>
+                                                            </template>
                                                         </tr>
                                                     </template>
                                                 </tbody>
@@ -942,13 +861,20 @@ import DocumentPayments from "@views/documents/partials/payments.vue";
 import SaleNotePayments from "@views/sale_notes/partials/payments.vue";
 // import DataTable from '../../components/DataTableWithoutPaging.vue'
 import queryString from "query-string";
+import { decimalQuantity } from "@mixins/decimal-quantity";
+import { columnVisibility } from '@mixins/column-visibility'
 
 export default {
+    mixins: [decimalQuantity, columnVisibility('unpaid_index', { legacyKey: 'columnVisibilityUnpaid' })],
     props: ["typeUser", "configuration"],
     components: { DocumentPayments, SaleNotePayments },
     data() {
         return {
             isVisible: false,
+            // Configuración → Finanzas → "Aplicar penalidad a los pagos vencidos".
+            arrears_enabled: false,
+            // Totales de todo el filtro calculados en el servidor
+            totals: null,
             resource: "finances/unpaid",
             form: {
             },
@@ -976,22 +902,25 @@ export default {
             pagination: {},
             loading: false,
             columns: {
-                purchase_order: {
-                    title: "Orden de compra",
-                    visible: false
-                },
-                web_platforms: {
-                    title: "Plataformas web",
-                    visible: false
-                },
-                retention_amount: {
-                    title: "Monto Retención",
-                    visible: true
-                },
-                estado: {
-                    title: "Estado",
-                    visible: false    // o false según lo que quieras por defecto
-                }                
+                date_of_issue:      { title: "F.Emisión", visible: true, order: 0 },
+                date_of_due:        { title: "F.Vencimiento", visible: true, order: 1 },
+                date_limit_payment: { title: "F.Límite de Pago", visible: true, order: 2 },
+                number:             { title: "Número", visible: true, order: 3 },
+                customer:           { title: "Cliente", visible: true, order: 4 },
+                user:               { title: "Usuario", visible: true, order: 5 },
+                delay_payment:      { title: "Días de retraso", visible: true, order: 6 },
+                estado:             { title: "Estado", visible: false, order: 7 },
+                penalty:            { title: "Penalidad", visible: true, order: 8 },
+                guides:             { title: "Guías", visible: true, order: 9 },
+                web_platforms:      { title: "Plataformas web", visible: false, order: 10 },
+                purchase_order:     { title: "Orden de compra", visible: false, order: 11 },
+                portfolio:          { title: "Ver Cartera", visible: true, order: 12 },
+                currency_type:      { title: "Moneda", visible: true, order: 13 },
+                total_to_pay:       { title: "Por cobrar", visible: true, order: 14 },
+                total_credit_notes: { title: "T. Nota Crédito", visible: true, order: 15 },
+                retention_amount:   { title: "Monto Retención", visible: true, order: 16 },
+                total:              { title: "Total", visible: true, order: 17 },
+                actions:            { title: "Acciones", visible: true, order: 18 },
             },
             showLeftShadow: false,
             showRightShadow: false,
@@ -1009,7 +938,14 @@ export default {
         await this.changePeriod();
     },
     computed: {
+        availableColumns() {
+            return this.orderedColumns;
+        },
+        visibleColumns() {
+            return this.availableColumns.filter(col => col.visible);
+        },
         getCurrentBalance() {
+            if (this.totals) return Number(this.totals.total_to_pay_pen).toFixed(2);
             const self = this;
             let source = [];
             if (self.form.customer_id) {
@@ -1033,6 +969,7 @@ export default {
             }).toFixed(2);
         },
         getCurrentBalanceUsd() {
+            if (this.totals) return Number(this.totals.total_to_pay_usd).toFixed(2);
             const self = this;
             let source = [];
             if (self.form.customer_id) {
@@ -1056,6 +993,7 @@ export default {
             }).toFixed(2);
         },
         getTotalRowsUnpaid() {
+            if (this.totals) return this.totals.count;
             const self = this;
 
             if (self.form.customer_id) {
@@ -1072,6 +1010,7 @@ export default {
             }
         },
         getTotalAmountUnpaid() {
+            if (this.totals) return Number(this.totals.total_pen).toFixed(2);
             const self = this;
             let source = [];
             if (self.form.customer_id) {
@@ -1095,6 +1034,7 @@ export default {
             }).toFixed(2);
         },
         getTotalAmountUnpaidUsd() {
+            if (this.totals) return Number(this.totals.total_usd).toFixed(2);
             const self = this;
             let source = [];
             if (self.form.customer_id) {
@@ -1116,6 +1056,9 @@ export default {
             return _.sumBy(source, function(item) {
                 return parseFloat(item.total);
             }).toFixed(2);
+        },
+        canExportResults() {
+            return this.getTotalRowsUnpaid > 0;
         }
     },
     async mounted() {
@@ -1154,18 +1097,6 @@ export default {
         toggleInformation() {
             this.isVisible = !this.isVisible;
         },
-        saveColumnVisibility() {
-            localStorage.setItem(
-                "columnVisibilityUnpaid",
-                JSON.stringify(this.columns)
-            );
-        },
-        loadColumnVisibility() {
-            const savedColumns = localStorage.getItem("columnVisibilityUnpaid");
-            if (savedColumns) {
-                this.columns = JSON.parse(savedColumns);
-            }
-        },
         changePaymentMethodType() {
             this.loadUnpaid();
         },
@@ -1189,10 +1120,11 @@ export default {
                 .then(response => {
                     this.establishments = response.data.establishments;
                     this.customers = response.data.customers;
+                    const offices = this.establishments.filter(
+                        option => Number(option.id) !== 0
+                    );
                     this.form.establishment_id =
-                        this.establishments.length > 0
-                            ? this.establishments[0].id
-                            : null;
+                        offices.length > 0 ? offices[0].id : null;
                     this.users = response.data.users;
                     this.payment_method_types =
                         response.data.payment_method_types;
@@ -1217,7 +1149,9 @@ export default {
                     this.pagination.per_page = parseInt(
                         response.data.meta.per_page
                     );
-                    const setting = response.data.configuration;
+                    this.totals = response.data.totals || null;
+                    const setting = response.data.configuration || {};
+                    this.arrears_enabled = !!setting.apply_arrears;
                     this.records.sort(function(a, b) {
                         return (
                             parseFloat(a.delay_payment) -
@@ -1259,6 +1193,10 @@ export default {
             window.open(download, "_blank");
         },
         clickDownload(type) {
+            if (!this.canExportResults) {
+                return;
+            }
+
             let query = queryString.stringify({
                 ...this.form
             });
@@ -1273,6 +1211,10 @@ export default {
             window.open(`/reports/no_paid/${type}/?${query}`, "_blank");
         },
         clickDownloadPaymentMethod() {
+            if (!this.canExportResults) {
+                return;
+            }
+
             let query = queryString.stringify({
                 ...this.form
             });
@@ -1282,12 +1224,8 @@ export default {
             );
         },
         clickOpen() {
-            if (!this.tableData || this.tableData.length === 0) {
-                this.$alert('No se encontraron datos para exportar', 'Sin resultados', {
-                    confirmButtonText: 'Entendido',
-                    type: 'warning'
-                });
-                return false;
+            if (!this.canExportResults) {
+                return;
             }
             window.open(`/${this.resource}/unpaidall`, "_blank");
         },
@@ -1358,3 +1296,40 @@ export default {
     }
 };
 </script>
+
+<style scoped>
+.unpaid-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.unpaid-actions .el-button {
+    margin: 0 !important;
+}
+.unpaid-totals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+}
+.unpaid-total {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+}
+.unpaid-total-label {
+    font-size: 12px;
+    color: #6b7280;
+}
+.unpaid-total-value {
+    font-size: 18px;
+    font-weight: 600;
+    color: #111827;
+}
+.unpaid-total-highlight {
+    color: #dc2626;
+}
+</style>

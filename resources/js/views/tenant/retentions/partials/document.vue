@@ -1,6 +1,6 @@
 <template>
     <el-dialog :title="titleDialog" :visible="showDialog" @close="close" @open="create">
-        <form autocomplete="off" @submit.prevent="clickAddItem" >
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="clickAddItem" >
             <div class="form-body">
                 <div class="row">
                     <div class="col-lg-6">
@@ -101,7 +101,7 @@
                 <div class="row mt-2">
                     <div class="col-lg-2 col-md-6 d-flex align-items-end pt-2">
                         <div class="form-group">
-                            <button type="button" class="btn waves-effect waves-light btn-primary" @click.prevent="clickAddPayment">+ Agregar Pago</button>
+                            <button type="button" class="btn btn-primary" @click.prevent="clickAddPayment">+ Agregar Pago</button>
                         </div>
                     </div>
                 </div>
@@ -140,7 +140,7 @@
                                         <el-input v-model="row.total_payment" @blur="blurTotalPayment(index)"></el-input>
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickRemovePayment(index)">x</button>
+                                        <button type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickRemovePayment(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
                                     </td>
                                 </tr>
                                 </tbody>
@@ -149,11 +149,11 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cerrar</el-button>
-                <el-button type="primary" native-type="submit">Agregar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid">Agregar</el-button>
+        </span>
     </el-dialog>
 </template>
 

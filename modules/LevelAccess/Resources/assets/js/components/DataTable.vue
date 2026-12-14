@@ -20,7 +20,7 @@
                             </div>
                             <el-select
                                 v-model="search.column"
-                                placeholder="Select"
+                                placeholder="Seleccionar"
                                 @change="changeClearInput"
                             >
                                 <el-option
@@ -58,13 +58,13 @@
                                 v-model="search.value"
                                 style="width: 100%;"
                                 prefix-icon="el-icon-search"
-                                @input="getRecords"
+                                @input="searchDebounced('getRecords', $event)"
                             >
                             </el-input>
                         </template>
                     </div>
                     <div class="col-lg-4 col-md-4 col-sm-12 pb-2" v-if="records.length > 0">
-                        <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportal Excel</el-button>
+                        <el-button type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
                     </div>
 
                 </div>
@@ -103,9 +103,11 @@
 </template>
 
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 import queryString from "query-string";
 
 export default {
+    mixins: [searchDebounce],
     props: {
         productType: {
             type: String,

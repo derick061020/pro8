@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Hyn\Tenancy\Contracts\CurrentHostname;
 use Illuminate\Cache\RedisStore;
 use Illuminate\Cache\DatabaseStore;
 use Illuminate\Cache\FileStore;
@@ -14,21 +15,20 @@ class CacheServiceProvider extends ServiceProvider
 {
     public function boot()
     {
-        $namespace = function($app) {
+        // uuid del website del host actual. hyn ya identifica el hostname en cada
+        // petición (mismo request()->getHost(), cacheado 600 s), así que se reutiliza en
+        // lugar de repetir el JOIN hostnames/websites contra la base del sistema
+        $currentWebsiteUuid = function () {
+            return optional(optional(app(CurrentHostname::class))->website)->uuid;
+        };
+
+        $namespace = function($app) use ($currentWebsiteUuid) {
 
             if (PHP_SAPI === 'cli') {
                 return $app['config']['cache.default'];
             }
 
-            $fqdn = request()->getHost();
-
-            $uuid = DB::table('hostnames')
-                ->select('websites.uuid')
-                ->join('websites', 'hostnames.website_id', '=', 'websites.id')
-                ->where('fqdn', $fqdn)
-                ->value('uuid');
-
-            return $uuid;
+            return $currentWebsiteUuid();
         };
 
         $cacheDriver = config('cache.default');
@@ -60,12 +60,7 @@ class CacheServiceProvider extends ServiceProvider
                 if (PHP_SAPI === 'cli') {
                     $namespace = Str::slug(env('APP_NAME', 'laravel'), '_').'_cache';
                 } else {
-                    $fqdn = request()->getHost();
-                    $namespace = DB::table('hostnames')
-                        ->select('websites.uuid')
-                        ->join('websites', 'hostnames.website_id', '=', 'websites.id')
-                        ->where('fqdn', $fqdn)
-                        ->value('uuid');
+                    $namespace = $currentWebsiteUuid();
                 }
                 Cache::setPrefix($namespace);
                 break;

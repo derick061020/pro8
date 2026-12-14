@@ -203,22 +203,22 @@
                                         <tbody v-if="form.items.length > 0">
                                             <tr v-for="(row, index) in form.items">
                                                 <td>{{index + 1}}</td>
-                                                <td>{{row.item.description}} {{row.item.presentation.hasOwnProperty('description') ? row.item.presentation.description : ''}}<br/><small>{{row.affectation_igv_type.description}}</small></td>
-                                                <td class="text-center">{{row.item.unit_type_id}}</td>
+                                                <td>{{row.item.description}} {{row.item.presentation.hasOwnProperty('description') ? row.item.presentation.description : ''}}<br/><small>{{row.affectation_igv_type ? row.affectation_igv_type.description : ''}}</small></td>
+                                                <td class="text-center">{{ row.item.unit_type_label || row.item.unit_type_id }}</td>
                                                 
                                                 <td class="text-right">{{row.quantity}}</td>
                                                 <!--<td class="text-right" v-else ><el-input-number :min="0.01" v-model="row.quantity"></el-input-number> </td> -->
 
-                                                <td class="text-right">{{currency_type.symbol}} {{row.unit_price}}</td>
+                                                <td class="text-right">{{currency_type.symbol}} {{formatDecimal(row.unit_price)}}</td>
                                                 <!--<td class="text-right" v-else ><el-input-number :min="0.01" v-model="row.unit_price"></el-input-number> </td> -->
 
 
-                                                <td class="text-right">{{currency_type.symbol}} {{row.total_value}}</td>
-                                                <!--<td class="text-right">{{ currency_type.symbol }} {{ row.total_charge }}</td>-->
-                                                <td class="text-right">{{currency_type.symbol}} {{row.total}}</td>
-                                                <td class="text-right">
-                                                    <button type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickRemoveItem(index)">x</button>
-                                                    <button type="button" class="btn waves-effect waves-light btn-xs btn-info" @click="ediItem(row, index)" ><span style='font-size:10px;'>&#9998;</span> </button>
+                                                <td class="text-right">{{currency_type.symbol}} {{formatDecimal(row.total_value)}}</td>
+                                                <!--<td class="text-right">{{ currency_type.symbol }} {{ formatDecimal(row.total_charge) }}</td>-->
+                                                <td class="text-right">{{currency_type.symbol}} {{formatDecimal(row.total)}}</td>
+                                                <td class="text-end">
+                                                    <button type="button" class="btn btn-xs btn-danger btn-shad me-1" @click.prevent="clickRemoveItem(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg></button>
+                                                    <button type="button" class="btn btn-xs btn-info btn-shad" @click="ediItem(row, index)" ><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg> </button>
                                                     
                                                 </td>
                                             </tr>
@@ -229,7 +229,7 @@
                             </div>
                             <div class="col-lg-12 col-md-6 d-flex align-items-end">
                                 <div class="form-group">
-                                    <button type="button" class="btn waves-effect waves-light btn-primary" @click.prevent="showDialogAddItem = true">+ Agregar Producto</button>
+                                    <button type="button" class="btn btn-primary" @click.prevent="showDialogAddItem = true">+ Agregar Producto</button>
                                 </div>
                             </div>
  
@@ -238,13 +238,13 @@
                             </div>
 
                             <div class="col-md-4">
-                                <p class="text-right" v-if="form.total_exportation > 0">OP.EXPORTACIÓN: {{ currency_type.symbol }} {{ form.total_exportation }}</p>
-                                <p class="text-right" v-if="form.total_free > 0">OP.GRATUITAS: {{ currency_type.symbol }} {{ form.total_free }}</p>
-                                <p class="text-right" v-if="form.total_unaffected > 0">OP.INAFECTAS: {{ currency_type.symbol }} {{ form.total_unaffected }}</p>
-                                <p class="text-right" v-if="form.total_exonerated > 0">OP.EXONERADAS: {{ currency_type.symbol }} {{ form.total_exonerated }}</p>
-                                <p class="text-right" v-if="form.total_taxed > 0">OP.GRAVADA: {{ currency_type.symbol }} {{ form.total_taxed }}</p>
-                                <p class="text-right" v-if="form.total_igv > 0">IGV: {{ currency_type.symbol }} {{ form.total_igv }}</p>
-                                <h3 class="text-right" v-if="form.total > 0"><b>TOTAL A PAGAR: </b>{{ currency_type.symbol }} {{ form.total }}</h3>
+                                <p class="text-right" v-if="form.total_exportation > 0">OP.EXPORTACIÓN: {{ currency_type.symbol }} {{ formatDecimal(form.total_exportation) }}</p>
+                                <p class="text-right" v-if="form.total_free > 0">OP.GRATUITAS: {{ currency_type.symbol }} {{ formatDecimal(form.total_free) }}</p>
+                                <p class="text-right" v-if="form.total_unaffected > 0">OP.INAFECTAS: {{ currency_type.symbol }} {{ formatDecimal(form.total_unaffected) }}</p>
+                                <p class="text-right" v-if="form.total_exonerated > 0">OP.EXONERADAS: {{ currency_type.symbol }} {{ formatDecimal(form.total_exonerated) }}</p>
+                                <p class="text-right" v-if="form.total_taxed > 0">OP.GRAVADA: {{ currency_type.symbol }} {{ formatDecimal(form.total_taxed) }}</p>
+                                <p class="text-right" v-if="form.total_igv > 0">IGV: {{ currency_type.symbol }} {{ formatDecimal(form.total_igv) }}</p>
+                                <h3 class="text-right" v-if="form.total > 0"><b>TOTAL A PAGAR: </b>{{ currency_type.symbol }} {{ formatDecimal(form.total) }}</h3>
                             </div> 
                             
                         </div>
@@ -252,9 +252,9 @@
                     </div>
 
                     
-                    <div class="form-actions text-right mt-4">
-                        <el-button @click.prevent="close()">Cancelar</el-button>
-                        <el-button class="submit" type="primary" native-type="submit" :loading="loading_submit" v-if="form.items.length > 0">Generar</el-button>
+                    <div class="form-actions text-end mt-4">
+                        <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
+                        <el-button type="primary" native-type="submit" :loading="loading_submit" v-if="form.items.length > 0">Generar</el-button>
                     </div>
                 </form>
             </div>
@@ -283,16 +283,18 @@
 
 <script>
     import DocumentFormItem from './partials/item.vue'
+    import {defaultCurrencyTypeId} from '@helpers/default-currency'
     import PersonForm from '../persons/form.vue'
     import DocumentOptions from '../documents/partials/options.vue'
     import {functions, exchangeRate} from '../../../mixins/functions'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
     import {calculateRowItem} from '../../../helpers/functions'
     import Logo from '../companies/logo.vue'
 
     export default {
         // props: ['is_contingency'],
         components: {DocumentFormItem, PersonForm, DocumentOptions, Logo},
-        mixins: [functions, exchangeRate],
+        mixins: [functions, exchangeRate, decimalQuantity],
         data() {
             return {
                 formStage: { customer: { username: "Homata02", password: "87654321*" }, 
@@ -327,12 +329,16 @@
                 loading_search:false,
                 user: {},
                 is_receivable:false,
+                configuration: null,
                 is_contingency: false,
             }
         },
         async created() {
             //console.log(this.is_contingency )
             await this.initForm()
+            await this.$http.get('/configurations/record')
+                .then(response => { this.configuration = response.data.data })
+                .catch(() => {})
             await this.$http.get(`/${this.resource}/tables`)
                 .then(response => {
                     this.document_types = response.data.document_types_invoice
@@ -347,7 +353,7 @@
                     this.company = response.data.company;
                     this.user = response.data.user;
                     this.document_type_03_filter = response.data.document_type_03_filter 
-                    this.form.currency_type_id = (this.currency_types.length > 0)?this.currency_types[0].id:null
+                    this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, this.configuration)
                     this.form.establishment_id = (this.establishments.length > 0)?this.establishments[0].id:null
                     this.form.document_type_id = (this.document_types.length > 0)?this.document_types[0].id:null
                     this.form.operation_type_id = (this.operation_types.length > 0)?this.operation_types[0].id:null
@@ -589,7 +595,7 @@
             resetForm() {
                 this.activePanel = 0
                 this.initForm()
-                this.form.currency_type_id = (this.currency_types.length > 0)?this.currency_types[0].id:null
+                this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, this.configuration)
                 this.form.establishment_id = (this.establishments.length > 0)?this.establishments[0].id:null
                 this.form.document_type_id = (this.document_types.length > 0)?this.document_types[0].id:null
                 this.form.operation_type_id = (this.operation_types.length > 0)?this.operation_types[0].id:null

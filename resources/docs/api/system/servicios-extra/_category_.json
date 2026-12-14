@@ -1,0 +1,10 @@
+{
+  "label": "Servicios Extra y Métricas",
+  "icon": "chart-bar",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "slug": "servicios-extra",
+    "description": "Métricas de consumo de API por cliente y uso general de la plataforma."
+  }
+}

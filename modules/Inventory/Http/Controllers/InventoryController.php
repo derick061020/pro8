@@ -22,6 +22,7 @@ use Modules\Inventory\Models\Inventory;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\ItemWarehouse;
 use Modules\Inventory\Traits\InventoryTrait;
+use Modules\Inventory\Services\StockMovementService;
 use Modules\Inventory\Models\InventoryKardex;
 use Modules\Inventory\Models\InventoryTransaction;
 use Modules\Inventory\Models\InventoryTransferItem;
@@ -224,8 +225,20 @@ class InventoryController extends Controller
         return $result;
     }
 
+    private function hasVariations($item_ids)
+    {
+        return Item::whereIn('parent_item_id', (array) $item_ids)->exists();
+    }
+
     public function store_transaction(InventoryRequest $request)
     {
+        if ($this->hasVariations($request->input('item_id'))) {
+            return [
+                'success' => false,
+                'message' => 'El producto tiene variaciones: registra el movimiento en cada variación.'
+            ];
+        }
+
         DB::connection('tenant')->beginTransaction();
         try {
 
@@ -380,6 +393,13 @@ class InventoryController extends Controller
         $request->validate([
             'items' => 'required|array'
         ]);
+
+        if ($this->hasVariations(collect($request->items)->pluck('item_id')->all())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hay productos con variaciones: traslada cada variación.'
+            ], 500);
+        }
 
         DB::connection('tenant')->beginTransaction();
         try {
@@ -546,6 +566,21 @@ class InventoryController extends Controller
 
     public function stock(Request $request)
     {
+        if ($this->hasVariations($request->input('item_id'))) {
+            return [
+                'success' => false,
+                'message' => 'El producto tiene variaciones: ajusta el stock en cada variación.'
+            ];
+        }
+
+        // Almacén borrado o no enviado: antes fallaba la clave foránea de item_warehouse.
+        if (!Warehouse::whereKey((int) $request->input('warehouse_id'))->exists()) {
+            return [
+                'success' => false,
+                'message' => 'El almacén seleccionado no existe. Recargue la página y elija otro.'
+            ];
+        }
+
         $result = DB::connection('tenant')->transaction(function () use ($request) {
             $id = $request->input('id');
             $item_id = $request->input('item_id');
@@ -560,41 +595,17 @@ class InventoryController extends Controller
                     'message' => 'La cantidad de stock real debe ser mayor o igual a 0'
                 ];
             }
-            $type = 1;
-            $quantity_new = 0;
-            $quantity_new = $quantity_real - $quantity;
-            if ($quantity_real < $quantity) {
-                $quantity_new = $quantity - $quantity_real;
-                $type = null;
-            }
-
-            $inventory = new Inventory();
-            $inventory->type = $type;
-            $inventory->description = 'Stock Real';
-            $inventory->item_id = $item_id;
-            $inventory->warehouse_id = $warehouse_id;
-            $inventory->quantity = $quantity_new;
-            if ($quantity_real != $quantity) {
-                $inventory->inventory_transaction_id = 28;
-            }
-
-            $inventory->real_stock = $request->quantity_real;
-            $inventory->system_stock = $request->quantity;
-
-            $inventory->save();
-
-            $item_warehouse = ItemWarehouse::firstOrNew([
-                'item_id' => $item_id,
-                'warehouse_id' => $warehouse_id
-            ]);
-            $item_warehouse->stock = $quantity_real;
-            $item_warehouse->save();
+            // La diferencia se calcula contra el stock de BD (no contra el que envía el
+            // navegador) y el stock final sale del movimiento, sin sobrescritura directa:
+            // así sum(inventory_kardex) siempre coincide con item_warehouse.stock.
+            $difference = app(StockMovementService::class)->adjustToRealStock((int) $item_id, (int) $warehouse_id, (float) $quantity_real, 'Stock Real');
 
             \Log::info('stock update', [
                 'item_id' => $item_id,
                 'warehouse_id' => $warehouse_id,
                 'quantity_real' => $quantity_real,
-                'item_warehouse_id' => $item_warehouse->id
+                'quantity_sent' => $quantity,
+                'difference' => $difference,
             ]);
 
             return [
@@ -612,6 +623,13 @@ class InventoryController extends Controller
             'items' => 'required|array'
         ]);
 
+        if ($this->hasVariations(collect($request->items)->pluck('item_id')->all())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hay productos con variaciones: ajusta el stock en cada variación.'
+            ], 500);
+        }
+
         DB::connection('tenant')->beginTransaction();
         try {
             $items = $request->items;
@@ -623,41 +641,15 @@ class InventoryController extends Controller
 
                 if ($quantity_real < 0) throw new Exception("La cantidad del producto {$item['item_description']} a modificar debe ser mayor o igual a 0", 500);
 
-                $type = 1;
-                $quantity_new = 0;
-                $quantity_new = $quantity_real - $quantity;
-                if ($quantity_real < $quantity) {
-                    $quantity_new = $quantity - $quantity_real;
-                    $type = null;
-                }
+                // Igual que stock(): diferencia contra BD y sin sobrescritura directa
+                $difference = app(StockMovementService::class)->adjustToRealStock((int) $item_id, (int) $warehouse_id, (float) $quantity_real, 'Stock Real');
 
-                $inventory = new Inventory();
-                $inventory->type = $type;
-                $inventory->description = 'STock Real';
-                $inventory->item_id = $item_id;
-                $inventory->warehouse_id = $warehouse_id;
-                $inventory->quantity = $quantity_new;
-                if ($quantity_real < $quantity) {
-                    $inventory->inventory_transaction_id = 28;
-                }
-
-                $inventory->real_stock = $item['quantity_real'];
-                $inventory->system_stock = $item['quantity'];
-
-                $inventory->save();
-
-                $item_warehouse = ItemWarehouse::firstOrNew([
-                    'item_id' => $item_id,
-                    'warehouse_id' => $warehouse_id
-                ]);
-                $item_warehouse->stock = $quantity_real;
-                $item_warehouse->save();
                 \Log::info('stock update', [
                     'item_id' => $item_id,
                     'warehouse_id' => $warehouse_id,
                     'quantity_real' => $quantity_real,
-                    'item_warehouse_id' => $item_warehouse->id,
-                    'saved' => $saved
+                    'quantity_sent' => $quantity,
+                    'difference' => $difference,
                 ]);
 
             }
@@ -689,7 +681,7 @@ class InventoryController extends Controller
                 $data = $import->getData();
                 return [
                     'success' => true,
-                    'message' => __('app.actions.upload.success'),
+                    'message' => $this->buildStockImportMessage($data),
                     'data' => $data
                 ];
             } catch (Exception $e) {
@@ -703,6 +695,34 @@ class InventoryController extends Controller
             'success' => false,
             'message' => __('app.actions.upload.error'),
         ];
+    }
+
+    private function buildStockImportMessage(array $data): string
+    {
+        $registered = (int) ($data['registered'] ?? 0);
+        $skipped = (int) ($data['skipped'] ?? 0);
+        $errors = $data['errors'] ?? [];
+
+        if ($registered === 0) {
+            return 'No se encontraron productos para ajustar. Verifique que el stock real sea distinto al stock del sistema.';
+        }
+
+        $message = "Se importaron {$registered} producto(s) correctamente.";
+
+        if ($skipped > 0) {
+            $message .= " Se omitieron {$skipped} fila(s) sin cambios o vacías.";
+        }
+
+        if (!empty($errors)) {
+            $warnings = array_slice($errors, 0, 5);
+            $message .= ' Advertencias: ' . implode(' | ', $warnings);
+
+            if (count($errors) > 5) {
+                $message .= ' ... y ' . (count($errors) - 5) . ' más.';
+            }
+        }
+
+        return $message;
     }
 
     public function stockEstablishmentImport(Request $request)
@@ -742,6 +762,13 @@ class InventoryController extends Controller
 
     public function move(Request $request)
     {
+        if ($this->hasVariations($request->input('item_id'))) {
+            return [
+                'success' => false,
+                'message' => 'El producto tiene variaciones: traslada cada variación.'
+            ];
+        }
+
         DB::connection('tenant')->beginTransaction();
         try {
             $id = $request->input('id');
@@ -854,6 +881,13 @@ class InventoryController extends Controller
 
     public function remove(RemoveRequest $request)
     {
+        if ($this->hasVariations($request->input('item_id'))) {
+            return [
+                'success' => false,
+                'message' => 'El producto tiene variaciones: retira el stock desde cada variación.'
+            ];
+        }
+
         $result = DB::connection('tenant')->transaction(function () use ($request) {
             // dd($request->all());
             $item_id = $request->input('item_id');
@@ -934,7 +968,7 @@ class InventoryController extends Controller
 
             return [
                 'success' => true,
-                'message' => 'Producto trasladado con éxito'
+                'message' => 'Producto retirado con éxito'
             ];
         });
 
@@ -965,23 +999,5 @@ class InventoryController extends Controller
     public function initialize()
     {
         $this->initializeInventory();
-    }
-
-    public function regularize_stock()
-    {
-        DB::connection('tenant')->transaction(function () {
-            $item_warehouses = ItemWarehouse::get();
-
-            foreach ($item_warehouses as $it_warehouse) {
-                $inv_kardex = InventoryKardex::where([['item_id', $it_warehouse->item_id], ['warehouse_id', $it_warehouse->warehouse_id]])->sum('quantity');
-                $it_warehouse->stock = $inv_kardex;
-                $it_warehouse->save();
-            }
-        });
-
-        return [
-            'success' => true,
-            'message' => 'Stock regularizado'
-        ];
     }
 }

@@ -5,6 +5,8 @@ namespace App\CoreFacturalo;
 use App\Http\Controllers\Tenant\EmailController;
 use App\Models\Tenant\DispatchItem;
 use Exception;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Mpdf\Mpdf;
 use Mpdf\HTMLParserMode;
 use App\Traits\KardexTrait;
@@ -25,6 +27,7 @@ use App\CoreFacturalo\WS\Client\WsClient;
 use App\CoreFacturalo\Helpers\Xml\XmlHash;
 use App\CoreFacturalo\WS\Signed\XmlSigned;
 use App\CoreFacturalo\Helpers\Xml\XmlFormat;
+use App\CoreFacturalo\Helpers\Xml\UblTotalsValidator;
 use App\CoreFacturalo\WS\Services\BillSender;
 use App\CoreFacturalo\WS\Services\ExtService;
 use App\CoreFacturalo\WS\Services\SummarySender;
@@ -80,6 +83,7 @@ class Facturalo
     protected $response;
     protected $apply_change;
     protected $sendDocumentPse;
+    protected $timings = [];
 
     public function __construct()
     {
@@ -87,6 +91,7 @@ class Facturalo
         $this->company = Company::active();
         $this->isDemo = ($this->company->soap_type_id === '01')?true:false;
         $this->isOse = ($this->company->soap_send_id === '02')?true:false;
+        $this->actions = [];
         $this->signer = new XmlSigned();
         $this->wsClient = new WsClient();
         $this->sendDocumentPse = new SendDocumentPse($this->company);
@@ -138,6 +143,7 @@ class Facturalo
             case 'credit':
                 $document = Document::create($inputs);
                 $document->note()->create($inputs['note']);
+                $this->lockItems($inputs['items']);
                 foreach ($inputs['items'] as $row) {
                     $document->items()->create($row);
                 }
@@ -146,8 +152,9 @@ class Facturalo
                 break;
             case 'invoice':
                 $document = Document::create($inputs);
-                $this->savePayments($document, $inputs['payments']);
+                $this->savePayments($document, $inputs['payments'], false, $inputs['collect_tip'] ?? false);
                 $this->saveFee($document, $inputs['fee']);
+                $this->lockItems($inputs['items']);
                 foreach ($inputs['items'] as $row) {
 //                    $purchase_unit_price = $row['purchase_unit_price'];
 //                    $row['item']['purchase_unit_price'] = $purchase_unit_price;
@@ -198,7 +205,9 @@ class Facturalo
                 $this->document = PurchaseSettlement::find($document->id);
                 break;
             default:
-                DispatchItem::query()->where('dispatch_id', $inputs['id'])->delete();
+                // Borrado individual para disparar DispatchItem::deleted (reverso de kardex/stock);
+                // el delete() masivo no dispara eventos y la guía descontaba dos veces al editarse.
+                DispatchItem::query()->where('dispatch_id', $inputs['id'])->get()->each->delete();
                 $document = Dispatch::query()->updateOrCreate([
                     'id' => $inputs['id']
                 ], $inputs);
@@ -209,6 +218,123 @@ class Facturalo
                 break;
         }
         return $this;
+    }
+
+    /**
+     * Bloquea los productos del comprobante, en orden de id, antes de insertar
+     * sus ítems.
+     *
+     * Insertar un ítem toma un bloqueo compartido sobre el producto (llave
+     * foránea) y el kardex lo actualiza después: dos ventas simultáneas del
+     * mismo producto quedaban esperándose entre sí (1213 Deadlock). Tomando el
+     * bloqueo exclusivo primero, y siempre en el mismo orden, la segunda venta
+     * espera su turno en vez de fallar.
+     *
+     * @param  array $items
+     * @return void
+     */
+    private function lockItems($items)
+    {
+        $item_ids = collect($items)->pluck('item_id')->filter()->unique()->sort()->values();
+
+        if ($item_ids->isEmpty()) {
+            return;
+        }
+
+        DB::connection('tenant')->table('items')
+            ->whereIn('id', $item_ids)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id');
+    }
+
+    /**
+     * Mide cuánto tarda un paso de la emisión (registro, PDF, envío).
+     *
+     * @param  string   $step
+     * @param  callable $callback
+     * @return mixed
+     */
+    public function measure($step, callable $callback)
+    {
+        $start = microtime(true);
+
+        try {
+            return $callback();
+        } finally {
+            $this->timings[$step] = ($this->timings[$step] ?? 0) + (int) round((microtime(true) - $start) * 1000);
+        }
+    }
+
+    /**
+     * Deja en el log las emisiones que superan EMISSION_SLOW_LOG_MS, con lo que
+     * tardó cada paso, para saber si la demora está en el registro, en el PDF o
+     * en la respuesta de SUNAT. Desactivado por defecto (0).
+     *
+     * @return void
+     */
+    public function logSlowEmission()
+    {
+        $limit = (int) config('tenant.emission_slow_log_ms', 0);
+        $total = array_sum($this->timings);
+
+        if ($limit <= 0 || $total < $limit) {
+            return;
+        }
+
+        Log::warning('Emisión lenta', [
+            'comprobante' => optional($this->document)->filename,
+            'total_ms' => $total,
+            'pasos_ms' => $this->timings,
+        ]);
+    }
+
+    /**
+     * Ejecuta un paso posterior al registro del comprobante (PDF, impresión,
+     * correo) con la transacción ya confirmada.
+     *
+     * El comprobante ya está registrado y firmado: un fallo en estos pasos se
+     * reporta pero no se propaga, porque devolver error haría que el cliente
+     * repita una venta que sí quedó emitida.
+     *
+     * @param  callable $step
+     * @param  mixed    $default
+     * @return mixed
+     */
+    public function afterCommit(callable $step, $default = null)
+    {
+        try {
+            return $step();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $default;
+        }
+    }
+
+    /**
+     * Envío a SUNAT/OSE/PSE con la transacción ya confirmada. Si el envío
+     * falla de forma inesperada, el comprobante queda pendiente de regularizar
+     * en vez de perderse.
+     *
+     * @param  string|null $service_pse_code
+     * @return void
+     */
+    public function senderXmlSignedBillAfterCommit($service_pse_code = null)
+    {
+        try {
+            $this->senderXmlSignedBill($service_pse_code);
+        } catch (\Throwable $e) {
+            report($e);
+
+            if ($this->document->fresh()->state_type_id === self::REGISTERED) {
+                $this->updateRegularizeShipping('ERROR', $e->getMessage());
+            }
+
+            $this->response = [
+                'sent' => false,
+            ];
+        }
     }
 
     public function sendEmail()
@@ -246,6 +372,14 @@ class Facturalo
     {
         $template = new Template();
         $this->xmlUnsigned = XmlFormat::format($template->xml($this->type, $this->company, $this->document));
+
+        // Factura y boleta con totales que SUNAT rechazaria: se corta antes de
+        // firmar y enviar. Las notas quedan fuera (la NC 13 declara totales en
+        // 0 con lineas valorizadas).
+        if ($this->type === 'invoice') {
+            UblTotalsValidator::assertValid($this->xmlUnsigned);
+        }
+
         $this->uploadFile($this->xmlUnsigned, 'unsigned');
         return $this;
     }
@@ -406,7 +540,10 @@ class Facturalo
     public function createPdf($document = null, $type = null, $format = null, $output = 'pdf') {
         ini_set("pcre.backtrack_limit", "5000000");
         $template = new Template();
-        $pdf = new Mpdf();
+
+        if (!is_array($this->actions)) {
+            $this->actions = [];
+        }
 
         $format_pdf = $this->actions['format_pdf'] ?? null;
 
@@ -430,12 +567,16 @@ class Facturalo
         }
 
 
-        $base_pdf_template = Establishment::find($this->document->establishment_id)->template_pdf;
+        $establishment = Establishment::find($this->document->establishment_id);
+        $base_pdf_template = ($establishment && !empty($establishment->template_pdf))
+            ? $establishment->template_pdf
+            : 'default';
         if (($format_pdf === 'ticket') OR
-            ($format_pdf === 'ticket_58') OR
-            ($format_pdf === 'ticket_50'))
+            ($format_pdf === 'ticket_58'))
         {
-            $base_pdf_template = Establishment::find($this->document->establishment_id)->template_ticket_pdf;
+            $base_pdf_template = ($establishment && !empty($establishment->template_ticket_pdf))
+                ? $establishment->template_ticket_pdf
+                : $base_pdf_template;
         }
 
         $pdf_margin_top = 15;
@@ -470,15 +611,15 @@ class Facturalo
         $html = $template->pdf($base_pdf_template, $this->type, $this->company, $this->document, $format_pdf, $optional_configuration);
 
         if (($format_pdf === 'ticket') OR
-            ($format_pdf === 'ticket_58') OR
-            ($format_pdf === 'ticket_50'))
+            ($format_pdf === 'ticket_58'))
         {
-            $base_pdf_template = Establishment::find($this->document->establishment_id)->template_ticket_pdf;
+            $base_pdf_template = ($establishment && !empty($establishment->template_ticket_pdf))
+                ? $establishment->template_ticket_pdf
+                : $base_pdf_template;
 
             $width = ($format_pdf === 'ticket_58') ? 56 : 72 ;
             if(config('tenant.enabled_template_ticket_80')) $width = 76;
             if(config('tenant.enabled_template_ticket_70')) $width = 70;
-            if($format_pdf === 'ticket_50') $width = 45;
 
             $company_name      = (strlen($this->company->name) / 20) * 10;
             $company_address   = (strlen($this->document->establishment->address) / 30) * 10;
@@ -559,10 +700,6 @@ class Facturalo
                 AND !in_array($base_pdf_template, ['ticket_c']))
             {
                 $height_legend = 30;
-            } elseif($this->configuration->legend_footer
-                AND $format_pdf === 'ticket_50')
-            {
-                $height_legend = 10;
             } else {
                 $height_legend = 10;
             }
@@ -751,14 +888,22 @@ class Facturalo
                                              DIRECTORY_SEPARATOR.$base_pdf_template.
                                              DIRECTORY_SEPARATOR.'style.css');
 
+        if(!file_exists($path_css)) {
+            $base_pdf_template = 'default';
+            $path_css = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.
+                                                 DIRECTORY_SEPARATOR.'pdf'.
+                                                 DIRECTORY_SEPARATOR.$base_pdf_template.
+                                                 DIRECTORY_SEPARATOR.'style.css');
+        }
+
         $stylesheet = file_get_contents($path_css);
 
 
-        // if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58') AND ($format_pdf != 'ticket_50')) {
+        // if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58')) {
             // dd($base_pdf_template);// = config(['tenant.pdf_template'=> $configuration]);
         if(config('tenant.pdf_template_footer')) {
             $html_footer = '';
-            if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58') AND ($format_pdf != 'ticket_50')) {
+            if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58')) {
                 $html_footer = $template->pdfFooter($base_pdf_template, $this->document);
                 $html_footer_legend = "";
 
@@ -806,7 +951,7 @@ class Facturalo
             $html_header = $template->pdfHeader($base_pdf_template, $this->company, in_array($this->document->document_type_id, ['09']) ? null : $this->document);
             $pdf->SetHTMLHeader($html_header);
 
-            if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58') || ($format_pdf === 'ticket_50') || ($format_pdf === 'a5')) {
+            if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58') || ($format_pdf === 'a5')) {
                 $pdf->SetHTMLHeader("");
                 $pdf->SetHTMLFooter("");
             }
@@ -892,81 +1037,26 @@ class Facturalo
 
 
     /**
-     * Genera una orden de impresión server-side para la app mozo, evitando que
-     * el cliente tenga que descargar el PDF, convertirlo a base64 y consumir
-     * /print-orders en un segundo roundtrip.
-     *
-     * Se invoca tras createPdf y antes del envío a SUNAT: el comprobante se
-     * imprime sin esperar la respuesta de la administración tributaria.
-     *
-     * Reutiliza el PDF que createPdf ya generó (formato definido por el cliente
-     * en actions.format_pdf); no regenera nada.
-     *
-     * El PrintOrderObserver publica la orden en Redis al persistir.
-     *
-     * Activación: actions.auto_print === true (lo envía la app en el payload).
+     * Antes creaba una orden de impresión para que BuhoPrinter la recibiera por
+     * Redis (actions.auto_print). Ya no: imprime siempre el BuhoPrinter del equipo
+     * que emite, con el PDF del comprobante. Se mantiene la respuesta `print` para
+     * los clientes que la leen: auto_printed = false les dice que impriman ellos.
      *
      * @return array{auto_printed: bool, print_order_id: int|null, reason: string|null}
      */
     public function generatePrintOrder()
     {
-        $result = ['auto_printed' => false, 'print_order_id' => null, 'reason' => null];
-
         // Defensa: si createPdf generó un ticket con despacho individual, deja
         // atributos temporales (is_individual / itemChunk) sobre el modelo que
         // NO son columnas. Se limpian para que el envío a SUNAT no intente
         // persistirlos. No afecta el flujo estable (no existen como columna).
         unset($this->document->is_individual, $this->document->itemChunk);
 
-        if (empty($this->actions['auto_print'])) {
-            $result['reason'] = 'disabled';
-            return $result;
-        }
-
-        // Validación de impresión local: misma regla que PrintOrderController@store.
-        // Un fallo aquí NO interrumpe el documento: degrada al fallback del mozo.
-        $config = \Modules\Restaurant\Models\RestaurantConfiguration::first();
-        if ($config && $config->print_local_enabled && $config->printer_public_ip) {
-            $clientIp = $this->actions['client_public_ip'] ?? null;
-            if ($clientIp !== $config->printer_public_ip) {
-                $result['reason'] = 'ip_mismatch';
-                return $result;
-            }
-        }
-
-        // Resolver impresora: la enviada o la predeterminada
-        $printerName = $this->actions['name_printer'] ?? null;
-        if (empty($printerName)) {
-            $default = \Modules\Restaurant\Models\Printer::where('active', true)
-                ->where('is_default', true)
-                ->first();
-            if (!$default) {
-                $result['reason'] = 'no_printer';
-                return $result;
-            }
-            $printerName = $default->name;
-        }
-
-        try {
-            // El PDF ya fue generado por createPdf en el formato que indica el
-            // payload (actions.format_pdf). Se reutiliza tal cual, sin regenerar:
-            // el formato a imprimir lo decide el cliente desde el JSON.
-            $pdf_b64 = base64_encode($this->getStorage($this->document->filename, 'pdf'));
-
-            $order = \Modules\Restaurant\Models\PrintOrder::create([
-                'name_printer' => $printerName,
-                'status'       => 0,
-                'pdf_b64'      => $pdf_b64,
-            ]);
-
-            $result['auto_printed']   = true;
-            $result['print_order_id'] = $order->id;
-        } catch (\Throwable $e) {
-            Log::error("generatePrintOrder: error generando orden de impresión — {$e->getMessage()}");
-            $result['reason'] = 'error';
-        }
-
-        return $result;
+        return [
+            'auto_printed'   => false,
+            'print_order_id' => null,
+            'reason'         => empty($this->actions['auto_print']) ? 'disabled' : 'direct_print',
+        ];
     }
 
 
@@ -1236,6 +1326,8 @@ class Facturalo
         }
     }
 
+
+
     public function validationCodeResponse($code, $message)
     {
         //Errors
@@ -1491,7 +1583,16 @@ class Facturalo
                 $extService->setCodeProvider(new XmlErrorCodeProvider());
                 $res = $extService->getStatus($ticket);
                 if(!$res->isSuccess()) {
-                    throw new Exception("Code: {$res->getError()->getCode()}; Description: {$res->getError()->getMessage()}", 511); //custom exception code
+                    $sunatCode = (string) $res->getError()->getCode();
+                    $sunatDescription = $res->getError()->getMessage();
+                    // 0100: SUNAT recibió el envío (hay ticket) pero su servicio no entrega la consulta.
+                    if (in_array($sunatCode, ['100', '0100'], true)) {
+                        throw new Exception(
+                            'SUNAT ya recibió este envío, pero todavía no entrega la respuesta. Espere y pulse Consultar de nuevo. No lo vuelva a enviar.',
+                            511
+                        );
+                    }
+                    throw new Exception("Code: {$sunatCode}; Description: {$sunatDescription}", 511); //custom exception code
                 } else {
                     $cdrResponse = $res->getCdrResponse();
                     $this->uploadFile($res->getCdrZip(), 'cdr');
@@ -1538,10 +1639,25 @@ class Facturalo
                         //$this->sendCdrToPse($res->getCdrZip(), $this->document);
                         //enviar cdr a pse
 
-                        $this->updateStateDocuments(self::VOIDED);
+                        $this->updateStateDocumentsByVoidedStatus($extService->getCustomStatusCode());
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Comunicación de baja: solo con la baja aceptada (0) los CPE pasan a anulados. Antes se
+     * anulaban con cualquier respuesta y, con la baja rechazada (99), se devolvía el stock de
+     * una venta que seguía vigente. Rechazada: los CPE vuelven a aceptados. Otro código (en
+     * proceso): se quedan por anular (13) hasta la siguiente consulta.
+     */
+    public function updateStateDocumentsByVoidedStatus($status_code)
+    {
+        if ($status_code === 0) {
+            $this->updateStateDocuments(self::VOIDED);
+        } elseif ($status_code === 99) {
+            $this->updateStateDocuments(self::ACCEPTED);
         }
     }
 
@@ -1689,34 +1805,99 @@ class Facturalo
 
     }
 
-    private function updatePrepaymentDocuments($inputs){
-        // dd($inputs);
+    private function updatePrepaymentDocuments(array $inputs, array $previousPrepayments = []): void
+    {
+        $prepayments = $this->normalizePrepayments($inputs['prepayments'] ?? []);
+        $previousPrepayments = $this->normalizePrepayments($previousPrepayments, false);
 
-        if(isset($inputs['prepayments'])) {
+        DB::connection('tenant')->transaction(function () use ($prepayments, $previousPrepayments) {
+            $references = [];
+            foreach (array_merge($prepayments, $previousPrepayments) as $row) {
+                $references[$row['reference']['key']] = $row['reference'];
+            }
+            ksort($references);
 
-            foreach ($inputs['prepayments'] as $row) {
+            $documents = [];
+            foreach ($references as $reference) {
+                $documents[$reference['key']] = Document::where([
+                    ['series', $reference['series']],
+                    ['number', $reference['number']],
+                ])->lockForUpdate()->first();
 
-                $fullnumber = explode('-', $row['number']);
-                $series = $fullnumber[0];
-                $number = $fullnumber[1];
-
-                $doc = Document::where([['series',$series],['number',$number]])->first();
-
-                if($doc){
-
-                    $total = $row['total'];
-                    $balance = $doc->pending_amount_prepayment - $total;
-                    $doc->pending_amount_prepayment = $balance;
-
-                    if($balance <= 0){
-                        $doc->was_deducted_prepayment = true;
-                    }
-
-                    $doc->save();
-
+                if (!$documents[$reference['key']] || !$documents[$reference['key']]->has_prepayment) {
+                    throw ValidationException::withMessages([
+                        'prepayments' => ['El comprobante de anticipo seleccionado no está disponible.'],
+                    ]);
                 }
             }
+
+            // Al editar, se restituye primero lo que el CPE ya consumía. La
+            // transacción revierte esta restitución si la nueva selección no es válida.
+            foreach ($previousPrepayments as $row) {
+                $document = $documents[$row['reference']['key']];
+                $document->pending_amount_prepayment = min(
+                    (float) $document->total,
+                    round((float) $document->pending_amount_prepayment + $row['total'], 2)
+                );
+            }
+
+            foreach ($prepayments as $row) {
+                $document = $documents[$row['reference']['key']];
+                if ($row['total'] > (float) $document->pending_amount_prepayment) {
+                    throw ValidationException::withMessages([
+                        'prepayments' => ['El anticipo seleccionado supera el saldo disponible.'],
+                    ]);
+                }
+
+                $document->pending_amount_prepayment = round(
+                    (float) $document->pending_amount_prepayment - $row['total'],
+                    2
+                );
+            }
+
+            foreach ($documents as $document) {
+                $document->was_deducted_prepayment = (float) $document->pending_amount_prepayment <= 0;
+                $document->save();
+            }
+        });
+    }
+
+    private function normalizePrepayments($prepayments, bool $rejectDuplicates = true): array
+    {
+        $normalized = [];
+        $references = [];
+
+        foreach ((array) $prepayments as $row) {
+            $number = is_array($row) ? ($row['number'] ?? null) : ($row->number ?? null);
+            $total = is_array($row) ? ($row['total'] ?? null) : ($row->total ?? null);
+            $parts = explode('-', (string) $number, 2);
+
+            if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '' || !is_numeric($total) || (float) $total <= 0) {
+                throw ValidationException::withMessages([
+                    'prepayments' => ['La referencia o el importe del anticipo no es válido.'],
+                ]);
+            }
+
+            $reference = [
+                'series' => $parts[0],
+                'number' => $parts[1],
+                'key' => $parts[0] . '-' . $parts[1],
+            ];
+
+            if ($rejectDuplicates && isset($references[$reference['key']])) {
+                throw ValidationException::withMessages([
+                    'prepayments' => ['Un comprobante de anticipo solo puede deducirse una vez.'],
+                ]);
+            }
+
+            $references[$reference['key']] = true;
+            $normalized[] = [
+                'reference' => $reference,
+                'total' => round((float) $total, 2),
+            ];
         }
+
+        return $normalized;
     }
 
     public function updateResponse(){
@@ -1732,26 +1913,69 @@ class Facturalo
 
     }
 
-    private function savePayments($document, $payments, $isUpdate = false)
+    private function savePayments($document, $payments, $isUpdate = false, $collectTip = false)
     {
-        $total = $document->total;
+        // La propina cobrada por POS no es vuelto ni cambia el total del CPE.
+        // Al editar, el formulario no reenvía collect_tip: la propina ya
+        // cobrada sigue dentro de los pagos guardados.
+        $collectTip = $collectTip || optional($document->tip)->collected === true;
+        $total =round($document->total + ($collectTip ? max(0, (float) optional($document->tip)->total) : 0), 2);
+
+        // Lo retenido lo paga el cliente a SUNAT, no a la empresa: el cobro
+        // llega hasta total - retencion (igual que FinanceTrait::assertNotOverpaid).
+        // Si el formulario manda el total completo, el excedente es vuelto o
+        // se ajusta, en vez de rechazar la venta por pago de mas.
+        if ($document->retention && isset($document->retention->amount)) {
+            $total = round($total - max(0, (float) $document->retention->amount), 2);
+        }
         $balance = $total - collect($payments)->sum('payment');
 
-        $search_cash = ($balance < 0) ? collect($payments)->firstWhere('payment_method_type_id', '01') : null;
+        // El vuelto solo existe en efectivo, sea cual sea el codigo del metodo.
+        $search_cash = ($balance < 0)
+            ? collect($payments)->first(fn ($row) => \App\Models\Tenant\PaymentMethodType::goesToDrawer($row['payment_method_type_id'] ?? null))
+            : null;
+
+        // Guardas del vuelto: sin efectivo no hay de donde devolver, y el
+        // vuelto no puede superar lo entregado en efectivo. Sin esto una
+        // tarjeta que cubre de mas dejaba un pago en efectivo negativo.
+        if ($balance < 0) {
+            if (!$search_cash) {
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                    'success' => false,
+                    'message' => 'Los pagos superan el total y no hay efectivo para dar vuelto. Corrige los importes.',
+                ], 422));
+            }
+
+            // Todo el efectivo entregado cuenta, no solo la primera fila: 50 +
+            // 50 en efectivo sobre un total de 40 alcanza para el vuelto.
+            $cash_given = collect($payments)
+                ->filter(fn ($row) => \App\Models\Tenant\PaymentMethodType::goesToDrawer($row['payment_method_type_id'] ?? null))
+                ->sum(fn ($row) => (float) $row['payment']);
+
+            if (round($cash_given + $balance, 2) < 0) {
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                    'success' => false,
+                    'message' => 'El vuelto supera lo entregado en efectivo. Corrige los importes.',
+                ], 422));
+            }
+        }
         $this->apply_change = false;
 
         if($balance < 0 && $search_cash){
 
-            $payments = collect($payments)->map(function($row) use($balance){
+            // El vuelto sale de las filas de efectivo en orden, hasta cubrirlo.
+            $pending_change = round(abs($balance), 2);
+            $this->apply_change = true;
+
+            $payments = collect($payments)->map(function($row) use(&$pending_change){
 
                 $change = null;
                 $payment = $row['payment'];
 
-                if($row['payment_method_type_id'] == '01' && !$this->apply_change){
-                    $change = abs($balance);
-                    $payment = $row['payment'] - abs($balance);
-                    $this->apply_change = true;
-
+                if($pending_change > 0 && \App\Models\Tenant\PaymentMethodType::goesToDrawer($row['payment_method_type_id'] ?? null)){
+                    $change = round(min($pending_change, (float) $row['payment']), 2);
+                    $payment = round($row['payment'] - $change, 2);
+                    $pending_change = round($pending_change - $change, 2);
                 }
 
                 return [
@@ -1765,18 +1989,22 @@ class Facturalo
                     "change" => $change,
                     "payment" => $payment,
                     "payment_received" => isset($row['payment_received']) ? $row['payment_received'] : null,
+                    "from_sale_note" => !empty($row['from_sale_note']),
+                    "from_quotation" => !empty($row['from_quotation']),
                 ];
 
             });
         }
 
         foreach ($payments as $row) {
+            // Sin efectivo no hay vuelto: una tarjeta cobra el monto exacto, asi
+            // que el excedente no se cobro y solo se ajusta el pago al total.
             if($balance < 0 && !$this->apply_change){
-                $row['change'] = abs($balance);
                 $row['payment'] = $row['payment'] - abs($balance);
                 $this->apply_change = true;
             }
 
+            $row = $this->defaultPaymentDestination($row);
             $record = $document->payments()->create($row);
 
             // para carga de voucher
@@ -1797,6 +2025,22 @@ class Facturalo
      * @param array $inputs
      * @param int   $id
      */
+    /**
+     * El formulario de edición no envía la NV de origen y DocumentUpdateInput la dejaba en null:
+     * al recrear las líneas el CPE pasaba a descontar stock que ya había descontado la NV.
+     * Si no llega, se conserva la del documento.
+     */
+    public static function keepDocumentOrigin(array $inputs): array
+    {
+        foreach (['sale_note_id', 'sale_notes_relateds'] as $origin) {
+            if (array_key_exists($origin, $inputs) && empty($inputs[$origin])) {
+                unset($inputs[$origin]);
+            }
+        }
+
+        return $inputs;
+    }
+
     public function update($inputs,$id)
     {
 
@@ -1806,6 +2050,26 @@ class Facturalo
         switch ($this->type) {
             case 'invoice':
                 $document = Document::find($id);
+                $was_rejected = $document->isVoidedOrRejected();
+                $previousPrepayments = $document->prepayments ? (array) $document->prepayments : [];
+
+                // Antes de tocar nada: si algun pago es de una caja cerrada no se
+                // edita el comprobante, porque cambiaria un arqueo ya contado.
+                // Un rechazado (09) si se corrige para reenviarlo: se editan sus
+                // datos y se conservan sus pagos; al aceptarse, el libro
+                // devuelve el cobro en la caja abierta.
+                $keep_payments = false;
+                foreach ($document->payments as $payment) {
+                    try {
+                        app(\App\Services\Tenant\CashLedger::class)->assertNotInClosedCash(get_class($payment), $payment->id, 'editar');
+                    } catch (\App\Exceptions\CashRuleException $e) {
+                        if (!in_array((string) $document->state_type_id, Document::VOIDED_REJECTED_IDS, true)) {
+                            throw $e;
+                        }
+                        $keep_payments = true;
+                    }
+                }
+
                 // si cambia la serie
                 if($inputs['series'] !== $document->series){
                     // se consulta el ultimo numero de la nueva serie
@@ -1815,16 +2079,22 @@ class Facturalo
                     // cambiamos el filename
                     $inputs['filename'] = Functions::filename(Company::active(), $inputs['document_type_id'], $inputs['series'], $inputs['number']);
                 }
+                $inputs = self::keepDocumentOrigin($inputs);
                 $document->fill($inputs);
                 $document->save();
 
-                $document->payments()->each(function ($payment) {
-                    if (method_exists($payment, 'cashDocumentPayments')) {
-                        $payment->cashDocumentPayments()->delete();
-                    }
-                });
-                $document->payments()->delete();
-                $this->savePayments($document, $inputs['payments'],true);
+                // Uno por uno: el borrado por consulta no disparaba los eventos
+                // del modelo, el libro no se enteraba y el cobro quedaba
+                // duplicado al recrear los pagos.
+                if (!$keep_payments) {
+                    $document->payments()->get()->each(function ($payment) {
+                        if (method_exists($payment, 'cashDocumentPayments')) {
+                            $payment->cashDocumentPayments()->delete();
+                        }
+                        $payment->delete();
+                    });
+                    $this->savePayments($document, $inputs['payments'],true);
+                }
 
                 $document->fee()->delete();
                 $this->saveFee($document, $inputs['fee']);
@@ -1849,7 +2119,11 @@ class Facturalo
                     $document->items()->create($row);
                 }
 
-                $this->updatePrepaymentDocuments($inputs);
+                // los puntos se recalculan con el total, el cliente y el canje nuevos; un
+                // rechazado que se corrige no exige saldo, su canje ya se emitió
+                \Modules\Sale\Services\PointSystemService::resyncEditedSale(Document::find($document->id), $inputs, !$was_rejected);
+
+                $this->updatePrepaymentDocuments($inputs, $previousPrepayments);
 
                 if($inputs['hotel']){
                     $document->hotel()->update($inputs['hotel']);
@@ -1919,7 +2193,6 @@ class Facturalo
     public function previewPdf($document = null, $type = null, $format = null, $output = 'pdf') {
         ini_set("pcre.backtrack_limit", "5000000");
         $template = new Template();
-        $pdf = new Mpdf();
 
         $format_pdf = $this->actions['format_pdf'] ?? null;
 
@@ -1936,8 +2209,7 @@ class Facturalo
 
         $base_pdf_template = Establishment::find($this->document->establishment_id)->template_pdf;
         if (($format_pdf === 'ticket') OR
-            ($format_pdf === 'ticket_58') OR
-            ($format_pdf === 'ticket_50'))
+            ($format_pdf === 'ticket_58'))
         {
             $base_pdf_template = Establishment::find($this->document->establishment_id)->template_ticket_pdf;
         }
@@ -1972,15 +2244,13 @@ class Facturalo
         $html = $template->pdf($base_pdf_template, $this->type, $this->company, $this->document, $format_pdf, $preview_configuration);
 
         if (($format_pdf === 'ticket') OR
-            ($format_pdf === 'ticket_58') OR
-            ($format_pdf === 'ticket_50'))
+            ($format_pdf === 'ticket_58'))
         {
             $base_pdf_template = Establishment::find($this->document->establishment_id)->template_ticket_pdf;
 
             $width = ($format_pdf === 'ticket_58') ? 56 : 78 ;
             if(config('tenant.enabled_template_ticket_80')) $width = 76;
             if(config('tenant.enabled_template_ticket_70')) $width = 70;
-            if($format_pdf === 'ticket_50') $width = 45;
 
             $company_name      = (strlen($this->company->name) / 20) * 10;
             $company_address   = (strlen($this->document->establishment->address) / 30) * 10;
@@ -2057,10 +2327,6 @@ class Facturalo
                 AND !in_array($base_pdf_template, ['ticket_c']))
             {
                 $height_legend = 30;
-            } elseif($this->configuration->legend_footer
-                AND $format_pdf === 'ticket_50')
-            {
-                $height_legend = 10;
             } else {
                 $height_legend = 10;
             }
@@ -2249,7 +2515,7 @@ class Facturalo
 
         if(config('tenant.pdf_template_footer')) {
             $html_footer = '';
-            if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58') AND ($format_pdf != 'ticket_50')) {
+            if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58')) {
                 $html_footer = $template->pdfFooter($base_pdf_template, in_array($this->document->document_type_id, ['09']) ? null : $this->document);
                 $html_footer_legend = "";
             }
@@ -2270,7 +2536,7 @@ class Facturalo
             $html_header = $template->pdfHeader($base_pdf_template, $this->company, in_array($this->document->document_type_id, ['09']) ? null : $this->document);
             $pdf->SetHTMLHeader($html_header);
 
-            if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58') || ($format_pdf === 'ticket_50') || ($format_pdf === 'a5')) {
+            if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58') || ($format_pdf === 'a5')) {
                 $pdf->SetHTMLHeader("");
                 $pdf->SetHTMLFooter("");
             }
@@ -2348,7 +2614,10 @@ class Facturalo
         $total = $document->total;
         $balance = $total - collect($payments)->sum('payment');
 
-        $search_cash = ($balance < 0) ? collect($payments)->firstWhere('payment_method_type_id', '01') : null;
+        // El vuelto solo existe en efectivo, sea cual sea el codigo del metodo.
+        $search_cash = ($balance < 0)
+            ? collect($payments)->first(fn ($row) => \App\Models\Tenant\PaymentMethodType::goesToDrawer($row['payment_method_type_id'] ?? null))
+            : null;
         $this->apply_change = false;
 
         if ($balance < 0 && $search_cash) {
@@ -2358,7 +2627,7 @@ class Facturalo
                 $change = null;
                 $payment = $row['payment'];
 
-                if ($row['payment_method_type_id'] == '01' && !$this->apply_change) {
+                if (\App\Models\Tenant\PaymentMethodType::goesToDrawer($row['payment_method_type_id'] ?? null) && !$this->apply_change) {
                     $change = abs($balance);
                     $payment = $row['payment'] - abs($balance);
                     $this->apply_change = true;
@@ -2380,8 +2649,8 @@ class Facturalo
         }
 
         foreach ($payments as $row) {
+            // Igual que al guardar: sin efectivo no hay vuelto.
             if ($balance < 0 && !$this->apply_change) {
-                $row['change'] = abs($balance);
                 $row['payment'] = $row['payment'] - abs($balance);
                 $this->apply_change = true;
             }

@@ -211,7 +211,8 @@
                 });
             }
 
-            return $data;
+            // Comprobante (o compra) y producto de cada linea: se cargan una sola vez
+            return $data->with([($model !== PurchaseItem::class) ? 'document' : 'purchase', 'relation_item.web_platform']);
 
         }
 

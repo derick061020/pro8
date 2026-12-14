@@ -85,7 +85,7 @@
                             {{ row.quantity_period }}
                         </td>
                         <td class="text-end">
-                            {{ row.quantity_period * row.total }}
+                            {{ formatDecimal(row.quantity_period * row.total) }}
                         </td>
                         <!--
                             <td class="text-right">
@@ -94,7 +94,7 @@
                         -->
                         <td class="text-end">
                             <button
-                                class="btn waves-effect waves-light btn-xs btn-info"
+                                class="btn btn-xs btn-info btn-shad btn-shad-text"
                                 type="button"
                                 @click.prevent="clickShowPlan(row)">
                                 Ver
@@ -138,6 +138,7 @@ import CustomersForm from './form.vue'
 import DataTable from '../components/SuscriptionsDataTable.vue'
 import {deletable} from '../../../../../../resources/js/mixins/deletable'
 import {exchangeRate} from "../../../../../../resources/js/mixins/functions";
+import {decimalQuantity} from "@mixins/decimal-quantity";
 
 export default {
     props: [
@@ -146,7 +147,8 @@ export default {
     ],
     mixins: [
         deletable,
-        exchangeRate
+        exchangeRate,
+        decimalQuantity
     ],
     components: {
         CustomersForm,

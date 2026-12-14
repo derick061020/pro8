@@ -40,11 +40,9 @@
         </div>
         <tenant-dialog-header-menu></tenant-dialog-header-menu>
 
-        @if ($tenant_show_ads && $url_tenant_image_ads)
-            <div class="ms-3 me-3">
-                <img src="{{$url_tenant_image_ads}}" style="max-height: 50px; max-width: 500px;">
-            </div>
-        @endif
+        <span class="ms-2 d-inline-flex align-items-center" title="Resumen de ayuda para esta pantalla">
+            <context-help :configuration="{{\App\Models\Tenant\Configuration::getPublicConfig()}}"></context-help>
+        </span>
 
         <!-- @if(config('configuration.multi_user_enabled'))
             <tenant-multi-users-change-client></tenant-multi-users-change-client>
@@ -70,6 +68,7 @@
         </div>
     </div>
     <div class="header-right">
+        <tenant-global-help-button :configuration="{{\App\Models\Tenant\Configuration::getPublicConfig()}}"></tenant-global-help-button>
         <div class="dropdown-menu-mobile" style="display: none;">
             <div class="user-content">
                 <div class="close-container-user">
@@ -133,23 +132,26 @@
                         </a>
                     </li>
                 @endif
+            </ul>
+
+            <ul class="pendingWork-container">
+                <li class="li-title-mobile">
+                    <h4>Sistema</h4>
+                </li>
                 <li>
-                    <a href="{{ route('tenant_orders_index') }}"
-                        class="notification-icon text-secondary navigation-options" data-toggle="tooltip"
-                        data-placement="bottom" title="Pedidos pendientes">
+                    <a role="menuitem" href="{{ route('tenant.account.my_account') }}"
+                        class="notification-icon text-secondary navigation-options">
                         <span>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                 stroke-linejoin="round"
-                                class="icon icon-tabler icons-tabler-outline icon-tabler-shopping-cart">
+                                class="icon icon-tabler icons-tabler-outline icon-tabler-user-circle me-2">
                                 <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                <path d="M6 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
-                                <path d="M17 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
-                                <path d="M17 17h-11v-14h-2" />
-                                <path d="M6 5l14 1l-1 7h-13" />
+                                <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+                                <path d="M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" />
+                                <path d="M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855" />
                             </svg>
-                            <span class="ms-2" style="color: black !important;">Pedidos pendientes</span>
-                            <span class="badge badge-pill badge-info badge-up cart-item-count">{{ $vc_orders }}</span>
+                            <span>Mi cuenta</span>
                         </span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
@@ -158,41 +160,6 @@
                             <path d="M9 6l6 6l-6 6" />
                         </svg>
                     </a>
-                </li>
-                @if(in_array('cuenta', $vc_modules))
-                    @if(in_array('account_users_list', $vc_module_levels))
-                        <li>
-                            <a role="menuitem" href="{{route('tenant.payment.index')}}"
-                                class="notification-icon text-secondary navigation-options">
-                                <span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                        stroke-linejoin="round" style="color:#3b4a63 !important;"
-                                        class="icon icon-tabler icons-tabler-outline icon-tabler-receipt-dollar me-2">
-                                        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                        <path
-                                            d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2" />
-                                        <path
-                                            d="M14.8 8a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1" />
-                                        <path d="M12 6v10" />
-                                    </svg>
-                                    <span style="color: black !important;">Mis Pagos</span>
-                                </span>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                    class="icon icon-tabler icons-tabler-outline icon-tabler-chevron-right">
-                                    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                    <path d="M9 6l6 6l-6 6" />
-                                </svg>
-                            </a>
-                        </li>
-                    @endif
-                @endif
-            </ul>
-
-            <ul class="pendingWork-container">
-                <li class="li-title-mobile">
-                    <h4>Sistema</h4>
                 </li>
                 @php
                     $is_pse = $vc_company->send_document_to_pse;
@@ -298,24 +265,18 @@
                         </svg>
                     </a>
                 </li>
+                @if(in_array('cash', $vc_module_levels))
+                    <tenant-header-close-cash
+                        variant="mobile"
+                        type-user="{{ auth()->user()->type }}"
+                    ></tenant-header-close-cash>
+                @endif
             </ul>
 
             <ul class="log-out-container">
                 <li class="btn-primary" role="menuitem" href="{{ route('logout') }}"
                     onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                     {{--<a role="menuitem" href="#"><i class="fas fa-user"></i> Perfil</a>--}}
-<!-- <<<<<<< HEAD -->
-                    <!-- <a>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none"
-                            stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            class="icon icon-tabler icons-tabler-outline icon-tabler-logout me-2">
-                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                            <path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" />
-                            <path d="M9 12h12l-3 -3" />
-                            <path d="M18 15l3 -3" />
-                        </svg>
-                        Cerrar Sesión
-                    </a> -->
                     <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none"
                         stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                         class="icon icon-tabler icons-tabler-outline icon-tabler-logout me-2">
@@ -325,7 +286,6 @@
                         <path d="M18 15l3 -3" />
                     </svg>
                     Cerrar Sesión
- <!-- dc3907b4 (fix(ui): mejora en estilos para movil) -->
                     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
                         @csrf
                     </form>
@@ -401,24 +361,6 @@
             </li>
         </ul>
         @endif
-        <span class="separator"></span>
-        <ul class="notifications">
-            <li>
-                <a href="{{ route('tenant_orders_index') }}" class="notification-icon text-secondary"
-                    data-toggle="tooltip" data-placement="bottom" title="Pedidos pendientes">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                        class="icon icon-tabler icons-tabler-outline icon-tabler-shopping-cart">
-                        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                        <path d="M6 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
-                        <path d="M17 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
-                        <path d="M17 17h-11v-14h-2" />
-                        <path d="M6 5l14 1l-1 7h-13" />
-                    </svg>
-                    <span class="badge badge-pill badge-info badge-up cart-item-count">{{ $vc_orders }}</span>
-                </a>
-            </li>
-        </ul>
         @if(in_array('reports', $vc_modules) && $vc_finished_downloads > 0)
             <span class="separator"></span>
             <ul class="notifications">
@@ -461,8 +403,9 @@
         <ul class="notifications">
             <li>
                 <tenant-notifications-header
-                    :initial-count="{{ $vc_document }}"
-                    :redirect-url="{{ json_encode(route('tenant.documents.not_sent')) }}">
+                    :initial-count="{{ $vc_notification_cards ?? 0 }}"
+                    ws-url="{{ $vc_centrifugo_ws ?? '' }}"
+                    channel="{{ $vc_centrifugo_channel ?? '' }}">
                 </tenant-notifications-header>
             </li>
         </ul>
@@ -516,26 +459,20 @@
                         </a>
                     </li>
                     <li class="divider divider-theme-black" style="display: none"></li>
-                    @if(in_array('cuenta', $vc_modules))
-                        @if(in_array('account_users_list', $vc_module_levels))
-                            <li>
-                                <a class="dropdown-item d-flex align-items-center" role="menuitem" href="{{route('tenant.payment.index')}}" style="color:#3b4a63 !important;">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                        stroke-linejoin="round" style="color:#3b4a63 !important;"
-                                        class="icon icon-tabler icons-tabler-outline icon-tabler-receipt-dollar me-2">
-                                        <path stroke="none" d="M0 0h24v24H0z" fill="none"  />
-                                        <path
-                                            d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2" />
-                                        <path
-                                            d="M14.8 8a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1" />
-                                        <path d="M12 6v10" />
-                                    </svg>
-                                    <span style="color:#3b4a63 !important;">Mis Pagos</span>
-                                </a>
-                            </li>
-                        @endif
-                    @endif
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center" role="menuitem" href="{{ route('tenant.account.my_account') }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round"
+                                class="icon icon-tabler icons-tabler-outline icon-tabler-user-circle me-2">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                                <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+                                <path d="M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" />
+                                <path d="M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855" />
+                            </svg>
+                            <span>Mi cuenta</span>
+                        </a>
+                    </li>
                     <li>
                         <a class="dropdown-item d-flex align-items-center style-switcher-open" href="#" style="color:#3b4a63 !important;">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
@@ -551,12 +488,18 @@
                             </svg>
                             Estilos y temas</a>
                     </li>
+                    @if(in_array('cash', $vc_module_levels))
+                        <tenant-header-close-cash
+                            variant="desktop"
+                            type-user="{{ auth()->user()->type }}"
+                        ></tenant-header-close-cash>
+                    @endif
 
                     @php
                         $establishments = App\Models\Tenant\Establishment::select('id', 'description')->get();
                         $current =  auth()->user()->establishment_id;
 
-                        $headerVisual = optional(App\Models\Tenant\Configuration::first())->visual;
+                        $headerVisual = optional($vc_configuration ?? App\Models\Tenant\Configuration::first())->visual;
 
                         $headerMultiUserCount = 0;
                         if (config('configuration.multi_user_enabled')) {
@@ -602,7 +545,7 @@
                     <li id="multi-user-content-divider" class="divider my-2" @if(!$headerSectionVisible) style="display: none;" @endif></li>
 
                     <li id="multi-user-content-li" class="multi-user-content px-4 pb-1" data-branch-in-sidebar="{{ $branchSelectorInSidebar ? '1' : '0' }}" @if(!$headerSectionVisible) style="display: none;" @endif>
-                        @if(config('configuration.multi_user_enabled'))
+                        @if($headerShowMultiUser)
                             <div id="header-multi-user-selector-container" style="display: {{ $branchSelectorInSidebar ? 'none' : 'block' }};">
                                 <tenant-multi-users-change-client></tenant-multi-users-change-client>
                             </div>
@@ -623,9 +566,12 @@
                            </div>
                         @endif
                     </li>
+                    {{-- Solo con series dedicadas activas: si no, el componente pide su estado para no mostrar nada --}}
+                    @if(!empty($vc_configuration) && $vc_configuration->enable_dedicated_series)
                     <li class="px-4 pb-1" style="height: auto; display: block;">
                         <tenant-dedicated-group-selector></tenant-dedicated-group-selector>
                     </li>
+                    @endif
 
                     <li class="divider my-2"></li>
 

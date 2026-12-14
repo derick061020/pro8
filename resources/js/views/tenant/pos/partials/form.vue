@@ -1,6 +1,6 @@
 <template>
     <el-dialog   :title="titleDialog" :visible="showDialog" :close-on-click-modal="false" @close="close" @open="create" append-to-body top="7vh">
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-12">
@@ -11,7 +11,7 @@
                                     <div class="row">
                                         <div class="col-md-3">
                                             <div class="form-group" >
-                                                <label class="control-label">Imágen <span class="text-danger"></span></label>
+                                                <label class="control-label">Imagen <span class="text-danger"></span></label>
                                                 <el-upload class="avatar-uploader"
                                                         :data="{'type': 'items'}"
                                                         :headers="headers"
@@ -38,7 +38,7 @@
                                                 <div class="short-div col-md-6">
                                                     <div class="form-group" :class="{'has-danger': errors.description}">
                                                         <label class="control-label">Nombre<span class="text-danger">*</span></label>
-                                                        <el-input v-model="form.description" dusk="description"></el-input>
+                                                        <el-input v-model="form.description" dusk="description" @focus="$event.target.select()"></el-input>
                                                         <small class="form-control-feedback" v-if="errors.description" v-text="errors.description[0]"></small>
                                                     </div>
                                                 </div>
@@ -46,7 +46,7 @@
                                                 <div class="short-div col-md-6">
                                                     <div class="form-group" :class="{'has-danger': errors.second_name}">
                                                         <label class="control-label">Nombre secundario</label>
-                                                        <el-input v-model="form.second_name" dusk="second_name"></el-input>
+                                                        <el-input v-model="form.second_name" dusk="second_name" @focus="$event.target.select()"></el-input>
                                                         <small class="form-control-feedback" v-if="errors.second_name" v-text="errors.second_name[0]"></small>
                                                     </div>
                                                 </div>
@@ -63,7 +63,7 @@
                                                 <div class="short-div col-md-8">
                                                     <div class="form-group" :class="{'has-danger': errors.name}">
                                                         <label class="control-label">Descripción</label>
-                                                        <el-input v-model="form.name" dusk="name"></el-input>
+                                                        <el-input v-model="form.name" dusk="name" @focus="$event.target.select()"></el-input>
                                                         <small class="form-control-feedback" v-if="errors.name" v-text="errors.name[0]"></small>
                                                     </div>
                                                 </div>
@@ -72,7 +72,7 @@
                                                 <div class="short-div col-md-4">
                                                     <div class="form-group" :class="{'has-danger': errors.unit_type_id}">
                                                         <label class="control-label">Unidad</label>
-                                                        <el-select v-model="form.unit_type_id" dusk="unit_type_id">
+                                                        <el-select v-model="form.unit_type_id" dusk="unit_type_id" @focus="$event.target.select()">
                                                             <el-option v-for="option in unit_types" :key="option.id" :value="option.id" :label="option.description"></el-option>
                                                         </el-select>
                                                         <small class="form-control-feedback" v-if="errors.unit_type_id" v-text="errors.unit_type_id[0]"></small>
@@ -83,7 +83,7 @@
                                                      <div class="form-group" >
                                                         <label class="control-label">Almacén
                                                         </label>
-                                                        <el-input v-model="warehouse.description" readonly></el-input>
+                                                        <el-input v-model="warehouse.description" readonly @focus="$event.target.select()"></el-input>
                                                     </div>
 
                                                 </div>
@@ -95,7 +95,7 @@
                                                                 <i class="fa fa-info-circle"></i>
                                                             </el-tooltip>
                                                         </label>
-                                                        <el-input v-model="form.internal_id" dusk="internal_id"></el-input>
+                                                        <el-input v-model="form.internal_id" dusk="internal_id" @focus="$event.target.select()"></el-input>
                                                         <small class="form-control-feedback" v-if="errors.internal_id" v-text="errors.internal_id[0]"></small>
                                                     </div>
 
@@ -104,14 +104,14 @@
                                                 <div class="short-div col-md-4">
                                                     <div class="form-group" :class="{'has-danger': errors.stock}">
                                                         <label class="control-label">Stock Inicial</label>
-                                                        <el-input v-model="form.stock" ></el-input>
+                                                        <el-input v-model="form.stock" @focus="$event.target.select()"></el-input>
                                                         <small class="form-control-feedback" v-if="errors.stock" v-text="errors.stock[0]"></small>
                                                     </div>
                                                 </div>
                                                 <div class="short-div col-md-4">
                                                      <div class="form-group" :class="{'has-danger': errors.stock_min}">
                                                         <label class="control-label">Stock Mínimo</label>
-                                                        <el-input v-model="form.stock_min"></el-input>
+                                                        <el-input v-model="form.stock_min" @focus="$event.target.select()"></el-input>
                                                         <small class="form-control-feedback" v-if="errors.stock_min" v-text="errors.stock_min[0]"></small>
                                                     </div>
                                                 </div>
@@ -121,6 +121,7 @@
                                                         <label class="control-label">Categoría</label>
                                                         <el-input v-if="form_category.add == true"
                                                                   v-model="form_category.name"
+                                                                  @focus="$event.target.select()"
                                                                   dusk="item_code"
                                                                   style="margin-bottom:1.5%;"></el-input>
 
@@ -180,7 +181,7 @@
                                     <div class="col-md-4">
                                         <div class="form-group" :class="{'has-danger': errors.sale_unit_price}">
                                             <label class="control-label">Precio Unitario (Venta) <small v-if="form.has_igv">(con IGV)</small> <small v-else>(sin IGV)</small><span class="text-danger">*</span></label>
-                                            <el-input v-model="form.sale_unit_price" dusk="sale_unit_price" @input="calculatePercentageOfProfitBySale"></el-input>
+                                            <el-input v-model="form.sale_unit_price" dusk="sale_unit_price" @input="calculatePercentageOfProfitBySale" @focus="$event.target.select()"></el-input>
                                             <small v-if="saleUnitPriceBreakdown" class="text-muted">{{ saleUnitPriceBreakdown }}</small>
                                             <small class="form-control-feedback" v-if="errors.sale_unit_price" v-text="errors.sale_unit_price[0]"></small>
                                         </div>
@@ -197,7 +198,7 @@
                                     <div class="col-md-4">
                                         <div class="form-group" :class="{'has-danger': errors.currency_type_id}">
                                             <label class="control-label">Moneda</label>
-                                            <el-select v-model="form.currency_type_id" dusk="currency_type_id">
+                                            <el-select v-model="form.currency_type_id" dusk="currency_type_id" @focus="$event.target.select()">
                                                 <el-option v-for="option in currency_types" :key="option.id" :value="option.id" :label="option.description"></el-option>
                                             </el-select>
                                             <small class="form-control-feedback" v-if="errors.currency_type_id" v-text="errors.currency_type_id[0]"></small>
@@ -240,7 +241,7 @@
                                     <div class="col-md-8">
                                         <div class="form-group" :class="{'has-danger': errors.purchase_affectation_igv_type_id}">
                                             <label class="control-label">Tipo de afectación (Compra)</label>
-                                            <el-select v-model="form.purchase_affectation_igv_type_id">
+                                            <el-select v-model="form.purchase_affectation_igv_type_id" @focus="$event.target.select()">
                                                 <el-option v-for="option in affectation_igv_types" :key="option.id" :value="option.id" :label="option.description"></el-option>
                                             </el-select>
                                             <small class="form-control-feedback" v-if="errors.purchase_affectation_igv_type_id" v-text="errors.purchase_affectation_igv_type_id[0]"></small>
@@ -249,7 +250,7 @@
                                     <div class="col-md-4">
                                         <div class="form-group" :class="{'has-danger': errors.percentage_of_profit}">
                                             <label class="control-label">Porcentaje de ganancia (%)</label>
-                                            <el-input v-model="form.percentage_of_profit" @input="calculatePercentageOfProfitByPercentage"></el-input>
+                                            <el-input v-model="form.percentage_of_profit" @input="calculatePercentageOfProfitByPercentage" @focus="$event.target.select()"></el-input>
                                             <small class="form-control-feedback" v-if="errors.percentage_of_profit" v-text="errors.percentage_of_profit[0]"></small>
                                         </div>
                                     </div>
@@ -268,7 +269,7 @@
                                                     <i class="fa fa-info-circle"></i>
                                                 </el-tooltip>
                                             </label>
-                                            <el-input v-model="form.item_code" dusk="item_code"></el-input>
+                                            <el-input v-model="form.item_code" dusk="item_code" @focus="$event.target.select()"></el-input>
                                             <small class="form-control-feedback" v-if="errors.item_code" v-text="errors.item_code[0]"></small>
                                         </div>
                                     </div>
@@ -284,11 +285,11 @@
 
 
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit">Guardar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit">Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 <script>
@@ -296,7 +297,8 @@
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
 
     export default {
-        props: ['showDialog', 'recordId', 'external'],
+        // lazyTables: /items/tables se pide al abrir el diálogo y no al cargar la página
+        props: ['showDialog', 'recordId', 'external', 'lazyTables'],
 
         computed: {
             ...mapState([
@@ -365,6 +367,7 @@ import {mapActions, mapState} from "vuex/dist/vuex.mjs";
                 activeName: 'first',
                 affectation_igv_types: [],
                 show_has_igv:true,
+                tablesPromise: null,
                 item_unit_type:{
                         id:null,
                         unit_type_id:null,
@@ -381,24 +384,36 @@ import {mapActions, mapState} from "vuex/dist/vuex.mjs";
             this.loadConfiguration()
 
             await this.initForm()
-            await this.$http.get(`/${this.resource}/tables`)
-                .then(response => {
-
-                    this.unit_types = response.data.unit_types
-                    this.currency_types = response.data.currency_types
-                    this.system_isc_types = response.data.system_isc_types
-                    this.affectation_igv_types = response.data.affectation_igv_types
-                    this.categories = response.data.categories || []
-                    this.filteredCategories = this.categories
-                    this.warehouse = (response.data.warehouse) ? response.data.warehouse:{id:1, establishment_id:1, description:'Almacén Oficina Principal'}
-
-                    this.form.sale_affectation_igv_type_id =  (this.config.affectation_igv_type_id) ? this.config.affectation_igv_type_id : (this.affectation_igv_types.length > 0)?this.affectation_igv_types[0].id:null
-                    this.form.purchase_affectation_igv_type_id = (this.affectation_igv_types.length > 0)?this.affectation_igv_types[0].id:null
-                    this.$store.commit('setConfiguration', response.data.configuration)
-                })
+            if (!this.lazyTables) {
+                await this.loadTables()
+            }
         },
         methods: {
             ...mapActions(['loadConfiguration']),
+            // Una sola carga; si falla se puede reintentar al volver a abrir
+            loadTables() {
+                if (this.tablesPromise) return this.tablesPromise
+                this.tablesPromise = this.$http.get(`/${this.resource}/tables`)
+                    .then(response => {
+
+                        this.unit_types = response.data.unit_types
+                        this.currency_types = response.data.currency_types
+                        this.system_isc_types = response.data.system_isc_types
+                        this.affectation_igv_types = response.data.affectation_igv_types
+                        this.categories = response.data.categories || []
+                        this.filteredCategories = this.categories
+                        this.warehouse = (response.data.warehouse) ? response.data.warehouse:{id:1, establishment_id:1, description:'Almacén Oficina Principal'}
+
+                        this.form.sale_affectation_igv_type_id =  (this.config.affectation_igv_type_id) ? this.config.affectation_igv_type_id : (this.affectation_igv_types.length > 0)?this.affectation_igv_types[0].id:null
+                        this.form.purchase_affectation_igv_type_id = (this.affectation_igv_types.length > 0)?this.affectation_igv_types[0].id:null
+                        this.$store.commit('setConfiguration', response.data.configuration)
+                    })
+                    .catch(error => {
+                        this.tablesPromise = null
+                        throw error
+                    })
+                return this.tablesPromise
+            },
             onSuccess(response, file, fileList) {
                 if (response.success) {
                     this.form.image = response.data.filename
@@ -463,8 +478,10 @@ import {mapActions, mapState} from "vuex/dist/vuex.mjs";
                 this.form.sale_affectation_igv_type_id = (this.affectation_igv_types.length > 0)?this.affectation_igv_types[0].id:null
                 this.form.purchase_affectation_igv_type_id = (this.affectation_igv_types.length > 0)?this.affectation_igv_types[0].id:null
             },
-            create() {
+            async create() {
                 this.titleDialog = (this.recordId)? 'Editar Producto':'Nuevo Producto'
+                // Si falla se sigue como antes (sin catálogos); se reintenta al reabrir
+                await this.loadTables().catch(error => console.error(error))
                 if (this.recordId) {
                     this.$http.get(`/${this.resource}/record/${this.recordId}`)
                         .then(response => {

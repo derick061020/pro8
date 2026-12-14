@@ -85,7 +85,7 @@
                     <tr slot-scope="{ index, row }">
                         <!-- <td>{{ index }}</td> -->
                         <td>{{ row.internal_id }}</td>
-                        <td>{{ row.unit_type_id }}</td>
+                        <td>{{ row.unit_type_label || row.unit_type_id }}</td>
                         <td class="text-center">
                             <a @click="viewImages(row)" href="#">
                                 <img
@@ -101,12 +101,12 @@
                         <td class="text-center">
                             <el-checkbox
                                 size="medium"
-                                @change="visibleStore($event, row.id)"
+                                @change="visibleStore($event, row.id, row)"
                                 v-model="row.apply_store"
                             ></el-checkbox>
                         </td>
                         <td>{{ row.description }}</td>
-                        <td class="text-end">{{ row.sale_unit_price }}</td>
+                        <td class="text-end">{{ formatDecimalText(row.sale_unit_price) }}</td>
                         <td
                             class="text-end"
                             :class="{
@@ -135,10 +135,11 @@
                                 </button>
                                 <button
                                     type="button"
-                                    class="btn btn-xs btn-danger btn-shad ms-1" title="Eliminar"
-                                    @click.prevent="clickDelete(row.id)"
+                                    class="btn btn-xs btn-danger btn-shad ms-1" title="Quitar de la tienda"
+                                    @click.prevent="clickRemoveFromStore(row)"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                    <!-- Solo oculta el producto de la tienda; no lo borra del sistema -->
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-eye-off"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10.585 10.587a2 2 0 0 0 2.829 2.828" /><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87" /><path d="M3 3l18 18" /></svg>
                                 </button>
                             </template>
                         </td>
@@ -197,15 +198,12 @@
                         />
                     </div>
                 </div>
-                <div class="row text-end pt-2">
-                    <div class="col align-self-end">
-                        <el-button
-                            type="primary"
-                            @click="showImageDetail = false"
-                            >Cerrar</el-button
-                        >
-                    </div>
-                </div>
+                <span slot="footer" class="dialog-footer">
+                    <el-button class="second-buton"
+                        @click="showImageDetail = false"
+                        >Cerrar</el-button
+                    >
+                </span>
             </el-dialog>
         </div>
     </div>
@@ -229,10 +227,11 @@ import WarehousesDetail from "./partials/warehouses.vue";
 // import ItemsImport from './import.vue'
 import DataTable from "../../../components/DataTable.vue";
 import { deletable } from "../../../mixins/deletable";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
     props: [], //'typeUser'
-    mixins: [deletable],
+    mixins: [deletable, decimalQuantity],
     components: { ItemsForm, DataTable, WarehousesDetail }, //ItemsImport
     data() {
         return {
@@ -273,9 +272,31 @@ export default {
             this.recordImages.image_url_small = row.image_url_small;
             this.showImageDetail = true;
         },
-        visibleStore(apply_store, id) {
+        visibleStore(apply_store, id, row = null) {
+            const variations_count = row && row.variations_count ? row.variations_count : 0;
+
+            if (!apply_store && variations_count > 0) {
+                this.$confirm(
+                    `Se deshabilitarán también sus ${variations_count} variaciones de la tienda. ¿Continuar?`,
+                    'Confirmar',
+                    {
+                        confirmButtonText: 'Deshabilitar todo',
+                        cancelButtonText: 'Cancelar',
+                        type: 'warning'
+                    }
+                ).then(() => {
+                    this.postVisibleStore(apply_store, id, 1);
+                }).catch(() => {
+                    if (row) row.apply_store = true;
+                });
+                return;
+            }
+
+            this.postVisibleStore(apply_store, id, 0);
+        },
+        postVisibleStore(apply_store, id, cascade) {
             this.$http
-                .post(`/${this.resource}/visible_store`, { id, apply_store })
+                .post(`/${this.resource}/visible_store`, { id, apply_store, cascade })
                 .then(response => {
                     if (response.data.success) {
                         if (apply_store) {
@@ -303,10 +324,20 @@ export default {
         clickImport() {
             this.showImportDialog = true;
         },
-        clickDelete(id) {
-            this.destroy(`/${this.resource}/${id}`).then(() =>
-                this.$eventHub.$emit("reloadData")
-            );
+        // Quita el producto de la tienda virtual (apply_store = 0) sin eliminarlo del sistema
+        clickRemoveFromStore(row) {
+            const variations_count = row && row.variations_count ? row.variations_count : 0;
+            const message = variations_count > 0
+                ? `El producto y sus ${variations_count} variaciones dejarán de mostrarse en la tienda virtual. No se eliminan del sistema. ¿Continuar?`
+                : 'El producto dejará de mostrarse en la tienda virtual. No se elimina del sistema. ¿Continuar?';
+
+            this.$confirm(message, 'Quitar de la tienda', {
+                confirmButtonText: 'Quitar de la tienda',
+                cancelButtonText: 'Cancelar',
+                type: 'warning'
+            }).then(() => {
+                this.postVisibleStore(0, row.id, variations_count > 0 ? 1 : 0);
+            }).catch(() => {});
         },
         stock(items) {
             let stock = 0;

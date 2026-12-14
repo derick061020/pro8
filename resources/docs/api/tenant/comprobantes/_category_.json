@@ -1,0 +1,10 @@
+{
+  "label": "Consulta y gestión de comprobantes",
+  "icon": "file-search",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "slug": "comprobantes",
+    "description": "Ver, listar, editar, enviar por correo o WhatsApp y emitir notas de comprobantes ya emitidos; catálogos para vender."
+  }
+}

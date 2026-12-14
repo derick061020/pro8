@@ -20,8 +20,8 @@
                                 <tr v-for="(row, index) in items" :key="index">
                                         <td class="text-center">{{row.item.description}}</td>
                                         <td class="text-center">{{row.quantity}}</td>
-                                        <td class="series-table-actions text-right">
-                                            <button  type="button" class="btn waves-effect waves-light btn-xs btn-success" @click.prevent="openDialogLots(row.item.lots, row.item_id)">
+                                        <td class="series-table-actions text-end">
+                                            <button  type="button" class="btn btn-xs btn-success btn-shad btn-shad-text" @click.prevent="openDialogLots(row.item.lots, row.item_id)">
                                                     <i class="el-icon-check"></i> Series
                                             </button>
                                         </td>

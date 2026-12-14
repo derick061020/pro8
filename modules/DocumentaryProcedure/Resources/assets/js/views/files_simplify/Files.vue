@@ -23,7 +23,7 @@
                 </a>
             </h2>
             <ol class="breadcrumbs">
-                <li class="active"><span>TRAMITES</span></li>
+                <li class="active"><span>TRÁMITES</span></li>
             </ol>
             <div class="right-wrapper pull-right">
                 <div class="btn-group flex-wrap">
@@ -40,7 +40,7 @@
         </div>
         <div class="card tab-content-default row-new mb-0">
             <!-- <div class="card-header bg-info">
-                <h3 class="my-0">Todos los tramites</h3>
+                <h3 class="my-0">Todos los trámites</h3>
             </div> -->
             <div class="card-body">
                 <div class="btn-filter-content mb-3">
@@ -64,7 +64,7 @@
                             placeholder="Escriba el nombre o número de documento del cliente"
                             popper-class="el-select-customers"
                             remote
-                            @change="changeCustomer"
+                            clearable
                         >
                             <el-option
                                 v-for="option in customers"
@@ -95,7 +95,7 @@
                             v-model="filter.documentary_guides_number_status_id"
                             clearable
                             filterable
-                            placeholder="Estado de tramite"
+                            placeholder="Estado de trámite"
                         >
                             <el-option
                                 v-for="of in statusDocumentary"
@@ -202,7 +202,6 @@
                         style="margin-top:29px"
                     >
                         <el-button
-                            class="submit"
                             icon="el-icon-search"
                             native-type="submit"
                             type="primary"
@@ -211,13 +210,12 @@
 
                         <template v-if="items.length > 0">
                             <el-button
-                                class="submit"
+                                class="me-2"
                                 type="success"
                                 @click.prevent="clickDownload('excel')"
-                                ><i class="fa fa-file-excel"></i> Exporta Excel
+                                ><i class="fa fa-file-excel"></i> Exportar Excel
                             </el-button>
                             <el-button
-                                class="submit"
                                 icon="el-icon-tickets"
                                 type="danger"
                                 @click.prevent="clickDownload('pdf')"
@@ -226,6 +224,14 @@
                         </template>
                     </div>
                 </form>
+                <el-alert
+                    v-if="warning"
+                    :title="warning"
+                    :closable="false"
+                    class="mb-3"
+                    show-icon
+                    type="warning"
+                ></el-alert>
                 <div class="col-md-12">
                 <div class="scroll-shadow shadow-left" v-show="showLeftShadow"></div>
                 <div class="scroll-shadow shadow-right" v-show="showRightShadow"></div>
@@ -234,16 +240,16 @@
                         <thead>
                             <tr>
                                 <!-- <th>#</th> -->
-                                <th>Numero de expediente</th>
+                                <th>Número de expediente</th>
                                 <th>Trámite</th>
                                 <th>Cliente</th>
                                 <th>Fecha/Hora registro</th>
                                 <!--                            <th>Datos del cliente</th>-->
                                 <th class="text-end">
-                                    Ultimo número de seguimiento
+                                    Último número de seguimiento
                                 </th>
                                 <th>Etapa</th>
-                                <th>Status de Etapa</th>
+                                <th>Estado de etapa</th>
                                 <th>Fecha de fin</th>
                                 <th></th>
                             </tr>
@@ -308,34 +314,6 @@
                                     >
                                         {{ item.documentary_process.name }}
                                     </span>
-
-                                    <!-- terminos y condiciones -->
-                                    <el-tooltip
-                                        v-if="
-                                            item &&
-                                                item.documentary_process &&
-                                                item.documentary_process
-                                                    .documentary_terms &&
-                                                item.documentary_process
-                                                    .documentary_terms.length >
-                                                    0
-                                        "
-                                        placement="right-start"
-                                    >
-                                        <div slot="content">
-                                            Términos y condiciones:
-                                            <ul
-                                                v-for="requirement in item
-                                                    .documentary_process
-                                                    .documentary_terms"
-                                            >
-                                                <li>
-                                                    {{ requirement.term_name }}
-                                                </li>
-                                            </ul>
-                                        </div>
-                                        <i class="fa fa-text-width "></i>
-                                    </el-tooltip>
                                 </td>
                                 <td>
                                     <span
@@ -368,8 +346,8 @@
                                         "
                                         :style="
                                             'background-color:' +
-                                                item.last_guide.doc_office
-                                                    .color +
+                                                (item.last_guide.doc_office
+                                                    .color || '#6c757d') +
                                                 ';font-size: 12px;'
                                         "
                                         class="badge ps-0 text-start"
@@ -385,7 +363,7 @@
                                         "
                                         :style="
                                             'background-color:' +
-                                                item.last_guide_status.color +
+                                                (item.last_guide_status.color || '#6c757d') +
                                                 ';font-size: 12px;'
                                         "
                                         class="badge"
@@ -450,13 +428,19 @@
                                                 >
                                                     Finalizar
                                                 </el-dropdown-item>
+                                                <el-dropdown-item
+                                                    v-if="item.is_completed"
+                                                    command="uncomplete"
+                                                >
+                                                    Reabrir
+                                                </el-dropdown-item>
                                                 <el-dropdown-item command="archive">
                                                     Archivar
                                                 </el-dropdown-item>
                                             </template>
                                             <template v-else>
                                                 <el-dropdown-item command="reactive">
-                                                    Retomar Tramite
+                                                    Retomar trámite
                                                 </el-dropdown-item>
                                             </template>
                                         </el-dropdown-menu>
@@ -469,6 +453,15 @@
                             </tr>
                         </tbody>
                     </table>
+                </div>
+                <div class="d-flex justify-content-end mt-3">
+                    <el-pagination
+                        :current-page.sync="pagination.current_page"
+                        :page-size="pagination.per_page"
+                        :total="pagination.total"
+                        layout="total, prev, pager, next"
+                        @current-change="getPage"
+                    ></el-pagination>
                 </div>
                 </div>
             </div>
@@ -600,6 +593,13 @@ export default {
             ],
             showLeftShadow: false,
             showRightShadow: false,
+            // Aviso del backend (p. ej. usuario sin etapas asignadas)
+            warning: null,
+            pagination: {
+                total: 0,
+                per_page: 20,
+                current_page: 1
+            },
         };
     },
     created() {
@@ -623,6 +623,9 @@ export default {
         );
 
         this.items = this.files;
+        // Carga inicial paginada, con el mismo filtro de fecha (Hoy)
+        this.onPrepareFilterDate();
+        this.updateFiles();
 
         this.$nextTick(() => {
             const el = this.$refs.scrollContainer;
@@ -656,6 +659,9 @@ export default {
                     break;
                 case "complete":
                     this.completeItem(item.id);
+                    break;
+                case "uncomplete":
+                    this.uncompleteItem(item.id);
                     break;
                 case "archive":
                     this.archiveFile(item.id);
@@ -717,11 +723,21 @@ export default {
         updateFiles() {
             this.loading = true;
             this.$http
-                .post(`/documentary-procedure/file/reload`, this.filter)
+                .post(`/documentary-procedure/file/reload`, {
+                    ...this.filter,
+                    page: this.pagination.current_page
+                })
                 .then(result => {
                     let files = result.data.data;
                     this.$store.commit("setFiles", files);
                     this.items = this.files;
+                    this.warning = result.data.warning || null;
+                    const meta = result.data.meta;
+                    if (meta) {
+                        this.pagination.total = meta.total;
+                        this.pagination.per_page = parseInt(meta.per_page);
+                        this.pagination.current_page = meta.current_page;
+                    }
                     this.loading = false;
                 })
                 .catch(err => {
@@ -749,15 +765,20 @@ export default {
             const date = moment();
             this.filter.simplify = 1;
 
+            // Al limpiar el select de fecha se quitan las fechas (el backend usa hoy)
+            if (!this.filter.register_date) {
+                this.filter.date_start = null;
+                this.filter.date_end = null;
+            }
             if (this.filter.register_date === "Hoy") {
                 this.filter.date_start = date.format("YYYY-MM-DD");
-                this.filter.date_end = null;
+                this.filter.date_end = this.filter.date_start;
             }
             if (this.filter.register_date === "Ayer") {
                 this.filter.date_start = date
                     .subtract(1, "days")
                     .format("YYYY-MM-DD");
-                this.filter.date_end = null;
+                this.filter.date_end = this.filter.date_start;
             }
             if (this.filter.register_date === "Anteriores a 7 días") {
                 this.filter.date_start = date
@@ -797,6 +818,11 @@ export default {
             }
         },
         onFilter() {
+            this.pagination.current_page = 1;
+            this.updateFiles();
+        },
+        getPage(page) {
+            this.pagination.current_page = page;
             this.updateFiles();
         },
         onDelete(item) {
@@ -862,20 +888,60 @@ export default {
             );
         },
         completeItem(id) {
-            this.$http
-                .post(`/documentary-procedure/files_simplify/complete/` + id)
-                .then(response => {
-                    this.$message({
-                        type: "success",
-                        message: response.data.message
-                    });
+            this.$confirm(
+                "¿Deseas finalizar este expediente?",
+                "Atención",
+                {
+                    confirmButtonText: "Si, continuar",
+                    cancelButtonText: "No, cerrar",
+                    type: "warning"
+                }
+            )
+                .then(() => {
+                    this.$http
+                        .post(`/documentary-procedure/files_simplify/complete/` + id)
+                        .then(response => {
+                            this.$message({
+                                type: "success",
+                                message: response.data.message
+                            });
+                        })
+                        .catch(error => {
+                            this.axiosError(error);
+                        })
+                        .finally(() => {
+                            this.updateFiles();
+                        });
                 })
-                .catch(error => {
-                    this.axiosError(error);
+                .catch(() => {});
+        },
+        uncompleteItem(id) {
+            this.$confirm(
+                "¿Deseas reabrir este expediente?",
+                "Atención",
+                {
+                    confirmButtonText: "Si, continuar",
+                    cancelButtonText: "No, cerrar",
+                    type: "warning"
+                }
+            )
+                .then(() => {
+                    this.$http
+                        .post(`/documentary-procedure/files_simplify/uncomplete/` + id)
+                        .then(response => {
+                            this.$message({
+                                type: "success",
+                                message: response.data.message
+                            });
+                        })
+                        .catch(error => {
+                            this.axiosError(error);
+                        })
+                        .finally(() => {
+                            this.updateFiles();
+                        });
                 })
-                .finally(() => {
-                    this.updateFiles();
-                });
+                .catch(() => {});
         },
         archiveFile(id) {
             this.temp_id = id;
@@ -906,20 +972,32 @@ export default {
                 });
         },
         removeItem(id) {
-            this.$http
-                .post(`/documentary-procedure/files_simplify/destroy/` + id)
-                .then(response => {
-                    this.$message({
-                        type: "success",
-                        message: response.data.message
-                    });
+            this.$confirm(
+                "¿Deseas eliminar este expediente? Se eliminarán también sus etapas y archivos adjuntos.",
+                "Atención",
+                {
+                    confirmButtonText: "Si, eliminar",
+                    cancelButtonText: "No, cerrar",
+                    type: "warning"
+                }
+            )
+                .then(() => {
+                    this.$http
+                        .post(`/documentary-procedure/files_simplify/destroy/` + id)
+                        .then(response => {
+                            this.$message({
+                                type: "success",
+                                message: response.data.message
+                            });
+                        })
+                        .catch(error => {
+                            this.axiosError(error);
+                        })
+                        .finally(() => {
+                            this.updateFiles();
+                        });
                 })
-                .catch(error => {
-                    this.axiosError(error);
-                })
-                .finally(() => {
-                    this.updateFiles();
-                });
+                .catch(() => {});
         },
         onCreate() {
             window.location = `/documentary-procedure/files_simplify/create`;
@@ -964,29 +1042,19 @@ export default {
             }
         },
 
-        changeCustomer() {
-            const customer = this.customers
-                .filter(c => this.filter.person_id == c.id)
-                .reduce(c => c);
-            this.form.sender = {
-                name: customer.name,
-                address: customer.address,
-                number: customer.number,
-                identity_document_type_id: customer.identity_document_type_id
-            };
-        },
         getDiffDay(dateEnd) {
             let str = "";
             if (!dateEnd) return str;
 
+            // Diferencia en días comparando solo fechas (sin hora)
             let now = moment().startOf("day");
             dateEnd = moment(dateEnd, "YYYY-MM-DD HH:mm:ss").startOf("day");
-            let total = dateEnd.diff(now, "days") + 1;
+            let total = dateEnd.diff(now, "days");
 
             if (total > 0) {
-                str = "Falta(n) " + total + " día(s)";
+                str = "Faltan " + total + (total === 1 ? " día" : " días");
             } else if (total < 0) {
-                str = "Finalizó hace " + Math.abs(total) + " día(s)";
+                str = "Venció hace " + Math.abs(total) + (Math.abs(total) === 1 ? " día" : " días");
             } else {
                 str = "Hoy finaliza";
             }

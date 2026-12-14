@@ -5,12 +5,12 @@
                 <a href="/dashboard"><i class="fas fa-tachometer-alt"></i></a>
             </h2>
             <ol class="breadcrumbs">
-                <li class="active"><span>TRAMITES</span></li>
+                <li class="active"><span>TRÁMITES</span></li>
             </ol>
             <div class="right-wrapper pull-right">
                 <div class="btn-group flex-wrap">
                     <button
-                        class="btn btn-custom btn-sm mt-2 mr-2"
+                        class="btn btn-custom btn-sm mt-2 me-2"
                         type="button"
                         @click="onCreate"
                     >
@@ -21,7 +21,7 @@
         </div>
         <div class="card mb-0">
             <div class="card-header bg-info">
-                <h3 class="my-0">Todos los tramites</h3>
+                <h3 class="my-0">Todos los trámites</h3>
             </div>
             <div class="card-body">
                 <form class="row" @submit.prevent="onFilter">
@@ -97,15 +97,15 @@
 
                     <div class="col-lg-7 col-md-7 col-md-7 col-sm-12" style="margin-top:29px">
 
-                    <el-button class="submit" type="primary"
+                    <el-button type="primary"
                                native-type="submit"
                                 icon="el-icon-search" >Buscar</el-button>
 
                     <template v-if="items.length>0">
 
-                        <el-button class="submit" type="success"
-                                   @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exporta Excel</el-button>
-                        <el-button class="submit" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
+                        <el-button class="me-2" type="success"
+                                   @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
+                        <el-button type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button>
 
                     </template>
                     </div>
@@ -116,7 +116,7 @@
                         <thead>
                         <tr>
                             <th>#</th>
-                            <th>Numero de expediente</th>
+                            <th>Número de expediente</th>
                             <th>Fecha/Hora registro</th>
                             <th>Remitente</th>
                             <th>Proceso</th>

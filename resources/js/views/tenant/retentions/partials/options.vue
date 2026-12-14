@@ -13,7 +13,7 @@
 
         <div class="row" v-if="form.state_type_id == '05'">
             <div class="col-lg-12 col-md-12 col-sm-12 text-center font-weight-bold mt-3">
-                <button type="button" class="btn btn-lg btn-info waves-effect waves-light" @click="clickDownload()">
+                <button type="button" class="btn btn-lg btn-info" @click="clickDownload()">
                     <i class="fa fa-file-download"></i>
                 </button>
                 <p>Descargar CDR</p>

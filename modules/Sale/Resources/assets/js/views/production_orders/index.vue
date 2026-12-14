@@ -7,7 +7,7 @@
             </ol>
             <div class="right-wrapper pull-right">
                 <!-- <a :href="`/${resource}/create`" class="btn btn-custom btn-sm  mt-2 mr-2"><i class="fa fa-plus-circle"></i> Nuevo</a> -->
-                <a :href="`./contracts`" class="btn btn-custom btn-sm  mt-2 mr-2" title="Muestra los que no tienen fecha de entrega">Listar Contratos</a>
+                <a :href="`./contracts`" class="btn btn-custom btn-sm  mt-2 me-2" title="Muestra los que no tienen fecha de entrega">Listar Contratos</a>
             </div>
         </div>
         <div class="card mb-0">
@@ -55,13 +55,13 @@
                         <td>{{ row.number_full }} </td>
                         <td>{{ row.quotation_number_full }}</td>
                         <td class="text-center">{{ row.currency_type_id }}</td>
-                        <td class="text-right"  v-if="columns.total_exportation.visible" >{{ row.total_exportation }}</td>
-                        <td class="text-right" v-if="columns.total_free.visible">{{ row.total_free }}</td>
-                        <td class="text-right" v-if="columns.total_unaffected.visible">{{ row.total_unaffected }}</td>
-                        <td class="text-right" v-if="columns.total_exonerated.visible">{{ row.total_exonerated }}</td>
-                        <td class="text-right" v-if="columns.total_taxed.visible">{{ row.total_taxed }}</td>
-                        <td class="text-right" v-if="columns.total_igv.visible">{{ row.total_igv }}</td>
-                        <td class="text-right">{{ row.total }}</td>
+                        <td class="text-right"  v-if="columns.total_exportation.visible" >{{ formatDecimal(row.total_exportation) }}</td>
+                        <td class="text-right" v-if="columns.total_free.visible">{{ formatDecimal(row.total_free) }}</td>
+                        <td class="text-right" v-if="columns.total_unaffected.visible">{{ formatDecimal(row.total_unaffected) }}</td>
+                        <td class="text-right" v-if="columns.total_exonerated.visible">{{ formatDecimal(row.total_exonerated) }}</td>
+                        <td class="text-right" v-if="columns.total_taxed.visible">{{ formatDecimal(row.total_taxed) }}</td>
+                        <td class="text-right" v-if="columns.total_igv.visible">{{ formatDecimal(row.total_igv) }}</td>
+                        <td class="text-right">{{ formatDecimal(row.total) }}</td>
                          
 
                     </tr>
@@ -79,8 +79,10 @@
 <script>
 
     import DataTable from '@components/DataTable.vue'
+    import {decimalQuantity} from '@mixins/decimal-quantity'
 
     export default {
+        mixins: [decimalQuantity],
         props:['typeUser'],
         components: {DataTable},
         data() {

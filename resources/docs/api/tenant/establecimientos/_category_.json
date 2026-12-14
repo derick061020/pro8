@@ -1,0 +1,10 @@
+{
+  "label": "Establecimientos",
+  "icon": "building-store",
+  "position": 20,
+  "link": {
+    "type": "generated-index",
+    "slug": "establecimientos",
+    "description": "Locales de la empresa: alta, edición, logo y cambio del establecimiento del usuario."
+  }
+}

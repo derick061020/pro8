@@ -15,7 +15,7 @@
         @if($company->logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
             <td width="50%" class="text-center">
@@ -179,7 +179,7 @@
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-left align-top">{{ $row->item->unit_type_id }}</td>
+            <td class="text-left align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left">
 
                 @if($row->name_product_pdf)
@@ -201,7 +201,9 @@
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
             </td>
@@ -237,7 +239,7 @@
                         {{ number_format($supply->quantity, 0) }}
                     @endif
                 </td>
-                <td class="text-left align-top">{{ $supply->supply->unit_type_id }}</td>
+                <td class="text-left align-top">{{ func_unit_type_display($supply->supply->unit_type_id) }}</td>
                 <td class="text-left">
                     {{ $supply->supply->name }}
                     <br/><span style="font-size: 9px">Insumo</span>

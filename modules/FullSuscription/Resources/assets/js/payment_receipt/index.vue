@@ -115,15 +115,8 @@
                         </i>
                     </el-button>
                     <el-dropdown-menu slot="dropdown">
-                        <el-dropdown-item
-                            v-for="(column, index) in columns"
-                            :key="index"
-                        >
-                            <el-checkbox
-                                v-model="column.visible"
-                                @change="saveColumnVisibility"
-                                >{{ column.title }}</el-checkbox
-                            >
+                        <el-dropdown-item v-for="col in availableColumns" :key="col.key">
+                            <el-checkbox v-model="columns[col.key].visible" @change="saveColumnVisibility">{{ col.title }}</el-checkbox>
                         </el-dropdown-item>
                     </el-dropdown-menu>
                 </el-dropdown>
@@ -134,75 +127,71 @@
                     :extraquery="{ onlyFullSuscription: 1 }"
                 >
                 <tr slot="heading">
-                        <th class="text-center">N° Orden</th>
-                        <th class="text-start">Fecha Emisión</th>
-                        <th>Cliente</th>
-                        <th>Plan de suscripción</th>
-                        <th>Estado de la orden</th>
-                        <th class="text-end">F. del pago</th>
-                        <th class="text-end">Total</th>
-                        <th class="text-center">Comprobante</th>
-                    </tr>
+                    <template v-for="col in visibleColumns">
+                        <th v-if="col.key === 'order_number'" :key="col.key" class="text-center">N° Orden</th>
+                        <th v-if="col.key === 'date_of_issue'" :key="col.key" class="text-start">Fecha Emisión</th>
+                        <th v-if="col.key === 'customer'" :key="col.key">Cliente</th>
+                        <th v-if="col.key === 'plan'" :key="col.key">Plan de suscripción</th>
+                        <th v-if="col.key === 'status'" :key="col.key">Estado de la orden</th>
+                        <th v-if="col.key === 'date_of_payment'" :key="col.key" class="text-end">F. del pago</th>
+                        <th v-if="col.key === 'total'" :key="col.key" class="text-end">Total</th>
+                        <th v-if="col.key === 'receipt'" :key="col.key" class="text-center">Comprobante</th>
+                    </template>
+                </tr>
 
                     <tr></tr>
                     <tr slot-scope="{ index, row }">
-                        <!-- N° Orden -->
-                        <td class="text-center">
-                            <span v-if="row.order_number" class="order-number-badge">{{ row.order_number }}</span>
-                            <span v-else class="text-muted">—</span>
-                        </td>
-                        <!-- Fecha Emisión -->
-                        <td class="text-start">
-                            {{ formatDate(row.date_of_issue) }}
-                        </td>
-                        <!-- Cliente -->
-                        <td>
-                            {{ row.subscriptor_name }}
-                        </td>
-                        <!-- Plan -->
-                        <td>{{ row.plan_name }}</td>
-                        <!-- Estado -->
-                        <td>
-                            <span
-                                class="badge"
-                                :class="{
-                                    'badge-status--paid':     row.status_value === 'paid',
-                                    'badge-status--pending':  row.status_value === 'pending',
-                                    'badge-status--rejected': row.status_value === 'canceled' || row.status_value === 'rejected',
-                                    'badge-status--expired':  row.status_value === 'expired',
-                                }"
-                            >{{ row.status }}</span>
-                        </td>
-                        <!-- Fecha de pago -->
-                        <td class="text-end">{{ row.date_of_payment }}</td>
-                        <!-- Total -->
-                        <td class="text-end font-weight-bold">{{ row.total }}</td>
-                        <!-- Comprobante -->
-                        <td class="text-center">
-                            <div v-if="row.number_full" class="receipt-cell">
-                                <span class="receipt-number">{{ row.number_full }}</span>
-                                <a
-                                    v-if="row.download_pdf_a4"
-                                    :href="row.download_pdf_a4"
-                                    target="_blank"
-                                    class="receipt-pdf-link"
-                                    title="Descargar PDF"
+                        <template v-for="col in visibleColumns">
+                            <td v-if="col.key === 'order_number'" :key="col.key" class="text-center">
+                                <span v-if="row.order_number" class="order-number-badge">{{ row.order_number }}</span>
+                                <span v-else class="text-muted">—</span>
+                            </td>
+                            <td v-if="col.key === 'date_of_issue'" :key="col.key" class="text-start">
+                                {{ formatDate(row.date_of_issue) }}
+                            </td>
+                            <td v-if="col.key === 'customer'" :key="col.key">
+                                {{ row.subscriptor_name }}
+                            </td>
+                            <td v-if="col.key === 'plan'" :key="col.key">{{ row.plan_name }}</td>
+                            <td v-if="col.key === 'status'" :key="col.key">
+                                <span
+                                    class="badge"
+                                    :class="{
+                                        'badge-status--paid':     row.status_value === 'paid',
+                                        'badge-status--pending':  row.status_value === 'pending',
+                                        'badge-status--rejected': row.status_value === 'canceled' || row.status_value === 'rejected',
+                                        'badge-status--expired':  row.status_value === 'expired',
+                                    }"
+                                >{{ row.status }}</span>
+                            </td>
+                            <td v-if="col.key === 'date_of_payment'" :key="col.key" class="text-end">{{ row.date_of_payment }}</td>
+                            <td v-if="col.key === 'total'" :key="col.key" class="text-end font-weight-bold">{{ formatDecimalText(row.total) }}</td>
+                            <td v-if="col.key === 'receipt'" :key="col.key" class="text-center">
+                                <div v-if="row.number_full" class="receipt-cell">
+                                    <span class="receipt-number">{{ row.number_full }}</span>
+                                    <a
+                                        v-if="row.download_pdf_a4"
+                                        :href="row.download_pdf_a4"
+                                        target="_blank"
+                                        class="receipt-pdf-link"
+                                        title="Descargar PDF"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:-1px"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" /></svg>
+                                        Descargar PDF
+                                    </a>
+                                </div>
+                                <el-button
+                                    :loading="generatingIds.includes(row.id)"
+                                    v-else-if="row.status_value === 'paid'"
+                                    class="btn-generate"
+                                    @click="clickGenerate(row.id)"
+                                    title="Generar comprobante"
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:-1px"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" /></svg>
-                                    Descargar PDF
-                                </a>
-                            </div>
-                            <el-button
-                                :loading="generatingIds.includes(row.id)"
-                                v-else-if="row.status_value !== 'canceled'"
-                                class="btn-generate"
-                                @click="clickGenerate(row.id)"
-                                title="Generar comprobante"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:-1px"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M12 11v6" /><path d="M9 14h6" /></svg>
-                                Generar
-                            </el-button>
-                        </td>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:-1px"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M12 11v6" /><path d="M9 14h6" /></svg>
+                                    Generar
+                                </el-button>
+                            </td>
+                        </template>
                     </tr>
 
                 </data-table-payment-receipt-order>
@@ -250,6 +239,8 @@ import SaleNoteGenerate from "./partials/option_documents.vue";
 import ModalGenerateCPE from "./ModalGenerateCPE.vue";
 import { mapActions, mapState } from "vuex/dist/vuex.mjs";
 import { deletable } from "../../../../../../resources/js/mixins/deletable";
+import { decimalQuantity } from "@mixins/decimal-quantity";
+import { columnVisibility } from '@mixins/column-visibility'
 
 export default {
     // tenant-index-payment-receipt
@@ -258,7 +249,7 @@ export default {
         // 'typeUser',
         "configuration"
     ],
-    mixins: [deletable],
+    mixins: [deletable, decimalQuantity, columnVisibility('full_suscription_payment_receipt_index', { legacyKey: 'columnVisibilityPaymentreceipt' })],
     components: {
         //  DataTable,
         SaleNotePayments,
@@ -268,6 +259,12 @@ export default {
         // UploadToOtherServer
     },
     computed: {
+        availableColumns() {
+            return this.orderedColumns;
+        },
+        visibleColumns() {
+            return this.availableColumns.filter(col => col.visible);
+        },
         ...mapState([
             'config',
         ])
@@ -290,63 +287,14 @@ export default {
             saleNotesNewId: null,
             recordId: null,
             columns: {
-                total_paid: {
-                    title: "Pagado",
-                    visible: false
-                },
-
-                total_pending_paid: {
-                    title: "Por pagar",
-                    visible: false
-                }
-                /*
-                paid: {
-                    title: 'Estado de Pago',
-                    visible: false
-                },
-                /*
-
-                due_date: {
-                    title: 'Fecha de Vencimiento',
-                    visible: false
-                },
-                total_free: {
-                    title: 'T.Gratuito',
-                    visible: false
-                },
-                total_exportation: {
-                    title: 'T.Exportación',
-                    visible: false
-                },
-                total_unaffected: {
-                    title: 'T.Inafecto',
-                    visible: false
-                },
-                total_exonerated: {
-                    title: 'T.Exonerado',
-                    visible: false
-                },
-                total_taxed: {
-                    title: 'T.Gravado',
-                    visible: false
-                },
-                total_igv: {
-                    title: 'T.IGV',
-                    visible: false
-                },
-                type_period: {
-                    title: 'Tipo Periodo',
-                    visible: true
-                },
-                quantity_period: {
-                    title: 'Cantidad Periodo',
-                    visible: true
-                },
-                license_plate: {
-                    title: 'Placa',
-                    visible: true
-                },
-                */
+                order_number:    { title: "N° Orden", visible: true, order: 0 },
+                date_of_issue:   { title: "Fecha Emisión", visible: true, order: 1 },
+                customer:        { title: "Cliente", visible: true, order: 2 },
+                plan:            { title: "Plan de suscripción", visible: true, order: 3 },
+                status:          { title: "Estado de la orden", visible: true, order: 4 },
+                date_of_payment: { title: "F. del pago", visible: true, order: 5 },
+                total:           { title: "Total", visible: true, order: 6 },
+                receipt:         { title: "Comprobante", visible: true, order: 7 },
             }
         };
     },
@@ -382,20 +330,6 @@ export default {
             return parsedDate.isValid()
                 ? parsedDate.format("DD-MM-YYYY")
                 : null;
-        },
-        saveColumnVisibility() {
-            localStorage.setItem(
-                "columnVisibilityPaymentreceipt",
-                JSON.stringify(this.columns)
-            );
-        },
-        loadColumnVisibility() {
-            const savedColumns = localStorage.getItem(
-                "columnVisibilityPaymentreceipt"
-            );
-            if (savedColumns) {
-                this.columns = JSON.parse(savedColumns);
-            }
         },
         ...mapActions(["loadConfiguration"]),
         getStatistics() {
@@ -480,8 +414,9 @@ export default {
                     this.$message.error(response.data.message || 'Error al generar el comprobante. Por favor, intente nuevamente o contacte con soporte.');
                 }
                 this.generatingIds = this.generatingIds.filter(id => id !== recordId);
-            }).catch(() => {
-                this.$message.error('Error al generar el comprobante. Por favor, intente nuevamente o contacte con soporte.');
+            }).catch((error) => {
+                const message = error.response && error.response.data && error.response.data.message;
+                this.$message.error(message || 'Error al generar el comprobante. Por favor, intente nuevamente o contacte con soporte.');
                 this.generatingIds = this.generatingIds.filter(id => id !== recordId);
             });
         },

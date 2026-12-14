@@ -3,8 +3,11 @@
 namespace Modules\Report\Http\Resources;
 
 use Illuminate\Http\Resources\Json\ResourceCollection;
-use Modules\BusinessTurn\Models\DocumentHotel;
 
+/**
+ * Las filas llegan ya normalizadas desde ReportDocumentHotelController::hydrateRows
+ * (document_hotels y estadías de la recepción del hotel con el mismo formato).
+ */
 class DocumentHotelCollection extends ResourceCollection
 {
 
@@ -12,30 +15,30 @@ class DocumentHotelCollection extends ResourceCollection
     public function toArray($request) {
 
 
-        return $this->collection->transform(function(DocumentHotel $row, $key){
+        return $this->collection->transform(function($row, $key){
 
-            $document = $row->document;
-            $items = $document->items;
-
+            $row = (array) $row;
 
             return [
-                'id' => $row->id,
-                'name' => $row->name,
-                'number' => $row->number,
-                'identity_document_type_description' => $row->identity_document_type->description,
-                'sex' => $row->sex,
-                'age' => $row->age,
-                'civil_status' => $row->civil_status,
-                'ocupation' => $row->ocupation,
-                'nacionality' =>  $row->nacionality,
-                'origin' =>  $row->origin,
-                'room_number' => $row->room_number,
-                'date_entry' => $row->date_entry,
-                'time_entry' => $row->time_entry,
-                'date_exit' => $row->date_exit,
-                'time_exit' => $row->time_exit,
-                'document' => $row->document->number_full,
-                'items' => $items,
+                'id' => $row['id'] ?? null,
+                'source' => $row['source'] ?? null,
+                'name' => $row['name'] ?? null,
+                'number' => $row['number'] ?? null,
+                'identity_document_type_description' => $row['identity_document_type_description'] ?? null,
+                'sex' => $row['sex'] ?? null,
+                'age' => $row['age'] ?? null,
+                'civil_status' => $row['civil_status'] ?? null,
+                'ocupation' => $row['ocupation'] ?? null,
+                'nacionality' =>  $row['nacionality'] ?? null,
+                'origin' =>  $row['origin'] ?? null,
+                'room_number' => $row['room_number'] ?? null,
+                'date_entry' => $row['date_entry'] ?? null,
+                'time_entry' => $row['time_entry'] ?? null,
+                'date_exit' => $row['date_exit'] ?? null,
+                'time_exit' => $row['time_exit'] ?? null,
+                'document' => $row['document'] ?? null,
+                'total' => $row['total'] ?? null,
+                'items' => $row['items'] ?? [],
 
 
             ];

@@ -15,19 +15,23 @@
                             >
                                 {{ see_more ? "Ocultar filtros" : "Mostrar filtros" }}
                             </el-button>
-                            <el-button v-if="hasActiveFilters" class="submit ms-2 mb-2" type="info" @click.prevent="cleanInputs"  icon="el-icon-refresh">Limpiar </el-button>  
-                            <div class="d-flex align-items-end justify-content-start ms-2 mb-2">
+                            <el-button v-if="hasActiveFilters" class="ms-2 mb-2" type="info" @click.prevent="cleanInputs"  icon="el-icon-refresh">Limpiar </el-button>  
+                            <div class="d-flex align-items-end justify-content-start ms-2 mb-2 documents-legend">
                                 <div class="d-flex align-items-end gap-1">
                                     <span class="bg-tickets legend-cube d-flex" style="margin-bottom: 2px;"></span>
                                     <span style="line-height: normal;">Boletas</span>
                                 </div>
-                                <div class="d-flex align-items-end ms-3 gap-1">
+                                <div v-if="!isNrus" class="d-flex align-items-end ms-3 gap-1">
                                     <span class="bg-invoices legend-cube d-flex" style="margin-bottom: 2px;"></span>
                                     <span style="line-height: normal;">Facturas</span>
                                 </div>
                                 <div class="d-flex align-items-end ms-3 gap-1">
                                     <span class="bg-credit-notes legend-cube d-flex" style="margin-bottom: 2px;"></span>
                                     <span style="line-height: normal;">Notas de crédito</span>
+                                </div>
+                                <div class="d-flex align-items-end ms-3 gap-1">
+                                    <span class="bg-debit-notes legend-cube d-flex" style="margin-bottom: 2px;"></span>
+                                    <span style="line-height: normal;">Notas de débito</span>
                                 </div>
                             </div>                          
                         </div>
@@ -174,7 +178,7 @@
                         </div>
                     </div>
                     <div class="col-md-10 col-sm-12 d-flex mt-2">
-                        <el-button class="submit me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
+                        <el-button class="me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
                         <el-checkbox v-model="auto_hide_filters" class="d-flex align-items-center" >Ocultar filtros al buscar</el-checkbox>
                     </div>
 
@@ -191,7 +195,7 @@
                         {{row.name}}
                     </div>
                     <div class="col-md-6 text-end">
-                        {{row.total}}
+                        {{ formatDecimalText(row.total) }}
                     </div>
                 </div>
                 </div>
@@ -246,8 +250,10 @@ import moment from 'moment'
 import queryString from 'query-string'
 import $ from 'jquery'
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
+import {decimalQuantity} from "@mixins/decimal-quantity";
 
 export default {
+        mixins: [decimalQuantity],
         props: {
             resource: String,
         },
@@ -308,6 +314,9 @@ export default {
                     plate_numbers: null,
                 }
                 return Object.keys(defaults).some(key => this.search[key] !== defaults[key])
+            },
+            isNrus() {
+                return !!(this.config && this.config.is_nrus);
             },
         },
         watch: {

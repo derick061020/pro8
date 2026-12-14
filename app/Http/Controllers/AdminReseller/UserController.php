@@ -79,6 +79,7 @@ class UserController extends Controller
                 'password' => ['required', 'string', 'min:6', 'confirmed'],
                 'status' => ['nullable', 'boolean'],
                 'can_create_clients' => ['nullable', 'boolean'],
+                'is_master' => ['nullable', 'boolean'],
                 'module_permissions' => ['present', 'array'],
                 'module_permissions.*' => ['string', Rule::in($allowed)],
                 'client_ids' => ['present', 'array'],
@@ -107,7 +108,7 @@ class UserController extends Controller
                 'reseller_id' => $resellerId,
                 'status' => $data['status'] ?? true,
                 'can_create_clients' => $data['can_create_clients'] ?? false,
-                'is_master' => $isFirstAdministrator,
+                'is_master' => $isFirstAdministrator || !empty($data['is_master']),
                 'module_permissions' => ResellerSystemAdminModules::normalizePermissions($data['module_permissions']),
             ]);
 
@@ -141,6 +142,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', $this->systemUserUniqueEmailRule($administrator)],
             'status' => ['required', 'boolean'],
             'can_create_clients' => ['nullable', 'boolean'],
+            'is_master' => ['nullable', 'boolean'],
             'module_permissions' => ['present', 'array'],
             'module_permissions.*' => ['string', Rule::in($allowed)],
             'client_ids' => ['present', 'array'],
@@ -176,6 +178,10 @@ class UserController extends Controller
             $administrator->status = $data['status'];
             $administrator->can_create_clients = $data['can_create_clients'] ?? false;
             $administrator->module_permissions = ResellerSystemAdminModules::normalizePermissions($data['module_permissions']);
+
+            if (array_key_exists('is_master', $data) && $data['is_master'] !== null) {
+                $administrator->is_master = (bool) $data['is_master'];
+            }
 
             if (!empty($data['password'] ?? null)) {
                 $administrator->password = Hash::make($data['password']);

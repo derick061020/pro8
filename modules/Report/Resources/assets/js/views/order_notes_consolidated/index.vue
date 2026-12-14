@@ -29,7 +29,7 @@
                                 <td  class="text-start">{{row.customer}}</td>
                                 <td  class="text-start">{{row.item_description}}</td>
                                 <td  class="text-center">{{row.item_quantity}}</td>
-                                <td  class="text-center">S/ {{row.total}}</td>
+                                <td  class="text-center">S/ {{formatDecimal(row.total)}}</td>
                             </tr>
                             
                         </data-table>
@@ -45,8 +45,10 @@
 <script>
  
     import DataTable from '../../components/DataTableOrderNotesConsolidated.vue'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
-    export default { 
+    export default {
+        mixins: [decimalQuantity],
         components: {DataTable},
         data() {
             return {

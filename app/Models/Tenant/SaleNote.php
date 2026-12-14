@@ -2,8 +2,12 @@
 
     namespace App\Models\Tenant;
 
+    use App\Helpers\CacheHelper;
+
     use App\Models\Tenant\Catalogs\CurrencyType;
     use App\Models\Tenant\Catalogs\DocumentType;
+    use App\Models\Tenant\Catalogs\District;
+    use App\Traits\ApiResourceFindTrait;
     use App\Traits\SellerIdTrait;
     use Carbon\Carbon;
     use Hyn\Tenancy\Traits\UsesTenantConnection;
@@ -139,6 +143,7 @@ use Modules\Sale\Models\Agent;
         use UsesTenantConnection;
         use SellerIdTrait;
         use FinanceTrait;
+        use ApiResourceFindTrait;
 
         protected $with = [
             'user',
@@ -148,6 +153,23 @@ use Modules\Sale\Models\Agent;
             'items',
             'payments'
         ];
+
+        /**
+         * Pagos ya consultados por preloadCollectionData() para los listados.
+         * No es una columna: no se guarda ni se incluye al serializar el modelo.
+         *
+         * @var Collection|null
+         */
+        public $preloaded_payments = null;
+
+        /**
+         * Tambien resueltos por preloadCollectionData(): plataformas web de los items,
+         * comprobantes referenciados por document_id y si ya se envio a otro servidor.
+         * null = sin precargar (se consulta como siempre).
+         */
+        public $preloaded_web_platforms = null;
+        public $preloaded_documents_by_id = null;
+        public $preloaded_already_sent = null;
 
         protected $appends = ['date_of_due'];
 
@@ -288,6 +310,17 @@ use Modules\Sale\Models\Agent;
 
         ];
 
+        protected static function booted()
+        {
+            static::saved(function ($model) {
+                CacheHelper::flush(['sale_note_list']);
+            });
+
+            static::deleted(function ($model) {
+                CacheHelper::flush(['sale_note_list']);
+            });
+        }
+
         public static function boot()
         {
             parent::boot();
@@ -348,6 +381,147 @@ use Modules\Sale\Models\Agent;
         public function getDateOfDueAttribute()
         {
             return isset($this->attributes['due_date']) ? $this->attributes['due_date'] : null;
+        }
+
+        /**
+         * Descuento total con IGV para plantillas PDF (DESCUENTO TOTAL).
+         * Misma lógica que Document: las plantillas de NV usan $document->total_discount_with_igv.
+         *
+         * @return float
+         */
+        public function getTotalDiscountWithIgvAttribute()
+        {
+            return Document::discountsWithIgvBreakdown($this)['total'];
+        }
+
+        /**
+         * Parte del descuento con IGV que redujo la base imponible (ya descontada del subtotal).
+         * Misma lógica que Document.
+         *
+         * @return float
+         */
+        public function getTotalDiscountBaseWithIgvAttribute()
+        {
+            return Document::discountsWithIgvBreakdown($this)['base'];
+        }
+
+        /**
+         * Datos esenciales de la nota de venta para consumo por API.
+         *
+         * Mismo criterio de descuentos que en Document: los que traen
+         * from_global_distribution provienen de repartir el descuento global entre los
+         * items, asi que se acumulan aparte y no se mezclan con el descuento de la linea.
+         *
+         * @return array
+         */
+        public function getApiResourceFind()
+        {
+            $global_discount = 0;
+
+            $items = $this->items->map(function ($row) use (&$global_discount) {
+                $item_discount = 0;
+
+                foreach (($row->discounts ?: []) as $discount) {
+                    // discount_type_id "00" guarda el importe sin IGV.
+                    $amount = $discount->discount_type_id == '00'
+                        ? ($discount->amount_without_rounded ?? $discount->amount) * 1.18
+                        : $discount->amount;
+
+                    if (!empty($discount->from_global_distribution)) {
+                        $global_discount += $amount;
+                    } else {
+                        $item_discount += $amount;
+                    }
+                }
+
+                return [
+                    'quantity'       => (float) $row->quantity,
+                    'unit_type_id'   => optional($row->item)->unit_type_id,
+                    'internal_id'    => optional($row->item)->internal_id,
+                    'description'    => $row->name_product_pdf ?: optional($row->item)->description,
+                    'unit_price'     => round((float) $row->unit_price, 2),
+                    // Solo el descuento propio de la linea, sin la parte repartida del global.
+                    'total_discount' => round($item_discount, 2),
+                    'total'          => round((float) $row->total, 2),
+                ];
+            })->values()->all();
+
+            return [
+                'id'                     => $this->id,
+                'prefix'                 => $this->prefix,
+                'series'                 => $this->series,
+                'number'                 => $this->number,
+                'document_type_id'       => $this->document_type_id,
+                'date_of_issue'          => optional($this->date_of_issue)->format('Y-m-d'),
+                'time_of_issue'          => $this->time_of_issue,
+                'date_of_due'            => $this->date_of_due,
+                'currency_type_id'       => $this->currency_type_id,
+
+                'customer_name'          => optional($this->customer)->name,
+                'customer_number'        => optional($this->customer)->number,
+                'customer_address'       => $this->getApiResourceCustomerAddress(),
+
+                // Operaciones segun su afectacion al IGV.
+                'total_taxed'            => round((float) $this->total_taxed, 2),
+                'total_exonerated'       => round((float) $this->total_exonerated, 2),
+                'total_unaffected'       => round((float) $this->total_unaffected, 2),
+                'total_exportation'      => round((float) $this->total_exportation, 2),
+                'total_free'             => round((float) $this->total_free, 2),
+
+                'total_igv'              => round((float) $this->total_igv, 2),
+                'subtotal'               => round((float) $this->subtotal, 2),
+                // Descuento global (con IGV), reconstruido desde los items.
+                'total_discount_global'  => round($global_discount, 2),
+                'total'                  => round((float) $this->total, 2),
+
+                'items'                  => $items,
+                // La tabla sale_notes tiene estas columnas y las plantillas pdf las
+                // imprimen; se agregan para igualar el contrato de los demas "find".
+                'observations'           => $this->observation,
+                'terms_condition'        => $this->terms_condition,
+                'legends'                => $this->legends,
+
+                // Pie de la representacion impresa (plantilla modern-2027): cajero,
+                // vendedor y pagos aplicados. La nota de venta no tiene hash ni
+                // condicion de pago: su plantilla cierra con SALDO.
+                'user_name'                       => optional($this->user)->name,
+                // Solo id y nombre: el modelo User completo exponía password, api_token y PIN.
+                'seller'                          => $this->seller ? ['id' => $this->seller->id, 'name' => $this->seller->name] : null,
+                'payment_method_type_id'          => $this->payment_method_type_id,
+                'payment_method_type_description' => optional($this->payment_method_type)->description,
+                'payments'                        => $this->buildApiResourcePayments($this->payments),
+            ];
+        }
+
+        /**
+         * Arma la direccion del cliente igual que las plantillas PDF: la direccion
+         * registrada mas distrito, provincia y departamento, sin partes vacias.
+         *
+         * @return string|null
+         */
+        private function getApiResourceCustomerAddress()
+        {
+            $customer = $this->customer;
+
+            if (!$customer) {
+                return null;
+            }
+
+            $ubigeo = (isset($customer->district_id) && $customer->district_id !== '-')
+                ? District::find($customer->district_id)
+                : null;
+
+            $parts = [
+                $customer->address ?? null,
+                optional($customer->district)->description ?: optional($ubigeo)->description,
+                optional($customer->province)->description ?: optional(optional($ubigeo)->province)->description,
+                optional($customer->department)->description
+                    ?: optional(optional(optional($ubigeo)->province)->department)->description,
+            ];
+
+            $parts = array_filter($parts, fn ($part) => !empty(trim((string) $part)));
+
+            return $parts ? implode(', ', $parts) : null;
         }
 
         /**
@@ -708,6 +882,19 @@ use Modules\Sale\Models\Agent;
         }
 
         /**
+         * @param $query
+         * @param $params
+         *
+         * @return mixed
+         */
+        public function scopeWhereValuedKardexFormatSunat($query, $params)
+        {
+            return $query->whereStateTypeAccepted()
+                ->whereTypeUser()
+                ->whereBetween('date_of_issue', [$params->date_start, $params->date_end]);
+        }
+
+        /**
          * @return BelongsTo
          */
         public function quotation()
@@ -718,6 +905,27 @@ use Modules\Sale\Models\Agent;
         /**
          * @return BelongsTo
          */
+        /**
+         * Venta fiada: condicion "credito" o un metodo marcado como credito.
+         *
+         * Antes solo contaba el metodo 09, y una nota de venta a credito
+         * registrada con "A 30 dias" no figuraba como credito en ningun lado.
+         *
+         * @return bool
+         */
+        public function isCreditSale()
+        {
+            if ((string) $this->payment_condition_id === '02' || (string) $this->payment_method_type_id === '09') {
+                return true;
+            }
+
+            try {
+                return (bool) optional($this->payment_method_type)->is_credit;
+            } catch (\Throwable $e) {
+                return false;
+            }
+        }
+
         public function payment_method_type()
         {
             return $this->belongsTo(PaymentMethodType::class);
@@ -738,25 +946,10 @@ use Modules\Sale\Models\Agent;
          */
         public function getBtnGenerate($total_documents)
         {
-            if($total_documents > 0)
-            {
-                $btn_generate = false;
-            }
-            else
-            {
-                // si proviene de un pedido o registro externo que afecta inventario se deshabilita la opcion editar
-                // si se habilita se deben controlar los movimientos que afectan a inventario
-                if($this->isGeneratedFromExternalRecord())
-                {
-                    $btn_generate = false;
-                }
-                else
-                {
-                    $btn_generate = true;
-                }
-            }
-
-            return $btn_generate;
+            // Editar disponible mientras no tenga CPE generado.
+            // Antes se ocultaba también si venía de pedido (order_note_id) por inventario;
+            // el update de stock ya evita doble descuento cuando hay order_note_id.
+            return $total_documents <= 0;
         }
 
 
@@ -765,13 +958,82 @@ use Modules\Sale\Models\Agent;
          *
          * @return array
          */
+        /**
+         * Carga de una sola vez lo que getCollectionData() lee por cada registro.
+         * Usado por los listados (collections) antes de transformar las filas.
+         *
+         * @param  Collection $records
+         * @return void
+         */
+        public static function preloadCollectionData($records)
+        {
+            if ($records->isEmpty()) return;
+
+            // loadMissing respeta lo que el controlador ya haya cargado
+            $records->loadMissing([
+                'documents',
+                'person.addresses',
+                'person.person_type',
+                'person.seller',
+                'person.zone',
+                'seller',
+                'quotation.sale_opportunity',
+                'agent',
+                'fee',
+                'dispatch_sale',
+            ]);
+
+            // Se consultan aparte de la relacion `payments` para no alterar lo que se serializa en `sale_note`
+            $payments = SaleNotePayment::whereIn('sale_note_id', $records->pluck('id')->all())
+                            ->with(['global_payment', 'payment_file'])
+                            ->get()
+                            ->groupBy('sale_note_id');
+
+            // Plataformas web de todos los items del listado en una sola consulta
+            $web_platform_table_name = (new WebPlatform())->getTable();
+            $item_table_name = (new Item())->getTable();
+            $item_ids = $records->flatMap(function ($record) {
+                return $record->items->pluck('item_id');
+            })->filter()->unique()->values()->all();
+            $web_platforms = empty($item_ids) ? new Collection() : WebPlatform::leftJoin('items', "$web_platform_table_name.id", '=', "$item_table_name.web_platform_id")
+                            ->select("$web_platform_table_name.id", "$web_platform_table_name.name", "$item_table_name.id as preload_item_id")
+                            ->wherein("$item_table_name.id", $item_ids)
+                            ->get();
+
+            // Comprobantes referenciados por document_id cuando la relacion documents esta vacia
+            $document_ids = $records->filter(function ($record) {
+                return !empty($record->document_id) && $record->documents->count() < 1;
+            })->pluck('document_id')->unique()->values()->all();
+            $documents = empty($document_ids) ? new Collection() : Document::whereIn('id', $document_ids)->get()->keyBy('id');
+
+            $already_sent = (auth()->user() && auth()->user()->type === 'admin')
+                            ? SaleNoteMigration::whereIn('sale_notes_id', $records->pluck('id')->all())->where('success', true)->pluck('sale_notes_id')->flip()
+                            : null;
+
+            $records->each(function ($record) use ($payments, $web_platforms, $documents, $already_sent) {
+                $record->preloaded_payments = $payments->get($record->id, new Collection());
+
+                $record_item_ids = $record->items->pluck('item_id')->all();
+                $record->preloaded_web_platforms = new Collection($web_platforms->filter(function ($row) use ($record_item_ids) {
+                    return in_array($row->preload_item_id, $record_item_ids);
+                })->map(function ($row) {
+                    // misma forma que devuelve getPlatformThroughItems(): solo id y name
+                    return (new WebPlatform())->newFromBuilder(['id' => $row->id, 'name' => $row->name]);
+                })->values()->all());
+
+                $record->preloaded_documents_by_id = $documents;
+
+                if ($already_sent !== null) $record->preloaded_already_sent = $already_sent->has($record->id);
+            });
+        }
+
         public function getCollectionData(Configuration $configuration = null)
         {
             if ($configuration == null) {
                 $configuration = Configuration::first();
             }
             $total_paid = number_format($this->payments->sum('payment'), 2, '.', '');
-            $total_pending_paid = number_format($this->total - $total_paid, 2, '.', '');
+            $total_pending_paid = number_format(max(0, $this->total - $total_paid), 2, '.', '');
             $document_id = $this->document_id;
             // Normalmente, un documento tendrá el id de la NV,
             // cuando se hace un CPE a partir de varias NV,
@@ -779,7 +1041,11 @@ use Modules\Sale\Models\Agent;
             /** @var Collection $documents */
             $documents = $this->documents;
             if ( !empty($document_id) && $documents->count() < 1) {
-                $documents = Document::where('id', $document_id)->get();
+                if ($this->preloaded_documents_by_id !== null) {
+                    $documents = new Collection($this->preloaded_documents_by_id->only([$document_id])->values()->all());
+                } else {
+                    $documents = Document::where('id', $document_id)->get();
+                }
             }
             $total_documents = $documents->count();
 
@@ -799,15 +1065,17 @@ use Modules\Sale\Models\Agent;
             }
             $canSentToOtherServer = false;
             if ($configuration->isSendDataToOtherServer() == true && auth()->user()->type === 'admin') {
-                $alreadySent = SaleNoteMigration::where([
-                    'sale_notes_id' => $this->id,
-                    'success' => true
-                ])->first();
+                $alreadySent = ($this->preloaded_already_sent !== null)
+                    ? $this->preloaded_already_sent
+                    : SaleNoteMigration::where([
+                        'sale_notes_id' => $this->id,
+                        'success' => true
+                    ])->first();
                 if ($alreadySent == false) {
                     $canSentToOtherServer = true;
                 }
             }
-            $web_platforms = $this->getPlatformThroughItems();
+            $web_platforms = $this->preloaded_web_platforms ?? $this->getPlatformThroughItems();
             $child_name = '';
             $child_number = '';
             $customer = $this->customer;
@@ -839,7 +1107,7 @@ use Modules\Sale\Models\Agent;
             }
             */
 
-            $date_pay=$this->payments()->select('date_of_payment')->get();
+            $date_pay = $this->preloaded_payments ?? $this->payments()->select('date_of_payment')->get();
 
             $date_of_pay='';
             if (count($date_pay)>0) {
@@ -853,6 +1121,7 @@ use Modules\Sale\Models\Agent;
             return [
                 'id' => $this->id,
                 'soap_type_id' => $this->soap_type_id,
+                'fee' => $this->fee,
                 'external_id' => $this->external_id,
                 'date_of_issue' => $this->date_of_issue->format('Y-m-d'),
                 'time_of_issue' => $this->time_of_issue,
@@ -909,7 +1178,6 @@ use Modules\Sale\Models\Agent;
                 'print_ticket' => url('') . "/sale-notes/print/{$this->external_id}/ticket",
                 'print_a5' => url('') . "/sale-notes/print/{$this->external_id}/a5",
                 'print_ticket_58' => url('') . "/sale-notes/print/{$this->external_id}/ticket_58",
-                'print_ticket_50' => $this->getUrlPrintByFormat('ticket_50'),
                 'purchase_order' => $this->purchase_order,
                 'due_date' => $due_date,
                 'sale_note' => $this,
@@ -926,7 +1194,7 @@ use Modules\Sale\Models\Agent;
                 'customer_telephone' => optional($this->person)->telephone,
                 'seller' => $this->seller,
                 'filename' => $this->filename,
-                'seller_name'                     => ((int)$this->seller_id !=0)?$this->seller->name:'',
+                'seller_name'                     => ((int)$this->seller_id !=0) ? (optional($this->seller)->name ?? '') : '', // vendedor borrado
 
                 'status_dispatch' => $this->getStatusDispatch(),
                 'customer_region' => $this->customer->department->description ?? null,
@@ -938,8 +1206,33 @@ use Modules\Sale\Models\Agent;
                 'custom_fields_data' => $this->custom_fields_data,
                 'total_discount' => $this->generalApplyNumberFormat($this->total_discount),
                 'items_for_report' => $this->getItemsforReport(),
+                'source_module' => $this->source_module,
+                'source_module_description' => $this->getSourceModuleDescription(),
 
             ];
+        }
+
+        /**
+         * Etiqueta legible del origen del documento (Mozo, panel, app, etc.).
+         *
+         * @return string
+         */
+        public function getSourceModuleDescription()
+        {
+            $labels = [
+                'WEB' => 'Panel web',
+                'MOZO' => 'Mozo',
+                'VENDEYA' => 'Vendeya',
+                'APP' => 'App móvil',
+                'HOTEL' => 'Hotel',
+                'POS' => 'POS',
+            ];
+
+            if (empty($this->source_module)) {
+                return '—';
+            }
+
+            return $labels[$this->source_module] ?? $this->source_module;
         }
 
 
@@ -1027,8 +1320,9 @@ use Modules\Sale\Models\Agent;
          */
         public function getTransformPayments()
         {
-            $payments = $this->payments()->get();
-            return $payments->transform(function ($row, $key) {
+            // map (no transform) para no modificar los pagos precargados
+            $payments = $this->preloaded_payments ?? $this->payments()->get();
+            return $payments->map(function ($row, $key) {
                 /** @var SaleNotePayment $row */
                 return [
                     'id' => $row->id,
@@ -1349,6 +1643,21 @@ use Modules\Sale\Models\Agent;
         }
 
         /**
+         * Propina que el cliente pago junto con la venta y esta dentro de los pagos.
+         *
+         * La solo anotada o la de antes de la marca (null) no se suma: sus pagos no
+         * la incluyen o no se puede saber.
+         *
+         * @return float
+         */
+        public function collectedTipAmount()
+        {
+            $tip = $this->tip;
+
+            return ($tip && $tip->collected === true) ? max(0, round((float) $tip->total, 2)) : 0.0;
+        }
+
+        /**
          *
          * Filtros para reportes de comisiones
          * Usado en:
@@ -1516,7 +1825,8 @@ use Modules\Sale\Models\Agent;
          */
         public function getChangePayment()
         {
-            return ($this->total - $this->payments->sum('payment')) - $this->payments->sum('change');
+            // La propina cobrada esta dentro de los pagos: no es vuelto.
+            return ($this->total + $this->collectedTipAmount() - $this->payments->sum('payment')) - $this->payments->sum('change');
         }
 
         /**
@@ -1747,11 +2057,8 @@ use Modules\Sale\Models\Agent;
 
             if($this->isPointSystem())
             {
-                $point_system_data = $this->point_system_data;
-                $total = $this->total;
-
-                $value_quantity_points = ($total / $point_system_data->point_system_sale_amount) * $point_system_data->quantity_of_points;
-                $calculate_quantity_points = $point_system_data->round_points_of_sale ? intval($value_quantity_points) : round($value_quantity_points, 2);
+                // redondeo siempre hacia abajo, igual que al registrar los puntos
+                $calculate_quantity_points = \Modules\Sale\Services\PointSystemService::earnedPointsForSale($this);
             }
 
             return $calculate_quantity_points;

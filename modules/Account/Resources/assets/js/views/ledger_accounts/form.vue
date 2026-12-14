@@ -34,7 +34,7 @@
                     </div>
                     <div class="form-actions  pt-2">
     
-                        <el-button class="submit"
+                        <el-button
                                    type="success"
                                    @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel"></i> Exporta Excel
                         </el-button>

@@ -28,7 +28,17 @@
                     <tr slot-scope="{ index, row }" :class="{'text-danger': (row.state_type_id === '11'), 'text-warning': (row.state_type_id === '13'), 'border-light': (row.state_type_id === '01'), 'border-left border-info': (row.state_type_id === '03'), 'border-left border-success': (row.state_type_id === '05'), 'border-left border-secondary': (row.state_type_id === '07'), 'border-left border-dark': (row.state_type_id === '09'), 'border-left border-danger': (row.state_type_id === '11'), 'border-left border-warning': (row.state_type_id === '13')}">
                         <!-- <td>{{ index }}</td> -->
                         <td class="text-start">{{ row.date_of_issue }}</td>
-                        <td>{{ row.customer_name }}</td>
+                        <td>
+                            <span
+                                class="income-customer-link"
+                                role="button"
+                                tabindex="0"
+                                @click="clickDetail(row)"
+                                @keyup.enter.prevent="clickDetail(row)"
+                            >
+                                {{ row.customer_name }}
+                            </span>
+                        </td>
                         <td >{{ row.number }}<br/>
                             <small v-text="row.income_type_description"></small><br/>
                         </td>
@@ -42,23 +52,24 @@
                             >Pagos</button>
                         </td> -->
                         <td class="text-center">{{ row.currency_type_id }}</td>
-                        <td class="text-end">{{ row.total }}</td>
+                        <td class="text-end">{{ formatDecimal(row.total) }}</td>
 
-                        <td class="text-end">
+                        <td class="text-end" @click.stop>
                             
-                            <button type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-primary m-1__2 me-1"
+                            <button type="button" style="min-width: 41px" class="btn btn-xs btn-primary btn-shad m-1__2 me-1"
                                     @click.prevent="clickPrint(row.external_id)">
-                                    <i class="fas fa-print"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-printer"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4" /></svg>
                             </button>
 
-                            <button type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-info m-1__2 me-1"
-                                    @click.prevent="clickPayment(row.id)">
-                                    <i class="fa fa-search"></i>
+                            <button type="button" style="min-width: 41px" class="btn btn-xs btn-info btn-shad m-1__2 me-1"
+                                    title="Ver detalle"
+                                    @click.prevent="clickDetail(row)">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-search"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
                             </button>
-                            <button type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-danger m-1__2 me-1"
+                            <button type="button" class="btn btn-xs btn-danger btn-shad m-1__2 me-1"
                                     @click.prevent="clickVoided(row.id)"
                                     v-if="row.state_type_id === '05'">
-                                    <i class="fa fa-trash"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                             </button>
                         </td>
 
@@ -69,12 +80,36 @@
 
             <income-payments :showDialog.sync="showDialogPayments"
                                :recordId="recordId"></income-payments>
+
+            <income-detail-drawer
+                :showDrawer.sync="showDetailDrawer"
+                :recordId="detailRecordId"
+                :initialRow.sync="detailInitialRow"
+                :resource="resource"
+                @payments="openPaymentsFromDrawer"
+            ></income-detail-drawer>
   
  
         </div>
     </div>
 
 </template>
+<style scoped>
+.income-customer-link {
+    color: inherit;
+    cursor: pointer;
+    font-weight: inherit;
+    text-decoration: underline;
+}
+
+.income-customer-link:hover,
+.income-customer-link:focus {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: underline;
+    outline: none;
+}
+</style>
 <style>
 @media only screen and (max-width: 485px){
     .filter-container{
@@ -92,17 +127,22 @@
     import DataTable from '@components/DataTableResource.vue'
     import {deletable} from '@mixins/deletable'
     import IncomePayments from './partials/payments.vue'
+    import IncomeDetailDrawer from './partials/detail-drawer.vue'
+    import {decimalQuantity} from '@mixins/decimal-quantity'
 
     export default {
-        mixins: [deletable],
-        components: {DataTable, IncomePayments},
+        mixins: [deletable, decimalQuantity],
+        components: {DataTable, IncomePayments, IncomeDetailDrawer},
         data() {
             return {
                 showDialogVoided: false,
                 resource: 'finances/income',
                 showDialogPayments: false,
                 recordId: null,
-                showDialogOptions: false
+                showDialogOptions: false,
+                showDetailDrawer: false,
+                detailRecordId: null,
+                detailInitialRow: null
             }
         },
         created() {
@@ -132,6 +172,15 @@
             clickPayment(recordId) {
                 this.recordId = recordId;
                 this.showDialogPayments = true;
+            },
+            clickDetail(row) {
+                this.detailRecordId = row.id;
+                this.detailInitialRow = { ...row };
+                this.showDetailDrawer = true;
+            },
+            openPaymentsFromDrawer(recordId) {
+                this.showDetailDrawer = false;
+                this.clickPayment(recordId);
             },
         }
     }

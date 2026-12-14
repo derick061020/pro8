@@ -6,6 +6,7 @@
         @close="close"
         @open="create">
         <form
+            :id="'dialog-form-' + _uid"
             autocomplete="off"
             @submit.prevent="submit">
             <div class="form-body">
@@ -149,6 +150,7 @@
                             </label>
                             <el-select
                                 v-model="form.plan_id"
+                                filterable
                                 @change="changePlan"
                                 dusk="plan_id">
                                 <el-option
@@ -191,8 +193,8 @@
                         </div>
                     </div>
                     <div class="col-md-6 center-el-checkbox">
-                        <div v-if="form.plan_id" class="col-md-12 row" style="padding-left: 0;">
-                            <div class="col-md-6 mb-2 form-group">
+                        <div v-if="form.plan_id" class="row">
+                            <div class="col-6 mb-2 form-group ps-0">
                                 <label class="control-label">
                                     Precio
                                 </label>
@@ -205,7 +207,7 @@
                                     v-text="errors.price[0]">
                                 </small>
                             </div>
-                            <div class="col-md-6 mb-2 form-group">
+                            <div class="col-6 mb-2 form-group pe-0">
                                 <label class="control-label">
                                     Periodo
                                 </label>
@@ -240,6 +242,7 @@
                                 v-text="errors.locked_emission[0]">
                             </small>
                         </div>
+                        
                         <div v-if="form.plan_id && !selectedPlanWhatsappUnlimited"
                              :class="{'has-danger': errors.whatsapp_messages_limit_override}"
                              class="form-group">
@@ -257,6 +260,30 @@
                                 v-if="errors.whatsapp_messages_limit_override"
                                 class="form-control-feedback d-block"
                                 v-text="errors.whatsapp_messages_limit_override[0]">
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="col-12 pt-3">
+                        <div class="form-group">
+                            <el-switch
+                                v-model="form.nrus"
+                                @change="refreshNrusBlocked">
+                            </el-switch>
+                            <span class="ms-2">
+                                Régimen NRUS
+                                <el-tooltip
+                                    class="item"
+                                    content="Requiere un plan de hasta S/ 8000 de ventas al mes y 1 sucursal. No limita los módulos."
+                                    effect="dark"
+                                    placement="top">
+                                    <i class="fa fa-info-circle"></i>
+                                </el-tooltip>
+                            </span>
+                            <small
+                                v-if="form.nrus && !selectedPlanMeetsNrusLimits"
+                                class="form-control-feedback d-block text-danger">
+                                El plan seleccionado no cumple los límites NRUS (ventas máx. S/ 8000 y 1 sucursal).
                             </small>
                         </div>
                     </div>
@@ -299,10 +326,14 @@
                         <div :class="{'has-danger': errors.phone_ws}"
                                 class="form-group">
                             <label class="control-label">
-                                Nümero de WhatsApp
+                                Número de WhatsApp
                             </label>
                             <el-input
-                                v-model="form.phone_ws">
+                                v-model="form.phone_ws"
+                                autocomplete="tel"
+                                name="phone_ws"
+                                inputmode="tel"
+                                maxlength="20">
                             </el-input>
                             <small
                                 v-if="errors.phone_ws"
@@ -325,11 +356,20 @@
                                 <el-radio-group v-model="business" @change="changeModules">
                                     <el-radio v-if="business === 0" :label="0">Personalizado</el-radio>
                                     <el-radio :label="5">Completo</el-radio>
-                                    <el-radio :label="1">Básico</el-radio>
-                                    <el-radio :label="2">Farmacia</el-radio>
-                                    <el-radio :label="3">Hotel</el-radio>
-                                    <el-radio :label="4">Restaurante</el-radio>
-                                    <el-radio v-if="showNrusBusinessOption" :label="6">NRUS</el-radio>
+                                    <el-radio
+                                        v-for="turn in visibleBusinessTurns"
+                                        :key="turn.id"
+                                        :label="turn.id">
+                                        {{ turn.name }}
+                                        <el-tooltip
+                                            v-if="turn.description"
+                                            class="item"
+                                            :content="turn.description"
+                                            effect="dark"
+                                            placement="top">
+                                            <i class="fa fa-info-circle"></i>
+                                        </el-tooltip>
+                                    </el-radio>
                                 </el-radio-group>
                             </div>
                             <div class="col-md-6">
@@ -340,13 +380,28 @@
                                     <el-tree
                                         ref="tree"
                                         :check-strictly="true"
-                                        :data="visibleModules"
+                                        :data="modules"
                                         :props="defaultProps"
                                         accordion
                                         highlight-current
                                         node-key="id"
                                         show-checkbox
                                         @check="FixChildren">
+                                        <span class="nrus-tree-node" slot-scope="{ node, data }">
+                                            <span>{{ node.label }}</span>
+                                            <el-tooltip
+                                                v-if="nrusTag(data)"
+                                                :content="nrusTag(data).tooltip"
+                                                effect="dark"
+                                                placement="right">
+                                                <el-tag
+                                                    :type="nrusTag(data).type"
+                                                    size="mini"
+                                                    class="ms-2">
+                                                    {{ nrusTag(data).text }}
+                                                </el-tag>
+                                            </el-tooltip>
+                                        </span>
                                     </el-tree>
                                 </div>
                             </div>
@@ -358,15 +413,39 @@
                                     <el-tree
                                         ref="Apptree"
                                         :check-strictly="true"
-                                        :data="visibleApps"
+                                        :data="apps"
                                         :props="defaultAppsProps"
                                         accordion
                                         highlight-current
                                         node-key="id"
                                         show-checkbox
                                         @check="FixAppChildren">
+                                        <span class="nrus-tree-node" slot-scope="{ node, data }">
+                                            <span>{{ node.label }}</span>
+                                            <el-tooltip
+                                                v-if="nrusTag(data)"
+                                                :content="nrusTag(data).tooltip"
+                                                effect="dark"
+                                                placement="right">
+                                                <el-tag
+                                                    :type="nrusTag(data).type"
+                                                    size="mini"
+                                                    class="ms-2">
+                                                    {{ nrusTag(data).text }}
+                                                </el-tag>
+                                            </el-tooltip>
+                                        </span>
                                     </el-tree>
                                 </div>
+                            </div>
+                            <div v-if="form.nrus && nrusBlockedSelected" class="col-12 mt-2">
+                                <el-alert
+                                    type="warning"
+                                    :closable="false"
+                                    show-icon
+                                    title="Los módulos «No Recomendado» no están probados con NRUS"
+                                    description="Puedes activarlos, pero bajo tu responsabilidad: pueden no funcionar con el régimen.">
+                                </el-alert>
                             </div>
                             <div class="col-md-6 center-el-checkbox mt-4">
                                 <div :class="{'has-danger': errors.enable_list_product}"
@@ -458,7 +537,8 @@
                                             <span class="text-danger">*</span>
                                         </label>
                                         <el-input
-                                            v-model="form.soap_username">
+                                            v-model="form.soap_username"
+                                            show-password>
                                         </el-input>
                                         <div class="sub-title text-muted">
                                             <small>
@@ -480,7 +560,8 @@
                                             <span class="text-danger">*</span>
                                         </label>
                                         <el-input
-                                            v-model="form.soap_password">
+                                            v-model="form.soap_password"
+                                            show-password>
                                         </el-input>
                                         <small
                                             v-if="errors.soap_password"
@@ -512,14 +593,15 @@
                         </div>
                         <br>
                         <div class="row">
-                            <div class="col-md-4">
+                            <div class="col-md-6">
                                 <div :class="{'has-danger': errors.password_certificate}"
                                      class="form-group">
                                     <label class="control-label">
                                         Contraseña certificado
                                     </label>
                                     <el-input
-                                        v-model="form.password_certificate">
+                                        v-model="form.password_certificate"
+                                        show-password>
                                     </el-input>
                                     <small
                                         v-if="errors.password_certificate"
@@ -528,57 +610,26 @@
                                     </small>
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <div :class="{'has-danger': errors.certificate}"
-                                     class="form-group">
-                                    <label>
-                                        Certificado pfx
-                                    </label>
+                            <div class="col-md-6">
+                                <div class="form-group certificate-file" :class="{'has-danger': errors.certificate}">
+                                    <label class="control-label">Certificado digital (.pfx)</label>
                                     <el-upload
                                         ref="upload"
-                                        :action="`/${resource}/upload`"
-                                        :data="{'type': 'certificate'}"
                                         :headers="headers"
+                                        :data="{'type': 'certificate'}"
+                                        :action="`/${resource}/upload`"
+                                        :show-file-list="false"
                                         :multiple="false"
+                                        accept=".pfx"
                                         :on-error="errorUpload"
-                                        :on-success="successUpload"
-                                        :show-file-list="false">
-                                        <el-button slot="trigger"
-                                                   type="primary">
-                                            Selecciona un archivo
-                                        </el-button>
+                                        :on-change="onCertificateChange"
+                                        :on-success="successUpload">
+                                        <el-button slot="trigger" type="primary">Seleccionar un archivo (.pfx)</el-button>
                                     </el-upload>
-                                    <small
-                                        v-if="errors.certificate"
-                                        class="form-control-feedback"
-                                        v-text="errors.certificate[0]">
+                                    <small v-if="selectedCertificateName" class="selected-certificate" role="status">
+                                        <i class="el-icon-circle-check"></i>{{ selectedCertificateName }}
                                     </small>
-                                </div>
-                            </div>
-                            <div v-show="form.is_update == false && certificate_admin"
-                                 class="col-md-4">
-                                <div class="form-group">
-                                    <label class="control-label">
-                                        Archivo cargado (Administrador)
-                                    </label>
-                                    <el-input
-                                        v-model="certificate_admin"
-                                        :disabled="true">
-                                    </el-input>
-
-                                </div>
-                            </div>
-                            <div v-show="form.is_update == true"
-                                 class="col-md-6">
-                                <div class="form-group">
-                                    <label class="control-label">
-                                        Archivo cargado (Cliente) {{ form.certificate ? '(1)' : '(0)' }}
-                                    </label>
-                                    <el-input
-                                        v-model="form.certificate"
-                                        :disabled="true">
-                                    </el-input>
-
+                                    <small class="form-control-feedback" v-if="errors.certificate" v-text="errors.certificate[0]"></small>
                                 </div>
                             </div>
                         </div>
@@ -725,28 +776,29 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end pt-2 px-2">
-                <el-button
-                    class="second-buton"
-                    @click.prevent="close()">
-                    Cancelar
-                </el-button>
-                <el-button
-                    :loading="loading_submit"
-                    dusk="submit"
-                    native-type="submit"
-                    type="primary">
-                    <template
-                        v-if="loading_submit">
-                        {{ button_text }}
-                    </template>
-                    <template
-                        v-else>
-                        Guardar
-                    </template>
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button
+                class="second-buton"
+                @click.prevent="close()">
+                Cancelar
+            </el-button>
+            <el-button
+                :loading="loading_submit"
+                dusk="submit"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary">
+                <template
+                    v-if="loading_submit">
+                    {{ button_text }}
+                </template>
+                <template
+                    v-else>
+                    Guardar
+                </template>
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -784,6 +836,39 @@
     padding-right: 5px;
     margin-top: 4px;
 }
+.nrus-tree-node {
+    display: inline-flex;
+    align-items: center;
+}
+.form-group.certificate-file > label.control-label {
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 12px;
+    z-index: auto !important;
+}
+.certificate-file .el-upload,
+.certificate-file .el-upload .el-button {
+    width: auto;
+}
+.certificate-file .el-upload__input,
+.certificate-file .el-upload-list {
+    display: none;
+}
+.selected-certificate {
+    display: inline-block;
+    margin-top: 0.5rem;
+    color: #28a745;
+}
+.selected-certificate i {
+    margin-right: 0.25rem;
+}
 .btn-sunat-reniec-container .btn-sunat-reniec{
     position: absolute;
     top: 3px;
@@ -793,9 +878,11 @@
 </style>
 <script>
 import {serviceNumber} from '../../../mixins/functions'
+import {nrusModules} from '../../../mixins/nrus-modules'
+import {dropParentsWithoutChildren} from '../../../helpers/collapsible-modules'
 
 export default {
-    mixins: [serviceNumber],
+    mixins: [serviceNumber, nrusModules],
     props: ['showDialog', 'recordId'],
     data() {
         return {
@@ -821,62 +908,36 @@ export default {
             plan_periods: [],
             modules: [],
             apps: [],
+            business_turns: [],
             types: [],
             soap_sends: [{value: '01', text: 'Sunat'}, {value: '02', text: 'Ose'}],
             soap_types: [{id: "01", description: "Demo"}, {id: "02", description: "Producción"}],
             toggle: false,
             certificate_admin: '',
+            selectedCertificateName: null,
             soap_username: null,
             soap_password: null,
             collapse: 1,
             business: null,
             applyingBusinessModules: false,
-            nrusSpec: {
-                modules: {
-                    7: '*',
-                    2: '*',
-                    1: ['1-1', '1-2', '1-5', '1-8', '1-15', '1-84'],
-                    17: '*',
-                    18: '*',
-                    8: '*',
-                    12: ['12-16'],
-                    52: '*',
-                    4: '*',
-                },
-                apps: {
-                    11: '*',
-                    14: '*',
-                    5: '*',
-                    53: '*',
-                },
-            },
             regex_password_client: false,
             loading_test: false,
             global_smtp_config: {},
         }
     },
     computed: {
-        visibleModules() {
-            if (this.business === 6) {
-                return this.modules.filter(m => this.nrusSpec.modules[m.id] !== undefined);
-            }
-            return this.modules;
-        },
-        visibleApps() {
-            if (this.business === 6) {
-                return this.apps.filter(m => this.nrusSpec.apps[m.id] !== undefined);
-            }
-            return this.apps;
+        /**
+         * Giros administrables: se ocultan los inactivos, salvo que el cliente ya
+         * lo tenga asignado.
+         */
+        visibleBusinessTurns() {
+            return this.business_turns.filter(turn => turn.active || turn.id === this.business);
         },
         selectedPlan() {
             return this.plans.find(p => p.id === this.form.plan_id);
         },
-        selectedPlanBusiness() {
-            return Number(this.selectedPlan && this.selectedPlan.module_permissions && this.selectedPlan.module_permissions.business);
-        },
-        showNrusBusinessOption() {
+        selectedPlanMeetsNrusLimits() {
             if (!this.selectedPlan) return true;
-            if (this.selectedPlanBusiness === 6) return true;
 
             return this.planMeetsNrusLimits(this.selectedPlan);
         },
@@ -904,13 +965,7 @@ export default {
                 this.certificate_admin = response.data.certificate_admin
                 this.soap_username = response.data.soap_username
                 this.soap_password = response.data.soap_password
-                this.group_basic = response.data.group_basic
-                this.group_hotel = response.data.group_hotel
-                this.group_pharmacy = response.data.group_pharmacy
-                this.group_restaurant = response.data.group_restaurant
-                this.group_hotel_apps = response.data.group_hotel_apps
-                this.group_pharmacy_apps = response.data.group_pharmacy_apps
-                this.group_restaurant_apps = response.data.group_restaurant_apps
+                this.business_turns = response.data.business_turns || []
                 this.regex_password_client = response.data.regex_password_client
                 this.plan_periods = response.data.plan_periods
                 this.global_smtp_config = response.data.global_smtp_config || {}
@@ -936,6 +991,8 @@ export default {
                     }
                 }
             }
+            this.dropParentsWithoutChildren(element)
+            this.refreshNrusBlocked()
         },
         FixAppChildren(currentObj, treeStatus) {
             this.markCustomBusiness()
@@ -951,9 +1008,12 @@ export default {
                     }
                 }
             }
+            this.dropParentsWithoutChildren(element)
+            this.refreshNrusBlocked()
         },
+        dropParentsWithoutChildren,
         markCustomBusiness() {
-            if (this.applyingBusinessModules || this.business === 6 || this.business === 0) return;
+            if (this.applyingBusinessModules || this.business === 0) return;
             this.business = 0;
         },
         //funcion fusion fixchildren
@@ -980,6 +1040,7 @@ export default {
         },
         initForm() {
             this.errors = {}
+            this.nrusBlockedSelected = false
             this.form = {
                 id: null,
                 name: null,
@@ -991,6 +1052,7 @@ export default {
                 price: 0,
                 plan_period_id: 1,
                 locked_emission: false,
+                nrus: false,
                 whatsapp_messages_limit_override: null,
                 type: 'admin',
                 is_update: false,
@@ -1018,12 +1080,19 @@ export default {
                 contact_email: null,
                 phone_ws: null
             }
+            this.selectedCertificateName = null
         },
         changePlan(){
             if (this.form.plan_id) {
                 let plan = this.plans.find(p => p.id === this.form.plan_id);
                 this.form.price = plan.pricing;
-                this.ensureVisibleBusinessOption();
+                // NRUS sigue al plan elegido: se activa solo si el plan es NRUS
+                this.form.nrus = this.planIsNrus(plan);
+                this.refreshNrusBlocked();
+
+                if (this.form.nrus && !this.planMeetsNrusLimits(plan)) {
+                    this.$message.warning('El plan seleccionado no cumple los límites NRUS (ventas máx. S/ 8000 y 1 sucursal).');
+                }
 
                  if (plan.module_permissions) {
                     if (this.form.is_update) {
@@ -1032,12 +1101,12 @@ export default {
                             cancelButtonText: 'No, mantener actuales',
                             type: 'warning'
                         }).then(() => {
-                            this.applyPlanModules(plan.module_permissions);
+                            this.applyPlanModules(plan.module_permissions, this.planIsNrus(plan));
                         }).catch(() => {
                             // no sobreescribir
                         });
                     } else {
-                        this.applyPlanModules(plan.module_permissions);
+                        this.applyPlanModules(plan.module_permissions, this.planIsNrus(plan));
                     }
                 }
             }
@@ -1050,16 +1119,20 @@ export default {
 
             return !exceedsSalesLimit && !exceedsEstablishmentsLimit;
         },
-        ensureVisibleBusinessOption() {
-            if (this.business !== 6 || this.showNrusBusinessOption) return;
+        permissionsAreNrus(permissions) {
+            if (!permissions) return false;
+            if (permissions.nrus !== undefined && permissions.nrus !== null) return !!permissions.nrus;
 
-            this.business = null;
-            if (this.$refs.tree) this.$refs.tree.setCheckedKeys([]);
-            if (this.$refs.Apptree) this.$refs.Apptree.setCheckedKeys([]);
+            return Number(permissions.business) === 6;
         },
-        applyPlanModules(permissions) {
-            this.business = permissions.business ?? null;
-            this.ensureVisibleBusinessOption();
+        planIsNrus(plan) {
+            if (!plan) return false;
+
+            return this.permissionsAreNrus(plan.module_permissions) || /\bnrus\b/i.test(plan.name || '');
+        },
+        applyPlanModules(permissions, nrus = null) {
+            this.business = Number(permissions.business) === 6 ? null : (permissions.business ?? null);
+            this.form.nrus = nrus !== null ? nrus : this.permissionsAreNrus(permissions);
             const preSelecteds = [];
             const preAppSelecteds = [];
             
@@ -1094,7 +1167,24 @@ export default {
             this.applyingBusinessModules = true;
             if (this.$refs.tree) this.$refs.tree.setCheckedKeys(preSelecteds);
             if (this.$refs.Apptree) this.$refs.Apptree.setCheckedKeys(preAppSelecteds);
+            this.dropParentsWithoutChildren(this.$refs.tree);
+            this.dropParentsWithoutChildren(this.$refs.Apptree);
             this.applyingBusinessModules = false;
+            this.refreshNrusBlocked();
+        },
+        defaultConfigurationKeys() {
+            const module = [...this.modules, ...this.apps].find(item => item.value === 'configuration');
+
+            if (!module) {
+                return [];
+            }
+
+            const keys = [module.id];
+            (module.childrens || []).forEach((child) => {
+                keys.push(child.id);
+            });
+
+            return keys;
         },
         create() {
             if (this.recordId) {
@@ -1109,26 +1199,29 @@ export default {
                     this.form.smtp_password = this.global_smtp_config.smtp_password || '';
                     this.form.smtp_encryption = this.global_smtp_config.smtp_encryption || 'ssl';
                 }
-                const preSelecteds = [];
-                this.modules.map(m => {
-                    preSelecteds.push(m.id);
-                    m.childrens.map(c => {
-                        preSelecteds.push(c.id);
-                    });
-                });
-
-                const preAppSelecteds = [];
-                this.apps.map(m => {
-                    preAppSelecteds.push(m.id);
-                    m.childrens.map(c => {
-                        preAppSelecteds.push(c.id);
-                    });
-                });
+                this.business = null;
                 this.applyingBusinessModules = true;
                 setTimeout(() => {
-                    this.$refs.tree.setCheckedKeys(preSelecteds);
-                    this.$refs.Apptree.setCheckedKeys(preAppSelecteds);
+                    const configuration = this.defaultConfigurationKeys();
+                    this.$refs.tree.setCheckedKeys(configuration);
+                    this.$refs.Apptree.setCheckedKeys(configuration);
                     this.applyingBusinessModules = false;
+                    this.refreshNrusBlocked();
+
+                    // Cliente nuevo: arranca con el giro por defecto (Básico) si ningún plan puso otro
+                    const defaultTurn = this.business_turns.find(t => t.active && t.is_default)
+                        || this.business_turns.find(t => t.active && t.value === 'basic');
+                    if (defaultTurn && this.business === null && !this.form.plan_id) {
+                        this.business = defaultTurn.id;
+                        this.changeModules();
+                        // Configuraciones globales sigue marcada como antes
+                        this.$nextTick(() => {
+                            configuration.forEach(key => {
+                                if (this.$refs.tree.getNode(key)) this.$refs.tree.setChecked(key, true, false);
+                                if (this.$refs.Apptree.getNode(key)) this.$refs.Apptree.setChecked(key, true, false);
+                            });
+                        });
+                    }
                 }, 1000);
             }
 
@@ -1139,8 +1232,9 @@ export default {
                         this.$refs.Apptree.setCheckedKeys([]);
                         this.form = response.data.data;
                         this.business = this.form.business ?? null;
-                        this.ensureVisibleBusinessOption();
+                        this.form.nrus = !!this.form.nrus;
                         this.form.is_update = true;
+                        this.selectedCertificateName = this.form.certificate || null;
                         const preSelecteds = [];
                         const preSelectedsModules = this.form.modules;
                         const preSelectedsLevels = this.form.levels;
@@ -1176,7 +1270,10 @@ export default {
                         setTimeout(() => {
                             this.$refs.tree.setCheckedKeys(preSelecteds);
                             this.$refs.Apptree.setCheckedKeys(preAppSelecteds);
+                            this.dropParentsWithoutChildren(this.$refs.tree);
+                            this.dropParentsWithoutChildren(this.$refs.Apptree);
                             this.applyingBusinessModules = false;
+                            this.refreshNrusBlocked();
                         }, 1000);
                     })
             }
@@ -1215,6 +1312,10 @@ export default {
 
             if (modules.length < 1) {
                 return this.$message.error('Debe seleccionar al menos un módulo')
+            }
+
+            if (this.form.nrus && this.selectedPlan && !this.planMeetsNrusLimits(this.selectedPlan)) {
+                return this.$message.error('El plan seleccionado no cumple los límites NRUS (ventas máx. S/ 8000 y 1 sucursal).')
             }
 
             if (!this.form.is_update) {
@@ -1267,10 +1368,14 @@ export default {
         errorUpload(r) {
             console.log(r)
         },
+        onCertificateChange(file) {
+            this.selectedCertificateName = file && file.name ? file.name : null
+        },
         successUpload(response) {
             if (response.success) {
                 this.form.certificate = response.data.filename
                 this.form.temp_path = response.data.temp_path
+                this.selectedCertificateName = response.data.filename
             } else {
                 this.$message.error(response.message)
             }
@@ -1282,47 +1387,23 @@ export default {
             if (this.business === 0) return;
 
             this.applyingBusinessModules = true;
-            if (this.business === 6) {
-                this.$nextTick(() => {
-                    const treeKeys = this.buildNrusKeys(this.modules, this.nrusSpec.modules);
-                    const appKeys = this.buildNrusKeys(this.apps, this.nrusSpec.apps);
-                    if (this.$refs.tree) this.$refs.tree.setCheckedKeys(treeKeys);
-                    if (this.$refs.Apptree) this.$refs.Apptree.setCheckedKeys(appKeys);
-                    this.applyingBusinessModules = false;
-                });
-                return;
-            }
+
             var group = {
                 modules: [],
                 levels: [],
                 apps: [],
             };
-            if(this.business == 1){
-                group.modules = this.getIds(this.group_basic);
-                group.modules.push(12);
-                group.levels = ['12-16'];
-            }
-            if(this.business == 2){
-                group.modules = this.getIds(this.group_pharmacy);
-                group.apps = this.getIds(this.group_pharmacy_apps);
-                group.modules.push(12);
-                group.levels = ['12-16'];
-            }
-            if(this.business == 3){
-                group.modules = this.getIds(this.group_hotel);
-                group.apps = this.getIds(this.group_hotel_apps);
-                group.modules.push(12);
-                group.levels = ['12-16'];
-            }
-            if(this.business == 4){
-                group.modules = this.getIds(this.group_restaurant);
-                group.apps = this.getIds(this.group_restaurant_apps);
-                group.modules.push(12);
-                group.levels = ['12-16'];
-            }
-            if(this.business == 5){
+
+            if (this.business === 5) {
                 group.modules = this.getIds(this.modules);
                 group.apps = this.getIds(this.apps);
+            } else {
+                const turn = this.business_turns.find(t => t.id === this.business);
+                if (turn) {
+                    group.modules = turn.modules || [];
+                    group.levels = turn.levels || [];
+                    group.apps = [...(turn.apps || []), ...(turn.app_levels || [])];
+                }
             }
 
             this.$nextTick(() => {
@@ -1331,22 +1412,11 @@ export default {
                     ...group.levels
                 ]);
                 this.$refs.Apptree.setCheckedKeys(group.apps);
+                this.dropParentsWithoutChildren(this.$refs.tree);
+                this.dropParentsWithoutChildren(this.$refs.Apptree);
                 this.applyingBusinessModules = false;
+                this.refreshNrusBlocked();
             });
-        },
-        buildNrusKeys(treeData, spec) {
-            const keys = [];
-            treeData.forEach(m => {
-                const allowed = spec[m.id];
-                if (allowed === undefined) return;
-                keys.push(m.id);
-                (m.childrens || []).forEach(c => {
-                    if (allowed === '*' || allowed.includes(c.id)) {
-                        keys.push(c.id);
-                    }
-                });
-            });
-            return keys;
         },
         getIds(modules) {
             const preSelecteds = [];
@@ -1386,7 +1456,7 @@ export default {
             });
         },
         openMailManual() {
-            window.open('https://manual.pro8.uio.la/guias-adicionales/Configuracion/configuracion-smtp-segura', '_blank');
+            window.open('/docs/admin/panel-admin/crear-empresa#5-configuracion-de-correo', '_blank', 'noopener');
         }
     }
 }

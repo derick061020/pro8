@@ -10,7 +10,7 @@
             <div class="form-body">
                 <el-tabs v-model="tabActive">
                     <el-tab-pane class name="first">
-                        <span slot="label">Datos del Tramite</span>
+                        <span slot="label">Datos del Trámite</span>
                         <div class="row">
                             <div class="form-group col-6">
                                 <label>Etapa</label>

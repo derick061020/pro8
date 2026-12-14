@@ -27,7 +27,7 @@
                     <el-col :span="12">
                         <div class="cd-field">
                             <label>Tipo de documento</label>
-                            <span>{{ record.identity_document_type || '—' }}</span>
+                            <span>{{ record.identity_document_type_label || record.identity_document_type || '—' }}</span>
                         </div>
                     </el-col>
                     <el-col :span="12">
@@ -66,6 +66,44 @@
                             <span>{{ record.address || '—' }}</span>
                         </div>
                     </el-col>
+                    <template v-if="record.is_minor">
+                        <el-col :span="24">
+                            <div class="cd-field">
+                                <label>Menor de edad · Datos del {{ (record.guardian_type_label || 'representante').toLowerCase() }}</label>
+                                <span>{{ record.guardian_name || '—' }}</span>
+                            </div>
+                        </el-col>
+                        <el-col :span="12">
+                            <div class="cd-field">
+                                <label>Tipo de documento</label>
+                                <span>{{ record.guardian_identity_document_type_label || '—' }}</span>
+                            </div>
+                        </el-col>
+                        <el-col :span="12">
+                            <div class="cd-field">
+                                <label>N° de documento</label>
+                                <span>{{ record.guardian_document_number || '—' }}</span>
+                            </div>
+                        </el-col>
+                        <el-col :span="12">
+                            <div class="cd-field">
+                                <label>Email</label>
+                                <span>{{ record.guardian_email || '—' }}</span>
+                            </div>
+                        </el-col>
+                        <el-col :span="12">
+                            <div class="cd-field">
+                                <label>Teléfono</label>
+                                <span>{{ record.guardian_phone || '—' }}</span>
+                            </div>
+                        </el-col>
+                        <el-col :span="24">
+                            <div class="cd-field">
+                                <label>Domicilio</label>
+                                <span>{{ record.guardian_address || '—' }}</span>
+                            </div>
+                        </el-col>
+                    </template>
                 </el-row>
             </div>
 
@@ -107,7 +145,10 @@
                         <el-col :span="8">
                             <div class="cd-field">
                                 <label>N° de comprobante</label>
-                                <span>{{ record.receipt_series }}-{{ record.receipt_number }}</span>
+                                <span>
+                                    <template v-if="record.receipt_document_type_label">{{ record.receipt_document_type_label }}</template>
+                                    {{ record.receipt_series }}-{{ record.receipt_number }}
+                                </span>
                             </div>
                         </el-col>
                     </template>
@@ -284,7 +325,12 @@
                     <el-col :span="12">
                         <div class="cd-field">
                             <label>Fecha límite (15 días hábiles)</label>
-                            <span>{{ record.due_date_formatted || '—' }}</span>
+                            <span>
+                                {{ record.due_date_formatted || '—' }}
+                                <span v-if="record.is_overdue" class="text-danger">
+                                    (vencido hace {{ record.overdue_days }} {{ record.overdue_days === 1 ? 'día' : 'días' }})
+                                </span>
+                            </span>
                         </div>
                     </el-col>
                 </el-row>
@@ -343,19 +389,18 @@
             Cargando detalle...
         </div>
 
-        <div slot="footer" class="d-flex justify-content-end">
-            <el-button size="small" @click="close" :disabled="saving">Cerrar</el-button>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" size="small" @click="close" :disabled="saving">Cerrar</el-button>
             <el-button
                 v-if="record"
                 size="small"
                 type="primary"
-                class="ms-2"
                 :loading="saving"
                 @click="saveUpdate"
             >
                 Guardar cambios
             </el-button>
-        </div>
+        </span>
     </el-dialog>
 </template>
 

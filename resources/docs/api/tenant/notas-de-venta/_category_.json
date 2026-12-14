@@ -1,0 +1,10 @@
+{
+  "label": "Notas de venta",
+  "icon": "note",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "slug": "notas-de-venta",
+    "description": "Emisión de nota de venta y generación de CPE a partir de ella."
+  }
+}

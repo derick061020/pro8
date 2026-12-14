@@ -97,7 +97,6 @@
                     
                     <div class="col-md-12">
                         <el-button :loading="loading_submit"
-                                   class="submit"
                                    icon="el-icon-search"
                                    type="primary"
                                    @click.prevent="getRecords">Buscar
@@ -106,7 +105,7 @@
                         <template v-if="records.length > 0">
                             <el-button :loading="loading_review"
                                     icon="el-icon-check"
-                                    class="ml-3"
+                                    class="ms-3"
                                     type="success"
                                     @click.prevent="reviewStock">Revisar stock
                             </el-button>
@@ -115,13 +114,13 @@
                         <template v-if="records.length > 0 && init_review">
                             <el-button
                                     icon="el-icon-tickets"
-                                    class="ml-3"
+                                    class="ms-3"
                                     type="danger"
                                     @click.prevent="clickDownload('pdf')"> Exportar PDF
                             </el-button>
 
                             <el-button
-                                    class="ml-3"
+                                    class="ms-3"
                                     type="success"
                                     @click.prevent="clickDownload('xlsx')"><i class="fa fa-file-excel"></i> Exportar Excel
                             </el-button>
@@ -165,7 +164,7 @@
 
                                 </el-table-column>
 
-                                <el-table-column prop="difference"  label="Diferencia Stock">
+                                <el-table-column prop="difference"  label="Diferencia (contado − sistema)">
                                     
                                     <template slot-scope="scope">  
                                         <template v-if="scope.row.difference != null">
@@ -298,7 +297,8 @@
                 await this.sleep(200)
 
                 await this.records.forEach(row => {
-                    row.difference = row.stock - parseFloat(row.input_stock)
+                    // Contado − sistema: negativo = falta mercadería, positivo = sobra
+                    row.difference = _.round((parseFloat(row.input_stock) || 0) - (parseFloat(row.stock) || 0), 4)
                 })
 
                 this.loading_review = false

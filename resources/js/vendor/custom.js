@@ -118,8 +118,6 @@ $(function() {
             window.jQuery('#sidebarnav').AdminMenu();
         } else if (typeof $.fn.AdminMenu === 'function') {
             $('#sidebarnav').AdminMenu();
-        } else {
-            console.error('AdminMenu plugin no está registrado en jQuery');
         }
     });
 

@@ -28,29 +28,37 @@ class UnpaidCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return $this->collection->transform(function ($row, $key) {
+        // Lo que antes se consultaba por cada fila se trae una sola vez para el listado
+        $preloaded = $this->preloadUnpaidData($this->collection);
+
+        return $this->collection->transform(function ($row, $key) use ($preloaded) {
 
             $total_to_pay = $this->getTotalToPay($row);
             // $total_to_pay = (float)$row->total - (float)$row->total_payment;
 
             $delay_payment = null;
             $date_of_due = null;
+            $date_limit_payment = null;
             if ($total_to_pay > 0) {
                 if ($row->document_type_id) {
-                    $invoice = Invoice::where('document_id', $row->id)->first();
+                    $invoice = $preloaded['invoices'][$row->id] ?? null;
                     if ($invoice) {
-                        $due = Carbon::parse($invoice->date_of_due); // $invoice->date_of_due;
+                        // F.Vencimiento: plazo total del comprobante (no cambia al pagar cuotas)
                         $date_of_due = $invoice->date_of_due->format('d/m/Y');
+                        // F.Limite de pago: proxima cuota pendiente; el atraso se cuenta desde aqui
+                        $due = $this->getNextFeeDate($preloaded, $row->id, $total_to_pay) ?? Carbon::parse($invoice->date_of_due);
+                        $date_limit_payment = $due->format('d/m/Y');
                         $now = Carbon::now();
                         if ($now > $due) {
                             $delay_payment = $now->diffInDays($due);
                         }
                     }
                 } else {
-                    $sale_note = SaleNote::where('id', $row->id)->first();
+                    $sale_note = $preloaded['sale_notes'][$row->id] ?? null;
                     if ($sale_note && $sale_note->due_date) {
                         $due = Carbon::parse($sale_note->due_date);
-                        $date_of_due = $sale_note->due_date->format('d/m/Y');
+                        $date_of_due = $due->format('d/m/Y');
+                        $date_limit_payment = $date_of_due;
                         $now = Carbon::now();
                         if ($now > $due) {
                             $delay_payment = $now->diffInDays($due);
@@ -61,31 +69,19 @@ class UnpaidCollection extends ResourceCollection
             $guides = null;
             $date_payment_last = '';
             if ($row->document_type_id) {
-                $guides = Dispatch::where('reference_document_id', $row->id)->orderBy('series')->orderBy('number', 'desc')->get()->transform(function ($item) {
-                    return [
-                        'id' => $item->id,
-                        'external_id' => $item->external_id,
-                        'number' => $item->number_full,
-                        'date_of_issue' => $item->date_of_issue->format('Y-m-d'),
-                        'date_of_shipping' => $item->date_of_shipping->format('Y-m-d'),
-                        'download_external_xml' => $item->download_external_xml,
-                        'download_external_pdf' => $item->download_external_pdf,
-                    ];
-                });
-                $date_payment_last = DocumentPayment::where('document_id', $row->id)->orderBy('date_of_payment', 'desc')->first();
+                $guides = $this->getUnpaidGuides($preloaded, $row->id);
+                $date_payment_last = $preloaded['document_payments'][$row->id] ?? null;
             } else {
-                $date_payment_last = SaleNotePayment::where('sale_note_id', $row->id)->orderBy('date_of_payment', 'desc')->first();
+                $date_payment_last = $preloaded['sale_note_payments'][$row->id] ?? null;
             }
 
             $purchase_order = null;
             if ($row->type == 'document') {
-                $document = Document::find($row->id);
-                $web_platforms = $document->getPlatformThroughItems();
-                $purchase_order = $document->purchase_order;
+                $web_platforms = $this->getUnpaidWebPlatforms($preloaded, 'document', $row->id);
+                $purchase_order = $preloaded['documents'][$row->id]->purchase_order;
             } elseif ($row->type == 'sale_note') {
-                $document = SaleNote::find($row->id);
-                $web_platforms = $document->getPlatformThroughItems();
-                $purchase_order = $document->purchase_order;
+                $web_platforms = $this->getUnpaidWebPlatforms($preloaded, 'sale_note', $row->id);
+                $purchase_order = $preloaded['sale_notes'][$row->id]->purchase_order;
             } else {
                 $web_platforms = new \Illuminate\Database\Eloquent\Collection();
             }
@@ -99,9 +95,10 @@ class UnpaidCollection extends ResourceCollection
                 'total_to_pay' => number_format($total_to_pay, 2, ".", ""),
                 'type' => $row->type,
                 'guides' => $guides,
-                'date_payment_last' => ($date_payment_last) ? $date_payment_last->date_of_payment->format('Y-m-d') : null,
+                'date_payment_last' => ($date_payment_last) ? Carbon::parse($date_payment_last)->format('Y-m-d') : null,
                 'delay_payment' => $delay_payment,
                 'date_of_due' => $date_of_due,
+                'date_limit_payment' => $date_limit_payment,
                 'currency_type_id' => $row->currency_type_id,
                 'exchange_rate_sale' => (float) $row->exchange_rate_sale,
                 "user_id" => $row->user_id,

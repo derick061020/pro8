@@ -24,12 +24,14 @@ class BusinessTurnController extends Controller
 
     public function index()
     {
-        return view('businessturn::configurations.index');
+        return view('businessturn::configurations.index', [
+            'has_available_turns' => BusinessTurn::availableForTenant()->isNotEmpty(),
+        ]);
     }
 
     public function records()
     {
-        return BusinessTurn::get()->transform(function($row, $key) {
+        return BusinessTurn::syncWithModules()->transform(function($row, $key) {
             return [
                 'id' => $row->id,
                 'active' => (bool)$row->active,
@@ -42,17 +44,24 @@ class BusinessTurnController extends Controller
     {
 
         $record = BusinessTurn::findOrFail($request->id);
-        $record->active = ($record->active) ? false:true;
-        $record->save();
 
-        // Si es el giro de farmacia, actualizar la configuración
-        if ($record->value == 'pharmacy') {
-            $configuration = \App\Models\Tenant\Configuration::first();
-            if ($configuration) {
-                $configuration->is_pharmacy = $record->active;
-                $configuration->save();
-            }
+        if ($record->isEnabledByModule()) {
+            return [
+                'success' => false,
+                'message' => 'El giro de negocio viene con tu módulo contratado y no se puede desactivar.',
+            ];
         }
+
+        // Los giros ligados a un módulo (Farmacia, Hoteles, ...) dependen solo del módulo:
+        // activarlos a mano los dejaba encendidos hasta que el superadmin guardaba el cliente.
+        if (array_key_exists($record->value, BusinessTurn::REQUIRED_MODULE)) {
+            return [
+                'success' => false,
+                'message' => 'Este giro de negocio se activa al contratar su módulo.',
+            ];
+        }
+
+        $record->setActiveState(!$record->active);
 
         return [
             'success' => true,
@@ -139,7 +148,8 @@ class BusinessTurnController extends Controller
         $identity_document_types = IdentityDocumentType::whereIn('id',['1','4','7'])->get();
 
         $locations = [];
-        $departments = Department::whereActive()->get();
+        // provincias y distritos en una sola carga (antes: una consulta por departamento y por provincia)
+        $departments = Department::whereActive()->with('provinces.districts')->get();
         foreach ($departments as $department)
         {
             $children_provinces = [];

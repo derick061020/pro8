@@ -243,10 +243,14 @@
 
         public static function optionsItemSupplies(){
             // $ids = ItemSupply::select('individual_item_id')->distinct()->pluck('individual_item_id');
-            return Item::ProductSupply()
-                ->get()
-                ->transform(function (Item $row) {
-                    return  $row->getCollectionData();
+            // se trae de una sola vez lo que getCollectionData consultaba por cada producto
+            $configuration = \App\Models\Tenant\Configuration::first();
+            $items = Item::ProductSupply()->get();
+            Item::preloadCollectionData($items, $configuration);
+
+            return $items
+                ->transform(function (Item $row) use ($configuration) {
+                    return  $row->getCollectionData($configuration);
                 });
             return collect($records)->transform(function ($row) {
                 return [
@@ -367,7 +371,8 @@
         {
             $data_of_period = $this->getDatesOfPeriod($request);
 
-            $data = Mill::query();
+            // relaciones que lee getCollectionData por cada fila
+            $data = Mill::query()->with(['items', 'user']);
             if (!empty($data_of_period['d_start'])) {
                 $data->where('date_start', '>=', $data_of_period['d_start']);
             }

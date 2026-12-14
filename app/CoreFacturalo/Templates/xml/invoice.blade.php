@@ -6,7 +6,10 @@
     $document_xml_service = new Modules\Document\Services\DocumentXmlService;
 
     // Cargos globales que no afectan la base imponible del IGV/IVAP
-    $tot_charges = $document_xml_service->getGlobalChargesNoBase($document);
+    // Cada cargo se redondea a 2 decimales, igual que el Amount emitido en cac:AllowanceCharge
+    $tot_charges = collect($document->charges ?: [])->sum(function($charge){
+        return in_array($charge->charge_type_id, ['50', '46']) ? round($charge->amount, 2) : 0;
+    });
 
     //descuento global - item que no afectan la base imponible
     $total_discount_no_base = $document_xml_service->getGlobalDiscountsNoBase($document) + $document_xml_service->getItemsDiscountsNoBase($document);
@@ -33,7 +36,7 @@
     @endif
     <cbc:InvoiceTypeCode listID="{{ $invoice->operation_type_id }}">{{ $document->document_type_id }}</cbc:InvoiceTypeCode>
     @foreach($document->legends as $leg)
-    <cbc:Note languageLocaleID="{{ $leg->code }}"><![CDATA[{{ $leg->value }}]]></cbc:Note>
+    <cbc:Note languageLocaleID="{{ $leg->code }}"><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($leg->value) !!}]]></cbc:Note>
     @endforeach
     <cbc:DocumentCurrencyCode>{{ $document->currency_type_id }}</cbc:DocumentCurrencyCode>
     @if($document->purchase_order)
@@ -45,7 +48,7 @@
     @foreach($document->guides as $guide)
         @if($guide->document_type_id!='31')
         <cac:DespatchDocumentReference>
-            <cbc:ID>{{ $guide->number }}</cbc:ID>
+            <cbc:ID>{{ \App\Models\Tenant\Document::cleanGuideNumber($guide->number) }}</cbc:ID>
             <cbc:DocumentTypeCode>{{ $guide->document_type_id }}</cbc:DocumentTypeCode>
         </cac:DespatchDocumentReference>
         @endif
@@ -81,7 +84,7 @@
                 <cbc:ID>{{ $company->number }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
             </cac:PartyName>
         </cac:SignatoryParty>
         <cac:DigitalSignatureAttachment>
@@ -96,10 +99,10 @@
                 <cbc:ID schemeID="6">{{ $company->number }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyName>
-                <cbc:Name><![CDATA[{{ $company->trade_name }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->trade_name) !!}]]></cbc:Name>
             </cac:PartyName>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $document_xml_service->getTextWithoutEspecialCharacter($company->name) }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($company->name) !!}]]></cbc:RegistrationName>
                 <cac:RegistrationAddress>
                     <cbc:ID>{{ $establishment->district_id }}</cbc:ID>
                     <cbc:AddressTypeCode>{{ $establishment->code }}</cbc:AddressTypeCode>
@@ -111,7 +114,7 @@
                     <cbc:District>{{ $establishment->district->description }}</cbc:District>
                     @if($establishment->address && $establishment->address !== '-')
                     <cac:AddressLine>
-                        <cbc:Line><![CDATA[{{ $establishment->address }}]]></cbc:Line>
+                        <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($establishment->address) !!}]]></cbc:Line>
                     </cac:AddressLine>
                     @endif
                     <cac:Country>
@@ -137,14 +140,14 @@
                 <cbc:ID schemeID="{{ $customer->identity_document_type_id }}">{{ $customer->number }}</cbc:ID>
             </cac:PartyIdentification>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName><![CDATA[{{ $document_xml_service->getTextWithoutEspecialCharacter($customer->name) }}]]></cbc:RegistrationName>
+                <cbc:RegistrationName><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($customer->name) !!}]]></cbc:RegistrationName>
                 @if($customer->address && $customer->address !== '-')
                 <cac:RegistrationAddress>
                     @if($customer->district_id)
                     <cbc:ID>{{ $customer->district_id }}</cbc:ID>
                     @endif
                     <cac:AddressLine>
-                        <cbc:Line><![CDATA[{{ $customer->address }}]]></cbc:Line>
+                        <cbc:Line><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($customer->address) !!}]]></cbc:Line>
                     </cac:AddressLine>
                     <cac:Country>
                         <cbc:IdentificationCode>{{ $customer->country_id }}</cbc:IdentificationCode>
@@ -212,12 +215,14 @@
     @foreach($document->prepayments as $prepayment)
     <cac:PrepaidPayment>
         <cbc:ID>{{ $loop->iteration }}</cbc:ID>
-        <cbc:PaidAmount currencyID="{{ $document->currency_type_id }}">{{ $prepayment->total }}</cbc:PaidAmount>
+        <cbc:PaidAmount currencyID="{{ $document->currency_type_id }}">{{ $document->generalApplyNumberFormat((float) $prepayment->total) }}</cbc:PaidAmount>
     </cac:PrepaidPayment>
     @endforeach
     @endif
     @if($document->charges)
     @foreach($document->charges as $charge)
+    {{-- SUNAT (2968) rechaza un Amount en 0: un cargo que redondea a 0 no se emite --}}
+    @continue(round((float) $charge->amount, 2) <= 0)
     <cac:AllowanceCharge>
         <cbc:ChargeIndicator>true</cbc:ChargeIndicator>
         <cbc:AllowanceChargeReasonCode>{{ $charge->charge_type_id }}</cbc:AllowanceChargeReasonCode>
@@ -230,12 +235,17 @@
     @endif
     @if($document->discounts)
     @foreach($document->discounts as $discount)
+    {{-- Formateado igual que los cargos globales: un factor/base nulo saldria
+         como tag vacio y SUNAT rechaza. Aplica al descuento por anticipos
+         (codigos 04/05/06), cuyo factor lleva 5 decimales.
+         Un descuento que redondea a 0 no se emite: SUNAT (2968) rechaza Amount en 0. --}}
+    @continue(round((float) $discount->amount, 2) <= 0)
     <cac:AllowanceCharge>
         <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
         <cbc:AllowanceChargeReasonCode>{{ $discount->discount_type_id }}</cbc:AllowanceChargeReasonCode>
-        <cbc:MultiplierFactorNumeric>{{ $discount->factor }}</cbc:MultiplierFactorNumeric>
-        <cbc:Amount currencyID="{{ $document->currency_type_id }}">{{ $discount->amount }}</cbc:Amount>
-        <cbc:BaseAmount currencyID="{{ $document->currency_type_id }}">{{ $discount->base }}</cbc:BaseAmount>
+        <cbc:MultiplierFactorNumeric>{{ $document->generalApplyNumberFormat((float) $discount->factor, 5) }}</cbc:MultiplierFactorNumeric>
+        <cbc:Amount currencyID="{{ $document->currency_type_id }}">{{ $document->generalApplyNumberFormat((float) $discount->amount) }}</cbc:Amount>
+        <cbc:BaseAmount currencyID="{{ $document->currency_type_id }}">{{ $document->generalApplyNumberFormat((float) $discount->base) }}</cbc:BaseAmount>
     </cac:AllowanceCharge>
     @endforeach
     @endif
@@ -245,18 +255,20 @@
         <cbc:ChargeIndicator>true</cbc:ChargeIndicator>
         <cbc:AllowanceChargeReasonCode>{{ $perception->code }}</cbc:AllowanceChargeReasonCode>
         <cbc:MultiplierFactorNumeric>{{ $perception->percentage }}</cbc:MultiplierFactorNumeric>
-        <cbc:Amount currencyID="PEN">{{ $perception->amount }}</cbc:Amount>
-        <cbc:BaseAmount currencyID="PEN">{{ $perception->base }}</cbc:BaseAmount>
+        {{-- Amount/BaseAmount con 2 decimales: SUNAT (2968) rechaza mas decimales --}}
+        <cbc:Amount currencyID="PEN">{{ $document->generalApplyNumberFormat((float) $perception->amount) }}</cbc:Amount>
+        <cbc:BaseAmount currencyID="PEN">{{ $document->generalApplyNumberFormat((float) $perception->base) }}</cbc:BaseAmount>
     </cac:AllowanceCharge>
     @endif
-    @if($document->retention)
+    {{-- SUNAT (2968) rechaza un Amount en 0: una retención en 0 no se emite --}}
+    @if($document->retention && round((float) $document->retention->amount, 2) > 0)
     @php($retention = $document->retention)
     <cac:AllowanceCharge>
         <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
         <cbc:AllowanceChargeReasonCode>{{ $retention->code }}</cbc:AllowanceChargeReasonCode>
         <cbc:MultiplierFactorNumeric>{{ $retention->percentage }}</cbc:MultiplierFactorNumeric>
-        <cbc:Amount currencyID="{{ $document->currency_type_id }}">{{ $retention->amount }}</cbc:Amount>
-        <cbc:BaseAmount currencyID="{{ $document->currency_type_id }}">{{ $retention->base }}</cbc:BaseAmount>
+        <cbc:Amount currencyID="{{ $document->currency_type_id }}">{{ $document->generalApplyNumberFormat((float) $retention->amount) }}</cbc:Amount>
+        <cbc:BaseAmount currencyID="{{ $document->currency_type_id }}">{{ $document->generalApplyNumberFormat((float) $retention->base) }}</cbc:BaseAmount>
     </cac:AllowanceCharge>
     @endif
     <cac:TaxTotal>
@@ -410,7 +422,7 @@
         <cbc:LineExtensionAmount currencyID="{{ $document->currency_type_id }}">{{ $document->total_value }}</cbc:LineExtensionAmount>
         {{-- no incluye cargos globales que no afectan a la base imponible --}}
         @if($tot_charges > 0)
-        <cbc:TaxInclusiveAmount currencyID="{{ $document->currency_type_id }}">{{ $document->total - $tot_charges}}</cbc:TaxInclusiveAmount>
+        <cbc:TaxInclusiveAmount currencyID="{{ $document->currency_type_id }}">{{ $document->generalApplyNumberFormat($document->total - $tot_charges) }}</cbc:TaxInclusiveAmount>
         @else
         <cbc:TaxInclusiveAmount currencyID="{{ $document->currency_type_id }}">{{ $document->subtotal }}</cbc:TaxInclusiveAmount>
         @endif
@@ -424,7 +436,7 @@
         <cbc:ChargeTotalAmount currencyID="{{ $document->currency_type_id }}">{{ $document->total_charge }}</cbc:ChargeTotalAmount>
         @endif
         @if($document->total_prepayment > 0)
-        <cbc:PrepaidAmount currencyID="{{ $document->currency_type_id }}">{{ $document->total_prepayment }}</cbc:PrepaidAmount>
+        <cbc:PrepaidAmount currencyID="{{ $document->currency_type_id }}">{{ $document->generalApplyNumberFormat((float) $document->total_prepayment) }}</cbc:PrepaidAmount>
         @endif
         {{-- @if($total_discount_no_base > 0)
         <cbc:PayableAmount currencyID="{{ $document->currency_type_id }}">{{ $document->total - $total_discount_no_base}}</cbc:PayableAmount>
@@ -564,11 +576,11 @@
         </cac:TaxTotal>
         <cac:Item>
             @if($row->name_product_xml)
-            <cbc:Description><![CDATA[{{ $row->name_product_xml }}]]></cbc:Description>
+            <cbc:Description><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row->name_product_xml) !!}]]></cbc:Description>
             @elseif($row->name_product_pdf)
-            <cbc:Description><![CDATA[{{ strip_tags($row->name_product_pdf) }}]]></cbc:Description>
+            <cbc:Description><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata(strip_tags($row->name_product_pdf)) !!}]]></cbc:Description>
             @else
-            <cbc:Description><![CDATA[{{ $row->item->description }}]]></cbc:Description>
+            <cbc:Description><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($row->item->description) !!}]]></cbc:Description>
             @endif
             @if($row->item->internal_id)
             <cac:SellersItemIdentification>
@@ -588,9 +600,9 @@
             @if($row->attributes)
             @foreach($row->attributes as $attr)
             <cac:AdditionalItemProperty>
-                <cbc:Name><![CDATA[{{ $attr->description }}]]></cbc:Name>
+                <cbc:Name><![CDATA[{!! \App\CoreFacturalo\Helpers\Xml\XmlFormat::cdata($attr->description) !!}]]></cbc:Name>
                 <cbc:NameCode>{{ $attr->attribute_type_id }}</cbc:NameCode>
-                @if($attr->value)
+                @if(\App\CoreFacturalo\Requests\Inputs\Common\ItemAttributeInput::sendsValue($attr))
                 <cbc:Value>{{ $attr->value }}</cbc:Value>
                 @endif
                 @if($attr->start_date || $attr->end_date || $attr->duration)

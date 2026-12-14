@@ -163,7 +163,7 @@ class ContractController extends Controller
         $document_type_03_filter = config('tenant.document_type_03_filter');
         $payment_method_types = PaymentMethodType::orderBy('id','desc')->get();
         $payment_destinations = $this->getPaymentDestinations();
-        $configuration = Configuration::select('destination_sale', 'show_pdf_name')->first();
+        $configuration = Configuration::select('destination_sale', 'show_pdf_name', 'currency_type_id')->first();
         $sellers = User::without(['establishment'])
             ->whereIn('type', ['seller'])
             ->orWhere('id', auth()->user()->id)
@@ -179,7 +179,7 @@ class ContractController extends Controller
         $establishment = Establishment::where('id', auth()->user()->establishment_id)->first();
         $series = app(SeriesResolver::class)->applyContext(Series::where('establishment_id',$establishment->id))->get();
         $document_types_invoice = DocumentType::whereIn('id', ['01', '03'])->get();
-        $payment_method_types = PaymentMethodType::all();
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
         $payment_destinations = $this->getPaymentDestinations();
 
         return compact('series', 'document_types_invoice', 'payment_method_types', 'payment_destinations');
@@ -216,9 +216,12 @@ class ContractController extends Controller
 
     public function record($id)
     {
-        $record = new ContractResource(Contract::findOrFail($id));
+        $contract = Contract::with([
+            'seller',
+            'person.identity_document_type',
+        ])->findOrFail($id);
 
-        return $record;
+        return new ContractResource($contract);
     }
 
 
@@ -250,6 +253,8 @@ class ContractController extends Controller
             }
 
             $this->savePayments($this->contract, $data['payments']);
+            // deleteAllPayments dejó cargada la relación con los pagos anteriores
+            $this->contract->load('payments');
 
             $this->setFilename();
             $this->createPdf($this->contract, "a4", $this->contract->filename);
@@ -343,6 +348,7 @@ class ContractController extends Controller
                 $warehouse = Warehouse::where('establishment_id', auth()->user()->establishment_id)->first();
 
                 $items = Item::orderBy('description')->whereIsActive()
+                    ->with(['category', 'brand', 'warehousePrices'])
                     // ->with(['warehouses' => function($query) use($warehouse){
                     //     return $query->where('warehouse_id', $warehouse->id);
                     // }])
@@ -413,7 +419,7 @@ class ContractController extends Controller
 
         $this->reloadPDF($contract, $format, $contract->filename);
 
-        return $this->downloadStorage($contract->filename, 'contract');
+        return $this->downloadGeneratedPdf($contract->filename, 'contract');
     }
 
 
@@ -425,7 +431,7 @@ class ContractController extends Controller
         $this->reloadPDF($contract, $format, $contract->filename);
         $temp = tempnam(sys_get_temp_dir(), 'Contract');
 
-        file_put_contents($temp, $this->getStorage($contract->filename, 'contract'));
+        file_put_contents($temp, $this->getGeneratedPdf($contract->filename, 'contract'));
 
         /*
         $headers = [
@@ -578,6 +584,8 @@ class ContractController extends Controller
 
         foreach ($payments as $payment) {
 
+            // Sin destino el pago se guardaba fuera de toda caja y cuenta.
+            $payment = $this->defaultPaymentDestination($payment);
             $record_payment = $contract->payments()->create($payment);
 
             if(isset($payment['payment_destination_id'])){

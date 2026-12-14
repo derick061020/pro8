@@ -92,11 +92,15 @@
 
                                     <div class="col-md-4 form-modern">
                                         <label class="control-label">Proveedor</label>
+                                        <!-- Búsqueda en el servidor: la lista inicial trae solo 100 proveedores. -->
                                         <el-select
                                             filterable
+                                            remote
                                             clearable
+                                            :remote-method="searchSuppliers"
+                                            :loading="loading_suppliers"
                                             v-model="form.supplier_id"
-                                            placeholder="Seleccionar proveedor"
+                                            placeholder="Buscar proveedor por nombre o RUC"
                                             >
                                             <el-option
                                                 v-for="item in suppliers"
@@ -112,17 +116,18 @@
                                             Buscar
                                         </el-button>
                                         <el-button
-                                            class="submit mb-2"
+                                            class="mb-2 me-2"
                                             type="success"
+                                            :disabled="!canExportResults"
                                             @click.prevent="clickOpen()"
                                             >
                                             <i class="fa fa-file-excel"></i> Exportar Todo
                                         </el-button>
 
                                         <el-button
-                                            v-if="records.length > 0"
-                                            class="submit mb-2"
+                                            class="mb-2"
                                             type="success"
+                                            :disabled="!canExportResults"
                                             @click.prevent="clickDownload('excel')"
                                             >
                                             <i class="fa fa-file-excel"></i> Exportar Excel
@@ -130,9 +135,9 @@
 
                                         <el-tooltip class="item" effect="dark" content="Reporte por formas de pago (Días)" placement="top-start">
                                             <el-button
-                                                v-if="records.length > 0"
-                                                class="submit mb-2"
+                                                class="mb-2"
                                                 type="primary"
+                                                :disabled="!canExportResults"
                                                 @click.prevent="clickDownloadPaymentMethod()"
                                                 >
                                                 <i class="fa fa-file-excel"></i> Formas de pago (Días)
@@ -140,9 +145,9 @@
                                         </el-tooltip>
 
                                         <el-button
-                                            v-if="records.length > 0"
-                                            class="submit mb-2"
+                                            class="mb-2"
                                             type="danger"
+                                            :disabled="!canExportResults"
                                             @click.prevent="clickDownload('pdf')"
                                             >
                                             <i class="fa fa-file-pdf"></i> Exportar PDF
@@ -213,7 +218,7 @@
                                                     <el-popover placement="right" width="300" trigger="click">
                                                     <p>
                                                         Saldo actual:
-                                                        <span class="custom-badge">{{ row.total_to_pay }}</span>
+                                                        <span class="custom-badge">{{ formatDecimal(row.total_to_pay) }}</span>
                                                     </p>
                                                     <p>
                                                         Fecha ultimo pago:
@@ -239,22 +244,32 @@
                                                     </el-popover>
                                                 </td>
                                                     <td>{{row.currency_type_id}}</td>
-                                                <td class="text-end text-danger">{{ row.total_to_pay }}</td>
-                                                <td class="text-end">{{ row.total }}</td>
+                                                <td class="text-end text-danger">{{ formatDecimal(row.total_to_pay) }}</td>
+                                                <td class="text-end">{{ formatDecimal(row.total) }}</td>
                                                 <td class="text-end">
                                                     <template v-if="row.type === 'purchase'">
                                                     <button
                                                         type="button"
                                                         style="min-width: 41px"
-                                                        class="btn waves-effect waves-light btn-xs btn-info m-1__2"
+                                                        class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
                                                         @click.prevent="clickPurchasePayment(row.id)"
+                                                    >Pagos</button>
+                                                    </template>
+                                                    <!-- Préstamo: su propia ventana de pagos. Antes abría la de gastos con el
+                                                         id del préstamo (pagos de un gasto ajeno con el mismo id). -->
+                                                    <template v-else-if="row.type === 'bank_loans'">
+                                                    <button
+                                                        type="button"
+                                                        style="min-width: 41px"
+                                                        class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
+                                                        @click.prevent="clickBankLoanPayment(row.id)"
                                                     >Pagos</button>
                                                     </template>
                                                     <template v-else>
                                                     <button
                                                         type="button"
                                                         style="min-width: 41px"
-                                                        class="btn waves-effect waves-light btn-xs btn-info m-1__2"
+                                                        class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2"
                                                         @click.prevent="clickExpensePayment(row.id)"
                                                     >Pagos</button>
                                                     </template>
@@ -285,6 +300,12 @@
                 :external="true"
                 ></expense-payments>
 
+            <loan-payments
+                :showDialog.sync="showDialogBankLoanPayments"
+                :expenseId="recordId"
+                :external="true"
+                ></loan-payments>
+
         </div>
     </div>
 </template>
@@ -293,11 +314,14 @@
 
     import ExpensePayments from "@viewsModuleExpense/expense_payments/payments.vue";
     import PurchasePayments from "@viewsModulePurchase/purchase_payments/payments.vue";
+    import LoanPayments from "@viewsModuleExpense/loan_payments/payments.vue";
     import DataTable from '../../components/DataTableWithoutPaging.vue'
     import queryString from "query-string";
+    import { decimalQuantity } from "@mixins/decimal-quantity";
 
     export default {
-        components: {ExpensePayments, PurchasePayments, DataTable},
+        mixins: [decimalQuantity],
+        components: {ExpensePayments, PurchasePayments, LoanPayments, DataTable},
         data() {
             return {
                 isVisible: false,
@@ -305,6 +329,8 @@
                 users: [],
                 form: {},
                 suppliers: [],
+                suppliers_initial: [],
+                loading_suppliers: false,
                 recordId: null,
                 records:[],
                 establishments: [],
@@ -322,6 +348,7 @@
                 },
                 showDialogPurchasePayments: false,
                 showDialogExpensePayments: false,
+                showDialogBankLoanPayments: false,
                 showLeftShadow: false,
                 showRightShadow: false,
             }
@@ -431,6 +458,9 @@
                 return _.sumBy(source, function(item) {
                     return  parseFloat(item.total);
                 }).toFixed(2)
+            },
+            canExportResults() {
+                return this.getTotalRowsUnpaid > 0;
             }
         },
         async mounted() {
@@ -459,6 +489,10 @@
                 this.isVisible = !this.isVisible;
             },
             clickDownloadPaymentMethod() {
+                if (!this.canExportResults) {
+                    return;
+                }
+
                 let query = queryString.stringify({
                     ...this.form
                 });
@@ -480,9 +514,26 @@
                 this.$http.get(`/${this.resource}/filter`, this.form).then(response => {
                     this.establishments = response.data.establishments;
                     this.suppliers = response.data.suppliers;
+                    this.suppliers_initial = response.data.suppliers;
                     this.users = response.data.users;
                     this.form.establishment_id = this.establishments.length > 0 ? this.establishments[0].id : null;
                 });
+            },
+            searchSuppliers(input) {
+                const query = (input || '').trim();
+                // Sin texto se vuelve a la lista inicial (incluye "Todos").
+                if (query.length === 0) {
+                    this.suppliers = this.suppliers_initial;
+                    return;
+                }
+                this.loading_suppliers = true;
+                this.$http.get(`/${this.resource}/search-suppliers`, {params: {input: query}})
+                    .then(response => {
+                        this.suppliers = response.data.suppliers;
+                    })
+                    .finally(() => {
+                        this.loading_suppliers = false;
+                    });
             },
             loadToPay() {
                 this.$http.post(`/${this.resource}/records`, this.form).then(response => {
@@ -497,10 +548,18 @@
                 this.recordId = recordId;
                 this.showDialogExpensePayments = true;
             },
+            clickBankLoanPayment(recordId) {
+                this.recordId = recordId;
+                this.showDialogBankLoanPayments = true;
+            },
             clickDownloadDispatch(download) {
                 window.open(download, "_blank");
             },
             clickDownload(type) {
+                if (!this.canExportResults) {
+                    return;
+                }
+
                 let query = queryString.stringify({
                     ...this.form
                 });
@@ -512,6 +571,9 @@
                 window.open(`/${this.resource}/to-pay/?${query}`, "_blank");
             },
             clickOpen(){
+                if (!this.canExportResults) {
+                    return;
+                }
                 window.open(`/${this.resource}/to-pay-all`, "_blank");
             },
             changeDisabledDates() {

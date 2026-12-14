@@ -7,6 +7,7 @@
     use App\Models\Tenant\ModelTenant;
     use App\Models\Tenant\User;
     use Carbon\Carbon;
+    use DateTimeInterface;
     use Eloquent;
     use Hyn\Tenancy\Traits\UsesTenantConnection;
     use Illuminate\Database\Eloquent\Builder;
@@ -32,6 +33,7 @@
      * @property int|null               $documentary_guides_number_status_id
      * @property int                    $user_id
      * @property int                    $total_day
+     * @property bool                   $by_day
      * @package Modules\DocumentaryProcedure\Models
      * @property-read DocumentaryFile   $doc_file
      * @property-read DocumentaryOffice $doc_office
@@ -53,6 +55,7 @@
             'documentary_guides_number_status_id' => 'int',
             'user_id' => 'int',
             'total_day' => 'int',
+            'by_day' => 'bool',
         ];
 
         protected $fillable = [
@@ -68,7 +71,22 @@
             'documentary_guides_number_status_id',
             'user_id',
             'total_day',
+            'by_day',
+            // Fecha/Hora de registro de la etapa (editable desde el formulario)
+            'created_at',
         ];
+
+        /**
+         * Fechas en hora local (Y-m-d H:i:s) en vez de ISO/UTC, para mostrarlas y editarlas en el front.
+         *
+         * @param DateTimeInterface $date
+         *
+         * @return string
+         */
+        protected function serializeDate(DateTimeInterface $date)
+        {
+            return $date->format('Y-m-d H:i:s');
+        }
 
         protected static function boot()
         {
@@ -87,7 +105,7 @@
 
             $doc_file_id = (int)$model->doc_file_id;
             // $files =DocumentaryFile::where('id',$doc_file_id)->last();
-            $steps =self::where('doc_file_id',$doc_file_id)->orderBy('created_at','desc')->first();
+            $steps =self::where('doc_file_id',$doc_file_id)->orderBy('created_at','desc')->orderBy('id','desc')->first();
             $doc_file_id = DocumentaryFile::find($doc_file_id);
             if(!empty($doc_file_id) && !empty($steps)) {
                 $doc_file_id->documentary_guides_number_status_id = $steps->doc_office_id;
@@ -183,7 +201,6 @@
                 }
             }
             $this->class = $class;
-            $this->by_day = true;
             return $this;
 
         }

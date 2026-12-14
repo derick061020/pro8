@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Restaurant\Models\RestaurantItemSupply;
 use Modules\Restaurant\Models\Supply;
+use Maatwebsite\Excel\Facades\Excel;
+use Modules\Restaurant\Imports\ItemSuppliesImport;
+use Modules\Restaurant\Exports\ItemSuppliesFormatExport;
 
 class RestaurantItemSupplyController extends Controller
 {
@@ -82,6 +85,10 @@ class RestaurantItemSupplyController extends Controller
             }
 
             DB::connection('tenant')->commit();
+
+            // Cambió la receta: el stock del plato (y de los combos que lo usan)
+            // pasa a depender de otros insumos.
+            app(\Modules\Restaurant\Services\RestaurantStockSync::class)->touchItems([$itemId]);
 
             return response()->json([
                 'success' => true,
@@ -209,5 +216,38 @@ class RestaurantItemSupplyController extends Controller
                 'message' => $e->getMessage()
             ], 500);
         }
+    }
+    /**
+     * Importar asignación de insumos a items desde Excel
+     */
+    public function import(Request $request)
+    {
+        if ($request->hasFile('file')) {
+            try {
+                $import = new \Modules\Restaurant\Imports\ItemSuppliesImport();
+                $import->import($request->file('file'));
+                return [
+                    'success' => true,
+                    'message' => 'Asignaciones importadas con éxito'
+                ];
+            } catch (Exception $e) {
+                return [
+                    'success' => false,
+                    'message' => 'Error al importar asignaciones: ' . $e->getMessage()
+                ];
+            }
+        }
+        return [
+            'success' => false,
+            'message' => 'No se ha subido ningún archivo'
+        ];
+    }
+
+    /**
+     * Descarga la plantilla de ejemplo para importación de asignaciones
+     */
+    public function downloadTemplate()
+    {
+        return \Maatwebsite\Excel\Facades\Excel::download(new \Modules\Restaurant\Exports\ItemSuppliesFormatExport, 'plantilla_insumos_items.xlsx');
     }
 }

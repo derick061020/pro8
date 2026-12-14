@@ -76,8 +76,7 @@
         <td colspan="2"
             class="label">Establecimiento:
         </td>
-        <td>{{$establishment->address}} - {{$establishment->department->description}}
-                                        - {{$establishment->district->description}}</td>
+        <td>@if($establishment){{ $establishment->address }} - {{ optional($establishment->department)->description }} - {{ optional($establishment->district)->description }}@endif</td>
     </tr>
     <tr>
         <td colspan="2"
@@ -103,7 +102,7 @@
         <th><strong>Cod. Interno</strong></th>
         <th><strong>Nombre</strong></th>
         <th><strong>Descripción</strong></th>
-        <th><strong>Categoria</strong></th>
+        <th><strong>Categoría</strong></th>
 
         <th align="right"><strong>Stock mínimo</strong></th>
         <th align="right"><strong>Stock actual</strong></th>
@@ -137,8 +136,9 @@
             $total_all_profit+= ($profit * $row['stock']);
             $profit = number_format($profit,2,'.','');
 
-            $total_purchase_unit_price += $row['purchase_unit_price'];
-            $total_sale_unit_price += $row['sale_unit_price'];
+            // Valorizado: precio unitario × stock (no la suma de precios unitarios)
+            $total_purchase_unit_price += $row['purchase_unit_price'] * $row['stock'];
+            $total_sale_unit_price += $row['sale_unit_price'] * $row['stock'];
         @endphp
         <tr>
             <td>{{ $loop->iteration}}</td>
@@ -153,7 +153,7 @@
             <td align="right">{{ $total_line }}</td>
             <td align="right">{{ $row['sale_unit_price'] }}</td>
             <td align="right">{{ $profit }}</td>
-            <td align="right">{{ number_format(abs($profit * $row['stock']),2,'.','')}}</td>
+            <td align="right">{{ number_format($profit * $row['stock'],2,'.','')}}</td>
             <td>{{ $row['brand_name'] }}</td>
             <td>{{ $row['model'] }}</td>
             <td>{{ $row['date_of_due'] }}</td>
@@ -171,20 +171,19 @@
         <th></th>
         <th align="right"></th>
         <th align="right"></th>
-        <th align="right"><strong>Costo</strong></th>
+        <th align="right"></th>
         <th align="right"><strong>Costo Total de Inventario</strong></th>
-        <th align="right"><strong>Precio de venta</strong></th>
-        <th align="right"><strong>Ganancia</strong></th>
+        <th align="right"><strong>Venta Total de Inventario</strong></th>
+        <th align="right"></th>
         <th align="right"><strong>Ganancia Total</strong></th>
         <th colspan="4"></th>
     </tr>
     <tr>
-        <td colspan="8"
+        <td colspan="9"
             class="celda"></td>
-        <td class="celda">{{ number_format($total_purchase_unit_price, 2, '.','') }}</td>
-        <td class="celda">{{ $total }}</td>
+        <td class="celda">{{ number_format($total, 2, '.','') }}</td>
         <td class="celda">{{ number_format($total_sale_unit_price, 2, '.','') }}</td>
-        <td class="celda">S/ {{number_format($total_profit,2,'.','')}}</td>
+        <td class="celda"></td>
         <td class="celda">S/ {{number_format($total_all_profit,2,'.','')}}</td>
         <td colspan="4"
             class="celda"></td>

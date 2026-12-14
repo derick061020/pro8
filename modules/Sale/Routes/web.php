@@ -3,10 +3,8 @@
 
 use Illuminate\Support\Facades\Route;
 
-$current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($current_hostname) {
-    Route::domain($current_hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth', 'locked.tenant'])->group(function () {
 
             Route::prefix('pending-account-commissions')->group(function () {
@@ -72,6 +70,8 @@ if($current_hostname) {
                 Route::get('/records', 'PaymentMethodTypeController@records');
                 Route::get('/record/{id}', 'PaymentMethodTypeController@record');
                 Route::post('', 'PaymentMethodTypeController@store');
+                Route::post('/logo/{id}', 'PaymentMethodTypeController@uploadLogo');
+                Route::post('/sort-order', 'PaymentMethodTypeController@setSortOrder');
                 Route::delete('/{id}', 'PaymentMethodTypeController@destroy');
 
             });
@@ -245,4 +245,3 @@ if($current_hostname) {
 //            Route::post('/store_item', 'GenerateDocumentController@storeItem');
         });
     });
-}

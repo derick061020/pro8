@@ -1,7 +1,7 @@
 <template> 
     <el-dialog :title="title" class="text-left" :visible="showDialog"   @opened="create" @close="close" :close-on-click-modal="false">
         <!-- <p class="text-center">* Se recomienda resoluciones 700x300.</p> -->
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">  
                 
                     <div class="row"> 
@@ -22,7 +22,7 @@
                         
                         <div class="col-md-6">
                             <div class="form-group" >
-                                <label class="control-label">Imágen constancia</label>
+                                <label class="control-label">Imagen constancia</label>
                                 <el-upload class="uploader"
                                         :headers="headers"
                                         :action="`/documents/pay-constancy/upload`"
@@ -35,12 +35,12 @@
                         </div>
                     </div> 
  
-                <div class="form-actions text-right mt-4">
-                    <el-button class="second-buton" @click.prevent="clickCancel()">Cancelar</el-button>
-                    <el-button type="primary" native-type="submit"  :loading="loading_submit">Guardar</el-button>
-                </div>
             </div>
         </form>  
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="clickCancel()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid"  :loading="loading_submit">Guardar</el-button>
+        </span>
     </el-dialog> 
 </template>
 

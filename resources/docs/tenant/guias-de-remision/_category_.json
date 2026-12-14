@@ -1,0 +1,10 @@
+{
+    "label": "Guías de remisión",
+    "position": 10,
+    "icon": "truck",
+    "link": {
+        "type": "generated-index",
+        "slug": "guias-de-remision",
+        "description": "Todo lo del menú Guías de remisión: emitir guías de remitente y de transportista, y registrar transportistas, conductores, vehículos y direcciones."
+    }
+}

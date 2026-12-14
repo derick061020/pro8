@@ -97,7 +97,7 @@
                                     <el-input-number v-model="form.total_weight"
                                                      :max="9999999999"
                                                      :min="0"
-                                                     :precision="2"
+                                                     :precision="3"
                                                      :step="1"></el-input-number>
                                     <small v-if="errors.total_weight"
                                            class="form-control-feedback"
@@ -157,7 +157,7 @@
                         <hr>
                         <div class="row">
                             <div class="col-12">
-                                <button class="btn waves-effect waves-light btn-sm btn-primary"
+                                <button class="btn btn-sm btn-primary"
                                     type="button"
                                     @click.prevent="openDialogReferenceDocument()">
                                     Documento relacionado
@@ -182,9 +182,9 @@
                                                 <td>{{ row.number }}</td>
                                                 <td>{{ row.customer }}</td>
                                                 <td class="text-end">
-                                                    <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                                    <button class="btn btn-xs btn-danger btn-shad"
                                                         type="button"
-                                                        @click.prevent="clickRemoveReferenceDocument(index)">x
+                                                        @click.prevent="clickRemoveReferenceDocument(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -317,8 +317,8 @@
                                                     <td>{{ row.model }}</td>
                                                     <td class="text-center">{{ row.brand}}</td>
                                                     <td class="series-table-actions text-end">
-                                                        <button class="btn waves-effect waves-light btn-xs btn-danger"
-                                                            type="button" @click="removeVehicle(index)">x
+                                                        <button class="btn btn-xs btn-danger btn-shad"
+                                                            type="button" @click="removeVehicle(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -372,8 +372,8 @@
                                                     <td>{{ row.name }}</td>
                                                     <td class="text-center">{{ row.license}}</td>
                                                     <td class="series-table-actions text-end">
-                                                        <button class="btn waves-effect waves-light btn-xs btn-danger"
-                                                            type="button" @click="removeDriver(index)">x
+                                                        <button class="btn btn-xs btn-danger btn-shad"
+                                                            type="button" @click="removeDriver(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -438,18 +438,9 @@
                                 <div class="col-lg-4">
                                     <div class="form-group">
                                         <label class="control-label">Número<span class="text-danger"> *</span></label>
-                                        <el-input v-model="form.payer.number" :maxlength="11" placeholder="Número...">
-                                            <template v-if="form.payer.identity_document_type_id === '6' || form.payer.identity_document_type_id === '1'">
-                                                <el-button type="primary" slot="append" :loading="loading_search" icon="el-icon-search" @click.prevent="searchPayer">
-                                                    <template v-if="form.payer.identity_document_type_id === '6'">
-                                                        SUNAT
-                                                    </template>
-                                                    <template v-if="form.payer.identity_document_type_id === '1'">
-                                                        RENIEC
-                                                    </template>
-                                                </el-button>
-                                            </template>
-                                        </el-input>
+                                        <x-input-service v-model="form.payer.number"
+                                                         :identity_document_type_id="form.payer.identity_document_type_id"
+                                                         @search="searchPayer"></x-input-service>
                                     </div>
                                 </div>
                                 <div class="col-lg-4">
@@ -476,7 +467,7 @@
                                     <tbody>
                                     <tr v-for="(row, index) in form.items">
                                         <td>{{ index + 1 }}</td>
-                                        <td>{{ row.unit_type_id }}</td>
+                                        <td>{{ row.unit_type_label || row.unit_type_id }}</td>
                                         <td v-html="setDescriptionOfItem(row)"></td>
                                         <td class="text-end">{{ getFormatQuantity(row.quantity) }}
                                             <a v-if="row.IdLoteSelected!=''" class="text-center font-weight-bold text-info"
@@ -485,16 +476,16 @@
                                             </a>
                                         </td>
                                         <td class="text-end">
-                                            <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                            <button class="btn btn-xs btn-danger btn-shad"
                                                     type="button"
-                                                    @click.prevent="clickRemoveItem(index)">x
+                                                    @click.prevent="clickRemoveItem(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                             </button>
                                         </td>
                                     </tr>
                                     </tbody>
                                     <tfoot>
                                     <tr>
-                                        <td class="text-end hidden-sm-down"
+                                        <td class="text-end d-none d-md-table-cell"
                                             colspan="2">
                                             <label class="control-label">
                                                 Producto
@@ -504,14 +495,15 @@
                                                 >[+ Nuevo]</a>
                                             </label>
                                         </td>
-                                        <td class="hidden-sm-down"
+                                        <td class="d-none d-md-table-cell"
                                             colspan="2">
                                             <div class="row">
                                                 <div class="col-8">
                                                     <div :class="{'has-danger': errors.items}"
                                                          class="form-group" id="custom-select">
 
-                                                        <el-input id="custom-input">
+                                                        <div class="d-flex align-items-stretch gap-1">
+                                                        <el-input id="custom-input" class="flex-grow-1">
 
                                                             <el-select v-model="current_item"
                                                                        id="select-width"
@@ -545,6 +537,13 @@
                                                             </el-tooltip>
 
                                                         </el-input>
+                                                        <replace-name-pencil
+                                                            v-if="canEditNameProduct"
+                                                            v-model="draft_name_product_pdf"
+                                                            :disabled="!current_item"
+                                                            :label="replaceNameLabel"
+                                                        ></replace-name-pencil>
+                                                        </div>
 
                                                         <small v-if="errors.items"
                                                                class="form-control-feedback"
@@ -590,7 +589,7 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="text-end hidden-sm-down">
+                                        <td class="text-end d-none d-md-table-cell">
                                             <el-button style="width:100%"
                                                        class="mt-1"
                                                        type="primary"
@@ -599,9 +598,9 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td class="text-center hidden-md-up"
+                                        <td class="text-center d-md-none"
                                             colspan="5">
-                                            <button class="btn waves-effect waves-light btn-primary"
+                                            <button class="btn btn-primary"
                                                     type="button"
                                                     @click.prevent="showDialogAddItems = true">+ Agregar Producto
                                             </button>
@@ -721,6 +720,8 @@ import {mapActions, mapState} from "vuex/dist/vuex.mjs";
 import WarehousesDetail from '@components/WarehousesDetail.vue'
 import {setDefaultSeriesByMultipleDocumentTypes} from '@mixins/functions'
 import DialogReferenceDocument from './partials/DialogReferenceDocument.vue'
+import ReplaceNamePencil from '../partials/ReplaceNamePencil.vue'
+import {setFreshDispatchDates, refreshStaleDispatchDates, resyncAutoDispatchDates, syncServerClock} from '@helpers/dispatch_dates'
 
 export default {
     props: [
@@ -747,7 +748,8 @@ export default {
         ReceiverAddressForm,
         SelectLotsForm,
         ListLotsGroup,
-        DialogReferenceDocument
+        DialogReferenceDocument,
+        ReplaceNamePencil
     },
     mixins: [setDefaultSeriesByMultipleDocumentTypes],
     computed: {
@@ -757,6 +759,15 @@ export default {
             'items',
             'all_items',
         ]),
+        canEditNameProduct() {
+            return !!(this.config && this.config.edit_name_product)
+        },
+        replaceNameLabel() {
+            if (this.config && this.config.add_description_to_document_item) {
+                return 'Reemplazar nombre'
+            }
+            return 'Nombre producto en PDF'
+        },
         showSeries() {
             if (this.item.id && this.item.series_enabled) {
                 return true
@@ -811,6 +822,7 @@ export default {
             series: [],
             current_item: null,
             quantity: 1,
+            draft_name_product_pdf: '',
             errors: {},
             form: {},
             recordId: null,
@@ -834,7 +846,9 @@ export default {
             lots: [],
             showDialogLotsGroupSelected:false,
             lotsGroupSelected:[],
-            supplier_data:{}
+            supplier_data:{},
+            // Fecha de emisión puesta sola (no elegida por el usuario).
+            autoIssueDate: null
         }
     },
     created() {
@@ -851,6 +865,8 @@ export default {
             payload.itemIds = items.map(i => i.id);
         }
         await this.$http.post(`/${this.resource}/tables`, payload).then(response => {
+            syncServerClock(response.data.server_clock);
+            this.autoIssueDate = resyncAutoDispatchDates(this.form, this.autoIssueDate);
             this.company = response.data.company;
             this.identityDocumentTypes = response.data.identityDocumentTypes;
             this.related_document_types = response.data.related_document_types
@@ -871,11 +887,41 @@ export default {
 
         if (this.parentId) {
             this.form = Object.assign({}, this.form, this.document);
-            await this.reloadDataCustomers(this.form.customer_id);
-            await this.getDeliveryAddresses(this.form.customer_id);
-            await this.changeEstablishment()
-            if (this.parentTable !== 'dispatches') {
-                this.setDefaults();
+            // Generada desde un comprobante o editando una guía: emisión de hoy, no la del origen.
+            this.autoIssueDate = setFreshDispatchDates(this.form);
+            this.form.document_type_id = '31';
+            if (this.parentTable !== 'dispatch') {
+                this.form.receiver_id = this.document.customer_id;
+                this.receivers = [{
+                    id: this.document.customer_id,
+                    description: `${this.document.customer_number} - ${this.document.customer_name}`,
+                    name: this.document.customer_name,
+                    number: this.document.customer_number,
+                    identity_document_type_id: this.document.customer_identity_document_type_id,
+                    identity_document_type_description: this.document.customer_identity_document_type_description,
+                }];
+
+                // Add parent as reference document
+                let document_type_description = 'Cotización'; // Default
+                if (this.document.reference_document_type_id) {
+                    document_type_description = this.document.reference_document_type_id === '01' ? 'Factura' : 
+                                               (this.document.reference_document_type_id === '03' ? 'Boleta' : 'Cotización');
+                }
+
+                this.form.reference_documents.push({
+                    document_type_id: this.document.reference_document_type_id || 'COT',
+                    document_type: {
+                        id: this.document.reference_document_type_id || 'COT',
+                        description: document_type_description
+                    },
+                    number: this.document.reference_number,
+                    customer: this.document.customer_name,
+                });
+
+                await this.changeReceiver();
+            } else {
+                await this.reloadDataCustomers(this.form.customer_id);
+                await this.getDeliveryAddresses(this.form.customer_id);
             }
         } else {
             await this.searchRemoteSenders('')
@@ -887,8 +933,19 @@ export default {
                     this.form.establishment_id = _.head(this.establishments).id;
                 }
             }
-            await this.changeEstablishment()
-            this.setDefaults();
+        }
+
+        await this.changeEstablishment()
+        this.setDefaults();
+
+        // Pre-fill sender from establishment's customer if it exists
+        if (this.form.establishment_id) {
+            const establishment = this.establishments.find(e => e.id === this.form.establishment_id);
+            if (establishment && establishment.customer_id) {
+                this.form.sender_id = establishment.customer_id;
+                await this.searchRemoteSenders(''); // Refresh list
+                await this.changeSender();
+            }
         }
         this.$eventHub.$on('reloadDataPersons', (customer_id) => {
             this.reloadDataCustomers(customer_id)
@@ -967,6 +1024,7 @@ export default {
                     description:null,
                 },
             }
+            this.autoIssueDate = resyncAutoDispatchDates(this.form, this.form.date_of_issue)
         },
         setDefaults() {
             if (this.drivers.length > 0) {
@@ -984,15 +1042,13 @@ export default {
         },
         setDescriptionOfItem(item) {
             let description = "";
-            if (this.config.show_pdf_name) {
-                if (item.item && item.item.name_product_pdf) {
-                    if (item.item.name_product_pdf !== '' && !_.isNull(item.item.name_product_pdf)) {
-                        description = item.item.name_product_pdf;
-                    }
-                } else if (item.name_product_pdf) {
-                    if (item.name_product_pdf !== '' && !_.isNull(item.name_product_pdf)) {
-                        description = item.name_product_pdf;
-                    }
+            if (item.item && item.item.name_product_pdf) {
+                if (item.item.name_product_pdf !== '' && !_.isNull(item.item.name_product_pdf)) {
+                    description = item.item.name_product_pdf;
+                }
+            } else if (item.name_product_pdf) {
+                if (item.name_product_pdf !== '' && !_.isNull(item.name_product_pdf)) {
+                    description = item.name_product_pdf;
                 }
             }
 
@@ -1075,7 +1131,34 @@ export default {
         },
         onChangeItem() {
             this.IdLoteSelected = null;
-            this.$store.commit('setItem', this.items.find(it => it.id == this.current_item))
+            const item = this.items.find(it => it.id == this.current_item)
+            this.$store.commit('setItem', item)
+            this.prefillDraftNameProductPdf(item)
+        },
+        prefillDraftNameProductPdf(item) {
+            if (!this.canEditNameProduct || !item) {
+                this.draft_name_product_pdf = ''
+                return
+            }
+
+            if (this.config && this.config.add_description_to_document_item) {
+                const name = item.description || ''
+                const extra = item.name || ''
+                this.draft_name_product_pdf = [name, extra].filter(Boolean).join('\n')
+                return
+            }
+
+            if (this.config && this.config.item_name_pdf_description && item.name_product_pdf) {
+                this.draft_name_product_pdf = item.name_product_pdf
+                return
+            }
+
+            this.draft_name_product_pdf = ''
+        },
+        formatNameProductPdf(value) {
+            if (!value || !String(value).trim()) return ''
+            // Texto plano: el PDF lo imprime igual y no aparecen etiquetas <p>
+            return String(value).trim()
         },
         filterItems() {
             this.$store.commit('setItems', this.all_items)
@@ -1105,9 +1188,11 @@ export default {
                 this.addItem({
                     item: item,
                     quantity: this.quantity,
+                    name_product_pdf: this.formatNameProductPdf(this.draft_name_product_pdf),
                 })
                 this.$store.commit('setItem', item)
                 this.quantity = 1
+                this.draft_name_product_pdf = ''
                 this.focusDescription()
                 return null;
             }
@@ -1162,7 +1247,11 @@ export default {
         addItem(form) {
             let it = form.item;
             let qty = form.quantity;
-            let exist = this.form.items.find((item) => item.id == it.id);
+            const name_product_pdf = (form.name_product_pdf || it.name_product_pdf || '').trim();
+            // No fusionar si el nombre PDF difiere (mismo producto genérico, descripciones distintas).
+            let exist = this.form.items.find((item) =>
+                item.id == it.id && (item.name_product_pdf || '').trim() === name_product_pdf
+            );
             let attributes = null
             if (it.attributes) {
                 attributes = it.attributes
@@ -1193,10 +1282,12 @@ export default {
                 quantity: form.quantity,
                 item_id: it.id,
                 unit_type_id: it.unit_type_id,
+                unit_type_label: it.unit_type_label || it.unit_type_id,
                 id: it.id,
                 IdLoteSelected: it.IdLoteSelected || '',
                 lot_group: lot_group || null,
                 lots: it.lots || null,
+                name_product_pdf: name_product_pdf,
             });
         },
         keyupCustomer() {
@@ -1324,6 +1415,7 @@ export default {
             if(!this.has_payer){
                 this.form.payer = {}
             }
+            this.autoIssueDate = refreshStaleDispatchDates(this.form, this.autoIssueDate);
             this.loading_submit = true;
             this.$http.post(`/${this.resource}`, this.form).then(response => {
                 if (response.data.success) {
@@ -1546,24 +1638,8 @@ export default {
                 this.form.payer.number=null;
             }
         },
-        async searchPayer() {
-            if(this.form.payer.number === '') {
-                this.$message.error('Ingresar el número a buscar')
-                return
-            }
-            let identity_document_type_name = ''
-            this.loading_search = true
-            identity_document_type_name = (this.form.payer.identity_document_type_id === '6')?'ruc':'dni'
-
-            let response = await this.$http.get(`/service/${identity_document_type_name}/${this.form.payer.number}`)
-            if(response.data.success) {
-                let data = response.data.data
-                this.form.payer.name = data.name
-            } else {
-                this.$message.error(response.data.message)
-            }
-
-            this.loading_search = false
+        searchPayer(data) {
+            this.form.payer.name = data.name
         },
         setDefaultSeries() {
             if (this.series.length > 0) {

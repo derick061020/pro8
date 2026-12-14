@@ -1,0 +1,10 @@
+{
+    "label": "Preventa",
+    "position": 3,
+    "icon": "target-arrow",
+    "link": {
+        "type": "generated-index",
+        "slug": "preventa",
+        "description": "Todo lo del menú Preventa: oportunidades de venta, cotizaciones, contratos, pedidos y servicio de soporte técnico."
+    }
+}

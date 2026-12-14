@@ -1,0 +1,10 @@
+{
+  "label": "Compras",
+  "icon": "shopping-cart",
+  "position": 29,
+  "link": {
+    "type": "generated-index",
+    "slug": "compras",
+    "description": "Registro de compras, sus pagos y anulación."
+  }
+}

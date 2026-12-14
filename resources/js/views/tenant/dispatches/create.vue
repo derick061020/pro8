@@ -176,7 +176,7 @@
                             <div class="col-lg-2">
                                 <div :class="{ 'has-danger': errors.total_weight }" class="form-group">
                                     <label class="control-label">Peso total<span class="text-danger"> *</span></label>
-                                    <el-input-number v-model="form.total_weight" :max="9999999999" :min="0" :precision="2"
+                                    <el-input-number v-model="form.total_weight" :max="9999999999" :min="0" :precision="3"
                                         :step="1"></el-input-number>
                                     <small v-if="errors.total_weight" class="form-control-feedback"
                                         v-text="errors.total_weight[0]"></small>
@@ -242,7 +242,7 @@
                         <hr>
                         <div class="row">
                             <div class="col-12">
-                                <button class="btn waves-effect waves-light btn-sm btn-primary"
+                                <button class="btn btn-sm btn-primary"
                                     type="button"
                                     @click.prevent="openDialogReferenceDocument()">
                                     Documento relacionado
@@ -269,9 +269,9 @@
                                                 <td>{{ row.name }}</td>
                                                 <td>{{ row.customer }}</td>
                                                 <td class="text-end">
-                                                    <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                                    <button class="btn btn-xs btn-danger btn-shad"
                                                         type="button"
-                                                        @click.prevent="clickRemoveReferenceDocument(index)">x
+                                                        @click.prevent="clickRemoveReferenceDocument(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -368,7 +368,9 @@
                             <div v-if="form.is_transport_m1l" class="col-lg-4">
                                 <div :class="{ 'has-danger': errors.license_plate_m1l }" class="form-group mb-0">
                                     <label class="control-label">Número de placa<span class="text-danger"> *</span></label>
-                                    <el-input v-model="form.license_plate_m1l"></el-input>
+                                    <x-input-service v-model="form.license_plate_m1l"
+                                                     service_type="placa"
+                                                     @search="searchLicensePlateM1l"></x-input-service>
                                     <small v-if="errors.license_plate_m1l" class="form-control-feedback" v-text="errors.license_plate_m1l[0]"></small>
                                 </div>
                             </div>
@@ -425,8 +427,8 @@
                                                             <td>{{ row.name }}</td>
                                                             <td class="text-center">{{ row.license }}</td>
                                                             <td class="series-table-actions text-end">
-                                                                <button class="btn waves-effect waves-light btn-xs btn-danger"
-                                                                    type="button" @click="removeDriver(index)">x
+                                                                <button class="btn btn-xs btn-danger btn-shad"
+                                                                    type="button" @click="removeDriver(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                                 </button>
                                                             </td>
                                                         </tr>
@@ -471,8 +473,8 @@
                                                             <td>{{ row.model }}</td>
                                                             <td class="text-center">{{ row.brand }}</td>
                                                             <td class="series-table-actions text-end">
-                                                                <button class="btn waves-effect waves-light btn-xs btn-danger"
-                                                                    type="button" @click="removeVehicle(index)">x
+                                                                <button class="btn btn-xs btn-danger btn-shad"
+                                                                    type="button" @click="removeVehicle(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                                 </button>
                                                             </td>
                                                         </tr>
@@ -496,7 +498,9 @@
                                 <div class="col-lg-3" v-if="form.transport_mode_type_id === '02'">
                                     <div class="form-group">
                                         <label class="control-label">N° placa semirremolque</label>
-                                        <el-input v-model="form.secondary_license_plates.semitrailer"></el-input>
+                                        <x-input-service v-model="form.secondary_license_plates.semitrailer"
+                                                         service_type="placa"
+                                                         @search="searchSemitrailerPlate"></x-input-service>
                                     </div>
                                 </div>
                             </template>
@@ -532,7 +536,7 @@
                                         <template v-if="config.enabled_price_items_dispatch">
                                             <tr v-for="(row, index) in form.items" :key="index">
                                                 <td>{{ index + 1 }}</td>
-                                                <td>{{ row.unit_type_id }}</td>
+                                                <td>{{ row.unit_type_label || row.unit_type_id }}</td>
                                                 <td v-html="setDescriptionOfItem(row)"></td>
                                                 <td class="text-end">{{ getFormatQuantity(row.quantity) }}
                                                     <a v-if="row.IdLoteSelected!=''" class="text-center font-weight-bold text-info"
@@ -543,8 +547,8 @@
                                                 <td class="text-end">S/{{ getFormatQuantity(row.unit_price || row.item?.unit_price || 0) }}</td>
                                                 <td class="text-end">S/{{ getFormatQuantity(row.total || row.item?.total || 0) }}</td>
                                                 <td class="text-end">
-                                                    <button class="btn waves-effect waves-light btn-xs btn-danger"
-                                                        type="button" @click.prevent="clickRemoveItem(index)">x
+                                                    <button class="btn btn-xs btn-danger btn-shad"
+                                                        type="button" @click.prevent="clickRemoveItem(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -552,7 +556,7 @@
                                         <template v-else>
                                             <tr v-for="(row, index) in form.items" :key="index">
                                                 <td>{{ index + 1 }}</td>
-                                                <td>{{ row.unit_type_id }}</td>
+                                                <td>{{ row.unit_type_label || row.unit_type_id }}</td>
                                                 <td v-html="setDescriptionOfItem(row)"></td>
                                                 <td class="text-end">{{ getFormatQuantity(row.quantity) }}
                                                     <a v-if="row.IdLoteSelected!=''" class="text-center font-weight-bold text-info"
@@ -570,8 +574,8 @@
                                                     {{ getFormatWeight(row.weight) }}
                                                 </td>
                                                 <td class="text-end">
-                                                    <button class="btn waves-effect waves-light btn-xs btn-danger"
-                                                        type="button" @click.prevent="clickRemoveItem(index)">x
+                                                    <button class="btn btn-xs btn-danger btn-shad"
+                                                        type="button" @click.prevent="clickRemoveItem(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -580,21 +584,22 @@
                                     <tfoot>
                                         <template v-if="config.enabled_price_items_dispatch">
                                             <tr>
-                                                <td class="text-end hidden-sm-down" colspan="2">
+                                                <td class="text-end d-none d-md-table-cell" colspan="2">
                                                     <label class="control-label">
                                                         Producto
                                                         <a v-if="can_add_new_product" href="#"
                                                             @click.prevent="showDialogNewItem = true">[+ Nuevo]</a>
                                                     </label>
                                                 </td>
-                                                <td class="hidden-sm-down" colspan="2">
+                                                <td class="d-none d-md-table-cell" colspan="2">
                                                     <div class="row">
                                                         <template v-if="showLotsGroup||showSeries">
                                                             <div class="col-10">
                                                                 <div :class="{ 'has-danger': errors.items }" class="form-group"
                                                                     id="custom-select">
 
-                                                                    <el-input id="custom-input">
+                                                                    <div class="d-flex align-items-stretch gap-1">
+                                                                    <el-input id="custom-input" class="flex-grow-1">
 
                                                                         <el-select class="w-100" v-model="current_item"
                                                                             id="select-width" :loading="loading_search"
@@ -617,6 +622,13 @@
                                                                         </el-tooltip>
 
                                                                     </el-input>
+                                                                    <replace-name-pencil
+                                                                        v-if="canEditNameProduct"
+                                                                        v-model="draft_name_product_pdf"
+                                                                        :disabled="!current_item"
+                                                                        :label="replaceNameLabel"
+                                                                    ></replace-name-pencil>
+                                                                    </div>
 
                                                                     <small v-if="errors.items" class="invalid-feedback"
                                                                         v-text="errors.items[0]"></small>
@@ -646,7 +658,8 @@
                                                                 <div :class="{ 'has-danger': errors.items }" class="form-group"
                                                                     id="custom-select">
 
-                                                                    <el-input id="custom-input">
+                                                                    <div class="d-flex align-items-stretch gap-1">
+                                                                    <el-input id="custom-input" class="flex-grow-1">
 
                                                                         <el-select class="w-100" v-model="current_item"
                                                                             id="select-width" :loading="loading_search"
@@ -669,6 +682,13 @@
                                                                         </el-tooltip>
 
                                                                     </el-input>
+                                                                    <replace-name-pencil
+                                                                        v-if="canEditNameProduct"
+                                                                        v-model="draft_name_product_pdf"
+                                                                        :disabled="!current_item"
+                                                                        :label="replaceNameLabel"
+                                                                    ></replace-name-pencil>
+                                                                    </div>
 
                                                                     <small v-if="errors.items" class="invalid-feedback"
                                                                         v-text="errors.items[0]"></small>
@@ -689,7 +709,7 @@
                                                         </template>
                                                     </div>
                                                 </td>
-                                                <td class="text-end">
+                                                <td class="text-end d-none d-md-table-cell">
                                                     <div class="col-6">
                                                         <div :class="{ 'has-danger': errors.price }" class="form-group">
                                                             <el-input v-model="price" placeholder="Precio"
@@ -700,7 +720,7 @@
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td class="text-end">
+                                                <td class="text-end d-none d-md-table-cell">
                                                     <div class="col-6">
                                                         <div :class="{ 'has-danger': errors.total }" class="form-group">
                                                             <el-input v-model="total" placeholder="Total"
@@ -711,7 +731,7 @@
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td class="text-end hidden-sm-down">
+                                                <td class="text-end d-none d-md-table-cell">
                                                     <el-button style="width:100%" type="primary"
                                                         @click="addAItemInRow">Agregar
                                                     </el-button>
@@ -720,20 +740,21 @@
                                         </template>
                                         <template v-else>
                                             <tr>
-                                                <td class="text-end hidden-sm-down" colspan="2">
+                                                <td class="text-end d-none d-md-table-cell" colspan="2">
                                                     <label class="control-label">
                                                         Producto
                                                         <a v-if="can_add_new_product" href="#"
                                                             @click.prevent="showDialogNewItem = true">[+ Nuevo]</a>
                                                     </label>
                                                 </td>
-                                                <td class="hidden-sm-down" colspan="2">
+                                                <td class="d-none d-md-table-cell" colspan="2">
                                                     <div class="row">
                                                         <div class="col-7">
                                                             <div :class="{ 'has-danger': errors.items }" class="form-group"
                                                                 id="custom-select">
 
-                                                                <el-input id="custom-input">
+                                                                <div class="d-flex align-items-stretch gap-1">
+                                                                <el-input id="custom-input" class="flex-grow-1">
 
                                                                     <el-select v-model="current_item" id="select-width"
                                                                         :loading="loading_search"
@@ -756,6 +777,13 @@
                                                                     </el-tooltip>
 
                                                                 </el-input>
+                                                                <replace-name-pencil
+                                                                    v-if="canEditNameProduct"
+                                                                    v-model="draft_name_product_pdf"
+                                                                    :disabled="!current_item"
+                                                                    :label="replaceNameLabel"
+                                                                ></replace-name-pencil>
+                                                                </div>
 
                                                                 <small v-if="errors.items" class="form-control-feedback"
                                                                     v-text="errors.items[0]"></small>
@@ -794,7 +822,7 @@
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td class="text-end hidden-sm-down">
+                                                <td class="text-end d-none d-md-table-cell">
                                                     <el-button style="width:100%" type="primary" class="mt-1"
                                                         @click="addAItemInRow">Agregar
                                                     </el-button>
@@ -802,8 +830,8 @@
                                             </tr>
                                         </template>
                                         <tr>
-                                            <td class="text-center hidden-md-up" colspan="5">
-                                                <button class="btn waves-effect waves-light btn-primary" type="button"
+                                            <td class="text-center d-md-none" colspan="5">
+                                                <button class="btn btn-primary" type="button"
                                                     @click.prevent="showDialogAddItems = true">+ Agregar Producto
                                                 </button>
                                             </td>
@@ -906,6 +934,8 @@ import { mapActions, mapState } from "vuex/dist/vuex.mjs";
 import WarehousesDetail from '@components/WarehousesDetail.vue'
 import { setDefaultSeriesByMultipleDocumentTypes } from '@mixins/functions'
 import BuyerComp from './partials/buyer.vue'
+import ReplaceNamePencil from './partials/ReplaceNamePencil.vue'
+import { setFreshDispatchDates, refreshStaleDispatchDates, resyncAutoDispatchDates, syncServerClock } from '@helpers/dispatch_dates'
 
 export default {
     props: [
@@ -933,7 +963,8 @@ export default {
         ListLotsGroup,
         DialogReferenceDocument,
         CustomFieldsRenderer,
-        BuyerComp
+        BuyerComp,
+        ReplaceNamePencil
     },
     mixins: [setDefaultSeriesByMultipleDocumentTypes],
     computed: {
@@ -943,6 +974,15 @@ export default {
             'items',
             'all_items',
         ]),
+        canEditNameProduct() {
+            return !!(this.config && this.config.edit_name_product)
+        },
+        replaceNameLabel() {
+            if (this.config && this.config.add_description_to_document_item) {
+                return 'Reemplazar nombre'
+            }
+            return 'Nombre producto en PDF'
+        },
         showSeries() {
             if (this.item.id && this.item.series_enabled) {
                 return true
@@ -1034,6 +1074,7 @@ export default {
             series: [],
             current_item: null,
             quantity: 1,
+            draft_name_product_pdf: '',
             price: 0,
             total: 0,
             errors: {},
@@ -1059,7 +1100,9 @@ export default {
             showDialogLotsGroupSelected:false,
             lotsGroupSelected:[],
             supplier_data: {},
-            customerSearchTerm: ''
+            customerSearchTerm: '',
+            // Fecha de emisión puesta sola (no elegida por el usuario).
+            autoIssueDate: null
         }
     },
     created() {
@@ -1080,6 +1123,8 @@ export default {
             payload.itemIds = items.map(i => i.id);
         }
         await this.$http.post(`/${this.resource}/tables`, payload).then(response => {
+            syncServerClock(response.data.server_clock);
+            this.autoIssueDate = resyncAutoDispatchDates(this.form, this.autoIssueDate);
             this.company = response.data.company;
             this.identityDocumentTypes = response.data.identityDocumentTypes;
             this.transferReasonTypes = response.data.transferReasonTypes;
@@ -1101,6 +1146,8 @@ export default {
 
         if (this.parentId) {
             this.form = Object.assign({}, this.form, this.document);
+            // Generada desde un comprobante o editando una guía: emisión de hoy, no la del origen.
+            this.autoIssueDate = setFreshDispatchDates(this.form);
             this.form.items = this.form.items.map(row => ({
                 ...row,
                 unit_price: row.unit_price || row.item?.unit_price || 0,
@@ -1109,9 +1156,7 @@ export default {
             this.calculatePackagesFromItems();
             await this.reloadDataCustomers(this.form.customer_id);
             await this.getDeliveryAddresses(this.form.customer_id);
-            if (this.delivery_addresses.length > 0) {
-                this.form.delivery_address_id = _.head(this.delivery_addresses).id;
-            }
+            this.keepParentDeliveryAddress();
             await this.changeEstablishment()
             if (this.parentTable !== 'dispatches') {
                 this.setDefaults();
@@ -1156,6 +1201,24 @@ export default {
 
     },
     methods: {
+        // Consulta de placa del vehículo M1 o L.
+        searchLicensePlateM1l(data) {
+            if (!data) return
+
+            if (data.plate_number) this.form.license_plate_m1l = data.plate_number
+
+            const detail = [data.brand, data.model].filter(v => v).join(' ')
+            if (detail) this.$message.success(`Vehículo: ${detail}`)
+        },
+        // Consulta de placa del semirremolque.
+        searchSemitrailerPlate(data) {
+            if (!data) return
+
+            if (data.plate_number) this.form.secondary_license_plates.semitrailer = data.plate_number
+
+            const detail = [data.brand, data.model].filter(v => v).join(' ')
+            if (detail) this.$message.success(`Semirremolque: ${detail}`)
+        },
         addReferenceDocument(row) {
             this.form.reference_documents.push(JSON.parse(JSON.stringify(row)))
         },
@@ -1229,21 +1292,20 @@ export default {
                 license_plate_m1l:null,
                 custom_fields_data: {}
             };
+            this.autoIssueDate = resyncAutoDispatchDates(this.form, this.form.date_of_issue)
             if (this.series && this.series.length > 0) {
                 this.setSeriesByDefault();
             }
         },
         setDescriptionOfItem(item) {
             let description = "";
-            if (this.config.show_pdf_name) {
-                if (item.item && item.item.name_product_pdf) {
-                    if (item.item.name_product_pdf !== '' && !_.isNull(item.item.name_product_pdf)) {
-                        description = item.item.name_product_pdf;
-                    }
-                } else if (item.name_product_pdf) {
-                    if (item.name_product_pdf !== '' && !_.isNull(item.name_product_pdf)) {
-                        description = item.name_product_pdf;
-                    }
+            if (item.item && item.item.name_product_pdf) {
+                if (item.item.name_product_pdf !== '' && !_.isNull(item.item.name_product_pdf)) {
+                    description = item.item.name_product_pdf;
+                }
+            } else if (item.name_product_pdf) {
+                if (item.name_product_pdf !== '' && !_.isNull(item.name_product_pdf)) {
+                    description = item.name_product_pdf;
                 }
             }
 
@@ -1366,6 +1428,32 @@ export default {
             this.price = item.sale_unit_price;
             this.total = this.price * this.quantity;
             this.$store.commit('setItem', item)
+            this.prefillDraftNameProductPdf(item)
+        },
+        prefillDraftNameProductPdf(item) {
+            if (!this.canEditNameProduct || !item) {
+                this.draft_name_product_pdf = ''
+                return
+            }
+
+            if (this.config && this.config.add_description_to_document_item) {
+                const name = item.description || ''
+                const extra = item.name || ''
+                this.draft_name_product_pdf = [name, extra].filter(Boolean).join('\n')
+                return
+            }
+
+            if (this.config && this.config.item_name_pdf_description && item.name_product_pdf) {
+                this.draft_name_product_pdf = item.name_product_pdf
+                return
+            }
+
+            this.draft_name_product_pdf = ''
+        },
+        formatNameProductPdf(value) {
+            if (!value || !String(value).trim()) return ''
+            // Texto plano: el PDF lo imprime igual y no aparecen etiquetas <p>
+            return String(value).trim()
         },
         filterItems() {
             this.$store.commit('setItems', this.all_items)
@@ -1398,9 +1486,11 @@ export default {
                 this.addItem({
                     item: item,
                     quantity: this.quantity,
+                    name_product_pdf: this.formatNameProductPdf(this.draft_name_product_pdf),
                 })
                 this.$store.commit('setItem', item)
                 this.quantity = 1
+                this.draft_name_product_pdf = ''
                 this.focusDescription()
                 return null;
             }
@@ -1582,6 +1672,7 @@ export default {
             let it = form.item;
             let qty = form.quantity;
             let total_weight = 0
+            const name_product_pdf = (form.name_product_pdf || it.name_product_pdf || '').trim();
 
             if (it.attributes && it.attributes.length > 0 ) {
                 it.attributes.forEach(attr => {
@@ -1592,7 +1683,10 @@ export default {
             }
             
             this.form.total_weight += total_weight
-            let exist = this.form.items.find((item) => item.id == it.id);
+            // No fusionar si el nombre PDF difiere (mismo producto genérico, descripciones distintas).
+            let exist = this.form.items.find((item) =>
+                item.id == it.id && (item.name_product_pdf || '').trim() === name_product_pdf
+            );
             let attributes = null
             if (exist) {
                 exist.quantity = (it.lots_enabled || it.series_enabled)? form.quantity : exist.quantity + form.quantity;
@@ -1623,13 +1717,15 @@ export default {
                 quantity: form.quantity,
                 item_id: it.id,
                 unit_type_id: it.unit_type_id,
+                unit_type_label: it.unit_type_label || it.unit_type_id,
                 id: it.id,
                 IdLoteSelected: it.IdLoteSelected || '',
                 lot_group: lot_group || null,
                 lots: it.lots || null,
                 unit_price: it.unit_price,
                 total: it.total,
-                weight: it.weight || 0
+                weight: it.weight || 0,
+                name_product_pdf: name_product_pdf,
             });
 
             if (this.config.enable_weight_in_dispatches) {
@@ -1785,8 +1881,8 @@ export default {
                     this.form.dispatcher.name = v.name;
                     this.form.dispatcher.number_mtc = v.number_mtc;
 
-                    if (this.form.dispatcher.identity_document_type_id === '' || _.isNull(this.form.dispatcher.identity_document_type_id)) {
-                        return this.$message.error('El tipo de documento del transportista es requerido')
+                    if (this.form.dispatcher.identity_document_type_id !== '6') {
+                        return this.$message.error('El transportista debe tener RUC')
                     }
                     if (this.form.dispatcher.number === '' || _.isNull(this.form.dispatcher.number)) {
                         return this.$message.error('El número del transportista es requerido')
@@ -1851,12 +1947,13 @@ export default {
 
             this.form.origin = _.find(this.origin_addresses, { 'id': this.form.origin_address_id });
             this.form.delivery = _.find(this.delivery_addresses, { 'id': this.form.delivery_address_id });
-            this.form.total_weight = _.round(this.form.total_weight, 2) > 0 ? _.round(this.form.total_weight, 2) : 1;
+            this.form.total_weight = _.round(this.form.total_weight, 3) > 0 ? _.round(this.form.total_weight, 3) : 1;
             // this.form.origin = this.origin;
 
             // if (this.form.origin.location_id.length !== 3 || this.form.delivery.location_id.length !== 3) {
             //     return this.$message.error('El campo ubigeo es obligatorio')
             // }
+            this.autoIssueDate = refreshStaleDispatchDates(this.form, this.autoIssueDate);
             this.loading_submit = true;
             this.$http.post(`/${this.resource}`, this.form).then(response => {
                 if (response.data.success) {
@@ -1945,6 +2042,28 @@ export default {
                 .then(response => {
                     this.delivery_addresses = response.data ? response.data.filter(el => !el.has_consigned) : [];
                 });
+        },
+        keepParentDeliveryAddress() {
+            const parentId = this.document && this.document.delivery_address_id;
+            const parentDelivery = this.document && this.document.delivery;
+            const inList = parentId && _.find(this.delivery_addresses, { 'id': parentId });
+
+            // La guía de origen pudo guardar su dirección en dispatch_addresses (otra tabla que la de la lista).
+            if (parentId && !inList && parentDelivery && parentDelivery.address) {
+                this.delivery_addresses.unshift({
+                    id: parentId,
+                    address: parentDelivery.address,
+                    location_id: parentDelivery.location_id,
+                    code: parentDelivery.code || '0000',
+                    has_consigned: false,
+                });
+            }
+
+            if (parentId && _.find(this.delivery_addresses, { 'id': parentId })) {
+                this.form.delivery_address_id = parentId;
+            } else {
+                this.form.delivery_address_id = this.delivery_addresses.length > 0 ? _.head(this.delivery_addresses).id : null;
+            }
         },
         async getAddressesOtherEstablishment(establishment_id) {
             await this.$http.get(`/${this.resource}/get_addresses_other_establishments/${establishment_id}`)

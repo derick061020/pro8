@@ -86,10 +86,10 @@
                 </div>
                 <div class="col-md-6">
                 <template v-if="showClose">
-                    <el-button @click="clickClose">Cerrar</el-button>
+                    <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
                 </template>
                 <template v-else>
-                    <el-button @click="clickFinalize">Ir al listado</el-button>
+                    <el-button class="me-2" @click="clickFinalize">Ir al listado</el-button>
                     <el-button type="primary"
                                @click="clickNewSaleNote">Nueva Recibo de pago</el-button>
                 </template>
@@ -156,7 +156,7 @@ export default {
             this.$http.get(`/${this.resource}/record/${this.recordId}`)
                 .then(response => {
                     this.form = response.data.data
-                    this.titleDialog = `Recibo de pago registrada:  ${this.form.serie}-${this.form.number}`
+                    this.titleDialog = `Recibo de pago registrado:  ${this.form.serie}-${this.form.number}`
                 })
         },
         clickFinalize() {

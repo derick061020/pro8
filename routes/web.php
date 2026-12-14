@@ -5,16 +5,435 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\System\Configuration;
 use App\Http\Controllers\AdminReseller\UserController as AdminResellerUserController;
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if ($hostname) {
-    Route::domain($hostname->fqdn)->group(function () {
+    $app_url = config('tenant.system_domain');
+
+    Route::domain($app_url)->group(function () {
+        // login, logout y password.* comparten URL con el tenant: el nombre corto
+        // queda en la ruta del tenant (route:cache no admite nombres repetidos) y
+        // route('login') genera la misma URL en los dos dominios.
+        Route::get('login', 'System\LoginController@showLoginForm')->name('system.login');
+        Route::post('login', 'System\LoginController@login');
+        Route::get('plans/api', 'System\Api\PlanController@records')->name('plans');
+        Route::post('logout', 'System\LoginController@logout')->name('system.logout');
+        // --- RUTAS NUEVAS PARA RECUPERACIÓN (ADMIN) ---
+        // Recuperación de Contraseña (ADMIN)
+        Route::get('password/reset', 'System\Auth\ForgotPasswordController@showLinkRequestForm')->name('system.password.request');
+        Route::post('password/email', 'System\Auth\ForgotPasswordController@sendResetLinkEmail')->name('system.password.email');
+        Route::get('password/reset/{token}', 'System\Auth\ResetPasswordController@showResetForm')->name('system.password.reset');
+        Route::post('password/reset', 'System\Auth\ResetPasswordController@reset')->name('system.password.update');
+        // ----------------------------------------------
+        Route::get('phone', 'System\UserController@getPhone');
+
+        // Consulta "ask" de Caddy (on-demand TLS): 200 si el dominio es del
+        // sistema o de un tenant registrado, 404 si no.
+        Route::get('caddy/check', function (\Illuminate\Http\Request $request) {
+            $domain = strtolower(trim((string) $request->query('domain')));
+
+            $allowed = $domain !== '' && (
+                in_array($domain, [config('tenant.system_domain'), config('tenant.app_url_base')], true)
+                || \Hyn\Tenancy\Models\Hostname::where('fqdn', $domain)->exists()
+            );
+
+            return response('', $allowed ? 200 : 404);
+        })->name('system.caddy.check');
+
+        // Página pública de Términos y Condiciones (decide según configuración del system).
+        Route::get('terminos-y-condiciones', 'System\TermsController@show')->name('system.terms');
+
+        // Docs públicas también en el dominio del sistema; nombres con prefijo para no
+        // repetir los del tenant (route:cache no admite nombres repetidos).
+        Route::name('system.')->group(base_path('routes/docs.php'));
+
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::get('consultas', 'System\PublicDocumentSearchController@index')->name('system.public_search.index');
+            Route::post('consultas', 'System\PublicDocumentSearchController@search')->name('system.public_search.search');
+            Route::get('consultas/widget/{slug}', 'System\PublicDocumentSearchController@widget')->name('system.public_search.widget');
+            Route::post('consultas/widget/{slug}', 'System\PublicDocumentSearchController@searchWidget')
+                ->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class)
+                ->name('system.public_search.widget.search');
+            Route::get('consultas/widget', 'System\PublicDocumentSearchController@widgetInternal')->name('system.public_search.widget.internal');
+        });
+
+        Route::get('payment-orders/payment-view/{uuid}', 'System\PaymentOrderController@paymentView')->name('system.payments-view.index');
+
+        Route::post('payment-orders/payment-view/pays', 'System\PaymentOrderController@paymentViewPay');
+        Route::get('consultas/embed.js', 'System\PublicDocumentSearchController@embedScript')->name('system.public_search.embed');
+
+        Route::prefix('pago')->group(function () {
+            Route::get('{uuid}', 'System\PaymentOrderPublicController@show')->name('payment.public.show');
+            Route::get('{uuid}/success', 'System\PaymentOrderPublicController@success')->name('payment.public.success');
+            Route::get('{uuid}/checkout-config', 'System\PaymentOrderPublicController@enabledCheckout');
+
+            Route::prefix('{uuid}/culqi')->group(function () {
+                Route::get('record', 'System\PaymentOrderPublicController@culqiRecord');
+                Route::post('charge', 'System\PaymentOrderPublicController@culqiCharge');
+            });
+
+            Route::prefix('{uuid}/izipay')->group(function () {
+                Route::get('record', 'System\PaymentOrderPublicController@izipayRecord');
+                Route::post('payment', 'System\PaymentOrderPublicController@izipayPayment');
+                Route::post('transaction', 'System\PaymentOrderPublicController@izipayTransaction');
+            });
+        });
+
+        //Register
+        Route::prefix('register')->group(function () {
+
+            Route::get('/disabled', 'System\GuestRegisterController@disabled')->name('guest.register.disabled');
+
+            Route::middleware('enable.guest.register')->group(function () {
+                Route::get('/', 'System\GuestRegisterController@index')->name('guest.register.index');
+                Route::post('register', 'System\GuestRegisterController@register');
+                Route::get('check-subdomain/{subdomain}', 'System\GuestRegisterController@checkSubdomain');
+                Route::get('check-ruc/{number}', 'System\GuestRegisterController@checkRuc');
+                Route::post('resend-email', 'System\GuestRegisterController@resendEmail');
+                Route::get('email/verify/{id}/{hash}/{client_id}', 'System\GuestRegisterController@verifyGuestRegisteredEmail')->name('guest-register.verification.verify');
+                Route::get('service/ruc/{number}', 'System\ServiceController@ruc');
+            });
+        });
+        //guest-Register
+        // Route::prefix('guest-register')->group(function () {
+        //     $config = Configuration::first();
+        //     if ($config && $config->enable_guest_register) {
+        //         Route::get('/', 'System\GuestRegisterController@index')->name('guest.register.index');
+        //         Route::post('register', 'System\GuestRegisterController@register');
+        //         Route::post('resend-email', 'System\GuestRegisterController@resendEmail');
+        //         Route::get('email/verify/{id}/{hash}/{client_id}', 'System\GuestRegisterController@verifyGuestRegisteredEmail')->name('guest-register.verification.verify');
+        //         Route::get('service/ruc/{number}', 'System\ServiceController@ruc');
+        //     }else{
+        //         Route::get('/', 'System\GuestRegisterController@disabled')->name('guest.register.disabled');
+        //     }
+        // });
+
+        // Portada del dominio central (propio). Si un cliente (tenant) fue marcado como
+        // "web principal" (despliegue de un solo hotel), la portada del sistema
+        // muestra su web de reservas redirigiendo a su dominio. Los admins
+        // autenticados siguen yendo a su panel; si no hay web principal, al login.
+        Route::get('/', function () {
+            if (auth('admin')->check()) {
+                return redirect()->route('system.dashboard');
+            }
+
+            try {
+                $clientId = optional(\App\Models\System\Configuration::first())->main_web_client_id;
+                if ($clientId) {
+                    $client = \App\Models\System\Client::with('hostname')->find($clientId);
+                    $fqdn   = optional(optional($client)->hostname)->fqdn;
+                    if ($fqdn) {
+                        return redirect()->away((request()->secure() ? 'https://' : 'http://') . $fqdn . '/');
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Ante cualquier problema se cae al login para no romper la portada.
+            }
+
+            return redirect()->route('system.login');
+        })->name('system.root');
+
+        Route::middleware(['auth:admin', 'reseller.system.admin'])->group(function () {
+            Route::get('logs', '\Rap2hpoutre\LaravelLogViewer\LogViewerController@index');
+            // Web principal del sistema (elegir el hotel/tenant que se muestra en la portada central)
+            Route::get('clients/main-web', 'System\ClientController@mainWeb');
+            Route::post('clients/set-main-web', 'System\ClientController@setMainWeb');
+            Route::get('dashboard', 'System\HomeController@index')->name('system.dashboard');
+            Route::get('api/help-center/{topic}', 'System\HelpController@show')->where('topic', '.*');
+
+            Route::get('configurations/public-search', 'System\PublicDocumentSearchController@getMainBackground')->name('system.public_search.background.record');
+            Route::post('configurations/public-search', 'System\PublicDocumentSearchController@updateMainBackground')->name('system.public_search.background.update');
+            Route::post('consultas/widget/{slug}/background', 'System\PublicDocumentSearchController@updateWidgetBackground')->name('system.public_search.widget.background.update');
+
+            //Clients
+            Route::get('clients', 'System\ClientController@index')->name('system.clients.index');
+            Route::get('clients/records', 'System\ClientController@records');
+            Route::get('clients/record/{client}', 'System\ClientController@record');
+
+            // Admin Reseller - Administradores
+            // Nota: se usa [AdminResellerUserController::class, ...] para evitar errores de resolución de clase
+            // con el namespace del RouteServiceProvider. Parámetro {administrator} + User tipado evita
+            // colisiones de route-model-binding con rutas tenant que usan {user}.
+            Route::prefix('admin-reseller/administrators')->group(function () {
+                Route::get('/', [AdminResellerUserController::class, 'index'])->name('system.admin_reseller.administrators.index');
+                Route::get('/records', [AdminResellerUserController::class, 'records']);
+                Route::post('/', [AdminResellerUserController::class, 'store']);
+                Route::put('/{administrator}', [AdminResellerUserController::class, 'update']);
+                Route::delete('/{administrator}', [AdminResellerUserController::class, 'destroy']);
+            });
+
+            Route::get('clients/create', 'System\ClientController@create');
+            Route::get('clients/tables', 'System\ClientController@tables');
+            Route::get('clients/charts', 'System\ClientController@charts');
+            Route::post('clients', 'System\ClientController@store');
+            Route::post('clients/update', 'System\ClientController@update');
+            Route::get('clients/search', 'System\ClientController@search');
+            Route::post('clients/test-email', 'System\ClientController@testEmail');
+
+            Route::delete('clients/{client}/{input_validate}', 'System\ClientController@destroy');
+            // Route::delete('clients/{client}', 'System\ClientController@destroy');
+
+            Route::post('clients/password/{client}', 'System\ClientController@password');
+            Route::post('clients/locked_emission', 'System\ClientController@lockedEmission');
+            Route::post('clients/locked_tenant', 'System\ClientController@lockedTenant');
+            // Route::post('clients/locked_tenant', 'System\ClientController@lockedTenant'); //Linea repetida
+
+            Route::post('clients/locked_user', 'System\ClientController@lockedUser');
+            Route::post('clients/renew_plan', 'System\ClientController@renewPlan');
+
+            Route::post('clients/set_billing_cycle', 'System\ClientController@startBillingCycle');
+
+            Route::post('clients/locked-by-column', 'System\ClientController@lockedByColumn');
+            Route::post('secret-login', 'System\SecretLoginController@secretLogin');
+
+            Route::post('clients/upload', 'System\ClientController@upload');
+            Route::get('clients/confirm-limit-reseller', 'System\ClientController@confirmLimitReseller');
+            Route::get('clients/reseller-limits', 'System\ClientController@resellerLimits');
+
+            Route::get('client_payments/records/{client_id}', 'System\ClientPaymentController@records');
+            Route::get('client_payments/client/{client_id}', 'System\ClientPaymentController@client');
+            Route::get('client_payments/tables', 'System\ClientPaymentController@tables');
+            Route::post('client_payments', 'System\ClientPaymentController@store');
+            Route::delete('client_payments/{client_payment}', 'System\ClientPaymentController@destroy');
+            Route::get('client_payments/cancel_payment/{client_payment_id}', 'System\ClientPaymentController@cancel_payment');
+
+            Route::get('client_account_status/records/{client_id}', 'System\AccountStatusController@records');
+            Route::get('client_account_status/client/{client_id}', 'System\AccountStatusController@client');
+            Route::get('client_account_status/tables', 'System\AccountStatusController@tables');
+
+            //Planes
+            Route::get('plans', 'System\PlanController@index')->name('system.plans.index');
+            Route::get('plans/records', 'System\PlanController@records');
+            Route::get('plans/tables', 'System\PlanController@tables');
+            Route::get('plans/popular', 'System\PlanController@popular');
+            Route::patch('plans/status/{plan}', 'System\PlanController@setStatus');
+            Route::post('plans/popular/{plan}', 'System\PlanController@setPopular');
+            Route::get('plans/record/{plan}', 'System\PlanController@record');
+            Route::post('plans', 'System\PlanController@store');
+            Route::delete('plans/{plan}', 'System\PlanController@destroy');
+
+            //Giro de negocio
+            Route::get('business-turns', 'System\BusinessTurnController@index')->name('system.business-turns.index');
+            Route::get('business-turns/records', 'System\BusinessTurnController@records');
+            Route::get('business-turns/tables', 'System\BusinessTurnController@tables');
+            Route::get('business-turns/record/{business_turn}', 'System\BusinessTurnController@record');
+            Route::post('business-turns', 'System\BusinessTurnController@store');
+            Route::post('business-turns/change-active', 'System\BusinessTurnController@changeActive');
+            Route::delete('business-turns/{business_turn}', 'System\BusinessTurnController@destroy');
+
+            //Pagos
+            Route::get('payment-orders', 'System\PaymentOrderController@index')->name('system.payments.index');
+            Route::get('payment-orders/records', 'System\PaymentOrderController@records');
+            Route::get('payment-orders/tables', 'System\PaymentOrderController@tables');
+            Route::get('payment-orders/cancel/{id}','System\PaymentOrderController@cancel' );
+            Route::get('payment-orders/pays/{id}','System\PaymentOrderController@pays' );
+            Route::get('payment-orders/notify/{id}','System\PaymentOrderController@notify' );
+            Route::post('payment-orders/updateTable','System\PaymentOrderController@updateTable');
+            Route::post('payment-orders/create','System\PaymentOrderController@create' );
+            Route::post('payment-orders/updateClient/{id}','System\PaymentOrderController@updateClient' );
+            Route::get('payment-orders/client/tables','System\PaymentOrderController@clientTables' );
+
+
+            //Massive Invoice
+            Route::get('massive-invoice', 'System\MassiveInvoiceController@index')->name('system.massive-invoice.index');
+            Route::get('massive-invoice/download-format', 'System\MassiveInvoiceController@downloadFormat')->name('system.massive-invoice.download');
+            Route::post('massive-invoice/upload', 'System\MassiveInvoiceController@upload')->name('system.massive-invoice.upload');
+            Route::post('massive-invoice/process', 'System\MassiveInvoiceController@process')->name('system.massive-invoice.process');
+            Route::get('massive-invoice/config', 'System\MassiveInvoiceController@config');
+            Route::get('massive-invoice/records', 'System\MassiveInvoiceController@records');
+            Route::get('massive-invoice/export', 'System\MassiveInvoiceController@export');
+            Route::get('massive-invoice/download/{id}/{type}', 'System\MassiveInvoiceController@downloadFile');
+
+            //Storage management
+            Route::get('storage-management', 'System\StorageManagementController@index')->name('system.storage-management.index');
+            Route::get('storage-management/records', 'System\StorageManagementController@records');
+            Route::get('storage-management/packages/{uuid}', 'System\StorageManagementController@packages');
+            Route::post('storage-management/clean/{uuid}', 'System\StorageManagementController@clean');
+            Route::get('storage-management/configurations', 'System\StorageManagementController@configurations');
+            Route::get('storage-management/configurations/tables', 'System\StorageManagementController@configurationTables');
+            Route::post('storage-management/configurations', 'System\StorageManagementController@storeConfiguration');
+            Route::delete('storage-management/configurations/{id}', 'System\StorageManagementController@destroyConfiguration');
+
+            //Users
+            Route::get('users/create', 'System\UserController@create')->name('system.users.create');
+            Route::get('users/record', 'System\UserController@record');
+            Route::post('users', 'System\UserController@store');
+
+            Route::get('services/ruc/{number}', 'System\ServiceController@ruc');
+
+            Route::get('certificates/record', 'System\CertificateController@record');
+            Route::post('certificates/uploads', 'System\CertificateController@uploadFile');
+            Route::post('certificates/saveSoapUser', 'System\CertificateController@saveSoapUser');
+            Route::delete('certificates', 'System\CertificateController@destroy');
+            Route::get('configurations', 'System\ConfigurationController@index')->name('system.configuration.index');
+            Route::get('configurations/mozo', 'System\MozoController@index')->name('system.mozo.index');
+            Route::get('configurations/mozo/record', 'System\MozoController@record')->name('system.mozo.record');
+            Route::put('configurations/mozo', 'System\MozoController@update')->name('system.mozo.update');
+            Route::put('configurations/mozo/brand-name', 'System\MozoController@updateBrandName')->name('system.mozo.brand_name.update');
+            Route::put('configurations/mozo/colors', 'System\MozoController@updateColors')->name('system.mozo.colors.update');
+            Route::post('configurations/mozo/logo', 'System\MozoController@updateLogo')->name('system.mozo.logo.update');
+            Route::delete('configurations/mozo/logo', 'System\MozoController@destroyLogo')->name('system.mozo.logo.destroy');
+            Route::get('configurations/vendeya/record', 'System\VendeyaController@record')->name('system.vendeya.record');
+            Route::put('configurations/vendeya', 'System\VendeyaController@update')->name('system.vendeya.update');
+            Route::put('configurations/vendeya/brand-name', 'System\VendeyaController@updateBrandName')->name('system.vendeya.brand_name.update');
+            Route::put('configurations/vendeya/colors', 'System\VendeyaController@updateColors')->name('system.vendeya.colors.update');
+            Route::post('configurations/vendeya/logo', 'System\VendeyaController@updateLogo')->name('system.vendeya.logo.update');
+            Route::delete('configurations/vendeya/logo', 'System\VendeyaController@destroyLogo')->name('system.vendeya.logo.destroy');
+            Route::post('configurations/login', 'System\ConfigurationController@storeLoginSettings');
+            Route::post('configurations/bg', 'System\ConfigurationController@storeBgLogin');
+            Route::post('configurations/favicon', 'System\ConfigurationController@updateFavicon');
+            Route::post('configurations/other-configuration', 'System\ConfigurationController@storeOtherConfiguration');
+            Route::get('configurations/get-other-configuration', 'System\ConfigurationController@getOtherConfiguration');
+            Route::post('configurations/update-guest-register', 'System\ConfigurationController@updateGuestRegister');
+            Route::get('configurations/get-settings', 'System\ConfigurationController@getSettings');
+            Route::post('configurations/update-toggle', 'System\ConfigurationController@updateToggle');
+            Route::post('configurations/upload-tenant-ads', 'System\ConfigurationController@uploadTenantAds');
+
+            Route::get('companies/record', 'System\CompanyController@record');
+            Route::post('companies', 'System\CompanyController@store');
+
+            // auto-update
+            Route::get('auto-update', 'System\UpdateController@index')->name('system.update');
+            Route::get('auto-update/pre-check', 'System\UpdateController@preCheck')->name('system.update.pre-check');
+            Route::get('auto-update/branches', 'System\UpdateController@branches')->name('system.update.branches');
+            Route::get('auto-update/branch', 'System\UpdateController@branch')->name('system.update.branch');
+            Route::get('auto-update/pull/{branch}', 'System\UpdateController@pull')->name('system.update.pull');
+            Route::get('auto-update/artisan/migrate', 'System\UpdateController@artisanMigrate')->name('system.update.artisan.migrate');
+            Route::get('auto-update/artisan/migrate/tenant', 'System\UpdateController@artisanTenancyMigrate')->name('system.update.artisan.tenancy.migrate');
+            Route::get('auto-update/artisan/config-cache', 'System\UpdateController@artisanConfigCache')->name('system.update.artisan.config-cache');
+            Route::get('auto-update/artisan/cache-clear', 'System\UpdateController@artisanCacheClear')->name('system.update.artisan.cache-clear');
+            Route::get('auto-update/artisan/clear', 'System\UpdateController@artisanClear')->name('system.update.artisan.clear');
+            Route::get('auto-update/composer/install', 'System\UpdateController@composerInstall')->name('system.update.composer.install');
+            Route::get('auto-update/keygen', 'System\UpdateController@keygen')->name('system.update.keygen');
+            Route::get('auto-update/version', 'System\UpdateController@version')->name('system.update.version');
+            Route::get('auto-update/changelog', 'System\UpdateController@changelog')->name('system.changelog');
+
+            //Configuration
+
+            Route::post('configurations', 'System\ConfigurationController@store');
+            Route::get('configurations/record', 'System\ConfigurationController@record');
+
+            // Proveedor de IA (compartido por todos los tenants)
+            Route::get('configurations/openai', 'System\ConfigurationController@openAiConfig');
+            Route::post('configurations/openai', 'System\ConfigurationController@storeOpenAiConfig');
+            Route::post('configurations/openai/test', 'System\ConfigurationController@testOpenAiConnection');
+            Route::post('configurations/openai/models', 'System\ConfigurationController@listOpenAiModels');
+
+            // Sincronización de Novedades de la Documentación
+            Route::get('configurations/docs-novedades/status', 'System\ConfigurationController@docsNovedadesStatus');
+            Route::post('configurations/docs-novedades/sync', 'System\ConfigurationController@syncDocsNovedades');
+
+            // Visual theme configuration routes
+            Route::post('configurations/visual-theme', 'System\ConfigurationController@storeVisualTheme');
+            Route::get('configurations/visual-theme', 'System\ConfigurationController@getVisualTheme');
+
+            // System skins
+            Route::get('configurations/system-skins', 'System\ConfigurationController@getSystemSkins');
+            Route::get('configurations/system-skins/check', 'System\ConfigurationController@checkSystemSkinName');
+            Route::post('configurations/system-skins/upload', 'System\ConfigurationController@uploadSystemSkin');
+            Route::post('configurations/system-skins/replace', 'System\ConfigurationController@replaceSystemSkin');
+            Route::post('configurations/system-skins/revert', 'System\ConfigurationController@revertSystemSkin');
+            Route::post('configurations/system-skins/sync', 'System\ConfigurationController@syncDefaultSkin');
+            Route::post('configurations/system-skins/delete', 'System\ConfigurationController@deleteSystemSkin');
+            Route::post('configurations/system-skins/set-tenant-default', 'System\ConfigurationController@setTenantDefaultSkin');
+            Route::post('configurations/system-skins/force', 'System\ConfigurationController@forceSystemSkin');
+            Route::post('configurations/system-skins/toggle-visibility', 'System\ConfigurationController@toggleSkinVisibility');
+
+            Route::get('information', 'System\ConfigurationController@InfoIndex')->name('system.information');
+            Route::get('status/history', 'System\StatusController@history')->name('system.status');
+            Route::get('status/memory', 'System\StatusController@memory')->name('system.status.memory');
+            Route::get('status/cpu', 'System\StatusController@cpu')->name('system.status.cpu');
+            Route::get('configurations/apiruc', 'System\ConfigurationController@apiruc');
+            Route::get('configurations/apkurl', 'System\ConfigurationController@apkurl');
+            Route::post('configurations/emails', 'System\ConfigurationController@emails');
+            Route::post('configurations/emails/test', 'System\ConfigurationController@testEmail');
+            Route::post('configurations/evolution-server', 'System\ConfigurationController@evolutionServer');
+            Route::get('configurations/whatsapp-provider', 'System\ConfigurationController@whatsappProviderConfig');
+            Route::post('configurations/whatsapp-provider', 'System\ConfigurationController@storeWhatsappProviderConfig');
+
+            Route::get('waha-servers/records', 'System\WahaServerController@records');
+            Route::post('waha-servers', 'System\WahaServerController@store');
+            Route::delete('waha-servers/{wahaServer}', 'System\WahaServerController@destroy');
+            Route::post('waha-servers/{wahaServer}/set-default', 'System\WahaServerController@setDefault');
+            Route::post('configurations/google-maps', 'System\ConfigurationController@googleMaps');
+
+            // Repositorio remoto (GitHub/GitLab) para el auto-update
+            Route::get('configurations/git-repository', 'System\ConfigurationController@gitRepository');
+            Route::post('configurations/git-repository', 'System\ConfigurationController@storeGitRepository');
+
+            // Número de WhatsApp conectado al superadmin (envío de notificaciones)
+            Route::post('configurations/whatsapp-notify/connect', 'System\WhatsAppNotifyController@connect');
+            Route::get('configurations/whatsapp-notify/qr', 'System\WhatsAppNotifyController@qr');
+            Route::get('configurations/whatsapp-notify/state', 'System\WhatsAppNotifyController@state');
+            Route::post('configurations/whatsapp-notify/send', 'System\WhatsAppNotifyController@send');
+            Route::post('configurations/whatsapp-notify/disconnect', 'System\WhatsAppNotifyController@disconnect');
+            Route::post('configurations/whatsapp-notify/restart', 'System\WhatsAppNotifyController@restart');
+            Route::post('configurations/whatsapp-notify/renew', 'System\WhatsAppNotifyController@renew');
+            Route::post('configurations/whatsapp-notify/toggle-enabled', 'System\WhatsAppNotifyController@toggleEnabled');
+            Route::post('configurations/whatsapp-notify/regenerate-token', 'System\WhatsAppNotifyController@regenerateToken');
+
+            // Términos y Condiciones
+            Route::get('configurations/terms', 'System\ConfigurationController@getTerms');
+            Route::post('configurations/terms', 'System\ConfigurationController@storeTerms');
+
+            Route::get('configurations/update-tenant-discount-type-base', 'System\ConfigurationController@updateTenantDiscountTypeBase');
+
+            // Column visibility defaults
+            Route::get('configurations/column-visibility', 'System\ColumnVisibilityController@index');
+            Route::get('configurations/column-visibility/{module}', 'System\ColumnVisibilityController@show');
+            Route::post('configurations/column-visibility/{module}', 'System\ColumnVisibilityController@store');
+
+            // backup
+            Route::get('backup', 'System\BackupController@index')->name('system.backup');
+            Route::post('backup/generate', 'System\BackupController@generate')->name('system.backup.generate');
+            Route::post('backup/upload', 'System\BackupController@upload')->name('system.backup.upload');
+
+            // bandeja de descargas del central
+            Route::get('backup/tray', 'System\BackupController@tray')->name('system.backup.tray');
+            Route::get('backup/tray/{id}/download', 'System\BackupController@trayDownload')->name('system.backup.tray.download');
+            Route::delete('backup/tray/{id}', 'System\BackupController@trayDestroy')->name('system.backup.tray.destroy');
+
+            Route::get('backup/last-backup', 'System\BackupController@mostRecent');
+            Route::get('backup/download/{filename}', 'System\BackupController@download');
+
+            // demo_environments
+            Route::get('demo_environments/files', 'System\DemoEnvironmentController@getFiles')->name('system.demo.getfiles');
+            Route::post('demo_environments/backup-create', 'System\DemoEnvironmentController@create')->name('system.demo.create');
+            Route::post('demo_environments/backup-restore', 'System\DemoEnvironmentController@restore')->name('system.demo.restore');
+            Route::post('demo_environments/enable-cron', 'System\DemoEnvironmentController@enableCron')->name('system.demo.cron');
+            Route::get('demo_environments/client/{client_id}', 'System\DemoEnvironmentController@client');
+
+            /*
+            Route::get('ajuste_claves_mysql', function(){
+
+                $sites = \Hyn\Tenancy\Models\Website::all();
+                $passwords = [];
+                foreach($sites as $site){
+                    $contra =md5(sprintf(
+                                     '%s.%d',
+                                     \Config::get('app.key'),
+                                     $site->id
+                                 ));
+                    $temp = [
+                        'username'=>$site->uuid,
+                        'password'=>$contra,
+                        'query'=>"SET PASSWORD FOR '{$site->uuid}'@'%' = PASSWORD('$contra');"
+                    ];
+                    $passwords[] = $temp;
+                    \DB::update( $temp['query'] );
+                }
+            });
+            */
+
+
+        });
+    });
+
+    Route::middleware('tenant.required')->group(function () {
         Auth::routes([
             'register' => false,
             'verify'   => false
         ]);
 
-        Route::get('search', 'Tenant\SearchController@index')->name('search.index');
+        Route::get('search', 'Tenant\SearchController@index')->name('search.search');
         Route::get('buscar', 'Tenant\SearchController@index')->name('search.index');
         Route::get('search/tables', 'Tenant\SearchController@tables');
         Route::post('search', 'Tenant\SearchController@store');
@@ -26,6 +445,8 @@ if ($hostname) {
         Route::get('print/{model}/{external_id}/{format}/{filename?}', 'Tenant\DownloadController@toPrint');
         Route::get('print/{model}/{external_id}/{format?}', 'Tenant\DownloadController@toPrint');
         Route::get('printticket/{model}/{external_id}/{format?}', 'Tenant\DownloadController@toTicket');
+        Route::get('documents/regenerate-pdf/{external_id}/{format?}', 'Tenant\DownloadController@regeneratePdf')->name('tenant.documents.regenerate_pdf');
+        Route::post('documents/regenerate-pdf/{external_id}/{format?}', 'Tenant\DownloadController@regeneratePdf');
         Route::get('/exchange_rate/ecommence/{date}', 'Tenant\Api\ServiceController@exchangeRateTest');
 
         Route::get('sale-notes/print/{external_id}/{format?}', 'Tenant\SaleNoteController@toPrint');
@@ -39,25 +460,30 @@ if ($hostname) {
             Route::get('keep-alive', function () {
                 return response()->noContent(); // 204
             });
+            Route::get('notifications/header', 'Tenant\NotificationController@header');
+            Route::get('api/user/menu-preferences', 'Tenant\UserMenuPreferenceController@show')
+                ->name('tenant.user.menu-preferences.show');
+            Route::post('api/user/menu-preferences', 'Tenant\UserMenuPreferenceController@update')
+                ->name('tenant.user.menu-preferences.update');
             // Route::get('catalogs', 'Tenant\CatalogController@index')->name('tenant.catalogs.index');
             Route::get('list-reports', 'Tenant\SettingController@listReports');
-            Route::get('list-extras', 'Tenant\SettingController@listExtras');
-            Route::get('list-settings', 'Tenant\SettingController@indexSettings')->name('tenant.general_configuration.index');
-            Route::get('list-banks', 'Tenant\SettingController@listBanks');
-            Route::get('list-bank-accounts', 'Tenant\SettingController@listAccountBanks');
-            Route::get('list-currencies', 'Tenant\SettingController@listCurrencies');
-            Route::get('list-cards', 'Tenant\SettingController@listCards');
-            Route::get('list-platforms', 'Tenant\SettingController@listPlatforms');
-            Route::get('list-attributes', 'Tenant\SettingController@listAttributes');
-            Route::get('list-detractions', 'Tenant\SettingController@listDetractions');
-            Route::get('list-units', 'Tenant\SettingController@listUnits');
-            Route::get('list-payment-methods', 'Tenant\SettingController@listPaymentMethods');
-            Route::get('list-incomes', 'Tenant\SettingController@listIncomes');
-            Route::get('list-payments', 'Tenant\SettingController@listPayments');
-            Route::get('list-vouchers-type', 'Tenant\SettingController@listVouchersType');
-            Route::get('list-transfer-reason-types', 'Tenant\SettingController@listTransferReasonTypes');
-            Route::get('list-item-affectations', 'Tenant\SettingController@listItemAffectations');
-            Route::get('list-operation-types', 'Tenant\SettingController@listOperationTypes');
+            Route::get('list-extras', 'Tenant\SettingController@listExtras')->name('list-extras');
+            Route::get('list-settings', 'Tenant\SettingController@indexSettings')->name('tenant.general_configuration.index')->middleware('redirect.level');
+            Route::get('list-banks', 'Tenant\SettingController@listBanks')->middleware('redirect.level');
+            Route::get('list-bank-accounts', 'Tenant\SettingController@listAccountBanks')->middleware('redirect.level');
+            Route::get('list-currencies', 'Tenant\SettingController@listCurrencies')->middleware('redirect.level');
+            Route::get('list-cards', 'Tenant\SettingController@listCards')->middleware('redirect.level');
+            Route::get('list-platforms', 'Tenant\SettingController@listPlatforms')->middleware('redirect.level');
+            Route::get('list-attributes', 'Tenant\SettingController@listAttributes')->middleware('redirect.level');
+            Route::get('list-detractions', 'Tenant\SettingController@listDetractions')->middleware('redirect.level');
+            Route::get('list-units', 'Tenant\SettingController@listUnits')->middleware('redirect.level');
+            Route::get('list-payment-methods', 'Tenant\SettingController@listPaymentMethods')->middleware('redirect.level');
+            Route::get('list-incomes', 'Tenant\SettingController@listIncomes')->middleware('redirect.level');
+            Route::get('list-payments', 'Tenant\SettingController@listPayments')->middleware('redirect.level');
+            Route::get('list-vouchers-type', 'Tenant\SettingController@listVouchersType')->middleware('redirect.level');
+            Route::get('list-transfer-reason-types', 'Tenant\SettingController@listTransferReasonTypes')->middleware('redirect.level');
+            Route::get('list-item-affectations', 'Tenant\SettingController@listItemAffectations')->middleware('redirect.level');
+            Route::get('list-operation-types', 'Tenant\SettingController@listOperationTypes')->middleware('redirect.level');
 
             Route::get('advanced', 'Tenant\AdvancedController@index')->name('tenant.advanced.index')->middleware('redirect.level');
 
@@ -73,7 +499,8 @@ if ($hostname) {
             Route::get('orders/records', 'Tenant\OrderController@records');
             Route::get('orders/record/{order}', 'Tenant\OrderController@record');
             //Route::get('orders/print/{external_id}/{format?}', 'Tenant\OrderController@toPrint');
-            Route::post('statusOrder/update/', 'Tenant\OrderController@updateStatusOrders');
+            Route::post('statusOrder/update', 'Tenant\OrderController@updateStatusOrders');
+            Route::post('orders/tracking-code', 'Tenant\OrderController@updateTrackingCode');
             Route::get('orders/pdf/{id}', 'Tenant\OrderController@pdf');
 
             //warehouse
@@ -94,6 +521,7 @@ if ($hostname) {
             Route::get('companies/tables', 'Tenant\CompanyController@tables');
             Route::get('companies/record', 'Tenant\CompanyController@record');
             Route::post('companies', 'Tenant\CompanyController@store');
+            Route::post('companies/environment', 'Tenant\CompanyController@storeEnvironment');
             Route::post('companies/uploads', 'Tenant\CompanyController@uploadFile');
             Route::post('companies/uploads', 'Tenant\CompanyController@uploadFile');
             Route::delete('companies/delete-logo', 'Tenant\CompanyController@deleteLogo');
@@ -126,6 +554,12 @@ if ($hostname) {
             Route::get('configurations/delete-password', 'Tenant\DeletePasswordController@status');
             Route::post('configurations/delete-password', 'Tenant\DeletePasswordController@store');
             Route::post('configurations', 'Tenant\ConfigurationController@store');
+            Route::get('api/help-center/{topic}', 'Tenant\HelpController@show')->where('topic', '.*');
+            Route::post('configurations/pos-tips', 'Tenant\ConfigurationController@storePosTips');
+            Route::post('configurations/pos-global-discount', 'Tenant\ConfigurationController@storePosGlobalDiscount');
+            Route::post('configurations/document-totals-options', 'Tenant\ConfigurationController@storeDocumentTotalsOptions');
+            Route::post('configurations/pos-default-payment-method', 'Tenant\ConfigurationController@storePosDefaultPaymentMethod');
+            Route::post('configurations/pos-default-document', 'Tenant\ConfigurationController@storePosDefaultDocument');
             Route::post('configurations/test-email', 'Tenant\ConfigurationController@testEmail');
 
             // Help Center
@@ -134,13 +568,16 @@ if ($hostname) {
             // WhatsApp Bot
             Route::get('whatsapp-bot/configuration', 'Tenant\WhatsAppBotController@configuration')->name('tenant.whatsapp_bot.configuration');
             Route::post('whatsapp-bot/connect', 'Tenant\WhatsAppBotController@connect');
+            Route::post('whatsapp-bot/link-existing', 'Tenant\WhatsAppBotController@linkExisting');
             Route::get('whatsapp-bot/qr', 'Tenant\WhatsAppBotController@qr');
             Route::get('whatsapp-bot/state', 'Tenant\WhatsAppBotController@state');
             Route::post('whatsapp-bot/disconnect', 'Tenant\WhatsAppBotController@disconnect');
             Route::post('whatsapp-bot/restart', 'Tenant\WhatsAppBotController@restart');
             Route::post('whatsapp-bot/renew', 'Tenant\WhatsAppBotController@renew');
             Route::post('whatsapp-bot/toggle-enabled', 'Tenant\WhatsAppBotController@toggleEnabled');
+            Route::post('whatsapp-bot/toggle-use-qr-api-instance', 'Tenant\WhatsAppBotController@toggleUseQrApiInstance');
             Route::post('whatsapp-bot/commands', 'Tenant\WhatsAppBotController@storeCommands');
+            Route::get('whatsapp-bot/waha-servers', 'Tenant\WhatsAppBotController@wahaServers');
             Route::post('configurations/apiruc', 'Tenant\ConfigurationController@storeApiRuc');
             Route::post('configurations/icbper', 'Tenant\ConfigurationController@icbper');
             Route::post('configurations/changeFormat', 'Tenant\ConfigurationController@changeFormat');
@@ -155,16 +592,16 @@ if ($hostname) {
             Route::post('configurations/visual/delete_skin', 'Tenant\ConfigurationController@visualDeleteSkin')->name('visual_delete_skin');
             Route::get('configurations/public-search', 'Tenant\ConfigurationController@getPublicSearchBackground')->name('tenant.public_search.background.record');
             Route::post('configurations/public-search', 'Tenant\ConfigurationController@storePublicSearchBackground')->name('tenant.public_search.background.update');
-            Route::get('configurations/pdf_templates', 'Tenant\ConfigurationController@pdfTemplates')->name('tenant.advanced.pdf_templates');
-            Route::get('configurations/pdf_guide_templates', 'Tenant\ConfigurationController@pdfGuideTemplates')->name('tenant.advanced.pdf_guide_templates');
-            Route::get('configurations/pdf_preprinted_templates', 'Tenant\ConfigurationController@pdfPreprintedTemplates')->name('tenant.advanced.pdf_preprinted_templates');
+            Route::get('configurations/pdf_templates', 'Tenant\ConfigurationController@pdfTemplates')->name('tenant.advanced.pdf_templates')->middleware('redirect.level');
+            Route::get('configurations/pdf_guide_templates', 'Tenant\ConfigurationController@pdfGuideTemplates')->name('tenant.advanced.pdf_guide_templates')->middleware('redirect.level');
+            Route::get('configurations/pdf_preprinted_templates', 'Tenant\ConfigurationController@pdfPreprintedTemplates')->name('tenant.advanced.pdf_preprinted_templates')->middleware('redirect.level');
             Route::post('configurations/uploads', 'Tenant\ConfigurationController@uploadFile');
             Route::post('configurations/preprinted/generateDispatch', 'Tenant\ConfigurationController@generateDispatch');
             Route::get('configurations/preprinted/{template}', 'Tenant\ConfigurationController@show');
             Route::get('configurations/change-mode', 'Tenant\ConfigurationController@changeMode')->name('settings.change_mode');
 
             Route::get('configurations/templates/ticket/refresh', 'Tenant\ConfigurationController@refreshTickets');
-            Route::get('configurations/pdf_templates/ticket', 'Tenant\ConfigurationController@pdfTicketTemplates')->name('tenant.advanced.pdf_ticket_templates');
+            Route::get('configurations/pdf_templates/ticket', 'Tenant\ConfigurationController@pdfTicketTemplates')->name('tenant.advanced.pdf_ticket_templates')->middleware('redirect.level');
             Route::get('configurations/templates/ticket/records', 'Tenant\ConfigurationController@getTicketFormats');
             Route::post('configurations/templates/ticket/update', 'Tenant\ConfigurationController@changeTicketFormat');
             Route::get('configurations/apiruc', 'Tenant\ConfigurationController@apiruc');
@@ -188,12 +625,8 @@ if ($hostname) {
             Route::delete('certificates', 'Tenant\CertificateController@destroy');
 
             //Certificates Qz Tray
-            Route::get('certificates-qztray/record', 'Tenant\CertificateQzTrayController@record');
-            Route::post('certificates-qztray/uploads', 'Tenant\CertificateQzTrayController@uploadFileQzTray');
-            Route::delete('certificates-qztray', 'Tenant\CertificateQzTrayController@destroy');
             Route::get('certificates-qztray/private', 'Tenant\CertificateQzTrayController@private');
             Route::get('certificates-qztray/digital', 'Tenant\CertificateQzTrayController@digital');
-            Route::get('certificates-qztray/download', 'Tenant\CertificateQzTrayController@download');
 
             //Establishments
             Route::get('establishments', 'Tenant\EstablishmentController@index')->name('tenant.establishments.index');
@@ -203,15 +636,18 @@ if ($hostname) {
             Route::post('establishments', 'Tenant\EstablishmentController@store');
             Route::post('establishments/change-user-establishment', 'Tenant\EstablishmentController@changeUserEstablishment');
             Route::get('establishments/records', 'Tenant\EstablishmentController@records');
-            Route::delete('establishments/{establishment}', 'Tenant\EstablishmentController@destroy');
             Route::get('establishments/getEstablishmentActive', 'Tenant\EstablishmentController@getEstablishmentActive');
             Route::get('establishments/codes', 'Tenant\EstablishmentController@getCodes');
-
+            Route::delete('establishments/{id}/logo', 'Tenant\EstablishmentController@deleteLogo');
+            Route::delete('establishments/{establishment}', 'Tenant\EstablishmentController@destroy');
+            
             //Bank Accounts
             Route::get('bank_accounts', 'Tenant\BankAccountController@index')->name('tenant.bank_accounts.index');
+
             Route::get('bank_accounts/records', 'Tenant\BankAccountController@records');
             Route::get('bank_accounts/create', 'Tenant\BankAccountController@create');
             Route::get('bank_accounts/tables', 'Tenant\BankAccountController@tables');
+            Route::post('bank_accounts/logo/{id}', 'Tenant\BankAccountController@uploadLogo');
             Route::get('bank_accounts/record/{bank_account}', 'Tenant\BankAccountController@record');
             Route::post('bank_accounts', 'Tenant\BankAccountController@store');
             Route::delete('bank_accounts/{bank_account}', 'Tenant\BankAccountController@destroy');
@@ -279,9 +715,13 @@ if ($hostname) {
             Route::delete('items/{item}', 'Tenant\ItemController@destroy');
             Route::delete('items/item-unit-type/{item}', 'Tenant\ItemController@destroyItemUnitType');
             Route::post('items/import', 'Tenant\ItemController@import');
+            Route::get('items/import/template', 'Tenant\ItemController@downloadImportTemplate');
+            Route::post('items/import/products', 'Tenant\ItemController@importProducts');
             Route::post('items/import/restaurant', 'Tenant\ItemController@importRestaurant');
-            Route::post('items/catalog', 'Tenant\ItemController@catalog');
+            Route::post('items/catalog', 'Tenant\ItemController@catalog')->middleware('access:module=digemid');
             Route::get('items/import/tables', 'Tenant\ItemController@tablesImport');
+            Route::get('items/import/columns', 'Tenant\ItemController@importColumns');
+            Route::get('items/import/format/{format}', 'Tenant\ItemController@importFormat');
             Route::post('items/upload', 'Tenant\ItemController@upload');
             Route::post('items/visible_store', 'Tenant\ItemController@visibleStore');
             Route::post('items/duplicate', 'Tenant\ItemController@duplicate');
@@ -289,15 +729,21 @@ if ($hostname) {
             Route::post('items/disableMassive', 'Tenant\ItemController@disableMassive');
             Route::get('items/enable/{item}', 'Tenant\ItemController@enable');
             Route::post('items/enableMassive', 'Tenant\ItemController@enableMassive');
+            Route::get('items/hidden_search/{item}', 'Tenant\ItemController@hiddenSearch');
+            Route::get('items/show_search/{item}', 'Tenant\ItemController@showSearch');
+            Route::post('items/hiddenSearchMassive', 'Tenant\ItemController@hiddenSearchMassive');
+            Route::post('items/showSearchMassive', 'Tenant\ItemController@showSearchMassive');
             Route::get('items/images/{item}', 'Tenant\ItemController@images');
             Route::get('items/images/delete/{id}', 'Tenant\ItemController@delete_images');
             Route::get('items/export', 'Tenant\ItemController@export')->name('tenant.items.export');
+            Route::get('items/export/columns', 'Tenant\ItemController@exportColumns');
             Route::get('items/export/wp', 'Tenant\ItemController@exportWp')->name('tenant.items.export.wp');
-            Route::get('items/export/digemid', 'Tenant\ItemController@exportDigemid');
+            Route::get('items/export/digemid', 'Tenant\ItemController@exportDigemid')->middleware('access:module=digemid');
             Route::get('items/search-items', 'Tenant\ItemController@searchItems');
             Route::get('items/search/item/{item}', 'Tenant\ItemController@searchItemById');
             Route::get('items/item/tables', 'Tenant\ItemController@item_tables');
             Route::get('items/table/{table}', 'Tenant\DocumentController@table');
+            Route::get('items/export/barcode/count', 'Tenant\ItemController@barcodeExportCount');
             Route::get('items/export/barcode', 'Tenant\ItemController@exportBarCode')->name('tenant.items.export.barcode');
             Route::get('items/export/extra_atrributes/PDF', 'Tenant\ItemController@downloadExtraDataPdf');
             Route::get('items/export/extra_atrributes/XLSX', 'Tenant\ItemController@downloadExtraDataItemsExcel');
@@ -340,6 +786,8 @@ if ($hostname) {
                 Route::get('/barcode/{item}', 'Tenant\PersonController@generateBarcode');
                 Route::get('/search/{barcode}', 'Tenant\PersonController@getPersonByBarcode');
                 Route::get('accumulated-points/{id}', 'Tenant\PersonController@getAccumulatedPoints');
+                Route::post('points-adjustment', 'Tenant\PersonController@adjustPoints');
+                Route::get('points-summary/{id}', 'Tenant\PersonController@pointsSummary');
                 Route::get('search-data/{type}', 'Tenant\PersonController@searchData');
                 // Observaciones del cliente (modal del checkout del Hotel).
                 Route::post('/{person}/observations', 'Tenant\PersonController@updateObservations');
@@ -370,6 +818,7 @@ if ($hostname) {
             Route::post('documents/custom-fields/update', 'Tenant\DocumentController@updateCustomFields');
             Route::get('documents/recordsTotal', 'Tenant\DocumentController@recordsTotal');
             Route::get('documents/kpis', 'Tenant\DocumentController@kpis');
+            Route::get('documents/create/{table}/{table_id}', 'Tenant\DocumentController@createFromTable')->name('tenant.documents.create_from_table')->middleware(['redirect.level', 'tenant.internal.mode']);
             Route::get('documents/create', 'Tenant\DocumentController@create')->name('tenant.documents.create')->middleware(['redirect.level', 'tenant.internal.mode']);
             Route::get('documents/create_tensu', 'Tenant\DocumentController@create_tensu')->name('tenant.documents.create_tensu');
             Route::get('documents/{id}/edit', 'Tenant\DocumentController@edit')->middleware(['redirect.level', 'tenant.internal.mode']);
@@ -383,9 +832,13 @@ if ($hostname) {
             // Route::get('documents/remove/{document}', 'Tenant\DocumentController@remove');
             // Route::get('documents/consult_cdr/{document}', 'Tenant\DocumentController@consultCdr');
             Route::post('documents/email', 'Tenant\DocumentController@email');
+            // debe declararse antes del wildcard documents/note/{document}
+            Route::get('documents/note/penalty-item', 'Tenant\NoteController@penaltyItem');
+            Route::get('documents/note-external', 'Tenant\NoteController@createExternal')->middleware(['tenant.internal.mode']);
             Route::get('documents/note/{document}', 'Tenant\NoteController@create');
             Route::get('documents/note/record/{document}', 'Tenant\NoteController@record');
             Route::get('documents/item/tables', 'Tenant\DocumentController@item_tables');
+            Route::post('documents/item/required-attributes/activate', 'Tenant\DocumentController@activateRequiredAttributes');
             Route::get('documents/table/{table}', 'Tenant\DocumentController@table');
             Route::get('documents/re_store/{document}', 'Tenant\DocumentController@reStore');
             Route::get('documents/locked_emission', 'Tenant\DocumentController@messageLockedEmission');
@@ -396,7 +849,9 @@ if ($hostname) {
             Route::get('document_payments/document/{document_id}', 'Tenant\DocumentPaymentController@document');
             Route::get('document_payments/tables', 'Tenant\DocumentPaymentController@tables');
             Route::post('document_payments', 'Tenant\DocumentPaymentController@store');
+            Route::get('document_payments/delete-preview/{document_payment}', 'Tenant\DocumentPaymentController@deletePreview');
             Route::delete('document_payments/{document_payment}', 'Tenant\DocumentPaymentController@destroy');
+            Route::post('document_payments/convert-to-credit/{document_id}', 'Tenant\DocumentPaymentController@convertToCredit');
             Route::get('document_payments/initialize_balance', 'Tenant\DocumentPaymentController@initialize_balance');
             Route::get('document_payments/report/{start}/{end}/{report}', 'Tenant\DocumentPaymentController@report');
 
@@ -511,6 +966,7 @@ if ($hostname) {
                 Route::get('/get_origin_addresses/{establishment_id}', 'Tenant\DispatchController@getOriginAddresses');
                 Route::get('/get_addresses_other_establishments/{establishment_id}', 'Tenant\DispatchController@getAddressesOtherEstablishments');
                 Route::get('/get_delivery_addresses/{person_id}', 'Tenant\DispatchController@getDeliveryAddresses');
+                Route::get('/anulate/{id}', 'Tenant\DispatchController@anulate');
             });
 
             Route::prefix('dispatch_carrier')->group(function () {
@@ -644,6 +1100,7 @@ if ($hostname) {
             Route::get('purchases/guides-file/download-file/{purchase}/{filename}', 'Tenant\PurchaseController@downloadGuide');
             Route::post('purchases/save_guide/{purchase}', 'Tenant\PurchaseController@processGuides');
             Route::get('purchases/delete/{id}', 'Tenant\PurchaseController@delete');
+            Route::post('purchases/import/preview', 'Tenant\PurchaseController@importPreview');
             Route::post('purchases/import', 'Tenant\PurchaseController@import');
             // Route::get('purchases/print/{external_id}/{format?}', 'Tenant\PurchaseController@toPrint');
             Route::get('purchases/search-items', 'Tenant\PurchaseController@searchItems');
@@ -673,6 +1130,8 @@ if ($hostname) {
             Route::get('quotations/table/{table}', 'Tenant\QuotationController@table');
             Route::post('quotations', 'Tenant\QuotationController@store');
             Route::post('quotations/update', 'Tenant\QuotationController@update');
+            Route::get('quotations/prices/{id}', 'Tenant\QuotationController@pricesRecord');
+            Route::post('quotations/update-prices', 'Tenant\QuotationController@updatePrices');
             Route::get('quotations/record/{quotation}', 'Tenant\QuotationController@record');
             Route::get('quotations/anular/{id}', 'Tenant\QuotationController@anular');
             Route::get('quotations/item/tables', 'Tenant\QuotationController@item_tables');
@@ -757,12 +1216,15 @@ if ($hostname) {
             Route::get('pos/search_items', 'Tenant\PosController@search_items');
             Route::get('pos/tables', 'Tenant\PosController@tables');
             Route::get('pos/table/{table}', 'Tenant\PosController@table');
+            Route::get('pos/search_customers', 'Tenant\PosController@search_customers');
             Route::get('pos/payment_tables', 'Tenant\PosController@payment_tables');
             Route::get('pos/payment', 'Tenant\PosController@payment')->name('tenant.pos.payment');
             Route::get('pos/status_configuration', 'Tenant\PosController@status_configuration');
             Route::get('pos/validate_stock/{item}/{quantity}', 'Tenant\PosController@validate_stock');
             Route::get('pos/items', 'Tenant\PosController@item');
+            Route::get('pos/item/{id}', 'Tenant\PosController@singleItem')->where('id', '[0-9]+');
             Route::get('pos/search_items_cat', 'Tenant\PosController@search_items_cat');
+            Route::post('pos/view-settings', 'Tenant\PosController@save_view_settings');
 
             Route::get('cash', 'Tenant\CashController@index')->name('tenant.cash.index')->middleware('redirect.level');
             Route::get('cash/columns', 'Tenant\CashController@columns');
@@ -775,7 +1237,7 @@ if ($hostname) {
             Route::post('cash', 'Tenant\CashController@store');
             Route::post('cash/cash_document', 'Tenant\CashController@cash_document');
             Route::get('cash/close/{cash}', 'Tenant\CashController@close');
-            Route::get('cash/report/{cash}', 'Tenant\CashController@report');
+            Route::get('cash/closing-summary/{cash}', 'Tenant\CashController@closing_summary');
             Route::get('cash/report', 'Tenant\CashController@report_general');
 
             Route::get('cash/record/{cash}', 'Tenant\CashController@record');
@@ -786,7 +1248,6 @@ if ($hostname) {
 
             Route::get('cash/report/products/{cash}/{is_garage?}', 'Tenant\CashController@report_products');
             Route::get('cash/report/products-excel/{cash}', 'Tenant\CashController@report_products_excel');
-            Route::get('cash/report/cash-excel/{cash}', 'Tenant\CashController@report_cash_excel');
 
             //POS VENTA RAPIDA
             Route::get('pos/fast', 'Tenant\PosController@fast')->name('tenant.pos.fast');
@@ -796,13 +1257,14 @@ if ($hostname) {
             //Tags
             Route::get('tags', 'Tenant\TagController@index')->name('tenant.tags.index');
             Route::get('tags/columns', 'Tenant\TagController@columns');
+            Route::get('tags/options', 'Tenant\TagController@options');
             Route::get('tags/records', 'Tenant\TagController@records');
             Route::get('tags/record/{tag}', 'Tenant\TagController@record');
             Route::post('tags', 'Tenant\TagController@store');
             Route::delete('tags/{tag}', 'Tenant\TagController@destroy');
 
             //Promotion
-            Route::get('promotions', 'Tenant\PromotionController@index')->name('tenant.promotion.index');
+            // Route::get('promotions', 'Tenant\PromotionController@index')->name('tenant.promotion.index');
             Route::get('promotions/columns', 'Tenant\PromotionController@columns');
             Route::get('promotions/tables', 'Tenant\PromotionController@tables');
             Route::get('promotions/records', 'Tenant\PromotionController@records');
@@ -842,6 +1304,7 @@ if ($hostname) {
             Route::delete('person-types/{person}', 'Tenant\PersonTypeController@destroy');
 
             //Cuenta
+            Route::get('my-account', 'Tenant\AccountController@myAccount')->name('tenant.account.my_account');
             Route::get('cuenta/payment_index', 'Tenant\AccountController@paymentIndex')->name('tenant.payment.index');
             Route::get('cuenta/configuration', 'Tenant\AccountController@index')->name('tenant.configuration.index');
             Route::get('cuenta/payment_records', 'Tenant\AccountController@paymentRecords');
@@ -893,339 +1356,3 @@ if ($hostname) {
 
         });
     });
-} else {
-    $prefix = env('PREFIX_URL',null);
-    $prefix = !empty($prefix)?$prefix.".":'';
-    $app_url = $prefix. env('APP_URL_BASE');
-
-    Route::domain($app_url)->group(function () {
-        // Portada del dominio central. Si un cliente (tenant) fue marcado como
-        // "web principal" (despliegue de un solo hotel), la portada del sistema
-        // muestra su web de reservas redirigiendo a su dominio. Los admins
-        // autenticados siguen yendo a su panel; si no hay web principal, al login.
-        Route::get('/', function () {
-            if (auth('admin')->check()) {
-                return redirect()->route('system.dashboard');
-            }
-
-            try {
-                $clientId = optional(\App\Models\System\Configuration::first())->main_web_client_id;
-                if ($clientId) {
-                    $client = \App\Models\System\Client::with('hostname')->find($clientId);
-                    $fqdn   = optional(optional($client)->hostname)->fqdn;
-                    if ($fqdn) {
-                        return redirect()->away((request()->secure() ? 'https://' : 'http://') . $fqdn . '/');
-                    }
-                }
-            } catch (\Throwable $e) {
-                // Ante cualquier problema se cae al login para no romper la portada.
-            }
-
-            return redirect()->route('login');
-        })->name('system.root');
-
-        Route::get('login', 'System\LoginController@showLoginForm')->name('login');
-        Route::post('login', 'System\LoginController@login');
-        Route::get('plans/api', 'System\Api\PlanController@records')->name('plans');
-        Route::post('logout', 'System\LoginController@logout')->name('logout');
-        // --- RUTAS NUEVAS PARA RECUPERACIÓN (ADMIN) ---
-        // Recuperación de Contraseña (ADMIN)
-        Route::get('password/reset', 'System\Auth\ForgotPasswordController@showLinkRequestForm')->name('password.request');
-        Route::post('password/email', 'System\Auth\ForgotPasswordController@sendResetLinkEmail')->name('password.email');
-        Route::get('password/reset/{token}', 'System\Auth\ResetPasswordController@showResetForm')->name('password.reset');
-        Route::post('password/reset', 'System\Auth\ResetPasswordController@reset')->name('password.update');
-        // ----------------------------------------------
-        Route::get('phone', 'System\UserController@getPhone');
-
-        // Página pública de Términos y Condiciones (decide según configuración del system).
-        Route::get('terminos-y-condiciones', 'System\TermsController@show')->name('system.terms');
-
-        Route::middleware('throttle:30,1')->group(function () {
-            Route::get('consultas', 'System\PublicDocumentSearchController@index')->name('system.public_search.index');
-            Route::post('consultas', 'System\PublicDocumentSearchController@search')->name('system.public_search.search');
-            Route::get('consultas/widget/{slug}', 'System\PublicDocumentSearchController@widget')->name('system.public_search.widget');
-            Route::post('consultas/widget/{slug}', 'System\PublicDocumentSearchController@searchWidget')
-                ->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class)
-                ->name('system.public_search.widget.search');
-            Route::get('consultas/widget', 'System\PublicDocumentSearchController@widgetInternal')->name('system.public_search.widget.internal');
-        });
-
-        Route::get('payment-orders/payment-view/{uuid}', 'System\PaymentOrderController@paymentView')->name('system.payments-view.index');
-
-        Route::post('payment-orders/payment-view/pays', 'System\PaymentOrderController@paymentViewPay');
-        Route::get('consultas/embed.js', 'System\PublicDocumentSearchController@embedScript')->name('system.public_search.embed');
-
-        Route::prefix('pago')->group(function () {
-            Route::get('{uuid}', 'System\PaymentOrderPublicController@show')->name('payment.public.show');
-            Route::get('{uuid}/success', 'System\PaymentOrderPublicController@success')->name('payment.public.success');
-            Route::get('{uuid}/checkout-config', 'System\PaymentOrderPublicController@enabledCheckout');
-
-            Route::prefix('{uuid}/culqi')->group(function () {
-                Route::get('record', 'System\PaymentOrderPublicController@culqiRecord');
-                Route::post('charge', 'System\PaymentOrderPublicController@culqiCharge');
-            });
-
-            Route::prefix('{uuid}/izipay')->group(function () {
-                Route::get('record', 'System\PaymentOrderPublicController@izipayRecord');
-                Route::post('payment', 'System\PaymentOrderPublicController@izipayPayment');
-                Route::post('transaction', 'System\PaymentOrderPublicController@izipayTransaction');
-            });
-        });
-
-        //Register
-        Route::prefix('register')->group(function () {
-
-            Route::get('/disabled', 'System\GuestRegisterController@disabled')->name('guest.register.disabled');
-
-            Route::middleware('enable.guest.register')->group(function () {
-                Route::get('/', 'System\GuestRegisterController@index')->name('guest.register.index');
-                Route::post('register', 'System\GuestRegisterController@register');
-                Route::get('check-subdomain/{subdomain}', 'System\GuestRegisterController@checkSubdomain');
-                Route::get('check-ruc/{number}', 'System\GuestRegisterController@checkRuc');
-                Route::post('resend-email', 'System\GuestRegisterController@resendEmail');
-                Route::get('email/verify/{id}/{hash}/{client_id}', 'System\GuestRegisterController@verifyGuestRegisteredEmail')->name('guest-register.verification.verify');
-                Route::get('service/ruc/{number}', 'System\ServiceController@ruc');
-            });
-        });
-        //guest-Register
-        // Route::prefix('guest-register')->group(function () {
-        //     $config = Configuration::first();
-        //     if ($config && $config->enable_guest_register) {
-        //         Route::get('/', 'System\GuestRegisterController@index')->name('guest.register.index');
-        //         Route::post('register', 'System\GuestRegisterController@register');
-        //         Route::post('resend-email', 'System\GuestRegisterController@resendEmail');
-        //         Route::get('email/verify/{id}/{hash}/{client_id}', 'System\GuestRegisterController@verifyGuestRegisteredEmail')->name('guest-register.verification.verify');
-        //         Route::get('service/ruc/{number}', 'System\ServiceController@ruc');
-        //     }else{
-        //         Route::get('/', 'System\GuestRegisterController@disabled')->name('guest.register.disabled');
-        //     }
-        // });
-
-        Route::middleware(['auth:admin', 'reseller.system.admin'])->group(function () {
-            Route::get('logs', '\Rap2hpoutre\LaravelLogViewer\LogViewerController@index');
-            Route::get('/', function () {
-                return redirect()->route('system.dashboard');
-            });
-            Route::get('dashboard', 'System\HomeController@index')->name('system.dashboard');
-
-            Route::get('configurations/public-search', 'System\PublicDocumentSearchController@getMainBackground')->name('system.public_search.background.record');
-            Route::post('configurations/public-search', 'System\PublicDocumentSearchController@updateMainBackground')->name('system.public_search.background.update');
-            Route::post('consultas/widget/{slug}/background', 'System\PublicDocumentSearchController@updateWidgetBackground')->name('system.public_search.widget.background.update');
-
-            //Clients
-            Route::get('clients', 'System\ClientController@index')->name('system.clients.index');
-            Route::get('clients/records', 'System\ClientController@records');
-            // Web principal del sistema (elegir el hotel/tenant que se muestra en la portada central)
-            Route::get('clients/main-web', 'System\ClientController@mainWeb');
-            Route::post('clients/set-main-web', 'System\ClientController@setMainWeb');
-            Route::get('clients/record/{client}', 'System\ClientController@record');
-
-            // Admin Reseller - Administradores
-            // Nota: se usa [AdminResellerUserController::class, ...] para evitar errores de resolución de clase
-            // con el namespace del RouteServiceProvider. Parámetro {administrator} + User tipado evita
-            // colisiones de route-model-binding con rutas tenant que usan {user}.
-            Route::prefix('admin-reseller/administrators')->group(function () {
-                Route::get('/', [AdminResellerUserController::class, 'index'])->name('system.admin_reseller.administrators.index');
-                Route::get('/records', [AdminResellerUserController::class, 'records']);
-                Route::post('/', [AdminResellerUserController::class, 'store']);
-                Route::put('/{administrator}', [AdminResellerUserController::class, 'update']);
-                Route::delete('/{administrator}', [AdminResellerUserController::class, 'destroy']);
-            });
-
-            Route::get('clients/create', 'System\ClientController@create');
-            Route::get('clients/tables', 'System\ClientController@tables');
-            Route::get('clients/charts', 'System\ClientController@charts');
-            Route::post('clients', 'System\ClientController@store');
-            Route::post('clients/update', 'System\ClientController@update');
-            Route::get('clients/search', 'System\ClientController@search');
-            Route::post('clients/test-email', 'System\ClientController@testEmail');
-
-            Route::delete('clients/{client}/{input_validate}', 'System\ClientController@destroy');
-            // Route::delete('clients/{client}', 'System\ClientController@destroy');
-
-            Route::post('clients/password/{client}', 'System\ClientController@password');
-            Route::post('clients/locked_emission', 'System\ClientController@lockedEmission');
-            Route::post('clients/locked_tenant', 'System\ClientController@lockedTenant');
-            // Route::post('clients/locked_tenant', 'System\ClientController@lockedTenant'); //Linea repetida
-
-            Route::post('clients/locked_user', 'System\ClientController@lockedUser');
-            Route::post('clients/renew_plan', 'System\ClientController@renewPlan');
-
-            Route::post('clients/set_billing_cycle', 'System\ClientController@startBillingCycle');
-
-            Route::post('clients/locked-by-column', 'System\ClientController@lockedByColumn');
-            Route::post('secret-login', 'System\SecretLoginController@secretLogin');
-
-            Route::post('clients/upload', 'System\ClientController@upload');
-            Route::get('clients/confirm-limit-reseller', 'System\ClientController@confirmLimitReseller');
-
-            Route::get('client_payments/records/{client_id}', 'System\ClientPaymentController@records');
-            Route::get('client_payments/client/{client_id}', 'System\ClientPaymentController@client');
-            Route::get('client_payments/tables', 'System\ClientPaymentController@tables');
-            Route::post('client_payments', 'System\ClientPaymentController@store');
-            Route::delete('client_payments/{client_payment}', 'System\ClientPaymentController@destroy');
-            Route::get('client_payments/cancel_payment/{client_payment_id}', 'System\ClientPaymentController@cancel_payment');
-
-            Route::get('client_account_status/records/{client_id}', 'System\AccountStatusController@records');
-            Route::get('client_account_status/client/{client_id}', 'System\AccountStatusController@client');
-            Route::get('client_account_status/tables', 'System\AccountStatusController@tables');
-
-            //Planes
-            Route::get('plans', 'System\PlanController@index')->name('system.plans.index');
-            Route::get('plans/records', 'System\PlanController@records');
-            Route::get('plans/tables', 'System\PlanController@tables');
-            Route::get('plans/popular', 'System\PlanController@popular');
-            Route::post('plans/popular/{plan}', 'System\PlanController@setPopular');
-            Route::get('plans/record/{plan}', 'System\PlanController@record');
-            Route::post('plans', 'System\PlanController@store');
-            Route::delete('plans/{plan}', 'System\PlanController@destroy');
-
-            //Pagos
-            Route::get('payment-orders', 'System\PaymentOrderController@index')->name('system.payments.index');
-            Route::get('payment-orders/records', 'System\PaymentOrderController@records');
-            Route::get('payment-orders/tables', 'System\PaymentOrderController@tables');
-            Route::get('payment-orders/cancel/{id}','System\PaymentOrderController@cancel' );
-            Route::get('payment-orders/pays/{id}','System\PaymentOrderController@pays' );
-            Route::get('payment-orders/notify/{id}','System\PaymentOrderController@notify' );
-            Route::post('payment-orders/updateTable','System\PaymentOrderController@updateTable');
-            Route::post('payment-orders/create','System\PaymentOrderController@create' );
-            Route::post('payment-orders/updateClient/{id}','System\PaymentOrderController@updateClient' );
-            Route::get('payment-orders/client/tables','System\PaymentOrderController@clientTables' );
-
-
-            //Massive Invoice
-            Route::get('massive-invoice', 'System\MassiveInvoiceController@index')->name('system.massive-invoice.index');
-            Route::get('massive-invoice/download-format', 'System\MassiveInvoiceController@downloadFormat')->name('system.massive-invoice.download');
-            Route::post('massive-invoice/upload', 'System\MassiveInvoiceController@upload')->name('system.massive-invoice.upload');
-            Route::post('massive-invoice/process', 'System\MassiveInvoiceController@process')->name('system.massive-invoice.process');
-            Route::get('massive-invoice/config', 'System\MassiveInvoiceController@config');
-            Route::get('massive-invoice/records', 'System\MassiveInvoiceController@records');
-            Route::get('massive-invoice/download/{id}/{type}', 'System\MassiveInvoiceController@downloadFile');
-
-            //Users
-            Route::get('users/create', 'System\UserController@create')->name('system.users.create');
-            Route::get('users/record', 'System\UserController@record');
-            Route::post('users', 'System\UserController@store');
-
-            Route::get('services/ruc/{number}', 'System\ServiceController@ruc');
-
-            Route::get('certificates/record', 'System\CertificateController@record');
-            Route::post('certificates/uploads', 'System\CertificateController@uploadFile');
-            Route::post('certificates/saveSoapUser', 'System\CertificateController@saveSoapUser');
-            Route::delete('certificates', 'System\CertificateController@destroy');
-            Route::get('configurations', 'System\ConfigurationController@index')->name('system.configuration.index');
-            Route::post('configurations/login', 'System\ConfigurationController@storeLoginSettings');
-            Route::post('configurations/bg', 'System\ConfigurationController@storeBgLogin');
-            Route::post('configurations/other-configuration', 'System\ConfigurationController@storeOtherConfiguration');
-            Route::get('configurations/get-other-configuration', 'System\ConfigurationController@getOtherConfiguration');
-            Route::post('configurations/update-guest-register', 'System\ConfigurationController@updateGuestRegister');
-            Route::get('configurations/get-settings', 'System\ConfigurationController@getSettings');
-            Route::post('configurations/update-toggle', 'System\ConfigurationController@updateToggle');
-            Route::post('configurations/upload-tenant-ads', 'System\ConfigurationController@uploadTenantAds');
-
-            Route::get('companies/record', 'System\CompanyController@record');
-            Route::post('companies', 'System\CompanyController@store');
-
-            // auto-update
-            Route::get('auto-update', 'System\UpdateController@index')->name('system.update');
-            Route::get('auto-update/branch', 'System\UpdateController@branch')->name('system.update.branch');
-            Route::get('auto-update/pull/{branch}', 'System\UpdateController@pull')->name('system.update.pull');
-            Route::get('auto-update/artisan/migrate', 'System\UpdateController@artisanMigrate')->name('system.update.artisan.migrate');
-            Route::get('auto-update/artisan/migrate/tenant', 'System\UpdateController@artisanTenancyMigrate')->name('system.update.artisan.tenancy.migrate');
-            Route::get('auto-update/artisan/clear', 'System\UpdateController@artisanClear')->name('system.update.artisan.clear');
-            Route::get('auto-update/composer/install', 'System\UpdateController@composerInstall')->name('system.update.composer.install');
-            Route::get('auto-update/keygen', 'System\UpdateController@keygen')->name('system.update.keygen');
-            Route::get('auto-update/version', 'System\UpdateController@version')->name('system.update.version');
-            Route::get('auto-update/changelog', 'System\UpdateController@changelog')->name('system.changelog');
-
-            //Configuration
-
-            Route::post('configurations', 'System\ConfigurationController@store');
-            Route::get('configurations/record', 'System\ConfigurationController@record');
-
-            // Proveedor de IA (compartido por todos los tenants)
-            Route::get('configurations/openai', 'System\ConfigurationController@openAiConfig');
-            Route::post('configurations/openai', 'System\ConfigurationController@storeOpenAiConfig');
-            Route::post('configurations/openai/test', 'System\ConfigurationController@testOpenAiConnection');
-            Route::post('configurations/openai/models', 'System\ConfigurationController@listOpenAiModels');
-
-            // Visual theme configuration routes
-            Route::post('configurations/visual-theme', 'System\ConfigurationController@storeVisualTheme');
-            Route::get('configurations/visual-theme', 'System\ConfigurationController@getVisualTheme');
-
-            // System skins
-            Route::get('configurations/system-skins', 'System\ConfigurationController@getSystemSkins');
-            Route::get('configurations/system-skins/check', 'System\ConfigurationController@checkSystemSkinName');
-            Route::post('configurations/system-skins/upload', 'System\ConfigurationController@uploadSystemSkin');
-            Route::post('configurations/system-skins/replace', 'System\ConfigurationController@replaceSystemSkin');
-            Route::post('configurations/system-skins/revert', 'System\ConfigurationController@revertSystemSkin');
-            Route::post('configurations/system-skins/sync', 'System\ConfigurationController@syncDefaultSkin');
-            Route::post('configurations/system-skins/delete', 'System\ConfigurationController@deleteSystemSkin');
-            Route::post('configurations/system-skins/set-tenant-default', 'System\ConfigurationController@setTenantDefaultSkin');
-            Route::post('configurations/system-skins/force', 'System\ConfigurationController@forceSystemSkin');
-            Route::post('configurations/system-skins/toggle-visibility', 'System\ConfigurationController@toggleSkinVisibility');
-
-            Route::get('information', 'System\ConfigurationController@InfoIndex')->name('system.information');
-            Route::get('status/history', 'System\StatusController@history')->name('system.status');
-            Route::get('status/memory', 'System\StatusController@memory')->name('system.status.memory');
-            Route::get('status/cpu', 'System\StatusController@cpu')->name('system.status.cpu');
-            Route::get('configurations/apiruc', 'System\ConfigurationController@apiruc');
-            Route::get('configurations/apkurl', 'System\ConfigurationController@apkurl');
-            Route::post('configurations/emails', 'System\ConfigurationController@emails');
-            Route::post('configurations/emails/test', 'System\ConfigurationController@testEmail');
-            Route::post('configurations/evolution-server', 'System\ConfigurationController@evolutionServer');
-            Route::post('configurations/google-maps', 'System\ConfigurationController@googleMaps');
-
-            // Términos y Condiciones
-            Route::get('configurations/terms', 'System\ConfigurationController@getTerms');
-            Route::post('configurations/terms', 'System\ConfigurationController@storeTerms');
-
-            Route::get('configurations/update-tenant-discount-type-base', 'System\ConfigurationController@updateTenantDiscountTypeBase');
-
-            // Column visibility defaults
-            Route::get('configurations/column-visibility', 'System\ColumnVisibilityController@index');
-            Route::get('configurations/column-visibility/{module}', 'System\ColumnVisibilityController@show');
-            Route::post('configurations/column-visibility/{module}', 'System\ColumnVisibilityController@store');
-
-            // backup
-            Route::get('backup', 'System\BackupController@index')->name('system.backup');
-            Route::post('backup/db', 'System\BackupController@db')->name('system.backup.db');
-            Route::post('backup/files', 'System\BackupController@files')->name('system.backup.files');
-            Route::post('backup/upload', 'System\BackupController@upload')->name('system.backup.upload');
-
-            Route::get('backup/last-backup', 'System\BackupController@mostRecent');
-            Route::get('backup/download/{filename}', 'System\BackupController@download');
-
-            // demo_environments
-            Route::get('demo_environments/files', 'System\DemoEnvironmentController@getFiles')->name('system.demo.getfiles');
-            Route::post('demo_environments/backup-create', 'System\DemoEnvironmentController@create')->name('system.demo.create');
-            Route::post('demo_environments/backup-restore', 'System\DemoEnvironmentController@restore')->name('system.demo.restore');
-            Route::post('demo_environments/enable-cron', 'System\DemoEnvironmentController@enableCron')->name('system.demo.cron');
-            Route::get('demo_environments/client/{client_id}', 'System\DemoEnvironmentController@client');
-
-            /*
-            Route::get('ajuste_claves_mysql', function(){
-
-                $sites = \Hyn\Tenancy\Models\Website::all();
-                $passwords = [];
-                foreach($sites as $site){
-                    $contra =md5(sprintf(
-                                     '%s.%d',
-                                     \Config::get('app.key'),
-                                     $site->id
-                                 ));
-                    $temp = [
-                        'username'=>$site->uuid,
-                        'password'=>$contra,
-                        'query'=>"SET PASSWORD FOR '{$site->uuid}'@'%' = PASSWORD('$contra');"
-                    ];
-                    $passwords[] = $temp;
-                    \DB::update( $temp['query'] );
-                }
-            });
-            */
-
-
-        });
-    });
-}

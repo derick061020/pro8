@@ -2,10 +2,18 @@
 
 use Illuminate\Support\Facades\Route;
 
-$current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($current_hostname) {
-    Route::domain($current_hostname->fqdn)->group(function () {
+    $app_url = config('tenant.system_domain');
+
+    Route::domain($app_url)->group(function () {
+        Route::middleware(['auth:admin', 'reseller.system.admin'])->group(function () {
+            Route::prefix('service')->group(function () {
+                Route::get('{type}/{number}', 'ServiceController@service');
+            });
+        });
+    });
+
+    Route::middleware('tenant.required')->group(function () {
         Route::middleware(['auth', 'locked.tenant'])->group(function () {
             Route::prefix('apiperudev')->group(function () {
                 Route::get('massive_validate_cpe/tables', 'MassiveValidateController@tables');
@@ -23,16 +31,3 @@ if($current_hostname) {
             });
         });
     });
-} else {
-    $prefix = env('PREFIX_URL',null);
-    $prefix = !empty($prefix)?$prefix.".":'';
-    $app_url = $prefix. env('APP_URL_BASE');
-
-    Route::domain($app_url)->group(function () {
-        Route::middleware(['auth:admin', 'reseller.system.admin'])->group(function () {
-            Route::prefix('service')->group(function () {
-                Route::get('{type}/{number}', 'ServiceController@service');
-            });
-        });
-    });
-}

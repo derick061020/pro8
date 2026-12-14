@@ -31,6 +31,7 @@
 </div>
 
 <div class="row tab-content-default row-new bg-transparent border-0" style="background: transparent !important;">
+    @if($generalMenu)
     <div class="col-6 col-md-4 mb-4">
         <div class="card card-dashboard card-reports">
             <div class="card-body">
@@ -41,7 +42,7 @@
                         <a href="{{ url('list-banks') }}"><i class="ti ti-building-bank"></i>Listado de bancos</a>
                     </li>
                     <li>
-                        <a href="{{url('list-bank-accounts')}}"><i class="ti ti-wallet"></i>Listado de cuentas bancarias</a>
+                        <a href="{{url('list-bank-accounts')}}"><i class="ti ti-wallet"></i>Destinos de cobro</a>
                     </li>
                     <li>
                         <a href="{{url('list-currencies')}}"><i class="ti ti-currency-dollar"></i>Lista de monedas</a>
@@ -62,7 +63,8 @@
             </div>
         </div>
     </div>
-    @if(!empty($companyMenu))
+    @endif
+    @if($companyMenu)
     <div class="col-6 col-md-4 mb-4">
         <div class="card card-dashboard card-reports">
             <div class="card-body">
@@ -71,18 +73,22 @@
                     <li>
                         <a href="{{route('tenant.companies.create')}}"><i class="ti ti-building"></i>Empresa</a>
                     </li>
+                    @if($showBusinessTurns)
                     <li>
                         <a href="{{route('tenant.bussiness_turns.index')}}"><i class="ti ti-briefcase"></i>Giro de negocio</a>
                     </li>
+                    @endif
                     <li>
                         <a href="#" class="style-switcher-open"><i class="ti ti-palette"></i>Estilos y temas</a>
                     </li>
+                    @if($advanceMenu)
                     <li>
                         <a href="{{route('tenant.advanced.index')}}"><i class="ti ti-settings"></i>Avanzado</a>
                     </li>
                     <li>
                         <a href="{{route('tenant.advanced.index')}}?tab=mail"><i class="ti ti-mail"></i>Configuración de correo</a>
                     </li>
+                    @endif
                     <li>
                         <a href="{{route('tenant.payment.generate.index')}}"><i class="ti ti-link"></i>Generador de link de pago</a>
                     </li>
@@ -97,6 +103,7 @@
         </div>
     </div>
     @endif
+    @if($sunatMenu)
     <div class="col-6 col-md-4 mb-4">
         <div class="card card-dashboard card-reports">
             <div class="card-body">
@@ -123,6 +130,9 @@
                         </a>
                     </li>
                     <li>
+                        <a href="{{url('list-payments')}}"><i class="ti ti-coins"></i>Listado de métodos de pago</a>
+                    </li>
+                    <li>
                         <a href="{{url('list-transfer-reason-types')}}"><i class="ti ti-transfer"></i>Tipos de motivos de transferencias</a>
                     </li>
                     @endif
@@ -130,6 +140,8 @@
             </div>
         </div>
     </div>
+    @endif
+    @if($incomeExpensesMenu)
     <div class="col-6 col-md-4 mb-4">
         <div class="card card-dashboard card-reports">
             <div class="card-body">
@@ -137,13 +149,10 @@
                 <ul class="card-report-links">
                     @if($user->type != 'integrator')
                     <li>
-                        <a href="{{url('list-payment-methods')}}"><i class="ti ti-cash-banknote"></i>Métodos de pago - ingreso / gastos</a>
+                        <a href="{{url('list-payment-methods')}}"><i class="ti ti-cash-banknote"></i>Métodos de pago</a>
                     </li>
                     <li>
                         <a href="{{url('list-incomes')}}"><i class="ti ti-cash"></i>Motivos de ingresos / Gastos</a>
-                    </li>
-                    <li>
-                        <a href="{{url('list-payments')}}"><i class="ti ti-coins"></i>Listado de métodos de pago</a>
                     </li>
                     @endif
                     @if($user->type != 'integrator')
@@ -155,6 +164,8 @@
             </div>
         </div>
     </div>
+    @endif
+    @if($pdfTemplatesMenu)
     <div class="col-6 col-md-4 mb-4">
         <div class="card card-dashboard card-reports">
             <div class="card-body">
@@ -173,7 +184,8 @@
             </div>
         </div>
     </div>
-    @if(!empty($advanceMenu))
+    @endif
+    @if($advanceMenu)
     <div class="col-6 col-md-4 mb-4">
         <div class="card card-dashboard card-reports">
             <div class="card-body">
@@ -233,10 +245,26 @@
                         </a>
                     </li>
                     @endif
-                    @if (Route::has('tenant.webhooks.index') && in_array('webhooks', $vc_modules))
+                    @if (Route::has('tenant.webhooks.index'))
                     <li>
                         <a href="{{route('tenant.webhooks.index')}}">
                             <i class="ti ti-share"></i>Webhooks
+                            <sup style="background: #ffc300;padding: 3px 3px;border-radius: 4px;">Nuevo</sup>
+                        </a>
+                    </li>
+                    @endif
+                    @if (Route::has('tenant.sync.index'))
+                    <li>
+                        <a href="{{route('tenant.sync.index')}}">
+                            <i class="ti ti-device-desktop"></i>Vendeya Escritorio (Offline)
+                            <sup style="background: #ffc300;padding: 3px 3px;border-radius: 4px;">Nuevo</sup>
+                        </a>
+                    </li>
+                    @endif
+                    @if (Route::has('tenant.product-variables.index'))
+                    <li>
+                        <a href="{{route('tenant.product-variables.index')}}">
+                            <i class="ti ti-versions"></i>Atributos de productos
                             <sup style="background: #ffc300;padding: 3px 3px;border-radius: 4px;">Nuevo</sup>
                         </a>
                     </li>
@@ -247,7 +275,7 @@
     </div>
     @endif
     @if (! $useLoginGlobal)
-    @if(!empty($visualMenu))
+    @if($visualMenu)
     <div class="col-6 col-md-4 mb-4">
         <div class="card card-dashboard card-reports">
             <div class="card-body">
@@ -267,6 +295,7 @@
     </div>
     @endif
     @endif
+    @if($commissionsMenu)
     <div class="col-6 col-md-4 mb-4">
         <div class="card card-dashboard card-reports">
             <div class="card-body">
@@ -285,5 +314,6 @@
             </div>
         </div>
     </div>
+    @endif
 </div>
 @endsection

@@ -16,7 +16,10 @@ class VoidedCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return $this->collection->transform(function($row, $key) {
+        // Descripciones de estado: una consulta para todo el listado
+        $state_types = StateType::pluck('description', 'id');
+
+        return $this->collection->transform(function($row, $key) use ($state_types) {
 
             $btn_ticket = true;
             $has_xml = true;
@@ -40,7 +43,7 @@ class VoidedCollection extends ResourceCollection
                 'date_of_issue' => $row->date_of_issue,
                 'date_of_reference' => $row->date_of_reference,
                 'state_type_id' => $row->state_type_id,
-                'state_type_description' => StateType::find($row->state_type_id)->description,
+                'state_type_description' => $state_types->has($row->state_type_id) ? $state_types->get($row->state_type_id) : StateType::find($row->state_type_id)->description,
                 'has_xml' => $has_xml,
                 'has_pdf' => $has_pdf,
                 'has_cdr' => $has_cdr,

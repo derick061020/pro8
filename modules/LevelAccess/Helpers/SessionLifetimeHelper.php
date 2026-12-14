@@ -86,7 +86,9 @@ class SessionLifetimeHelper
      */
     public static function getSessionLifetime(Hostname $hostname)
     {
-        if(self::existTenantSessionLifetime($hostname->fqdn)) return self::getTenantSessionLifetime($hostname->fqdn);
+        // un solo GET a Redis (antes has() + get()); Cache::has() ya equivale a get() !== null
+        $cached = self::getTenantSessionLifetime($hostname->fqdn);
+        if (!is_null($cached)) return $cached;
 
         $session_lifetime = Configuration::getRecordIndividualColumn('session_lifetime');
 

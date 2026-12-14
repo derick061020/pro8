@@ -27,7 +27,10 @@
     <link rel="stylesheet" href="{{ asset('porto-ecommerce/assets/css/custom.css') }}">
     <link rel="stylesheet" href="{{ asset('porto-ecommerce/assets/css/rating.css') }}">
     <link rel="stylesheet" href="{{ asset('porto-ecommerce/assets/font-awesome/css/fontawesome-all.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('porto-light/css/styles_ecommerce.css') }}" />
+    @php($storeCssPath = public_path('porto-light/css/styles_ecommerce.css'))
+    <link rel="stylesheet" href="{{ asset('porto-light/css/styles_ecommerce.css') }}?v={{ is_file($storeCssPath) ? filemtime($storeCssPath) : 1 }}" />
+    @php($pdpPanelCssPath = public_path('porto-light/css/product-panel.css'))
+    <link rel="stylesheet" href="{{ asset('porto-light/css/product-panel.css') }}?v={{ is_file($pdpPanelCssPath) ? filemtime($pdpPanelCssPath) : 1 }}" />
     @include('ecommerce::layouts.partials_ecommerce.primary_color_style')
 </head>
 
@@ -62,8 +65,8 @@
     <script src="{{ asset('porto-ecommerce/assets/js/jquery.min.js') }}"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/plugins.min.js') }}"></script>
-    <script src="{{ asset('porto-ecommerce/assets/js/cart.js') }}"></script>
-    <script src="{{ asset('porto-ecommerce/assets/js/main.js') }}"></script>
+    <script src="{{ asset('porto-ecommerce/assets/js/cart.js') }}?v={{ filemtime(public_path('porto-ecommerce/assets/js/cart.js')) }}"></script>
+    <script src="{{ asset('porto-ecommerce/assets/js/main.js') }}?v={{ filemtime(public_path('porto-ecommerce/assets/js/main.js')) }}"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/vue.min.js') }}"></script>
     @stack('scripts')
 </body>

@@ -2,6 +2,8 @@
 
 namespace App\CoreFacturalo\Requests\Api\Transform;
 
+use App\CoreFacturalo\Helpers\Xml\GlobalDiscountProration;
+
 use App\CoreFacturalo\Requests\Api\Transform\Common\EstablishmentTransform;
 use App\CoreFacturalo\Requests\Api\Transform\Common\PersonTransform;
 use App\CoreFacturalo\Requests\Api\Transform\Common\ActionTransform;
@@ -81,10 +83,18 @@ class DocumentTransform
             'sale_note_id' => Functions::valueKeyInArray($inputs, 'codigo_nota_venta'),
             'seller_id' => Functions::valueKeyInArray($inputs, 'codigo_vendedor'),
             'terms_condition' => Functions::valueKeyInArray($inputs, 'terminos_condiciones'),
+            'source_module' => Functions::valueKeyInArray($inputs, 'source_module'),
+            'hotel_rent_id' => Functions::valueKeyInArray($inputs, 'hotel_rent_id'),
         ];
 
         $inputs_transform = self::invoice($inputs_transform, $inputs);
         $inputs_transform = self::note($inputs_transform, $inputs);
+
+        // Descuento 00 en la cabecera (SUNAT 3277): se reparte en las lineas
+        // antes de guardar. El formulario web ya lo manda repartido.
+        if (in_array($inputs_transform['document_type_id'] ?? null, ['01', '03'], true)) {
+            $inputs_transform = GlobalDiscountProration::forInputs($inputs_transform);
+        }
 
         return $inputs_transform;
     }
@@ -95,7 +105,7 @@ class DocumentTransform
         if(key_exists('items', $inputs)) {
             $items = [];
             foreach ($inputs['items'] as $row) {
-                $items[] = [
+                $item = [
                     'internal_id' => isset($row['codigo_interno']) ? $row['codigo_interno']:'',
                     'description' => $row['descripcion'],
                     'name' => Functions::valueKeyInArray($row, 'nombre'),
@@ -143,6 +153,16 @@ class DocumentTransform
                     'additional_data' => Functions::valueKeyInArray($row, 'dato_adicional'),
                     'esFusionado' => Functions::valueKeyInArray($row, 'esFusionado', false),
                 ];
+
+                $presentation = Functions::valueKeyInArray($row, 'presentacion');
+                if (!empty($presentation)) {
+                    $item['item'] = [
+                        'unit_type_id' => strtoupper($row['unidad_de_medida']),
+                        'presentation' => $presentation,
+                    ];
+                }
+
+                $items[] = $item;
             }
 
             return $items;
@@ -196,12 +216,18 @@ class DocumentTransform
         if(key_exists('descuentos', $inputs)) {
             $discounts = [];
             foreach ($inputs['descuentos'] as $row) {
+                // $is_amount = $row['is_amount'] ?? null; //registra si el descuento fue por monto o porcentaje
+                $amount_without_rounded = $row['cantidad_sin_redondeo'] ?? null; // monto sin redondear para cálculos posteriores, principalmente para descuentos que afectan base imponible del IGV
+                $from_global_distribution = $row['global_distribucion'] ?? null;
                 $discounts[] = [
                     'discount_type_id' => $row['codigo'],
                     'description' => $row['descripcion'],
+                    'from_global_distribution' => $from_global_distribution, // para identificar si el descuento viene de una distribución global o es un descuento directo del item
                     'factor' => $row['factor'],
                     'amount' => $row['monto'],
                     'base' =>  $row['base'],
+                    'amount_without_rounded'  => $amount_without_rounded,
+                    // 'is_amount' => $is_amount,
                 ];
             }
 
@@ -424,7 +450,7 @@ class DocumentTransform
                         'payment_destination_id' => $row['codigo_destino_pago'],
                         'reference' => Functions::valueKeyInArray($row, 'referencia'),
                         'payment' => Functions::valueKeyInArray($row, 'monto', 0),
-                        'payment_received' => Functions::valueKeyInArray($row, 'pago_recibido'),
+                        'payment_received' => self::paymentReceived(Functions::valueKeyInArray($row, 'pago_recibido')),
                     ];
                 }
 
@@ -435,6 +461,29 @@ class DocumentTransform
         }
 
         return [];
+    }
+
+    /**
+     * document_payments.payment_received es un indicador (si/no), pero la API
+     * documenta "pago_recibido" como el importe entregado por el cliente
+     * (p. ej. 120 para un cobro de 118). Guardar el importe tal cual desborda
+     * la columna (tinyint) con montos mayores a 127 y la emision responde 500.
+     */
+    private static function paymentReceived($value)
+    {
+        if (is_null($value) || $value === '') {
+            return null;
+        }
+
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_numeric($value)) {
+            return (float) $value > 0;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
     }
 
     private static function fee($inputs)

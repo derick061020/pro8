@@ -1,0 +1,10 @@
+{
+    "label": "Compras",
+    "position": 5,
+    "icon": "shopping-bag",
+    "link": {
+        "type": "generated-index",
+        "slug": "compras",
+        "description": "Todo lo del menú Compras: registrar compras, proveedores, órdenes de compra, cotizaciones a proveedores y activos fijos."
+    }
+}

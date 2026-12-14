@@ -18,7 +18,7 @@ class RetentionController extends Controller
     public function store(Request $request)
     {
         $fact = DB::connection('tenant')->transaction(function () use($request) {
-            $facturalo = new Facturalo();
+            $facturalo = app(Facturalo::class);
             $facturalo->save($request->all());
             $facturalo->createXmlUnsigned();
             $facturalo->signXmlUnsigned();

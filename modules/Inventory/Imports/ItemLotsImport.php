@@ -79,7 +79,6 @@ class ItemLotsImport implements ToCollection
 
     public function collection(Collection $rows)
     {
-        $total = count($rows);
         $warehouse_id = request('warehouse_id');
         $registered = 0;
         $inventory_transaction_id = '102'; //Entrada por importacion masiva (xlsx)
@@ -87,6 +86,7 @@ class ItemLotsImport implements ToCollection
 
         $filter_rows = $this->getFilteredRows($rows);
         $grouped_rows = $this->getGroupedRows($filter_rows);
+        $total = count($grouped_rows);
 
         
         foreach ($grouped_rows as $key => $row) 
@@ -121,14 +121,15 @@ class ItemLotsImport implements ToCollection
         
                     $res = app(InventoryController::class)->store_transaction($request);
 
-                    $this->setResponse($res['success'], $res['message']);
+                    $this->setResponse($res['success'], $res['success'] ? $res['message'] : "Producto {$internal_id}: {$res['message']}");
 
-        
-                    $registered += 1;
+                    if ($res['success']) {
+                        $registered += 1;
+                    }
                 }
                 else
                 {
-                    $this->setResponse(false, "El producto no maneja series.");
+                    $this->setResponse(false, "El producto {$internal_id} no maneja series.");
                 }
             }
             else
@@ -140,7 +141,8 @@ class ItemLotsImport implements ToCollection
 
         Log::info("Log de series importadas: ". json_encode($this->response));
 
-        $this->data = compact('total', 'registered');
+        $errors = $this->getErrors();
+        $this->data = compact('total', 'registered', 'errors');
 
     }
 
@@ -159,6 +161,21 @@ class ItemLotsImport implements ToCollection
         ];
     }
     
+
+    /**
+     * Mensajes de las filas que no se registraron.
+     *
+     * @return array
+     */
+    public function getErrors()
+    {
+        return collect($this->response ?? [])
+            ->where('success', false)
+            ->pluck('message')
+            ->values()
+            ->all();
+    }
+
 
     public function getData()
     {

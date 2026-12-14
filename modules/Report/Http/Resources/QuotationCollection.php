@@ -2,10 +2,13 @@
 
 namespace Modules\Report\Http\Resources;
 
+use App\Traits\LoadsCollectionRelations;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class QuotationCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -14,6 +17,9 @@ class QuotationCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // Relaciones que cada fila lee al transformarse
+        $this->loadCollectionRelations(['documents', 'sale_notes', 'sale_opportunity']);
+
         return $this->collection->transform(function($row, $key) {
         
             $btn_generate = (count($row->documents) > 0 || count($row->sale_notes) > 0)?false:true;

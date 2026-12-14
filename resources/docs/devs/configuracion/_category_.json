@@ -1,0 +1,10 @@
+{
+    "label": "Configuración del sistema",
+    "position": 5,
+    "icon": "adjustments",
+    "link": {
+        "type": "generated-index",
+        "slug": "configuracion",
+        "description": "Archivo .env, dominio, correo, consultas de RUC y DNI, servidor alterno de SUNAT, cron, límites y modo debug."
+    }
+}

@@ -164,13 +164,20 @@ export default {
     loadCustomFields() {
       this.loading = true
 
-      this.$http.post('/configurations/custom-fields/records', {
-        column: 'name',
-        value: ''
-      }).then((response) => {
+      // Endpoint por tipo (sin paginar); /records paginaba y se perdían los
+      // campos más allá de la primera página. Queda solo como respaldo.
+      const endpoint = this.getTypeEndpoint()
+      const request = endpoint
+        ? this.$http.get(`/configurations/custom-fields/${endpoint}`)
+        : this.$http.post('/configurations/custom-fields/records', {
+          column: 'name',
+          value: ''
+        })
+
+      request.then((response) => {
         // Filtrar solo los campos habilitados para este tipo de documento
         const enabledField = this.getEnabledFieldName()
-        this.customFields = response.data.data
+        this.customFields = (response.data.data || [])
           .filter(field => field[enabledField])
           .sort((a, b) => a.order - b.order)
 
@@ -191,6 +198,17 @@ export default {
         console.error('Error cargando campos personalizados:', error)
         this.loading = false
       })
+    },
+
+    getTypeEndpoint() {
+      const map = {
+        'documents': 'documents',
+        'sale_notes': 'sale-notes',
+        'dispatches': 'dispatches',
+        'order_notes': 'order-notes',
+        'quotations': 'quotations'
+      }
+      return map[this.documentType] || null
     },
 
     /**

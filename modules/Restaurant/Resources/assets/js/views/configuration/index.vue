@@ -241,7 +241,7 @@
               <span slot="label">Usuarios</span>
               <div class="row d-flex align-items-end">
                 <div class="col-sm-4 col-md-4 mt-4">
-                  <el-button class="submit" type="primary" @click="clickCreateUser()" >Nuevo Usuario
+                  <el-button type="primary" @click="clickCreateUser()" >Nuevo Usuario
                   </el-button>
                 </div>
               </div>
@@ -321,24 +321,42 @@
                 <div class="row mt-3">
                   <div class="col-md-12">
                     <h5><b>Habilitar botones en Comanda:</b></h5>
-                    <span>Según el flujo de su restaurante, usted puede habilitar solo la impresión de comandas o enviar a directo cocina (mostrar en pantalla) sin la necesidad de imprimirlo, o también puede hacer ambos.</span>
+                    <span>Según el flujo de su restaurante, usted puede habilitar solo la impresión de comandas o enviar directo a cocina (mostrar en pantalla) sin la necesidad de imprimirlo, o también puede hacer ambos.</span>
                   </div>
-                  <div class="col-md-4">
-                    <label class="control-label">
-                      Solo impresora
-                    </label>
-                    <div :class="{'has-danger': errors.enabled_print_command}"
+                  <div class="col-md-12 mt-3">
+                    <div :class="{'has-danger': commandModeError}"
                           class="form-group">
-                      <el-switch v-model="form.enabled_print_command"
-                                  active-text="Si"
-                                  inactive-text="No"
-                                  @change="submit"></el-switch>
-                      <small v-if="errors.enabled_print_command"
+                      <div class="choice-cards"
+                            role="radiogroup">
+                        <el-tooltip v-for="mode in command_modes"
+                                    :key="mode.value"
+                                    :disabled="!isModeLocked(mode)"
+                                    content="Debe activar BuhoPrinter para poder seleccionar esta opción (Configuración › Avanzado › pestaña BuhoPrinter)."
+                                    effect="dark"
+                                    placement="top">
+                          <div :class="{'is-active': command_mode === mode.value, 'is-disabled': isModeLocked(mode)}"
+                                class="choice-card radio-custom">
+                            <input :id="`command_mode_${mode.value}`"
+                                    v-model="command_mode"
+                                    :disabled="isModeLocked(mode)"
+                                    :value="mode.value"
+                                    name="command_mode"
+                                    type="radio"
+                                    @change="submit">
+                            <label :for="`command_mode_${mode.value}`">
+                              <span class="choice-card__title">{{ mode.title }}</span>
+                              <small class="choice-card__description text-muted">{{ mode.description }}</small>
+                            </label>
+                          </div>
+                        </el-tooltip>
+                      </div>
+                      <small v-if="commandModeError"
                               class="form-control-feedback"
-                              v-text="errors.enabled_print_command[0]"></small>
+                              v-text="commandModeError"></small>
                     </div>
                   </div>
-                  <div class="col-md-4">
+                  <div v-if="commandModePrints"
+                        class="col-md-4">
                     <label class="control-label">
                       Imprimir comandas por grupo
                     </label>
@@ -351,51 +369,6 @@
                       <small v-if="errors.enabled_print_group_commands"
                               class="form-control-feedback"
                               v-text="errors.enabled_print_group_commands[0]"></small>
-                    </div>
-                  </div>
-                  <div class="col-md-4">
-                    <label class="control-label">
-                      Solo pantalla en cocina (Comanda en pantalla)
-                    </label>
-                    <div :class="{'has-danger': errors.enabled_send_command}"
-                          class="form-group">
-                      <el-switch v-model="form.enabled_send_command"
-                                  active-text="Si"
-                                  inactive-text="No"
-                                  @change="submit"></el-switch>
-                      <small v-if="errors.enabled_send_command"
-                              class="form-control-feedback"
-                              v-text="errors.enabled_send_command[0]"></small>
-                    </div>
-                  </div>
-                  <div class="col-md-4">
-                    <label class="control-label">
-                      Tengo impresora y pantalla en cocina
-                    </label>
-                    <div :class="{'has-danger': errors.enabled_printsend_command}"
-                          class="form-group">
-                      <el-switch v-model="form.enabled_printsend_command"
-                                  active-text="Si"
-                                  inactive-text="No"
-                                  @change="submit"></el-switch>
-                      <small v-if="errors.enabled_printsend_command"
-                              class="form-control-feedback"
-                              v-text="errors.enabled_printsend_command[0]"></small>
-                    </div>
-                  </div>
-                  <div class="col-md-4">
-                    <label class="control-label">
-                      Habilitar servicio central de impresión
-                    </label>
-                    <div :class="{'has-danger': errors.enabled_server_print}"
-                          class="form-group">
-                      <el-switch v-model="form.enabled_server_print"
-                                  active-text="Si"
-                                  inactive-text="No"
-                                  @change="submit"></el-switch>
-                      <small v-if="errors.enabled_server_print"
-                              class="form-control-feedback"
-                              v-text="errors.enabled_server_print[0]"></small>
                     </div>
                   </div>
                 </div>
@@ -592,6 +565,23 @@
                   </div>
                 </div>
               </div>
+              <div class="row">
+                <div class="col-md-4">
+                  <label class="control-label">
+                    Habilitar servicio central de impresión
+                  </label>
+                  <div :class="{'has-danger': errors.enabled_server_print}"
+                        class="form-group">
+                    <el-switch v-model="form.enabled_server_print"
+                                active-text="Si"
+                                inactive-text="No"
+                                @change="submit"></el-switch>
+                    <small v-if="errors.enabled_server_print"
+                            class="form-control-feedback"
+                            v-text="errors.enabled_server_print[0]"></small>
+                  </div>
+                </div>
+              </div>
             </el-tab-pane>
             <el-tab-pane class="mb-3" name="six">
               <span slot="label">Áreas de preparación</span>
@@ -655,7 +645,7 @@
                   <el-button type="primary" class="mx-1" @click="savePreparationArea" :disabled="!canSaveArea">
                     {{ form_preparation_area.id ? 'Actualizar' : 'Guardar' }}
                   </el-button>
-                  <el-button v-if="form_preparation_area.id" @click="cancelEditArea">
+                  <el-button class="second-buton" v-if="form_preparation_area.id" @click="cancelEditArea">
                     Cancelar
                   </el-button>
                 </div>
@@ -711,6 +701,30 @@
 .el-tag {
   margin-left: 2px;
 }
+
+.choice-card {
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.choice-card:not(.is-disabled):hover {
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.choice-card.is-disabled {
+  opacity: .55;
+}
+.choice-card.is-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.choice-cards .choice-card.radio-custom label:before {
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.choice-cards .choice-card.is-active.radio-custom label:before {
+  border-color: var(--primary);
+}
+.choice-cards .choice-card.radio-custom input[type="radio"]:checked + label:after {
+  background-color: var(--primary);
+  box-shadow: none;
+}
 </style>
 
 <script>
@@ -755,6 +769,11 @@ export default {
           tables_quantity: 15
         },
         activeName: 'first',
+        command_modes: [
+          {value: 'print', title: 'Solo impresora', description: 'La comanda se imprime en cocina.', prints: true},
+          {value: 'send', title: 'Solo pantalla en cocina', description: 'La comanda se muestra en pantalla, sin imprimir.', prints: false},
+          {value: 'print_send', title: 'Impresora y pantalla', description: 'Se imprime y también se muestra en pantalla.', prints: true},
+        ],
         menu_list: [
           {id: 1, description: 'POS', name: 'POS'},
           {id: 2, description: 'Mesas', name: 'TABLES'},
@@ -810,6 +829,31 @@ export default {
       isFormRole: function () {
         return (this.form_role.user_id != '' && this.form_role.role_id != '') ? false : true
       },
+      command_mode: {
+        get() {
+          const { enabled_print_command, enabled_send_command, enabled_printsend_command } = this.form;
+          if (enabled_printsend_command || (enabled_print_command && enabled_send_command)) return 'print_send';
+          if (enabled_send_command) return 'send';
+          if (enabled_print_command) return 'print';
+          return null;
+        },
+        set(value) {
+          this.form.enabled_print_command     = value === 'print';
+          this.form.enabled_send_command      = value === 'send';
+          this.form.enabled_printsend_command = value === 'print_send';
+        }
+      },
+      commandModePrints() {
+        return this.printerEnabled && ['print', 'print_send'].includes(this.command_mode);
+      },
+      printerEnabled() {
+        return !!this.form.printer_enabled;
+      },
+      commandModeError() {
+        const key = ['enabled_print_command', 'enabled_send_command', 'enabled_printsend_command']
+          .find(field => this.errors[field]);
+        return key ? this.errors[key][0] : null;
+      },
       canSaveArea() {
         const effectivePrinter = this.form_assignment.printer_per_area_enabled
           ? this.form_preparation_area.printer
@@ -848,9 +892,11 @@ export default {
       this.loadPrinterAssignment();
     },
     mounted() {
-
     },
     methods: {
+      isModeLocked(mode) {
+        return mode.prints && !this.printerEnabled;
+      },
       async getRecords() {
         await this.$http.get(`/${this.resource}/configuration/record`).then(response => {
           if (response.data !== '') {

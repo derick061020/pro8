@@ -66,7 +66,10 @@
     <link rel="stylesheet" href="{{ asset('porto-ecommerce/assets/font-awesome/css/fontawesome-all.min.css') }}">
 
     <!-- Estilos personalizados -->
-    <link rel="stylesheet" href="{{ asset('porto-light/css/styles_ecommerce.css') }}" />
+    @php($storeCssPath = public_path('porto-light/css/styles_ecommerce.css'))
+    <link rel="stylesheet" href="{{ asset('porto-light/css/styles_ecommerce.css') }}?v={{ is_file($storeCssPath) ? filemtime($storeCssPath) : 1 }}" />
+    @php($pdpPanelCssPath = public_path('porto-light/css/product-panel.css'))
+    <link rel="stylesheet" href="{{ asset('porto-light/css/product-panel.css') }}?v={{ is_file($pdpPanelCssPath) ? filemtime($pdpPanelCssPath) : 1 }}" />
     @include('ecommerce::layouts.partials_ecommerce.primary_color_style')
 
     <!-- Element UI CSS -->
@@ -116,11 +119,12 @@
     <script src="{{ asset('porto-ecommerce/assets/js/jquery.min.js') }}"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/plugins.min.js') }}"></script>
-    <script src="{{ asset('porto-ecommerce/assets/js/culqi_v3.js') }}"></script>
+    <script src="https://checkout.culqi.com/js/v4"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/sweetalert2.all.min.js') }}"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/moment.min.js') }}"></script>
 
     <!-- Main JS File -->
+    <script src="{{ asset('porto-ecommerce/assets/js/cart.js') }}?v={{ filemtime(public_path('porto-ecommerce/assets/js/cart.js')) }}"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/main.js') }}"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/vue.js') }}"></script>
     <script src="{{ asset('porto-ecommerce/assets/js/axios.min.js') }}"></script>

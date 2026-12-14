@@ -17,18 +17,36 @@ class ReportKardexLotsGroupCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return $this->collection->transform(function($row, $key) use ($request) {
+        // stock de los productos del listado en una sola consulta (antes una por fila)
+        $item_ids = $this->collection->pluck('item_id')->filter()->unique()->values()->all();
+        $stock_by_warehouse = collect();
+        $stock_all = collect();
+
+        if($item_ids && $request->warehouse_id && $request->warehouse_id != 'all') {
+            $stock_by_warehouse = ItemWarehouse::whereIn('item_id', $item_ids)
+                ->where('warehouse_id', $request->warehouse_id)
+                ->get()
+                ->unique('item_id')
+                ->keyBy('item_id');
+        }
+        if($item_ids && $request->warehouse_id && $request->warehouse_id == 'all') {
+            $stock_all = ItemWarehouse::whereIn('item_id', $item_ids)
+                ->selectRaw('item_id, sum(stock) as total')
+                ->groupBy('item_id')
+                ->pluck('total', 'item_id');
+        }
+
+        return $this->collection->transform(function($row, $key) use ($request, $stock_by_warehouse, $stock_all) {
 
             $quantity = $row->quantity;
             if($request->warehouse_id && $request->warehouse_id != 'all') {
-                $transfers = ItemWarehouse::where('item_id', $row->item_id)
+                $transfers = $stock_by_warehouse->get($row->item_id) ?: ItemWarehouse::where('item_id', $row->item_id)
                     ->where('warehouse_id', $request->warehouse_id)
                     ->first();
                 $quantity = $transfers->stock;
             }
             if($request->warehouse_id && $request->warehouse_id == 'all') {
-                $transfers = ItemWarehouse::where('item_id', $row->item_id)
-                    ->sum('stock');
+                $transfers = $stock_all->get($row->item_id) ?: 0;
                 $quantity = $transfers;
             }
 

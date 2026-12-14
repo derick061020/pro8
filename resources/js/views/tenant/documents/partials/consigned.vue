@@ -6,7 +6,8 @@
         @close="close"
         @open="create"
         >
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
+            v-loading="loading_tables"
             @submit.prevent="submit">
             <div class="form-body">
                 <el-tabs v-model="activeName">
@@ -36,32 +37,9 @@
                                 <div :class="{'has-danger': errors.number}"
                                      class="form-group">
                                     <label class="control-label">Número <span class="text-danger">*</span></label>
-                                    <div v-if="api_service_token != false">
-                                        <x-input-service v-model="form.number"
-                                            :identity_document_type_id="form.identity_document_type_id"
-                                            @search="searchNumber"></x-input-service>
-                                    </div>
-                                    <div v-else>
-                                        <el-input v-model="form.number"
-                                            :maxlength="maxLength"
-                                            dusk="number">
-                                            <template
-                                                v-if="form.identity_document_type_id === '6' || form.identity_document_type_id === '1'">
-                                                <el-button slot="append"
-                                                    :loading="loading_search"
-                                                    icon="el-icon-search"
-                                                    type="primary"
-                                                    @click.prevent="searchCustomer">
-                                                    <template v-if="form.identity_document_type_id === '6'">
-                                                        SUNAT
-                                                    </template>
-                                                    <template v-if="form.identity_document_type_id === '1'">
-                                                        RENIEC
-                                                    </template>
-                                                </el-button>
-                                            </template>
-                                        </el-input>
-                                    </div>
+                                    <x-input-service v-model="form.number"
+                                        :identity_document_type_id="form.identity_document_type_id"
+                                        @search="searchNumber"></x-input-service>
                                     <small v-if="errors.number"
                                         class="invalid-feedback"
                                         v-text="errors.number[0]"></small>
@@ -136,14 +114,15 @@
                     </el-tab-pane>
                 </el-tabs>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button @click.prevent="close()">Cancelar</el-button>
-                <el-button :loading="loading_submit"
-                           native-type="submit"
-                           type="primary">Guardar
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -175,12 +154,13 @@ export default {
             activeName: 'first',
             countries: [],
             locations: [],
+            loading_tables: false,
+            tables_promise: null,
         }
     },
-    async created() {
+    created() {
         this.loadConfiguration()
-        await this.initTables()
-        await this.initForm()
+        this.initForm()
     },
     computed: {
         ...mapState([
@@ -188,14 +168,6 @@ export default {
             'person',
             'parentPerson',
         ]),
-        maxLength: function () {
-            if (this.form.identity_document_type_id === '6') {
-                return 11
-            }
-            if (this.form.identity_document_type_id === '1') {
-                return 8
-            }
-        },
     },
     methods: {
         customFilterMethod(node, keyword) {
@@ -204,16 +176,25 @@ export default {
         ...mapActions([
             'loadConfiguration',
         ]),
-        async initTables() {
-            await this.$http.get(`/${this.resource}/tables`)
-                .then(response => {
-                    this.identity_document_types = response.data.identity_document_types;
-                    this.countries = response.data.countries;
-                    this.locations = response.data.locations;
-                })
-                .finally(() => {
-
-                })
+        // Catalogos al primer open; se reintenta si falla
+        ensureTables() {
+            if (!this.tables_promise) {
+                this.loading_tables = true
+                this.tables_promise = this.$http.get(`/${this.resource}/tables`)
+                    .then(response => {
+                        this.identity_document_types = response.data.identity_document_types;
+                        this.countries = response.data.countries;
+                        this.locations = response.data.locations;
+                    })
+                    .catch(error => {
+                        this.tables_promise = null
+                        console.log(error)
+                    })
+                    .finally(() => {
+                        this.loading_tables = false
+                    })
+            }
+            return this.tables_promise
         },
         initForm() {
             this.errors = {}
@@ -233,10 +214,12 @@ export default {
 
 
         },
-        create() {
+        async create() {
 
             this.titleDialog = (this.recordId) ? 'Editar Consignado' : 'Nuevo Consignado'
             this.titleTabDialog = 'Datos de Consignado';
+
+            await this.ensureTables()
 
             if (this.recordId) {
                 this.$http.get(`/${this.resource}/record/${this.recordId}`)
@@ -360,9 +343,6 @@ export default {
             this.$eventHub.$emit('initInputPerson')
             this.$emit('update:showDialog', false)
             this.initForm()
-        },
-        searchCustomer() {
-            this.searchServiceNumberByType()
         },
         async searchNumber(data) {
             this.form.name = data.name;

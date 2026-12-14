@@ -254,6 +254,22 @@
         
         
         /**
+         * Banco de la cuenta destino. Si la relacion ya fue cargada (listados/reportes) no vuelve a consultar.
+         *
+         * @param  mixed $destination
+         * @param  int|null $bank_id
+         * @return Bank|null
+         */
+        private function getDestinationBank($destination, $bank_id)
+        {
+            if ($destination instanceof \Illuminate\Database\Eloquent\Model && $destination->relationLoaded('bank')) {
+                return $destination->getRelation('bank');
+            }
+
+            return Bank::find($bank_id);
+        }
+
+        /**
          * 
          * Esta función genera consultas innecesarias 
          * @todo Usar en su reemplazo el método getCciBankAcount
@@ -272,7 +288,7 @@
             $destination = $this->destination;
             try {
                 $bank_id = $destination->bank_id;
-                $bank = Bank::find($bank_id);
+                $bank = $this->getDestinationBank($destination, $bank_id);
                 if ($bank !== null) {
 
                     try {
@@ -303,27 +319,19 @@
          */
         public function getDestinationDescriptionAttribute()
         {
-            if ($this->destination_type === Cash::class) return 'CAJA GENERAL';
-            /** @var mixed|\App\Models\Tenant\BankAccount  $destination */
-            $destination = $this->destination;
-            try {
-                $bank_id = $destination->bank_id;
-                $bank = Bank::find($bank_id);
-                if ($bank !== null) {
-                    try {
-                        return $bank->description." ". $destination->cci;
-                    } catch (Exception $e) {
-                        // do nothing
-                        return '';
-                    }
-                }
-            } catch (Exception $e) {
-                // do nothing
-                return '';
+            if ($this->destination_type === Cash::class) {
+                return 'CAJA GENERAL';
             }
-            return '';
-            return $this->destination_type === Cash::class ? 'CAJA GENERAL' : "{$this->destination->bank->description} - {$this->destination->currency_type_id} - {$this->destination->description}";
+
+            /** @var \App\Models\Tenant\BankAccount|null $destination */
+            $destination = $this->destination;
+
+            // Antes esto buscaba el banco de la cuenta y devolvia cadena vacia
+            // si no lo encontraba. Una billetera o una pasarela no tienen banco,
+            // asi que su destino salia en blanco aunque estuviera bien grabado.
+            return $destination ? $destination->getDestinationName() : '';
         }
+
 
         /**
          * @return string[]
@@ -344,7 +352,7 @@
                 $data['description'] = $destination->description;
                 $data['cci'] = $destination->cci;
                 $bank_id = $destination->bank_id;
-                $bank = Bank::find($bank_id);
+                $bank = $this->getDestinationBank($destination, $bank_id);
                 if ($bank !== null) {
                     try {
                         $data['name'] = $bank->description;
@@ -352,6 +360,9 @@
                         // do nothing
 
                     }
+                } else {
+                    // Pasarela o billetera: no tienen banco, se nombran por si.
+                    $data['name'] = (string) $destination->description;
                 }
             } catch (Exception $e) {
                 // do nothing
@@ -457,6 +468,12 @@
         {
             $type = null;
 
+            // La devolucion sobre una nota de credito es dinero que sale.
+            if ($this->instance_type === 'document'
+                && optional(optional($this->payment)->associated_record_payment)->document_type_id === '07') {
+                return 'output';
+            }
+
             switch ($this->instance_type) {
 
                 case 'document':
@@ -514,6 +531,7 @@
                 case 'income':
                     $person['name'] = $record->customer;
                     $person['number'] = '';
+                    break;
 
                 case 'cash_transaction':
                     $person['name'] = '-';
@@ -552,7 +570,11 @@
                 }
                 // $q->whereBetween('date_of_payment', [$params->date_start, $params->date_end])
                 $q->whereHas('associated_record_payment', function ($p) use ( $params ) {
-                    $p->whereStateTypeAccepted()->whereTypeUser((array)$params);
+                    $states = ['01', '03', '05', '07', '13'];
+                    if (!empty($params->include_voided)) {
+                        $states[] = '11';
+                    }
+                    $p->whereIn('state_type_id', $states)->whereTypeUser((array)$params);
                 });
             });
             $query->OrWhereHas('exp_payment', function ($q) use ($params) {
@@ -577,8 +599,14 @@
                 }
                 // $q->whereBetween('date_of_payment', [$params->date_start, $params->date_end])
                 $q->whereHas('associated_record_payment', function ($p) use ($params) {
-                    $p->whereStateTypeAccepted()->whereTypeUser((array)$params)
-                        ->whereNotChanged();
+                    $p->where(function ($state) use ($params) {
+                        $state->where(function ($accepted) {
+                            $accepted->whereStateTypeAccepted()->whereNotChanged();
+                        });
+                        if (!empty($params->include_voided)) {
+                            $state->orWhere('state_type_id', '11');
+                        }
+                    })->whereTypeUser((array)$params);
                 });
             });
             /*PurchasePayment*/
@@ -796,6 +824,8 @@
             $full_description = "";
 
             if($bank_description) $full_description .= $bank_description;
+            // Pasarela o billetera: sin banco, la columna quedaba vacia.
+            elseif($this->destination) $full_description .= (string) $this->destination->description;
             
             if($cci_description) $full_description .=  " {$cci_description}";
 
@@ -859,50 +889,6 @@
         
         /**
          * 
-         * Filtro para reporte de pagos en efectivo asociados a caja
-         * 
-         * @param Builder $query
-         * @return Builder
-         * 
-         */
-        public function scopeFiltersPaymentsAssociatedCash($query)
-        {
-            $query->with([
-                    'payment' => function ($q){
-                        $q->filterRelationsPayments()
-                            ->with(['associated_record_payment' => function($query){
-                                $query->filterRelationsGlobalPayment();
-                            }]);
-                    }
-                ])
-                ->whereHas('doc_payments', function ($q) {
-                    $q->whereHas('associated_record_payment', function ($p) {
-                        // El ingreso de comprobantes de hotel se cuenta vía el pago
-                        // de hotel (hotel_rent_item_payment), no por el comprobante.
-                        $p->whereStateTypeAccepted()
-                            ->whereNotHotel();
-                    })
-                    ->filterCashPaymentWithoutDestination();
-                })
-                ->orWhereHas('sln_payments', function ($q) {
-                    $q->whereHas('associated_record_payment', function ($p) {
-                        $p->whereStateTypeAccepted()
-                            ->whereNotChanged()
-                            ->whereNull('hotel_rent_id');
-                    })
-                    ->filterCashPaymentWithoutDestination();
-                })
-                ->orWhereHas('hotel_rent_item_payment', function ($q) {
-                    $q->whereHas('associated_record_payment')
-                        ->whereCashPaymentMethodType();
-                });
-
-            return $query;
-        }
-
-        
-        /**
-         * 
          * Filtrar destino caja
          *
          * @param  Builder $query
@@ -914,83 +900,6 @@
         }
         
         
-        /**
-         * 
-         * Filtros para reporte general de caja V2, asociado a pagos
-         * 
-         * @param Builder $query
-         * @return Builder
-         * 
-         */
-        public function scopeGeneralCashReportWithPayments($query)
-        {
-            $query->with([
-                    'payment' => function ($q){
-                        $q->filterRelationsPayments()
-                            ->with(['associated_record_payment' => function($query){
-                                $query->filterRelationsGlobalPayment();
-                            }])
-                            ;
-                    }
-                ])
-                // ingresos
-                ->whereHas('doc_payments', function ($q) {
-                    $q->whereHas('associated_record_payment', function ($p) {
-                        // Se excluyen comprobantes ligados a una renta de hotel: su
-                        // ingreso ya se cuenta vía hotel_rent_item_payment (el pago
-                        // de hotel manda) para no duplicar.
-                        $p->whereStateTypeAccepted()
-                            ->whereNotHotel();
-                    })
-                    ->whereCashPaymentMethodType();
-                })
-                ->orWhereHas('sln_payments', function ($q) {
-                    $q->whereHas('associated_record_payment', function ($p) {
-                        $p->whereStateTypeAccepted()
-                            ->whereNotChanged()
-                            ->whereNull('hotel_rent_id');
-                    })
-                    ->whereCashPaymentMethodType();
-                })
-                ->orWhereHas('quo_payment', function ($q) {
-                    
-                    $q->whereHas('associated_record_payment', function ($p) {
-                        $p->whereStateTypeAccepted()
-                            ->whereNotHasDocuments();
-                    })
-                    ->whereCashPaymentMethodType();
-                })
-                ->orWhereHas('tec_serv_payment', function ($q) {
-                    $q->whereHas('associated_record_payment', function ($p) {
-                        $p->whereNotHasDocuments();
-                    })
-                    ->whereCashPaymentMethodType();
-                })
-                ->orWhereHas('hotel_rent_item_payment', function ($q) {
-                    $q->whereHas('associated_record_payment')
-                        ->whereCashPaymentMethodType();
-                })
-                // ingresos
-
-                // egresos
-                ->orWhereHas('pur_payment', function ($q) {
-                    $q->whereHas('associated_record_payment', function ($p) {
-                        $p->whereStateTypeAccepted();
-                    })
-                    ->whereCashPaymentMethodType();
-                })
-                ->orWhereHas('exp_payment', function ($q) {
-                    $q->whereHas('associated_record_payment', function ($p) {
-                        $p->whereStateTypeAccepted();
-                    });
-                })
-                // egresos
-                ->whereCashDestination();
-
-            return $query;
-        }
-
-
         /**
          * 
          * Filtros/Queries para mejorar rendimiento cuando se accede a los pagos asociados y documentos
@@ -1010,105 +919,5 @@
             ]);
         }
 
-
-        /**
-         * 
-         * Filtro para reporte excel de pagos en efectivo con destino caja
-         *
-         * @param  Builder $query
-         * @return Builder
-         */
-        public function scopeGetDataCashPaymentReport($query)
-        {
-            return $query->getCashPayments();
-        }
-
-
-        /**
-         * 
-         * Filtro para reporte de pagos en efectivo
-         * 
-         * @param Builder $query
-         * @return Builder
-         * 
-         */
-        public function scopeGetCashPayments($query)
-        {
-            $query->applyFiltersPerformancePayments()
-                    // ingresos
-                    ->whereHas('doc_payments', function ($payment) {
-                        // Se excluyen comprobantes de hotel: el ingreso lo aporta el
-                        // pago de hotel (hotel_rent_item_payment) para no duplicar.
-                        $payment->filterCashPaymentWithDocument()
-                            ->whereHas('associated_record_payment', function ($document) {
-                                $document->whereNotHotel();
-                            });
-                    })
-                    ->orWhereHas('sln_payments', function ($payment) {
-                        $payment->filterCashPaymentWithDocument()
-                            ->whereHas('associated_record_payment', function ($sale_note) {
-                                $sale_note->whereNull('hotel_rent_id');
-                            });
-                    })
-                    ->orWhereHas('quo_payment', function ($payment) {
-                        $payment->filterCashPaymentWithDocument();
-                    })
-                    ->orWhereHas('tec_serv_payment', function ($payment) {
-                        $payment->filterCashPaymentWithDocument();
-                    })
-                    ->orWhereHas('inc_payment', function ($payment) {
-                        $payment->filterCashPaymentWithDocument();
-                    })
-                    ->orWhereHas('hotel_rent_item_payment', function ($payment) {
-                        $payment->whereHas('associated_record_payment')
-                            ->whereCashPaymentMethodType();
-                    })
-                    // ingresos
-
-                    // egresos
-                    ->orWhereHas('pur_payment', function ($payment) {
-                        $payment->filterCashPaymentWithDocument();
-                    })
-
-                    ->orWhereHas('exp_payment', function ($payment) {
-                        $payment->filterCashPaymentWithDocument();
-                    });
-                    // egresos
-
-            return $query;
-        }
-
-
-
-        /**
-         * 
-         * Filtro para reporte de ingresos con destino caja - condicion de pago al contado
-         *
-         * @param  Builder $query
-         * @return Builder
-         */
-        public function scopeGetDataIncomeSummaryPayment($query)
-        {
-            return $query->applyFiltersPerformancePayments()
-                        ->whereHas('doc_payments', function ($payment) {
-                            // El ingreso de comprobantes de hotel se cuenta vía el
-                            // pago de hotel (hotel_rent_item_payment), no por el
-                            // comprobante, para no duplicar.
-                            $payment->destinationCashPaymentDocument()
-                                ->whereHas('associated_record_payment', function ($document) {
-                                    $document->whereNotHotel();
-                                });
-                        })
-                        ->orWhereHas('sln_payments', function ($payment) {
-                            $payment->destinationCashPaymentDocument()
-                                ->whereHas('associated_record_payment', function ($sale_note) {
-                                    $sale_note->whereNull('hotel_rent_id');
-                                });
-                        })
-                        ->orWhereHas('hotel_rent_item_payment', function ($payment) {
-                            $payment->whereHas('associated_record_payment')
-                                ->whereCashPaymentMethodType();
-                        });
-        }
 
     }

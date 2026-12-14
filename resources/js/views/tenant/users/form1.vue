@@ -6,13 +6,13 @@
         @open="create"
         :close-on-click-modal="false"
     >
-        <form autocomplete="off" @submit.prevent="submit" v-loading="loading">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit" v-loading="loading">
             <div class="form-body">
                 <el-tabs v-model="activeName">
                     <el-tab-pane class name="first">
                         <span slot="label">Datos de Usuario</span>
                 <div class="row">
-                    <div class="col-md-6">
+                    <div class="col-md-5">
                         <div :class="{ 'has-danger': errors.name }" class="form-group">
                             <label class="control-label">
                                 Nombre
@@ -31,7 +31,7 @@
                             ></small>
                         </div>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-5">
                         <div :class="{ 'has-danger': errors.email }" class="form-group">
                             <label class="control-label">Correo electrónico
                                 <el-tooltip class="item"
@@ -49,6 +49,17 @@
                                 v-if="errors.email"
                                 class="form-control-feedback"
                                 v-text="errors.email[0]"
+                            ></small>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div :class="{ 'has-danger': errors.restaurant_pin }" class="form-group">
+                            <label class="control-label">Pin</label>
+                            <el-input v-model="form.restaurant_pin"></el-input>
+                            <small
+                                v-if="errors.restaurant_pin"
+                                class="form-control-feedback"
+                                v-text="errors.restaurant_pin[0]"
                             ></small>
                         </div>
                     </div>
@@ -242,6 +253,31 @@
                     </div>
                         </div>
 
+
+                        <div class="row" v-if="typeUser != 'integrator'">
+                            <div  class="col-md-12 mt-4">
+                                <div class="form-comtrol">
+                                    <label class="control-label">Permisos App
+                                        <el-tooltip class="item"
+                                                    content="Opciones disponibles para el usuario en la app móvil"
+                                                    effect="dark"
+                                                    placement="top">
+                                            <i class="fa fa-info-circle"></i>
+                                        </el-tooltip>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-12 mt-1" v-if="isMainUserForm">
+                                <span class="text-muted">El usuario principal tiene habilitadas todas las opciones de la app.</span>
+                            </div>
+                            <template v-else>
+                                <div class="col-md-4 mt-1" v-for="(app_module, index) in visible_app_modules" :key="index">
+                                    <div class="form-comtrol">
+                                        <el-checkbox v-model="app_module.checked">{{ app_module.description }}</el-checkbox>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
 
                         <div class="row" v-if="typeUser != 'integrator'">
                             <div  class="col-md-12 mt-4">
@@ -578,8 +614,8 @@
                                                     </div>
                                                 </td>
                                                 <td class="series-table-actions text-center">
-                                                    <button  type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickDeleteDefaultDocumentType(index)">
-                                                        <i class="fa fa-trash"></i>
+                                                    <button  type="button" class="btn btn-xs btn-danger btn-shad" @click.prevent="clickDeleteDefaultDocumentType(index)">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                                 <br>
@@ -643,18 +679,20 @@
 
                 </el-tabs>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                <el-button :loading="loading_submit" native-type="submit" type="primary"
-                >Guardar
-                </el-button
-                >
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+            <el-button :loading="loading_submit" native-type="submit" :form="'dialog-form-' + _uid" type="primary"
+            >Guardar
+            </el-button
+            >
+        </span>
     </el-dialog>
 </template>
 
 <script>
+import {dropParentsWithoutChildren} from '../../../helpers/collapsible-modules'
+
 export default {
     props: ["showDialog", "recordId", "typeUser"],
     data() {
@@ -684,6 +722,7 @@ export default {
                 document_id: null,
                 modules: [],
                 levels: [],
+                app_modules: [],
                 permission_edit_cpe: false,
                 recreate_documents: false,
                 permission_force_send_by_summary: false,
@@ -691,6 +730,9 @@ export default {
                 restaurant_pin:''
             },
             modules: [],
+            // modulos aun no implementados en la app movil, se ocultan del formulario
+            hidden_app_modules: ['order-note', 'report-sales', 'configuration'],
+            app_modules_default: [],
             selectAllModules: false,
             ignoreSelectAllChange: false,
             datai: [],
@@ -715,6 +757,12 @@ export default {
             // no-op kept intentionally
         },
         computed: {
+            visible_app_modules() {
+                return _.filter(this.form.app_modules, (app_module) => !this.hidden_app_modules.includes(app_module.value));
+            },
+            isMainUserForm() {
+                return this.form.id == 1;
+            },
             splitModules() {
                 const half = Math.ceil(this.modules.length / 2);
                 return {
@@ -734,6 +782,7 @@ export default {
             this.config_regex_password_user = response.data.config_regex_password_user
             this.identity_document_types = response.data.identity_document_types
             this.document_types = this.filterDocumentTypes(response.data.documents)
+            this.app_modules_default = response.data.app_modules || []
 
             this.getSeries();
         });
@@ -808,9 +857,11 @@ export default {
                     }
                 }
             }
+            this.dropParentsWithoutChildren(this.$refs[treeRef])
             // actualizar estado del checkbox "Seleccionar todo"
             this.updateSelectAllState()
         },
+        dropParentsWithoutChildren,
         FixSameValueToChildGeneric(treeList, isSelected, treeRef) {
             if (treeList !== undefined) {
                 if (this.$refs[treeRef]) this.$refs[treeRef].setChecked(treeList.id, isSelected)
@@ -891,6 +942,7 @@ export default {
                 document_id: null,
                 modules: [],
                 levels: [],
+                app_modules: [],
                 permission_edit_cpe: false,
                 recreate_documents: false,
                 create_payment: true,
@@ -1020,6 +1072,8 @@ export default {
                         // Normalizar bot_enabled (puede venir 1/0/null del backend
                         // y el-switch necesita boolean estricto para reflejar bien).
                         this.form.bot_enabled = !!response.data.data.bot_enabled;
+                        // por si el registro no trae los permisos de la app
+                        if (!this.form.app_modules) this.form.app_modules = _.cloneDeep(this.app_modules_default);
 
                         if (this.$refs.treeLeft) this.$refs.treeLeft.setCheckedKeys([]);
                         if (this.$refs.treeRight) this.$refs.treeRight.setCheckedKeys([]);
@@ -1041,6 +1095,8 @@ export default {
                         setTimeout(() => {
                             if (this.$refs.treeLeft) this.$refs.treeLeft.setCheckedKeys(preSelecteds);
                             if (this.$refs.treeRight) this.$refs.treeRight.setCheckedKeys(preSelecteds);
+                            this.dropParentsWithoutChildren(this.$refs.treeLeft);
+                            this.dropParentsWithoutChildren(this.$refs.treeRight);
                         }, 1000);
 
                     });
@@ -1060,6 +1116,8 @@ export default {
                     this.types = response.data.types;
                     this.documents = response.data.documents;
                     this.series = response.data.series;
+                    this.app_modules_default = response.data.app_modules || [];
+                    this.form.app_modules = _.cloneDeep(this.app_modules_default);
                 })
             }
 
@@ -1073,6 +1131,10 @@ export default {
             })
         },
         submit() {
+            if (this.form.restaurant_pin && this.form.restaurant_pin.length != 4) {
+                return this.$message.error("Debe ingresar pin de 4 dígitos");
+            }
+
             const leftNodes = this.$refs.treeLeft ? this.$refs.treeLeft.getCheckedNodes() : [];
             const rightNodes = this.$refs.treeRight ? this.$refs.treeRight.getCheckedNodes() : [];
             const modulesAndLevelsSelecteds = leftNodes.concat(rightNodes);

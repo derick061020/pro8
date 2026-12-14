@@ -155,16 +155,16 @@ div.cart-dropdown {
                 <div id="header_bar" class="search-container">
                     <div class="header-dropdown header-dropdown-inside">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-search search-icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
-                        <input placeholder="Buscar..." type="text" class="search_input form-control form-control-lg" v-model="value" v-on:keyup="autoComplete" @focus="isFocused = true" @blur="isFocused = false"/>
+                        <input placeholder="Buscar..." type="text" class="search_input form-control form-control-lg" v-model="value" v-on:input="autoComplete" @focus="open = true" @keydown.esc="open = false"/>
                         <img src="{{ asset('images/circle-xmark.svg') }}" alt="Clear" class="clear-icon" @click="clearInput">
-                        <div class="header-menu">
+                        <div class="header-menu" :class="{ 'is-open': open && results.length > 0 }">
                             <ul v-if="results.length > 0">
                                 <li v-for="result in results">
-                                    <a :href="'/ecommerce/item/' + result.id" class="d-flex">
-                                        <div class="flex-grow-1"><img style="max-width: 80px" :src="result.image_url_small" alt="England flag">
+                                    <a :href="'/restaurant/item/' + result.id" class="d-flex">
+                                        <div class="flex-grow-1"><img style="max-width: 80px" :src="result.image_url_small" :alt="result.description">
                                         <span class="search_title" style="font-size: 1.0em;"> @{{ result.description }} </span>
                                         </div>
-                                        <span class="search_price">@{{result.sale_unit_price}}</span>
+                                        <span class="search_price">@{{ result.sale_unit_price }}</span>
                                         {{-- <div class="search_btn btn btn-default">@{{result.sale_unit_price}}</div> --}}
                                     </a>
                                 </li>
@@ -176,10 +176,15 @@ div.cart-dropdown {
                  <button class="mobile-menu-toggler" type="button">
                      <i class="icon-menu"></i>
                  </button>
-                 <div class="header-contact">
-                     <span> Atención al</span>
-                     <i class="fab fa-whatsapp"></i> <a href="#"><strong class="whatsapp-number">{{$information->information_contact_phone}}</strong></a>
-                 </div><!-- End .header-contact -->
+                 @php($headerConfiguration = \App\Models\Tenant\Configuration::first())
+                 @php($headerWhatsapp = optional(\App\Models\Tenant\ConfigurationEcommerce::first())->phone_whatsapp ?: optional($headerConfiguration)->phone_whatsapp)
+                 @php($headerWhatsappDigits = preg_replace('/\D+/', '', (string) $headerWhatsapp))
+                 @if(optional($headerConfiguration)->enable_whatsapp && $headerWhatsappDigits)
+                 <a class="header-contact" href="https://wa.me/{{ (strlen($headerWhatsappDigits) == 9 && str_starts_with($headerWhatsappDigits, '9')) ? '51'.$headerWhatsappDigits : $headerWhatsappDigits }}" target="_blank" rel="noopener" title="Escríbenos por WhatsApp">
+                     <span>Atención al cliente</span>
+                     <i class="fab fa-whatsapp"></i> <strong class="whatsapp-number">{{ $headerWhatsapp }}</strong>
+                 </a>
+                 @endif
 
                 @include('restaurant::layouts.partials.cart_dropdown')
                 @include('ecommerce::partials.headers.session')
@@ -190,16 +195,16 @@ div.cart-dropdown {
             <div id="header_bar_mobile" class="search-container">
                 <div class="header-dropdown header-dropdown-inside">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-search search-icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
-                    <input placeholder="Buscar..." type="text" class="search_input form-control form-control-lg" v-model="valueMobile" v-on:keyup="autoCompleteMobile" @focus="isFocusedMobile = true" @blur="isFocusedMobile = false"/>
+                    <input placeholder="Buscar..." type="text" class="search_input form-control form-control-lg" v-model="valueMobile" v-on:input="autoCompleteMobile" @focus="openMobile = true" @keydown.esc="openMobile = false"/>
                     <img src="{{ asset('images/circle-xmark.svg') }}" alt="Clear" class="clear-icon" @click="clearInputMobile">
-                    <div class="header-menu">
+                    <div class="header-menu" :class="{ 'is-open': openMobile && resultsMobile.length > 0 }">
                         <ul v-if="resultsMobile.length > 0">
                             <li v-for="result in resultsMobile">
-                                <a :href="'/ecommerce/item/' + result.id" class="d-flex">
-                                    <div class="flex-grow-1"><img style="max-width: 80px" :src="result.image_url_small" alt="England flag">
+                                <a :href="'/restaurant/item/' + result.id" class="d-flex">
+                                    <div class="flex-grow-1"><img style="max-width: 80px" :src="result.image_url_small" :alt="result.description">
                                     <span class="search_title" style="font-size: 1.0em;"> @{{ result.description }} </span>
                                     </div>
-                                    <span class="search_price">@{{result.sale_unit_price}}</span>
+                                    <span class="search_price">@{{ result.sale_unit_price }}</span>
                                     {{-- <div class="search_btn btn btn-default">@{{result.sale_unit_price}}</div> --}}
                                 </a>
                             </li>
@@ -225,13 +230,18 @@ div.cart-dropdown {
         el: '#header_bar',
         data: {
             value: '', 
-            isFocused: false, 
+            open: false, 
             suggestions: [],
             resource: 'ecommerce',
             results: [],
         },
         created() {
             this.getItems();
+        },
+        mounted() {
+            document.addEventListener('click', (e) => {
+                if (!this.$el.contains(e.target)) this.open = false;
+            });
         },
         methods: {
             // Método para limpiar el campo de texto
@@ -243,6 +253,7 @@ div.cart-dropdown {
             // Método para manejar la autocompletación
             autoComplete() {
                 if (this.value) {
+                    this.open = true;
                     let val = this.value.toUpperCase();
                     this.results = this.suggestions.filter((obj) => {
                         let desc = obj.description.toUpperCase();
@@ -279,13 +290,18 @@ div.cart-dropdown {
         el: '#header_bar_mobile',
         data: {
             valueMobile: '', 
-            isFocusedMobile: false, 
+            openMobile: false, 
             suggestionsMobile: [],
             resource: 'ecommerce',
             resultsMobile: [],
         },
         created() {
             this.getItemsMobile();
+        },
+        mounted() {
+            document.addEventListener('click', (e) => {
+                if (!this.$el.contains(e.target)) this.openMobile = false;
+            });
         },
         methods: {
             // Método para limpiar el campo de texto móvil
@@ -297,6 +313,7 @@ div.cart-dropdown {
             // Método para manejar la autocompletación móvil
             autoCompleteMobile() {
                 if (this.valueMobile) {
+                    this.openMobile = true;
                     let val = this.valueMobile.toUpperCase();
                     this.resultsMobile = this.suggestionsMobile.filter((obj) => {
                         let desc = obj.description.toUpperCase();

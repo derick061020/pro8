@@ -59,9 +59,20 @@
                                                 Hola <strong>{{ $data['user_name'] ?? '' }}</strong>,
                                             </p>
                                             <p style="margin:10px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#555e6c;line-height:1.6;">
-                                                Se te ha asignado un nuevo
-                                                {{ $data['claim']['claim_type'] === 'queja' ? 'queja' : 'reclamo' }}
-                                                para su atención. A continuación los datos del caso:
+                                                @php($caso = $data['claim']['claim_type'] === 'queja' ? 'La queja que tienes asignada' : 'El reclamo que tienes asignado')
+                                                @if(($data['reminder'] ?? null) === 'overdue')
+                                                    {{ $caso }} venció el {{ $data['claim']['due_date'] }}
+                                                    ({{ $data['overdue_days'] }} {{ $data['overdue_days'] == 1 ? 'día' : 'días' }}) y sigue sin respuesta.
+                                                    El plazo legal es de 15 días hábiles. A continuación los datos del caso:
+                                                @elseif(($data['reminder'] ?? null) === 'due_soon')
+                                                    {{ $caso }} vence el {{ $data['claim']['due_date'] }}
+                                                    (quedan {{ $data['remaining_business_days'] }} {{ $data['remaining_business_days'] == 1 ? 'día hábil' : 'días hábiles' }}).
+                                                    A continuación los datos del caso:
+                                                @else
+                                                    Se te ha asignado
+                                                    {{ $data['claim']['claim_type'] === 'queja' ? 'una nueva queja' : 'un nuevo reclamo' }}
+                                                    para su atención. A continuación los datos del caso:
+                                                @endif
                                             </p>
                                         </td>
                                     </tr>

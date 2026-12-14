@@ -3,6 +3,7 @@
 namespace Modules\Sale\Http\Controllers;
 
 use App\Http\Controllers\SearchItemController;
+use App\CoreFacturalo\Helpers\Storage\StoragePermission;
 use App\Models\Tenant\Configuration;
 use App\Models\Tenant\Item;
 use Illuminate\Http\Request;
@@ -103,7 +104,7 @@ class SaleOpportunityFileController extends Controller
     }
 
     public function download($filename) {
-        return Storage::disk('tenant')->download('sale_opportunity_files'.DIRECTORY_SEPARATOR.$filename);
+        return StoragePermission::download('tenant', 'sale_opportunity_files'.DIRECTORY_SEPARATOR.$filename);
     }
 
     /**

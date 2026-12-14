@@ -58,6 +58,7 @@ class ValidateDocumentsCollection extends ResourceCollection
                 'code' => $row->code,
                 'sunat_state_type_description' => mb_strtoupper($sunat_state_type_description),
                 'sunat_state_type_id' => $row->sunat_state_type_id,
+                'cdr_in_system' => $row->cdr_in_system,
                 // 'response' => $row->response,
             ];
         });

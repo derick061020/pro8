@@ -20,7 +20,7 @@
 
         public function records($expense_id)
         {
-            $records = BankLoanPayment::where('bank_loan_id', $expense_id)->get();
+            $records = BankLoanPayment::with(['payment_method_type', 'global_payment.destination'])->where('bank_loan_id', $expense_id)->get();
 
             return new BankLoanPaymentCollection($records);
         }
@@ -68,7 +68,8 @@
 
 
                 $record->save();
-                $this->createGlobalPayment($record, $request->all());
+                // La cuota sale hacia el banco: se valida como pago, no como cobro.
+                $this->createGlobalPayment($record, $request->all() + ['is_expense' => true]);
                 // $this->saveFiles($record, $request, 'expenses');
 
             });

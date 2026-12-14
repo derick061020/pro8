@@ -8,6 +8,7 @@
         @open="create"
     >
         <form
+            :id="'dialog-form-' + _uid"
             autocomplete="off"
             @submit.prevent="clickAddItem"
             v-loading="loading_dialog"
@@ -215,7 +216,7 @@
                         >
                             <label class="control-label">Precio Unitario</label>
                             <el-input
-                                v-model="form.unit_price"
+                                v-model="form.unit_price" decimal
                                 class="currency-container"
                                 :disabled="
                                     !hasPermissionEditItemPrices(
@@ -311,9 +312,17 @@
                                 >Nombre producto en PDF</label
                             >
                             <vue-ckeditor
-                                v-model="form.name_product_pdf"
+                                v-if="showDialog"
+                                ref="namePdfEditor"
+                                :value="form.name_product_pdf"
                                 :editors="editors"
                                 type="classic"
+                                @input="onNameProductPdfInput"
+                                @ready="onNamePdfEditorReady"
+                                @keydown.native="onNamePdfUserEdit"
+                                @mousedown.native="onNamePdfUserEdit"
+                                @focusin.native="onNamePdfUserEdit"
+                                @focusout.native="onNamePdfUserBlur"
                             ></vue-ckeditor>
                         </div>
                     </div>
@@ -356,7 +365,7 @@
                                             <td
                                                 class="text-center align-middle"
                                             >
-                                                {{ row.unit_type_id }}
+                                                {{ row.unit_type_label || row.unit_type_id }}
                                             </td>
                                             <td
                                                 class="text-center align-middle"
@@ -415,7 +424,6 @@
                         <div class="col-md-12 mt-2" v-if="config.show_item_discounts_charges_attributes !== false">
                             <el-collapse v-model="activePanel">
                                 <el-collapse-item
-                                    :disabled="isUpdateItem"
                                     name="1"
                                     title="+ Agregar Descuentos/Cargos/Atributos especiales"
                                 >
@@ -477,22 +485,22 @@
                                                             ></el-input>
                                                         </td>
                                                         <td>
+                                                            <template v-if="row.is_amount">
+                                                                <el-input v-model="row.amount"></el-input>
+                                                            </template>
+                                                            <template v-else>
+                                                                <el-input v-model="row.percentage"></el-input>
+                                                            </template>
+                                                            <br />
                                                             <el-checkbox
-                                                                v-model="
-                                                                    row.is_amount
-                                                                "
+                                                                v-model="row.is_amount"
+                                                                @change="changeIsDiscountAmount(index)"
                                                                 >Ingresar monto fijo
                                                             </el-checkbox>
-                                                            <br />
-                                                            <el-input
-                                                                v-model="
-                                                                    row.percentage
-                                                                "
-                                                            ></el-input>
                                                         </td>
                                                         <td>
                                                             <button
-                                                                class="btn btn-danger"
+                                                                class="btn btn-xs btn-danger btn-shad"
                                                                 type="button"
                                                                 @click.prevent="
                                                                     clickRemoveDiscount(
@@ -500,7 +508,7 @@
                                                                     )
                                                                 "
                                                             >
-                                                                x
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -572,7 +580,7 @@
                                                         </td>
                                                         <td>
                                                             <button
-                                                                class="btn btn-danger"
+                                                                class="btn btn-xs btn-danger btn-shad"
                                                                 type="button"
                                                                 @click.prevent="
                                                                     clickRemoveCharge(
@@ -580,7 +588,7 @@
                                                                     )
                                                                 "
                                                             >
-                                                                x
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -650,7 +658,7 @@
                                                         </td>
                                                         <td>
                                                             <button
-                                                                class="btn btn-danger"
+                                                                class="btn btn-xs btn-danger btn-shad"
                                                                 type="button"
                                                                 @click.prevent="
                                                                     clickRemoveAttribute(
@@ -658,7 +666,7 @@
                                                                     )
                                                                 "
                                                             >
-                                                                x
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -680,18 +688,6 @@
             <!-- @todo: Mejorar evitando duplicar codigo -->
             <!-- Ocultar en cel -->
 
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="close()"
-                    >Cerrar</el-button
-                >
-                <el-button
-                    v-if="form.item_id"
-                    class="add"
-                    native-type="submit"
-                    type="primary"
-                    >Agregar
-                </el-button>
-            </div>
         </form>
         <item-form
             :external="true"
@@ -729,6 +725,19 @@
             @addRowLotGroup="addRowLotGroup"
         >
         </lots-group>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()"
+                >Cerrar</el-button
+            >
+            <el-button
+                v-if="form.item_id"
+                class="add"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+                >Agregar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -740,6 +749,7 @@
 <script>
 // import WarehousesDetail from './warehouses.vue'
 import ItemForm from "@views/items/form.vue";
+import {itemDocumentCurrency} from '@mixins/item-document-currency'
 import LotsGroup from "@views/sale_notes/partials/lots_group.vue";
 
 import { calculateRowItem } from "@helpers/functions";
@@ -754,6 +764,9 @@ import {
     ItemSlotTooltip
 } from "@helpers/modal_item";
 import { checkPermissionEditPrices } from "@mixins/check-permission-edit-prices";
+import { ensureActiveAffectationIgvType } from "@mixins/ensure-active-affectation-igv-type";
+import { itemRemoteSearch } from "@mixins/item-remote-search";
+import { nameProductPdfEditor } from "@mixins/name-product-pdf-editor";
 import HistorySalesForm from "../../../../../../../Pos/Resources/assets/js/views/history/sales.vue";
 
 export default {
@@ -777,7 +790,7 @@ export default {
         HistorySalesForm,
         "vue-ckeditor": VueCkeditor.component
     },
-    mixins: [checkPermissionEditPrices],
+    mixins: [itemDocumentCurrency, checkPermissionEditPrices, ensureActiveAffectationIgvType, nameProductPdfEditor, itemRemoteSearch],
     data() {
         return {
             can_add_new_product: false,
@@ -843,9 +856,8 @@ export default {
     mounted() {
         this.getTables();
 
-        this.$eventHub.$on("reloadDataItems", item_id => {
-            this.reloadDataItems(item_id);
-        });
+        // El listener de "reloadDataItems" ya se registra en created(): tenerlo
+        // aqui tambien disparaba la carga dos veces por cada emit.
 
         this.$eventHub.$on("selectWarehouseId", warehouse_id => {
             this.form.warehouse_id = warehouse_id;
@@ -995,33 +1007,7 @@ export default {
             this.form.quantity = parseInt(this.form.quantity + 1);
             this.calculateTotal();
         },
-        async searchRemoteItems(input) {
-            this.itemSearchTerm = input;
-
-            if (input.length > 2) {
-                this.loading_search = true;
-                const params = {
-                    input: input,
-                    search_by_barcode: this.search_item_by_barcode ? 1 : 0
-                };
-                await this.$http
-                    .get(`/${this.resource}/search-items/`, { params })
-                    .then(response => {
-                        this.items = response.data.items;
-                        this.loading_search = false;
-                        this.enabledSearchItemsBarcode();
-                        this.enabledSearchItemBySeries();
-                        if (this.items.length == 0) {
-                            this.filterItems();
-                        }
-                    });
-            } else {
-                await this.filterItems();
-            }
-        },
-        filterItems() {
-            this.items = this.all_items;
-        },
+        // searchRemoteItems y filterItems: mixin itemRemoteSearch (@mixins/item-remote-search)
 
         enabledSearchItemsBarcode() {
             if (this.search_item_by_barcode) {
@@ -1140,7 +1126,11 @@ export default {
 
 
             if (this.recordItem) {
-                await this.reloadDataItems(this.recordItem.item_id);
+                // El dialogo abre con @open="create": aqui se deja disponible el
+                // item del renglon antes de armar el formulario. Antes esto era
+                // reloadDataItems(), que traia el catalogo entero.
+                await this.findItemById(this.recordItem.item_id);
+
                 this.form.item_id = this.recordItem.item_id;
                 await this.changeItem();
 
@@ -1148,13 +1138,13 @@ export default {
                 this.form.quantity = this.recordItem.quantity;
                 // El campo form.unit_price es el valor que ingresa el usuario (sin IGV)
                 // input_unit_price_value es el valor original ingresado
-                this.form.unit_price = this.recordItem.input_unit_price_value;
-                this.form.unit_price_value = this.recordItem.input_unit_price_value;
+                this.setUnitPriceValue();
                 this.form.has_plastic_bag_taxes =
                     this.recordItem.total_plastic_bag_taxes > 0 ? true : false;
                 this.form.warehouse_id = this.recordItem.warehouse_id;
                 if (this.recordItem.item && this.recordItem.item.name_product_pdf) {
                     this.form.name_product_pdf = this.recordItem.item.name_product_pdf;
+                    this.applyNamePdfEditor();
                 }
 
 
@@ -1165,6 +1155,21 @@ export default {
                     if (this.recordItem.item && this.recordItem.item.original_affectation_igv_type_id) {
                         this.form.affectation_igv_type_id = this.recordItem.item.original_affectation_igv_type_id;
                     }
+                }
+
+                this.form.discounts = (this.recordItem.discounts || []).map(discount => {
+                    const row = { ...discount };
+                    row.discount_type = _.find(this.discount_types, { id: row.discount_type_id }) || row.discount_type || null;
+                    row.amount_exact = row.amount_exact || 0;
+                    row.use_input_amount = true;
+                    delete row.amount_without_rounded;
+                    return row;
+                });
+                this.form.charges = this.recordItem.charges
+                    ? [...this.recordItem.charges]
+                    : [];
+                if (this.form.discounts.length || this.form.charges.length) {
+                    this.activePanel = "1";
                 }
 
                 this.calculateQuantity();
@@ -1209,6 +1214,7 @@ export default {
 
                 if (this.recordItem.item.name_product_pdf) {
                     this.form.name_product_pdf = this.recordItem.item.name_product_pdf
+                    this.applyNamePdfEditor();
                 }
                 // if(this.recordItem.name_product_pdf){
                 //     this.form.name_product_pdf = this.recordItem.name_product_pdf
@@ -1260,14 +1266,16 @@ export default {
         },
         clickAddDiscount() {
             this.form.discounts.push({
-                discount_type_id: null,
-                discount_type: null,
+                discount_type_id: "00",
+                discount_type: _.find(this.discount_types, { id: "00" }) || null,
                 description: null,
                 percentage: 0,
                 factor: 0,
                 amount: 0,
+                amount_exact: 0,
                 base: 0,
-                is_amount: false
+                is_amount: false,
+                use_input_amount: true
             });
         },
         clickRemoveDiscount(index) {
@@ -1279,6 +1287,11 @@ export default {
                 this.discount_types,
                 { id: discount_type_id }
             );
+        },
+        changeIsDiscountAmount(index) {
+            this.form.discounts[index].amount = 0;
+            this.form.discounts[index].percentage = 0;
+            this.form.discounts[index].amount_exact = 0;
         },
         clickAddCharge() {
             this.form.charges.push({
@@ -1327,16 +1340,29 @@ export default {
             this.$emit("update:showDialog", false);
         },
         async changeItem() {
-            this.getItems();
+            // la presentación elegida pertenece al producto anterior: no debe sobrevivir al cambio
+            this.item_unit_type = {};
+            this.form.item_unit_type_id = null;
+            const item = await this.findItemById(this.form.item_id);
 
-            this.form.item = _.find(this.items, { id: this.form.item_id });
+            // Antes se asignaba el undefined de _.find a form.item: reventaba en
+            // la linea siguiente con sale_unit_price y despues en el render del
+            // dialogo con currency_type_symbol. Se deja el objeto vacio con el
+            // que arranca initForm.
+            if (!item) {
+                this.form.item = {};
+                return;
+            }
+
+            this.form.item = this.recordItem ? item : this.itemInDocumentCurrency(item);
             this.form.unit_price = this.form.item.sale_unit_price;
             this.form.unit_price_value = this.form.item.sale_unit_price;
-            this.lots = this.form.item.lots;
-            this.form.has_igv = this.form.item.has_igv;
-            this.form.affectation_igv_type_id = this.form.item.sale_affectation_igv_type_id;
+            this.lots = item.lots;
+            this.form.has_igv = item.has_igv;
+            this.form.affectation_igv_type_id = item.sale_affectation_igv_type_id;
+            this.ensureActiveAffectationIgvType();
             this.form.quantity = 1;
-            this.item_unit_types = this.form.item.item_unit_types;
+            this.item_unit_types = item.item_unit_types;
             this.item_unit_types.length > 0
                 ? (this.has_list_prices = true)
                 : (this.has_list_prices = false);
@@ -1367,6 +1393,7 @@ export default {
             this.setDefaultAttributes();
             this.cleanTotalItem();
             this.calculateTotal();
+            this.syncNameProductPdf();
         },
         setDefaultAttributes() {
             this.form.attributes = [];
@@ -1400,15 +1427,46 @@ export default {
                 this.total_item = this.form.unit_price_value;
             }
         },
-        reloadDataItems(item_id) {
-            this.$http.get(`/${this.resource}/table/items`).then(response => {
-                this.items = response.data;
-                this.form.item_id = item_id;
-                if (item_id) {
-                    this.changeItem();
+        /**
+         * Trae un unico item por id. Lo agrega a this.items para que el select
+         * pueda pintar la opcion.
+         */
+        async findItemById(item_id) {
+            if (!item_id) return null;
+
+            // Si getTables() o la busqueda remota del select ya lo trajeron, no
+            // se vuelve a pedir: el caso normal resuelve sin peticion.
+            const cached = _.find(this.items, { id: item_id });
+
+            if (cached) return cached;
+
+            this.loading_dialog = true;
+
+            try {
+                const response = await this.$http.get(
+                    `/${this.resource}/search/item/${item_id}`
+                );
+                const item = (response.data.items || [])[0] || null;
+
+                if (item && !_.find(this.items, { id: item.id })) {
+                    this.items.push(item);
                 }
-                // this.filterItems()
-            });
+
+                return item;
+            } finally {
+                this.loading_dialog = false;
+            }
+        },
+        reloadDataItems(item_id) {
+            // Antes pedia /table/items (catalogo completo) solo para resolver un
+            // id, duplicando lo que getTables() ya trajo al montar. El select es
+            // remoto: le basta el item puntual, que resuelve changeItem.
+            // Ademas faltaba el return, asi que el await de create() no esperaba.
+            if (!item_id) return Promise.resolve();
+
+            this.form.item_id = item_id;
+
+            return this.changeItem();
         },
 
         calculateTotal() {
@@ -1416,7 +1474,6 @@ export default {
                 this.form.quantity * this.form.unit_price_value,
                 4
             );
-            console.log(this.readonly_total);
         },
         calculateQuantity() {
             if (this.form.item.calculate_quantity) {
@@ -1430,7 +1487,34 @@ export default {
         cleanTotalItem() {
             this.total_item = null;
         },
+        /**
+         * Precio con el que se abre el input. input_unit_price_value no existe
+         * como columna en order_note_items, asi que en un pedido ya guardado
+         * llega undefined y el campo salia vacio: se cae al precio del renglon,
+         * deshaciendo el ajuste por IGV que aplico clickAddItem (mismo criterio
+         * que sale_notes/partials/item.vue).
+         */
+        setUnitPriceValue() {
+            const has_igv = this.recordItem.item
+                ? this.recordItem.item.has_igv
+                : this.form.has_igv;
+
+            const price = has_igv
+                ? this.recordItem.unit_price
+                : this.recordItem.unit_value;
+
+            const value = this.recordItem.input_unit_price_value
+                ? this.recordItem.input_unit_price_value
+                : price;
+
+            this.form.unit_price = value;
+            this.form.unit_price_value = value;
+            this.form.input_unit_price_value = value;
+        },
         async clickAddItem() {
+            this.commitNameProductPdf();
+            if (!(await this.ensureActiveAffectationIgvType())) return false;
+
             this.validateQuantity();
 
             if (this.form.item.lots_enabled) {
@@ -1452,6 +1536,10 @@ export default {
             if (this.validateTotalItem().total_item) return;
 
             // this.form.item.unit_price = this.form.unit_price;
+            // El valor tal como lo escribio el usuario, antes de ajustarlo por
+            // IGV: es el que create() vuelve a poner en el input al reabrir.
+            this.form.input_unit_price_value = this.form.unit_price;
+
             let unit_price = this.form.has_igv
                 ? this.form.unit_price
                 : this.form.unit_price * (1 + this.percentageIgv);
@@ -1460,7 +1548,12 @@ export default {
             this.form.unit_price = unit_price;
             this.form.item.unit_price = unit_price;
 
-            this.form.item.presentation = this.item_unit_type;
+            // solo se envía la presentación si es del producto de la línea; se copia el item
+            // para no compartir la referencia con el catálogo ni con otras filas
+            const own_unit_types = this.form.item.item_unit_types;
+            const is_own_presentation = _.isEmpty(this.item_unit_type) || !Array.isArray(own_unit_types) ||
+                own_unit_types.some(row => String(row.id) === String(this.item_unit_type.id));
+            this.form.item = { ...this.form.item, presentation: is_own_presentation ? this.item_unit_type : {} };
             this.form.affectation_igv_type = _.find(
                 this.affectation_igv_types,
                 { id: this.form.affectation_igv_type_id }
@@ -1519,6 +1612,7 @@ export default {
 
             this.form.unit_price = price;
             this.form.item.unit_type_id = this.item_unit_type.unit_type_id;
+            this.$set(this.form.item, 'unit_type_label', this.item_unit_type.unit_type_label || this.item_unit_type.unit_type_id);
         },
         selectedPrice(row, amount = false) {
             if (this.isSelectedPrice(row) && !amount) {
@@ -1527,6 +1621,7 @@ export default {
                 this.form.unit_price = this.form.item.sale_unit_price;
                 this.form.unit_price_value = this.form.item.sale_unit_price;
                 this.form.item.unit_type_id = this.form.item.original_unit_type_id;
+                this.$set(this.form.item, 'unit_type_label', this.form.item.original_unit_type_label || this.form.item.original_unit_type_id);
             } else {
                 let value = 0;
                 if (amount) {
@@ -1550,21 +1645,10 @@ export default {
                 this.form.unit_price = value;
                 this.form.unit_price_value = value;
                 this.form.item.unit_type_id = row.unit_type_id;
+                this.$set(this.form.item, 'unit_type_label', row.unit_type_label || row.unit_type_id);
             }
 
             this.calculateQuantity();
-        },
-        async getItems() {
-            this.loading_dialog = true;
-
-            await this.$http
-                .get(`/${this.resource}/item/tables`)
-                .then(response => {
-                    this.items = response.data.items;
-                })
-                .then(() => {
-                    this.loading_dialog = false;
-                });
         },
         addRowLotGroup(id) {
             this.form.IdLoteSelected = id;

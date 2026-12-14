@@ -1,5 +1,7 @@
 # Módulo Webhook — Webhooks salientes
 
+> 📌 **Documentación Completa con Capturas de Pantalla:** Consulte la guía detallada con capturas de la interfaz y ejemplos en [docs/webhooks.md](file:///home/jczap/git.buho.la/pro8/docs/webhooks.md).
+
 Notifica por HTTP POST a URLs externas (n8n, ERPs, integradores) cuando ocurren
 eventos en el sistema. Cada tenant configura sus suscripciones en
 **Configuraciones Globales → Webhooks**: una URL + los eventos que quiere escuchar.

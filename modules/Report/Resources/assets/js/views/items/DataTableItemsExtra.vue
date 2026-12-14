@@ -332,7 +332,7 @@
                     <div class="col-lg-7 col-md-7 col-md-7 col-sm-12"
                          style="margin-top:29px">
                         <el-button :loading="loading_submit"
-                                   class="submit"
+                                   class="me-2"
                                    icon="el-icon-search"
                                    type="primary"
                                    @click.prevent="getRecordsByFilter">Buscar
@@ -340,9 +340,9 @@
 
                         <template v-if="records.length>0">
 
-                            <el-button class="submit"
+                            <el-button
                                        type="success"
-                                       @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel"></i> Exportal
+                                       @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel"></i> Exportar
                                                                                                                 Excel
                             </el-button>
 

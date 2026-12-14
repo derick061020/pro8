@@ -71,7 +71,7 @@
         /**
          * @return array
          */
-        public function getCollectionData($holidays = []) {
+        public function getCollectionData() {
             Carbon::setWeekendDays([
                                        Carbon::SATURDAY,
                                        Carbon::SUNDAY,
@@ -88,9 +88,9 @@
                 'disable'       => !((bool)$this->active),
                 'stages'        => $this->getDocumentaryOffices(),
                 'full_stages'   => DocumentaryOffice::wherein('id', $this->getDocumentaryOffices())->get()
-                                                    ->transform(function ($row) use(&$today,$holidays) {
+                                                    ->transform(function ($row) use(&$today) {
                                                         /** @var DocumentaryOffice $row */
-                                                        $data = $row->getCollectionData(false, $today,$holidays);
+                                                        $data = $row->getCollectionData(false, $today);
                                                         $today = $data['carbon_end_date'];
                                                         return $data;
                                                     }),
@@ -113,11 +113,6 @@
                 });
             $data['requirements_id'] = $req->pluck('requirement_id');
 
-            $data['documentary_terms']=[];
-            $data['documentary_terms'][]=['term_name'=>'Capital hasta S/5,000.00'];
-            $data['documentary_terms'][]=['term_name'=>'2 Socios'];
-            $data['documentary_terms'][]=['term_name'=>'Hasta 4 rubros o actividades'];
-            $data['documentary_terms'][]=['term_name'=>'1 Gerente'];
             return $data;
         }
 

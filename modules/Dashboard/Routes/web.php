@@ -1,9 +1,12 @@
 <?php
 use Illuminate\Support\Facades\Route;
-$current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if($current_hostname) {
-    Route::domain($current_hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
+        // La raíz "/" del tenant la sirve la web de reservas del módulo Hotel
+        // (HotelLandingController@home, ruta tenant.hotels.home): visitantes ven
+        // la web y los usuarios autenticados van a /dashboard. Por eso aquí no
+        // se registra la ruta "/" del proveedor (HomeController@index).
+
         Route::middleware(['auth', 'locked.tenant', 'check.email.verified'])->group(function () {
 
             // El index (/) del tenant lo sirve ahora la web de reservas del
@@ -34,6 +37,10 @@ if($current_hostname) {
                 Route::get('debtors', 'DashboardController@debtors');
                 Route::get('month-goal', 'DashboardController@monthGoal');
                 Route::get('sales-by-product', 'DashboardController@salesByProduct');
+                Route::get('widgets/catalog', 'DashboardController@widgetCatalog');
+                Route::post('widgets/data', 'DashboardController@widgetData');
+                Route::get('widgets/layout', 'DashboardController@widgetLayout');
+                Route::put('widgets/layout', 'DashboardController@widgetLayoutStore');
             });
 
             //Commands
@@ -41,4 +48,3 @@ if($current_hostname) {
 
         });
     });
-}

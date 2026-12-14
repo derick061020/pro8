@@ -21,6 +21,7 @@
         {{$visual->bg == 'dark' ? 'dark' : ''}}
         {{ ($path[0] === 'documents' && $path[1] === 'create'
     || $path[0] === 'documents' && $path[1] === 'note'
+    || $path[0] === 'documents' && $path[1] === 'note-external'
     || $path[0] === 'quotations' && $path[1] === 'create'
     || $path[0] === 'sale-opportunities' && $path[1] === 'create'
     || $path[0] === 'order-notes' && $path[1] === 'create'
@@ -34,7 +35,7 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $vc_company->title_web ?: $vc_company->trade_name }}</title>
     <meta name="googlebot" content="noindex">
@@ -43,6 +44,9 @@
     <script>
         window.vc_visual = window.vc_visual || {};
         window.vc_visual.sidebar_theme = @json($visual->sidebar_theme);
+        window.vc_visual.black_theme = @json((property_exists($visual, 'black_theme') && $visual->black_theme) ? $visual->black_theme : null);
+        {{-- El skin activo decide qué paleta (clara o black) puede aplicarse en runtime --}}
+        window.vc_visual.active_skin = @json($vc_compact_sidebar->skin->filename ?? null);
     </script>
 
     @vite(['resources/js/app.js'])
@@ -87,6 +91,12 @@
             <link rel="stylesheet" href="{{ asset('storage/skins/' . $vc_compact_sidebar->skin->filename) }}" />
         @endif
     @endif
+
+    {{-- Iconografía Tabler sobre las clases .fa-* existentes --}}
+    <link rel="stylesheet" href="{{ asset('porto-light/css/icons-tabler.css') }}?v={{ filemtime(public_path('porto-light/css/icons-tabler.css')) }}" />
+
+    {{-- Capa móvil global: siempre al final para ganar la cascada --}}
+    <link rel="stylesheet" href="{{ asset('porto-light/css/mobile.css') }}?v={{ filemtime(public_path('porto-light/css/mobile.css')) }}" />
 
 
     @stack('styles')
@@ -150,35 +160,45 @@
     @endif
 
     @php
+        // Cada skin tiene su propio sistema de paletas y son EXCLUYENTES:
+        // los skins claros usan themes.json (#theme-styles) y el skin black usa
+        // black-themes.json (#black-theme-styles). Inyectar ambas mezcla los
+        // colores del skin anterior con el actual (p. ej. un tema verde "forest"
+        // pisando --primary-color encima del skin black).
         $themeInlineCss = '';
         $blackThemeInlineCss = '';
 
-        $themeKey = $visual->sidebar_theme ?: 'white';
-        $themesPath = public_path('json/themes/themes.json');
-        if (is_file($themesPath)) {
-            $themesAll = json_decode(file_get_contents($themesPath), true) ?: [];
-            $colors = $themesAll[$themeKey] ?? $themesAll['white'] ?? null;
-            if (is_array($colors) && !isset($colors['--primary-color'])) {
-                $colors = $colors['default'] ?? $colors['light'] ?? $colors;
-            }
-            if (is_array($colors)) {
-                foreach ($colors as $var => $val) {
-                    if (strpos($var, '--') === 0) {
-                        $themeInlineCss .= $var . ':' . $val . ';';
+        $activeSkin = strtolower($vc_compact_sidebar->skin->filename ?? '');
+        $isBlackSkin = strpos($activeSkin, 'black') !== false;
+
+        if (!$isBlackSkin) {
+            $themeKey = $visual->sidebar_theme ?: 'white';
+            $themesPath = public_path('json/themes/themes.json');
+            if (is_file($themesPath)) {
+                $themesAll = json_decode(file_get_contents($themesPath), true) ?: [];
+                $colors = $themesAll[$themeKey] ?? $themesAll['white'] ?? null;
+                if (is_array($colors) && !isset($colors['--primary-color'])) {
+                    $colors = $colors['default'] ?? $colors['light'] ?? $colors;
+                }
+                if (is_array($colors)) {
+                    foreach ($colors as $var => $val) {
+                        if (strpos($var, '--') === 0) {
+                            $themeInlineCss .= $var . ':' . $val . ';';
+                        }
                     }
                 }
             }
-        }
-
-        $blackThemeKey = (property_exists($visual, 'black_theme') && $visual->black_theme) ? $visual->black_theme : 'default';
-        $blackThemesPath = public_path('json/themes/black-themes.json');
-        if (is_file($blackThemesPath)) {
-            $blackAll = json_decode(file_get_contents($blackThemesPath), true) ?: [];
-            $blackColors = $blackAll[$blackThemeKey] ?? $blackAll['default'] ?? null;
-            if (is_array($blackColors)) {
-                foreach ($blackColors as $var => $val) {
-                    if (strpos($var, '--') === 0) {
-                        $blackThemeInlineCss .= $var . ':' . $val . ';';
+        } else {
+            $blackThemeKey = (property_exists($visual, 'black_theme') && $visual->black_theme) ? $visual->black_theme : 'default';
+            $blackThemesPath = public_path('json/themes/black-themes.json');
+            if (is_file($blackThemesPath)) {
+                $blackAll = json_decode(file_get_contents($blackThemesPath), true) ?: [];
+                $blackColors = $blackAll[$blackThemeKey] ?? $blackAll['default'] ?? null;
+                if (is_array($blackColors)) {
+                    foreach ($blackColors as $var => $val) {
+                        if (strpos($var, '--') === 0) {
+                            $blackThemeInlineCss .= $var . ':' . $val . ';';
+                        }
                     }
                 }
             }
@@ -197,6 +217,8 @@
 <body class="pr-0"
     data-tenant="true"
     data-company-title="{{ $vc_company->title_web ?: $vc_company->trade_name }}">
+    @include('tenant.layouts.partials.ads_toolbar')
+    @include('tenant.layouts.partials.outdoor_mode')
     <section class="body">
         <!-- start: header -->
         {{-- @include('tenant.layouts.partials.header') --}}
@@ -231,6 +253,10 @@
         @endif
     @endif
 
+    <div id="mozo-access-modal-root"></div>
+
+    @include('tenant.layouts.partials.ads_modal')
+    @include('tenant.layouts.partials.ads_notification')
 
     <!-- Vendor -->
     <script src="{{ asset('porto-light/vendor/jquery/jquery.js')}}"></script>
@@ -303,11 +329,8 @@
             return transform
         }
 
-        function openMozoApp(token) {
-            if (token && token.trim().length > 0) {
-                localStorage.setItem('token', token);
-            }
-            window.open('{{ route("tenant.restaurant.mozo", ["any" => "app"]) }}', '_blank');
+        function openMozoApp() {
+            window.open('{{ route("tenant.restaurant.mozo.directo") }}', '_blank');
         }
 
         function openVendeyaApp(token) {
@@ -315,6 +338,27 @@
                 localStorage.setItem('token', token);
             }
             window.open('{{ route("tenant.restaurant.vendeya", ["any" => "app"]) }}', '_blank');
+        }
+
+        function setMozoAccessNavActive(active) {
+            const item = document.querySelector('[data-nav="mozo-access"]');
+            if (!item) {
+                return;
+            }
+
+            if (active) {
+                item.classList.add('nav-active');
+            } else {
+                item.classList.remove('nav-active');
+            }
+        }
+        window.setMozoAccessNavActive = setMozoAccessNavActive;
+
+        function openMozoAccessModal() {
+            if (window.$eventHub) {
+                window.$eventHub.$emit('openMozoAccessModal');
+            }
+            setMozoAccessNavActive(true);
         }
 
         $(document).ready(function () {

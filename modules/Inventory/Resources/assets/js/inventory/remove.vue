@@ -8,7 +8,7 @@
         @close="close"
         @open="create"
     >
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-8">
@@ -90,17 +90,6 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button class="second-buton" @click.prevent="close()"
-                    >Cancelar</el-button
-                >
-                <el-button
-                    type="primary"
-                    native-type="submit"
-                    :loading="loading_submit"
-                    >Aceptar</el-button
-                >
-            </div>
         </form>
         <output-lots-form
             :showDialog.sync="showDialogLotsOutput"
@@ -123,6 +112,18 @@
             :compromise-all-quantity="true"
         >
         </lots-group>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()"
+                >Cancelar</el-button
+            >
+            <el-button
+                type="primary"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                :loading="loading_submit"
+                >Aceptar</el-button
+            >
+        </span>
     </el-dialog>
 </template>
 

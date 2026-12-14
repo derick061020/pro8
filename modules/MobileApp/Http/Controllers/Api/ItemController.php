@@ -22,6 +22,7 @@ use Modules\Item\Models\{
 };
 use App\Http\Controllers\Tenant\ItemController as ItemControllerWeb;
 use App\Models\Tenant\Catalogs\AffectationIgvType;
+use App\Models\Tenant\Catalogs\UnitType;
 
 
 class ItemController extends Controller
@@ -36,7 +37,8 @@ class ItemController extends Controller
     public function tables()
     {
         return [
-            'categories' => $this->table('categories')
+            'categories' => $this->table('categories'),
+            'unit_types' => $this->table('unit_types')
         ];
     }
 
@@ -58,6 +60,15 @@ class ItemController extends Controller
             case 'affectation_igv_types':
                 $data = AffectationIgvType::whereActive()->get();
                 break;
+            case 'unit_types':
+                $data = UnitType::whereActive()->get()->transform(function($row){
+                    return [
+                        'id' => $row->id,
+                        'description' => $row->description,
+                        'symbol' => $row->symbol,
+                    ];
+                });
+                break;
         }
 
         return $data;
@@ -74,7 +85,9 @@ class ItemController extends Controller
      */
     public function records(Request $request)
     {
-        $records = Item::whereFilterRecordsApi($request->input, $request->search_by_barcode);
+        $records = Item::whereFilterRecordsApi($request->input, $request->search_by_barcode)
+                        // getApiRowResource() arma la descripcion con categoria y marca
+                        ->with(['category', 'brand']);
 
         return new ItemCollection($records->paginate(config('tenant.items_per_page')));
     }

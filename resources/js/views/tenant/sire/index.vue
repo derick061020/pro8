@@ -73,7 +73,7 @@
                 <td>{{ row.document_type }}</td>
                 <td>{{ row.serie }}</td>
                 <td>{{ row.number }}</td>
-                <td>{{ row.total }}</td>
+                <td>{{ formatDecimal(row.total) }}</td>
               </tr>
             </tbody>
           </table>
@@ -100,8 +100,10 @@
 
 <script>
 import {setSireStorage, updateFieldToCompany, getStorageSireCompany} from './utils/sire_storage.js'
+import {decimalQuantity} from '@mixins/decimal-quantity'
 
 export default {
+  mixins: [decimalQuantity],
   components: {},
   data() {
     return {

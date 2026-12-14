@@ -91,7 +91,7 @@
                     <th>#</th>
                     <th>Nombre</th>
                     <th>Descripción</th>
-                    <th>Categoria</th>
+                    <th>Categoría</th>
                     <th>Inventario actual</th>
                     <th>Costo</th>
                     <th>Costo Total</th>

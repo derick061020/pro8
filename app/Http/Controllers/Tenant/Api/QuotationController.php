@@ -17,6 +17,7 @@ use App\Http\Controllers\Tenant\EmailController;
 
 class QuotationController extends Controller
 {
+    use \App\Traits\ValidatesApiDocumentReferences;
 
     /**
      *
@@ -30,7 +31,8 @@ class QuotationController extends Controller
         // $records = Quotation::orderBy('prefix', 'desc')->take(50)->get();
         // $records = new QuotationCollection($records); // crear nuevo collection para apis
 
-        $records = Quotation::where('id','like', "%{$request->input}%")
+        $records = Quotation::whereSourceAdmin()
+                            ->where('id','like', "%{$request->input}%")
                             ->take(config('tenant.items_per_page'))
                             ->latest()
                             ->get();
@@ -42,6 +44,11 @@ class QuotationController extends Controller
     public function store(Request $request)
     {
         $request['establishment_id'] = $request['establishment_id'] ? $request['establishment_id'] : auth()->user()->establishment_id;
+
+        // ids inexistentes → 422 (antes 500 por la llave foránea)
+        $this->validateApiDocumentReferences($request, ['customer_id'], true, [
+            'customer_id' => ['required', 'integer', 'exists:tenant.persons,id'],
+        ]);
 
         DB::connection('tenant')->transaction(function () use ($request) {
             $quotation_web = new QuotationControllerWeb;
@@ -126,4 +133,27 @@ class QuotationController extends Controller
         ];
     }
 
+
+    /**
+     * Devuelve una cotizacion por su id.
+     *
+     * whereTypeUser() evita que un vendedor pueda leer registros de otro usuario
+     * pasando ids ajenos; para los demas perfiles no restringe nada.
+     */
+    public function record($id)
+    {
+        $record = Quotation::whereTypeUser()->find($id);
+
+        if (!$record) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se encontró la cotización solicitada.',
+            ], 404);
+        }
+
+        // Mismo envoltorio "data" que document/find y sale-note/find.
+        return response()->json([
+            'data' => $record->getApiResourceFind(),
+        ]);
+    }
 }

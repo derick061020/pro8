@@ -2,10 +2,42 @@
 
     use Illuminate\Support\Facades\Route;
 
-    $current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-    if ($current_hostname) {
-        Route::domain($current_hostname->fqdn)->group(function () {
+          $app_url = config('tenant.system_domain');
+
+          Route::domain($app_url)->group(function () {
+               Route::middleware(['auth:admin', 'reseller.system.admin'])->group(function () {
+                    
+                    Route::prefix('reports')->group(function () {
+                         
+                         Route::get('list', 'System\ReportController@listReports')->name('system.list-reports');
+                         
+                         Route::get('clients', 'System\ReportController@clients');
+
+                         Route::prefix('report-login-lockout')->group(function () {
+
+                              Route::get('', 'System\ReportLoginLockoutController@index')->name('system.report_login_lockout.index');
+                              Route::get('columns', 'System\ReportLoginLockoutController@columns');
+                              Route::get('records', 'System\ReportLoginLockoutController@records');
+                              // Route::get('report/{type}', 'System\ReportLoginLockoutController@exportReport');
+
+                         });
+
+                         
+                         Route::prefix('user-not-change-password')->group(function () {
+
+                              Route::get('', 'System\ReportUserNotChangePasswordController@index')->name('system.user_not_change_password.index');
+                              Route::get('columns', 'System\ReportUserNotChangePasswordController@columns');
+                              Route::get('records', 'System\ReportUserNotChangePasswordController@records');
+                              // Route::get('report/{type}', 'System\ReportUserNotChangePasswordController@exportReport');
+
+                         });
+                    });
+
+               });
+          });
+
+        Route::middleware('tenant.required')->group(function () {
             Route::middleware(['auth', 'redirect.module', 'locked.tenant'])->group(function () {
 
                Route::prefix('report_configurations')->group(function () {
@@ -37,7 +69,19 @@
                          Route::get('/pdf', 'ReportSalesByBrandController@pdf');
                          Route::get('/filter', 'ReportSalesByBrandController@filter');
                     });
-                    
+
+                    Route::prefix('stock-running-out')->group(function () {
+                         Route::get('', 'ReportStockRunningOutController@index')
+                              ->name('tenant.reports.stock_running_out.index');
+                         Route::get('/pdf', 'ReportStockRunningOutController@pdf')
+                              ->name('tenant.reports.stock_running_out.pdf');
+                         Route::get('/excel', 'ReportStockRunningOutController@excel')
+                              ->name('tenant.reports.stock_running_out.excel');
+                         Route::get('/filter', 'ReportStockRunningOutController@filter')
+                              ->name('tenant.reports.stock_running_out.filter');
+                         Route::get('/records', 'ReportStockRunningOutController@records')
+                              ->name('tenant.reports.stock_running_out.records');
+                    });
 
                     Route::get('data-table/persons/{type}', 'ReportController@dataTablePerson');
                     Route::get('data-table/items', 'ReportController@dataTableItem');
@@ -105,7 +149,7 @@
                        Route::get('/pdf-simple', 'ReportDocumentController@pdfSimple')
                             ->name('tenant.reports.sales.pdfSimple');
                          Route::post('/email', 'ReportDocumentController@email')
-                            ->name('tenant.reports.sales.email');
+                            ->name('tenant.reports.sales.send_email');
                          Route::post('/export', 'ReportDocumentController@export')
                          ->name('tenant.reports.sales.email');
                    });
@@ -157,7 +201,7 @@
                        Route::get('/pdf', 'ReportDocumentHotelController@pdf')->name('tenant.reports.document_hotels.pdf');
                        Route::get('/excel', 'ReportDocumentHotelController@excel')->name('tenant.reports.document_hotels.excel');
                        Route::get('/filter', 'ReportDocumentHotelController@filter')->name('tenant.reports.document_hotels.filter');
-                       Route::get('/records', 'ReportDocumentHotelController@records')->name('tenant.reports.document_hotels.records');
+                       Route::get('/records', 'ReportDocumentHotelController@records')->name('tenant.reports.document_hotels.hotel_records');
                    });
                    /**
                     * reports/report_hotels
@@ -285,8 +329,8 @@
                        Route::get('items', 'ReportItemExtraController@index')->name('tenant.reports.extra.items.index');
                        Route::get('items/excel', 'ReportItemExtraController@excel')->name('tenant.reports.extra.items.excel');
                        Route::get('items/filter', 'ReportItemExtraController@filter')->name('tenant.reports.extra.items.filter');
-                       Route::get('records', 'ReportItemExtraController@records')->name('tenant.reports.extra.items.records');
-                       Route::get('items/records', 'ReportItemExtraController@records')->name('tenant.reports.extra.items.records');
+                       Route::get('records', 'ReportItemExtraController@records')->name('tenant.reports.extra.items.general_records');
+                       Route::get('items/records', 'ReportItemExtraController@records')->name('tenant.reports.extra.items.items_records');
                        Route::post('items/records', 'ReportItemExtraController@records')->name('tenant.reports.extra.items.records');
                        // /reports/extra-general-items/records
                    });
@@ -398,6 +442,7 @@
                          Route::get('', 'DownloadTrayController@index')->name('tenant.reports.download-tray.index');
                          Route::get('records', 'DownloadTrayController@records');
                          Route::get('download/{id}', 'DownloadTrayController@download');
+                         Route::post('execute-workers', 'DownloadTrayController@executeWorkers');
                          
 
                      });
@@ -421,43 +466,4 @@
 
             });
         });
-     }
-     else
-     {
-          $prefix = env('PREFIX_URL',null);
-          $prefix = !empty($prefix)?$prefix.".":'';
-          $app_url = $prefix. env('APP_URL_BASE');
-
-          Route::domain($app_url)->group(function () {
-               Route::middleware(['auth:admin', 'reseller.system.admin'])->group(function () {
-                    
-                    Route::prefix('reports')->group(function () {
-                         
-                         Route::get('list', 'System\ReportController@listReports')->name('system.list-reports');
-                         
-                         Route::get('clients', 'System\ReportController@clients');
-
-                         Route::prefix('report-login-lockout')->group(function () {
-
-                              Route::get('', 'System\ReportLoginLockoutController@index')->name('system.report_login_lockout.index');
-                              Route::get('columns', 'System\ReportLoginLockoutController@columns');
-                              Route::get('records', 'System\ReportLoginLockoutController@records');
-                              // Route::get('report/{type}', 'System\ReportLoginLockoutController@exportReport');
-
-                         });
-
-                         
-                         Route::prefix('user-not-change-password')->group(function () {
-
-                              Route::get('', 'System\ReportUserNotChangePasswordController@index')->name('system.user_not_change_password.index');
-                              Route::get('columns', 'System\ReportUserNotChangePasswordController@columns');
-                              Route::get('records', 'System\ReportUserNotChangePasswordController@records');
-                              // Route::get('report/{type}', 'System\ReportUserNotChangePasswordController@exportReport');
-
-                         });
-                    });
-
-               });
-          });
-     }
  

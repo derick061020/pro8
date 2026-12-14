@@ -1,11 +1,12 @@
 <template> 
     <div v-loading="loading" class="form-group">
         <label class="control-label">Costo Ponderado</label>
-        <el-input 
-            v-model="weighted_cost"
-            readonly
+        <el-input
+            :value="`S/ ${weighted_cost}`"
+            class="input-locked"
+            suffix-icon="el-icon-lock"
+            disabled
         >
-            <!-- <span slot="prepend">S/</span> -->
         </el-input>
     </div>
 </template>

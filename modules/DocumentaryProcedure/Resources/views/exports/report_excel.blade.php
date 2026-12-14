@@ -16,7 +16,7 @@ use Modules\DocumentaryProcedure\Models\DocumentaryGuidesNumber;
 <body>
 <div>
     <h3 align="center"
-        class="title"><strong>Reporte Tramite</strong></h3>
+        class="title"><strong>Reporte Trámite</strong></h3>
 </div>
 <br>
 <div style="margin-top:20px; margin-bottom:15px;">
@@ -57,7 +57,7 @@ use Modules\DocumentaryProcedure\Models\DocumentaryGuidesNumber;
                 <thead>
                 <tr>
                     <th>#</th>
-                    <th>Numero de expediente</th>
+                    <th>Número de expediente</th>
                     <th>Fecha/Hora registro</th>
                     <th>Datos del cliente</th>
                     <th>Trámite</th>
@@ -78,7 +78,7 @@ use Modules\DocumentaryProcedure\Models\DocumentaryGuidesNumber;
                     <th>Número Etapa</th>
                     <th>Número de seguimiento</th>
                     <th>Etapa</th>
-                    <th>Status de Etapa</th>
+                    <th>Estado de etapa</th>
                     <th>Fecha de fin</th>-->
                 </tr>
                 </thead>

@@ -9,6 +9,7 @@ use App\Models\Tenant\User;
 use App\Models\Tenant\Configuration;
 use Exception;
 use Modules\Document\Helpers\DocumentHelper;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 use App\Models\Tenant\SaleNote;
@@ -17,6 +18,11 @@ use App\Models\Tenant\{
 };
 use App\Traits\LockedEmissionTrait;
 use App\Helpers\UserControlHelper;
+use App\Models\Tenant\Dispatch;
+use App\Models\Tenant\Perception;
+use App\Models\Tenant\PurchaseSettlement;
+use App\Models\Tenant\Retention;
+use App\Support\ResellerLimits;
 
 
 class LockedEmissionProvider extends ServiceProvider
@@ -48,18 +54,61 @@ class LockedEmissionProvider extends ServiceProvider
         $this->lockedCreateEstablishments();
 
         $this->lockedEmissionSaleNotes();
+
+        // después de los límites del plan: si el plan rechaza el documento, no llega a contarse
+        $this->lockedResellerMonthlyDocuments();
+    }
+
+
+    /**
+     *
+     * Límite mensual de documentos tributarios de todo el reseller (LIMITE_DOCUMENTOS_MENSUAL)
+     *
+     * @return void
+     */
+    private function lockedResellerMonthlyDocuments()
+    {
+        $models = [Document::class, Dispatch::class, Retention::class, Perception::class, PurchaseSettlement::class];
+
+        foreach ($models as $model) {
+
+            // antes del insert: el documento no se guarda ni consume correlativo
+            $model::creating(function () {
+                if (ResellerLimits::monthlyDocumentsLimitReached()) {
+                    $this->throwException(ResellerLimits::MONTHLY_DOCUMENTS_MESSAGE);
+                }
+            });
+
+            // se cuenta al confirmar la transacción; si la emisión falla y se revierte, no suma
+            $model::created(function ($record) {
+                try {
+                    $record->getConnection()->afterCommit(function () {
+                        ResellerLimits::incrementMonthlyDocuments();
+                    });
+                } catch (\RuntimeException $e) {
+                    // conexión sin gestor de transacciones: contar ya, el recuento corrige cualquier desfase
+                    ResellerLimits::incrementMonthlyDocuments();
+                }
+            });
+
+        }
     }
 
 
     private function update_quantity_documents()
     {
         Document::created(function ($document) {
-            
-            $configuration = Configuration::first();
-            $configuration->quantity_documents++; 
-            $configuration->save();
-        
-        }); 
+
+            // El contador vive en la fila única de configurations: actualizarlo
+            // dentro de la transacción de emisión deja esa fila bloqueada hasta
+            // el commit y pone en fila a todas las emisiones del tenant. Además,
+            // al guardar "valor leído + 1", dos emisiones simultáneas se pisaban.
+            // Se incrementa de forma atómica una vez confirmada la emisión.
+            DB::connection('tenant')->afterCommit(function () {
+                Configuration::query()->orderBy('id')->limit(1)->increment('quantity_documents');
+            });
+
+        });
     }
     
     

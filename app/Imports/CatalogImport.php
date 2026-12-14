@@ -101,101 +101,116 @@
         }
 
 
+        /**
+         * Enlaza las filas del catálogo DIGEMID con los productos que tienen ese Código DIGEMID.
+         *
+         * Solo se exige Cod_Prod: antes una fila con cualquier celda vacía se ignoraba sin aviso.
+         * Los productos se cargan una sola vez (el catálogo oficial trae decenas de miles de filas).
+         */
         public function collection(Collection $rows) {
-            $total = count($rows);
+            $items = Item::whereNotNull('cod_digemid')->where('cod_digemid', '!=', '')->get()
+                ->keyBy(function ($item) {
+                    return trim($item->cod_digemid);
+                });
+            $cats = CatDigemid::whereIn('item_id', $items->pluck('id'))->get()->keyBy('item_id');
+
+            $total = 0;
             $registered = 0;
-            for($i=0;$i<$total;$i++) {
-                $row = $rows[$i];
+            $without_code = 0;
+            $linked_codes = [];
+            $now = Carbon::now()->format('Y-m-d H:i:s');
+
+            foreach ($rows as $row) {
                 /*
- 0 => 'Cod_Prod'
-  1 => 'Nom_Prod'
-  2 => 'Concent'
-  3 => 'Nom_Form_Farm'
-  4 => 'Nom_Form_Farm_Simplif'
-  5 => 'Presentac'
-  6 => 'Fracciones'
-  7 => 'Fec_Vcto_Reg_Sanitario'
-  8 => 'Num_RegSan'
-  9 => 'Nom_Titular'
-  10 => 'Situacion'
-*/
-                $Cod_Prod = trim($row[0]);
-                $Nom_Prod = $row[1];
-                $Concent = $row[2];
-                $Nom_Form_Farm = $row[3];
-                $Nom_Form_Farm_Simplif = $row[4];
-                $Presentac = $row[5];
-                $Fracciones = $row[6];
-                $Fec_Vcto_Reg_Sanitario = $row[7];
-                $Num_RegSan = $row[8];
-                $Nom_Titular = $row[9];
-                $Situacion = $row[10];
-                if (
-                    !empty($Cod_Prod) &&
-                    !empty($Nom_Prod) &&
-                    !empty($Concent) &&
-                    !empty($Nom_Form_Farm) &&
-                    !empty($Nom_Form_Farm_Simplif) &&
-                    !empty($Presentac) &&
-                    !empty($Fracciones) &&
-                    !empty($Fec_Vcto_Reg_Sanitario) &&
-                    !empty($Num_RegSan) &&
-                    !empty($Nom_Titular) &&
-                    !empty($Situacion) &&
-                    $Cod_Prod !== 'Cod_Prod'
-                ) {
+                 0 Cod_Prod, 1 Nom_Prod, 2 Concent, 3 Nom_Form_Farm, 4 Nom_Form_Farm_Simplif, 5 Presentac,
+                 6 Fracciones, 7 Fec_Vcto_Reg_Sanitario, 8 Num_RegSan, 9 Nom_Titular, 10 Situacion
+                */
+                $cell = function ($index) use ($row) {
+                    $value = $row[$index] ?? null;
+                    $value = is_string($value) ? trim($value) : $value;
+                    return ($value === '' ? null : $value);
+                };
+                $Cod_Prod = (string) $cell(0);
 
-
-                    /*
-                    $item = Item::orWhere(function (Builder $q) use ($Cod_Prod) {
-                        $q->Where('internal_id', $Cod_Prod);
-                        $q->WhereNotNull('internal_id');
-                    })->orWhere(function (Builder $q) use ($Cod_Prod) {
-                        $q->Where('cod_digemid', $Cod_Prod);
-                        $q->WhereNotNull('cod_digemid');
-                    })->first();
-                    */
-                    $item = Item::FindByCodDigemid($Cod_Prod);
-
-                    if (!empty($item) && !empty($item->id)) {
-                        if(empty($item->sanitary)){
-                            $item->setSanitary($Num_RegSan)->push();
-                        }
-                        $this->addUpdated($item);
-                        $cat = CatDigemid::WhereItem($item)->first();
-                        if (empty($cat)) {
-                            $cat = new CatDigemid(['item_id' => $item->id, 'cod_digemid' => $item->cod_digemid]);
-                        }
-                        $active = 1;
-                        if (strtolower(trim($Situacion)) !== 'act') {
-                            $active = 0;
-                        }
-                        $cat->fill([
-                                       'nom_prod'               => $Nom_Prod,
-                                       'concent'                => $Concent,
-                                       'nom_form_farm'          => $Nom_Form_Farm,
-                                       'nom_form_farm_simplif'  => $Nom_Form_Farm_Simplif,
-                                       'presentac'              => $Presentac,
-                                       'fracciones'             => $Fracciones,
-                                       'fec_vcto_reg_sanitario' => $Fec_Vcto_Reg_Sanitario,
-                                       'num_reg_san'            => $Num_RegSan,
-                                       'nom_titular'            => $Nom_Titular,
-                                       'active'                 => $active,
-                                       'last_update'            => Carbon::now()->format('Y-m-d H:i:s'),
-                                   ]);
-
-                        $cat->updatePrices();
-                        $cat->push();
-
-                        ++$registered;
-
-                    }
+                // Encabezado o fila vacía
+                if ($Cod_Prod === 'Cod_Prod' || ($Cod_Prod === '' && $cell(1) === null)) {
+                    continue;
                 }
-            }
-            $this->data = compact('total', 'registered');
+                ++$total;
+                if ($Cod_Prod === '') {
+                    ++$without_code;
+                    continue;
+                }
 
+                $item = $items->get($Cod_Prod);
+                if (empty($item)) {
+                    continue;
+                }
+
+                $Num_RegSan = $cell(8);
+                if (empty($item->sanitary) && !empty($Num_RegSan)) {
+                    $item->setSanitary($Num_RegSan)->push();
+                }
+                $this->addUpdated($item);
+
+                $cat = $cats->get($item->id) ?? new CatDigemid(['item_id' => $item->id, 'cod_digemid' => $item->cod_digemid]);
+                $cat->fill([
+                    'nom_prod'               => $cell(1),
+                    'concent'                => $cell(2),
+                    'nom_form_farm'          => $cell(3),
+                    'nom_form_farm_simplif'  => $cell(4),
+                    'presentac'              => $cell(5),
+                    'fracciones'             => $cell(6),
+                    'fec_vcto_reg_sanitario' => $cell(7),
+                    'num_reg_san'            => $Num_RegSan,
+                    'nom_titular'            => $cell(9),
+                    'active'                 => strtolower((string) $cell(10)) === 'act' ? 1 : 0,
+                    'last_update'            => $now,
+                ]);
+                $cat->updatePrices();
+                $cat->push();
+
+                $linked_codes[$Cod_Prod] = true;
+                ++$registered;
+            }
+
+            // Productos con Código DIGEMID que el archivo no trae: quedan sin enlazar
+            $not_found = $items->filter(function ($item, $code) use ($linked_codes) {
+                return !isset($linked_codes[$code]);
+            })->map(function ($item, $code) {
+                return $code . ' - ' . $item->description;
+            })->values()->all();
+
+            $this->data = compact('total', 'registered', 'without_code', 'not_found');
         }
 
+        /**
+         * Resumen para mostrar al usuario después de importar.
+         */
+        public function getSummary(): array {
+            $data = $this->data ?? ['total' => 0, 'registered' => 0, 'without_code' => 0, 'not_found' => []];
+            $details = [];
+            if ($data['without_code'] > 0) {
+                $details[] = $data['without_code'] . ' fila(s) del archivo sin Cod_Prod se ignoraron.';
+            }
+            if (count($data['not_found']) > 0) {
+                $details[] = count($data['not_found']) . ' producto(s) con Código DIGEMID no están en el archivo y quedan sin enlazar:';
+                foreach (array_slice($data['not_found'], 0, 10) as $line) {
+                    $details[] = '• ' . $line;
+                }
+                if (count($data['not_found']) > 10) {
+                    $details[] = '• y ' . (count($data['not_found']) - 10) . ' más.';
+                }
+            }
+
+            return [
+                'message' => $data['registered'] . ($data['registered'] === 1 ? ' producto enlazado' : ' productos enlazados')
+                    . ' de ' . $data['total'] . ($data['total'] === 1 ? ' fila leída.' : ' filas leídas.'),
+                'details' => $details,
+                'total' => $data['total'],
+                'registered' => $data['registered'],
+            ];
+        }
         public function getData() {
             return $this->data;
         }

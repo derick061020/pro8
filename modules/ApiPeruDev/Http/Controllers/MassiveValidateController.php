@@ -2,7 +2,9 @@
 
 namespace Modules\ApiPeruDev\Http\Controllers;
 
+use App\CoreFacturalo\Helpers\Storage\CdrInSystem;
 use App\Models\Tenant\Catalogs\DocumentType;
+use App\Services\Tenant\SunatCredentials;
 use App\Models\Tenant\Company;
 use App\Models\Tenant\Document;
 use Carbon\Carbon;
@@ -12,6 +14,8 @@ use Modules\ApiPeruDev\Data\ServiceData;
 
 class MassiveValidateController extends Controller
 {
+    use CdrInSystem;
+
     public function tables()
     {
         $document_types = DocumentType::query()->whereIn('id', ['01', '03', '07', '08'])->get();
@@ -59,12 +63,11 @@ class MassiveValidateController extends Controller
             ->whereBetween('date_of_issue', [$d_start, $d_end])
             ->get();
 
-        $soap_username = '';
-        $c_soap_username = $company->soap_username;
-        if (strlen($c_soap_username) > 11) {
-            $soap_username = substr($c_soap_username, 11, strlen($c_soap_username) - 11);
-        }
+        // Usuario SOL (sin RUC): con OSE soap_username es del proveedor, no de SUNAT
+        $credentials = SunatCredentials::fromCompany($company);
+        $soap_username = $credentials->usernameWithoutRuc() ?? '';
         $total_documents = 0;
+        $total_with_cdr = 0;
         $groups = $records->chunk(100);
         foreach ($groups as $group) {
             $documents = [];
@@ -82,19 +85,25 @@ class MassiveValidateController extends Controller
             $data = [
                 "ruc_empresa" => $company->number,
                 "sol_usuario" => $soap_username,
-                "clave_usuario" => $company->soap_password,
+                "clave_usuario" => $credentials->password(),
                 "comprobantes" => $documents
             ];
 
             $res = $this->sendValidate($data, $company);
             if ($res['success']) {
                 $total_documents += $res['data']['count_documents'];
+                $total_with_cdr += $res['data']['count_with_cdr'];
             }
+        }
+
+        $message = 'Se validaron ' . $total_documents . ' comprobantes';
+        if ($total_with_cdr > 0) {
+            $message .= '. ' . $total_with_cdr . ' no existen en Sunat pero tienen CDR aceptado en el sistema, no se cambió su estado';
         }
 
         return [
             'success' => true,
-            'message' => 'Se validaron ' . $total_documents . ' comprobantes'
+            'message' => $message
         ];
     }
 
@@ -102,6 +111,7 @@ class MassiveValidateController extends Controller
     {
         $res = (new ServiceData)->massive_validate_cpe($data);
         if ($res['success']) {
+            $count_with_cdr = 0;
             foreach ($res['data']['comprobantes'] as $row) {
                 $state_type_id = null;
                 if ($row['comprobante_estado_codigo'] === '-') {
@@ -117,21 +127,30 @@ class MassiveValidateController extends Controller
                     $state_type_id = '11';
                 }
                 if (!is_null($state_type_id)) {
+                    // Uno por uno: el update masivo no disparaba los eventos del modelo y ni el
+                    // libro de caja ni el inventario se enteraban de la anulacion.
                     Document::query()->where('soap_type_id', $company->soap_type_id)
                         ->where('document_type_id', $row['codigo_tipo_documento'])
                         ->where('series', $row['serie_documento'])
                         ->where('number', $row['numero_documento'])
                         ->where('date_of_issue', $row['fecha_de_emision'])
                         ->where('total', $row['total'])
-                        ->update([
-                            'state_type_id' => $state_type_id
-                        ]);
+                        ->get()
+                        ->each(function ($document) use ($state_type_id, &$count_with_cdr) {
+                            // no existe en sunat pero el cdr vive en el sistema: no se cambia a registrado
+                            if ($state_type_id === '01' && $this->hasAcceptedCdrInSystem($document)) {
+                                $count_with_cdr++;
+                                return;
+                            }
+                            $document->update(['state_type_id' => $state_type_id]);
+                        });
                 }
             }
             return [
                 'success' => true,
                 'data' => [
                     'count_documents' => $res['data']['cantidad_de_comprobantes'],
+                    'count_with_cdr' => $count_with_cdr,
                 ]
             ];
         }

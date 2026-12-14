@@ -180,6 +180,17 @@ class WeightedAverageCostHelper
     // }
 
 
+    // El costo ponderado se lleva en soles: las compras en otra moneda se convierten con su tipo de cambio.
+    private function purchaseRateToPen(PurchaseItem $purchase_item)
+    {
+        $purchase = $purchase_item->purchase;
+        if (!$purchase || $purchase->currency_type_id === 'PEN') return 1;
+
+        $rate = (float) $purchase->exchange_rate_sale;
+
+        return $rate > 0 ? $rate : 1;
+    }
+
     /**
      *
      * @param  PurchaseItem $purchase_item
@@ -203,21 +214,25 @@ class WeightedAverageCostHelper
 
         $stock = $this->calculateStock($purchase_item, $last_stock, $factor);
 
+        $to_pen = $this->purchaseRateToPen($purchase_item);
+        $unit_price = $purchase_item->unit_price * $to_pen;
+        $total = $purchase_item->total * $to_pen;
+
         if($stock == 0 && $factor === -1)
         {
-            $weighted_cost = $purchase_item->unit_price;
+            $weighted_cost = $unit_price;
         }
         else
         {
-            $weighted_cost = $this->calculateWeightedCost($last_stock, $weighted_cost, ($purchase_item->total * $factor), $stock);
+            $weighted_cost = $this->calculateWeightedCost($last_stock, $weighted_cost, ($total * $factor), $stock);
         }
 
         $this->createWeightedAverageCost($purchase_item, [
             'item_id' => $item_id,
             'date_of_issue' => date('Y-m-d'),
             'quantity' => $purchase_item->quantity * $factor,
-            'cost' => $purchase_item->unit_price,
-            'total' => $purchase_item->total * $factor,
+            'cost' => $unit_price,
+            'total' => $total * $factor,
             'weighted_cost' => $weighted_cost,
             'stock' => $stock,
         ]);

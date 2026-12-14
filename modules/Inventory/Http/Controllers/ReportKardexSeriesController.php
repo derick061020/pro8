@@ -52,7 +52,7 @@ class ReportKardexSeriesController extends Controller
         }
 
 
-        return $data;
+        return $data->withItemForList();
 
     }
 

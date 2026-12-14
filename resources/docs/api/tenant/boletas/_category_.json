@@ -1,0 +1,10 @@
+{
+  "label": "Boletas",
+  "icon": "receipt",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "slug": "boletas",
+    "description": "Escenarios de boleta electrónica (tipo 03). Para cambiar el estado usa el endpoint compartido de facturas."
+  }
+}

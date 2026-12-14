@@ -1,7 +1,7 @@
 @extends('tenant.layouts.app')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/pos.css') }}"/>
+    <link rel="stylesheet" href="{{ asset('css/pos.css') }}?v={{ filemtime(public_path('css/pos.css')) }}"/>
 @endpush
 
 @section('content')
@@ -164,10 +164,10 @@
                 <div class="col-lg-8">
                     <div class="row">
                         <div class="col-lg-6">
-                            <button class="btn btn-block btn-primary">PAGAR</button>
+                            <button class="btn w-100 btn-primary">PAGAR</button>
                         </div>
                         <div class="col-lg-6">
-                            <button class="btn btn-block btn-danger">CANCELAR</button>
+                            <button class="btn w-100 btn-danger">CANCELAR</button>
                         </div>
                     </div>
                 </div>

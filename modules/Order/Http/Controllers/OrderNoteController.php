@@ -35,6 +35,7 @@
     use App\Models\Tenant\Series;
     use App\Services\SeriesResolver;
     use App\Models\Tenant\Warehouse;
+    use App\Models\Tenant\User;
     use App\Traits\OfflineTrait;
     use Exception;
     use Illuminate\Http\Request;
@@ -69,6 +70,12 @@
         use StorageDocument;
         use OfflineTrait;
 
+        /**
+         * Items que devuelve la carga inicial del selector (item/tables). El
+         * resto llega por search-items y los guardados por search/item/{id}.
+         */
+        const ITEMS_INITIAL_LIMIT = 20;
+
         protected $order_note;
         protected $company;
 
@@ -84,16 +91,16 @@
 
         public function create()
         {
+            $resourceId = null;
 
-            return view('order::order_notes.form');
-
+            return view('order::order_notes.form', compact('resourceId'));
         }
 
         public function edit($id)
         {
-            $resourceId = $id;
-            $configuration = Configuration::first();
-            return view('order::order_notes.form_edit', compact('resourceId', 'configuration'));
+            $resourceId = (int) $id;
+
+            return view('order::order_notes.form', compact('resourceId'));
         }
 
         public function columns()
@@ -121,8 +128,15 @@
 
             if ($request->column == 'user_name') {
 
-                $records = OrderNote::whereHas('user', function ($query) use ($request) {
-                    $query->where('name', 'like', "%{$request->value}%");
+                $records = OrderNote::where(function ($query) use ($request) {
+                    $query->whereHas('seller', function ($sellerQuery) use ($request) {
+                        $sellerQuery->where('name', 'like', "%{$request->value}%");
+                    })->orWhere(function ($fallbackQuery) use ($request) {
+                        $fallbackQuery->whereNull('seller_id')
+                            ->whereHas('user', function ($userQuery) use ($request) {
+                                $userQuery->where('name', 'like', "%{$request->value}%");
+                            });
+                    });
                 })
                     ->whereTypeUser()
                     ->latest();
@@ -161,7 +175,7 @@
                                     ->latest();
             }
 
-            return $records;
+            return $records->with(['user', 'seller']);
         }
 
         public function updateCustomFields(Request $request)
@@ -282,8 +296,22 @@
             $document_type_03_filter = config('tenant.document_type_03_filter');
             $payment_method_types = PaymentMethodType::orderBy('id', 'desc')->get();
             $payment_destinations = $this->getPaymentDestinations();
+            $establishment_id = auth()->user()->establishment_id;
+            $userId = auth()->id();
+            $sellers = User::getSellersToNvCpe($establishment_id, $userId);
 
-            return compact('customers', 'establishments', 'currency_types', 'discount_types', 'charge_types', 'company', 'document_type_03_filter', 'payment_method_types', 'payment_destinations');
+            return compact(
+                'customers',
+                'establishments',
+                'currency_types',
+                'discount_types',
+                'charge_types',
+                'company',
+                'document_type_03_filter',
+                'payment_method_types',
+                'payment_destinations',
+                'sellers'
+            );
         }
 
         public function table($table)
@@ -300,6 +328,7 @@
                             'identity_document_type_id' => $row->identity_document_type_id,
                             'identity_document_type_code' => $row->identity_document_type->code,
                             'address' => $row->address,
+                            'seller_id' => $row->seller_id,
                         ];
                     });
                     return $customers;
@@ -314,7 +343,11 @@
                         // ->with(['warehouses' => function($query) use($warehouse){
                         //     return $query->where('warehouse_id', $warehouse->id);
                         // }])
-                        ->get()->transform(function ($row) use ($warehouse) {
+                        ->get();
+                    Item::preloadDataToItemModal($items, $warehouse);
+                    $items->loadMissing('item_lots.item_loteable');
+
+                    $items = $items->transform(function ($row) use ($warehouse) {
                             /** @var Item $row */
                             return $row->getDataToItemModal($warehouse, true, true);
                             $full_description = $this->getFullDescription($row);
@@ -329,6 +362,7 @@
                                 'sale_unit_price' => $row->sale_unit_price,
                                 'purchase_unit_price' => $row->purchase_unit_price,
                                 'unit_type_id' => $row->unit_type_id,
+                                'unit_type_label' => func_unit_type_display($row->unit_type_id),
                                 'sale_affectation_igv_type_id' => $row->sale_affectation_igv_type_id,
                                 'purchase_affectation_igv_type_id' => $row->purchase_affectation_igv_type_id,
                                 'is_set' => (bool)$row->is_set,
@@ -340,6 +374,7 @@
                                         'description' => "{$row->description}",
                                         'item_id' => $row->item_id,
                                         'unit_type_id' => $row->unit_type_id,
+                                        'unit_type_label' => func_unit_type_display($row->unit_type_id),
                                         'quantity_unit' => $row->quantity_unit,
                                         'price1' => $row->price1,
                                         'price2' => $row->price2,
@@ -409,7 +444,9 @@
         public function item_tables()
         {
             // $items = $this->table('items');
-            $items = SearchItemController::getItemsToOrderNote();
+            // Solo la primera tanda: el selector es remoto (search-items) y los
+            // items guardados se piden por search/item/{id}.
+            $items = SearchItemController::getItemsToOrderNote(null, 0, self::ITEMS_INITIAL_LIMIT);
             $categories = [];
             $affectation_igv_types = AffectationIgvType::whereActive()->get();
             $system_isc_types = SystemIscType::whereActive()->get();
@@ -436,14 +473,18 @@
 
         public function record($id)
         {
-            $record = new OrderNoteResource(OrderNote::findOrFail($id));
+            $record = new OrderNoteResource(
+                OrderNote::with(['payment_method_type', 'user', 'seller'])->findOrFail($id)
+            );
 
             return $record;
         }
 
         public function record2($id)
         {
-            $record = new OrderNoteResource(OrderNote::findOrFail($id));
+            $record = new OrderNoteResource(
+                OrderNote::with(['user', 'seller'])->findOrFail($id)
+            );
 
             return $record;
         }
@@ -497,8 +538,17 @@
 
             $this->company = Company::active();
             $data = $request->toArray();
+            $authUser = auth()->user();
+            $sellerId = $request->input('seller_id')
+                ?: (($order_note && $order_note->seller_id) ? $order_note->seller_id : auth()->id());
+
+            if ($authUser && $authUser->type === 'seller') {
+                $sellerId = auth()->id();
+            }
+
             $values = [
                 'user_id' => ($order_note) ? $order_note->user_id : auth()->id(),
+                'seller_id' => $sellerId,
                 'external_id' => Str::uuid()->toString(),
                 'customer' => PersonInput::set($request->customer_id),
                 'establishment' => EstablishmentInput::set($request->establishment_id),
@@ -537,7 +587,12 @@
             $filename = ($filename != null) ? $filename : $this->order_note->filename;
 
             // $base_template = config('tenant.pdf_template');
-            $base_template = Establishment::find($document->establishment_id)->template_pdf;
+            $establishment_pdf = Establishment::find($document->establishment_id);
+            $base_template = $establishment_pdf->template_pdf;
+
+            if (in_array($format_pdf, ['ticket', 'ticket_80', 'ticket_58'], true)) {
+                $base_template = $establishment_pdf->template_ticket_pdf;
+            }
 
             $html = $template->pdf($base_template, "order_note", $company, $document, $format_pdf);
 
@@ -732,14 +787,16 @@
                     ->filter() // Solo IDs que no son null
                     ->toArray();
 
-                // Elimina items que NO están en la nueva lista
+                // Elimina items que NO están en la nueva lista (uno a uno: OrderNoteItem::deleted
+                // revierte su kardex y stock; el delete masivo no disparaba eventos)
                 if (!empty($new_item_ids)) {
                     $this->order_note->items()
                         ->whereNotIn('id', $new_item_ids)
-                        ->delete();
+                        ->get()
+                        ->each->delete();
                 } else {
                     // Si no hay IDs, elimina todos (son nuevos)
-                    $this->order_note->items()->delete();
+                    $this->order_note->items()->get()->each->delete();
                 }
 
                 // Actualiza o crea items
@@ -755,6 +812,13 @@
                         $order_note_item = new OrderNoteItem();
                     }
                     
+                    // Cambio de producto, cantidad o almacén: no hay listener updated, así que se
+                    // reemplaza la línea (deleted revierte lo anterior y created registra lo nuevo)
+                    if ($order_note_item->exists && $this->orderNoteItemStockChanged($order_note_item, $row)) {
+                        $order_note_item->delete();
+                        $order_note_item = new OrderNoteItem();
+                    }
+
                     $this->generalSetIdLoteSelectedToItem($row);
                     $order_note_item->fill($row);
                     $order_note_item->order_note_id = $this->order_note->id;
@@ -773,6 +837,35 @@
         }
 
 
+
+
+        /**
+         * Indica si la edición de una línea del pedido cambia lo que movió en stock
+         *
+         * @param  OrderNoteItem $order_note_item
+         * @param  array $row
+         * @return bool
+         */
+        private function orderNoteItemStockChanged(OrderNoteItem $order_note_item, $row)
+        {
+            $warehouse_id = $row['warehouse_id'] ?? $order_note_item->warehouse_id;
+
+            return (int) ($row['item_id'] ?? $order_note_item->item_id) !== (int) $order_note_item->item_id
+                || abs((float) ($row['quantity'] ?? $order_note_item->quantity) - (float) $order_note_item->quantity) >= 0.0001
+                || (int) $warehouse_id !== (int) $order_note_item->warehouse_id
+                || abs($this->presentationFactor($row['item'] ?? $order_note_item->item) - $this->presentationFactor($order_note_item->item)) >= 0.0001;
+        }
+
+        /**
+         * Factor de la presentación (caja x 12 = 12) del JSON item de la línea; 1 si no tiene.
+         */
+        private function presentationFactor($item)
+        {
+            $item = json_decode(json_encode($item));
+            $factor = $item->presentation->quantity_unit ?? null;
+
+            return $factor ? (float) $factor : 1.0;
+        }
 
 
         /**
@@ -916,7 +1009,7 @@
 
             $this->reloadPDF($order_note, $format, $order_note->filename);
 
-            return $this->downloadStorage($order_note->filename, 'order_note');
+            return $this->downloadGeneratedPdf($order_note->filename, 'order_note');
         }
 
         private function reloadPDF($order_note, $format, $filename)
@@ -933,7 +1026,7 @@
             $this->reloadPDF($order_note, $format, $order_note->filename);
             $temp = tempnam(sys_get_temp_dir(), 'order_note');
 
-            file_put_contents($temp, $this->getStorage($order_note->filename, 'order_note'));
+            file_put_contents($temp, $this->getGeneratedPdf($order_note->filename, 'order_note'));
 
             /*
             $headers = [

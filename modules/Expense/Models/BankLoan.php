@@ -29,7 +29,7 @@
      * @property int                          $bank_id
      * @property string                       $currency_type_id
      * @property string                       $external_id
-     * @property int                          $number
+     * @property string|null                  $number
      * @property Carbon                       $date_of_issue
      * @property Carbon                       $time_of_issue
      * @property string|null                  $bank
@@ -70,7 +70,7 @@
             'establishment_id' => 'int',
             'bank_id' => 'int',
             'bank_account_id' => 'int',
-            'number' => 'int',
+            'number' => 'string',
             'exchange_rate_sale' => 'float',
             'total' => 'float',
             'total_interest' => 'float',
@@ -375,19 +375,19 @@
         }
 
         /**
-         * @return int
+         * @return string|null
          */
-        public function getNumber(): int
+        public function getNumber(): ?string
         {
             return $this->number;
         }
 
         /**
-         * @param int $number
+         * @param string|null $number
          *
          * @return BankLoan
          */
-        public function setNumber(int $number): BankLoan
+        public function setNumber(?string $number): BankLoan
         {
             $this->number = $number;
             return $this;

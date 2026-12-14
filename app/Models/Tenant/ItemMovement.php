@@ -275,6 +275,149 @@
         }
 
         /**
+         * getStockByCategory() para varios productos. Una sola consulta detecta cuales tienen
+         * movimientos con datos extra; el resto recibe la estructura vacia sin consultar nada mas.
+         *
+         * @param array $item_ids
+         * @param int   $establisnment_id
+         *
+         * @return array [item_id => array]
+         */
+        public static function getStockByCategoryForItems($item_ids = [], $establisnment_id = 0)
+        {
+            $item_ids = array_values(array_unique(array_filter($item_ids)));
+            $result = [];
+
+            if (empty($item_ids)) return $result;
+
+            // mismas tablas que resuelve getFormatedStockData() para cada indice
+            $indexes = [
+                'CatItemStatus' => ['item_status_id', 'cat_item_status'],
+                'CatItemUnitBusiness' => ['item_unit_business_id', 'cat_item_unit_business'],
+                'CatItemMoldCavity' => ['item_mold_cavities_id', 'cat_item_mold_cavities'],
+                'CatItemPackageMeasurement' => ['item_package_measurements_id', 'cat_item_package_measurements'],
+                'CatItemUnitsPerPackage' => ['item_units_per_package_id', 'cat_item_units_per_package'],
+                'CatItemMoldProperty' => ['item_mold_properties_id', 'cat_item_mold_properties'],
+                'CatItemProductFamily' => ['item_product_family_id', null],
+                'colors' => ['item_color_id', 'cat_colors_items'],
+                'CatItemSize' => ['item_size_id', 'cat_item_size'],
+            ];
+
+            foreach ($item_ids as $item_id) {
+                $result[$item_id] = ['total' => null];
+                foreach ($indexes as $index => $config) {
+                    $result[$item_id][$index] = ['detailed' => collect(), 'total' => null];
+                }
+            }
+
+            // Solo la lista de Productos lo muestra, y solo con "campos opcionales" activado
+            // (show_extra_info_to_item). Si está apagado, la estructura vacía basta y se ahorran
+            // las consultas. La configuración se toma del servicio de búsqueda (una sola vez por request).
+            if (!app(\App\Services\Items\ItemSearchService::class)->configuration()->isShowExtraInfoToItem()) {
+                return $result;
+            }
+
+            $connection = DB::connection('tenant');
+
+            // Todo sale del inner join con item_movement_rel_extra: si el tenant no registra datos
+            // extra (color, talla, etc.) no hay nada que sumar y se evitan las consultas
+            $extra_rows = self::relExtraRowsEstimate();
+            if ($extra_rows === 0) return $result;
+
+            // Orden de la unión: MySQL arranca por los movimientos de los productos (índice item_id)
+            // y busca su dato extra uno por uno. Cuando la tabla de datos extra es más chica que esos
+            // movimientos, conviene recorrerla a ella (en macot: 42k filas contra 83k movimientos,
+            // 650 ms -> 60 ms, mismo resultado). El conteo usa solo el índice de item_id.
+            $movements = $connection->table('item_movement')->whereIn('item_id', $item_ids)->count();
+            $from_extra = $extra_rows < $movements;
+
+            $base_query = function ($ids) use ($establisnment_id, $connection, $from_extra) {
+                $query = $from_extra
+                    ? $connection->table(DB::raw('item_movement_rel_extra STRAIGHT_JOIN item_movement ON item_movement.id = item_movement_rel_extra.item_movement_id'))
+                    : $connection->table('item_movement')->join('item_movement_rel_extra', 'item_movement_rel_extra.item_movement_id', '=', 'item_movement.id');
+
+                $query->where('item_movement.countable', 1)
+                    ->whereIn('item_movement.item_id', $ids);
+                if ($establisnment_id != 0) {
+                    $query->where('item_movement.establishment_id', $establisnment_id);
+                }
+
+                return $query;
+            };
+
+            $totals = $base_query($item_ids)
+                ->select(DB::raw('item_movement.item_id, sum(item_movement.quantity) as total'))
+                ->groupBy('item_movement.item_id')
+                ->pluck('total', 'item_id');
+
+            foreach ($item_ids as $item_id) {
+                $total = (float)$totals->get($item_id);
+                $result[$item_id]['total'] = ($total == 0) ? null : $total;
+            }
+
+            // solo los productos con movimientos necesitan el detalle por categoria
+            $ids_with_movements = $totals->keys()->all();
+
+            if (empty($ids_with_movements)) return $result;
+
+            foreach ($indexes as $index => $config) {
+                list($column, $table) = $config;
+                $column = 'item_movement_rel_extra.' . $column;
+
+                $index_totals = $base_query($ids_with_movements)
+                    ->where($column, '!=', 0)
+                    ->select(DB::raw('item_movement.item_id, sum(item_movement.quantity) as total'))
+                    ->groupBy('item_movement.item_id')
+                    ->pluck('total', 'item_id');
+
+                $detailed = $base_query($ids_with_movements)->where($column, '!=', 0);
+                $select = 'item_movement.item_id, ' . $column . ' as rel_id, sum(item_movement.quantity) as total';
+                $group = ['item_movement.item_id', $column];
+                if ($table != null) {
+                    $detailed->join($table, $column, '=', $table . '.id');
+                    $select = 'item_movement.item_id, ' . $table . '.name, ' . $column . ' as rel_id, sum(item_movement.quantity) as total';
+                    $group[] = $table . '.name';
+                }
+                $rows = $detailed->select(DB::raw($select))->groupBy($group)->get()->groupBy('item_id');
+
+                foreach ($ids_with_movements as $item_id) {
+                    $result[$item_id][$index]['detailed'] = collect($rows->get($item_id, []))->map(function ($row) {
+                        // misma forma de fila que getFormatedStockData(): sin item_id
+                        $row = (array)$row;
+                        unset($row['item_id']);
+
+                        return (object)$row;
+                    })->values();
+
+                    $index_total = (float)$index_totals->get($item_id);
+                    $result[$item_id][$index]['total'] = ($index_total == 0) ? null : $index_total;
+                }
+            }
+
+            return $result;
+        }
+
+        /**
+         * Filas de item_movement_rel_extra: 0 si está vacía; si no, la estimación de MySQL
+         * (constante, sin recorrer la tabla), mínimo 1.
+         *
+         * @return int
+         */
+        protected static function relExtraRowsEstimate()
+        {
+            $connection = DB::connection('tenant');
+            if (!$connection->table('item_movement_rel_extra')->exists()) {
+                return 0;
+            }
+
+            $estimate = $connection->selectOne(
+                "select table_rows as total from information_schema.tables where table_schema = database() and table_name = 'item_movement_rel_extra'"
+            );
+
+            return max(1, (int) optional($estimate)->total);
+        }
+
+        /**
          * @param int $item_id
          * @param int $establisnment_id
          *

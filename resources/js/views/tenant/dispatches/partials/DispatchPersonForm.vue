@@ -5,7 +5,7 @@
                :append-to-body="true"
                @close="clickClose"
                @open="create">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
@@ -77,14 +77,15 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-right mt-4">
-                <el-button @click.prevent="clickClose">Cancelar</el-button>
-                <el-button :loading="loading_submit"
-                           native-type="submit"
-                           type="primary">Guardar
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="clickClose">Cancelar</el-button>
+            <el-button :loading="loading_submit"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 

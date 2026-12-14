@@ -7,6 +7,13 @@
                :close-on-press-escape="false"
                :show-close="false"
                @open="create">
+        <el-alert v-if="guideAlert"
+                  class="mb-3"
+                  :closable="false"
+                  :title="guideAlert"
+                  type="warning"
+                  show-icon>
+        </el-alert>
         <div v-if="form.response_message"
              class="row mb-4">
             <div class="col-md-12">
@@ -18,14 +25,27 @@
             </div>
         </div>
         <div v-if="sendSunat">
-            <div>Enviando comprobante a sunat</div>
-            <div>{{ response_sunat_send.message }}</div>
             <template v-if="response_sunat_send.success">
-                <div>Consultando ticket a sunat</div>
+                <!-- <div>Consultando ticket a sunat</div> -->
                 <template v-if="response_sunat_status_ticket">
-                    <div>{{ response_sunat_status_ticket.message }}</div>
-                    <div v-if="!response_sunat_status_ticket.success">
+                    <el-alert class="mt-2"
+                              :closable="false"
+                              :title="statusTicketTitle"
+                              :type="statusTicketType"
+                              show-icon>
+                        <div v-if="statusTicketCode" class="mt-1">
+                            <small><strong>Código SUNAT:</strong> {{ statusTicketCode }}</small>
+                        </div>
+                        <ul v-if="statusTicketNotes.length" class="mt-1 mb-0 pl-3">
+                            <li v-for="(note, index) in statusTicketNotes"
+                                :key="index">
+                                <small>{{ note }}</small>
+                            </li>
+                        </ul>
+                    </el-alert>
+                    <div v-if="showRetryStatusTicket" class="mt-2">
                         <el-button class="list"
+                                   :loading="loading_sunat_status_ticket"
                                    @click="clickStatusTicket">Consultar ticket
                         </el-button>
                     </div>
@@ -48,10 +68,10 @@
             </div>
         </div>
 
-        <template v-if="(response_sunat_status_ticket && response_sunat_status_ticket.success) || !sendSunat">
+        <template v-if="showDocumentActions">
             <div class="row">
                 <div class="col-lg-6 col-md-6 col-sm-6 text-center font-weight-bold mt-3">
-                    <button class="btn btn-lg btn-info waves-effect waves-light"
+                    <button class="btn btn-lg btn-info"
                             type="button"
                             @click="clickDownload('a4')">
                         <i class="fa fa-file-alt"></i>
@@ -59,7 +79,7 @@
                     <p>Descargar A4</p>
                 </div>
                 <div class="col-lg-6 col-md-6 col-sm-6 text-center font-weight-bold mt-3">
-                    <button class="btn btn-lg btn-info waves-effect waves-light"
+                    <button class="btn btn-lg btn-info"
                             type="button"
                             @click="clickDownload('ticket')">
                         <i class="fa fa-file-alt"></i>
@@ -67,15 +87,15 @@
                     <p>80MM</p>
                 </div>
                 <div class="col-lg-6 col-md-6 col-sm-6 text-center font-weight-bold mt-3">
-                    <button class="btn btn-lg btn-info waves-effect waves-light"
+                    <button class="btn btn-lg btn-info"
                             type="button"
                             @click="clickDownload('ticket_58')">
                         <i class="fa fa-file-alt"></i>
                     </button>
                     <p>58MM</p>
                 </div>
-                <div v-if="sendSunat" class="col-lg-6 col-md-6 col-sm-6 text-center font-weight-bold mt-3">
-                    <button class="btn btn-lg btn-info waves-effect waves-light"
+                <div v-if="sendSunat && showDownloadCdr" class="col-lg-6 col-md-6 col-sm-6 text-center font-weight-bold mt-3">
+                    <button class="btn btn-lg btn-info"
                             type="button"
                             @click="clickDownloadCdr()">
                         <i class="fa fa-file-download"></i>
@@ -134,7 +154,7 @@
               v-if="!loading_sunat_send"
               class="dialog-footer">
             <template v-if="showClose">
-                <el-button @click="clickClose">Cerrar</el-button>
+                <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
             </template>
             <template v-else>
                 <el-button class="list"
@@ -149,6 +169,7 @@
 <script>
 import {mapState, mapActions} from "vuex/dist/vuex.mjs";
 import QrApi from '@viewsModuleQrApi/QrApiTemplate.vue'
+import {dispatchCredentialAlert} from '../../../../helpers/dispatch-credential-alert'
 
 export default {
     props: ['showDialog',
@@ -186,6 +207,62 @@ export default {
         ...mapState([
             'config',
         ]),
+        /**
+         * Tipo de alerta devuelto por statusTicket: success (aceptado),
+         * warning (observado), error (rechazado) o info (en proceso)
+         */
+        statusTicketType() {
+            const response = this.response_sunat_status_ticket
+            if (!response) return 'info'
+            if (response.response_type) return response.response_type
+
+            return response.success ? 'success' : 'error'
+        },
+        statusTicketTitle() {
+            const response = this.response_sunat_status_ticket
+            if (!response) return ''
+
+            const state = response.state_description ? `${response.state_description}: ` : ''
+
+            return `${state}${response.message || ''}`
+        },
+        statusTicketCode() {
+            const response = this.response_sunat_status_ticket
+
+            return response ? response.sunat_code : null
+        },
+        statusTicketNotes() {
+            const response = this.response_sunat_status_ticket
+
+            return (response && Array.isArray(response.notes)) ? response.notes : []
+        },
+        /**
+         * En proceso (03) o error de comunicacion: permite volver a consultar
+         */
+        showRetryStatusTicket() {
+            const response = this.response_sunat_status_ticket
+            if (!response) return false
+
+            return !response.success || response.state_type_id === '03'
+        },
+        showDocumentActions() {
+            if (!this.sendSunat) return true
+
+            const response = this.response_sunat_status_ticket
+
+            return !!(response && response.success && response.state_type_id !== '03')
+        },
+        showDownloadCdr() {
+            const response = this.response_sunat_status_ticket
+            if (!response) return true
+
+            return response.has_cdr !== false
+        },
+        guideAlert() {
+            return this.form.credential_alert
+                || dispatchCredentialAlert(this.response_sunat_send)
+                || dispatchCredentialAlert(this.form.sunat_error_response)
+        },
     },
     methods: {
         ...mapActions(['loadConfiguration']),
@@ -250,6 +327,12 @@ export default {
                 await this.$http.get(`/service/dispatch/send/${this.form.external_id}`)
                     .then(response => {
                         this.response_sunat_send = response.data;
+                    })
+                    .catch(() => {
+                        this.response_sunat_send = {
+                            success: false,
+                            message: 'No fue posible enviar la guía a SUNAT.'
+                        };
                     });
 
                 if (this.response_sunat_send.success) {
@@ -305,9 +388,25 @@ export default {
             this.$emit('update:showDialog', false);
         },
         async clickStatusTicket() {
+            this.loading_sunat_status_ticket = true;
             await this.$http.get(`/service/dispatch/status_ticket/${this.form.external_id}`)
                 .then(response => {
                     this.response_sunat_status_ticket = response.data;
+                })
+                .catch(error => {
+                    this.response_sunat_status_ticket = {
+                        success: false,
+                        response_type: 'error',
+                        state_description: null,
+                        sunat_code: null,
+                        notes: [],
+                        message: (error.response && error.response.data && error.response.data.message)
+                            ? error.response.data.message
+                            : 'No fue posible consultar el ticket, vuelva a intentarlo.'
+                    };
+                })
+                .then(() => {
+                    this.loading_sunat_status_ticket = false;
                 });
         }
     }

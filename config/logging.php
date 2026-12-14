@@ -35,7 +35,10 @@ return [
     'channels' => [
         'stack' => [
             'driver' => 'stack',
-            'channels' => ['single'],
+            // Ej. LOG_STACK=daily,sentry_logs para mandar también los logs a GlitchTip
+            // (sentry_logs lo registra el paquete de Sentry; requiere SENTRY_ENABLE_LOGS=true).
+            'channels' => array_filter(array_map('trim', explode(',', env('LOG_STACK', 'single')))),
+            'ignore_exceptions' => false,
         ],
 
         'single' => [
@@ -49,6 +52,15 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => 'debug',
             'days' => 7,
+        ],
+
+        // Auditoría de la configuración SUNAT de la empresa (entorno, certificado,
+        // PSE): quién y qué campos cambió, nunca los valores secretos.
+        'sunat_config' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/sunat_config.log'),
+            'level' => 'info',
+            'days' => 365,
         ],
 
         'facturalo' => [

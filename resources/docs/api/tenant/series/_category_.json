@@ -1,0 +1,10 @@
+{
+  "label": "Series",
+  "icon": "numbers",
+  "position": 21,
+  "link": {
+    "type": "generated-index",
+    "slug": "series",
+    "description": "Series de comprobantes por establecimiento."
+  }
+}

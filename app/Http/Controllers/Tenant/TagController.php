@@ -31,6 +31,13 @@ class TagController extends Controller
         ];
     }
 
+    public function options()
+    {
+        return [
+            'data' => Tag::orderBy('name')->get(['id', 'name', 'description']),
+        ];
+    }
+
     public function records(Request $request)
     {
         $records = Tag::where($request->column, 'like', "%{$request->value}%")->orderBy('description');

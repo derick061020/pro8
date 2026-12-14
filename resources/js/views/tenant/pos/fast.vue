@@ -29,7 +29,7 @@
                         <button
                             type="button"
                             @click="back()"
-                            class="btn btn-custom btn-sm  mt-2 mr-2 mr-sm-0"
+                            class="btn btn-custom btn-sm  mt-2 me-2 me-sm-0"
                         >
                             <i class="fa fa-border-all"></i>
                         </button>
@@ -46,7 +46,7 @@
                             type="button"
                             :disabled="place == 'cat2'"
                             @click="setView('cat2')"
-                            class="btn btn-custom btn-sm  mt-2 mr-2 mr-sm-0"
+                            class="btn btn-custom btn-sm  mt-2 me-2 me-sm-0"
                         >
                             <i class="fa fa-bars"></i>
                         </button>
@@ -63,7 +63,7 @@
                             type="button"
                             :disabled="place == 'cat3'"
                             @click="setView('cat3')"
-                            class="btn btn-custom btn-sm  mt-2 mr-2 mr-sm-0"
+                            class="btn btn-custom btn-sm  mt-2 me-2 me-sm-0"
                         >
                             <i class="fas fa-list-ul"></i>
                         </button>
@@ -80,7 +80,7 @@
                             type="button"
                             :disabled="place == 'cat'"
                             @click="back()"
-                            class="btn btn-custom btn-sm  mt-2 mr-2 mr-sm-0"
+                            class="btn btn-custom btn-sm  mt-2 me-2 me-sm-0"
                         >
                             <i class="fa fa-undo"></i>
                         </button>
@@ -113,7 +113,8 @@
                         placeholder="Buscar productos"
                         size="medium"
                         v-model="input_item"
-                        @input="searchItems"
+                        @focus="$event.target.select()"
+                        @input="searchDebounced('searchItems', $event)"
                         @keyup.native="keyupTabCustomer"
                         @keyup.enter.native="keyupEnterAddItem"
                         class="m-bottom mt-3"
@@ -137,6 +138,7 @@
                         placeholder="Buscar productos"
                         size="medium"
                         v-model="input_item"
+                        @focus="$event.target.select()"
                         @change="searchItemsBarcode"
                         @keyup.native="keyupTabCustomer"
                         ref="ref_search_items"
@@ -187,7 +189,7 @@
                             <section class="card ">
                                 <div
                                     class="card-body pointer px-2 pt-2"
-                                    @click="clickAddItem(item, index)"
+                                    @click="addItemOrChoosePrice(item, index)"
                                 >
                                     <p
                                         class="font-weight-semibold mb-0"
@@ -212,6 +214,9 @@
                                         class="text-muted font-weight-lighter mb-0"
                                     >
                                         <small>{{ item.internal_id }}</small>
+                                        <el-tag v-if="item.variations_count > 0" size="mini" class="ms-1">
+                                            {{ item.variations_count }} var.
+                                        </el-tag>
                                         <template v-if="item.sets.length > 0">
                                             <br/>
                                             <small>
@@ -242,17 +247,18 @@
                                                 @click="clickOpenInputEditUP(index)">
                                                 <span style="font-size:16px;">&#9998;</span>
                                             </button>
-                                            ({{ item.unit_type_id }})
+                                            ({{ item.unit_type_label || item.unit_type_id }})
                                             {{ item.currency_type_symbol }}
-                                            {{ item.sale_unit_price }}
+                                            {{ formatDecimal(item.sale_unit_price) }}
                                         </h5>
                                     </template>
                                     <template v-else>
                                         <el-input
                                             min="0"
-                                            v-model="item.edit_sale_unit_price"
+                                            v-model="item.edit_sale_unit_price" decimal
                                             class="mt-3 mb-3"
                                             size="mini"
+                                            @focus="$event.target.select()"
                                         >
                                             <el-button
                                                 slot="append"
@@ -411,7 +417,7 @@
                                                                     "
                                                                 >
                                                                     {{
-                                                                        row.price1
+                                                                        formatDecimal(row.price1)
                                                                     }}
                                                                 </span>
                                                                 <span
@@ -421,7 +427,7 @@
                                                                     "
                                                                 >
                                                                     {{
-                                                                        row.price2
+                                                                        formatDecimal(row.price2)
                                                                     }}
                                                                 </span>
                                                                 <span
@@ -431,7 +437,7 @@
                                                                     "
                                                                 >
                                                                     {{
-                                                                        row.price3
+                                                                        formatDecimal(row.price3)
                                                                     }}
                                                                 </span>
                                                             </template>
@@ -440,7 +446,11 @@
                                                             width="80"
                                                             label="Unidad"
                                                             property="unit_type_id"
-                                                        ></el-table-column>
+                                                        >
+                                                            <template slot-scope="scope">
+                                                                {{ scope.row.unit_type_label || scope.row.unit_type_id }}
+                                                            </template>
+                                                        </el-table-column>
                                                         <el-table-column
                                                             width="120"
                                                             label="Descripción"
@@ -495,7 +505,7 @@
 
                 <table-items
                     ref="table_items"
-                    @clickAddItem="clickAddItem"
+                    @clickAddItem="tableAddItem"
                     @clickWarehouseDetail="clickWarehouseDetail"
                     @clickHistorySales="clickHistorySales"
                     @clickHistoryPurchases="clickHistoryPurchases"
@@ -583,10 +593,11 @@
                                 >
                                     <tr :key="index">
                                         <td style="width: 10px; text-align: center; vertical-align: top" class="pos-list-label">
-                                            {{ item.unit_type_id }}
+                                            {{ item.unit_type_label || item.unit_type_id }}
                                         </td>
                                         <td style="width: 80px; vertical-align: top">
                                             <el-input v-model="item.item.aux_quantity"
+                                                      @focus="$event.target.select()"
                                                       @input="clickAddItem(item, index, true)"
                                                       @keyup.enter.native="keyupEnterQuantity"></el-input>
                                             <!-- <el-input
@@ -623,7 +634,7 @@
                     <td width="30%">
                       <p class="font-weight-semibold m-0 text-center">
                         <el-input
-                          v-model="item.item.unit_price"
+                          v-model="item.item.unit_price" decimal
                           @blur="blurCalculateQuantity2(index)"
                         >
                         </el-input>
@@ -643,6 +654,7 @@
                                             <template v-if="edit_unit_price">
                                                 <el-input
                                                     v-model="item.total"
+                                                    @focus="$event.target.select()"
                                                     @input="calculateQuantity(index)"
                                                     @blur="blurCalculateQuantity(index)"
                                                     :readonly="!item.item.calculate_quantity">
@@ -650,11 +662,11 @@
                                                 </el-input>
                                             </template>
                                             <template v-else>
-                                                {{ item.total }}
+                                                {{ formatDecimal(item.total) }}
                                             </template>
 <!--                                            </p>-->
                                         </td>
-                                        <td class="text-right" style="width: 36px; padding-left: 0; padding-right: 0; vertical-align: top">
+                                        <td class="text-end" style="width: 36px; padding-left: 0; padding-right: 0; vertical-align: top">
                                             <a class="btn btn-sm btn-default" @click="clickDeleteItem(index)">
                                                 <i class="fas fa-trash fa-wf"></i>
                                             </a>
@@ -670,6 +682,8 @@
                         <fast-payment
                             :is_payment.sync="is_payment"
                             :form="form"
+                            :configuration="configuration"
+                            :config="config"
                             :currency-type-id-active="form.currency_type_id"
                             :currency-type-active="currency_type"
                             :exchange-rate-sale="form.exchange_rate_sale"
@@ -677,6 +691,7 @@
                             :soapCompany="soapCompany"
                             :businessTurns="businessTurns"
                             :is-print="isPrint"
+                            :type-user="typeUser"
                         ></fast-payment>
                     </div>
                 </div>
@@ -714,12 +729,25 @@
             :warehouses="warehousesDetail"
             :unit_type="unittypeDetail"
             :item_unit_types="[]"
+            :variations="variationsDetail"
         >
         </warehouses-detail>
+
+        <variations-modal
+            :showDialog.sync="showDialogVariations"
+            :parent="selectedVariationParent"
+            @select="selectVariationFromModal"
+        >
+        </variations-modal>
 
         <item-unit-types
             :showDialog.sync="showDialogItemUnitTypes"
             :itemUnitTypes="itemUnitTypes"
+            :baseItem="presentation_dialog_item"
+            :preferredUnitTypeId="presentation_dialog_preferred"
+            :itemDescription="presentation_dialog_item ? presentation_dialog_item.description : ''"
+            :currencySymbol="presentation_dialog_item ? presentation_dialog_item.currency_type_symbol : ''"
+            @select="onSelectPresentation"
         >
         </item-unit-types>
     </div>
@@ -795,11 +823,14 @@
 </style>
 
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 import Keypress from "vue-keypress";
+import {defaultCurrencyTypeId} from '@helpers/default-currency'
 import {calculateRowItem} from "../../../helpers/functions";
 import FastPayment from "./partials/fast_payment.vue";
 import ItemForm from "./partials/form.vue";
 import {functions, exchangeRate} from "../../../mixins/functions";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 import HistorySalesForm from "../../../../../modules/Pos/Resources/assets/js/views/history/sales.vue";
 import HistoryPurchasesForm from "../../../../../modules/Pos/Resources/assets/js/views/history/purchases.vue";
 import PersonForm from "../persons/form.vue";
@@ -807,9 +838,12 @@ import WarehousesDetail from "../items/partials/warehouses.vue";
 import queryString from "query-string";
 import TableItems from "./partials/table.vue";
 import ItemUnitTypes from "./partials/item_unit_types.vue";
+import { resolvePresentationPrice } from "./presentation_price";
+import VariationsModal from "./partials/variations_modal.vue";
+import { mapState, mapActions } from "vuex/dist/vuex.mjs";
 
 export default {
-    props: ["configuration", "soapCompany", "businessTurns", "typeUser", "isPrint"],
+    props: ["configuration2", "configuration", "soapCompany", "businessTurns", "typeUser", "isPrint"],
     components: {
         FastPayment,
         ItemForm,
@@ -818,10 +852,11 @@ export default {
         PersonForm,
         WarehousesDetail,
         ItemUnitTypes,
+        VariationsModal,
         Keypress,
         TableItems
     },
-    mixins: [functions, exchangeRate],
+    mixins: [searchDebounce, functions, exchangeRate, decimalQuantity],
 
     data() {
         return {
@@ -831,6 +866,9 @@ export default {
             search_item_by_barcode: false,
             warehousesDetail: [],
             unittypeDetail: [],
+            variationsDetail: [],
+            showDialogVariations: false,
+            selectedVariationParent: null,
             input_person: {},
             showDialogHistoryPurchases: false,
             showDialogHistorySales: false,
@@ -860,15 +898,23 @@ export default {
             pagination: {},
             category_selected: "",
             focusClienteSelect: false,
-            itemUnitTypes: []
+            itemUnitTypes: [],
+            // Producto con presentaciones a la espera de que se elija el precio
+            presentation_dialog_item: null,
+            presentation_dialog_index: null,
+            presentation_dialog_preferred: null
         };
     },
     async created() {
+        this.loadConfiguration();
+        this.$store.commit("setConfiguration", this.configuration2);
+
         await this.initForm();
         await this.getTables();
         this.events();
 
         await this.getFormPosLocalStorage();
+        this.applyFastSaleTerms();
         await this.initCurrencyType();
         this.customer = await this.getLocalStorageIndex("customer");
 
@@ -878,6 +924,7 @@ export default {
     },
 
     computed: {
+        ...mapState(["config"]),
         classObjectCol() {
             let cols = this.configuration.colums_grid_item;
 
@@ -920,6 +967,15 @@ export default {
         }
     },
     methods: {
+        ...mapActions(["loadConfiguration"]),
+        applyFastSaleTerms() {
+            this.form.created_from_pos = true;
+            this.form.show_terms_condition = true;
+            const cfg = this.config || this.configuration || {};
+            if (cfg.terms_condition_sale) {
+                this.form.terms_condition = cfg.terms_condition_sale;
+            }
+        },
         keyupEnterQuantity() {
             this.initFocus();
         },
@@ -942,27 +998,24 @@ export default {
                     .focus();
             }
         },
-        keyupEnterAddItem() {
+        async keyupEnterAddItem() {
             if (this.place == "cat3") {
                 return false;
             }
 
+            // La búsqueda espera a que se deje de escribir: con lector de códigos
+            // el Enter llega antes, así que se lanza ya y se espera su resultado
+            await this.flushSearch('searchItems');
+
             if (this.items.length == 1) {
-
-                if(this.items[0].unit_type.length > 0 && this.configuration.select_available_price_list){
-
-                    // console.log(this.configuration.select_available_price_list)
-                    this.itemUnitTypes = this.items[0].unit_type
-                    this.showDialogItemUnitTypes = true
-
-                }else{
-
+                // Con presentaciones siempre se elige el precio en el diálogo
+                if (!this.openPresentationDialog(this.items[0], 0)) {
                     this.clickAddItem(this.items[0], 0);
                     this.filterItems();
                     this.cleanInput();
                 }
-
-
+            } else if (this.items.length === 0) {
+                this.$message.warning("No se encontró el producto");
             } else {
                 this.$message.warning(
                     "No puede añadir directamente el producto al listado, hay más de uno ubicado en la búsqueda"
@@ -1015,8 +1068,21 @@ export default {
                     : 1,
                 input_item: this.input_item,
                 cat: this.category_selected,
-                limit: this.limit
+                limit: this.limit,
+                group_variations: 1
             });
+        },
+        async selectVariationFromModal(variation) {
+            try {
+                const response = await this.$http.get(`/${this.resource}/item/${variation.id}`);
+                const row = (response.data.data || [])[0];
+                if (!row) {
+                    return this.$message.error("No se pudo cargar la variación seleccionada");
+                }
+                await this.clickAddItem(row, null);
+            } catch (error) {
+                this.$message.error("No se pudo cargar la variación seleccionada");
+            }
         },
         getColor(i) {
             return this.colors[i % this.colors.length];
@@ -1032,6 +1098,9 @@ export default {
             if (form_pos) {
                 this.form = form_pos;
                 this.initDateTimeIssue();
+                if (!this.form.items || !this.form.items.length) {
+                    this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, this.configuration) || this.form.currency_type_id;
+                }
                 // this.calculateTotal()
             }
             let amount = localStorage.setItem('amount', JSON.stringify(this.form.total))
@@ -1070,27 +1139,15 @@ export default {
             this.items[index].edit_unit_price = false;
         },
         setPriceItem(price, index) {
-            let value = 0;
-            switch (price.price_default) {
-                case 1:
-                    value = price.price1;
-                    break;
-                case 2:
-                    value = price.price2;
-                    break;
-                case 3:
-                    value = price.price3;
-                    break;
-            }
-
-            this.items[index].sale_unit_price = value;
-            this.items[index].unit_type_id = price.unit_type_id;
-            this.items[index].presentation = price;
+            const item = this.items[index];
+            if (!item || !price) return;
+            if (!this.applyPriceToItem(item, price)) return;
             this.$message.success("Precio seleccionado");
         },
         clickWarehouseDetail(item) {
             this.unittypeDetail = item.unit_type;
             this.warehousesDetail = item.warehouses;
+            this.variationsDetail = item.variations || [];
             this.showWarehousesDetail = true;
         },
         clickHistoryPurchases(item_id) {
@@ -1189,6 +1246,7 @@ export default {
             // console.log(this.form.items[index])
 
             this.row["unit_type_id"] = this.form.items[index].unit_type_id;
+            this.row["unit_type_label"] = this.form.items[index].unit_type_label || this.form.items[index].unit_type_id;
 
             this.form.items[index] = this.row;
             this.calculateTotal();
@@ -1212,15 +1270,19 @@ export default {
             });
             this.customer = customer;
 
-            if (this.configuration.default_document_type_03) {
-                this.form.document_type_id = "03";
-            } else {
-                this.form.document_type_id =
-                    customer.identity_document_type_id == "6" ? "01" : "03";
-            }
+            this.form.document_type_id = this.resolveDefaultDocumentTypeId();
 
             this.setLocalStorageIndex("customer", this.customer);
             this.setFormPosLocalStorage();
+        },
+        resolveDefaultDocumentTypeId() {
+            if (this.configuration.default_document_type_03) {
+                return "03";
+            }
+            if (this.configuration.default_document_type_80) {
+                return "80";
+            }
+            return "01";
         },
 
         getLocalStorageIndex(key, re_default = null) {
@@ -1273,40 +1335,111 @@ export default {
                 this.reloadDataItems(item_id);
             });
 
-            await this.$eventHub.$on("saleSuccess", () => {
+            await this.$eventHub.$on("saleSuccess", async () => {
                 // this.is_payment = false
                 this.initForm();
-                this.getTables();
+                await this.getTables();
+                this.selectDefaultCustomer();
                 this.setFormPosLocalStorage();
-            });
-
-            await this.$eventHub.$on("enterSelectItemUnitType", (unit_type) => {
-                this.selectItemUnitType(unit_type)
             });
 
             this.form.establishment_id = this.establishment.id;
 
         },
-        selectItemUnitType(unit_type){
+        /** Dos presentaciones (o ninguna) son la misma para sumar en una línea */
+        samePresentation(a, b) {
+            const empty = p => !p || (typeof p === 'object' && Object.keys(p).length === 0);
+            if (empty(a) || empty(b)) return empty(a) && empty(b);
+            return parseFloat(a.quantity_unit) === parseFloat(b.quantity_unit) &&
+                String(a.unit_type_id) === String(b.unit_type_id) &&
+                (a.description || '') === (b.description || '');
+        },
+        hasPresentations(item) {
+            return !!item && Array.isArray(item.item_unit_types) && item.item_unit_types.length > 0;
+        },
+        /**
+         * Si el producto tiene presentaciones abre el diálogo con todos sus
+         * precios (unidad + cada precio de cada presentación) y devuelve true.
+         * preferred: id de la presentación escaneada, para preseleccionarla.
+         */
+        openPresentationDialog(item, index, preferred = null) {
+            if (!this.hasPresentations(item) || item.variations_count > 0) {
+                return false;
+            }
 
-            this.setPriceItem(unit_type, 0)
-            this.clickAddItem(this.items[0], 0)
-            this.filterItems()
-            this.cleanInput()
-            this.initFocus()
+            // Unidad y precio base, antes de que una presentación los pise
+            if (item.base_unit_type_id === undefined) {
+                const base_id = item.aux_unit_type_id || item.unit_type_id;
+                this.$set(item, 'base_unit_type_id', base_id);
+                this.$set(item, 'base_unit_type_label',
+                    item.unit_type_id === base_id ? (item.unit_type_label || base_id) : base_id);
+            }
+            if (item.base_sale_unit_price === undefined) {
+                this.$set(item, 'base_sale_unit_price', item.presentation
+                    ? item.aux_sale_unit_price
+                    : item.sale_unit_price);
+            }
 
+            this.presentation_dialog_item = item;
+            this.presentation_dialog_index = index;
+            this.presentation_dialog_preferred = preferred;
+            this.itemUnitTypes = item.item_unit_types;
+            this.showDialogItemUnitTypes = true;
+            return true;
+        },
+        async onSelectPresentation(value) {
+            const item = this.presentation_dialog_item;
+            if (!item) return;
+
+            if (value && value.is_base) {
+                this.$set(item, 'unit_type_id', item.base_unit_type_id);
+                this.$set(item, 'unit_type_label', item.base_unit_type_label);
+                this.$set(item, 'sale_unit_price', item.base_sale_unit_price);
+                this.$set(item, 'presentation', undefined);
+            } else if (!this.applyPriceToItem(item, value)) {
+                return;
+            }
+
+            const index = this.items.indexOf(item);
+            await this.clickAddItem(item, index >= 0 ? index : this.presentation_dialog_index);
+            this.presentation_dialog_item = null;
+            this.presentation_dialog_preferred = null;
+            this.filterItems();
+            this.cleanInput();
+            this.initFocus();
+        },
+        /** Precio de una presentación: fila de lista de precios o presentación cruda */
+        applyPriceToItem(item, price) {
+            const amount = resolvePresentationPrice(price);
+            if (amount === null) {
+                this.$message.warning('La presentación no tiene un precio válido');
+                return false;
+            }
+            this.$set(item, 'sale_unit_price', amount);
+            this.$set(item, 'unit_type_id', price.unit_type_id);
+            this.$set(item, 'unit_type_label', price.unit_type_label || price.unit_type_id);
+            this.$set(item, 'presentation', price);
+            return true;
+        },
+        addItemOrChoosePrice(item, index) {
+            if (!this.openPresentationDialog(item, index)) {
+                this.clickAddItem(item, index);
+            }
+        },
+        tableAddItem(item) {
+            this.addItemOrChoosePrice(item, this.items.indexOf(item));
         },
         initForm() {
             this.form = {
                 establishment_id: null,
-                document_type_id: "03",
+                document_type_id: this.resolveDefaultDocumentTypeId(),
                 series_id: null,
                 prefix: null,
                 number: "#",
                 date_of_issue: moment().format("YYYY-MM-DD"),
                 time_of_issue: moment().format("HH:mm:ss"),
                 customer_id: null,
-                currency_type_id: "PEN",
+                currency_type_id: defaultCurrencyTypeId(this.currency_types, this.configuration) || "PEN",
                 purchase_order: null,
                 exchange_rate_sale: 1,
                 total_prepayment: 0,
@@ -1340,9 +1473,14 @@ export default {
                 actions: {
                     format_pdf: "a4"
                 },
-                reference_data: null
+                reference_data: null,
+                created_from_pos: true,
+                show_terms_condition: true,
+                terms_condition: '',
+                token_validated_for_discount: false,
             };
 
+            this.applyFastSaleTerms();
             this.initFormItem();
             this.changeDateOfIssue();
             this.initInputPerson();
@@ -1408,7 +1546,44 @@ export default {
             this.form.customer_id = null;
             this.setFormPosLocalStorage();
         },
+        isSalePriceBelowPurchase(item) {
+            if (!this.config || !this.config.condition_sale_purchase_price_to_item || !item) {
+                return false;
+            }
+
+            const source = item.item || item;
+            const purchase = parseFloat(
+                item.purchase_unit_price != null
+                    ? item.purchase_unit_price
+                    : source.purchase_unit_price
+            );
+            const sale = parseFloat(
+                item.sale_unit_price != null
+                    ? item.sale_unit_price
+                    : source.sale_unit_price
+            );
+
+            if (isNaN(purchase) || isNaN(sale)) {
+                return false;
+            }
+
+            return sale < purchase;
+        },
         async clickAddItem(item, index, input = false) {
+            // El padre con variaciones no es vendible: se elige una variación en el modal
+            if (item.variations_count > 0) {
+                this.selectedVariationParent = item;
+                this.showDialogVariations = true;
+                return;
+            }
+
+            if (this.isSalePriceBelowPurchase(item)) {
+                this.loading = false;
+                return this.$message.error(
+                    "El precio de venta es menor que el precio de compra"
+                );
+            }
+
             this.loading = true;
             let exchangeRateSale = this.form.exchange_rate_sale;
 
@@ -1416,10 +1591,17 @@ export default {
             // console.log(exist_item)
             // console.log(item)
 
-            let exist_item = _.find(this.form.items, {
-                item_id: item.item_id,
-                unit_type_id: item.unit_type_id
-            });
+            // Al cambiar la cantidad desde el carrito, `item` ya es la fila editada.
+            // Si no, se suma solo a una línea del mismo producto, unidad y presentación
+            // (x10 y x20 pueden compartir la unidad).
+            let exist_item = (input && this.form.items[index] === item)
+                ? item
+                : _.find(this.form.items, i =>
+                    i.item_id === item.item_id &&
+                    i.unit_type_id === item.unit_type_id &&
+                    (i.unit_type_label || i.unit_type_id) === (item.unit_type_label || item.unit_type_id) &&
+                    this.samePresentation(i.presentation || (i.item && i.item.presentation), item.presentation)
+                );
 
             // console.log(exist_item)
 
@@ -1484,6 +1666,7 @@ export default {
 
 
                 this.row["unit_type_id"] = item.unit_type_id;
+                this.row["unit_type_label"] = item.unit_type_label || item.unit_type_id;
 
                 this.form.items[pos] = this.row;
             } else {
@@ -1539,6 +1722,9 @@ export default {
                 this.row["unit_type_id"] = item.presentation
                     ? item.presentation.unit_type_id
                     : this.form_item.item.unit_type_id;
+                this.row["unit_type_label"] = item.presentation
+                    ? item.presentation.unit_type_label || item.presentation.unit_type_id
+                    : this.form_item.item.unit_type_label || this.form_item.item.unit_type_id;
 
                 this.form.items.unshift(this.row);
                 item.aux_quantity = 1;
@@ -1674,10 +1860,7 @@ export default {
                 this.establishment = response.data.establishment;
                 this.currency_types = response.data.currency_types;
                 this.user = response.data.user;
-                this.form.currency_type_id =
-                    this.currency_types.length > 0
-                        ? this.currency_types[0].id
-                        : null;
+                this.form.currency_type_id = defaultCurrencyTypeId(this.currency_types, this.configuration);
                 this.renderCategories(response.data.categories);
                 // this.currency_type = _.find(this.currency_types, {'id': this.form.currency_type_id})
                 // this.changeCurrencyType();
@@ -1714,7 +1897,7 @@ export default {
                 this.loading = true;
                 let parameters = `input_item=${this.input_item}&cat=${
                     this.category_selected
-                }`;
+                }&group_variations=1`;
 
                 await this.$http
                     .get(`/${this.resource}/search_items_cat?${parameters}`)
@@ -1742,23 +1925,28 @@ export default {
             }
         },
         async searchItemsBarcode() {
-            // console.log(query)
-            // console.log("in:" + this.input_item)
             if (this.input_item.length > 1) {
                 this.loading = true;
-                let parameters = `input_item=${this.input_item}`;
-
-                await this.$http
-                    .get(`/${this.resource}/search_items?${parameters}`)
-                    .then(response => {
-                        console.log("buah");
-                        this.items = response.data.items;
-                        this.enabledSearchItemsBarcode();
-                        this.loading = false;
-                        if (this.items.length == 0) {
-                            this.filterItems();
-                        }
+                const input_item = this.input_item;
+                try {
+                    // primero el código exacto (barcode o código interno, como en el POS principal);
+                    // si no hay coincidencia exacta se busca como siempre
+                    let response = await this.$http.get(`/${this.resource}/search_items`, {
+                        params: { input_item, exact: 1 }
                     });
+                    if (response.data.items.length == 0) {
+                        response = await this.$http.get(`/${this.resource}/search_items`, {
+                            params: { input_item }
+                        });
+                    }
+                    this.items = response.data.items;
+                    this.enabledSearchItemsBarcode();
+                    if (this.items.length == 0) {
+                        this.filterItems();
+                    }
+                } finally {
+                    this.loading = false;
+                }
             } else {
                 await this.filterItems();
             }
@@ -1783,9 +1971,14 @@ export default {
         enabledSearchItemsBarcode() {
             if (this.search_item_by_barcode) {
                 if (this.items.length == 1) {
-                    // console.log(this.items)
-                    this.clickAddItem(this.items[0], 0);
-                    this.filterItems();
+                    const item = this.items[0];
+                    // Código de una presentación: se preselecciona en el diálogo
+                    const scanned = (item.item_unit_types || []).find(u => u && u.barcode && u.barcode == this.input_item);
+
+                    if (!this.openPresentationDialog(item, 0, scanned ? scanned.id : null)) {
+                        this.clickAddItem(item, 0);
+                        this.filterItems();
+                    }
                 }
 
                 this.cleanInput();
@@ -1821,8 +2014,13 @@ export default {
             }
         },
         reloadDataCustomers(customer_id) {
+            // customer_id va como parametro para que el backend, que ahora
+            // devuelve una tanda acotada, garantice al cliente recien creado
+            // aunque no entre en el tope alfabetico.
             this.$http
-                .get(`/${this.resource}/table/customers`)
+                .get(`/${this.resource}/table/customers`, {
+                    params: { customer_id }
+                })
                 .then(response => {
                     this.all_customers = response.data;
                     this.form.customer_id = customer_id;

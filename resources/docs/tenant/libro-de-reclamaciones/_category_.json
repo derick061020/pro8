@@ -1,0 +1,10 @@
+{
+    "label": "Libro de Reclamaciones",
+    "position": 17,
+    "icon": "book",
+    "link": {
+        "type": "generated-index",
+        "slug": "libro-de-reclamaciones",
+        "description": "Todo lo del menú Libro de Reclamaciones: prepara tu libro virtual, ponlo a disposición de tus clientes y atiende cada queja o reclamo dentro del plazo de ley."
+    }
+}

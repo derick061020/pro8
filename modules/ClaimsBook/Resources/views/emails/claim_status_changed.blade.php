@@ -157,7 +157,7 @@
                           <td style="padding:16px 32px 8px;">
                             <p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;color:#6c7a8a;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px;">Resolución</p>
                             <p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#232e3c;margin:0;line-height:1.6;padding:12px;background-color:#f8fafc;border-left:3px solid {{ $data['status']['color'] ?? '#066FD1' }};border-radius:0 4px 4px 0;">
-                              {{ $data['resolution'] }}
+                              {!! nl2br(e($data['resolution'])) !!}
                             </p>
                           </td>
                         </tr>

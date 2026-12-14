@@ -1,0 +1,96 @@
+[
+  {
+    "date": "2026-11-02",
+    "title": "Importar productos con series y lotes",
+    "text": "Carga desde Excel tus productos con sus series (IMEI, número de serie) o con su lote y fecha de vencimiento, en un solo archivo.",
+    "module": "productos-inventario",
+    "image": "/docs/app/productos/img/importar-series-lotes-03.png",
+    "guide": "/docs/app/productos/importar-productos#listas-de-precios-variaciones-y-series"
+  },
+  {
+    "date": "2026-10-28",
+    "title": "Puntos y canje",
+    "text": "Tus clientes acumulan puntos con cada compra y los canjean como descuento en el POS, en boletas, facturas y notas de venta.",
+    "module": "clientes",
+    "image": "img/puntos-y-canje.png",
+    "guide": "/docs/app/ventas/casos-especiales/acumular-puntos-por-compras-y-canje"
+  },
+  {
+    "date": "2026-10-15",
+    "title": "Nota de crédito o débito de otro sistema",
+    "text": "Corrige con una nota de crédito o de débito una factura o boleta que emitiste en otro sistema: escribes su serie y número, eliges el motivo y la envías a SUNAT desde el botón Nota externa.",
+    "module": "comprobantes",
+    "image": "/docs/app/ventas/corregir-o-anular/img/nota-externa-nota.png",
+    "guide": "/docs/app/ventas/corregir-o-anular/nota-externa"
+  },
+  {
+    "date": "2026-09-09",
+    "title": "Arqueo al cerrar caja",
+    "text": "Cuentas el efectivo, el sistema calcula la diferencia y te dice si cuadra, falta o sobra.",
+    "module": "pos",
+    "image": "/docs/usuario/img/cerrar-caja-01.png",
+    "guide": "/docs/usuario/cerrar-caja"
+  },
+  {
+    "date": "2026-08-18",
+    "title": "Actualización desde el panel",
+    "text": "El sistema se actualiza desde el panel de administración, sin intervención técnica.",
+    "module": "administracion",
+    "image": "/docs/admin/panel-admin/img/actualizacion-vista-general.png",
+    "guide": "/docs/admin/panel-admin/actualizacion"
+  },
+  {
+    "date": "2026-08-17",
+    "title": "Tickets personalizables",
+    "text": "Diseña tus tickets de 80 mm y 58 mm: columnas, contenido y la nueva plantilla modern-2027.",
+    "module": "plantillas",
+    "image": "img/tickets-personalizables.png",
+    "guide": "/docs/app/configuraciones/list-settings/plantillas/Plantillas-pdf-ticket"
+  },
+  {
+    "date": "2026-08-14",
+    "title": "Dashboard configurable",
+    "text": "Los recuadros ahora son widgets que puedes ordenar y filtrar por sucursal, con modo oscuro.",
+    "module": "dashboard-reportes",
+    "image": "img/dashboard-configurable.png",
+    "guide": "/docs/app/empieza-aqui/dashboard"
+  },
+  {
+    "date": "2026-08-14",
+    "title": "WhatsApp con doble proveedor",
+    "text": "Trabaja con Evolution o WAHA y elige cuál usar en cada canal para enviar comprobantes.",
+    "module": "whatsapp",
+    "image": "img/whatsapp-doble-proveedor.png",
+    "guide": "/docs/app/configuraciones/whatsapp-bot/manual"
+  },
+  {
+    "date": "2026-08-13",
+    "title": "Tienda virtual renovada",
+    "text": "Nuevo checkout, compra sin registrarse, cupones, campañas y seguimiento de pedidos.",
+    "module": "tienda-virtual",
+    "image": "img/tienda-virtual.png",
+    "guide": "/docs/app/complementarios/tienda-virtual/configurar-mi-tienda-virtual"
+  },
+  {
+    "date": "2026-08-12",
+    "title": "Pagos en línea y links de pago",
+    "text": "Culqi, Yape con QR, Izipay y Mercado Pago integrados, y cobros enviando un enlace.",
+    "module": "pagos",
+    "image": "img/links-de-pago.png",
+    "guide": "/docs/app/configuraciones/list-settings/empresa/generador-link-pagos/Genera-el-link"
+  },
+  {
+    "date": "2026-08-08",
+    "title": "Productos con variantes",
+    "text": "Talla, color o presentación se generan solas desde los atributos y se venden en el POS y en la tienda.",
+    "module": "productos-inventario",
+    "image": "img/productos-con-variantes.png",
+    "guide": "/docs/app/configuraciones/list-settings/avanzado/variables-productos"
+  },
+  {
+    "date": "2026-07-18",
+    "title": "Marketplace",
+    "text": "Un módulo nuevo: vitrina de productos con carrito, recomendaciones y ranking, conectada a tus clientes y artículos.",
+    "module": "marketplace"
+  }
+]

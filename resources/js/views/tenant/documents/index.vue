@@ -66,6 +66,13 @@
                     class="btn btn-custom btn-sm  mt-2 me-2"
                     ><i class="fa fa-plus-circle"></i> Nuevo</a
                 >
+                <!-- nota de credito o debito de un comprobante emitido en otro sistema -->
+                <a
+                    :href="`/${resource}/note-external`"
+                    class="btn btn-custom btn-sm  mt-2 me-2"
+                    title="Nota de crédito o débito para un comprobante emitido en otro sistema"
+                    ><i class="fa fa-file-import"></i> Nota externa</a
+                >
                 <div class="btn-group flex-wrap dropdown">
                     <button
                         type="button"
@@ -189,6 +196,7 @@
                                 </template>
                             </template>
                             <th v-if="col.visible && col.key === 'user_name'" :key="col.key">Usuario</th>
+                            <th v-if="col.visible && col.key === 'source_module'" :key="col.key" class="text-center">Origen</th>
                             <th v-if="col.visible && col.key === 'exchange_rate_sale'" :key="col.key" class="text-end">T.C.</th>
                             <th v-if="col.visible && col.key === 'currency_type_id'" :key="col.key" class="text-center">Moneda</th>
                             <th v-if="col.visible && col.key === 'guides'" :key="col.key" class="text-end">Guia</th>
@@ -203,7 +211,7 @@
                             <th v-if="col.visible && col.key === 'total'" :key="col.key" class="text-end">Total</th>
                             <th v-if="col.visible && col.key === 'balance'" :key="col.key" class="text-end">Saldo</th>
                             <th v-if="col.visible && col.key === 'purchase_order'" :key="col.key" class="text-center" style="min-width: 95px;">Orden de compra</th>
-                            <th v-if="col.visible && col.key === 'downloads'" :key="col.key" class="text-center"></th>
+                            <th v-if="col.visible && col.key === 'downloads'" :key="col.key" class="text-center col-downloads"></th>
                             <th v-if="col.visible && col.key === 'actions' && typeUser != 'integrator'" :key="col.key" class="text-end"></th>
                         </template>
                     </tr>
@@ -228,9 +236,18 @@
                             </td>
                             <td v-if="col.visible && col.key === 'date_payment'" :key="col.key" class="text-center">{{ row.date_of_payment | toDate }}</td>
                             <td v-if="col.visible && col.key === 'date_of_due'" :key="col.key" class="text-center" :class="{ 'text-danger': row.balance > 0 && isDateWarning(row.date_of_due) }">{{ row.date_of_due | toDate }}</td>
-                            <td v-if="col.visible && col.key === 'customer'" :key="col.key">{{ row.customer_name }}<br /><small class="text-muted"><template v-if="row.customer_identity_document_type_description">{{ row.customer_identity_document_type_description }}: </template>{{ row.customer_number }}</small></td>
+                            <td v-if="col.visible && col.key === 'customer'" :key="col.key">
+                                <feSpecularLighting
+                                    role="button"
+                                    tabindex="0"
+                                    @keyup.enter.prevent="clickDetail(row)"
+                                >{{ row.customer_name }}</feSpecularLighting>
+                                <br /><small class="text-muted"><template v-if="row.customer_identity_document_type_description">{{ row.customer_identity_document_type_description }}: </template>{{ row.customer_number }}</small>
+                            </td>
                             <td v-if="col.visible && col.key === 'number'" :key="col.key">
-                                <span class="badge" :class="{ 'bg-invoices': row.document_type_id === '01', 'bg-tickets': row.document_type_id === '03', 'bg-credit-notes': row.document_type_id === '07' }" style="font-size: 11px;">{{ row.number }}</span>
+                                <span class="badge" :class="{ 'bg-invoices': row.document_type_id === '01', 'bg-tickets': row.document_type_id === '03', 'bg-credit-notes': row.document_type_id === '07', 'bg-debit-notes': row.document_type_id === '08' }" style="font-size: 11px; cursor: pointer;" @click="clickDetail(row)">
+                                    {{ row.number }}
+                                </span>
                             </td>
                             <td v-if="col.visible && col.key === 'notes'" :key="col.key">
                                 <template v-for="(note, i) in row.notes">
@@ -271,7 +288,7 @@
                             <!-- Campos personalizados: posición configurable vía columna virtual `personalized` (visibilidad la dicta cada field) -->
                             <template v-if="col.key === 'personalized'">
                                 <template v-for="field in customFieldColumns">
-                                    <td v-if="field.visible" :key="`cf-data-${field.id}`" class="text-start">
+                                    <td v-if="field.visible" :key="`cf-data-${field.id}`" class="text-start" @click.stop>
                                         <template v-if="isEditableCustomField(field)">
                                             <template v-if="field.type === 'text'"><el-input v-model="row.custom_fields_data[field.slug]" @blur="saveCustomFieldValue(row, field)" size="small" :placeholder="field.name"></el-input></template>
                                             <template v-else-if="field.type === 'number'"><el-input v-model.number="row.custom_fields_data[field.slug]" type="number" @blur="saveCustomFieldValue(row, field)" size="small" :placeholder="field.name"></el-input></template>
@@ -294,6 +311,7 @@
                                 </template>
                             </template>
                             <td v-if="col.visible && col.key === 'user_name'" :key="col.key">{{ row.user_name }}<br /><small v-text="row.user_email"></small></td>
+                            <td v-if="col.visible && col.key === 'source_module'" :key="col.key" class="text-center">{{ row.source_module_description }}</td>
                             <td v-if="col.visible && col.key === 'exchange_rate_sale'" :key="col.key">{{ row.exchange_rate_sale }}</td>
                             <td v-if="col.visible && col.key === 'currency_type_id'" :key="col.key" class="text-center">{{ row.currency_type_id }}</td>
                             <td v-if="col.visible && col.key === 'guides'" :key="col.key" class="text-center">
@@ -309,37 +327,70 @@
                             <td v-if="col.visible && col.key === 'total_charge'" :key="col.key" class="text-end">{{ row.currency_type_id === 'PEN' ? 'S/' : '$' }} {{ formatDecimal(row.total_charge) }}</td>
                             <td v-if="col.visible && col.key === 'total_taxed'" :key="col.key" class="text-end">{{ row.currency_type_id === 'PEN' ? 'S/' : '$' }} {{ formatDecimal(row.total_taxed) }}</td>
                             <!-- <td v-if="col.visible && col.key === 'total_igv'" :key="col.key" class="text-end">{{ row.currency_type_id === 'PEN' ? 'S/' : '$' }} {{ formatDecimal(row.total_igv) }}</td> -->
-                            <td v-if="col.visible && col.key === 'total'" :key="col.key" class="text-end">{{ row.currency_type_id === 'PEN' ? 'S/' : '$' }} {{ formatDecimal(row.total) }} <template v-if="columns.total_igv && columns.total_igv.visible"><br> <small class="text-muted">IGV {{ row.currency_type_id === 'PEN' ? 'S/' : '$' }} {{ formatDecimal(row.total_igv) }}</small></template></td>
+                            <td v-if="col.visible && col.key === 'total'" :key="col.key" class="text-end">{{ row.currency_type_id === 'PEN' ? 'S/' : '$' }} {{ formatDecimal(row.total) }} <template v-if="!isNrus && columns.total_igv && columns.total_igv.visible"><br> <small class="text-muted">IGV {{ row.currency_type_id === 'PEN' ? 'S/' : '$' }} {{ formatDecimal(row.total_igv) }}</small></template></td>
                             <td v-if="col.visible && col.key === 'balance'" :key="col.key" class="text-end" :class="{ 'text-warning': row.balance > 0, 'text-success': row.balance == 0 }">{{ row.currency_type_id === 'PEN' ? 'S/' : '$' }} {{ formatDecimal(row.balance) }}</td>
                             <td v-if="col.visible && col.key === 'purchase_order'" :key="col.key">{{ row.purchase_order }}</td>
-                            <td v-if="col.visible && col.key === 'downloads'" :key="col.key" class="text-center">
-                                <button v-if="row.has_xml" type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-info m-1__2 me-2" @click.prevent="clickDownload(row.download_xml)">XML</button>
-                                <button v-if="row.has_pdf" type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-info m-1__2 me-2" @click.prevent="clickDownload(row.download_pdf)">PDF</button>
-                                <button v-if="row.has_cdr" type="button" style="min-width: 41px" class="btn waves-effect waves-light btn-xs btn-info m-1__2 me-2" @click.prevent="clickDownload(row.download_cdr)">CDR</button>
+                            <td v-if="col.visible && col.key === 'downloads'" :key="col.key" class="text-center col-downloads" @click.stop>
+                                <button v-if="row.has_xml" type="button" style="min-width: 41px" class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2 me-2" @click.prevent="clickDownload(row.download_xml)">XML</button>
+                                <button v-if="row.has_pdf" type="button" style="min-width: 41px" class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2 me-2" @click.prevent="clickDownload(row.download_pdf)">PDF</button>
+                                <button v-if="row.has_cdr" type="button" style="min-width: 41px" class="btn btn-xs btn-info btn-shad btn-shad-text m-1__2 me-2" @click.prevent="clickDownload(row.download_cdr)">CDR</button>
                             </td>
-                            <td v-if="col.visible && col.key === 'actions' && typeUser != 'integrator'" :key="col.key" class="text-end">
+                            <td v-if="col.visible && col.key === 'actions' && typeUser != 'integrator'" :key="col.key" class="text-end" @click.stop>
                             <el-dropdown trigger="click" size="small">
                                 <el-button class="btn-dropdown">
                                     <i class="fas fa-ellipsis-v"></i>
                                     <i class="fas fa-ellipsis-h" style="display: none;"></i>
                                 </el-button>
                                 <el-dropdown-menu slot="dropdown">
+                                  <el-dropdown-item @click.native="clickDetail(row)">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-eye me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></svg>
+                                    Ver detalle
+                                  </el-dropdown-item>
+
+                                  <el-dropdown-item divided />
+                                  <!-- Descargas: en celular la columna XML/PDF/CDR se oculta
+                                       (hacía filas de ~300px) y sus acciones viven aquí -->
+                                  <el-dropdown-item
+                                    v-if="row.has_xml"
+                                    class="mobile-item-only"
+                                    @click.native="clickDownload(row.download_xml)"
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-code me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M10 13l-1 2l1 2" /><path d="M14 13l1 2l-1 2" /></svg>
+                                    Descargar XML
+                                  </el-dropdown-item>
+
+                                  <el-dropdown-item
+                                    v-if="row.has_pdf"
+                                    class="mobile-item-only"
+                                    @click.native="clickDownload(row.download_pdf)"
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-type-pdf me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4" /><path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6" /><path d="M17 18h2" /><path d="M20 15h-3v6" /><path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1z" /></svg>
+                                    Descargar PDF
+                                  </el-dropdown-item>
+
+                                  <el-dropdown-item
+                                    v-if="row.has_cdr"
+                                    class="mobile-item-only"
+                                    @click.native="clickDownload(row.download_cdr)"
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-file-check me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M9 15l2 2l4 -4" /></svg>
+                                    Descargar CDR
+                                  </el-dropdown-item>
+
                                   <el-dropdown-item
                                     v-if="configuration.permission_to_edit_cpe && row.state_type_id === '01' && userPermissionEditCpe && row.is_editable"
+                                    @click.native="go(`/documents/${row.id}/edit`)"
                                   >
-                                    <a :href="`/documents/${row.id}/edit`" style="text-decoration: none; color: inherit;">
                                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" /><path d="M16 5l3 3" /></svg>
                                       Editar
-                                    </a>
                                   </el-dropdown-item>
                               
                                   <el-dropdown-item
                                     v-else-if="row.state_type_id === '01' && userId == row.user_id && row.is_editable"
+                                    @click.native="go(`/documents/${row.id}/edit`)"
                                   >
-                                    <a :href="`/documents/${row.id}/edit`" style="text-decoration: none; color: inherit;">
                                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" /><path d="M16 5l3 3" /></svg>
                                       Editar
-                                    </a>
                                   </el-dropdown-item>
                               
                                   <el-dropdown-item
@@ -386,15 +437,18 @@
                                       "
                                   ></el-dropdown-item>
                     
-                                  <el-dropdown-item v-if="row.btn_note">
-                                    <a :href="`/${resource}/note/${row.id}`" style="text-decoration: none; color: inherit;">
+                                  <el-dropdown-item
+                                    v-if="row.btn_note"
+                                    @click.native="go(`/${resource}/note/${row.id}`)"
+                                  >
                                       <svg xmlns="http://www.w3.org/2000/svg" class="me-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M5 4v17l2 -2l2 2l2 -2l2 2l2 -2l2 2l2 -2v-17z"></path><path d="M14 8h-4"></path><path d="M14 12h-4"></path><path d="M14 16h-4"></path></svg>
                                       Nota
-                                    </a>
                                   </el-dropdown-item>
                               
-                                  <el-dropdown-item v-if="row.btn_guide">
-                                    <a :href="`/dispatches/create_new/document/${row.id}`" style="text-decoration: none; color: inherit;">
+                                  <el-dropdown-item
+                                    v-if="row.btn_guide && !isNrus"
+                                    @click.native="go(`/dispatches/create_new/document/${row.id}`)"
+                                  >
                                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-truck me-2">
                                         <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
                                         <path d="M7 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path>
@@ -402,6 +456,17 @@
                                         <path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"></path>
                                       </svg>
                                       Guía
+                                  </el-dropdown-item>
+
+                                  <el-dropdown-item v-if="row.btn_guide">
+                                    <a :href="`/dispatch_carrier/create_new/document/${row.id}`" style="text-decoration: none; color: inherit;">
+                                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-truck me-2">
+                                        <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                                        <path d="M7 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path>
+                                        <path d="M17 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path>
+                                        <path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"></path>
+                                      </svg>
+                                      Guía de Transporte
                                     </a>
                                   </el-dropdown-item>
                               
@@ -438,7 +503,7 @@
                               
                                   <el-dropdown-item 
                                     divided
-                                    v-if="row.btn_note || row.btn_guide || row.btn_constancy_detraction ||
+                                    v-if="row.btn_note || (!isNrus && row.btn_guide) || row.btn_constancy_detraction ||
                                      (isClient && !row.send_server) ||
                                       (isClient && row.send_server && (row.state_type_id === '01' || row.state_type_id === '03'))"
                                   />
@@ -466,7 +531,14 @@
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-settings me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg>
                                     Opciones
                                   </el-dropdown-item>
-                              
+
+                                  <el-dropdown-item
+                                    @click.native="clickPaymentLink(row.id)"
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-link me-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 15l6 -6" /><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464" /><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463" /></svg>
+                                    Link de pago
+                                  </el-dropdown-item>
+
                                   <el-dropdown-item
                                     v-if="row.btn_voided"
                                     @click.native="clickVoided(row.id)"
@@ -599,6 +671,7 @@
             <document-payments
                 :showDialog.sync="showDialogPayments"
                 :documentId="recordId"
+                :configuration="configuration"
             ></document-payments>
 
             <document-constancy-detraction
@@ -629,6 +702,16 @@
                 :showDialog.sync="showDialogRetention"
                 :documentId="recordId"
             ></document-retention>
+
+            <document-detail-drawer
+                :showDrawer.sync="showDetailDrawer"
+                :recordId="detailRecordId"
+                :initialRow.sync="detailInitialRow"
+                :resource="resource"
+                @voided="openVoidedFromDrawer"
+                @payments="openPaymentsFromDrawer"
+                @options="openOptionsFromDrawer"
+            ></document-detail-drawer>
         </div>
     </div>
 </template>
@@ -657,19 +740,20 @@
     width: 15px;
 }
 .bg-tickets {
-    background-color: color-mix(in srgb, var(--success) 10%, #ffffff) !important;
-    border: 1px solid var(--success);
+    background-color: color-mix(in srgb, var(--success) 6%, #ffffff) !important;
     color: var(--success);
 }
 .bg-invoices {
-    background-color: color-mix(in srgb, var(--warning) 10%, #ffffff) !important;
-    border: 1px solid var(--warning);
+    background-color: color-mix(in srgb, var(--warning) 6%, #ffffff) !important;
     color: var(--warning);
 }
 .bg-credit-notes {
-    background-color: color-mix(in srgb, var(--info) 10%, #ffffff) !important;
-    border: 1px solid var(--info);
+    background-color: color-mix(in srgb, var(--info) 6%, #ffffff) !important;
     color: var(--info);
+}
+.bg-debit-notes {
+    background-color: color-mix(in srgb, var(--purple, #6f42c1) 8%, #ffffff) !important;
+    color: var(--purple, #6f42c1);
 }
 .icon-date-issue.dot {
     width: 25px !important;
@@ -680,6 +764,19 @@
 }
 .icon-date-issue.bg-tickets {
     color: var(--success);
+}
+</style>
+<style scoped>
+.document-customer-link {
+    color: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+}
+.document-customer-link:hover,
+.document-customer-link:focus {
+    color: inherit;
+    text-decoration: underline;
+    outline: none;
 }
 </style>
 <script>
@@ -698,6 +795,7 @@ import DocumentValidate from "./partials/validate.vue";
 import MassiveValidateCpe from "../../../../../modules/ApiPeruDev/Resources/assets/js/components/MassiveValidateCPE.vue";
 import { mapActions, mapState } from "vuex/dist/vuex.mjs";
 import DocumentRetention from "./partials/retention.vue";
+import DocumentDetailDrawer from "./partials/detail-drawer.vue";
 import moment from "moment";
 
 export default {
@@ -716,8 +814,13 @@ export default {
     ],
     computed: {
         ...mapState(["config"]),
+        isNrus() {
+            return !!((this.config && this.config.is_nrus) || (this.configuration && this.configuration.is_nrus));
+        },
         orderedColumns() {
+            const nrusHidden = ['dispatch', 'guides', 'total_exportation', 'total_taxed', 'total_igv'];
             return Object.entries(this.columns)
+                .filter(([key]) => !(this.isNrus && nrusHidden.includes(key)))
                 .map(([key, col]) => ({ key, ...col }))
                 .sort((a, b) => a.order - b.order);
         },
@@ -738,7 +841,8 @@ export default {
         DocumentValidate,
         MassiveValidateCpe,
         DocumentImportExcel,
-        DocumentRetention
+        DocumentRetention,
+        DocumentDetailDrawer
     },
     data() {
         return {
@@ -752,6 +856,9 @@ export default {
             showImportSecondDialog: false,
             showImportExcelDialog: false,
             showDialogRetention: false,
+            showDetailDrawer: false,
+            detailRecordId: null,
+            detailInitialRow: null,
             resource: "documents",
             recordId: null,
             showDialogOptions: false,
@@ -771,22 +878,23 @@ export default {
                 state_type:         { title: "Estado",                         visible: true,  order: 11 },
                 personalized:       { title: "Personalizados",                 visible: true,  order: 12 },
                 user_name:          { title: "Usuario",                        visible: false, order: 13 },
-                exchange_rate_sale: { title: "Tipo de cambio",                 visible: false, order: 14 },
-                currency_type_id:   { title: "Moneda",                         visible: false, order: 15 },
-                guides:             { title: "Guias",                          visible: false, order: 16 },
-                plate_numbers:      { title: "Placa",                          visible: false, order: 17 },
-                total_exportation:  { title: "T.Exportación",                  visible: false, order: 18 },
-                total_free:         { title: "T.Gratuito",                     visible: false, order: 19 },
-                total_unaffected:   { title: "T.Inafecto",                     visible: false, order: 20 },
-                total_exonerated:   { title: "T.Exonerado",                    visible: false, order: 21 },
-                total_charge:       { title: "T.Cargos",                       visible: false, order: 22 },
-                total_taxed:        { title: "T.Gravado",                      visible: true,  order: 23 },
-                total_igv:          { title: "T.Igv",                          visible: true,  order: 24 },
-                total:              { title: "Total",                          visible: false, order: 25 },
-                balance:            { title: "Saldo",                          visible: true,  order: 26 },
-                purchase_order:     { title: "Orden de Compra",                visible: false, order: 27 },
-                downloads:          { title: "Descargas (XML/PDF/CDR)",        visible: true,  order: 28 },
-                actions:            { title: "Acciones",                       visible: true,  order: 29 },
+                source_module:      { title: "Origen",                         visible: false, order: 14 },
+                exchange_rate_sale: { title: "Tipo de cambio",                 visible: false, order: 15 },
+                currency_type_id:   { title: "Moneda",                         visible: false, order: 16 },
+                guides:             { title: "Guias",                          visible: false, order: 17 },
+                plate_numbers:      { title: "Placa",                          visible: false, order: 18 },
+                total_exportation:  { title: "T.Exportación",                  visible: false, order: 19 },
+                total_free:         { title: "T.Gratuito",                     visible: false, order: 20 },
+                total_unaffected:   { title: "T.Inafecto",                     visible: false, order: 21 },
+                total_exonerated:   { title: "T.Exonerado",                    visible: false, order: 22 },
+                total_charge:       { title: "T.Cargos",                       visible: false, order: 23 },
+                total_taxed:        { title: "T.Gravado",                      visible: true,  order: 24 },
+                total_igv:          { title: "T.Igv",                          visible: true,  order: 25 },
+                total:              { title: "Total",                          visible: false, order: 26 },
+                balance:            { title: "Saldo",                          visible: true,  order: 27 },
+                purchase_order:     { title: "Orden de Compra",                visible: false, order: 28 },
+                downloads:          { title: "Descargas (XML/PDF/CDR)",        visible: true,  order: 29 },
+                actions:            { title: "Acciones",                       visible: true,  order: 30 },
             },
             customFieldColumns: [],
             savedCustomFieldVisibilities: {},
@@ -974,6 +1082,55 @@ export default {
             this.recordId = recordId;
             this.showDialogOptions = true;
         },
+        clickPaymentLink(document_id) {
+            this.$http
+                .post(`/payment-links/store-from-document`, { document_id })
+                .then(response => {
+                    if (response.data.success) {
+                        this.showPaymentLink(response.data.data, response.data.message);
+                    } else {
+                        this.$message.error(response.data.message);
+                    }
+                })
+                .catch(error => {
+                    this.$message.error(
+                        error.response.data.message ||
+                            "No se pudo generar el link de pago"
+                    );
+                });
+        },
+        showPaymentLink(data, message) {
+            this.$alert(data.user_payment_link, message, {
+                confirmButtonText: "Copiar link",
+                showCancelButton: true,
+                cancelButtonText: "Cerrar"
+            })
+                .then(() => {
+                    this.copyToClipboard(data.user_payment_link);
+                })
+                .catch(() => {});
+        },
+        copyToClipboard(text) {
+            const input = document.createElement("textarea");
+
+            input.value = text;
+            input.setAttribute("readonly", "");
+            input.style.position = "absolute";
+            input.style.left = "-9999px";
+
+            document.body.appendChild(input);
+            input.select();
+
+            const copied = document.execCommand("copy");
+
+            document.body.removeChild(input);
+
+            if (copied) {
+                this.$message.success("Link copiado al portapapeles");
+            } else {
+                this.$message.error("No se pudo copiar el link");
+            }
+        },
         clickReStore(document_id) {
             this.$http
                 .get(`/${this.resource}/re_store/${document_id}`)
@@ -1060,9 +1217,28 @@ export default {
             this.recordId = recordId;
             this.showDialogRetention = true;
         },
+        clickDetail(row) {
+            this.detailRecordId = row.id;
+            this.detailInitialRow = { ...row };
+            this.showDetailDrawer = true;
+        },
+        openVoidedFromDrawer(recordId) {
+            this.showDetailDrawer = false;
+            this.clickVoided(recordId);
+        },
+        openPaymentsFromDrawer(recordId) {
+            this.showDetailDrawer = false;
+            this.clickPayment(recordId);
+        },
+        openOptionsFromDrawer(recordId) {
+            this.showDetailDrawer = false;
+            this.clickOptions(recordId);
+        },
         isDateWarning(date_due) {
-            let today = Date.now();
-            return moment(date_due).isBefore(today);
+            if (!date_due) return false;
+            const due = moment(date_due, ["DD-MM-YYYY", "YYYY-MM-DD", "DD/MM/YYYY", moment.ISO_8601], true);
+            if (!due.isValid()) return false;
+            return due.startOf("day").isBefore(moment().startOf("day"));
         },
         go(url) {
           window.location.href = url;

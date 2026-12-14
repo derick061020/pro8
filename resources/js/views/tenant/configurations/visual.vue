@@ -55,6 +55,39 @@
                         </a>
                     </div>
                 </div>
+
+                <div class="mt-3 outdoor-wrap">
+                    <div class="outdoor-head">
+                        <h5 class="mb-0">
+                            Modo exterior
+                            <el-tooltip
+                                class="item"
+                                content="Sube el contraste y la saturación de la pantalla para que siga siendo legible con luz del sol. Se activa solo en este equipo."
+                                effect="dark"
+                                placement="top-start"
+                            >
+                                <i class="fas fa-info-circle"></i>
+                            </el-tooltip>
+                        </h5>
+                        <el-switch
+                            v-model="outdoorMode"
+                            @change="onToggleOutdoorMode"
+                        >
+                        </el-switch>
+                    </div>
+                    <div v-if="outdoorMode" class="outdoor-levels">
+                        <button
+                            v-for="level in outdoorLevels"
+                            :key="level.key"
+                            type="button"
+                            class="outdoor-level"
+                            :class="{ 'is-active': outdoorLevel === level.key }"
+                            @click="setOutdoorLevel(level.key)"
+                        >
+                            {{ level.label }}
+                        </button>
+                    </div>
+                </div>
                 <!-- <div class="pt-3">
                     <h5>Color de fondo del sidebar</h5>
                     <div class="form-group el-custom-control">
@@ -283,43 +316,6 @@
                 </div>
 
                 <div class="pt-3 form-modern">
-                    <label class="control-label"
-                        >Visualización de productos en POS</label
-                    >
-                    <div
-                        :class="{
-                            'has-danger': errors.amount_plastic_bag_taxes
-                        }"
-                    >
-                        <el-select
-                            v-model="form.colums_grid_item"
-                            @change="submitViewPos"
-                        >
-                            <el-option
-                                label="Predeterminado"
-                                :value="2"
-                            ></el-option>
-                            <el-option
-                                label="Cómodo"
-                                :value="3"
-                            ></el-option>
-                            <el-option
-                                label="Compacto"
-                                :value="4"
-                            ></el-option>
-                            <el-option
-                                label="Apilado"
-                                :value="5"
-                            ></el-option>
-                        </el-select>
-                        <small
-                            class="form-control-feedback"
-                            v-if="errors.amount_plastic_bag_taxes"
-                            v-text="errors.amount_plastic_bag_taxes[0]"
-                        ></small>
-                    </div>
-                </div>
-                <div class="pt-3 form-modern">
                     <label class="control-label">Imagen predeterminada de productos
                         <el-tooltip class="item" content="Para un mejor resultado visual, sube una imagen cuadrada (ej. 215x215 px). Formatos permitidos: PNG o JPG."
                             effect="dark" placement="top-start">
@@ -384,6 +380,8 @@
 
 <script>
 import DialogSkins from "./partials/dialog_skins.vue";
+import { sharedGet } from "../../../helpers/shared-request";
+import { loadThemesJson, loadBlackThemesJson } from "../../../helpers/theme-json";
 export default {
     props: ["visual", "typeUser"],
     components: {
@@ -417,6 +415,13 @@ export default {
             ],
             themes: {},
             blackThemes: {},
+            outdoorMode: false,
+            outdoorLevel: 'medium',
+            outdoorLevels: [
+                { key: 'soft',   label: 'Suave' },
+                { key: 'medium', label: 'Medio' },
+                { key: 'strong', label: 'Fuerte' },
+            ],
             showWelcome: false,
             branchSelectorInSidebar: false,
             loading_submit: false,
@@ -428,13 +433,22 @@ export default {
             dialogSkinsVisible: false,
             fileName: '',
             headers:{},
+            recordLoaded: false,
+            recordRequested: false,
+            boundOpenHandler: null,
         };
     },
     async created() {
+        this.readOutdoorPreference();
         await this.loadThemes();
         await this.loadBlackThemes();
         await this.initForm();
-        await this.getRecords();
+        // Valores del layout para pintar el panel mientras llega el record
+        if (this.visual && typeof this.visual === 'object') {
+            this.visuals = Object.assign({}, this.visual);
+        }
+        // El record se pide al abrir el panel: el tema, el margen del sidebar y el
+        // panel de bienvenida ya los pinta el servidor en el layout.
     },
     computed: {
         isBlackSkinSelected() {
@@ -498,16 +512,14 @@ export default {
         },
         async loadThemes() {
             try {
-                const response = await fetch("/json/themes/themes.json?v=" + Date.now());
-                this.themes = await response.json();
+                this.themes = await loadThemesJson();
             } catch (error) {
                 console.error("Error loading themes:", error);
             }
         },
         async loadBlackThemes() {
             try {
-                const response = await fetch("/json/themes/black-themes.json?v=" + Date.now());
-                this.blackThemes = await response.json();
+                this.blackThemes = await loadBlackThemesJson();
             } catch (error) {
                 console.error("Error loading black themes:", error);
             }
@@ -541,19 +553,54 @@ export default {
 
                 // cambiar visibilidad de forma segura
                 el.style.display = this.showWelcome ? 'block' : 'none';
-                console.log('[visual] toggleWelcomeComponent: aplicada visibilidad', el.style.display);
             } catch (e) {
 
                 console.warn('[visual] toggleWelcomeComponent error:', e);
             }
         },
 
+        /**
+         * Retira una paleta inyectada previamente.
+         *
+         * Cada skin tiene su propia paleta (#theme-styles para los skins claros,
+         * #black-theme-styles para black) y son excluyentes: si no se retira la
+         * del skin anterior, sus variables siguen pisando al skin nuevo.
+         */
+        removeThemeStyleTag(id) {
+            const styleTag = document.getElementById(id);
+            if (styleTag) styleTag.remove();
+        },
+        /**
+         * Deja activa únicamente la paleta que corresponde al skin seleccionado.
+         */
+        syncThemeStyles() {
+            if (this.isBlackSkinSelected) {
+                if (this.visuals.black_theme) {
+                    this.applyBlackTheme(this.visuals.black_theme);
+                } else {
+                    this.removeThemeStyleTag("theme-styles");
+                }
+                return;
+            }
+
+            const theme = (this.visual && this.visual.sidebar_theme)
+                || (this.visuals && this.visuals.sidebar_theme);
+
+            if (theme) {
+                this.applyTheme(theme);
+            } else {
+                this.removeThemeStyleTag("black-theme-styles");
+            }
+        },
         applyTheme(theme) {
             let colors = this.themes[theme];
             if (!colors) {
                 console.error(`Theme "${theme}" not found.`);
                 return;
             }
+
+            // Las paletas son excluyentes: al aplicar la clara se retira la de black.
+            this.removeThemeStyleTag("black-theme-styles");
             // Normaliza la estructura anidada de themes.json (ej. "white" -> { light, default })
             if (typeof colors === 'object' && !colors['--primary-color']) {
                 colors = colors.default || colors.light || colors;
@@ -583,6 +630,9 @@ export default {
                 console.error(`Black theme "${theme}" not found.`);
                 return;
             }
+
+            // Las paletas son excluyentes: al aplicar la de black se retira la clara.
+            this.removeThemeStyleTag("theme-styles");
 
             let styleTag = document.getElementById("black-theme-styles");
             if (!styleTag) {
@@ -633,7 +683,76 @@ export default {
                 htmlElement.classList.remove('sidebar-left-floating');
             }
         },
+        readOutdoorPreference() {
+            const defaults = (window.vc_outdoor && window.vc_outdoor.defaults) || {};
+            let mode = !!defaults.mode;
+            let level = defaults.level || 'medium';
+
+            try {
+                const storedMode = localStorage.getItem('outdoor_mode');
+                const storedLevel = localStorage.getItem('outdoor_level');
+
+                if (storedMode !== null) {
+                    mode = storedMode === 'true';
+                }
+                if (this.outdoorLevels.some(l => l.key === storedLevel)) {
+                    level = storedLevel;
+                }
+            } catch (e) {
+                
+            }
+
+            const htmlElement = document.documentElement;
+            if (htmlElement.classList.contains('outdoor-mode')) {
+                mode = true;
+                const active = this.outdoorLevels.find(l => htmlElement.classList.contains(`outdoor-${l.key}`));
+                if (active) level = active.key;
+            }
+
+            this.outdoorMode = mode;
+            this.outdoorLevel = level;
+        },
+        applyOutdoor() {
+            if (window.vc_outdoor && typeof window.vc_outdoor.apply === 'function') {
+                window.vc_outdoor.apply(this.outdoorMode, this.outdoorLevel);
+                return;
+            }
+
+            const htmlElement = document.documentElement;
+            this.outdoorLevels.forEach(l => htmlElement.classList.remove(`outdoor-${l.key}`));
+
+            if (this.outdoorMode) {
+                htmlElement.classList.add('outdoor-mode', `outdoor-${this.outdoorLevel}`);
+            } else {
+                htmlElement.classList.remove('outdoor-mode');
+            }
+        },
+        persistOutdoor() {
+            try {
+                localStorage.setItem('outdoor_mode', this.outdoorMode ? 'true' : 'false');
+                localStorage.setItem('outdoor_level', this.outdoorLevel);
+            } catch (e) {
+
+            }
+
+            if (!this.visuals || !Object.keys(this.visuals).length) return;
+
+            this.$set(this.visuals, 'outdoor_mode', this.outdoorMode);
+            this.$set(this.visuals, 'outdoor_level', this.outdoorLevel);
+            this.submit();
+        },
+        onToggleOutdoorMode() {
+            this.applyOutdoor();
+            this.persistOutdoor();
+        },
+        setOutdoorLevel(level) {
+            if (this.outdoorLevel === level) return;
+            this.outdoorLevel = level;
+            this.applyOutdoor();
+            this.persistOutdoor();
+        },
         submitSidebarMode(mode) {
+            if (!this.recordLoaded) return;
             if (mode) {
                 this.form.sidebar_mode = mode;
             }
@@ -677,9 +796,16 @@ export default {
                 sidebar_mode: "light"
             };
         },
+        ensureRecords() {
+            if (this.recordRequested) return;
+            this.recordRequested = true;
+            this.getRecords();
+        },
         async getRecords() {
-            this.$http.get(`/${this.resource}/record`).then(response => {
+            // Compartida con otros componentes que piden el record al cargar la página.
+            sharedGet(this.$http, `/${this.resource}/record`).then(response => {
                 if (response.data !== "") {
+                    this.recordLoaded = true;
                     this.visuals = response.data.data.visual;
                     this.form = response.data.data;
                     this.skins = response.data.data.skins;
@@ -698,6 +824,15 @@ export default {
                         this.$set(this.visuals, 'black_theme', 'default');
                     }
 
+                    if (typeof this.visuals.outdoor_mode === 'undefined') {
+                        this.$set(this.visuals, 'outdoor_mode', false);
+                    }
+
+                    if (!this.visuals.outdoor_level) {
+                        this.$set(this.visuals, 'outdoor_level', 'medium');
+                    }
+
+
                     if (typeof this.visuals.show_welcome_panel === 'undefined') {
                         this.$set(this.visuals, 'show_welcome_panel', false);
                     }
@@ -711,21 +846,22 @@ export default {
 
                     this.branchSelectorInSidebar = !!this.visuals.branch_selector_in_sidebar;
 
-                    if (this.visual.sidebar_theme) {
-                        this.applyTheme(this.visual.sidebar_theme);
-                    }
-
-                    if (this.visuals.black_theme) {
-                        this.applyBlackTheme(this.visuals.black_theme);
-                    }
+                    // Sólo la paleta del skin activo: antes se aplicaban las dos
+                    // y la del skin anterior seguía pisando al nuevo.
+                    this.syncThemeStyles();
 
                     if (!this.form.colums_grid_item) {
                         this.form.colums_grid_item = 2;
                     }
                 }
+            }).catch(() => {
+                // Permite reintentar al volver a abrir el panel
+                this.recordRequested = false;
             });
         },
         submit() {
+            // Sin el record cargado se enviarían ajustes incompletos
+            if (!this.recordLoaded) return;
             this.visuals.navbar = "fixed";
             this.$http
                 .post(`/${this.resource}/visual_settings`, this.visuals)
@@ -748,6 +884,7 @@ export default {
                 });
         },
         submitForm() {
+            if (!this.recordLoaded) return;
             this.loading_submit = true;
             this.$http
                 .post(`/${this.resource}`, this.form)
@@ -771,6 +908,7 @@ export default {
                 });
         },
         submitViewPos() {
+            if (!this.recordLoaded) return;
             this.loading_submit = true;
             this.$http
                 .post(`/${this.resource}`, this.form)
@@ -806,7 +944,25 @@ export default {
             }
         }
     },
-    mounted() {}
+    mounted() {
+        // Fase de captura en window: custom.js corta la propagación del click en document
+        this.boundOpenHandler = (event) => {
+            const trigger = event.target && event.target.closest
+                ? event.target.closest('.style-switcher-open')
+                : null;
+
+            if (trigger && !trigger.classList.contains('close-config')) {
+                this.ensureRecords();
+            }
+        };
+        window.addEventListener('click', this.boundOpenHandler, true);
+    },
+    beforeDestroy() {
+        if (this.boundOpenHandler) {
+            window.removeEventListener('click', this.boundOpenHandler, true);
+            this.boundOpenHandler = null;
+        }
+    }
 };
 </script>
 <style lang="scss">
@@ -912,6 +1068,64 @@ export default {
     width: 17px;
     height: 17px;
     flex-shrink: 0;
+}
+
+/* ===== Modo exterior (contraste/saturación para pantallas al sol) ===== */
+.outdoor-wrap h5 {
+    font-size: 14px;
+    font-weight: 600;
+    color: inherit;
+}
+.outdoor-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.outdoor-head i {
+    font-size: 12px;
+    opacity: .55;
+    margin-left: 3px;
+    cursor: help;
+}
+.outdoor-levels {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin-top: 10px;
+    background: rgba(130, 130, 130, .14);
+    border-radius: 12px;
+}
+.outdoor-level {
+    flex: 1 1 0;
+    padding: 8px 6px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    color: inherit;
+    opacity: .6;
+    cursor: pointer;
+    user-select: none;
+    transition: background .18s ease, opacity .18s ease, box-shadow .18s ease, color .18s ease;
+}
+.outdoor-level:hover {
+    opacity: 1;
+}
+.outdoor-level.is-active {
+    background: var(--black-vivid, var(--primary-color));
+    color: #fff !important;
+    opacity: 1;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+    cursor: default;
+}
+.outdoor-hint {
+    display: block;
+    margin-top: 8px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    opacity: .6;
 }
 
 /* ===== Selector de temas tipo campo desplegable (adaptativo) ===== */

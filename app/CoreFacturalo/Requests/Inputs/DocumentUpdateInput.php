@@ -3,6 +3,7 @@
 namespace App\CoreFacturalo\Requests\Inputs;
 
 use App\CoreFacturalo\Requests\Inputs\Common\ActionInput;
+use App\CoreFacturalo\Requests\Inputs\Common\ItemAttributeInput;
 use App\CoreFacturalo\Requests\Inputs\Common\EstablishmentInput;
 use App\CoreFacturalo\Requests\Inputs\Common\LegendInput;
 use App\CoreFacturalo\Requests\Inputs\Common\PersonInput;
@@ -55,7 +56,7 @@ class DocumentUpdateInput
             $data_json = Functions::valueKeyInArray($inputs, 'data_json');
         }
 
-        return [
+        $document_data = [
             'id' => $inputs['id'],
             'type' => $inputs['type'],
             'group_id' => $inputs['group_id'],
@@ -143,6 +144,14 @@ class DocumentUpdateInput
             'seller_id' => Functions::valueKeyInArray($inputs, 'seller_id'),
 
         ];
+
+        // con detracción, el neto pendiente se recalcula en backend; sin ella no se toca el campo
+        $total_pending_payment = DocumentInput::totalPendingWithDetraction($inputs);
+        if ($total_pending_payment !== null) {
+            $document_data['total_pending_payment'] = $total_pending_payment;
+        }
+
+        return $document_data;
     }
 
     private static function items($inputs)
@@ -182,6 +191,8 @@ class DocumentUpdateInput
                         
                         'exchanged_for_points' => $row['item']['exchanged_for_points'] ?? false,
                         'used_points_for_exchange' => $row['item']['used_points_for_exchange'] ?? null,
+                        'points_redeemed' => $row['item']['points_redeemed'] ?? null,
+                        'points_discount' => $row['item']['points_discount'] ?? null,
 
                     ],
                     'quantity' => $row['quantity'],
@@ -244,8 +255,13 @@ class DocumentUpdateInput
                     $description = $row['description'];
                     $value = array_key_exists('value', $row) ? $row['value'] : null;
                     $start_date = array_key_exists('start_date', $row) ? $row['start_date'] : null;
-                    $end_date = array_key_exists('start_date', $row) ? $row['start_date'] : null;
+                    $end_date = array_key_exists('end_date', $row) ? $row['end_date'] : null;
                     $duration = array_key_exists('duration', $row) ? $row['duration'] : null;
+                    $normalized = ItemAttributeInput::normalize(compact('attribute_type_id', 'description', 'value', 'start_date', 'end_date', 'duration'));
+                    $value = $normalized['value'];
+                    $start_date = $normalized['start_date'];
+                    $end_date = $normalized['end_date'];
+                    $duration = $normalized['duration'];
                     $sub_value = array_key_exists('sub_value', $row) ? $row['sub_value'] : null;
                     $attribute_values_id = array_key_exists('attribute_values_id', $row) ? $row['attribute_values_id'] : null;
 
@@ -277,9 +293,12 @@ class DocumentUpdateInput
                 foreach ($inputs['charges'] as $row) {
                     $charge_type_id = $row['charge_type_id'];
                     $description = $row['description'];
-                    $factor = $row['factor'];
-                    $amount = $row['amount'];
-                    $base = $row['base'];
+                    // Cast defensivo: un factor/base nulo o vacio (fila sin
+                    // montos, cliente de API) se serializa como tag vacio en el
+                    // XML y SUNAT rechaza el comprobante.
+                    $factor = (float) ($row['factor'] ?? 0);
+                    $amount = (float) ($row['amount'] ?? 0);
+                    $base = (float) ($row['base'] ?? 0);
 
                     $charges[] = [
                         'charge_type_id' => $charge_type_id,
@@ -305,9 +324,12 @@ class DocumentUpdateInput
                 foreach ($inputs['discounts'] as $row) {
                     $discount_type_id = $row['discount_type_id'];
                     $description = $row['description'];
-                    $factor = $row['factor'];
-                    $amount = $row['amount'];
-                    $base = $row['base'];
+                    // Cast defensivo: un factor/base nulo o vacio (fila sin
+                    // montos, cliente de API) se serializa como tag vacio en el
+                    // XML y SUNAT rechaza el comprobante.
+                    $factor = (float) ($row['factor'] ?? 0);
+                    $amount = (float) ($row['amount'] ?? 0);
+                    $base = (float) ($row['base'] ?? 0);
                     $is_amount = $row['is_amount'] ?? null; //registra si el descuento fue por monto o porcentaje
 
                     $discounts[] = [
@@ -335,8 +357,9 @@ class DocumentUpdateInput
                 foreach ($inputs['prepayments'] as $row) {
                     $number = $row['number'];
                     $document_type_id = $row['document_type_id'];
-                    $amount = $row['amount'];
-                    $total = $row['total'];
+                    // Mismo motivo: cbc:PaidAmount no puede ir vacio.
+                    $amount = (float) ($row['amount'] ?? 0);
+                    $total = (float) ($row['total'] ?? 0);
 
                     $prepayments[] = [
                         'number' => $number,
@@ -430,7 +453,7 @@ class DocumentUpdateInput
 
             $detraction_type_id = $detraction['detraction_type_id'];
             $percentage = $detraction['percentage'];
-            $amount = $detraction['amount'];
+            $amount = DocumentInput::normalizeDetractionAmount($detraction['amount']);
             $payment_method_id = $detraction['payment_method_id'];
             $bank_account = $detraction['bank_account'];
 

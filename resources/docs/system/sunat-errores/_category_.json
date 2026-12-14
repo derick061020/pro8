@@ -1,0 +1,9 @@
+{
+  "label": "Errores SUNAT",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "slug": "sunat-errores",
+    "description": "Códigos de error, rechazo y observación de SUNAT y OSE, agrupados por tipo y categoría."
+  }
+}

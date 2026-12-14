@@ -12,9 +12,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
-if ($hostname) {
-    Route::domain($hostname->fqdn)->group(function() {
+    Route::middleware('tenant.required')->group(function() {
 
         Route::get('/restaurant/list-waiter', 'WaiterController@listRecords');
 
@@ -70,11 +68,15 @@ if ($hostname) {
 
             // Print Orders
             Route::prefix('print-orders')->group(function() {
+                Route::get('/', 'PrintOrderController@index');
                 Route::post('/', 'PrintOrderController@store');
-                Route::put('{id}', 'PrintOrderController@update');
+                // BuhoPrinter anterior lo pide al reconectarse a Redis: responde vacío
                 Route::get('pending', 'PrintOrderController@pending');
+                // Reporte del agente o del navegador, PDF para reintentar y descartar
+                Route::post('{uuid}/attempts', 'PrintOrderController@reportAttempt');
+                Route::get('{uuid}/pdf', 'PrintOrderController@pdf');
+                Route::post('{uuid}/dismiss', 'PrintOrderController@dismiss');
             });
         });
 
     });
-}

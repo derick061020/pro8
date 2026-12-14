@@ -83,6 +83,8 @@
                             <el-dropdown v-if="row.status !== 'cancelada'" trigger="click" @command="handleCommand($event, row)">
                                 <el-button class="btn-dropdown">
                                     <i class="fas fa-ellipsis-v"></i>
+                                    <!-- La piel "black" oculta fa-ellipsis-v y muestra este (igual que las demás listas) -->
+                                    <i class="fas fa-ellipsis-h" style="display: none;"></i>
                                 </el-button>
                                 <template #dropdown>
                                     <el-dropdown-menu>
@@ -178,6 +180,7 @@ import CustomersForm from './form.vue'
 import DataTable from '../components/PaymentsDataTable.vue'
 import {deletable} from '../../../../../../resources/js/mixins/deletable'
 import {exchangeRate} from "../../../../../../resources/js/mixins/functions";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
     props: [
@@ -186,7 +189,8 @@ export default {
     ],
     mixins: [
         deletable,
-        exchangeRate
+        exchangeRate,
+        decimalQuantity
     ],
     components: {
         CustomersForm,
@@ -218,7 +222,8 @@ export default {
     created() {
         this.loadConfiguration()
 
-        this.$store.commit('setItemSearchExtraParameters', {'only_service': 1});
+        // como en los planes, la suscripción acepta productos y servicios
+        this.$store.commit('setItemSearchExtraParameters', {'only_service': 0});
         this.$store.commit('setConfiguration', this.configuration)
         this.$store.commit('setResource', 'payments')
         this.$store.commit('setFormData', {})
@@ -280,6 +285,8 @@ export default {
                     if (response.data.success) {
                         this.$message.success(response.data.message);
                         this.$eventHub.$emit('reloadData');
+                    } else {
+                        this.$message.error(response.data.message);
                     }
                 })
         },
@@ -304,7 +311,7 @@ export default {
             }
             if (command === 'paused') {
                 this.$confirm(
-                    'Al suspender la suscripción se seguirán generando nuevos cobros. Si no deseas más cobros, debes finalizarla.',
+                    'Al suspender la suscripción no se generarán nuevos cobros ni recordatorios hasta que la actives de nuevo; al activarla, los cobros se reprograman desde esa fecha. Si no deseas más cobros, finalízala.',
                     'Suspender suscripción',
                     {
                         confirmButtonText: 'Solo suspender',
@@ -368,9 +375,7 @@ export default {
         // Formatea el monto como "S/ X,XXX.XX" o "–"
         formatAmount(total) {
             if (!total || parseFloat(total) === 0) return '–';
-            return 'S/ ' + parseFloat(total)
-                .toFixed(2)
-                .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            return 'S/ ' + this.formatDecimal(parseFloat(total));
         },
     }
 }

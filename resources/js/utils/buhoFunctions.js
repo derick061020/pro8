@@ -13,6 +13,8 @@ let _buhoPort        = null;
 let _buhoActive      = false;
 let _printerName     = null;
 let _clientPublicIp  = null;
+// Escaneo en curso: llamadas concurrentes comparten el mismo recorrido de puertos
+let _connectingPromise = null;
 
 // --------------------------------------------------------------------------
 // Utilitaria interna: construye la URL base según el puerto activo
@@ -69,7 +71,15 @@ export function getClientPublicIp() {
 // Recorre los puertos hasta encontrar un agente activo.
 // Actualiza _buhoPort, _buhoActive y carga la impresora por defecto.
 // --------------------------------------------------------------------------
-export async function startConnection() {
+export function startConnection() {
+    if (_connectingPromise) return _connectingPromise;
+    _connectingPromise = _scanPorts().finally(() => {
+        _connectingPromise = null;
+    });
+    return _connectingPromise;
+}
+
+async function _scanPorts() {
     _buhoActive = false;
     _buhoPort   = null;
 
@@ -170,11 +180,14 @@ export async function getBuhoPrintersWithDefaults() {
 // config: { printer: string }
 // printData: array de items con { type, format, data } — compatible con qz.print()
 //   Solo se procesan items de tipo PDF base64.
+// Retorna los job_id que aceptó el agente, para consultar después cómo terminó
+// cada uno con waitBuhoJob().
 // --------------------------------------------------------------------------
 export async function buhoPrint(config, printData) {
+    const jobIds = [];
     if (!_buhoActive) {
         console.warn('[BuhoPrinter] No hay conexión activa. Impresión cancelada.');
-        return;
+        return jobIds;
     }
 
     for (const item of printData) {
@@ -200,7 +213,38 @@ export async function buhoPrint(config, printData) {
             const text = await res.text();
             throw new Error(`[BuhoPrinter] Error en /print: ${res.status} — ${text}`);
         }
+
+        const accepted = await res.json().catch(() => null);
+        if (accepted?.job_id) jobIds.push(accepted.job_id);
     }
+    return jobIds;
+}
+
+// --------------------------------------------------------------------------
+// waitBuhoJob
+// Espera a que el agente termine un trabajo y dice cómo acabó:
+//   { status: 'printed' }                 salió por la impresora
+//   { status: 'error', error: '...' }     no se pudo imprimir, con el motivo
+//   { status: 'queued' }                  sigue sin terminar tras la espera
+//   { status: 'unknown' }                 el agente no informa resultados
+// BuhoPrinter para Android (0.1.4 o posterior) responde /print en cuanto acepta el
+// trabajo y expone el resultado en GET /jobs/{id}. El agente de Windows y las
+// versiones anteriores no tienen esa ruta: ahí se obtiene 'unknown'.
+// --------------------------------------------------------------------------
+export async function waitBuhoJob(jobId) {
+    const base = _baseUrl();
+    // Cada consulta espera hasta 25 s en el agente; 4 vueltas cubren un ticket largo
+    for (let i = 0; i < 4; i++) {
+        try {
+            const res = await fetch(`${base}/jobs/${encodeURIComponent(jobId)}?wait=25`);
+            if (!res.ok) return { status: 'unknown' };
+            const job = await res.json();
+            if (job.status !== 'queued') return job;
+        } catch {
+            return { status: 'unknown' };
+        }
+    }
+    return { status: 'queued' };
 }
 
 // --------------------------------------------------------------------------
@@ -211,11 +255,11 @@ export async function buhoPrint(config, printData) {
 export async function buhoFetchAndPrint(url, config = null) {
     if (!url) {
         console.warn('[BuhoPrinter] buhoFetchAndPrint: URL vacía, se omite.');
-        return;
+        return [];
     }
     if (!_buhoActive) {
         console.warn('[BuhoPrinter] No hay conexión activa. Impresión cancelada.');
-        return;
+        return [];
     }
 
     // Descarga el PDF como ArrayBuffer
@@ -236,7 +280,7 @@ export async function buhoFetchAndPrint(url, config = null) {
     const base64Data = btoa(binary);
 
     const cfg = config ?? getUpdatedConfig();
-    await buhoPrint(cfg, [{ type: 'pdf', format: 'base64', data: base64Data }]);
+    return buhoPrint(cfg, [{ type: 'pdf', format: 'base64', data: base64Data }]);
 }
 
 // --------------------------------------------------------------------------

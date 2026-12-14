@@ -1,5 +1,5 @@
 <template>
-    <el-dialog :title="titleDialog"
+    <el-dialog :title="isUpdateItem ? 'Editar Producto o Servicio' : titleDialog"
                :visible="showDialog"
                :close-on-click-modal="false"
                :close-on-press-escape="false"
@@ -34,7 +34,7 @@
             </div>
         </div>
 
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="clickAddItem">
             <div class="form-body row">
                 <!-- <div class="col-md-12">
@@ -56,30 +56,80 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-plus"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>
                             </span>
                         </label>
-                        <el-select 
+                        <el-select
+                                   ref="selectSearchNormal"
                                    v-model="form.item_id"
                                    :loading="loading_search"
                                    :remote-method="searchRemoteItems"
                                    filterable
                                    placeholder="Buscar"
+                                   popper-class="el-select-items"
                                    remote
                                    @change="changeItem"
-                                   :disabled="search_item_by_barcode"
+                                   :disabled="search_item_by_barcode || isUpdateItem"
                         >
-                            <el-tooltip
-                                v-for="option in items"
-                                :key="option.id"
-                                placement="left">
-                                <div
-                                    slot="content"
-                                    v-html="ItemSlotTooltipView(option)"
-                                ></div>
-                                <el-option
-                                    :label="ItemOptionDescriptionView(option)"
-                                    :value="option.id"
-                                ></el-option>
-
-                            </el-tooltip>
+                            <template v-for="option in items">
+                                <el-tooltip
+                                    :key="option.id"
+                                    :disabled="option.variations_count > 0"
+                                    placement="left">
+                                    <div
+                                        slot="content"
+                                        v-html="ItemSlotTooltipView(option)"
+                                    ></div>
+                                    <el-option
+                                        :label="ItemOptionDescriptionView(option)"
+                                        :value="option.id"
+                                    >
+                                        <div v-if="option.variations_count > 0"
+                                             class="d-flex align-items-center justify-content-between"
+                                             @click.stop="toggleExpandVariations(option)">
+                                            <span>
+                                                {{ ItemOptionDescriptionView(option) }}
+                                                <el-tag type="info">{{ option.variations_count }} variaciones</el-tag>
+                                            </span>
+                                            <span class="d-flex align-items-center">
+                                                <small class="me-2">Stock en variaciones: {{ formatVariationStock(variationsTotalStock(option)) }}</small>
+                                                <i :class="expanded_parent_ids.includes(option.id) ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
+                                            </span>
+                                        </div>
+                                    </el-option>
+                                </el-tooltip>
+                                <template v-if="option.variations_count > 0 && expanded_parent_ids.includes(option.id)">
+                                    <template v-for="group in variationGroups(option)">
+                                        <div v-if="group.name"
+                                             :key="'variation-group-' + option.id + '-' + group.key"
+                                             class="variation-group-header">
+                                            <span v-if="group.color"
+                                                  class="variation-group-header__dot"
+                                                  :style="{ background: group.color }"></span>
+                                            <span class="variation-group-header__name">{{ group.name }}</span>
+                                            <small>{{ formatVariationStock(group.stock) }} en stock</small>
+                                        </div>
+                                        <el-option
+                                            v-for="variation in group.variations"
+                                            :key="'variation-' + variation.id"
+                                            :label="variation.description"
+                                            :value="variation.id"
+                                            class="variation-child-option"
+                                        >
+                                            <div class="d-flex align-items-center justify-content-between"
+                                                 @click.stop="selectVariation(variation)">
+                                                <span class="d-flex align-items-center">
+                                                    <variation-chips v-if="variation.rest_attributes.length"
+                                                                     :attributes="variation.rest_attributes"></variation-chips>
+                                                    <template v-else>{{ variation.variation_label || variation.description }}</template>
+                                                    <small class="text-soft ms-2">{{ variation.internal_id }}<template v-if="variation.barcode"> · {{ variation.barcode }}</template></small>
+                                                </span>
+                                                <span class="text-end variation-child-option__price">
+                                                    {{ option.currency_type_symbol }} {{ variation.purchase_unit_price }}
+                                                    <small class="d-block">Stock: {{ formatVariationStock(variation.stock) }}</small>
+                                                </span>
+                                            </div>
+                                        </el-option>
+                                    </template>
+                                </template>
+                            </template>
                             <template slot="empty">
                                 <p v-if="loading_search" class="el-select-dropdown__empty">
                                     Cargando...
@@ -170,7 +220,7 @@
                                     <div :class="showCurrencySelector ? 'col-9' : 'col-12'">
                                         <div class="form-group">
                                             <el-input v-if="form.item.currency_type_id !== undefined"
-                                                      v-model="form.unit_price"
+                                                      v-model="form.unit_price" decimal
                                                       class="input-with-select"
                                                       :filterable="false"
                                             >
@@ -200,7 +250,7 @@
                                         <i class="fa fa-info-circle"></i>
                                     </el-tooltip>
                                 </label>
-                                <el-input v-model="sale_unit_price"></el-input>
+                                <el-input v-model="sale_unit_price" decimal></el-input>
                                 <small v-if="errors.sale_unit_price"
                                        class="form-control-feedback"
                                        v-text="errors.sale_unit_price[0]"></small>
@@ -311,25 +361,156 @@
                                        v-text="errors.lot_code[0]"></small>
                             </div>
                         </div>
-                        
+
+                        <!-- Presentaciones: elegir en qué presentación se compra (la cantidad se multiplica por el factor) -->
+                        <div v-if="form.item_id && form.item.item_unit_types && form.item.item_unit_types.length > 0"
+                             class="col-md-12 mt-2">
+                            <div class="table-responsive purchase-price-list">
+                                <h5 class="separator-title">
+                                    Comprar por presentación
+                                    <el-tooltip class="item"
+                                                content="Elige una presentación para que cada unidad comprada ingrese al almacén multiplicada por su factor."
+                                                effect="dark"
+                                                placement="top">
+                                        <i class="fa fa-info-circle"></i>
+                                    </el-tooltip>
+                                </h5>
+                                <table class="table">
+                                    <thead class="bg-light">
+                                    <tr>
+                                        <th class="text-center">Unidad</th>
+                                        <th class="text-center">Descripción</th>
+                                        <th class="text-center">Factor</th>
+                                        <th class="text-center"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr v-for="(row, index) in form.item.item_unit_types"
+                                        :key="'presentation-' + index"
+                                        :class="{'presentation-selected': isSelectedPresentation(row)}">
+                                        <td class="text-center align-middle">{{ row.unit_type_label || row.unit_type_id }}</td>
+                                        <td class="text-center align-middle">{{ row.description }}</td>
+                                        <td class="text-center align-middle">{{ row.quantity_unit }}</td>
+                                        <td class="text-center align-middle">
+                                            <el-button size="small"
+                                                       :type="isSelectedPresentation(row) ? 'primary' : 'default'"
+                                                       @click.prevent="selectPresentation(row)">
+                                                {{ isSelectedPresentation(row) ? 'Seleccionada' : 'Seleccionar' }}
+                                            </el-button>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                                <div v-if="hasSelectedPresentation" class="alert alert-info py-2 mb-0">
+                                    Comprando en presentación <b>{{ item_unit_type.description }}</b>
+                                    (factor {{ item_unit_type.quantity_unit }}):
+                                    {{ form.quantity }} × {{ item_unit_type.quantity_unit }}
+                                    = <b>{{ presentationStockQuantity }}</b> unidades ingresan al almacén.
+                                    El precio unitario es por cada <b>{{ item_unit_type.description }}</b>.
+                                    <a href="#" class="ms-2" @click.prevent="clearPresentation">Quitar presentación</a>
+                                </div>
+                            </div>
+                        </div>
+
                         <div v-if="config.edit_name_product"
                             class="col-md-12 col-sm-12 mt-2">
                             <div class="form-group">
                                 <label class="control-label">Nombre producto en PDF</label>
                                 <vue-ckeditor
-                                    v-model="form.name_product_pdf"
+                                    v-if="showDialog"
+                                    ref="namePdfEditor"
+                                    :value="form.name_product_pdf"
                                     :editors="editors"
-                                    type="classic"></vue-ckeditor>
+                                    type="classic"
+                                    @input="onNameProductPdfInput"
+                                    @ready="onNamePdfEditorReady"
+                                    @keydown.native="onNamePdfUserEdit"
+                                    @mousedown.native="onNamePdfUserEdit"
+                                    @focusin.native="onNamePdfUserEdit"
+                                    @focusout.native="onNamePdfUserBlur"
+                                ></vue-ckeditor>
                             </div>
                         </div>
 
                     </div>
 
                 </el-tab-pane>
+                <el-tab-pane
+                    v-if="canEditPresentations"
+                    name="second">
+                    <span slot="label">Presentaciones</span>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h5 class="separator-title mt-0">
+                                Listado de precios
+                                <el-tooltip class="item"
+                                            content="Aplica para realizar compra/venta en presentacion de diferentes precios y/o cantidades"
+                                            effect="dark"
+                                            placement="top">
+                                    <i class="fa fa-info-circle"></i>
+                                </el-tooltip>
+                            </h5>
+                        </div>
+                        <div v-if="form.item.item_unit_types && form.item.item_unit_types.length > 0"
+                             class="col-md-12">
+                            <div class="table-responsive table-list-prices">
+                                <table class="table table-sm mb-0">
+                                    <thead class="bg-light">
+                                    <tr>
+                                        <th style="width: 50px;"></th>
+                                        <th class="text-center">Unidad</th>
+                                        <th class="text-center">Descripción</th>
+                                        <th class="text-center">
+                                            Factor
+                                            <el-tooltip class="item"
+                                                        content="Cantidad de unidades"
+                                                        effect="dark"
+                                                        placement="top">
+                                                <i class="fa fa-info-circle"></i>
+                                            </el-tooltip>
+                                        </th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template v-for="(row, index) in form.item.item_unit_types">
+                                            <tr :key="'unit-' + index" class="border-0 border-bottom-prices-list">
+                                                <td class="text-center align-middle">
+                                                    <button
+                                                        type="button"
+                                                        class="btn p-0 btn-dropdown-toggle btn-chevron"
+                                                        :class="{'rotated': row.showPrices === true}"
+                                                        @click.prevent="togglePrices(row)"
+                                                    >
+                                                        <i class="fa fa-chevron-right"></i>
+                                                    </button>
+                                                </td>
+                                                <td class="text-center align-middle">{{ row.unit_type_label || row.unit_type_id }}</td>
+                                                <td class="text-center align-middle">{{ row.description }}</td>
+                                                <td class="text-center align-middle">{{ row.quantity_unit }}</td>
+                                            </tr>
+                                            <tr
+                                                v-show="row.showPrices === true"
+                                                :key="'prices-' + index"
+                                                class="prices-row"
+                                            >
+                                                <td></td>
+                                                <td colspan="3" class="pt-0 pb-2 td-prices-list">
+                                                    <ItemPricesTable v-model="row.prices"/>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div v-else class="col-md-12 text-soft">
+                            El producto no tiene presentaciones.
+                        </div>
+                    </div>
+                </el-tab-pane>
                 <!-- Almacenes -->
                 <el-tab-pane
-                    v-show="form.item.item_warehouse_prices !== undefined && form.item.item_warehouse_prices.length > 0 && canEditPrice === true"
-                    class
+                    v-if="canEditWarehousePrices"
                     name="third">
                     <span slot="label">Precios por almacén</span>
                     <div class="row">
@@ -412,9 +593,9 @@
                                                     <el-input v-model="row.percentage"></el-input>
                                                 </td>
                                                 <td>
-                                                    <button class="btn btn-danger"
+                                                    <button class="btn btn-xs btn-danger btn-shad"
                                                             type="button"
-                                                            @click.prevent="clickRemoveDiscount(index)">x
+                                                            @click.prevent="clickRemoveDiscount(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -457,9 +638,9 @@
                                                     <el-input v-model="row.percentage"></el-input>
                                                 </td>
                                                 <td>
-                                                    <button class="btn btn-danger"
+                                                    <button class="btn btn-xs btn-danger btn-shad"
                                                             type="button"
-                                                            @click.prevent="clickRemoveCharge(index)">x
+                                                            @click.prevent="clickRemoveCharge(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -499,9 +680,9 @@
                                                     <el-input v-model="row.value"></el-input>
                                                 </td>
                                                 <td>
-                                                    <button class="btn btn-danger"
+                                                    <button class="btn btn-xs btn-danger btn-shad"
                                                             type="button"
-                                                            @click.prevent="clickRemoveAttribute(index)">x
+                                                            @click.prevent="clickRemoveAttribute(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -514,13 +695,6 @@
                             </el-collapse>
                     </div>
                 </div>
-            </div>
-            <div class="form-actions text-end pt-2">
-                <el-button class="second-buton me-2" @click.prevent="handleCloseDialog()">Cerrar</el-button>
-                <el-button v-if="form.item_id"
-                           native-type="submit"
-                           type="primary">Agregar
-                </el-button>
             </div>
         </form>
         <item-form :external="true"
@@ -535,6 +709,14 @@
             @addRowLot="addRowLot">
         </lots-form>
 
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="handleCloseDialog()">Cerrar</el-button>
+            <el-button v-if="form.item_id"
+                       native-type="submit"
+                       :form="'dialog-form-' + _uid"
+                       type="primary">{{ isUpdateItem ? 'Actualizar' : 'Agregar' }}
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <style>
@@ -544,6 +726,20 @@
 }
 .input-with-select {
     background-color: #FFFFFF;
+}
+</style>
+<style scoped>
+.purchase-price-list .presentation-selected td {
+    background: #f0f7ff;
+}
+.prices-row td {
+    border-top: none !important;
+}
+.btn-chevron i{
+    transition: transform 0.3s ease;
+}
+.btn-chevron.rotated i{
+    transform: rotate(90deg);
 }
 </style>
 <script>
@@ -558,11 +754,18 @@ import moment from "moment";
 import ClassicEditor from '@ckeditor/ckeditor5-build-classic'
 import VueCkeditor from 'vue-ckeditor5'
 import WeightedAverageCost from '@components/items/WeightedAverageCost.vue'
+import VariationChips from '../../items/partials/variation_chips.vue'
+import ItemPricesTable from '@components/items/partials/ItemPricesTable.vue'
 
+import { ensureActiveAffectationIgvType } from "@mixins/ensure-active-affectation-igv-type";
+import { itemVariations } from "@mixins/item-variations";
+import { nameProductPdfEditor } from "@mixins/name-product-pdf-editor";
 
 export default {
+    mixins: [ensureActiveAffectationIgvType, itemVariations, nameProductPdfEditor],
     props: {
         showDialog: { default: false },
+        recordItem: { default: null },
         currencyTypeIdActive: { default: null },
         currencyTypes: { type: Array, default: () => [] },
         exchangeRateSale: { default: null },
@@ -574,7 +777,9 @@ export default {
         LotsForm, 
         Keypress,
         'vue-ckeditor': VueCkeditor.component,
-        WeightedAverageCost
+        WeightedAverageCost,
+        VariationChips,
+        ItemPricesTable
     },
     computed: {
         ...mapState([
@@ -599,17 +804,35 @@ export default {
             'extra_CatItemMoldCavity',
             'extra_CatItemProductFamily',
         ]),
+        isUpdateItem() {
+            return !_.isEmpty(this.recordItem) && !!this.recordItem.edit_snapshot
+        },
         canShowExtraData: function(){
             if(this.config && this.config.show_extra_info_to_item  !== undefined){
                 return this.config.show_extra_info_to_item;
             }
             return false;
         },
+        hasSelectedPresentation() {
+            return !!(this.item_unit_type && this.item_unit_type.id)
+        },
+        presentationStockQuantity() {
+            const quantity = parseFloat(this.form.quantity) || 0
+            const factor = parseFloat(this.item_unit_type.quantity_unit) || 1
+            return _.round(quantity * factor, 4)
+        },
         canEditPrice() {
             if (this.form && this.form.update_price !== undefined) {
                 return this.form.update_price
             }
             return false;
+        },
+        canEditPresentations() {
+            return !!this.form.item_id && this.canEditPrice
+        },
+        canEditWarehousePrices() {
+            const prices = this.form.item && this.form.item.item_warehouse_prices
+            return Array.isArray(prices) && prices.length > 0 && this.canEditPrice
         },
         canSetDateOfDue() {
             if (this.form && this.form.update_date_of_due !== undefined) {
@@ -675,6 +898,10 @@ export default {
             lot_code: null,
             change_affectation_igv_type_id: false,
             prices: {},
+            // Presentación elegida para la compra (debe ser reactiva para resaltar la selección)
+            item_unit_type: {},
+            // Unidad del producto antes de elegir una presentación, para poder volver a ella
+            base_unit_type: null,
             editors: {
                 classic: ClassicEditor
             },
@@ -687,7 +914,14 @@ export default {
         showDialog(newVal) {
             if (newVal) {
                 this.itemSearchTerm = ''
+                if (this.isUpdateItem) this.loadRecordItem()
             }
+        },
+        canEditPresentations(value) {
+            if (!value && this.activeName === 'second') this.activeName = 'first'
+        },
+        canEditWarehousePrices(value) {
+            if (!value && this.activeName === 'third') this.activeName = 'first'
         }
     },
     created() {
@@ -733,6 +967,22 @@ export default {
             this.forceCloseDialog()
           }
         },
+        loadRecordItem() {
+            const snapshot = _.cloneDeep(this.recordItem.edit_snapshot)
+            this.form = snapshot.form
+            this.lots = snapshot.lots
+            this.lot_code = snapshot.lot_code
+            this.sale_unit_price = snapshot.sale_unit_price
+            this.date_of_due = snapshot.date_of_due
+            this.item_unit_type = snapshot.item_unit_type
+            this.base_unit_type = snapshot.base_unit_type || null
+            this.prices = this.form.item_unit_types
+            this.activeName = 'first'
+            if (!_.find(this.items, {'id': this.form.item_id})) {
+                this.items = [...this.items, this.form.item]
+            }
+            this.setExtraElements(this.form.item)
+        },
         forceCloseDialog() {
           this.initForm()
           this.$emit('update:showDialog', false)
@@ -768,7 +1018,9 @@ export default {
                         this.form.item_id = items[0].id
 
                         this.changeItem()
-                        this.form.quantity = parseInt(this.form.quantity) + 1
+                        if (this.form.item_id) {
+                            this.form.quantity = parseInt(this.form.quantity) + 1
+                        }
                         this.setInputFocus()
                     }
                     else
@@ -862,6 +1114,7 @@ export default {
             }
 
             this.item_unit_type = {};
+            this.base_unit_type = null;
             this.lots = []
             this.lot_code = null
 
@@ -922,13 +1175,50 @@ export default {
             let attribute_type = _.find(this.attribute_types, {id: attribute_type_id})
             this.form.attributes[index].description = attribute_type.description
         },
+        isSelectedPresentation(row) {
+            return this.hasSelectedPresentation && String(this.item_unit_type.id) === String(row.id)
+        },
+        selectPresentation(row) {
+            // Un segundo clic sobre la misma presentación vuelve a la unidad base
+            if (this.isSelectedPresentation(row)) {
+                return this.clearPresentation()
+            }
+            if (!this.hasSelectedPresentation) {
+                this.base_unit_type = {
+                    unit_type_id: this.form.item.unit_type_id,
+                    unit_type_label: this.form.item.unit_type_label,
+                }
+            }
+            this.selectedPrice(row)
+        },
+        clearPresentation() {
+            this.item_unit_type = {}
+            this.form.item_unit_type_id = null
+            if (this.base_unit_type) {
+                this.form.item.unit_type_id = this.base_unit_type.unit_type_id
+                this.$set(this.form.item, 'unit_type_label', this.base_unit_type.unit_type_label)
+                this.base_unit_type = null
+            }
+        },
+        togglePrices(row) {
+            this.$set(row, 'showPrices', !row.showPrices)
+        },
         selectedPrice(row) {
             this.form.item_unit_type_id = row.id
             this.item_unit_type = row
             this.form.item.unit_type_id = row.unit_type_id
+            this.$set(this.form.item, 'unit_type_label', row.unit_type_label || row.unit_type_id)
         },
         changeItem() {
+            // la presentación elegida pertenece al producto anterior: no debe sobrevivir al cambio
+            this.item_unit_type = {};
+            this.base_unit_type = null;
+            this.form.item_unit_type_id = null;
+            if (this.expandParentItem(_.find(this.items, {'id': this.form.item_id}))) {
+                return;
+            }
             const item = {..._.find(this.items, {'id': this.form.item_id})};
+            item.item_unit_types = _.cloneDeep(item.item_unit_types || []);
             this.form.item = item;
             this.form.item = this.setExtraFieldOfitem(this.form.item)
 
@@ -936,6 +1226,7 @@ export default {
             this.sale_unit_price = parseFloat(saleUnitPrice).toFixed(2);
             this.form.unit_price = this.form.item.purchase_unit_price
             this.form.affectation_igv_type_id = this.form.item.purchase_affectation_igv_type_id
+            this.ensureActiveAffectationIgvType()
             this.form.item_unit_types = _.find(this.items, {'id': this.form.item_id}).item_unit_types
             this.prices = this.form.item_unit_types;
             this.date_of_due = this.form.date_of_due;
@@ -948,6 +1239,8 @@ export default {
             this.form.has_isc = this.form.item.purchase_has_isc
             this.form.percentage_isc = this.form.item.purchase_percentage_isc
             this.form.system_isc_type_id = this.form.item.purchase_system_isc_type_id
+
+            this.syncNameProductPdf();
 
         },
         setGlobalPurchaseCurrencyToItem(){
@@ -981,6 +1274,7 @@ export default {
             this.sale_unit_price = parseFloat(saleUnitPrice).toFixed(2);
             this.form.unit_price = this.form.item.purchase_unit_price
             this.form.affectation_igv_type_id = this.form.item.purchase_affectation_igv_type_id
+            this.ensureActiveAffectationIgvType()
             this.form.item_unit_types = item.item_unit_types
             this.prices = this.form.item_unit_types;
             this.date_of_due = this.form.date_of_due;
@@ -988,8 +1282,12 @@ export default {
             this.search_item_by_barcode = 0;
             this.setExtraElements(this.form.item);
             this.setGlobalIgvToItem()
+            this.syncNameProductPdf();
         },
         async clickAddItem() {
+            this.commitNameProductPdf();
+            if (!(await this.ensureActiveAffectationIgvType())) return false
+
             if (this.form.item.lots_enabled) {
                 if (!this.lot_code)
                     return this.$message.error('Código de lote es requerido');
@@ -1005,6 +1303,17 @@ export default {
                 if (this.lots.length != this.form.quantity)
                     return this.$message.error('La cantidad de series registradas son diferentes al stock');
             }
+
+            // El precio se escribe en un el-input de texto: vacío o con letras terminaba en unit_value NaN (null en el backend)
+            const input_unit_price = parseFloat(String(this.form.unit_price).replace(',', '.'))
+            if (isNaN(input_unit_price) || input_unit_price < 0)
+                return this.$message.error('Ingrese un precio unitario válido');
+
+            this.form.unit_price = input_unit_price
+
+            const needs_exchange_rate = this.form.item.currency_type_id && this.form.item.currency_type_id !== this.currencyTypeIdActive
+            if (needs_exchange_rate && !(parseFloat(this.exchangeRateSale) > 0))
+                return this.$message.error('No hay tipo de cambio para convertir el precio del producto. Revise el tipo de cambio del documento.');
 
             let affectation_igv_types_exonerated_unaffected = ['20', '21', '30', '31', '32', '33', '34', '35', '36', '37']
 
@@ -1022,7 +1331,12 @@ export default {
             }
 
             this.form.item.unit_price = unit_price
-            this.form.item.presentation = this.item_unit_type;
+            // solo se envía la presentación si es del producto de la línea; se copia el item
+            // para no compartir la referencia con el catálogo ni con otras filas
+            const own_unit_types = this.form.item.item_unit_types;
+            const is_own_presentation = _.isEmpty(this.item_unit_type) || !Array.isArray(own_unit_types) ||
+                own_unit_types.some(row => String(row.id) === String(this.item_unit_type.id));
+            this.form.item = { ...this.form.item, presentation: is_own_presentation ? this.item_unit_type : {} };
             this.form.affectation_igv_type = _.find(this.affectation_igv_types, {'id': this.form.affectation_igv_type_id})
             this.row = await calculateRowItem(this.form, this.currencyTypeIdActive, this.exchangeRateSale, this.percentageIgv)
             this.row.lot_code = await this.lot_code
@@ -1038,9 +1352,28 @@ export default {
 
             this.row.item.name_product_pdf = this.row.name_product_pdf || ''
 
+            Object.defineProperty(this.row, 'edit_snapshot', {
+                value: _.cloneDeep({
+                    form: this.form,
+                    lots: this.lots,
+                    lot_code: this.lot_code,
+                    sale_unit_price: this.sale_unit_price,
+                    date_of_due: this.date_of_due,
+                    item_unit_type: this.item_unit_type,
+                    base_unit_type: this.base_unit_type,
+                }),
+                enumerable: false,
+                writable: true,
+                configurable: true,
+            })
+
+            const was_update = this.isUpdateItem
+
             this.initForm()
 
             this.$emit('add', this.row)
+
+            if (was_update) this.$emit('update:showDialog', false)
         },
         changeWarehouse(row) {
             let warehouse = _.find(this.warehouses, {'id': this.form.warehouse_id})

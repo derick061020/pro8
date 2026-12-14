@@ -10,6 +10,7 @@ use Modules\Expense\Models\ExpenseReason;
 use Modules\Expense\Models\ExpensePayment;
 use Modules\Expense\Models\ExpenseType;
 use Modules\Expense\Models\ExpenseMethodType;
+use App\Models\Tenant\PaymentMethodType;
 use Modules\Expense\Models\ExpenseItem;
 use Modules\Expense\Http\Resources\ExpenseCollection;
 use Modules\Expense\Http\Resources\ExpenseResource;
@@ -106,7 +107,7 @@ class ExpenseController extends Controller
 
     private function data($date_start, $date_end, $model)
     {
-        $data = $model::with('state_type')->whereBetween('date_of_issue', [$date_start, $date_end])->whereTypeUser()->latest();
+        $data = $model::with(['state_type', 'expense_type', 'expense_reason'])->whereBetween('date_of_issue', [$date_start, $date_end])->whereTypeUser()->latest();
         return $data;
     }
 
@@ -117,11 +118,18 @@ class ExpenseController extends Controller
         $establishment = Establishment::where('id', auth()->user()->establishment_id)->first();
         $currency_types = CurrencyType::whereActive()->get();
         $expense_types = ExpenseType::get();
-        $expense_method_types = ExpenseMethodType::all();
+        // Un solo catalogo: los metodos marcados "para pagar". El catalogo
+        // aparte de gastos escribia en la misma columna del libro con ids de
+        // otra serie, y un gasto contaba en el arqueo pero salia en cero en el
+        // desglose por metodo.
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes()
+            ->filter(fn ($method) => $method->use_for_expense)
+            ->values();
         $expense_reasons = ExpenseReason::all();
-        $payment_destinations = $this->getBankAccounts();
+        // Incluye la opcion CAJA GENERAL cuando hay caja abierta (igual que ingresos)
+        $payment_destinations = $this->getPaymentDestinations();
 
-        return compact('suppliers', 'establishment','currency_types', 'expense_types', 'expense_method_types', 'expense_reasons', 'payment_destinations');
+        return compact('suppliers', 'establishment','currency_types', 'expense_types', 'payment_method_types', 'expense_reasons', 'payment_destinations');
     }
 
 
@@ -166,8 +174,9 @@ class ExpenseController extends Controller
             foreach ($data['payments'] as $row)
             {
                 $record_payment = $doc->payments()->create($row);
-                
-                    $row['payment_destination_id'] = 'cash';
+
+                // El dinero sale: la coherencia se valida contra el origen.
+                $row['is_expense'] = true;
 
                 $this->createGlobalPayment($record_payment, $row);
             }
@@ -206,7 +215,7 @@ class ExpenseController extends Controller
 
         $this->createPdf($record, $format, $record->filename);
 
-        return GeneralPdfHelper::getPreviewTempPdf('expense', $this->getStorage($record->filename, 'expense'));
+        return GeneralPdfHelper::getPreviewTempPdf('expense', $this->getGeneratedPdf($record->filename, 'expense'));
     }
 
     
@@ -309,7 +318,8 @@ class ExpenseController extends Controller
                 'data' => [
                     'id' => $record,
                 ],
-                'message' => 'Falló al anular',
+                // Las reglas de caja explican por que no se pudo anular.
+                'message' => $e instanceof \App\Exceptions\CashRuleException ? $e->getMessage() : 'Falló al anular',
             ];
         }
     }
@@ -321,7 +331,8 @@ class ExpenseController extends Controller
                             ->latest()
                             ->get();*/
 
-        $records = $this->getRecords($request->all(), Expense::class)->get();
+        // pagos e items: el excel los lee por cada gasto
+        $records = $this->getRecords($request->all(), Expense::class)->with(['payments', 'expense_items'])->get();
 
         $establishment = auth()->user()->establishment;
         $balance = new ExpenseExport();

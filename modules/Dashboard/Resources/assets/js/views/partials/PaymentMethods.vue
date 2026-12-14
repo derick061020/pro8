@@ -32,6 +32,7 @@ export default {
   },
   data() {
     return {
+      fetchSeq: 0,
       labels: [],
       values: [],
       total: 0,
@@ -86,6 +87,8 @@ export default {
           },
         },
         tooltip: {
+          theme: "dark",
+          style: { fontSize: "12px" },
           y: {
             formatter: (val) =>
               "S/ " +
@@ -100,7 +103,9 @@ export default {
   },
   methods: {
     fetchData() {
+      const request = ++this.fetchSeq;
       this.$http.get("/dashboard/payment-methods", { params: this.filters || {} }).then((response) => {
+        if (request !== this.fetchSeq) return;
         const data = response.data;
         this.labels = data.labels || [];
         this.values = data.values || [];
@@ -177,9 +182,16 @@ export default {
 .pm-empty {
   padding: 2rem 0;
 }
-.pm-panel ::v-deep .apexcharts-tooltip,
+.pm-panel ::v-deep .apexcharts-tooltip {
+  background: rgba(33, 37, 41, 0.96) !important;
+  border: 0 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
+  color: #fff !important;
+}
 .pm-panel ::v-deep .apexcharts-tooltip *,
 .pm-panel ::v-deep .apexcharts-tooltip-title {
   color: #fff !important;
+  background: transparent !important;
+  border: 0 !important;
 }
 </style>

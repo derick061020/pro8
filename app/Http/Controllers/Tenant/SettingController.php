@@ -5,10 +5,12 @@
     use App\Http\Controllers\Controller;
 
     use App\Http\Requests\Tenant\ColumnsToReportRequest;
+    use App\Models\System\Configuration as SystemConfiguration;
     use App\Models\Tenant\ColumnsToReport;
     use App\Models\Tenant\Configuration;
     use App\Models\Tenant\User;
     use Auth;
+    use Modules\BusinessTurn\Models\BusinessTurn;
     use Illuminate\Contracts\View\Factory;
     use Illuminate\Foundation\Application;
     use Illuminate\View\View;
@@ -151,15 +153,28 @@
         {
             /** @var User $user */
             $user = Auth::user();
-            $companyMenu = $user->levels->firstWhere('value', 'configuration_company');
-            $visualMenu = $user->levels->firstWhere('value', 'configuration_visual');
-            $advanceMenu = $user->levels->firstWhere('value', 'configuration_advance');
+            $levels = $user->levels->pluck('value');
+            $companyMenu = $levels->contains('configuration_company');
+            $visualMenu = $levels->contains('configuration_visual');
+            $advanceMenu = $levels->contains('configuration_advance');
+            $generalMenu = $levels->contains('configuration_general');
+            $sunatMenu = $levels->contains('configuration_sunat');
+            $incomeExpensesMenu = $levels->contains('configuration_income_expenses');
+            $pdfTemplatesMenu = $levels->contains('configuration_pdf_templates');
+            $commissionsMenu = $levels->contains('configuration_commissions');
+            $showBusinessTurns = BusinessTurn::availableForTenant()->isNotEmpty();
 
             return view('tenant.settings.list_settings', compact(
                 'user',
                 'companyMenu',
                 'visualMenu',
-                'advanceMenu'
+                'advanceMenu',
+                'generalMenu',
+                'sunatMenu',
+                'incomeExpensesMenu',
+                'pdfTemplatesMenu',
+                'commissionsMenu',
+                'showBusinessTurns'
             ));
         }
 
@@ -170,7 +185,32 @@
         {
             // vista blade no vue
             $configuration = Configuration::first();
-            return view('tenant.settings.list_extras')->with('apk_url', $configuration->apk_url);
+            return view('tenant.settings.list_extras')
+                ->with('apk_url', $configuration->apk_url)
+                ->with('wiki_pharmacy', config('extra.wiki_pharmacy')
+                    ?: $this->publicDocsUrl('rubros/farmacia/activa-el-giro-farmacia')
+                    ?: '/legacy-docs/4.X/modulo-farmacia')
+                // Producción no tiene manual nuevo: queda la guía 4.X, servida en el dominio del cliente.
+                ->with('wiki_production', config('extra.wiki_production') ?: '/legacy-docs/4.X/app-produccion');
+        }
+
+        /**
+         * Manual público (solo vive en el dominio principal), si está habilitado.
+         */
+        private function publicDocsUrl(string $path): ?string
+        {
+            if (!SystemConfiguration::first()?->enable_public_docs) {
+                return null;
+            }
+
+            $request = request();
+            $host = config('tenant.system_domain');
+            $port = $request->getPort();
+            if ($port && !in_array($port, [80, 443], true)) {
+                $host .= ':' . $port;
+            }
+
+            return $request->getScheme() . '://' . $host . '/docs/app/' . $path;
         }
 
         /**

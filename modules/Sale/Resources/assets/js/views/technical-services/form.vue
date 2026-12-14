@@ -7,7 +7,7 @@
         @open="create"
         :close-on-click-modal="false"
     >
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <!-- Cliente -->
@@ -337,13 +337,13 @@
                                             </td>
                                             <td align="center">
                                                 <button
-                                                    class="btn waves-effect waves-light btn-xs btn-danger"
+                                                    class="btn btn-xs btn-danger btn-shad"
                                                     type="button"
                                                     @click.prevent="
                                                         clickRemoveGuide(index)
                                                     "
                                                 >
-                                                    <i class="fa fa-trash"></i>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                                 <!-- <a href="#" @click.prevent="clickRemoveGuide" style="color:red">Remover</a> -->
                                             </td>
@@ -467,27 +467,27 @@
                                                 <td class="text-end">
                                                     {{ currency_type.symbol }}
                                                     {{
-                                                        getFormatUnitPriceRow(
+                                                        formatDecimal(getFormatUnitPriceRow(
                                                             row.unit_value
-                                                        )
+                                                        ))
                                                     }}
                                                 </td>
                                                 <td class="text-end">
                                                     {{ currency_type.symbol }}
                                                     {{
-                                                        getFormatUnitPriceRow(
+                                                        formatDecimal(getFormatUnitPriceRow(
                                                             row.unit_price
-                                                        )
+                                                        ))
                                                     }}
                                                 </td>
 
                                                 <td class="text-end">
                                                     {{ currency_type.symbol }}
-                                                    {{ row.total_value }}
+                                                    {{ formatDecimal(row.total_value) }}
                                                 </td>
                                                 <td class="text-end">
                                                     {{ currency_type.symbol }}
-                                                    {{ row.total }}
+                                                    {{ formatDecimal(row.total) }}
                                                 </td>
                                                 <td class="text-end">
                                                     <template
@@ -517,7 +517,7 @@
                                                     </template>
 
                                                     <button
-                                                        class="btn waves-effect waves-light btn-xs btn-danger"
+                                                        class="btn btn-xs btn-danger btn-shad"
                                                         type="button"
                                                         @click.prevent="
                                                             clickRemoveItem(
@@ -525,16 +525,16 @@
                                                             )
                                                         "
                                                     >
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
                                                     <button
-                                                        class="btn waves-effect waves-light btn-xs btn-info ms-1"
+                                                        class="btn btn-xs btn-info btn-shad ms-1"
                                                         type="button"
                                                         @click="
                                                             ediItem(row, index)
                                                         "
                                                     >
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
                                                     </button>
                                                 </td>
                                             </tr>
@@ -544,7 +544,7 @@
                                                     colspan="9"
                                                 >
                                                     <button
-                                                        class="btn waves-effect waves-light btn-primary btn-sm hidden-sm-down"
+                                                        class="btn btn-primary btn-sm"
                                                         style="width: 180px;"
                                                         type="button"
                                                         :disabled="load_record"
@@ -566,20 +566,8 @@
             </div>
             <div class="row">
                 <div class="col-12 text-end text-sm">
-                    Total de servicio tecnico {{ total.toLocaleString() }}
+                    Total de servicio tecnico {{ formatDecimal(total) }}
                 </div>
-            </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()"
-                    >Cancelar</el-button
-                >
-                <el-button
-                    :loading="loading_submit"
-                    native-type="submit"
-                    type="primary"
-                    @click.prevent="submit"
-                    >Guardar
-                </el-button>
             </div>
         </form>
 
@@ -609,6 +597,19 @@
             type="customers"
             :input_person="personFormInput"
         ></person-form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()"
+                >Cancelar</el-button
+            >
+            <el-button
+                :loading="loading_submit"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary"
+                @click.prevent="submit"
+                >Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 <script>
@@ -620,6 +621,7 @@ import {
     exchangeRate,
     functions
 } from "@mixins/functions";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
     props: ["showDialog", "recordId", "configuration"],
@@ -644,7 +646,7 @@ export default {
             return term
         },
     },
-    mixins: [functions, exchangeRate],
+    mixins: [functions, exchangeRate, decimalQuantity],
     components: { PersonForm },
     data() {
         return {
@@ -1161,28 +1163,33 @@ export default {
                 sum_total_prepayment += parseFloat(item.total);
             });
 
-            // let base = (this.form.affectation_type_prepayment == 10) ? parseFloat(this.form.total_taxed):parseFloat(this.form.total_exonerated)
+            // Base del descuento por anticipo (04/05/06): valor de venta de los
+            // productos. En este punto el anticipo aun no se ha restado de
+            // total_taxed/exonerated/unaffected (se resta mas abajo), por eso no
+            // se le suma: sumarlo lo contaba dos veces y en ventas grandes
+            // base x factor se alejaba del monto en mas de 1 y SUNAT rechazaba.
+            // parseInt: al recuperar un documento la afectacion puede venir
+            // como texto y el switch es estricto.
             let base = 0;
 
-            switch (this.form.affectation_type_prepayment) {
+            switch (parseInt(this.form.affectation_type_prepayment, 10)) {
                 case 10:
-                    base = parseFloat(this.form.total_taxed) + global_discount;
-                    // base = parseFloat(this.form.total_taxed)
+                    base = parseFloat(this.form.total_taxed) || 0;
                     break;
                 case 20:
-                    base =
-                        parseFloat(this.form.total_exonerated) +
-                        global_discount;
+                    base = parseFloat(this.form.total_exonerated) || 0;
                     break;
                 case 30:
-                    base =
-                        parseFloat(this.form.total_unaffected) +
-                        global_discount;
+                    base = parseFloat(this.form.total_unaffected) || 0;
                     break;
             }
 
+            base = _.round(base, 2);
+
             let amount = _.round(global_discount, 2);
-            let factor = _.round(amount / base, 4);
+            // SUNAT admite hasta 5 decimales en el factor. Sin base (no hay
+            // operaciones de esa afectacion) el factor seria NaN o Infinity.
+            let factor = base > 0 ? _.round(amount / base, 5) : 0;
 
             this.form.total_prepayment = _.round(sum_total_prepayment, 2);
             // this.form.total_prepayment = _.round(global_discount, 2)
@@ -1352,21 +1359,37 @@ export default {
         async changeDetractionType() {
             /* Extraido de resources/js/views/tenant/documents/invoice.vue */
             if (this.form.detraction) {
+                // la detracción siempre va en soles enteros (RS 183-2004/SUNAT)
+                const round = 0;
                 this.form.detraction.amount =
                     this.form.currency_type_id == "PEN"
                         ? _.round(
                               parseFloat(this.form.total) *
                                   (parseFloat(this.form.detraction.percentage) /
                                       100),
-                              2
+                              round
                           )
                         : _.round(
                               parseFloat(this.form.total) *
                                   this.form.exchange_rate_sale *
                                   (parseFloat(this.form.detraction.percentage) /
                                       100),
-                              2
+                              round
                           );
+
+                // neto pendiente de pago: total - detracción (la detracción está en soles)
+                this.$set(
+                    this.form,
+                    "total_pending_payment",
+                    this.form.currency_type_id == "PEN"
+                        ? _.round(this.form.total - this.form.detraction.amount, 2)
+                        : _.round(
+                              this.form.total -
+                                  this.form.detraction.amount /
+                                      this.form.exchange_rate_sale,
+                              2
+                          )
+                );
             }
         },
         setTotalDefaultPayment() {

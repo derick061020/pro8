@@ -82,7 +82,7 @@
             <div class="row print-buttons-container">
 
                 <div class="col text-center font-weight-bold mt-3" v-if="!isNrus">
-                    <button class="btn btn-lg btn-info waves-effect waves-light w-100"
+                    <button class="btn btn-lg btn-info w-100"
                             type="button"
                             @click="clickPrint('a4')">
                         A4
@@ -92,7 +92,7 @@
                 <div v-if="ShowTicket80"
                      class="col text-center font-weight-bold mt-3">
 
-                    <button class="btn btn-lg btn-info waves-effect waves-light w-100"
+                    <button class="btn btn-lg btn-info w-100"
                             type="button"
                             @click="clickPrint('ticket')">
                         80MM
@@ -102,34 +102,16 @@
                 <div v-if="ShowTicket58"
                      class="col text-center font-weight-bold mt-3">
 
-                    <button class="btn btn-lg btn-info waves-effect waves-light w-100"
+                    <button class="btn btn-lg btn-info w-100"
                             type="button"
                             @click="clickPrint('ticket_58')">
                         58MM
                     </button>
                 </div>
 
-                <div v-if="ShowTicket50"
-                     class="col text-center font-weight-bold mt-3">
-
-                    <el-popover
-                        placement="top-start"
-                        :open-delay="1000"
-                        width="145"
-                        trigger="hover"
-                        content="Presiona ALT + P">
-                        <el-button slot="reference"
-                                   class="btn btn-lg btn-info waves-effect waves-light w-100"
-                                   type="button"
-                                   @click="clickPrint('ticket_50')">
-                            50MM
-                        </el-button>
-                    </el-popover>
-                </div>
-
                 <div class="col text-center font-weight-bold mt-3" v-if="!isNrus">
 
-                    <button class="btn btn-lg btn-info waves-effect waves-light w-100"
+                    <button class="btn btn-lg btn-info w-100"
                             type="button"
                             @click="clickPrint('a5')">
                         A5
@@ -198,7 +180,7 @@
             <div v-if="company.soap_type_id == '02' && form.group_id == '01'"
                  class="row mt-4">
                 <div class="col-md-12 text-center">
-                    <button class="btn waves-effect waves-light btn-outline-primary"
+                    <button class="btn btn-outline-primary"
                             type="button"
                             @click.prevent="clickConsultCdr(form.id)">Consultar CDR
                     </button>
@@ -208,7 +190,7 @@
         <span slot="footer"
               class="dialog-footer">
             <template v-if="showClose">
-                <el-button @click="clickClose">Cerrar</el-button>
+                <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
             </template>
             <template v-else>
                 <el-button class="list"
@@ -306,18 +288,6 @@ export default {
                 this.config.show_ticket_80 !== undefined &&
                 this.config.show_ticket_80 !== null) {
                 return this.config.show_ticket_80;
-            }
-            return false;
-        },
-        ShowTicket50: function () {
-            if (this.config === undefined) return false;
-            if (this.config == null) return false;
-            if (this.config.show_ticket_50 === undefined) return false;
-            if (this.config.show_ticket_50 == null) return false;
-            if (
-                this.config.show_ticket_50 !== undefined &&
-                this.config.show_ticket_50 !== null) {
-                return this.config.show_ticket_50;
             }
             return false;
         },
@@ -471,9 +441,6 @@ export default {
                 code === 'KeyN'
             ) {
                 this.clickClose()
-            }
-            if (code === 'KeyP') {
-                this.clickPrint('ticket_50'); // Imprime ticket 50 con letra P
             }
 
         },

@@ -102,7 +102,7 @@
                 'system_isc_type_id' => $this->system_isc_type_id,
                 'percentage_isc' => $this->percentage_isc,
                 'suggested_price' => $this->suggested_price,
-                'stock' => $this->getStockByWarehouse(),
+                'stock' => $this->variations()->exists() ? $this->getVariationsStockByWarehouse() : $this->getStockByWarehouse(),
                 'stock_min' => $this->stock_min,
                 'percentage_of_profit' => $this->percentage_of_profit,
                 'sale_affectation_igv_type_id' => $this->sale_affectation_igv_type_id,
@@ -172,6 +172,7 @@
                 }),
                 'commission_type' => $this->commission_type ?? 'amount',
                 'attributes' => $this->attributes ? $this->attributes : [],
+                'parent_item_id' => $this->parent_item_id,
                 'series_enabled' => (bool)$this->series_enabled,
                 'lots_enabled' => (bool)$this->lots_enabled,
                 'individual_items' => $this->sets->transform(function ($row, $key) {
@@ -186,6 +187,7 @@
                         'sale_unit_price' => (float)$row->individual_item->sale_unit_price,
                         'purchase_unit_price' => (float)$row->individual_item->purchase_unit_price,
                         'quantity' => (float)$row->quantity,
+                        'stock' => $row->individual_item->getStockByWarehouse(),
                     ];
                 }),
                 'web_platform_id' => $this->web_platform_id,
@@ -219,6 +221,7 @@
                 'subject_to_detraction' => $this->subject_to_detraction,
                 'exchange_points' => $this->exchange_points,
                 'quantity_of_points' => $this->quantity_of_points,
+                'allow_points_discount' => (bool) $this->allow_points_discount,
                 'factory_code' => $this->factory_code,
                 'restrict_sale_cpe' => $this->restrict_sale_cpe,
                 'preparation_area_id' => $this->preparation_area_id,

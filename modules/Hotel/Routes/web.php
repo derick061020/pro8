@@ -2,17 +2,16 @@
 
 use Illuminate\Support\Facades\Route;
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if ($hostname) {
-  Route::domain($hostname->fqdn)->group(function () {
+  Route::middleware('tenant.required')->group(function () {
 
     // Web pública de reservas (sin autenticación). Cada tenant resuelve su
     // propia base de datos por el dominio, así que la misma web sirve a todos
     // mostrando sus propias habitaciones.
     //
     // Vive en la raíz del dominio: la portada es "/" y el blog "/blog". Los
-    // usuarios autenticados que entran a "/" van a su panel.
+    // usuarios autenticados que entran a "/" van a su panel. (La ruta "/" del
+    // módulo Dashboard se retiró para que no la pise.)
     Route::get('/', 'HotelLandingController@home')->name('tenant.hotels.home');
     Route::get('blog', 'HotelLandingController@blog')->name('tenant.hotels.blog');
     Route::get('blog/{slug}', 'HotelLandingController@blogPost')->name('tenant.hotels.blog.post');
@@ -29,7 +28,7 @@ if ($hostname) {
     Route::get('reservas/blog', function () { return redirect('/blog', 301); });
     Route::get('reservas/blog/{slug}', function ($slug) { return redirect('/blog/'.$slug, 301); });
 
-    Route::middleware(['auth', 'redirect.module', 'locked.tenant','check.email.verified'])
+    Route::middleware(['auth', 'redirect.module', \Modules\Hotel\Http\Middleware\EnsureHotelAccess::class, 'locked.tenant','check.email.verified'])
       ->prefix('hotels')
       ->group(function () {
         // Tarifas
@@ -94,8 +93,10 @@ if ($hostname) {
             Route::get('/tables', 'HotelRentController@tables');
             Route::get('/tables/customers', 'HotelRentController@searchCustomers');
             Route::get('/{roomId}/rent', 'HotelRentController@rent');
+            Route::post('/{roomId}/rent/validate', 'HotelRentController@validateRent');
             Route::post('/{roomId}/rent/store', 'HotelRentController@store');
             Route::get('/{id}/rent/products', 'HotelRentController@showFormAddProduct');
+            Route::post('/{id}/rent/products/validate', 'HotelRentController@validateProducts');
             Route::post('/{id}/rent/products/store', 'HotelRentController@addProductsToRoom');
             Route::get('/{id}/rent/checkout', 'HotelRentController@showFormChekout');
             Route::get('/{id}/rent/checkout-data', 'HotelRentController@getCheckoutData');
@@ -184,4 +185,3 @@ if ($hostname) {
         });
     });
   });
-}

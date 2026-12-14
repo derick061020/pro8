@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\Api;
 use App\CoreFacturalo\Facturalo;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Summary;
+use App\Services\Tenant\VoidedShippingWindow;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +18,23 @@ class SummaryController extends Controller
 
     public function store(Request $request)
     {
+        // Resumen de anulación de boletas: mismo plazo de baja que la web.
+        if ((string) $request->input('summary_status_type_id') === '3') {
+            $error = VoidedShippingWindow::check(
+                collect($request->input('documents', []))->pluck('document_id'),
+                $request->input('date_of_issue')
+            );
+
+            if ($error) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $error,
+                ], 400);
+            }
+        }
+
         $fact = DB::connection('tenant')->transaction(function () use($request) {
-            $facturalo = new Facturalo();
+            $facturalo = app(Facturalo::class);
             $facturalo->save($request->all());
             $facturalo->createXmlUnsigned();
             $service_pse_xml = $facturalo->servicePseSendXml();
@@ -60,7 +76,7 @@ class SummaryController extends Controller
             throw new Exception('Es requerido el código externo o ticket');
         }
 
-        $facturalo = new Facturalo();
+        $facturalo = app(Facturalo::class);
         $facturalo->setDocument($summary);
         $facturalo->setType('summary');
         $hasPseSend = $facturalo->hasPseSend();

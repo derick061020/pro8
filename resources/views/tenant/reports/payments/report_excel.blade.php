@@ -52,7 +52,7 @@
                                 <td class="celda"> 
                                     {{$value->date}}
                                 </td>
-                                <td class="celda">{{$value->invoice }}</td>
+                                <td class="celda">{{$value->invoice }}{{ \App\Exports\VoidedDocumentMark::suffix($value->state_type_id, $value->document_type_id) }}</td>
                                 <td class="celda">{{$value->comercial_name }}</td>
 
 

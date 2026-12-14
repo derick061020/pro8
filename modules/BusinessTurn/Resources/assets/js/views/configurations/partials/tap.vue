@@ -1,18 +1,31 @@
 <template>
-    <div v-if="isTapActive">
-        <hr>
-        <h4 class="mt-0 mb-3">Configuración de grifos</h4>
-        <div class="switch-configuration-container">
-            <div class="d-flex align-items-center">
-                <el-switch v-model="form.save_plates_client" @change="submit"></el-switch>
-                <label class="control-label ms-2 my-0">Guardar placas respecto a un cliente</label>                
+    <div v-if="isTapActive" class="bt-section">
+        <div class="bt-section__head">
+            <TablerIcon name="settings" :size="18"></TablerIcon>
+            <h4 class="bt-section__title">Configuración de grifos</h4>
+        </div>
+        <p class="bt-section__text">Se guarda al momento de cambiarla.</p>
+
+        <div class="bt-option">
+            <el-switch v-model="form.save_plates_client" @change="submit"></el-switch>
+            <div class="bt-option__body">
+                <label class="bt-option__label">Guardar las placas por cliente</label>
+                <p class="bt-option__text">
+                    Las placas quedan registradas en el cliente y al cobrar se eligen de una
+                    lista, en vez de escribirlas en cada venta.
+                </p>
             </div>
         </div>
     </div>
 </template>
 <script>
 
+import TablerIcon from './icon.vue'
+
 export default {
+    components: {
+        TablerIcon
+    },
     props: {
         records: {
             type: Array,

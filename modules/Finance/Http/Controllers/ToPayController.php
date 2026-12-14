@@ -36,6 +36,39 @@ class ToPayController extends Controller
     }
 
 
+    /**
+     * Búsqueda de proveedores para el filtro (por nombre o número de documento).
+     * El filtro inicial carga solo los primeros 100; esto permite llegar a todos.
+     */
+    public function searchSuppliers(Request $request)
+    {
+        $input = trim((string) $request->input('input', ''));
+
+        $suppliers = Person::query()
+            ->whereType('suppliers')
+            ->when($input !== '', function ($query) use ($input) {
+                $query->where(function ($q) use ($input) {
+                    $q->where('name', 'like', "%{$input}%")
+                        ->orWhere('number', 'like', "%{$input}%");
+                });
+            })
+            ->orderBy('name')
+            ->take(50)
+            ->get(['id', 'name', 'number', 'identity_document_type_id']);
+
+        return [
+            'suppliers' => $suppliers->map(function ($row) {
+                return [
+                    'id' => $row->id,
+                    'description' => $row->number . ' - ' . $row->name,
+                    'name' => $row->name,
+                    'number' => $row->number,
+                    'identity_document_type_id' => $row->identity_document_type_id,
+                ];
+            })->values(),
+        ];
+    }
+
     public function filter(){
 
         $supplier_temp = Person::whereType('suppliers')->orderBy('name')->take(100)->get()->transform(function($row) {

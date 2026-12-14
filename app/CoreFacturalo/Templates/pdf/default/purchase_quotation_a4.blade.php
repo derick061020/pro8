@@ -14,7 +14,7 @@
         @if($company->logo)
             <td width="20%">
                 <div class="company_logo_box">
-                    <img src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
+                    <img src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 150px;">
                 </div>
             </td>
             <td width="50%" class="text-center">
@@ -83,9 +83,9 @@
         @endif        
     </tr>
 </table>
-<table class="full-width mt-5 mb-4">
+<table class="full-width mt-5 mb-2">
     <tr>
-        <td class="align-top">Vendedor:</td>
+        <td class="align-top" width="15%">Vendedor:</td>
         <td colspan="3" class="text-left">
             {{ $document->user->name }}
         </td>
@@ -106,6 +106,21 @@
     </tr>
     @endif
 </table>
+
+@if($document->suppliers)
+<table class="full-width mb-4">
+    @foreach((array)$document->suppliers as $supplier)
+    <tr>
+        <td class="align-top" width="15%">{{ $loop->first ? 'Proveedor(es):' : '' }}</td>
+        <td class="text-left">
+            <strong>{{ $supplier->name ?? '' }}</strong>
+            @if(!empty($supplier->number)) &nbsp;({{ $supplier->number }}) @endif
+            @if(!empty($supplier->email)) &nbsp;- {{ $supplier->email }} @endif
+        </td>
+    </tr>
+    @endforeach
+</table>
+@endif
 
 @php
     $show_model = $document->items->contains(function ($row) {
@@ -137,7 +152,7 @@
                     {{ number_format($row->quantity, 0) }}
                 @endif
             </td>
-            <td class="text-center align-top">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center align-top">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             <td class="text-left">
                 {!!$row->item->description!!} @if (!empty($row->item->presentation)) {!!$row->item->presentation->description!!} @endif
 

@@ -12,7 +12,7 @@
         </p>
 
         <!-- Grupos colapsables por tipo -->
-        <el-collapse v-model="activeGroups" class="so-groups-collapse">
+        <el-collapse v-if="!loading" v-model="activeGroups" class="so-groups-collapse">
             <el-collapse-item
                 v-for="group in statusGroups"
                 :key="group.key"
@@ -157,6 +157,7 @@
                                         <el-checkbox
                                             v-model="status[action.key]"
                                             :disabled="action.disabled"
+                                            @change="onActionChange(status, action)"
                                         >
                                             <span class="so-action-name">{{ action.label }}</span>
                                         </el-checkbox>
@@ -164,6 +165,9 @@
                                 </el-tooltip>
                             </div>
                         </div>
+                        <span class="so-action-desc" style="padding-left: 0">
+                            Solo un estado puede generar el comprobante de una orden.
+                        </span>
                     </div>
 
                     <!-- Estado inicial / final: solo para el grupo de pedido, únicos -->
@@ -238,7 +242,7 @@
 .so-subtitle {
     font-size: 12px;
     color: #909399;
-    margin: -10px 0 12px;
+    margin-bottom: 12px;
 }
 .so-groups-collapse {
     border: none;
@@ -251,6 +255,10 @@
     line-height: 1.4;
     background: #f5f7fa;
     border: 1px solid #ebeef5;
+    border-radius: 13px 13px 13px 13px;
+}
+.so-groups-collapse >>> .el-collapse-item__header.is-active{
+    border-radius: 13px 13px 0 0;
 }
 .so-groups-collapse :deep(.el-collapse-item__wrap),
 .so-groups-collapse >>> .el-collapse-item__wrap {
@@ -270,7 +278,6 @@
     padding-right: 8px;
     font-size: 13px;
     font-weight: 600;
-    color: #303133;
 }
 .so-group-title-wrap {
     display: flex;
@@ -283,7 +290,6 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    color: #606266;
 }
 .so-group-title {
     letter-spacing: 0.02em;
@@ -303,7 +309,6 @@
     border: 1px solid #ebeef5;
     border-top: none;
     overflow: hidden;
-    background: #fff;
     border-radius: 0 0 13px 13px;
 }
 .so-status-collapse {
@@ -315,7 +320,6 @@
     font-size: 12px;
     color: #909399;
     text-align: center;
-    background: #fafafa;
 }
 /* Forzar que el título del collapse ocupe todo el ancho */
 .so-collapse :deep(.el-collapse-item__header),
@@ -370,7 +374,6 @@
 .so-drag-wrapper--expanded {
     border-radius: 0;
     margin: 0;
-    background: #fff;
 }
 .so-dragging-ghost {
     opacity: 0.4;
@@ -524,6 +527,7 @@ export default {
     },
     data() {
         return {
+            loading: false,
             statuses: [],
             activeGroups: ['payment', 'shipping', 'order'],
             activePanel: null,
@@ -534,6 +538,7 @@ export default {
             dragGroupKey: null,
             originalStatuses: null,
             dropped: false,
+            isAdvanced: false,
 
             // Paleta de 15 colores vibrantes, distribuidos en todo el espectro
             colorPalette: [
@@ -557,14 +562,10 @@ export default {
             // Definición de acciones: label, descripción, clave del modelo y si está deshabilitada
             actionDefs: [
                 { key: 'action_discount_stock',     label: 'Descontar stock',       desc: 'Reduce el inventario disponible',      disabled: false, color: '#E6A23C' },
-                { key: 'action_mark_payment',       label: 'Marcar pago recibido',  desc: 'Registra el pago como confirmado',     disabled: true, color: '#67C23A' },
-                { key: 'action_generate_document',  label: 'Generar comprobante',   desc: 'Emite factura o boleta electrónica',   disabled: false, color: '#409EFF' },
+                { key: 'action_generate_document',  label: 'Generar comprobante',   desc: 'Emite el comprobante y registra el pago completo',   disabled: false, color: '#409EFF' },
                 { key: 'action_send_email',         label: 'Enviar email al cliente', desc: 'Notifica el cambio de estado',       disabled: false, color: '#8B5CF6' },
-                { key: 'action_notify_dispatch',    label: 'Notificar despacho',    desc: 'Alerta al área logística',             disabled: true, color: '#409EFF' },
-                { key: 'action_generate_remission', label: 'Generar guía de remisión', desc: 'Crea el documento de envío',       disabled: true,  color: '#10B981' },
-                { key: 'action_free_reserved_stock',label: 'Liberar stock reservado', desc: 'Devuelve unidades al inventario',   disabled: true,  color: '#E6A23C' },
-                { key: 'action_block_returns',      label: 'Bloquear devoluciones', desc: 'Cierra el periodo de cambio',          disabled: true,  color: '#F56C6C' },
-                { key: 'action_void_order',         label: 'Anular pedido',         desc: 'Cancela y revierte el pedido',         disabled: true,  color: '#F56C6C' },
+                { key: 'action_block_returns',      label: 'Bloquear devoluciones', desc: 'Informa al cliente que el pedido ya no acepta devoluciones (desde este estado en adelante)', disabled: false, color: '#F56C6C' },
+                { key: 'action_void_order',         label: 'Anular pedido',         desc: 'Anula el pedido y revierte el stock (y la nota de venta si existe). Bloquea todas las acciones del pedido', disabled: false, color: '#F56C6C' },
             ],
 
             typeOptions: [
@@ -601,10 +602,9 @@ export default {
             return [
                 'description', 'color', 'is_initial', 'is_final',
                 'is_payment_status', 'is_order_status', 'is_shipping_status',
-                'action_discount_stock', 'action_mark_payment',
+                'action_discount_stock',
                 'action_generate_document', 'action_send_email',
-                'action_notify_dispatch', 'action_generate_remission',
-                'action_free_reserved_stock', 'action_block_returns',
+                'action_block_returns',
                 'action_void_order',
             ]
         },
@@ -617,11 +617,20 @@ export default {
         },
 
         getRecords() {
+            this.loading = true;
             this.$http.get('/statusOrder/records').then(response => {
-                // Normalizar booleanos que pueden llegar como 0/1 desde el backend
-                this.statuses = response.data.map(s => this.normalize(s))
-                this.activeGroups = ['payment', 'shipping', 'order']
-                this.activePanel = null
+                console.log('API response:', response.data);
+                if (response && response.data) {
+                    // El backend ahora siempre envía un Array plano. El Frontend Vue (tanto aquí como en index.vue) filtra nativamente por las propiedades is_payment_status, etc.
+                    let records = Array.isArray(response.data) ? response.data : [];
+                    
+                    // Normalizar booleanos que pueden llegar como 0/1 desde el backend
+                    this.statuses = records.map(s => this.normalize(s))
+                    this.activeGroups = ['payment', 'shipping', 'order']
+                    this.activePanel = null
+                }
+            }).finally(() => {
+                this.loading = false;
             })
         },
 
@@ -629,9 +638,8 @@ export default {
         normalize(status) {
             const booleans = [
                 'is_initial', 'is_final', 'is_payment_status', 'is_order_status', 'is_shipping_status',
-                'action_discount_stock', 'action_mark_payment',
-                'action_generate_document', 'action_send_email', 'action_notify_dispatch',
-                'action_generate_remission', 'action_free_reserved_stock',
+                'action_discount_stock',
+                'action_generate_document', 'action_send_email',
                 'action_block_returns', 'action_void_order',
             ]
             const s = { ...status }
@@ -689,6 +697,18 @@ export default {
             status.is_payment_status = type === 'payment'
             status.is_order_status = type === 'order'
             status.is_shipping_status = type === 'shipping'
+        },
+
+        // "Generar comprobante" es único en todo el sistema: al activarlo en un
+        // estado, se desactiva en los demás (un pedido solo emite un comprobante).
+        onActionChange(status, action) {
+            if (action.key !== 'action_generate_document') return
+            if (!status.action_generate_document) return
+            this.statuses.forEach(s => {
+                if (s.id !== status.id) {
+                    s.action_generate_document = false
+                }
+            })
         },
 
         // Marca un estado como inicial. Único dentro del grupo de pedido.

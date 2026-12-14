@@ -556,6 +556,7 @@
                                             <small v-if="errors.quantity_of_points" class="form-control-feedback" v-text="errors.quantity_of_points[0]"></small>
                                         </div>
                                     </div>
+
                                 </template>
 
                             </div>
@@ -657,11 +658,11 @@
                                                         <el-input v-model="row.price3"></el-input>
                                                     </td>
                                                     <td class="text-center">Precio {{ row.price_default }}</td>
-                                                    <td class="series-table-actions text-right">
-                                                        <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                                    <td class="series-table-actions text-end">
+                                                        <button class="btn btn-xs btn-danger btn-shad"
                                                                 type="button"
                                                                 @click.prevent="clickDelete(row.id)">
-                                                            <i class="fa fa-trash"></i>
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                         </button>
                                                     </td>
                                                 </template>
@@ -722,14 +723,14 @@
                                                             </el-select>
                                                         </div>
                                                     </td>
-                                                    <td class="series-table-actions text-right">
+                                                    <td class="series-table-actions text-end">
                                                         <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-info" @click.prevent="clickSubmit(index)">
                                                             <i class="fa fa-check"></i>
                                                         </button> -->
-                                                        <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                                        <button class="btn btn-xs btn-danger btn-shad"
                                                                 type="button"
                                                                 @click.prevent="clickCancel(index)">
-                                                            <i class="fa fa-trash"></i>
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                         </button>
                                                     </td>
                                                 </template>
@@ -748,7 +749,7 @@
                             <div class="row">
                                 <div class="col-md-3">
                                     <div class="form-group">
-                                        <label class="control-label">Imágen <span class="text-danger"></span></label>
+                                        <label class="control-label">Imagen <span class="text-danger"></span></label>
                                         <el-upload :action="`/${resource}/upload`"
                                                 :data="{'type': 'items'}"
                                                 :headers="headers"
@@ -797,6 +798,16 @@
                                                 <label class="control-label">
                                                     Marca
                                                 </label>
+
+                                                <a v-if="form_brand.add == false"
+                                                   href="#"
+                                                   @click.prevent="form_brand.add = true">[ + Nueva]</a>
+                                                <a v-if="form_brand.add == true"
+                                                   href="#"
+                                                   @click.prevent="saveBrand">[ Guardar]</a>
+                                                <a v-if="form_brand.add == true"
+                                                   href="#"
+                                                   @click.prevent="cancelBrand">[ Cancelar]</a>
 
                                                 <el-input v-if="form_brand.add == true"
                                                         v-model="form_brand.name"
@@ -856,9 +867,9 @@
                                                         <el-input v-model="row.value"></el-input>
                                                     </td>
                                                     <td>
-                                                        <button class="btn btn-danger btn-sm"
+                                                        <button class="btn btn-xs btn-danger btn-shad"
                                                                 type="button"
-                                                                @click.prevent="clickRemoveAttribute(index)">x
+                                                                @click.prevent="clickRemoveAttribute(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -1527,6 +1538,7 @@ export default {
 
                 exchange_points: false,
                 quantity_of_points: 0,
+                allow_points_discount: false,
                 factory_code: null,
                 restrict_sale_cpe: false,
 
@@ -1835,6 +1847,7 @@ this.activeName =  'first'
                     if (response.data.success) {
                         this.$message.success(response.data.message)
                         this.brands.push(response.data.data)
+                        this.form.brand_id = response.data.data.id
                         this.form_brand.name = null
 
                     } else {
@@ -1846,6 +1859,10 @@ this.activeName =  'first'
                 })
 
 
+        },
+        cancelBrand() {
+            this.form_brand.add = false
+            this.form_brand.name = null
         },
         changeAttributeType(index) {
             let attribute_type_id = this.form.attributes[index].attribute_type_id

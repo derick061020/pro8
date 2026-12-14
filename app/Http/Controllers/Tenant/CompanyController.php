@@ -6,6 +6,9 @@ use App\Models\Tenant\Configuration;
 use App\Models\Tenant\SoapType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\CompanyRequest;
+use App\Http\Requests\Tenant\CompanyEnvironmentRequest;
+use App\Services\Crud\CompanySunatConfigService;
+use Illuminate\Support\Facades\Schema;
 use App\Http\Resources\Tenant\CompanyResource;
 use Illuminate\Http\Request;
 use App\Http\Requests\Tenant\CompanyPseRequest;
@@ -15,7 +18,6 @@ use App\Models\Tenant\Document;
 use App\Models\Tenant\SaleNote;
 use Illuminate\Support\Facades\Storage;
 use Modules\Finance\Helpers\UploadFileHelper;
-use Modules\PseService\Models\PseProvider;
 
 /**
  * Class CompanyController
@@ -25,6 +27,40 @@ use Modules\PseService\Models\PseProvider;
  */
 class CompanyController extends Controller
 {
+    /**
+     * Campos que se guardan desde su propia ficha (entorno, certificado, PSE).
+     * El formulario general reenvía la copia cargada al abrir la página, así que
+     * si los aceptara podría pisar lo recién guardado en esas fichas.
+     */
+    private const DEDICATED_FIELDS = [
+        'soap_type_id',
+        'soap_send_id',
+        'soap_username',
+        'soap_password',
+        'soap_url',
+        'soap_sunat_username',
+        'soap_sunat_password',
+        'api_sunat_id',
+        'api_sunat_secret',
+        'sire_client_id',
+        'sire_client_secret',
+        'sire_username',
+        'sire_password',
+        'sunat_sol_username',
+        'sunat_sol_password',
+        'sunat_client_id',
+        'sunat_client_secret',
+        'certificate',
+        'send_document_to_pse',
+        'pse_provider_id',
+        'user_pse',
+        'password_pse',
+        'url_signature_pse',
+        'url_send_cdr_pse',
+        'client_id_pse',
+        'url_login_pse',
+    ];
+
     public function create()
     {
         return view('tenant.companies.form');
@@ -49,21 +85,27 @@ class CompanyController extends Controller
             'success' => false,
         ];
 
+        $types = [];
+
         foreach ($models as $index => $model) {
             $count = $model::where('soap_type_id', '01')->count();
             if ($count > 0) {
                 if ($model === Document::class) {
-                   array_unshift($message, 'Factura/Boleta o Nota de Crédito o Nota de Débito'); 
+                   $type = 'Factura/Boleta o Nota de Crédito o Nota de Débito';
                 } else if ($model === SaleNote::class) {
-                   array_unshift($message, 'Nota de Venta'); 
+                   $type = 'Nota de Venta';
                 } else if ($model === Dispatch::class) {
-                   array_unshift($message, 'Guía de Remisión'); 
+                   $type = 'Guía de Remisión';
                 }
+
+                array_unshift($message, $type);
+                $types[] = ['description' => $type, 'count' => $count];
 
                 $verifyDocumentsInDemo['success'] = true;
             } 
         }
 
+        $verifyDocumentsInDemo['types'] = $types;
         $verifyDocumentsInDemo['message'] = implode(', ', $message);
 
         return compact('soap_types', 'soap_sends', 'verifyDocumentsInDemo');
@@ -71,11 +113,8 @@ class CompanyController extends Controller
 
     public function getPseProviders()
     {
-        $providers = PseProvider::select('id', 'name', 'description', 'active')
-            ->where('active', true) // Filtrar solo los proveedores activos
-            ->get();
-
-        return response()->json($providers);
+        // Solo los proveedores activos (compartido con /api/company/pse-providers)
+        return response()->json(app(CompanySunatConfigService::class)->pseProviders());
     }
 
     public function record()
@@ -90,13 +129,13 @@ class CompanyController extends Controller
     {
         $id = $request->input('id');
         $company = Company::find($id);
-        $company->fill($request->except([
+        $company->fill($request->except(array_merge([
             'smtp_host',
             'smtp_port',
             'smtp_user',
             'smtp_password',
             'smtp_encryption',
-        ]));
+        ], self::DEDICATED_FIELDS)));
         $company->save();
 
         $smtpData = $request->only([
@@ -120,6 +159,38 @@ class CompanyController extends Controller
         ];
     }
 
+    /**
+     * Entorno del sistema: tipo y canal de envío, credenciales OSE y
+     * credenciales SUNAT unificadas (usadas por envío SUNAT, guías y SIRE).
+     */
+    public function storeEnvironment(CompanyEnvironmentRequest $request)
+    {
+        if (!Schema::connection('tenant')->hasColumn('companies', 'sunat_sol_username')) {
+            return [
+                'success' => false,
+                'message' => 'Faltan migraciones del sistema para las credenciales SUNAT unificadas. Contacte a soporte.',
+            ];
+        }
+
+        $service = app(CompanySunatConfigService::class);
+        $company = Company::active();
+        // Sin permiso de entorno, tipo, canal y usuarios/claves quedan bloqueados (igual que en la vista)
+        $locked = $service->isLocked();
+
+        // Lógica compartida con la API (/api/company/sunat-config)
+        $service->saveEnvironment($company, $request->all(), $locked, 'web');
+
+        return [
+            'success' => true,
+            'message' => 'Entorno del sistema actualizado',
+            'data' => [
+                'soap_type_id' => $company->soap_type_id,
+                'soap_send_id' => $company->soap_send_id,
+                'send_document_to_pse' => (bool) $company->send_document_to_pse,
+            ],
+        ];
+    }
+
     public function uploadFile(Request $request)
     {
         if ($request->hasFile('file')) {
@@ -138,7 +209,13 @@ class CompanyController extends Controller
             }
 
             $ext = $file->getClientOriginalExtension();
-            $name = $type . '_' . $company->number . '.' . $ext;
+            // Nombre único: el mismo archivo (logo_RUC.png) quedaba en caché y, en Windows,
+            // no se podía reemplazar mientras el facturador lo estaba mostrando.
+            $baseName = $type . '_' . $company->number;
+            if (in_array($type, ['logo', 'logo_dark'], true)) {
+                $baseName .= '_' . time();
+            }
+            $name = $baseName . '.' . $ext;
 
 
             if (($type === 'logo')) {
@@ -187,7 +264,7 @@ class CompanyController extends Controller
                         $optimizedExt = $optimized['extension'] ?? 'jpg';
                     }
 
-                    $name = $type . '_' . $company->number . '.' . $optimizedExt;
+                    $name = $baseName . '.' . $optimizedExt;
                     Storage::put('public/uploads/logos/' . $name, $optimizedBytes);
                 }
             }
@@ -233,7 +310,7 @@ class CompanyController extends Controller
                         $optimizedExt = $optimized['extension'] ?? 'jpg';
                     }
 
-                    $name = $type . '_' . $company->number . '.' . $optimizedExt;
+                    $name = $baseName . '.' . $optimizedExt;
                     Storage::put('public/uploads/logos/' . $name, $optimizedBytes);
                 }
             }
@@ -255,15 +332,6 @@ class CompanyController extends Controller
                 if (is_resource($stream)) fclose($stream);
             }
 
-            if (($type === 'app_logo')) {
-                request()->validate(['file' => 'required|mimes:jpeg,png,jpg,gif,svg,webp|max:2048']);
-                UploadFileHelper::checkIfValidFile($name, $file->getPathName(), true);
-                $stream = fopen($file->getPathname(), 'r');
-                Storage::put('public/uploads/logos/'.$name, $stream);
-                if (is_resource($stream)) fclose($stream);
-            }
-
-
             if (($type === 'img_firm')) {
                 request()->validate(['file' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048']);
                 UploadFileHelper::checkIfValidFile($name, $file->getPathName(), true);
@@ -273,6 +341,14 @@ class CompanyController extends Controller
             }
 
             // $file->storeAs(($type === 'img_firm') ? 'public/uploads/firms' : 'certificates', $name);
+
+            if (in_array($type, ['logo', 'logo_dark'], true)) {
+                $previous = $company->$type;
+                $previousFile = is_string($previous) ? basename($previous) : '';
+                if ($previousFile !== '' && $previousFile !== $name) {
+                    Storage::delete('public/uploads/logos/' . $previousFile);
+                }
+            }
 
             $company->$type = $name;
 
@@ -285,13 +361,17 @@ class CompanyController extends Controller
 
                 if ($establishment) {
                     $logoActual = $establishment->getRawOriginal('logo');
+                    $logoPropio = $logoActual && !str_contains(basename((string) $logoActual), 'establishment_0000_');
 
-                    $esCopiaPropia = $logoActual && str_contains(basename($logoActual), 'establishment_0000_');
-
-                    if (!$esCopiaPropia) {
+                    if (!$logoPropio) {
                         $sourcePath = 'public/uploads/logos/' . $name;
 
                         if (Storage::exists($sourcePath)) {
+                            if ($logoActual) {
+                                $oldCopy = basename((string) $logoActual);
+                                Storage::delete('public/uploads/logos/' . $oldCopy);
+                            }
+
                             $newName = 'establishment_0000_' . time() . '_' . $name;
 
                             Storage::copy($sourcePath, 'public/uploads/logos/' . $newName);
@@ -300,7 +380,6 @@ class CompanyController extends Controller
                             $establishment->save();
                         }
                     }
-              
                 }
             }
 
@@ -327,15 +406,8 @@ class CompanyController extends Controller
     public function storeSendPse(CompanyPseRequest $request)
     {
         $company = Company::firstOrFail();
-        $company->send_document_to_pse = $request->send_document_to_pse;
-        $company->pse_provider_id = $request->pse_provider_id; // Guardar el proveedor seleccionado
-        $company->url_signature_pse = $request->url_signature_pse;
-        $company->url_send_cdr_pse = $request->url_send_cdr_pse;
-        $company->client_id_pse = $request->client_id_pse;
-        $company->url_login_pse = $request->url_login_pse;
-        $company->user_pse = $request->user_pse;
-        $company->password_pse = $request->password_pse ?? $company->password_pse;
-        $company->save();
+        // Lógica compartida con la API (/api/company/pse-config)
+        app(CompanySunatConfigService::class)->savePse($company, $request->all(), 'web');
 
         return [
             'success' => true,
@@ -415,7 +487,7 @@ class CompanyController extends Controller
     public function deleteLogo(Request $request)
     {
         $request->validate([
-            'type' => 'required|in:logo,logo_dark,favicon,app_logo'
+            'type' => 'required|in:logo,logo_dark,favicon'
         ]);
 
         $company = Company::active();
@@ -448,7 +520,6 @@ class CompanyController extends Controller
                 'logo' => 'Logo (modo claro)',
                 'logo_dark' => 'Logo (modo oscuro)',
                 'favicon' => 'Favicon (ícono web)',
-                'app_logo' => 'Logo APP',
             };
 
             return [

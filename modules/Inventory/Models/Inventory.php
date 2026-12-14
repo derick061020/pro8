@@ -163,7 +163,13 @@ class Inventory extends ModelTenant
         if (count($this->inventory_kardex) > 0) {
             $inventory_kardexable = $this->inventory_kardex[0]->inventory_kardexable;
             if ($inventory_kardexable) {
-                $guide = Guide::query()->where('id', $inventory_kardexable->guide_id)->first();
+                // sin guia no hay nada que consultar; si el listado ya cargo la relacion se usa esa
+                $guide = null;
+                if ($inventory_kardexable->guide_id) {
+                    $guide = ($inventory_kardexable instanceof self && $inventory_kardexable->relationLoaded('guide'))
+                        ? $inventory_kardexable->guide
+                        : Guide::query()->where('id', $inventory_kardexable->guide_id)->first();
+                }
                 if ($guide) {
                     $guide_number = $guide->series . '-' . $guide->number;
                     $guide_date_of_issue = $guide->date_of_issue->format('Y-m-d');
@@ -211,7 +217,8 @@ class Inventory extends ModelTenant
     {
         $_order_inventory_transaction_id = $order_inventory_transaction_id == 'true';
 
-        $query->with(['inventory_kardex']);
+        // getRowResourceReport() lee el movimiento del kardex y su guia por cada fila (listado, pdf y excel)
+        $query->with(['inventory_kardex.inventory_kardexable.guide']);
 
 //        dd($movement_type);
         if ($warehouse_id) {

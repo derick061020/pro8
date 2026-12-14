@@ -1,0 +1,10 @@
+{
+    "label": "DevOps y Git",
+    "position": 6,
+    "icon": "git-branch",
+    "link": {
+        "type": "generated-index",
+        "slug": "devops",
+        "description": "Acceso SSH a git.buho.la, repositorio espejo, caché de Laravel y colas de descargas."
+    }
+}

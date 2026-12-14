@@ -55,7 +55,7 @@
                 </el-date-picker>
             </div>
             <div class="col-2 form-group">
-                <el-button class="btn-block" @click="loadNv" type="primary">
+                <el-button class="w-100" @click="loadNv" type="primary">
                     <i class="fa fa-search"></i>
                 </el-button>
             </div>
@@ -89,18 +89,18 @@
                 </tr>
                 </tbody>
             </table>
-            <div class="text-center">
-                <el-button
-                    v-if="form.selecteds.length > 0 && configuration.send_data_to_other_server === true"
-                    type="primary"
-                    :disabled="loading"
-                    @click="onFetchNoteItems"
-                >Migrar datos
-                </el-button
-                >
-                <el-button :disabled="loading" @click="onClose">Cerrar</el-button>
-            </div>
         </div>
+        <span slot="footer" class="dialog-footer" v-if="notes">
+            <el-button class="second-buton" :disabled="loading" @click="onClose">Cerrar</el-button>
+            <el-button
+                v-if="form.selecteds.length > 0 && configuration.send_data_to_other_server === true"
+                type="primary"
+                :disabled="loading"
+                @click="onFetchNoteItems"
+            >Migrar datos
+            </el-button
+            >
+        </span>
     </el-dialog>
 </template>
 

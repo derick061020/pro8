@@ -122,8 +122,8 @@
                 <path d="M5 12l5 5l10 -10"/>
               </svg>
             </div>
-            <h2 class="result-title result-title--success">¡Pago exitoso!</h2>
-            <p class="result-desc">Tu suscripción al plan <strong>{{ plan.name }}</strong> ha sido creada correctamente. En breve recibirás la confirmación en tu correo.</p>
+            <h2 class="result-title result-title--success">¡Recibimos tu solicitud!</h2>
+            <p class="result-desc">Confirmaremos tu pago y activaremos tu suscripción al plan <strong>{{ plan.name }}</strong>. Recibirás la confirmación en tu correo.</p>
           </template>
           <template v-else>
             <div class="result-icon result-icon--pending">

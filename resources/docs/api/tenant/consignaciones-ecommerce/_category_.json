@@ -1,0 +1,10 @@
+{
+  "label": "Consignaciones, placas, e-commerce y Vendeya",
+  "icon": "building-store",
+  "position": 38,
+  "link": {
+    "type": "generated-index",
+    "slug": "consignaciones-ecommerce",
+    "description": "Consignados, placas de vehículos, pedidos de la tienda en línea y Vendeya."
+  }
+}

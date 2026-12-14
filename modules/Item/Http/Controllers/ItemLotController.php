@@ -55,7 +55,7 @@ class ItemLotController extends Controller
             $records = ItemLot::where($request->column, 'like', "%{$request->value}%")->latest();
         }
 
-        return $records;
+        return $records->withItemForList();
     }
 
 

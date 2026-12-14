@@ -1,10 +1,7 @@
 <?php
 
-$hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if ($hostname)
-{
-    Route::domain($hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
 
         Route::prefix('cash')->group(function () {
             Route::get('general-report/{cash}/{format?}', 'Api\CashController@generalReport');
@@ -103,4 +100,3 @@ if ($hostname)
 
         });
     });
-}

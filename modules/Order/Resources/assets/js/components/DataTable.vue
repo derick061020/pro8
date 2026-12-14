@@ -16,7 +16,7 @@
                 <div class="row mx-0" v-if="applyFilter && isVisible">
                     <div class="col-lg-4 col-md-4 col-sm-12 pb-2">
                         <label for="">Tipo</label>
-                        <el-select v-model="search.column"  placeholder="Select" @change="changeClearInput">
+                        <el-select v-model="search.column"  placeholder="Seleccionar" @change="changeClearInput">
                             <el-option v-for="(label, key) in columns" :key="key" :value="key" :label="label"></el-option>
                         </el-select>
                     </div>
@@ -38,19 +38,19 @@
                                 v-model="search.value"
                                 style="width: 100%;"
                                 prefix-icon="el-icon-search"
-                                @input="getRecords">
+                                @input="searchDebounced('getRecords', $event)">
                             </el-input>
                         </template>
                     </div>
                     <div class="col-lg-4 col-md-4 col-sm-12 pb-2" v-if="config.order_node_advanced">
                         <label for="status">Estado</label>
-                        <el-select v-model="search.state"  placeholder="Select" @change="getRecords">
+                        <el-select v-model="search.state"  placeholder="Seleccionar" @change="getRecords">
                             <el-option v-for="(label, key) in state_types" :key="key" :value="label.id" :label="label.description"></el-option>
                         </el-select>
                     </div>
                     <div class="col-lg-4 col-md-4 col-sm-12 pb-2" v-if="config.order_node_advanced">
                         <label for="status">Pago</label>
-                        <el-select v-model="search.state_payment"  placeholder="Select" @change="getRecords">
+                        <el-select v-model="search.state_payment"  placeholder="Seleccionar" @change="getRecords">
                             <el-option v-for="(label, key) in state_payments" :key="key" :value="label.id" :label="label.description"></el-option>
                         </el-select>
                     </div>
@@ -97,6 +97,7 @@
 
 
 <script>
+import { searchDebounce } from '@mixins/search-debounce'
 
     import moment from 'moment'
     import queryString from 'query-string'
@@ -104,6 +105,7 @@
     import {mapActions, mapState} from "vuex"
 
     export default {
+        mixins: [searchDebounce],
         components: {GenerateDocuments},
         props: {
             resource: String,

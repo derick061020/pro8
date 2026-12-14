@@ -99,7 +99,8 @@ html .card-primary .card-header,
 .card-header.bg-info {
     background: var(--primary-color) !important;
 }
-.support-header {
+.support-header,
+.theme-sidebar-header {
     background: var(--primary-color);
 }
 .support-right strong {
@@ -215,6 +216,12 @@ ul.nav-main li.nav-description {
 }
 .card{
     margin-bottom: 15px;
+}
+.kpi-col .card.card-dashboard {
+    margin-bottom: 0 !important;
+}
+.row.top.kpi-row {
+    margin-bottom: 8px !important;
 }
 .card.card-dashboard {
     -webkit-box-shadow: none;
@@ -636,10 +643,6 @@ html.sidebar-light:not(.dark) .page-header .breadcrumbs span {
     text-overflow: ellipsis;
     overflow: hidden;
 }
-.card-body.pointer.px-2.pt-2 .img-custom {
-    height: 150px !important;
-    object-fit: cover;
-}
 .card h5.font-weight-semibold.text-right.text-white {
     margin: 0;
 }
@@ -671,6 +674,9 @@ html.fixed.sidebar-white:not(.dark) .sidebar-left a{
         margin-right: -18px;
         margin-left: -18px;
         margin-top: -18px;
+    }
+    html.fixed.has-system-ads-toolbar .page-header {
+        top: 60px;
     }
 }
 .btn-sun-ren-container div div.el-input-group div.el-input-group__append button.btn-sunat-reniec,
@@ -882,10 +888,10 @@ html.sidebar-gray ul.nav-main li .nav-children li a:after {
     box-shadow: none !important;
 }
 .actions-cards-row .col a{
-    color: var(--dark-color) !important;
+    color: #ffffff !important;
     box-shadow: none !important;
-    border-color: transparent !important;
-    border-radius: 8px !important;
+    border: none !important;
+    border-radius: 14px !important;
 }
 .actions-cards-container .border-top,
 .actions-card .card-header{
@@ -1926,11 +1932,45 @@ html.dark .minitour-tooltip p {
 html.dark .minitour-tooltip p b {
     color: var(--dark-color) !important;
 }
+.el-tooltip__popper.is-dark{
+  background: color-mix(in srgb, var(--primary-color) 30%, #000) !important;
+  color: var(--light-color) !important;
+}
+.el-tooltip__popper.is-light{
+  background:var(--light-color) !important;
+  color:var(--dark-color) !important;
+  border:1px solid var(--accent-color) !important;
+}
+.el-tooltip__popper{
+  border-radius:4px !important;
+}
+html.dark .el-tooltip__popper.is-dark{
+  background: var(--light-color) !important;
+  color: var(--dark-color) !important;
+  border: 1px solid var(--accent-color);
+}
+.sidebar-favorites {
+    border-radius: 6px !important;
+}
+.sidebar-favorites ul.nav-main li.nav-active.sidebar-pinned-item:not(.nav-parent) > a.nav-link {
+    color: #fff !important;
+}
 /* modo oscuro */
 html.dark .table-responsive.payment {
     border: 1px solid var(--inputs-dark);
     background: var(--borders-dark);
     border-radius: 6px;
+}
+html.dark .sidebar-favorites,
+html.dark .sidebar-favorites-title,
+html.dark .sidebar-menu-config-section-title,
+html.dark .sidebar-menu-config-section,
+html.dark .sidebar-menu-config-toolbar,
+html.dark .sidebar-menu-config-group {
+    border-color: var(--borders-dark);
+}
+html.sidebar-left-collapsed.dark .nano.hovered .sidebar-favorites{
+    border-color: var(--borders-dark) !important;
 }
 html.dark .el-tabs--border-card > .el-tabs__header {
     background-color: var(--contents-dark);
@@ -2058,6 +2098,9 @@ html.dark .form-control:focus, html.dark .el-input__inner:focus, html.dark .el-t
 }
 html.dark .el-dialog {
     background: var(--contents-dark);
+}
+html.dark .card.card-reports .card-title {
+    background: var(--background-dark);
 }
 html.dark .card.card-dashboard .card-title, html.dark .el-dialog__title {
     color: var(--light-color) !important;
@@ -2288,11 +2331,13 @@ html.dark .actions-cards-container .border-top{
     border: none !important;
 }
 html.dark .actions-cards-row .col a{
-    background-color: var(--contents-dark) !important;
-    border-color: var(--borders-dark) !important;
-    color: var(--light-color) !important;
-    border-width: 0 1px 0 1px !important;
+    color: #ffffff !important;
+    border: none !important;
 }
+html.dark .actions-cards-row .col a.bg-danger{ background-color: var(--danger, #e74c3c) !important; }
+html.dark .actions-cards-row .col a.bg-warning{ background-color: var(--warning, #f0ad4e) !important; }
+html.dark .actions-cards-row .col a.bg-primary{ background-color: var(--primary, #3498db) !important; }
+html.dark .actions-cards-row .col a.bg-success{ background-color: var(--success, #2ecc71) !important; }
 html.dark .actions-card .card-body{
     background-color: transparent !important;
 }
@@ -2422,7 +2467,8 @@ html.dark .db-seg,
 html.dark .db-count {
     background-color: var(--inputs-dark);
 }
-html.dark .db-thumb {
+html.dark .db-thumb,
+html.dark .detail-drawer__inner {
     background-color: var(--contents-dark);
 }
 html.dark .db-seg button.active {
@@ -2432,6 +2478,22 @@ html.dark .db-client,
 html.dark .tp-item,
 html.dark .ls-item {
     border-color: var(--borders-dark);
+}
+html.dark .so-groups-collapse :deep(.el-collapse-item__header),
+html.dark .so-groups-collapse >>> .el-collapse-item__header {
+    background-color: var(--background-dark);
+}
+html.dark .so-groups-collapse .el-collapse-item__header {
+    background-color: transparent;
+}
+html.dark .so-group-body,
+html.dark .so-groups-collapse .el-collapse-item__header {
+    border-color: var(--borders-dark);
+}
+html.dark .so-action-item,
+html.dark .so-collapse .el-collapse-item__header{
+    background: var(--button-second);
+    border: 1px solid var(--borders-dark);
 }
 @media only screen and (min-width: 391px){
     .card-body-invoice div .row .filter-invoice{

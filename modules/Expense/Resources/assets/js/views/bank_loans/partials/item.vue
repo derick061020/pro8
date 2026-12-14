@@ -4,7 +4,7 @@
                :title="titleDialog"
                :visible="showDialog"
                @close="close">
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               @submit.prevent="clickAddItem">
             <div class="form-body">
                 <div class="row">
@@ -88,15 +88,15 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="close()">
-                    Cerrar
-                </el-button>
-                <el-button native-type="submit"
-                           type="primary">Agregar
-                </el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">
+                Cerrar
+            </el-button>
+            <el-button native-type="submit" :form="'dialog-form-' + _uid"
+                       type="primary">Agregar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 

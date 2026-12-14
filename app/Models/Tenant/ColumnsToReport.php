@@ -26,6 +26,10 @@
     {
         use UsesTenantConnection;
 
+        // prefijo del reporte que guarda las columnas por defecto de la empresa,
+        // se siembra al crear el tenant en la fila del usuario principal
+        const TENANT_DEFAULT_PREFIX = 'tenant_default:';
+
         protected $perPage = 25;
 
         protected $casts = [

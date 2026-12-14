@@ -1,0 +1,10 @@
+{
+  "label": "Conductores, vehículos y transportistas",
+  "icon": "truck",
+  "position": 10,
+  "link": {
+    "type": "generated-index",
+    "slug": "transporte",
+    "description": "Datos maestros que usan las guías de remisión: conductores, vehículos y empresas de transporte."
+  }
+}

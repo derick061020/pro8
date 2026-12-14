@@ -25,21 +25,29 @@
                     </button>
                 </template>
                 <template v-else>
-                    <button class="btn btn-sm second-buton" @click="enterLayoutEditFromHeader">
+                    <button class="btn btn-sm second-buton edit-layout-btn" @click="enterLayoutEditFromHeader">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-adjustments-horizontal" style="margin-top: -2px;"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M4 6l8 0" /><path d="M16 6l4 0" /><path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M4 12l2 0" /><path d="M10 12l10 0" /><path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M4 18l11 0" /><path d="M19 18l1 0" /></svg>
                         Personalizar barra
                     </button>
                 </template>
             </span>
         </span>
-        <form autocomplete="off"
+        <form :id="'dialog-form-' + _uid" autocomplete="off"
               :class="{ 'layout-editing-active': editingLayout }"
+              @focusin.capture="selectInputOnFocus"
               @submit.prevent="submit">
 
+            <div v-if="isVariationRecord" class="alert alert-info">
+                <i class="fa fa-info-circle"></i>
+                Este producto es una variación: su imagen y su precio se editan desde Productos y el resto de datos se toma del producto principal.
+            </div>
+
             <item-form-pinned-bar ref="pinnedBar"
+                                  class="tour-step-basic-info"
                                   :variant="resolvedVariant"
                                   :pinned-fields="pinned_fields"
                                   :saving="layout_saving"
+                                  :global-igv-handling="globalIgvHandling"
                                   @editing-changed="editingLayout = $event"
                                   @save="onSaveLayout">
                 <template #internal_id>
@@ -87,6 +95,7 @@
                     <div :class="{'has-danger': errors.sale_unit_price}" class="form-group">
                         <label class="control-label">Precio Unitario <template v-if="!isNrus"><small v-if="form.has_igv">(con IGV)</small> <small v-else>(sin IGV)</small></template><span class="text-danger">*</span></label>
                         <el-input v-model="form.sale_unit_price"
+                                  class="input-select-all"
                                   dusk="sale_unit_price"
                                   @input="calculatePercentageOfProfitBySale"></el-input>
                         <small v-if="!isNrus" :style="saleUnitPriceBreakdown ? 'opacity: 1' : 'opacity: 0'" class="text-muted">
@@ -203,7 +212,7 @@
                 <template #stock>
                     <div :class="{'has-danger': errors.stock}" class="form-group">
                         <label class="control-label">Stock Inicial</label>
-                        <el-input v-model="form.stock"></el-input>
+                        <el-input v-model="form.stock" class="input-select-all"></el-input>
                         <small v-if="errors.stock"
                                class="form-control-feedback"
                                v-text="errors.stock[0]"></small>
@@ -212,7 +221,7 @@
                 <template #stock_min>
                     <div :class="{'has-danger': errors.stock_min}" class="form-group">
                         <label class="control-label">Stock Mínimo</label>
-                        <el-input v-model="form.stock_min"></el-input>
+                        <el-input v-model="form.stock_min" class="input-select-all"></el-input>
                         <small v-if="errors.stock_min"
                                class="form-control-feedback"
                                v-text="errors.stock_min[0]"></small>
@@ -248,8 +257,26 @@
                 </template>
                 <template #brand_id>
                     <div :class="{'has-danger': errors.brand_id}" class="form-group">
-                        <label class="control-label">Marca</label>
-                        <el-select v-model="form.brand_id" clearable filterable>
+                        <label class="control-label">
+                            Marca
+                            <a v-if="form_brand.add == false"
+                               class="control-label font-weight-bold text-info"
+                               href="#"
+                               @click.prevent="form_brand.add = true">[ + Nuevo]</a>
+                            <a v-if="form_brand.add == true"
+                               class="control-label font-weight-bold text-info"
+                               href="#"
+                               @click.prevent="saveBrand">[ Guardar]</a>
+                            <a v-if="form_brand.add == true"
+                               class="control-label font-weight-bold text-danger"
+                               href="#"
+                               @click.prevent="cancelBrand">[ Cancelar]</a>
+                        </label>
+                        <el-input v-if="form_brand.add == true"
+                                  v-model="form_brand.name"
+                                  placeholder="Nombre de la marca"
+                                  @keyup.enter.native="saveBrand"></el-input>
+                        <el-select v-else v-model="form.brand_id" clearable filterable>
                             <el-option v-for="option in brands"
                                        :key="option.id"
                                        :label="option.name"
@@ -261,35 +288,24 @@
                     </div>
                 </template>
                 <template #image>
-                    <div class="form-group d-flex">
-                        <el-upload ref="itemImageUploadPinned"
-                                   :action="`/${resource}/upload`"
-                                   :data="{'type': 'items'}"
-                                   :headers="headers"
-                                   :on-success="onSuccess"
-                                   :show-file-list="false"
-                                   class="avatar-uploader item-img"
-                                   style="margin-top: 12px;">
-                            <img v-if="form.image_url"
-                                 :src="form.image_url"
-                                 class="avatar">
-                            <i v-else
-                               class="el-icon-plus avatar-uploader-icon"></i>
-                        </el-upload>
-                        <div class="d-flex flex-column ms-2">
-                            <label class="label-img">Imágen</label>
-                            <button type="button"
-                                    class="btn btn-sm second-buton mt-auto"
-                                    @click.prevent="clickUploadImage('itemImageUploadPinned')">
-                                Agregar imágen
-                            </button>
-                        </div>
-                    </div>
+                    <item-images-manager :key="`images-${gallery_key}`"
+                                         :images="gallery"
+                                         :max="max_images"
+                                         :action="`/${resource}/upload`"
+                                         :headers="headers"
+                                         :allowed-types="allowed_image_types"
+                                         :max-size-kb="max_image_size_kb"
+                                         :hint="imageUploadHint"
+                                         @add="addGalleryImage"
+                                         @remove="removeGalleryImage"
+                                         @reorder="reorderGallery"
+                                         @make-main="makeMainGalleryImage"></item-images-manager>
                 </template>
                 <template #purchase_unit_price>
                     <div :class="{'has-danger': errors.purchase_unit_price}" class="form-group">
                         <label class="control-label">Precio Unitario (Compra) <template v-if="!isNrus"><small v-if="form.purchase_has_igv">(con IGV)</small> <small v-else>(sin IGV)</small></template></label>
                         <el-input v-model="form.purchase_unit_price"
+                                  class="input-select-all"
                                   @input="calculatePercentageOfProfitByPurchase"></el-input>
                         <small v-if="errors.purchase_unit_price"
                                class="form-control-feedback"
@@ -313,8 +329,12 @@
                 </template>
             </item-form-pinned-bar>
 
+            <!-- lazy: al abrir ninguna pestaña está activa; montar las 10 de golpe
+                 hacía que la animación del diálogo recalculara estilos de todo
+                 su contenido oculto. Cada pestaña se monta al abrirla por
+                 primera vez y queda montada. -->
             <el-tabs v-model="activeName" @tab-click="handleTabClick">
-                <el-tab-pane v-if="showTab('general')"
+                <el-tab-pane lazy v-if="showTab('general')"
                              class
                              name="first">
                     <span slot="label">General</span>
@@ -459,7 +479,7 @@
                         </div>
                         <div v-if="form.unit_type_id !='ZZ'"
                              v-show="recordId==null && !isPinned('warehouse_id')"
-                             class="col-md-3 field-pinnable">
+                             class="col-md-3 field-pinnable tour-step-almacen">
                             <div :class="{'has-danger': errors.warehouse_id}"
                                  class="form-group">
                                 <label class="control-label">
@@ -484,12 +504,12 @@
                             </div>
                             <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('warehouse_id')"><i class="el-icon-top"></i> Fijar arriba</button>
                         </div>
-                        <div v-show="recordId==null && form.unit_type_id !='ZZ' && !isPinned('stock')"
-                             class="col-md-3 field-pinnable">
+                        <div v-show="variation_rows.length === 0 && (recordId==null && form.unit_type_id !='ZZ' && !isPinned('stock'))  "
+                             class="col-md-3 field-pinnable tour-step-stock-inicial">
                             <div :class="{'has-danger': errors.stock}"
                                  class="form-group">
                                 <label class="control-label">Stock Inicial</label>
-                                <el-input v-model="form.stock"></el-input>
+                                <el-input v-model="form.stock" class="input-select-all"></el-input>
                                 <small v-if="errors.stock"
                                        class="form-control-feedback"
                                        v-text="errors.stock[0]"></small>
@@ -501,26 +521,12 @@
                             <div :class="{'has-danger': errors.stock_min}"
                                  class="form-group">
                                 <label class="control-label">Stock Mínimo</label>
-                                <el-input v-model="form.stock_min"></el-input>
+                                <el-input v-model="form.stock_min" class="input-select-all"></el-input>
                                 <small v-if="errors.stock_min"
                                        class="form-control-feedback"
                                        v-text="errors.stock_min[0]"></small>
                             </div>
                             <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('stock_min')"><i class="el-icon-top"></i> Fijar arriba</button>
-                        </div>
-                        <div v-show="form.unit_type_id !='ZZ' && form.lots_enabled"
-                             class="col-md-3">
-                            <div :class="{'has-danger': errors.date_of_due}"
-                                 class="form-group">
-                                <label class="control-label">Fec. Vencimiento</label>
-                                <el-date-picker v-model="form.date_of_due"
-                                                :clearable="true"
-                                                type="date"
-                                                value-format="yyyy-MM-dd"></el-date-picker>
-                                <small v-if="errors.date_of_due"
-                                       class="form-control-feedback"
-                                       v-text="errors.date_of_due[0]"></small>
-                            </div>
                         </div>
                         <div v-show="!isPinned('barcode')" class="col-md-3 field-pinnable">
                             <div :class="{'has-danger': errors.barcode}"
@@ -533,25 +539,8 @@
                             </div>
                             <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('barcode')"><i class="el-icon-top"></i> Fijar arriba</button>
                         </div>
-                        <div class="col-md-3">
-                            <div :class="{'has-danger': errors.item_code}"
-                                 class="form-group">
-                                <label class="control-label">Código Sunat
-                                    <el-tooltip class="item"
-                                                content="Código proporcionado por SUNAT, campo obligatorio para exportaciones"
-                                                effect="dark"
-                                                placement="top">
-                                        <i class="fa fa-info-circle"></i>
-                                    </el-tooltip>
-                                </label>
-                                <el-input v-model="form.item_code"
-                                          dusk="item_code"></el-input>
-                                <small v-if="errors.item_code"
-                                       class="form-control-feedback"
-                                       v-text="errors.item_code[0]"></small>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
+                        <div v-show="showPharmaElement"
+                             class="col-md-3">
                             <div :class="{'has-danger': errors.line}"
                                  class="form-group">
                                 <label class="control-label">
@@ -601,7 +590,7 @@
                                     Código DIGEMID
                                     <el-tooltip
                                         class="item"
-                                        content="Código de observación DIGEMID"
+                                        content="Código del producto en el catálogo DIGEMID (Cod_Prod)"
                                         effect="dark"
                                         placement="top">
                                         <i class="fa fa-info-circle"></i>
@@ -612,27 +601,6 @@
                                 <small v-if="errors.cod_digemid"
                                        class="form-control-feedback"
                                        v-text="errors.cod_digemid[0]"></small>
-                            </div>
-                        </div>
-
-                        <div class="col-md-3">
-                            <div :class="{'has-danger': errors.factory_code}"
-                                 class="form-group">
-                                <label class="control-label">
-                                    Código de fábrica
-                                    <el-tooltip
-                                        class="item"
-                                        content="Para habilitar la búsqueda debe realizarlo en configuración/avanzado"
-                                        effect="dark"
-                                        placement="top">
-                                        <i class="fa fa-info-circle"></i>
-                                    </el-tooltip>
-                                </label>
-                                <el-input v-model="form.factory_code">
-                                </el-input>
-                                <small v-if="errors.factory_code"
-                                       class="form-control-feedback"
-                                       v-text="errors.factory_code[0]"></small>
                             </div>
                         </div>
 
@@ -652,149 +620,6 @@
                         </div>
 
                         <template v-if="!isNrus">
-                        <div class="col-12 mt-2">
-                            <div class="table-responsive table-border-none">
-                                <table class="table table-sm mb-0 table-borderless">
-                                    <thead>
-                                    <tr>
-                                        <th width="25%" class="bg-transparent border-0">
-                                            <el-checkbox v-model="form.has_perception"
-                                                         @change="changeHasPerception">Incluye percepción
-                                            </el-checkbox>
-                                        </th>
-                                        <th width="25%" class="bg-transparent border-0">
-                                            <div v-show="form.unit_type_id !='ZZ'">
-                                                <el-checkbox v-model="form.lots_enabled"
-                                                             @change="changeLotsEnabled">¿Maneja lotes?
-                                                </el-checkbox>
-                                            </div>
-                                        </th>
-                                        <th width="25%" class="bg-transparent border-0">
-                                            <div v-show="form.unit_type_id !='ZZ'">
-                                                <el-checkbox v-model="form.series_enabled"
-                                                             @change="changeLotsEnabled">¿Maneja series?
-                                                </el-checkbox>
-                                            </div>
-                                        </th>
-                                        <!-- <th width="25%">
-                                            <div v-show="form.unit_type_id !='ZZ' && canSeeProduction">
-                                                <el-checkbox v-model="form.is_for_production"
-                                                             @change="changeProductioTab">Este producto, ¿requiere insumos?
-                                                </el-checkbox>
-                                            </div>
-                                        </th> -->
-                                    </tr>
-                                                                        </thead>
-                                    <tbody>
-                                    <tr>
-                                        <td>
-                                            <div v-show="form.has_perception">
-                                                <div class="form-group">
-                                                    <el-input v-model="form.percentage_perception"
-                                                              placeholder="% de percepción"></el-input>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div v-show="form.unit_type_id !='ZZ' && form.lots_enabled">
-                                                <div :class="{'has-danger': errors.lot_code}"
-                                                     class="form-group">
-
-                                                     <el-tooltip class="item"
-                                                    content="Si va a usar el mismo LOTE en otros almacenes coloque un prefijo para diferenciarlos."
-                                                    effect="dark"
-                                                    placement="top">
-                                                    <el-input v-model="form.lot_code"
-                                                              placeholder="Código de lote"></el-input>
-                                                    </el-tooltip>
-                                                    <small v-if="errors.lot_code"
-                                                           class="form-control-feedback"
-                                                           v-text="errors.lot_code[0]"></small>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div v-show="form.unit_type_id !='ZZ' && form.series_enabled && !recordId">
-                                                <div :class="{'has-danger': errors.lot_code}"
-                                                     class="form-group">
-                                                    <el-button icon="el-icon-edit-outline"
-                                                               size="small"
-                                                               type="primary"
-                                                               @click.prevent="clickLotcode">Ingrese series
-                                                    </el-button>
-                                                    <small v-if="errors.lot_code"
-                                                           class="form-control-feedback"
-                                                           v-text="errors.lot_code[0]"></small>
-                                                </div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <div class="col-md-3">
-                            <div :class="{'has-danger': errors.has_isc}"
-                                 class="form-group ms-2">
-                                <el-checkbox v-model="form.has_isc"
-                                             @change="changeIsc">Incluye ISC
-                                </el-checkbox>
-                                <br>
-                                <small v-if="errors.has_isc"
-                                       class="form-control-feedback"
-                                       v-text="errors.has_isc[0]"></small>
-                            </div>
-                        </div>
-
-                        <template v-if="form.has_isc">
-                            <div class="col-md-3">
-                                <div :class="{'has-danger': errors.system_isc_type_id}"
-                                     class="form-group">
-                                    <label class="control-label">Tipo de sistema ISC</label>
-                                    <el-select
-                                        v-model="form.system_isc_type_id"
-                                        filterable>
-                                        <el-option
-                                            v-for="option in system_isc_types"
-                                            :key="option.id"
-                                            :label="option.description"
-                                            :value="option.id"
-                                        ></el-option>
-                                    </el-select>
-                                    <small
-                                        v-if="errors.system_isc_type_id"
-                                        class="form-control-feedback"
-                                        v-text="errors.system_isc_type_id[0]"></small>
-                                </div>
-                            </div>
-
-                            <div class="col-md-3">
-                                <div :class="{'has-danger': errors.percentage_isc}"
-                                     class="form-group">
-                                    <label class="control-label">Porcentaje ISC</label>
-                                    <el-input v-model="form.percentage_isc"></el-input>
-                                    <small
-                                        v-if="errors.percentage_isc"
-                                        class="form-control-feedback"
-                                        v-text="errors.percentage_isc[0]"></small>
-                                </div>
-                            </div>
-                        </template>
-
-
-                        <div class="col-md-3">
-                            <div :class="{'has-danger': errors.subject_to_detraction}"
-                                 class="form-group ms-1">
-                                <el-checkbox v-model="form.subject_to_detraction">Sujeto a detracción</el-checkbox>
-                                <br>
-                                <small v-if="errors.subject_to_detraction"
-                                       class="form-control-feedback"
-                                       v-text="errors.subject_to_detraction[0]"></small>
-                            </div>
-                        </div>
-
-
                         <div class="col-md-3" v-if="showRestrictSaleItemsCpe">
                             <div :class="{'has-danger': errors.restrict_sale_cpe}"
                                  class="form-group">
@@ -834,25 +659,216 @@
                                     <small v-if="errors.quantity_of_points" class="form-control-feedback" v-text="errors.quantity_of_points[0]"></small>
                                 </div>
                             </div>
+
                         </template>
                         </template>
-                        <div class="col-md-12 mt-4 text-center field-pinnable" v-if="showTab('imagen') && !isPinned('image')" data-field-key="image">
-                            <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('image')"><i class="el-icon-top"></i> Fijar arriba</button>
-                            <label class="control-label d-block mb-2">Imagen</label>
-                            <el-upload :action="`/${resource}/upload`"
-                                    :data="{'type': 'items'}"
-                                    :headers="headers"
-                                    :on-success="onSuccess"
-                                    :show-file-list="false"
-                                    class="avatar-uploader item-image-uploader">
-                                <img v-if="form.image_url" :src="form.image_url" class="avatar">
-                                <i v-else class="el-icon-plus avatar-uploader-icon"></i>
-                            </el-upload>
+                        <div class="col-12 mt-3">
+                            <div class="row">
+                                <div v-show="!isPinned('image')" class="col-md-3 field-pinnable" data-field-key="image">
+                                    <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('image')"><i class="el-icon-top"></i> Fijar arriba</button>
+                                    <item-images-manager :key="`images-${gallery_key}`"
+                                                         :images="gallery"
+                                                         :max="max_images"
+                                                         :action="`/${resource}/upload`"
+                                                         :headers="headers"
+                                                         :allowed-types="allowed_image_types"
+                                                         :max-size-kb="max_image_size_kb"
+                                                         :hint="imageUploadHint"
+                                                         @add="addGalleryImage"
+                                                         @remove="removeGalleryImage"
+                                                         @reorder="reorderGallery"
+                                                         @make-main="makeMainGalleryImage"></item-images-manager>
+                                </div>
+                                <div class="col-md-9 px-0">
+                                    <div class="row">
+                                        <div v-show="!isPinned('category_id')" class="col-md-6 field-pinnable">
+                                            <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('category_id')"><i class="el-icon-top"></i> Fijar arriba</button>
+                                            <div :class="{'has-danger': errors.category_id}"
+                                                 class="form-group">
+                                                <label class="control-label">Categoría</label>
+                                                <el-input v-if="form_category.add == true"
+                                                          v-model="form_category.name"
+                                                          dusk="item_code"
+                                                          style="margin-bottom:1.5%;"></el-input>
+
+                                                <el-select v-if="form_category.add == false"
+                                                           v-model="form.category_id"
+                                                           clearable
+                                                           filterable
+                                                           :filter-method="filterCategories"
+                                                           @visible-change="onCategoryDropdownChange"
+                                                           @keydown.enter.native.prevent="createCategoryFromSearch">
+                                                    <el-option v-for="option in filteredCategories"
+                                                               :key="option.id"
+                                                               :label="option.name"
+                                                               :value="option.id"></el-option>
+                                                    <template slot="empty">
+                                                        <p v-if="loading_search" class="el-select-dropdown__empty">
+                                                            Cargando...
+                                                        </p>
+                                                        <p v-else-if="categorySearchQuery" class="el-select-dropdown__empty">
+                                                            No se encontraron resultados
+                                                        </p>
+
+                                                        <p v-else class="el-select-dropdown__empty">
+                                                            No hay categorías. <br> Escriba el nombre y presione Enter para crear
+                                                        </p>
+
+                                                        <div
+                                                            v-if="!loading_search && categorySearchQuery"
+                                                            class="el-select-dropdown__item new-option"
+                                                            @click.stop="createCategoryFromSearch"
+                                                        >
+                                                            <span>Crear categoría "{{ categorySearchQuery }}"</span>
+                                                        </div>
+                                                    </template>
+                                                </el-select>
+                                                <small v-if="errors.category_id"
+                                                       class="form-control-feedback"
+                                                       v-text="errors.category_id[0]"></small>
+                                            </div>
+                                        </div>
+                                        <div v-show="!isPinned('brand_id')" class="col-md-6 field-pinnable">
+                                            <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('brand_id')"><i class="el-icon-top"></i> Fijar arriba</button>
+                                            <div :class="{'has-danger': errors.brand_id}"
+                                                 class="form-group">
+                                                <label class="control-label">
+                                                    Marca
+                                                    <a v-if="form_brand.add == false"
+                                                        class="control-label font-weight-bold text-info"
+                                                        href="#"
+                                                        @click.prevent="form_brand.add = true"> [ + Nuevo]</a>
+                                                    <a v-if="form_brand.add == true"
+                                                        class="control-label font-weight-bold text-info"
+                                                        href="#"
+                                                        @click.prevent="saveBrand"> [ Guardar]</a>
+                                                    <a v-if="form_brand.add == true"
+                                                        class="control-label font-weight-bold text-danger"
+                                                        href="#"
+                                                        @click.prevent="cancelBrand"> [ Cancelar]</a>
+                                                </label>
+                                                <el-input v-if="form_brand.add == true"
+                                                          v-model="form_brand.name"
+                                                          placeholder="Nombre de la marca"
+                                                          @keyup.enter.native="saveBrand"
+                                                          dusk="item_code"
+                                                          style="margin-bottom:1.5%;"></el-input>
+
+                                                <el-select v-if="form_brand.add == false"
+                                                           v-model="form.brand_id"
+                                                           clearable
+                                                           filterable
+                                                           :filter-method="filterBrands"
+                                                           @visible-change="onBrandDropdownChange"
+                                                           @keydown.enter.native.prevent="createBrandFromSearch">
+                                                    <el-option v-for="option in filteredBrands"
+                                                               :key="option.id"
+                                                               :label="option.name"
+                                                               :value="option.id"></el-option>
+                                                    <template slot="empty">
+                                                        <p v-if="loading_search" class="el-select-dropdown__empty">
+                                                            Cargando...
+                                                        </p>
+
+                                                        <p v-else-if="brandSearchQuery" class="el-select-dropdown__empty">
+                                                            No se encontraron resultados
+                                                        </p>
+
+                                                        <p v-else class="el-select-dropdown__empty">
+                                                            No hay marcas. <br> Escriba el nombre y presione Enter para crear
+                                                        </p>
+
+                                                        <div
+                                                            v-if="!loading_search && brandSearchQuery"
+                                                            class="el-select-dropdown__item new-option"
+                                                            @click.stop="createBrandFromSearch"
+                                                        >
+                                                            <span>Crear marca "{{ brandSearchQuery }}"</span>
+                                                        </div>
+                                                    </template>
+                                                </el-select>
+                                                <small v-if="errors.brand_id"
+                                                       class="form-control-feedback"
+                                                       v-text="errors.brand_id[0]"></small>
+                                            </div>
+                                        </div>
+                                        <div v-if="showProductTags" class="col-md-6">
+                                            <div :class="{'has-danger': errors.tags_id}" class="form-group">
+                                                <label class="control-label">Tags</label>
+                                                <el-select v-model="form.tags_id"
+                                                           multiple
+                                                           filterable
+                                                           clearable
+                                                           placeholder="Buscar etiqueta">
+                                                    <el-option v-for="option in tags"
+                                                               :key="option.id"
+                                                               :label="tagLabel(option)"
+                                                               :value="Number(option.id)"></el-option>
+                                                </el-select>
+                                                <small v-if="errors.tags_id"
+                                                       class="form-control-feedback"
+                                                       v-text="errors.tags_id[0]"></small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div v-if="attribute_types.length > 0">
+                                <h5 class="separator-title mb-0">
+                                    Listado
+                                    <el-tooltip class="item"
+                                                content="Diferentes presentaciones para la venta del producto"
+                                                effect="dark"
+                                                placement="top">
+                                        <i class="fa fa-info-circle"></i>
+                                    </el-tooltip>
+                                </h5>
+                            </div>
+                            <div v-if="form.attributes.length > 0">
+                                <div class="table-responsive">
+                                    <table class="table table-sm mb-0 table-borderless">
+                                        <thead>
+                                        <tr>
+                                            <th class="pb-0">Tipo</th>
+                                            <th class="pb-0">Descripción</th>
+                                            <th class="pb-0"></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr v-for="(row, index) in form.attributes"
+                                            :key="index">
+                                            <td>
+                                                <el-select v-model="row.attribute_type_id"
+                                                           filterable
+                                                           @change="changeAttributeType(index)">
+                                                    <el-option v-for="option in attribute_types"
+                                                               :key="option.id"
+                                                               :label="option.description"
+                                                               :value="option.id"></el-option>
+                                                </el-select>
+                                            </td>
+                                            <td>
+                                                <el-input v-model="row.value"></el-input>
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-xs btn-danger btn-shad"
+                                                        type="button"
+                                                        @click.prevent="clickRemoveAttribute(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                                    <a class="control-label font-weight-bold text-info"
+                                       href="#"
+                                       @click.prevent="clickAddAttribute">[+ Agregar]</a>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </el-tab-pane>
 
-                <el-tab-pane class
+                <el-tab-pane lazy class
                              v-if="!isService && showTab('warehouses') && !isNrus"
                              name="second">
                     <span slot="label">Almacenes</span>
@@ -886,7 +902,7 @@
                         </div>
                     </div>
                 </el-tab-pane>
-                <el-tab-pane class v-if="!isService && showTab('presentations')" name="third">
+                <el-tab-pane lazy class v-if="!isService && showTab('presentations')" name="third">
                     <span slot="label">Presentaciones</span>
                     <div class="row">
                         <div v-show="form.unit_type_id !='ZZ'"
@@ -972,12 +988,12 @@
                                                     </template>
                                                 </td>
                                                 <td class="series-table-actions text-end" v-if="config.enable_list_product">
-                                                    <button v-if="row.id" class="btn waves-effect waves-light btn-sm btn-danger m-0"
+                                                    <button v-if="row.id" class="btn btn-xs btn-danger btn-shad m-0"
                                                             type="button"
                                                             @click.prevent="clickDelete(row.id)">
                                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                     </button>
-                                                    <button v-else class="btn waves-effect waves-light btn-sm btn-danger m-0"
+                                                    <button v-else class="btn btn-xs btn-danger btn-shad m-0"
                                                             type="button"
                                                             @click.prevent="clickCancel(index)">
                                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
@@ -1013,219 +1029,245 @@
                         </div>
                     </div>
                 </el-tab-pane>
-                <el-tab-pane v-if="showTab('attributes')"
+                <el-tab-pane lazy v-if="showTab('attributes')"
                              class
                              name="fourth">
                     <span slot="label">Atributos</span>
                     <div class="row">
-                        <div v-show="!isPinned('image')" class="col-md-3 field-pinnable" data-field-key="image">
-                            <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('image')"><i class="el-icon-top"></i> Fijar arriba</button>
-                            <div class="form-group d-flex">
-                                <el-upload ref="itemImageUpload"
-                                           :action="`/${resource}/upload`"
-                                           :data="{'type': 'items'}"
-                                           :headers="headers"
-                                           :on-success="onSuccess"
-                                           :show-file-list="false"
-                                           class="avatar-uploader item-img"
-                                           style="margin-top: 12px;">
-                                    <img v-if="form.image_url"
-                                         :src="form.image_url"
-                                         class="avatar">
-                                    <i v-else
-                                       class="el-icon-plus avatar-uploader-icon"></i>
-                                </el-upload>
-                                <div class="d-flex flex-column ms-2">
-                                    <label class="label-img">Imágen</label>
-                                    <button type="button"
-                                            class="btn btn-sm second-buton mt-auto"
-                                            @click.prevent="clickUploadImage('itemImageUpload')">
-                                        Agregar imágen
-                                    </button>
+                        <template v-if="form.parent_item_id">
+                            <div class="col-12">
+                                <div class="alert alert-info mb-0">
+                                    <i class="fa fa-info-circle"></i>
+                                    Este producto es una variación. Sus atributos se gestionan desde el producto principal.
                                 </div>
                             </div>
-                        </div>
-                        <div class="col-md-9">
-                            <div class="row">
-                                <div v-show="!isPinned('category_id')" class="col-md-6 field-pinnable">
-                                    <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('category_id')"><i class="el-icon-top"></i> Fijar arriba</button>
-                                    <div :class="{'has-danger': errors.category_id}"
-                                         class="form-group">
-                                        <label class="control-label">
-                                            Categoría
-                                            <!-- <a v-if="form_category.add == false"
-                                                class="control-label font-weight-bold text-info"
-                                                href="#"
-                                                @click="form_category.add = true"> [ + Nuevo]</a>
-                                            <a v-if="form_category.add == true"
-                                                class="control-label font-weight-bold text-info"
-                                                href="#"
-                                                @click="saveCategory()"> [ + Guardar]</a>
-                                            <a v-if="form_category.add == true"
-                                                class="control-label font-weight-bold text-danger"
-                                                href="#"
-                                                @click="form_category.add = false"> [ Cancelar]</a> -->
-                                        </label>
-                                        <el-input v-if="form_category.add == true"
-                                                  v-model="form_category.name"
-                                                  dusk="item_code"
-                                                  style="margin-bottom:1.5%;"></el-input>
-
-                                        <el-select v-if="form_category.add == false"
-                                                   v-model="form.category_id"
-                                                   clearable
-                                                   filterable
-                                                   :filter-method="filterCategories"
-                                                   @visible-change="onCategoryDropdownChange"
-                                                   @keydown.enter.native.prevent="createCategoryFromSearch">
-                                            <el-option v-for="option in filteredCategories"
-                                                       :key="option.id"
-                                                       :label="option.name"
-                                                       :value="option.id"></el-option>
-                                            <template slot="empty">
-                                                <p v-if="loading_search" class="el-select-dropdown__empty">
-                                                    Cargando...
-                                                </p>
-                                                <p v-else-if="categorySearchQuery" class="el-select-dropdown__empty">
-                                                    No se encontraron resultados
-                                                </p>
-
-                                                <p v-else class="el-select-dropdown__empty">
-                                                    No hay categorías. <br> Escriba el nombre y presione Enter para crear
-                                                </p>
-
-                                                <div
-                                                    v-if="!loading_search && categorySearchQuery"
-                                                    class="el-select-dropdown__item new-option"
-                                                    @click.stop="createCategoryFromSearch"
-                                                >
-                                                    <span>Crear categoría "{{ categorySearchQuery }}"</span>
-                                                </div>
-                                            </template>
-                                        </el-select>
-                                        <small v-if="errors.category_id"
-                                               class="form-control-feedback"
-                                               v-text="errors.category_id[0]"></small>
-                                    </div>
-                                </div>
-                                <div v-show="!isPinned('brand_id')" class="col-md-6 field-pinnable">
-                                    <button v-if="editingLayout" type="button" class="pin-from-form-btn" @click.prevent="pinFromForm('brand_id')"><i class="el-icon-top"></i> Fijar arriba</button>
-                                    <div :class="{'has-danger': errors.brand_id}"
-                                         class="form-group">
-                                        <label class="control-label">
-                                            Marca
-                                            <!-- <a v-if="form_brand.add == false"
-                                                class="control-label font-weight-bold text-info"
-                                                href="#"
-                                                @click="form_brand.add = true"> [ + Nuevo]</a>
-                                            <a v-if="form_brand.add == true"
-                                                class="control-label font-weight-bold text-info"
-                                                href="#"
-                                                @click="saveBrand()"> [ + Guardar]</a>
-                                            <a v-if="form_brand.add == true"
-                                                class="control-label font-weight-bold text-danger"
-                                                href="#"
-                                                @click="form_brand.add = false"> [ Cancelar]</a> -->
-                                        </label>
-                                        <el-input v-if="form_brand.add == true"
-                                                  v-model="form_brand.name"
-                                                  dusk="item_code"
-                                                  style="margin-bottom:1.5%;"></el-input>
-
-                                        <el-select v-if="form_brand.add == false"
-                                                   v-model="form.brand_id"
-                                                   clearable
-                                                   filterable
-                                                   :filter-method="filterBrands"
-                                                   @visible-change="onBrandDropdownChange"
-                                                   @keydown.enter.native.prevent="createBrandFromSearch">
-                                            <el-option v-for="option in filteredBrands"
-                                                       :key="option.id"
-                                                       :label="option.name"
-                                                       :value="option.id"></el-option>
-                                            <template slot="empty">
-                                                <p v-if="loading_search" class="el-select-dropdown__empty">
-                                                    Cargando...
-                                                </p>
-
-                                                <p v-else-if="brandSearchQuery" class="el-select-dropdown__empty">
-                                                    No se encontraron resultados
-                                                </p>
-
-                                                <p v-else class="el-select-dropdown__empty">
-                                                    No hay marcas. <br> Escriba el nombre y presione Enter para crear
-                                                </p>
-
-                                                <div
-                                                    v-if="!loading_search && brandSearchQuery"
-                                                    class="el-select-dropdown__item new-option"
-                                                    @click.stop="createBrandFromSearch"
-                                                >
-                                                    <span>Crear marca "{{ brandSearchQuery }}"</span>
-                                                </div>
-                                            </template>
-                                        </el-select>
-                                        <small v-if="errors.brand_id"
-                                               class="form-control-feedback"
-                                               v-text="errors.brand_id[0]"></small>
-                                    </div>
-                                </div>
-                            </div>
-                            <div v-if="attribute_types.length > 0">
-                                <h5 class="separator-title mb-0">
-                                    Listado
-                                    <el-tooltip class="item"
-                                                content="Diferentes presentaciones para la venta del producto"
-                                                effect="dark"
-                                                placement="top">
-                                        <i class="fa fa-info-circle"></i>
-                                    </el-tooltip>
-                                </h5>
-                            </div>
-                            <div v-if="form.attributes.length > 0">
+                        </template>
+                        <template v-else>
+                            <div v-if="existing_variations.length > 0" class="col-12 mb-3">
+                                <label class="control-label">Variaciones registradas</label>
                                 <div class="table-responsive">
-                                    <table class="table table-sm mb-0 table-borderless">
+                                    <table class="table table-sm mb-0">
                                         <thead>
                                         <tr>
-                                            <th class="pb-0">Tipo</th>
-                                            <th class="pb-0">Descripción</th>
-                                            <th class="pb-0"></th>
+                                            <th>Combinación</th>
+                                            <th style="width: 70px">
+                                                Imagen
+                                                <el-tooltip placement="top">
+                                                    <div slot="content">
+                                                        Imagen propia de cada variación.<br>
+                                                        Si no tiene una, se muestra la imagen del producto principal.
+                                                    </div>
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </th>
+                                            <th>Código interno</th>
+                                            <th>Código de barras</th>
+                                            <th class="text-end">Precio</th>
+                                            <th class="text-end">Stock</th>
                                         </tr>
                                         </thead>
                                         <tbody>
-                                        <tr v-for="(row, index) in form.attributes"
-                                            :key="index">
+                                        <tr v-for="row in existing_variations" :key="'existing-variation-' + row.id">
+                                            <td>{{ row.variation_label }}</td>
                                             <td>
-                                                <el-select v-model="row.attribute_type_id"
-                                                           filterable
-                                                           @change="changeAttributeType(index)">
-                                                    <el-option v-for="option in attribute_types"
-                                                               :key="option.id"
-                                                               :label="option.description"
-                                                               :value="option.id"></el-option>
-                                                </el-select>
+                                                <el-tooltip placement="top"
+                                                            :content="`${row.has_own_image ? 'Cambiar la imagen de esta variación' : 'Subir una imagen propia (ahora usa la del producto principal)'}. ${imageUploadHint}`">
+                                                    <el-upload :action="`/${resource}/upload`"
+                                                               :data="{'type': 'items'}"
+                                                               :headers="headers"
+                                                               :before-upload="beforeUploadImage"
+                                                               :on-success="(response) => onExistingVariationImageSuccess(response, row)"
+                                                               :show-file-list="false"
+                                                               class="avatar-uploader item-img"
+                                                               style="width: 48px !important; margin-top: 0 !important;">
+                                                        <img v-if="row.image_url"
+                                                             :src="row.image_url"
+                                                             class="avatar">
+                                                        <i v-else class="el-icon-plus avatar-uploader-icon"></i>
+                                                    </el-upload>
+                                                </el-tooltip>
+                                            </td>
+                                            <td>{{ row.internal_id }}</td>
+                                            <td>{{ row.barcode }}</td>
+                                            <td class="text-end">
+                                                <el-input v-model="row.sale_unit_price"
+                                                          size="small"
+                                                          type="number"
+                                                          step="0.01"
+                                                          min="0"
+                                                          style="width: 110px"
+                                                          :disabled="row.saving_price"
+                                                          @change="updateExistingVariationPrice(row)"
+                                                          @keydown.enter.native.prevent="updateExistingVariationPrice(row)"></el-input>
+                                            </td>
+                                            <td class="text-end">{{ row.stock }}</td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <template v-if="product_variables.length === 0">
+                                <div class="col-12">
+                                    <p class="text-muted mb-0">
+                                        Aún no hay variables de atributos.
+                                        <a href="/configurations/product-variables" target="_blank">Créalas desde "Gestionar atributos"</a>
+                                        para generar variaciones.
+                                    </p>
+                                </div>
+                            </template>
+                            <template v-else>
+                                <div class="col-12 mb-2 d-flex align-items-center">
+                                    <el-button size="mini"
+                                               plain
+                                               icon="el-icon-plus"
+                                               @click.prevent="openVariationPicker">Seleccionar atributos</el-button>
+                                    <small class="text-muted ms-2">
+                                        Activa los valores de cada atributo para generar variaciones bajo este producto principal.
+                                    </small>
+                                </div>
+                                <div v-for="variable in selectedVariables"
+                                     :key="'variable-values-' + variable.id"
+                                     class="col-md-6">
+                                    <div class="pv-variable-card">
+                                        <label class="control-label font-weight-bold d-block mb-2">
+                                            {{ variable.name }}
+                                            <small class="text-muted fw-normal">
+                                                ({{ (selected_values[variable.id] || []).length }}/{{ variable.values.length }})
+                                            </small>
+                                        </label>
+                                        <el-select :value="selected_values[variable.id] || []"
+                                                   multiple
+                                                   filterable
+                                                   clearable
+                                                   class="w-100"
+                                                   :class="{'pv-color-select': variable.value_type === 'color'}"
+                                                   :style="selectedColorVars(variable)"
+                                                   placeholder="Selecciona uno o varios valores"
+                                                   @input="setVariableValues(variable.id, $event)">
+                                            <el-option v-for="value in variable.values"
+                                                       :key="'value-option-' + value.id"
+                                                       :label="value.value"
+                                                       :value="value.id">
+                                                <span v-if="variable.value_type === 'color'"
+                                                      class="pv-color-dot"
+                                                      :style="{background: value.color}"></span>{{ value.value }}
+                                            </el-option>
+                                        </el-select>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 mt-2">
+                                    <div class="d-flex align-items-center justify-content-between attr-gen-bar">
+                                        <span>
+                                            Combinaciones a generar: <b>{{ combinationsCount }}</b>
+                                            <span v-if="combinationsDetail" class="text-muted">({{ combinationsDetail }})</span>
+                                        </span>
+                                        <el-button type="primary"
+                                                   size="mini"
+                                                   icon="el-icon-setting"
+                                                   :disabled="combinationsCount === 0"
+                                                   @click.prevent="generateCombinations">Generar combinaciones</el-button>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <div v-if="variation_rows.length > 0" class="col-12">
+                                <div class="table-responsive">
+                                    <table class="table table-sm mb-0">
+                                        <thead>
+                                        <tr>
+                                            <th style="width: 18%">Combinación</th>
+                                            <th style="width: 70px">
+                                                Imagen
+                                                <el-tooltip placement="top">
+                                                    <div slot="content">
+                                                        Imagen propia de cada combinación.<br>
+                                                        Si no subes una, la variación usará la imagen del producto principal.
+                                                    </div>
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </th>
+                                            <th style="width: 22%">Código interno</th>
+                                            <th style="width: 24%">Código de barras</th>
+                                            <th style="width: 16%">Precio</th>
+                                            <th style="width: 14%">Stock inicial</th>
+                                            <th></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr v-for="(row, index) in variation_rows" :key="'variation-row-' + index">
+                                            <td>
+                                                <span v-for="(color, colorIndex) in row.colors"
+                                                      :key="'variation-color-' + index + '-' + colorIndex"
+                                                      class="pv-color-dot"
+                                                      :style="{background: color}"></span>
+                                                {{ row.label }}
+                                                <small v-if="variationError(index, 'variable_value_ids')"
+                                                       class="form-control-feedback text-danger d-block"
+                                                       v-text="variationError(index, 'variable_value_ids')"></small>
                                             </td>
                                             <td>
-                                                <el-input v-model="row.value"></el-input>
+                                                <el-tooltip placement="top"
+                                                            :content="`${row.image_url ? 'Cambiar imagen' : 'Subir imagen para esta combinación'}. ${imageUploadHint}`">
+                                                    <el-upload :action="`/${resource}/upload`"
+                                                               :data="{'type': 'items'}"
+                                                               :headers="headers"
+                                                               :before-upload="beforeUploadImage"
+                                                               :on-success="(response) => onVariationImageSuccess(response, row)"
+                                                               :show-file-list="false"
+                                                               class="avatar-uploader item-img"
+                                                               style="width: 48px !important; margin-top: 0 !important;">
+                                                        <img v-if="row.image_url"
+                                                             :src="row.image_url"
+                                                             class="avatar">
+                                                        <i v-else class="el-icon-plus avatar-uploader-icon"></i>
+                                                    </el-upload>
+                                                </el-tooltip>
                                             </td>
                                             <td>
-                                                <button class="btn btn-danger btn-sm"
+                                                <el-input v-model="row.internal_id" size="small"></el-input>
+                                                <small v-if="variationError(index, 'internal_id')"
+                                                       class="form-control-feedback text-danger"
+                                                       v-text="variationError(index, 'internal_id')"></small>
+                                            </td>
+                                            <td>
+                                                <el-input v-model="row.barcode" size="small" placeholder="Automático"></el-input>
+                                                <small v-if="variationError(index, 'barcode')"
+                                                       class="form-control-feedback text-danger"
+                                                       v-text="variationError(index, 'barcode')"></small>
+                                            </td>
+                                            <td>
+                                                <el-input v-model="row.sale_unit_price" size="small" type="number" step="0.01" min="0"></el-input>
+                                                <small v-if="variationError(index, 'sale_unit_price')"
+                                                       class="form-control-feedback text-danger"
+                                                       v-text="variationError(index, 'sale_unit_price')"></small>
+                                            </td>
+                                            <td>
+                                                <el-input v-model="row.stock" size="small" type="number" min="0"></el-input>
+                                                <small v-if="variationError(index, 'stock')"
+                                                       class="form-control-feedback text-danger"
+                                                       v-text="variationError(index, 'stock')"></small>
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-xs btn-danger btn-shad"
                                                         type="button"
-                                                        @click.prevent="clickRemoveAttribute(index)">x
+                                                        @click.prevent="removeVariationRow(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
                                         </tbody>
                                     </table>
                                 </div>
+                                <small v-if="variationGeneralError" class="text-danger d-block mt-1" v-text="variationGeneralError"></small>
+                                <p class="text-muted mt-2 mb-0">
+                                    <small>Las variaciones se crearán al guardar el producto. Se recomienda dejar el stock inicial del producto principal en 0.</small>
+                                </p>
                             </div>
-                            <a class="control-label font-weight-bold text-info"
-                               href="#"
-                               @click.prevent="clickAddAttribute">[+ Agregar]</a>
-                        </div>
+                        </template>
                     </div>
                 </el-tab-pane>
-                <el-tab-pane class
+                <el-tab-pane lazy class
                              v-if="!isService && showTab('purchase')"
                              name="five">
                     <span slot="label">Compra</span>
@@ -1252,6 +1294,7 @@
                                  class="form-group">
                                 <label class="control-label">Precio Unitario <template v-if="!isNrus"><small v-if="form.purchase_has_igv">(con IGV)</small> <small v-else>(sin IGV)</small></template></label>
                                 <el-input v-model="form.purchase_unit_price"
+                                          class="input-select-all"
                                           dusk="purchase_unit_price"
                                           @input="calculatePercentageOfProfitByPurchase"></el-input>
                                 <small v-if="!isNrus" :style="purchaseUnitPriceBreakdown ? 'opacity: 1' : 'opacity: 0'" class="text-muted">
@@ -1292,6 +1335,7 @@
                                  class="form-group">
                                 <label class="control-label">Porcentaje de ganancia (%)</label>
                                 <el-input v-model="form.percentage_of_profit"
+                                          class="input-select-all"
                                           :disabled="!enabled_percentage_of_profit"
                                           @input="calculatePercentageOfProfitByPercentage"></el-input>
                                 <small v-if="errors.percentage_of_profit"
@@ -1340,7 +1384,7 @@
                                 <div :class="{'has-danger': errors.purchase_percentage_isc}"
                                      class="form-group">
                                     <label class="control-label">Porcentaje ISC</label>
-                                    <el-input v-model="form.purchase_percentage_isc"></el-input>
+                                    <el-input v-model="form.purchase_percentage_isc" class="input-select-all"></el-input>
                                     <small
                                         v-if="errors.purchase_percentage_isc"
                                         class="form-control-feedback"
@@ -1353,7 +1397,7 @@
                     </div>
                 </el-tab-pane>
 
-                <el-tab-pane v-if="canShowExtraData && showTab('extra_info')"
+                <el-tab-pane lazy v-if="canShowExtraData && showTab('extra_info')"
                              class
                              name="last">
                     <span slot="label">Informacion Adicional</span>
@@ -1362,21 +1406,21 @@
                     ></extra-info>
                 </el-tab-pane>
 
-                <el-tab-pane v-if="resolvedVariant === 'restaurant'"
+                <el-tab-pane lazy v-if="resolvedVariant === 'restaurant'"
                              class
                              name="supplies">
                     <span slot="label">Insumos</span>
                     <supplies-tab :itemId="recordId"></supplies-tab>
                 </el-tab-pane>
 
-                <el-tab-pane v-if="resolvedVariant === 'restaurant'"
+                <el-tab-pane lazy v-if="resolvedVariant === 'restaurant'"
                              class
                              name="modifiers">
                     <span slot="label">Modificadores</span>
                     <modifiers-tab :itemId="recordId"></modifiers-tab>
                 </el-tab-pane>
 
-                <el-tab-pane class
+                <el-tab-pane lazy class
                              v-if="form.is_for_production && canSeeProduction && showTab('production')"
                              name="six">
                     <span slot="label">Producción</span>
@@ -1408,7 +1452,7 @@
 
 
                                             <el-tooltip
-                                                v-for="option in items"
+                                                v-for="option in supplyOptions"
                                                 :key="option.id"
                                                 placement="left">
                                                 <div
@@ -1431,7 +1475,7 @@
                         </div>
                         <div class="col-md-7 col-lg-7 col-xl-7 col-sm-7 " style="    margin-top: 1rem !important;">
                             <div class="form-group ">
-                                <button class="btn waves-effect waves-light btn-primary"
+                                <button class="btn btn-primary"
                                         type="button"
                                         @click.prevent="clickAddSupply" >
                                     + Agregar Producto
@@ -1523,19 +1567,181 @@
                         -->
                     </div>
                 </el-tab-pane>
+
+                <el-tab-pane lazy v-if="showTab('advanced')"
+                             class
+                             name="advanced">
+                    <span slot="label">Avanzado</span>
+
+                    <div class="advanced-section">
+                        <h6 class="advanced-section__title">Códigos</h6>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div :class="{'has-danger': errors.item_code}"
+                                     class="form-group">
+                                    <label class="control-label">Código Sunat
+                                        <el-tooltip class="item"
+                                                    content="Código proporcionado por SUNAT, campo obligatorio para exportaciones"
+                                                    effect="dark"
+                                                    placement="top">
+                                            <i class="fa fa-info-circle"></i>
+                                        </el-tooltip>
+                                    </label>
+                                    <el-input v-model="form.item_code"
+                                              maxlength="8"
+                                              dusk="item_code"></el-input>
+                                    <small v-if="errors.item_code"
+                                           class="form-control-feedback"
+                                           v-text="errors.item_code[0]"></small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div :class="{'has-danger': errors.factory_code}"
+                                     class="form-group">
+                                    <label class="control-label">
+                                        Código de fábrica
+                                        <el-tooltip class="item"
+                                                    content="Para habilitar la búsqueda debe realizarlo en configuración/avanzado"
+                                                    effect="dark"
+                                                    placement="top">
+                                            <i class="fa fa-info-circle"></i>
+                                        </el-tooltip>
+                                    </label>
+                                    <el-input v-model="form.factory_code"></el-input>
+                                    <small v-if="errors.factory_code"
+                                           class="form-control-feedback"
+                                           v-text="errors.factory_code[0]"></small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-show="form.unit_type_id != 'ZZ'" class="advanced-section">
+                        <h6 class="advanced-section__title">Trazabilidad de inventario</h6>
+
+                        <div class="advanced-toggle">
+                            <div class="advanced-toggle__check">
+                                <el-checkbox v-model="form.lots_enabled"
+                                             @change="changeLotsEnabled">¿Maneja lotes?
+                                </el-checkbox>
+                            </div>
+                            <div class="advanced-toggle__fields">
+                                <template v-if="form.lots_enabled">
+                                    <el-tooltip class="item"
+                                                content="Si va a usar el mismo LOTE en otros almacenes coloque un prefijo para diferenciarlos."
+                                                effect="dark"
+                                                placement="top">
+                                        <el-input v-model="form.lot_code"
+                                                  size="small"
+                                                  placeholder="Código de lote"></el-input>
+                                    </el-tooltip>
+                                    <el-date-picker v-model="form.date_of_due"
+                                                    :clearable="true"
+                                                    size="small"
+                                                    type="date"
+                                                    placeholder="Fec. vencimiento"
+                                                    value-format="yyyy-MM-dd"></el-date-picker>
+                                    <small v-if="errors.lot_code"
+                                           class="text-danger"
+                                           v-text="errors.lot_code[0]"></small>
+                                    <small v-if="errors.date_of_due"
+                                           class="text-danger"
+                                           v-text="errors.date_of_due[0]"></small>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="advanced-toggle">
+                            <div class="advanced-toggle__check">
+                                <el-tooltip :disabled="!seriesLocked"
+                                            content="Este producto ya tiene series. Las nuevas se agregan en la compra o en el ingreso de inventario."
+                                            effect="dark"
+                                            placement="top">
+                                    <span style="display: inline-block">
+                                        <el-checkbox v-model="form.series_enabled"
+                                                     :disabled="seriesLocked"
+                                                     @change="changeLotsEnabled">¿Maneja series?
+                                        </el-checkbox>
+                                    </span>
+                                </el-tooltip>
+                            </div>
+                            <div class="advanced-toggle__fields">
+                                <template v-if="form.series_enabled && !recordId">
+                                    <el-button icon="el-icon-edit-outline"
+                                               size="small"
+                                               type="primary"
+                                               @click.prevent="clickLotcode">Ingrese series
+                                    </el-button>
+                                    <small v-if="errors.lot_code"
+                                           class="text-danger"
+                                           v-text="errors.lot_code[0]"></small>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="!isNrus" class="advanced-section">
+                        <h6 class="advanced-section__title">Tributos y retenciones</h6>
+
+                        <div class="advanced-toggle">
+                            <div class="advanced-toggle__check">
+                                <el-checkbox v-model="form.has_perception"
+                                             @change="changeHasPerception">Incluye percepción
+                                </el-checkbox>
+                            </div>
+                            <div class="advanced-toggle__fields">
+                                <el-input v-if="form.has_perception"
+                                          v-model="form.percentage_perception"
+                                          class="input-select-all"
+                                          size="small"
+                                          placeholder="% de percepción"></el-input>
+                            </div>
+                        </div>
+
+                        <div class="advanced-toggle">
+                            <div class="advanced-toggle__check">
+                                <el-checkbox v-model="form.has_isc"
+                                             @change="changeIsc">Incluye ISC
+                                </el-checkbox>
+                            </div>
+                            <div class="advanced-toggle__fields">
+                                <template v-if="form.has_isc">
+                                    <el-select v-model="form.system_isc_type_id"
+                                               size="small"
+                                               placeholder="Tipo de sistema ISC"
+                                               filterable>
+                                        <el-option v-for="option in system_isc_types"
+                                                   :key="option.id"
+                                                   :label="option.description"
+                                                   :value="option.id"></el-option>
+                                    </el-select>
+                                    <el-input v-model="form.percentage_isc"
+                                              class="input-select-all"
+                                              size="small"
+                                              placeholder="% de ISC"></el-input>
+                                    <small v-if="errors.system_isc_type_id"
+                                           class="text-danger"
+                                           v-text="errors.system_isc_type_id[0]"></small>
+                                    <small v-if="errors.percentage_isc"
+                                           class="text-danger"
+                                           v-text="errors.percentage_isc[0]"></small>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="advanced-toggle">
+                            <div class="advanced-toggle__check">
+                                <el-checkbox v-model="form.subject_to_detraction">Sujeto a detracción</el-checkbox>
+                            </div>
+                            <div class="advanced-toggle__fields">
+                                <small v-if="errors.subject_to_detraction"
+                                       class="text-danger"
+                                       v-text="errors.subject_to_detraction[0]"></small>
+                            </div>
+                        </div>
+                    </div>
+                </el-tab-pane>
             </el-tabs>
-            <div class="form-actions text-end pt-2 mt-2" v-if="!editingLayout">
-                <template v-if="forOnlyShowAllDetails">
-                    <el-button @click.prevent="close()">Cerrar</el-button>
-                </template>
-                <template v-else>
-                    <el-button class="second-buton me-2" @click.prevent="close()">Cancelar</el-button>
-                    <el-button :loading="loading_submit"
-                            native-type="submit"
-                            type="primary">Guardar
-                    </el-button>
-                </template>
-            </div>
         </form>
 
         <lots-form
@@ -1546,6 +1752,26 @@
             @addRowLot="addRowLot">
         </lots-form>
 
+        <variation-picker
+            :showDialog.sync="showDialogVariationPicker"
+            :product-variables="product_variables"
+            :selected-variable-ids="selected_variable_ids"
+            @apply="applyVariationSelection">
+        </variation-picker>
+
+        <span slot="footer" class="dialog-footer" v-if="!editingLayout">
+            <template v-if="forOnlyShowAllDetails || isVariationRecord">
+                <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            </template>
+            <template v-else>
+                <el-button class="second-buton" @click.prevent="close()">Cancelar</el-button>
+                <el-button :loading="loading_submit"
+                        native-type="submit"
+                        :form="'dialog-form-' + _uid"
+                        type="primary">Guardar
+                </el-button>
+            </template>
+        </span>
     </el-dialog>
 </template>
 
@@ -1556,6 +1782,8 @@ import ItemFormPinnedBar from './_pinned_bar.vue'
 import { getDefaultLayout, getAvailableFields } from './_form_fields_catalog'
 import SuppliesTab from "@viewsModuleRestaurant/items/supplies-tab.vue";
 import ModifiersTab from "@viewsModuleRestaurant/items/modifiers-tab.vue";
+import VariationPicker from "./partials/variation_picker.vue";
+import ItemImagesManager from "./partials/images_manager.vue";
 import {mapActions, mapState} from "vuex";
 import {ItemOptionDescription, ItemSlotTooltip} from "../../../helpers/modal_item";
 import ItemPricesTable from "@components/items/partials/ItemPricesTable.vue";
@@ -1563,10 +1791,16 @@ import ItemPricesTable from "@components/items/partials/ItemPricesTable.vue";
 
 const ALLOWED_VARIANTS = ['standard', 'ecommerce', 'restaurant']
 
+// Cada opción del buscador de insumos lleva su propio el-tooltip (una instancia
+// de Vue más su popper). El formulario es un solo componente: cualquier clic lo
+// vuelve a renderizar y fuerza a re-renderizar todos esos tooltips. Con cientos
+// de productos en la lista cada clic tardaba varios segundos.
+const SUPPLY_OPTIONS_LIMIT = 50
+
 const TABS_BY_VARIANT = {
-    standard:   ['general', 'warehouses', 'presentations', 'attributes', 'purchase', 'extra_info', 'production'],
-    ecommerce:  ['general', 'extra_info'],
-    restaurant: ['general', 'supplies', 'modifiers', 'imagen'],
+    standard:   ['general', 'warehouses', 'presentations', 'attributes', 'purchase', 'extra_info', 'production', 'advanced'],
+    ecommerce:  ['general', 'extra_info', 'advanced'],
+    restaurant: ['general', 'supplies', 'modifiers', 'imagen', 'advanced'],
 }
 
 export default {
@@ -1591,13 +1825,54 @@ export default {
         ItemFormPinnedBar,
         SuppliesTab,
         ModifiersTab,
+        VariationPicker,
+        ItemImagesManager,
     },
     computed: {
+        supplyOptions() {
+            return this.items.slice(0, SUPPLY_OPTIONS_LIMIT)
+        },
+        imageUploadHint() {
+            const max_mb = (this.max_image_size_kb / 1024).toFixed(1).replace('.0', '')
+
+            return `Formatos: JPG, PNG, GIF, WEBP o SVG. Peso máximo: ${max_mb}MB`
+        },
         resolvedVariant() {
             return ALLOWED_VARIANTS.includes(this.variant) ? this.variant : 'standard'
         },
+        showProductTags() {
+            return !!this.form.apply_store
+        },
+        seriesLocked() {
+            if (!this.recordId) {
+                return false
+            }
+
+            return (this.form.lots || []).some(lot => lot && lot.id && !lot.deleted)
+        },
         pinnedKeysSet() {
             return new Set((this.pinned_fields || []).map(p => p.field_key))
+        },
+        selectedVariables() {
+            return this.product_variables.filter(v => this.selected_variable_ids.includes(v.id))
+        },
+        combinationsCount() {
+            const variables = this.selectedVariables
+            if (variables.length === 0) return 0
+            return variables.reduce((total, variable) => {
+                return total * ((this.selected_values[variable.id] || []).length)
+            }, 1)
+        },
+        combinationsDetail() {
+            const variables = this.selectedVariables
+            if (variables.length === 0) return null
+            return variables
+                .map(variable => `${(this.selected_values[variable.id] || []).length} ${variable.name}`)
+                .join(' × ')
+        },
+        variationGeneralError() {
+            const messages = this.variation_errors['variations']
+            return (messages && messages.length) ? messages[0] : null
         },
         showAffectationIgvType() {
             return this.affectation_igv_types.length > 1
@@ -1607,6 +1882,9 @@ export default {
             if(this.onlyShowAllDetails != undefined && this.onlyShowAllDetails != null) return this.onlyShowAllDetails
 
             return false
+        },
+        isVariationRecord() {
+            return !!this.recordId && !!this.form.parent_item_id
         },
         ...mapState([
             'colors',
@@ -1727,6 +2005,12 @@ export default {
 
     data() {
         return {
+            // Debe coincidir con ItemController::MAX_IMAGE_SIZE_KB
+            max_image_size_kb: 2048,
+            allowed_image_types: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'],
+            gallery: [],
+            max_images: 8,
+            gallery_key: 0,
             loading_search: false,
             showDialogLots: false,
             form_category: {add: false, name: null, id: null},
@@ -1758,6 +2042,7 @@ export default {
             affectation_igv_types: [],
             categories: [],
             brands: [],
+            tags: [],
             accounts: [],
             show_has_igv: true,
             purchase_show_has_igv: true,
@@ -1773,6 +2058,13 @@ export default {
 
             },
             attribute_types: [],
+            product_variables: [],
+            selected_variable_ids: [],
+            selected_values: {},
+            variation_rows: [],
+            existing_variations: [],
+            variation_errors: {},
+            showDialogVariationPicker: false,
             activeName: null,
             lastClickedTab: null,
             fromPharmacy: false,
@@ -1795,7 +2087,6 @@ export default {
         // Cargar las area de preparación
         await this.$http.get(`/restaurant/preparation-areas`).then(response => {
             this.preparation_areas = response.data.data
-            console.log('preparation_areas', this.preparation_areas)
         })
 
         await this.$http.get(`/${this.resource}/tables`)
@@ -1809,7 +2100,9 @@ export default {
                 this.warehouses = data.warehouses
                 this.categories = data.categories
                 this.brands = data.brands
+                this.tags = data.tags || []
                 this.attribute_types = data.attribute_types
+                this.product_variables = data.product_variables || []
                 // this.config = data.configuration
                 if (this.canShowExtraData) {
                     this.$store.commit('setColors', data.colors);
@@ -1826,8 +2119,14 @@ export default {
 
 
                 this.loadConfiguration()
-                this.form.sale_affectation_igv_type_id = (this.affectation_igv_types.length > 0) ? this.affectation_igv_types[0].id : null
-                this.form.purchase_affectation_igv_type_id = (this.affectation_igv_types.length > 0) ? this.affectation_igv_types[0].id : null
+                // Solo para producto nuevo. created() y create() corren por
+                // separado (el diálogo dispara create con @open), así que al
+                // editar esto puede resolverse DESPUÉS de cargar el registro y
+                // borrar la afectación guardada del ítem.
+                if (!this.recordId) {
+                    this.form.sale_affectation_igv_type_id = this.defaultSaleAffectationIgvTypeId()
+                    this.form.purchase_affectation_igv_type_id = (this.affectation_igv_types.length > 0) ? this.affectation_igv_types[0].id : null
+                }
                 if (!this.recordId && this.currency_types.length === 1) {
                     this.form.currency_type_id = this.currency_types[0].id
                 }
@@ -1878,6 +2177,18 @@ export default {
     },
 
     methods: {
+        selectInputOnFocus(event) {
+            const target = event.target
+            if (!target || target.tagName !== 'INPUT') {
+                return
+            }
+            if (target.type === 'checkbox' || target.type === 'radio' || target.type === 'file') {
+                return
+            }
+            if (target.type === 'number' || target.closest('.el-input-number') || target.closest('.input-select-all')) {
+                this.$nextTick(() => target.select())
+            }
+        },
         getCurrencySymbol() {
             return this.form.currency_type_id === 'USD' ? '$' : 'S/'
         },
@@ -1907,16 +2218,61 @@ export default {
                 !currentValue
             );
         },
-        setDefaultConfiguration() {
-            this.form.sale_affectation_igv_type_id = (this.config) ? this.config.affectation_igv_type_id : '10'
+        /**
+         * Valores por defecto de un producto NUEVO.
+         *
+         * Al editar no debe tocar el formulario: el registro ya trae sus propios
+         * valores y este método puede resolverse después de cargarlo (created()
+         * y create() son flujos independientes), pisando la afectación y el IGV
+         * guardados del ítem.
+         *
+         * Devuelve la promesa para que el `await` de created() sirva de algo; sin
+         * el return resolvía al instante y el .then caía más tarde, fuera de orden.
+         *
+         * @param {boolean} force  resetForm() lo llama con true: ahí el formulario
+         *                         se está vaciando y sí queremos los defaults
+         *                         aunque recordId siga apuntando al ítem anterior.
+         */
+        defaultSaleAffectationIgvTypeId() {
+            const configured = this.config?.affectation_igv_type_id
 
-            this.$http.get(`/configurations/record`).then(response => {
-                const isGlobal = response.data.data.global_igv_handling !== false
-                this.form.has_igv = isGlobal ? true : response.data.data.include_igv
-                this.form.purchase_has_igv = isGlobal ? true : response.data.data.include_igv
+            // Se exige que siga activo en el catalogo; si no, el select quedaria
+            // sin opcion seleccionada.
+            if (configured && _.find(this.affectation_igv_types, {id: String(configured)})) {
+                return String(configured)
+            }
+
+            return (this.affectation_igv_types.length > 0) ? this.affectation_igv_types[0].id : null
+        },
+        async setDefaultConfiguration(force = false) {
+            const apply_defaults = force || !this.recordId
+
+            if (apply_defaults) {
+                // Valor provisional mientras llega la configuración del servidor.
+                // El store puede venir en null (sin `config` en localStorage) o con
+                // el objeto por defecto, donde affectation_igv_type_id es 0: por eso
+                // el fallback va sobre el valor y no sobre la existencia de config.
+                this.form.sale_affectation_igv_type_id = this.config?.affectation_igv_type_id || '10'
+            }
+
+            return await this.$http.get(`/configurations/record`).then(response => {
+                const configuration = response.data.data || {}
+                const isGlobal = configuration.global_igv_handling !== false
+                if (apply_defaults) {
+                    // La respuesta manda sobre el store: es el dato fresco.
+                    this.form.sale_affectation_igv_type_id = configuration.affectation_igv_type_id
+                        || this.config?.affectation_igv_type_id
+                        || '10'
+                    this.form.has_igv = isGlobal ? true : configuration.include_igv
+                    this.form.purchase_has_igv = isGlobal ? true : configuration.include_igv
+                }
                 // this.$setStorage('configuration',response.data.data)
-                this.$store.commit('setConfiguration', response.data.data);
-                this.loadConfiguration()
+                // Solo se comitea si hay dato: la mutación asigna tal cual, y un
+                // null quedaría guardado en localStorage arrastrando el problema.
+                if (response.data.data) {
+                    this.$store.commit('setConfiguration', response.data.data);
+                    this.loadConfiguration()
+                }
             })
         },
         purchaseChangeIsc() {
@@ -1945,6 +2301,31 @@ export default {
                 duration: null,
             })
         },
+        tagLabel(option) {
+            const name = option.name || ''
+            const description = option.description || ''
+
+            if (description && description !== name) {
+                return `${name} - ${description}`
+            }
+
+            return name || description
+        },
+        normalizeTagIds(value) {
+            const list = Array.isArray(value) ? value : []
+
+            return list
+                .map(id => Number(id))
+                .filter(id => !Number.isNaN(id) && id > 0)
+        },
+        async refreshTags() {
+            try {
+                const response = await this.$http.get('/tags/options')
+                this.tags = (response.data && response.data.data) ? response.data.data : []
+            } catch (error) {
+                console.error(error)
+            }
+        },
         async reloadTables() {
             await this.$http.get(`/${this.resource}/tables`)
                 .then(response => {
@@ -1956,11 +2337,17 @@ export default {
                     this.warehouses = response.data.warehouses
                     this.categories = response.data.categories
                     this.brands = response.data.brands
+                    this.tags = response.data.tags || []
                     this.filteredCategories = this.categories
                     this.filteredBrands = this.brands
 
-                    this.form.sale_affectation_igv_type_id = (this.affectation_igv_types.length > 0) ? this.affectation_igv_types[0].id : null
-                    this.form.purchase_affectation_igv_type_id = (this.affectation_igv_types.length > 0) ? this.affectation_igv_types[0].id : null
+                    // Sin el guard, recargar tablas en medio de una edición
+                    // (p. ej. al crear una marca desde el sub-diálogo, que emite
+                    // 'reloadTables') reseteaba la afectación del ítem editado.
+                    if (!this.recordId) {
+                        this.form.sale_affectation_igv_type_id = this.defaultSaleAffectationIgvTypeId()
+                        this.form.purchase_affectation_igv_type_id = (this.affectation_igv_types.length > 0) ? this.affectation_igv_types[0].id : null
+                    }
                     if (!this.recordId && this.currency_types.length === 1) {
                         this.form.currency_type_id = this.currency_types[0].id
                     }
@@ -1973,6 +2360,204 @@ export default {
             //     this.form.lots = []
             // }
 
+        },
+        openVariationPicker() {
+            this.reloadProductVariables()
+            this.showDialogVariationPicker = true
+        },
+        applyVariationSelection(selection) {
+            this.selected_variable_ids = selection.selected_variable_ids
+            this.selected_variable_ids.forEach(variableId => {
+                if (!this.selected_values[variableId]) {
+                    this.$set(this.selected_values, variableId, [])
+                }
+            })
+        },
+        setVariableValues(variableId, valueIds) {
+            this.$set(this.selected_values, variableId, valueIds || [])
+        },
+        // Element no expone slot para los tags del select: los colores viajan como
+        // variables CSS (--pv-dot-N) y el estilo los pinta por posición del tag
+        selectedColorVars(variable) {
+            if (variable.value_type !== 'color') {
+                return {}
+            }
+            const vars = {}
+            ;(this.selected_values[variable.id] || []).forEach((valueId, index) => {
+                const value = variable.values.find(v => v.id === valueId)
+                vars[`--pv-dot-${index + 1}`] = (value && value.color) || 'transparent'
+            })
+            return vars
+        },
+        cleanVariationValue(text) {
+            const clean = String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]/g, '')
+            return clean.toUpperCase()
+        },
+        // Tres caracteres por valor; si coincide con otro de la misma variable va completo (XXXL, XXXXL) o se alarga hasta diferenciarse
+        abbreviateVariationValues(variable) {
+            const cleaned = variable.values.map(v => this.cleanVariationValue(v.value) || String(v.id))
+            const abbreviations = {}
+            variable.values.forEach((value, index) => {
+                const own = cleaned[index]
+                const collides = length => cleaned.some((other, i) => i !== index && other.slice(0, length) === own.slice(0, length))
+                let length = Math.min(3, own.length)
+                if (own.length <= 5 && collides(length)) {
+                    length = own.length
+                }
+                while (length < own.length && collides(length)) {
+                    length++
+                }
+                abbreviations[value.id] = own.slice(0, length)
+            })
+            return abbreviations
+        },
+        // El servidor rechaza códigos repetidos y de más de 30 caracteres: si aun así coincide, se numera
+        uniqueVariationCode(base, taken) {
+            let code = base.slice(0, 30)
+            for (let n = 2; taken.has(code.toUpperCase()); n++) {
+                code = `${base.slice(0, 30 - String(n).length - 1)}-${n}`
+            }
+            taken.add(code.toUpperCase())
+            return code
+        },
+        generateCombinations() {
+            if (!this.form.internal_id || !this.form.description || !(parseFloat(this.form.sale_unit_price) > 0)) {
+                return this.$message.warning('Completa el código interno, nombre y precio unitario del producto antes de generar combinaciones')
+            }
+
+            if (this.variation_rows.length > 0) {
+                this.$confirm('Se reemplazará el listado de combinaciones actual. ¿Continuar?', 'Confirmar', {
+                    confirmButtonText: 'Reemplazar',
+                    cancelButtonText: 'Cancelar',
+                    type: 'warning'
+                }).then(() => {
+                    this.buildVariationRows()
+                }).catch(() => {
+                })
+            } else {
+                this.buildVariationRows()
+            }
+        },
+        buildVariationRows() {
+            let combos = [[]]
+            const abbreviations = {}
+            this.selectedVariables.forEach(variable => {
+                const values = variable.values.filter(v => (this.selected_values[variable.id] || []).includes(v.id))
+                Object.assign(abbreviations, this.abbreviateVariationValues(variable))
+                combos = combos.flatMap(combo => values.map(v => [...combo, v]))
+            })
+
+            const taken = new Set(this.existing_variations.map(row => String(row.internal_id).toUpperCase()))
+            this.variation_rows = combos.map(combo => ({
+                label: combo.map(v => v.value).join(' / '),
+                colors: combo.filter(v => v.color).map(v => v.color),
+                variable_value_ids: combo.map(v => v.id),
+                internal_id: this.uniqueVariationCode(`${this.form.internal_id}-${combo.map(v => abbreviations[v.id]).join('-')}`, taken),
+                barcode: '',
+                sale_unit_price: this.form.sale_unit_price,
+                stock: 0,
+                // sin imagen propia, la variación hereda la del producto principal
+                image: null,
+                image_url: null,
+                temp_path: null,
+            }))
+            this.variation_errors = {}
+        },
+        removeVariationRow(index) {
+            this.variation_rows.splice(index, 1)
+        },
+        onVariationImageSuccess(response, row) {
+            if (!response.success) {
+                return this.$message.error(response.message)
+            }
+            row.image = response.data.filename
+            row.image_url = response.data.temp_image
+            row.temp_path = response.data.temp_path
+        },
+        async onExistingVariationImageSuccess(response, row) {
+            if (!response.success) {
+                return this.$message.error(response.message)
+            }
+
+            try {
+                const { data } = await this.$http.post(`/items/${this.form.id}/variations/${row.id}/image`, {
+                    image: response.data.filename,
+                    temp_path: response.data.temp_path,
+                })
+
+                if (!data.success) {
+                    return this.$message.error(data.message || 'No se pudo actualizar la imagen')
+                }
+
+                row.image_url = data.data.image_url
+                row.has_own_image = data.data.has_own_image
+                this.$message.success(data.message)
+            } catch (error) {
+                this.$message.error(error.response?.data?.message || 'Error inesperado al actualizar la imagen')
+            }
+        },
+        removeVariationImage(row) {
+            row.image = null
+            row.image_url = null
+            row.temp_path = null
+        },
+        variationError(index, field) {
+            const messages = this.variation_errors[`variations.${index}.${field}`]
+            return (messages && messages.length) ? messages[0] : null
+        },
+        variationsBulkPayload() {
+            return this.variation_rows.map(row => ({
+                internal_id: row.internal_id,
+                barcode: row.barcode ? row.barcode : null,
+                sale_unit_price: row.sale_unit_price,
+                stock: row.stock || 0,
+                variable_value_ids: row.variable_value_ids,
+                image: row.image || null,
+                temp_path: row.temp_path || null,
+            }))
+        },
+        loadExistingVariations() {
+            if (!this.form.id) return
+            this.$http.get(`/items/${this.form.id}/variations`).then(response => {
+                this.existing_variations = (response.data.data || []).map(row => ({
+                    ...row,
+                    saved_sale_unit_price: row.sale_unit_price,
+                    saving_price: false,
+                }))
+            })
+        },
+        async updateExistingVariationPrice(row) {
+            if (row.saving_price || String(row.sale_unit_price) === String(row.saved_sale_unit_price)) {
+                return
+            }
+
+            row.saving_price = true
+
+            try {
+                const { data } = await this.$http.post(`/items/${this.form.id}/variations/${row.id}`, {
+                    sale_unit_price: row.sale_unit_price,
+                })
+
+                if (!data.success) {
+                    row.sale_unit_price = row.saved_sale_unit_price
+                    return this.$message.error(data.message || 'No se pudo actualizar el precio')
+                }
+
+                row.sale_unit_price = data.data.sale_unit_price
+                row.saved_sale_unit_price = data.data.sale_unit_price
+                this.$message.success(`Precio de ${row.variation_label} actualizado`)
+            } catch (error) {
+                row.sale_unit_price = row.saved_sale_unit_price
+                const response = error.response?.data || {}
+                this.$message.error(response.message || response.sale_unit_price?.[0] || 'Error inesperado al actualizar el precio')
+            } finally {
+                row.saving_price = false
+            }
+        },
+        reloadProductVariables() {
+            this.$http.get('/product-variables/records?active=1').then(response => {
+                this.product_variables = response.data.data || []
+            })
         },
         changeProductioTab(){
 
@@ -2077,9 +2662,12 @@ export default {
                 image_url: null,
                 temp_path: null,
                 is_set: false,
+                parent_item_id: null,
                 account_id: null,
                 category_id: null,
                 brand_id: null,
+                apply_store: false,
+                tags_id: [],
                 date_of_due: null,
                 lot_code: null,
                 line: null,
@@ -2100,6 +2688,7 @@ export default {
 
                 exchange_points: false,
                 quantity_of_points: 0,
+                allow_points_discount: false,
                 factory_code: null,
                 restrict_sale_cpe: false,
                 warehouse_id: null,
@@ -2112,26 +2701,75 @@ export default {
             this.show_has_igv = true
             this.purchase_show_has_igv = true
             this.enabled_percentage_of_profit = false
+            this.selected_variable_ids = []
+            this.selected_values = {}
+            this.variation_rows = []
+            this.existing_variations = []
+            this.variation_errors = {}
+            this.gallery = []
+            this.gallery_key++
             this.loadCurrentEstablishment()
         },
         changePreparationArea() {
             const selectedArea = this.preparation_areas.find(area => area.id === this.form.preparation_area_id);
             this.form.preparation_area = selectedArea ? selectedArea.description : null;
         },
-        onSuccess(response, file, fileList) {
-            if (response.success) {
-                this.form.image = response.data.filename
-                this.form.image_url = response.data.temp_image
-                this.form.temp_path = response.data.temp_path
-            } else {
-                this.$message.error(response.message)
+        beforeUploadImage(file) {
+            if (!this.allowed_image_types.includes(file.type)) {
+                this.$message.error('Formato de imagen no válido. Use JPG, PNG, GIF, WEBP o SVG.')
+                return false
             }
-        },
-        clickUploadImage(refName = 'itemImageUpload') {
-            const upload = this.$refs[refName]
-            const input = upload && upload.$el ? upload.$el.querySelector('input[type="file"]') : null
 
-            if (input) input.click()
+            if ((file.size / 1024) > this.max_image_size_kb) {
+                const max_mb = (this.max_image_size_kb / 1024).toFixed(1)
+                this.$message.error(`La imagen excede los ${max_mb}MB. Reduzca el tamaño e intente nuevamente.`)
+                return false
+            }
+
+            return true
+        },
+        buildGallery(rows) {
+            const gallery = (this.form.image && this.form.image !== 'imagen-no-disponible.jpg')
+                ? [{ key: 'current', source: 'current', url: this.form.image_url }]
+                : []
+
+            return gallery.concat(rows.map(row => ({ key: `saved-${row.id}`, source: 'saved', id: row.id, url: row.url })))
+        },
+        loadGallery(item_id) {
+            this.gallery = this.buildGallery([])
+
+            return this.$http.get(`/${this.resource}/images/${item_id}`)
+                .then(response => {
+                    if (this.form.id != item_id) return
+
+                    const uploaded = this.gallery.filter(image => image.source === 'new')
+                    this.gallery = this.buildGallery(response.data.data).concat(uploaded)
+                })
+        },
+        async refreshGallery(item_id) {
+            const { data } = await this.$http.get(`/${this.resource}/record/${item_id}`)
+
+            if (this.form.id != item_id) return
+
+            this.form.image = data.data.image
+            this.form.image_url = data.data.image_url
+            this.form.temp_path = null
+
+            await this.loadGallery(item_id)
+        },
+        addGalleryImage(image) {
+            this.gallery.push(image)
+        },
+        removeGalleryImage(index) {
+            this.gallery.splice(index, 1)
+        },
+        reorderGallery(gallery) {
+            this.gallery = gallery
+        },
+        makeMainGalleryImage(index) {
+            const [image] = this.gallery.splice(index, 1)
+
+            this.gallery.unshift(image)
         },
         changeAffectationIgvType() {
 
@@ -2161,19 +2799,24 @@ export default {
         },
         resetForm() {
             this.initForm()
-            this.form.sale_affectation_igv_type_id = (this.affectation_igv_types.length > 0) ? this.affectation_igv_types[0].id : null
+            this.form.sale_affectation_igv_type_id = this.defaultSaleAffectationIgvTypeId()
             this.form.purchase_affectation_igv_type_id = (this.affectation_igv_types.length > 0) ? this.affectation_igv_types[0].id : null
-            this.setDefaultConfiguration()
+            // force: el formulario se está vaciando, aquí sí toca aplicar los
+            // defaults aunque recordId siga apuntando al ítem que se cerró.
+            this.setDefaultConfiguration(true)
         },
         setDialogTitle()
         {
+            // Abierto desde la pantalla Servicios (type ZZ) el título dice Servicio.
+            const label = (this.type === 'ZZ') ? 'Servicio' : 'Producto'
+
             if(this.forOnlyShowAllDetails)
             {
-                this.titleDialog = 'Ver Producto'
+                this.titleDialog = `Ver ${label}`
             }
             else
             {
-                this.titleDialog = (this.recordId) ? 'Editar Producto' : 'Nuevo Producto'
+                this.titleDialog = (this.recordId) ? `Editar ${label}` : `Nuevo ${label}`
             }
         },
 
@@ -2195,7 +2838,9 @@ this.activeName = null
 
             this.setDataToItemWarehousePrices()
 
-            if (this.warehouses.length === 0) {
+            // El modal permanece montado entre aperturas. Si las marcas fueron
+            // creadas después de inicializarlo, hay que refrescar sus opciones.
+            if (this.warehouses.length === 0 || this.brands.length === 0) {
                 await this.reloadTables();
             }
 
@@ -2203,9 +2848,16 @@ this.activeName = null
 
             if (this.recordId) {
                 await this.$http.get(`/${this.resource}/record/${this.recordId}`)
-                    .then(response => {
-                        console.log(response.data.data)
+                    .then(async response => {
                         this.form = response.data.data;
+                        this.form.brand_id = this.form.brand_id
+                            ? Number(this.form.brand_id)
+                            : null;
+                        this.form.apply_store = !!this.form.apply_store;
+                        this.form.tags_id = this.normalizeTagIds(this.form.tags_id);
+                        if (this.form.apply_store) {
+                            await this.refreshTags();
+                        }
                         this.has_percentage_perception = (this.form.percentage_perception) ? true : false;
 
                         this.enabled_percentage_of_profit = parseFloat(this.form.percentage_of_profit) > 0;
@@ -2217,6 +2869,8 @@ this.activeName = null
 
                         this.changeAffectationIgvType();
                         this.changePurchaseAffectationIgvType();
+                        this.loadExistingVariations();
+                        this.loadGallery(this.form.id);
                     });
             } else {
 
@@ -2261,6 +2915,14 @@ this.activeName = null
                 this.$http.get(`/${this.resource}/record/${this.recordId}`)
                     .then(response => {
                         this.form = response.data.data
+                        this.form.brand_id = this.form.brand_id
+                            ? Number(this.form.brand_id)
+                            : null
+                        this.form.apply_store = !!this.form.apply_store
+                        this.form.tags_id = this.normalizeTagIds(this.form.tags_id)
+                        if (this.form.apply_store) {
+                            this.refreshTags()
+                        }
                         this.enabled_percentage_of_profit = parseFloat(this.form.percentage_of_profit) > 0;
                         if (this.globalIgvHandling) {
                             this.form.has_igv = true
@@ -2296,9 +2958,8 @@ this.activeName = null
             if (this.enabled_percentage_of_profit) this.form.sale_unit_price = (this.form.purchase_unit_price * (100 + parseFloat(this.form.percentage_of_profit))) / 100
         },
         isDecimalUnit(unitTypeId) {
-            // Unidades de peso, volumen, longitud, área, tiempo: admiten decimales
-            const decimals = ['KGM','GRM','MGM','TNE','LBR','LTR','MLT','GLL','MTR','CMT','KMT','MTK','MTQ','HUR','DAY','MIN'];
-            return decimals.includes(unitTypeId);
+            // Solo la unidad NIU (Unidad SUNAT) exige cantidades enteras; el resto (incluidas las unidades creadas manualmente) admite decimales
+            return unitTypeId !== 'NIU';
         },
         validateItemUnitTypes() {
 
@@ -2323,11 +2984,86 @@ this.activeName = null
             return error_by_item
 
         },
+        isEmptyPresentationPrice(price) {
+            if (price === null || price === undefined) {
+                return true
+            }
+            if (typeof price === 'string' && price.trim() === '') {
+                return true
+            }
+            return false
+        },
+        presentationPriceName(row) {
+            return row && row.description ? ` «${row.description}»` : ''
+        },
+        showPresentationPriceError(row, message) {
+            this.activeName = 'third'
+            if (row) {
+                this.$set(row, 'showPrices', true)
+            }
+            this.$message.error(message)
+        },
+        /**
+         * Precio 1, 2, 3... de cada presentación: ninguno puede ir vacío (el backend
+         * rechaza el guardado) y al menos uno debe ser mayor a 0.
+         */
+        validatePresentationPrices() {
+            for (const row of this.form.item_unit_types) {
+                const prices = Array.isArray(row.prices) ? row.prices : []
+                const empty = prices.filter(p => this.isEmptyPresentationPrice(p && p.price))
+
+                if (empty.length) {
+                    const labels = empty.map(p => p.label || 'precio').join(', ')
+                    this.showPresentationPriceError(
+                        row,
+                        `Complete todos los precios de la presentación${this.presentationPriceName(row)}. Falta: ${labels}.`
+                    )
+                    return false
+                }
+
+                if (!prices.some(p => parseFloat(p.price) > 0)) {
+                    this.showPresentationPriceError(
+                        row,
+                        `Ingrese al menos un precio en la presentación${this.presentationPriceName(row)}.`
+                    )
+                    return false
+                }
+            }
+
+            return true
+        },
         async submit() {
+            if (this.isVariationRecord) {
+                return
+            }
 
             const payload = {
                 ...this.form,
                 name: this.stripHtml(this.form.name)
+            }
+
+            // El preview recién subido llega como data URI (base64) y el backend
+            // no lo usa: guarda la imagen desde temp_path. Enviarlo duplicaría el
+            // peso del archivo dentro del request y hace fallar el guardado.
+            if (typeof payload.image_url === 'string' && payload.image_url.startsWith('data:')) {
+                delete payload.image_url
+            }
+
+            const [main_image] = this.gallery
+            payload.temp_path = (main_image && main_image.source === 'new') ? main_image.temp_path : null
+            payload.image = main_image ? (main_image.source === 'new' ? main_image.filename : this.form.image) : null
+            if (!main_image) payload.image_url = null
+            payload.gallery = this.gallery.map(image => ({
+                type: image.source,
+                id: image.id || null,
+                filename: image.filename || null,
+                temp_path: image.temp_path || null,
+            }))
+
+            // Las variaciones se crean en la misma transacción del producto:
+            // si fallan, el backend revierte también el producto principal
+            if (this.variation_rows.length > 0 && !this.form.parent_item_id) {
+                payload.variations_bulk = this.variationsBulkPayload()
             }
 
             if (this.globalIgvHandling) {
@@ -2340,15 +3076,23 @@ this.activeName = null
                 return this.$message.error('Stock Inicial debe ser un número entero.');
             }
 
+            if (this.config.enable_list_product && this.form.item_unit_types.some(row => !row.description || String(row.description).trim() === '')) {
+                return this.$message.error('La descripción de la presentación es obligatoria.');
+            }
+
+            if (!this.validatePresentationPrices()) {
+                return
+            }
+
             if (this.validateItemUnitTypes() > 0)
-                return this.$message.error('Factor inválido: mínimo 0.0001 y solo se permiten decimales en unidades de medida (kg, L, m, etc.).');
+                return this.$message.error('Factor inválido: mínimo 0.0001 y solo se permiten decimales en unidades distintas a NIU (Unidad).');
 
             if (this.fromPharmacy === true) {
                 if (!payload.cod_digemid)
-                    return this.$message.error('Debe haber un codigo DIGEMID');
+                    return this.$message.error('Ingrese el código DIGEMID del producto.');
 
                 if (!payload.sanitary)
-                    return this.$message.error('Debe haber un Registro Sanitario');
+                    return this.$message.error('Ingrese el registro sanitario del producto.');
             }
 
             if (payload.has_perception && !payload.percentage_perception)
@@ -2376,19 +3120,30 @@ this.activeName = null
             if (payload.purchase_has_isc && payload.purchase_percentage_isc <= 0)
                 return this.$message.error('El porcentaje isc debe ser mayor a 0 (Compras)');
 
+            const sunatCodeMessage = 'El código SUNAT debe tener exactamente 8 dígitos numéricos, sin letras, espacios ni caracteres especiales.';
+            const itemCode = String(payload.item_code || '').trim();
+            if (itemCode !== '' && !/^[0-9]{8}$/.test(itemCode)) {
+                this.errors = { ...this.errors, item_code: [sunatCodeMessage] };
+                this.activeName = 'advanced';
+                return this.$message.error(sunatCodeMessage);
+            }
+
             this.loading_submit = true;
 
             try {
                 const response = await this.$http.post(`/${this.resource}`, payload);
 
                 if (response.data.success) {
-                    this.$message.success(response.data.message);
 
                     if (!this.recordId && response.data.id && this.inventory_configuration?.generate_internal_id) {
                         const nextNum = parseInt(response.data.id) + 1;
                         this.next_internal_id = String(nextNum).padStart(5, '0');
                     }
 
+                    this.variation_rows = [];
+                    this.variation_errors = {};
+
+                    this.$message.success(response.data.message);
                     this.$eventHub.$emit(this.external ? 'reloadDataItems' : 'reloadData', response.data.id);
                     this.close();
 
@@ -2403,7 +3158,38 @@ this.activeName = null
 
             } catch (error) {
                 if (error.response?.status === 422) {
-                    this.errors = error.response.data.errors || error.response.data;
+                    const errors = error.response.data.errors || error.response.data || {};
+                    const isVariationKey = key => key === 'variations' || key.startsWith('variations.');
+
+                    this.variation_errors = Object.fromEntries(Object.entries(errors).filter(([key]) => isVariationKey(key)));
+                    this.errors = Object.fromEntries(Object.entries(errors).filter(([key]) => !isVariationKey(key)));
+
+                    if (Object.keys(this.variation_errors).length > 0) {
+                        this.activeName = 'fourth';
+                        this.$message.error('Las variaciones tienen errores. El producto no se guardó.');
+                    }
+
+                    const itemCodeError = this.errors && this.errors.item_code;
+                    if (itemCodeError) {
+                        this.activeName = 'advanced';
+                        const text = Array.isArray(itemCodeError) ? itemCodeError[0] : itemCodeError;
+                        this.$message.error(text);
+                    }
+
+                    const presentationErrorKey = Object.keys(this.errors).find(key => key.startsWith('item_unit_types.'));
+                    if (presentationErrorKey) {
+                        const match = presentationErrorKey.match(/^item_unit_types\.(\d+)\.prices\.(\d+)\.price$/);
+                        const row = match ? this.form.item_unit_types[Number(match[1])] : null;
+                        const label = row && match && Array.isArray(row.prices)
+                            ? (row.prices[Number(match[2])] || {}).label
+                            : null;
+                        this.showPresentationPriceError(
+                            row,
+                            label
+                                ? `Complete el ${label} de la presentación${this.presentationPriceName(row)}. No puede quedar vacío.`
+                                : 'Complete todos los precios de la presentación. Ninguno puede quedar vacío.'
+                        );
+                    }
                 } else if (error.response?.data?.message) {
                     const msg = error.response.data.message.toLowerCase();
                     if (msg.includes('código interno') || msg.includes('internal id')) {
@@ -2502,25 +3288,37 @@ this.activeName = null
                 })
         },
         saveBrand() {
-            this.form_brand.add = false
+            const name = (this.form_brand.name || '').trim()
+            if (!name) {
+                return this.$message.warning('Ingrese el nombre de la marca')
+            }
 
+            this.form_brand.name = name
             this.$http.post(`/brands`, this.form_brand)
                 .then(response => {
                     if (response.data.success) {
                         this.$message.success(response.data.message)
-                        this.brands.push(response.data.data)
-                        this.filteredBrands = this.brands
+                        if (!this.brands.some(brand => brand.id === response.data.data.id)) {
+                            this.brands.push(response.data.data)
+                        }
+                        this.filteredBrands = [...this.brands]
+                        this.form.brand_id = Number(response.data.data.id)
                         this.form_brand.name = null
+                        this.form_brand.add = false
 
                     } else {
-                        this.$message.error('No se guardaron los cambios')
+                        this.$message.error(response.data.message || 'No se guardaron los cambios')
                     }
                 })
-                .catch(error => {
-
+                .catch(() => {
+                    this.$message.error('Error al crear la marca')
                 })
 
 
+        },
+        cancelBrand() {
+            this.form_brand.add = false
+            this.form_brand.name = null
         },
         filterBrands(query) {
             this.brandSearchQuery = query
@@ -2609,7 +3407,9 @@ this.activeName = null
             })
         },
         changeItem() {
-            this.getItems();
+            // Antes se llamaba a getItems(), que carga TODOS los productos en el
+            // buscador (sin límite) y dejaba el formulario lento en cada clic.
+            // El insumo elegido ya está en los resultados de la búsqueda.
             this.item_suplly = _.find(this.items, {'id': this.item_suplly});
             /*
             this.form.unit_price = this.item_suplly.sale_unit_price;
@@ -2694,7 +3494,9 @@ this.activeName = null
             this.$http.get(`/item-form-layout/${this.resolvedVariant}`)
                 .then(response => {
                     const data = response.data && response.data.data ? response.data.data : null
-                    const available = getAvailableFields(this.resolvedVariant).map(f => f.key)
+                    const available = getAvailableFields(this.resolvedVariant, {
+                        globalIgvHandling: this.globalIgvHandling,
+                    }).map(f => f.key)
                     const remote = data && Array.isArray(data.pinned_fields) ? data.pinned_fields : []
                     const filtered = remote.filter(p =>
                         (typeof p.field_key === 'string' && p.field_key.indexOf('__spacer__') === 0)
@@ -2708,6 +3510,10 @@ this.activeName = null
                 })
         },
         pinFromForm(fieldKey) {
+            if (fieldKey === 'has_igv' && this.globalIgvHandling) {
+                this.$message.warning('No puede fijar "Incluye IGV" mientras el manejo de IGV global está activado en Configuraciones.');
+                return;
+            }
             if (this.$refs.pinnedBar && typeof this.$refs.pinnedBar.pinField === 'function') {
                 this.$refs.pinnedBar.pinField(fieldKey);
             }
@@ -2759,6 +3565,50 @@ this.activeName = null
 </script>
 
 <style scoped>
+.advanced-section + .advanced-section {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(0, 0, 0, 0.07);
+}
+.advanced-section__title {
+    margin-bottom: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6c757d;
+}
+.advanced-toggle {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 46px;
+}
+.advanced-toggle + .advanced-toggle {
+    border-top: 1px dashed rgba(0, 0, 0, 0.06);
+}
+.advanced-toggle__check {
+    flex: 0 0 220px;
+}
+.advanced-toggle__fields {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+}
+.advanced-toggle__fields >>> .el-input,
+.advanced-toggle__fields >>> .el-select,
+.advanced-toggle__fields >>> .el-date-editor {
+    width: 190px;
+}
+@media (max-width: 767px) {
+    .advanced-toggle__check {
+        flex: 0 0 100%;
+    }
+}
+
 /* Estilos para tabla de precios expandible */
 .prices-row td {
     border-top: none !important;
@@ -2773,11 +3623,12 @@ this.activeName = null
 .btn-chevron.rotated i{
     transform: rotate(90deg);
 }
-.item-image-uploader {
-    display: inline-block;   /* para que el text-center lo centre */
+.item-img-fill {
+    display: block;
+    width: 100%;
 }
-.item-image-uploader ::v-deep .el-upload {
-    width: 300px;
+.item-img-fill ::v-deep .el-upload {
+    width: 100%;
     height: 220px;
     border: 1px dashed #d9d9d9;
     border-radius: 8px;
@@ -2787,16 +3638,73 @@ this.activeName = null
     overflow: hidden;
     cursor: pointer;
 }
-.item-image-uploader ::v-deep .el-upload:hover {
+.item-img-fill ::v-deep .el-upload:hover {
     border-color: #409EFF;
 }
-.item-image-uploader ::v-deep .avatar {
-    width: 300px;
-    height: 220px;
-    object-fit: cover;
+.item-img-fill ::v-deep .avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
-.item-image-uploader ::v-deep .avatar-uploader-icon {
+.item-img-fill ::v-deep .avatar-uploader-icon {
     font-size: 48px;
     color: #8c939d;
+}
+.pv-color-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    margin-right: 6px;
+    vertical-align: middle;
+}
+.pv-variable-card {
+    border: 1px dashed #dcdfe6;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+}
+.pv-variable-card ::v-deep .el-select__tags {
+    max-width: 100% !important;
+}
+.pv-variable-card ::v-deep .el-select__tags .el-tag {
+    margin: 2px 0 2px 6px;
+}
+.pv-color-select ::v-deep .el-select__tags .el-tag::before {
+    content: '';
+    display: none;
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    vertical-align: middle;
+}
+.pv-color-select ::v-deep .el-tag:nth-child(1)::before { display: inline-block; background: var(--pv-dot-1); }
+.pv-color-select ::v-deep .el-tag:nth-child(2)::before { display: inline-block; background: var(--pv-dot-2); }
+.pv-color-select ::v-deep .el-tag:nth-child(3)::before { display: inline-block; background: var(--pv-dot-3); }
+.pv-color-select ::v-deep .el-tag:nth-child(4)::before { display: inline-block; background: var(--pv-dot-4); }
+.pv-color-select ::v-deep .el-tag:nth-child(5)::before { display: inline-block; background: var(--pv-dot-5); }
+.pv-color-select ::v-deep .el-tag:nth-child(6)::before { display: inline-block; background: var(--pv-dot-6); }
+.pv-color-select ::v-deep .el-tag:nth-child(7)::before { display: inline-block; background: var(--pv-dot-7); }
+.pv-color-select ::v-deep .el-tag:nth-child(8)::before { display: inline-block; background: var(--pv-dot-8); }
+.pv-color-select ::v-deep .el-tag:nth-child(9)::before { display: inline-block; background: var(--pv-dot-9); }
+.pv-color-select ::v-deep .el-tag:nth-child(10)::before { display: inline-block; background: var(--pv-dot-10); }
+.pv-color-select ::v-deep .el-tag:nth-child(11)::before { display: inline-block; background: var(--pv-dot-11); }
+.pv-color-select ::v-deep .el-tag:nth-child(12)::before { display: inline-block; background: var(--pv-dot-12); }
+.pv-color-select ::v-deep .el-tag:nth-child(13)::before { display: inline-block; background: var(--pv-dot-13); }
+.pv-color-select ::v-deep .el-tag:nth-child(14)::before { display: inline-block; background: var(--pv-dot-14); }
+.pv-color-select ::v-deep .el-tag:nth-child(15)::before { display: inline-block; background: var(--pv-dot-15); }
+.pv-color-select ::v-deep .el-tag:nth-child(16)::before { display: inline-block; background: var(--pv-dot-16); }
+.pv-color-select ::v-deep .el-tag:nth-child(17)::before { display: inline-block; background: var(--pv-dot-17); }
+.pv-color-select ::v-deep .el-tag:nth-child(18)::before { display: inline-block; background: var(--pv-dot-18); }
+.pv-color-select ::v-deep .el-tag:nth-child(19)::before { display: inline-block; background: var(--pv-dot-19); }
+.pv-color-select ::v-deep .el-tag:nth-child(20)::before { display: inline-block; background: var(--pv-dot-20); }
+.attr-gen-bar {
+    background: color-mix(in srgb, var(--primary) 10%, #fefefe00);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
 }
 </style>

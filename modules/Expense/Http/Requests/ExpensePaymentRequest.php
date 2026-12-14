@@ -20,15 +20,20 @@ class ExpensePaymentRequest extends FormRequest
                 'date',
                 'required',
             ],
+            // Catalogo comun; expense_method_type_id queda para clientes viejos.
+            'payment_method_type_id' => [
+                'required_without:expense_method_type_id',
+            ],
             'expense_method_type_id' => [
-                'required',
+                'required_without:payment_method_type_id',
             ],
             'payment_destination_id' => [
-                'required_unless:expense_method_type_id, "1"',
-                // 'required',
+                'required_unless:expense_method_type_id,1',
             ],
             'payment' => [
                 'required',
+                'numeric',
+                'gt:0',
             ],
         ];
     }

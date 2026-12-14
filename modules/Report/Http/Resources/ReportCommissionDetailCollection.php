@@ -5,10 +5,15 @@ namespace Modules\Report\Http\Resources;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Modules\Report\Helpers\UserCommissionHelper;
 use App\CoreFacturalo\Helpers\Template\ReportHelper;
+use App\Models\Tenant\DocumentItem;
+use App\Models\Tenant\SaleNoteItem;
+use App\Traits\LoadsCollectionRelations;
 
 
 class ReportCommissionDetailCollection extends ResourceCollection
 {
+    use LoadsCollectionRelations;
+
     /**
      * Transform the resource collection into an array.
      *
@@ -17,6 +22,10 @@ class ReportCommissionDetailCollection extends ResourceCollection
      */
     public function toArray($request)
     {
+        // El listado mezcla items de comprobantes y de notas de venta
+        $this->loadCollectionRelations(['document', 'relation_item'], DocumentItem::class);
+        $this->loadCollectionRelations(['sale_note', 'relation_item'], SaleNoteItem::class);
+
         return $this->collection->transform(function($row, $key) {
             $type_document = '';
             $relation = $row->document_id ? $row->document : $row->sale_note;

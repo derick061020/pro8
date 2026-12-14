@@ -1,0 +1,10 @@
+{
+    "label": "Reportes",
+    "position": 14,
+    "icon": "report-analytics",
+    "link": {
+        "type": "generated-index",
+        "slug": "reportes",
+        "description": "Todo lo del menú Reportes: ventas, productos, compras, comisiones, pedidos y guías, la revisión de tus comprobantes con SUNAT y las descargas."
+    }
+}

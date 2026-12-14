@@ -60,7 +60,7 @@
                     </div>
 
                 </div>
-                <div class="form-actions text-right pt-2 mt-2">
+                <div class="form-actions text-end pt-2 mt-2">
                     <el-button type="primary" native-type="submit" :loading="loading_submit">Buscar</el-button>
                 </div>
             </form>

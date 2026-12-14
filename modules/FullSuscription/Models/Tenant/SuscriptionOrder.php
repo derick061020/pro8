@@ -7,14 +7,15 @@ use App\Models\Tenant\Configuration;
 use App\Models\Tenant\Document;
 use App\Models\Tenant\ModelTenant;
 use App\Models\Tenant\Person;
-use GuzzleHttp\Client as HttpClient;
 use Hyn\Tenancy\Environment;
 use Hyn\Tenancy\Models\Hostname;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Modules\FullSuscription\Emails\SendPaymentReminders;
 use Modules\FullSuscription\Services\SuscriptionDocumentService;
+use Modules\WhatsAppBot\Services\QrPanel\QrPanelClient;
 
 /**
  * @property string   $status
@@ -115,26 +116,56 @@ class SuscriptionOrder extends ModelTenant
         ];
     }
 
+    /**
+     * Emite el comprobante de la orden. Devuelve null si la orden ya tenía comprobante.
+     *
+     * El registro y la vinculación van en una transacción con la orden bloqueada: dos
+     * clics (o dos usuarios) no emiten dos comprobantes y un error al vincular no deja
+     * una boleta suelta. El envío a SUNAT va después de vincular.
+     */
     public function generate(): ?array
     {
         try {
-            if (!is_null($this->documentable)) {
+            $stored = DB::connection('tenant')->transaction(function () {
+                $order = static::query()->lockForUpdate()->find($this->id);
+
+                // se vuelve a comprobar con la fila bloqueada
+                if (!$order || !is_null($order->documentable_id)) {
+                    return null;
+                }
+
+                $suscription = $order->suscription;
+                $stored      = $this->storeDocument($suscription, $suscription->periodNumberOfOrder($order));
+
+                if (!$stored['success']) {
+                    return $stored;
+                }
+
+                $order->documentable_type = Document::class;
+                $order->documentable_id   = $stored['document_id'];
+                $order->save();
+
+                return $stored;
+            });
+
+            if ($stored === null) {
                 return null;
             }
 
-            $response = $this->document($this->suscription);
-
-            if (!$response['success'] ) {
-                return $response;
+            if (!$stored['success']) {
+                return $stored;
             }
 
-            $document = Document::find($response['document_id']);
+            // la instancia actual queda con el comprobante ya guardado
+            $this->documentable_type = Document::class;
+            $this->documentable_id   = $stored['document_id'];
+            $this->syncOriginalAttributes(['documentable_type', 'documentable_id']);
+            $this->unsetRelation('documentable');
 
-            $this->documentable()->associate($document);
-            $this->save();
+            $response = $this->sendDocument($stored);
 
             return [
-                'success' => $response['success'],
+                'success' => true,
                 'message' => $response['response'],
             ];
         } catch (\Throwable $th) {
@@ -153,40 +184,97 @@ class SuscriptionOrder extends ModelTenant
         }
     }
 
-    public function notification(array $medium): void
+    /**
+     * Envía el recordatorio de la orden por los medios indicados (email, whatsapp).
+     * Nunca lanza excepción: devuelve {success, message}. Solo cuenta como notificada
+     * si salió por al menos un medio.
+     */
+    public function notification(array $medium): array
     {
-        $suscription = $this->suscription;
-        $person      = Person::find($suscription->parent_customer_id);
-        $message     = $this->transformMessage();
+        try {
+            $suscription = $this->suscription;
 
-        if (in_array('email', $medium) && $person && $person->email) {
-            Configuration::setConfigSmtpMail();
-            Mail::to($person->email)->send(new SendPaymentReminders($this, $message));
+            if (!$suscription) {
+                return ['success' => false, 'message' => "La orden {$this->number} no pertenece a ninguna suscripción."];
+            }
+
+            $person  = Person::find($suscription->parent_customer_id);
+            $message = $this->transformMessage();
+            $sent    = [];
+            $errors  = [];
+
+            if (in_array('email', $medium)) {
+                if ($person && $person->email) {
+                    Configuration::setConfigSmtpMail();
+                    Mail::to($person->email)->send(new SendPaymentReminders($this, $message));
+                    $sent[] = 'correo';
+                } else {
+                    $errors[] = 'el cliente no tiene correo registrado';
+                }
+            }
+
+            if (in_array('whatsapp', $medium)) {
+                [$url, $key] = self::whatsappCredentials();
+
+                if (!$person || !$person->telephone) {
+                    $errors[] = 'el cliente no tiene teléfono registrado';
+                } elseif (!$url || !$key) {
+                    $errors[] = 'WhatsApp (QR Api) no está configurado';
+                } else {
+                    (new QrPanelClient(QrPanelClient::normalizeBaseUrl($url), $key))
+                        ->sendText('', '51' . $person->telephone, $message);
+                    $sent[] = 'WhatsApp';
+                }
+            }
+
+            if (empty($sent)) {
+                return [
+                    'success' => false,
+                    'message' => "Orden {$this->number}: no se envió el recordatorio (" . implode('; ', $errors) . ').',
+                ];
+            }
+
+            $this->count_notification = ($this->count_notification ?? 0) + 1;
+            $this->date_notification  = now();
+            $this->save();
+
+            return [
+                'success' => true,
+                'message' => "Orden {$this->number}: recordatorio enviado por " . implode(' y ', $sent) . '.',
+            ];
+        } catch (\Throwable $th) {
+            Log::error('Error al enviar el recordatorio de la orden de suscripción:', [
+                'suscription_order_id' => $this->id,
+                'suscription_id'       => $this->suscription_id,
+                'medium'               => $medium,
+                'error_message'        => $th->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'message' => "Orden {$this->number}: no se pudo enviar el recordatorio. " . $th->getMessage(),
+            ];
         }
+    }
 
-        if (in_array('whatsapp', $medium)) {
-            $client  = new HttpClient();
+    /**
+     * URL y token de QR Api: la configuración vigente (configurations.qr_api_url /
+     * qr_api_apiKey, la que edita el usuario) y, si está vacía, las columnas antiguas
+     * de companies.
+     */
+    public static function whatsappCredentials(): array
+    {
+        $configuration = Configuration::select('qr_api_url', 'qr_api_apiKey')->first();
+        $url = optional($configuration)->qr_api_url;
+        $key = optional($configuration)->qr_api_apiKey;
+
+        if (!$url || !$key) {
             $company = Company::first();
-
-            $client->post(
-                $company->qr_api_url_ws . '/api/message/send-text',
-                [
-                    'headers' => [
-                        'Authorization' => 'Bearer ' . $company->qr_api_key_ws,
-                        'Accept'        => 'application/json',
-                    ],
-                    'json'   => [
-                        'number'  => '51' . $person->telephone,
-                        'message' => $message,
-                    ],
-                    'verify' => false,
-                ]
-            );
+            $url = $url ?: optional($company)->qr_api_url_ws;
+            $key = $key ?: optional($company)->qr_api_key_ws;
         }
 
-        $this->count_notification = ($this->count_notification ?? 0) + 1;
-        $this->date_notification  = now();
-        $this->save();
+        return [$url, $key];
     }
 
     public function getUrl(): string

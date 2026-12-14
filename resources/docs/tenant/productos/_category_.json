@@ -1,0 +1,10 @@
+{
+    "label": "Productos/Servicios",
+    "position": 7,
+    "icon": "box",
+    "link": {
+        "type": "generated-index",
+        "slug": "productos",
+        "description": "Todo lo del menú Productos/Servicios: registrar, importar y exportar productos, conjuntos y packs, servicios, categorías, marcas, series y zonas."
+    }
+}

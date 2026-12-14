@@ -20,7 +20,7 @@
         </div>
 
         <span slot="footer" class="dialog-footer">
-            <el-button @click="clickCancel" :loading="loading_cancel">Cancelar</el-button>
+            <el-button class="second-buton" @click="clickCancel" :loading="loading_cancel">Cancelar</el-button>
             <el-button @click="clickSubmit" type="danger" :loading="loading_submit">Aceptar</el-button>
         </span>
     </el-dialog>

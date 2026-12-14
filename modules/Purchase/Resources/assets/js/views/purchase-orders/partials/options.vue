@@ -25,12 +25,12 @@
             <template v-if="form.upload_filename">
 
                 <div class="col text-center font-weight-bold mt-2">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickPrint('a4')">
+                    <button type="button" class="btn btn-lg btn-info w-100" @click="clickPrint('a4')">
                         Imprimir A4
                     </button>
                 </div>
                 <div class="col text-center font-weight-bold mt-2">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickDownload()">
+                    <button type="button" class="btn btn-lg btn-info w-100" @click="clickDownload()">
                         Descargar Archivo
                     </button>
                 </div>
@@ -38,7 +38,7 @@
             <template v-else>
 
                 <div class="col text-center font-weight-bold mt-2">
-                    <button type="button" class="btn btn-lg btn-info waves-effect waves-light w-100" @click="clickPrint('a4')">
+                    <button type="button" class="btn btn-lg btn-info w-100" @click="clickPrint('a4')">
                         Imprimir A4
                     </button>
                 </div>
@@ -53,15 +53,15 @@
                 </el-input>
             </div>            
         </div>
-        <div class="form-actions text-end pt-4">
+        <span slot="footer" class="dialog-footer">
             <template v-if="showClose">
-                <el-button @click="clickClose">Cerrar</el-button>
+                <el-button class="second-buton" @click="clickClose">Cerrar</el-button>
             </template>
             <template v-else>
-                <el-button class="me-2" @click="clickFinalize">Ir al listado</el-button>
+                <el-button @click="clickFinalize">Ir al listado</el-button>
                 <el-button type="primary" @click="clickNewDocument">{{button_text}}</el-button>
             </template>
-        </div>
+        </span>
     </el-dialog>
 </template>
 
@@ -103,7 +103,11 @@
             create() {
                 this.$http.get(`/${this.resource}/record/${this.recordId}`)
                     .then(response => {
-                        this.form = response.data.data
+                        const record = response.data.data
+                        this.form = {
+                            ...record,
+                            customer_email: record.purchase_order?.supplier?.email ?? null,
+                        }
                         let typei = this.type == 'edit' ? 'editada' : 'registrada'
                         this.titleDialog = `Orden de Compra ${typei}: ` + this.form.number_full
                     })

@@ -27,7 +27,7 @@ class Jne
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => "",
             CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
+            CURLOPT_TIMEOUT => 20,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => "POST",
@@ -47,7 +47,8 @@ class Jne
 
         // if ($response) {
         // $text = $response->getBody()->getContents();
-        $text = $data['data'];
+        // Sin respuesta o con un cuerpo inesperado: "Datos no encontrados." en vez de un 500
+        $text = (is_array($data) && is_string($data['data'] ?? null)) ? $data['data'] : '';
         $parts = explode('|', $text);
 
         if (count($parts) === 3) {

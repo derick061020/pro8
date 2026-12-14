@@ -7,6 +7,7 @@
         :close-on-click-modal="false"
         width="70%">
         <form
+            :id="'dialog-form-' + _uid"
             autocomplete="off"
             @submit.prevent="submit">
             <el-tabs v-model="tabActive">
@@ -91,7 +92,7 @@
                                     :class="{'has-danger': errors.description}"
                                     class="form-group">
                                     <label class="control-label">
-                                        Descripcion
+                                        Descripción
                                     </label>
                                     <el-input
                                         v-model="fakeForm.description"
@@ -138,9 +139,9 @@
                                     <td class="text-center">{{ row.item.unit_type_id }}</td>
                                     <td class="text-end">{{ row.quantity }}</td>
                                     <td class="text-end">{{ currency_type.symbol }}
-                                        {{ row.total_value }}
+                                        {{ formatDecimal(row.total_value) }}
                                     </td>
-                                    <td class="text-end">{{ currency_type.symbol }} {{ row.total }}</td>
+                                    <td class="text-end">{{ currency_type.symbol }} {{ formatDecimal(row.total) }}</td>
                                     <td v-if="fakeForm.items && fakeForm.items.length > 1">
                                         <el-select
                                             v-model="row.apply_in_period"
@@ -154,7 +155,7 @@
                                             ></el-option>
                                             <el-option
                                                 v-if="fakeForm.unlimited"
-                                                label="Estar al primer cobro"
+                                                label="Solo al primer cobro"
                                                 value="first"
                                             ></el-option>
                                             <el-option
@@ -166,15 +167,15 @@
                                         </el-select>
                                     </td>
                                     <td class="text-end">
-                                        <button class="btn waves-effect waves-light btn-xs btn-info me-1"
+                                        <button class="btn btn-xs btn-info btn-shad me-1"
                                             type="button"
                                             @click="ediItem(row, index)">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>
                                         </button>
-                                        <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                        <button class="btn btn-xs btn-danger btn-shad"
                                             type="button"
                                             @click.prevent="clickRemoveItem(index)">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                         </button>
                                     </td>
                                 </tr>
@@ -187,7 +188,7 @@
                         <div class="row">
                             <div class="col-12 text-center mt-2">
                                 <div class="form-group">
-                                    <button class="btn waves-effect waves-light btn-primary btn-sm" type="button" @click="clickAddItem">+ Agregar Producto
+                                    <button class="btn btn-primary btn-sm" type="button" @click="clickAddItem">+ Agregar Producto
                                     </button>
                                 </div>
                             </div>
@@ -201,38 +202,38 @@
                                                 v-model.number="fakeForm.trial_days"
                                                 placeholder="N° Días"
                                             ></el-input>
-                                            <small class="form-control-feedback">Días de prueba gratuita</small>
+                                            <small class="form-control-feedback text-muted">Días de prueba gratuita</small>
                                         </div>
                                     </div>
                                     <div class="col-8 col-md-8 text-end">
                                         <p v-if="fakeForm.total_exportation > 0"
                                            class="text-end mb-0">
-                                            OP.EXPORTACIÓN: {{ currency_type.symbol }} {{ fakeForm.total_exportation }}
+                                            OP.EXPORTACIÓN: {{ currency_type.symbol }} {{ formatDecimal(fakeForm.total_exportation) }}
                                         </p>
                                         <p v-if="fakeForm.total_free > 0"
                                            class="text-end mb-0">
-                                            OP.GRATUITAS: {{ currency_type.symbol }} {{ fakeForm.total_free }}
+                                            OP.GRATUITAS: {{ currency_type.symbol }} {{ formatDecimal(fakeForm.total_free) }}
                                         </p>
                                         <p v-if="fakeForm.total_unaffected > 0"
                                            class="text-end mb-0">
-                                            OP.INAFECTAS: {{ currency_type.symbol }} {{ fakeForm.total_unaffected }}
+                                            OP.INAFECTAS: {{ currency_type.symbol }} {{ formatDecimal(fakeForm.total_unaffected) }}
                                         </p>
                                         <p v-if="fakeForm.total_exonerated > 0"
                                            class="text-end mb-0">
-                                            OP.EXONERADAS: {{ currency_type.symbol }} {{ fakeForm.total_exonerated }}
+                                            OP.EXONERADAS: {{ currency_type.symbol }} {{ formatDecimal(fakeForm.total_exonerated) }}
                                         </p>
                                         <p v-if="fakeForm.total_taxed > 0"
                                            class="text-end mb-0">
-                                            OP.GRAVADA: {{ currency_type.symbol }} {{ fakeForm.total_taxed }}
+                                            OP.GRAVADA: {{ currency_type.symbol }} {{ formatDecimal(fakeForm.total_taxed) }}
                                         </p>
                                         <p v-if="fakeForm.total_igv > 0"
                                            class="text-end mb-0">
-                                            IGV: {{ currency_type.symbol }} {{ fakeForm.total_igv }}
+                                            IGV: {{ currency_type.symbol }} {{ formatDecimal(fakeForm.total_igv) }}
                                         </p>
                                         <h3 v-if="fakeForm.total > 0"
                                             class="text-end mb-0 font-weight-bold">
                                             TOTAL DEL PLAN:
-                                            {{ currency_type.symbol }} {{ fakeForm.total }}
+                                            {{ currency_type.symbol }} {{ formatDecimal(fakeForm.total) }}
                                         </h3>
                                     </div>
                                 </div>
@@ -248,19 +249,6 @@
                     </div>
                 </el-tab-pane>
             </el-tabs>
-            <div class="form-actions text-end mt-4">
-                <el-button
-                    class="second-buton me-2"
-                    @click.prevent="close()">
-                    Cancelar
-                </el-button>
-                <el-button
-                    :loading="loading_submit"
-                    native-type="submit"
-                    type="primary">
-                    Guardar
-                </el-button>
-            </div>
         </form>
 
 
@@ -275,6 +263,20 @@
             @add="addRow"
             :percentage-igv="percentage_igv"
         ></tenant-quotations-item-form>
+        <span slot="footer" class="dialog-footer">
+            <el-button
+                class="second-buton"
+                @click.prevent="close()">
+                Cancelar
+            </el-button>
+            <el-button
+                :loading="loading_submit"
+                native-type="submit"
+                :form="'dialog-form-' + _uid"
+                type="primary">
+                Guardar
+            </el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -286,11 +288,13 @@ import {
     FormatUnitPriceRow,
     showNamePdfOfDescription
 } from "@helpers/functions";
+import { decimalQuantity } from "@mixins/decimal-quantity";
 
 export default {
     mixins: [
         serviceNumber,
-        functions
+        functions,
+        decimalQuantity
     ],
     props: [
         'showDialog',
@@ -555,7 +559,8 @@ export default {
                 currencyT = this.config.currency_type_id;
                 this.fakeForm.currency_type_id = this.config.currency_type_id;
             }
-            this.currency_type = _.find(this.currency_types, {'id': currencyT})
+            // Si las monedas aún no cargaron, un objeto vacío evita el error "reading 'symbol'"
+            this.currency_type = _.find(this.currency_types, {'id': currencyT}) || {}
 
             // Guardar apply_in_period antes de recalcular
             const applyInPeriodMap = {};

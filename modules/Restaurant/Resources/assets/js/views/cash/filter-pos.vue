@@ -7,7 +7,7 @@
             </ol>
             <div class="right-wrapper pull-right">
                 <template  v-if="open_cash">
-                    <button type="button" class="btn btn-custom btn-sm  mt-2 mr-2" @click.prevent="clickDownloadGeneral()"><i class="fas fa-shopping-cart"></i> Reporte general</button>
+                    <button type="button" class="btn btn-custom btn-sm  mt-2 me-2" @click.prevent="clickDownloadGeneral()"><i class="fas fa-shopping-cart"></i> Reporte general</button>
 
                     <!--<button type="button" class="btn btn-custom btn-sm  mt-2 mr-2" @click.prevent="clickCreate()"><i class="fas fa-shopping-cart"></i> Aperturar caja chica POS</button>-->
                 </template>
@@ -48,7 +48,7 @@
                             <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-primary" @click.prevent="clickDownload(row.id)">Reporte</button> -->
 
                             <div class="btn-group flex-wrap dropdown">
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Reporte <span class="caret"></span></button>
+                                <button type="button" class="btn btn-xs btn-primary btn-shad btn-shad-text dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Reporte <span class="caret"></span></button>
                                 <div class="dropdown-menu" role="menu" x-placement="bottom-start" style="position: absolute; will-change: transform; top: 0px; left: 0px; transform: translate3d(0px, 42px, 0px);">
                                     <a class="dropdown-item text-1" href="#" @click.prevent="clickDownloadReport(row.id, 'a4')">PDF A4</a>
                                     <a class="dropdown-item text-1" href="#" @click.prevent="clickDownloadReport(row.id, 'ticket')">PDF Ticket</a>
@@ -61,24 +61,24 @@
                             <!-- <button type="button" class="btn waves-effect waves-light btn-xs btn-primary" @click.prevent="clickDownloadProducts(row.id)">Reporte Productos</button> -->
 
                             <div class="btn-group flex-wrap">
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-primary dropdown-toggle" data-toggle="dropdown" aria-expanded="false">Reporte Productos <span class="caret"></span></button>
+                                <button type="button" class="btn btn-xs btn-primary btn-shad btn-shad-text dropdown-toggle" data-toggle="dropdown" aria-expanded="false">Reporte Productos <span class="caret"></span></button>
                                 <div class="dropdown-menu" role="menu" x-placement="bottom-start" style="position: absolute; will-change: transform; top: 0px; left: 0px; transform: translate3d(0px, 42px, 0px);">
                                     <a class="dropdown-item text-1" href="#" @click.prevent="clickDownloadProducts(row.id, 'pdf')">PDF</a>
                                     <a class="dropdown-item text-1" href="#" @click.prevent="clickDownloadProducts(row.id, 'excel')">Excel</a>
                                 </div>
                             </div>
 
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-success" @click.prevent="clickDownloadIncomeSummary(row.id)">R. Ingreso</button>
+                            <button type="button" class="btn btn-xs btn-success btn-shad btn-shad-text" @click.prevent="clickDownloadIncomeSummary(row.id)">R. Ingreso</button>
 
                             <template v-if="row.state">
 
-                                <button type="button" class="btn waves-effect waves-light btn-xs btn-warning" @click.prevent="clickCloseCash(row.id)">Cerrar caja</button>
-                                <button v-if="typeUser === 'admin'" type="button" class="btn waves-effect waves-light btn-xs btn-info" @click.prevent="clickCreate(row.id)">Editar</button>
-                                <button v-if="typeUser === 'admin'" type="button" class="btn waves-effect waves-light btn-xs btn-danger" @click.prevent="clickDelete(row.id)">Eliminar</button>
+                                <button type="button" class="btn btn-xs btn-warning btn-shad btn-shad-text me-1" @click.prevent="clickCloseCash(row.id)">Cerrar caja</button>
+                                <button v-if="typeUser === 'admin'" type="button" class="btn btn-xs btn-info btn-shad btn-shad-text me-1" @click.prevent="clickCreate(row.id)">Editar</button>
+                                <button v-if="typeUser === 'admin'" type="button" class="btn btn-xs btn-danger btn-shad btn-shad-text me-1" @click.prevent="clickDelete(row.id)">Eliminar</button>
 
                             </template>
 
-                            <button type="button" class="btn waves-effect waves-light btn-xs btn-info" @click.prevent="clickOptions(row.id)">C. Electrónico</button>
+                            <button type="button" class="btn btn-xs btn-info btn-shad btn-shad-text" @click.prevent="clickOptions(row.id)">C. Electrónico</button>
 
                         </td>
                     </tr>

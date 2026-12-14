@@ -2,7 +2,13 @@
 
 namespace Modules\MultiUser\Providers;
 
+use App\Models\Tenant\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Auth\Events\Login;
+use Modules\MultiUser\Listeners\SyncMultiUserPermissionsOnLogin;
+use Modules\MultiUser\Services\SyncLinkedUserPassword;
 // use Illuminate\Database\Eloquent\Factory;
 
 class MultiUserServiceProvider extends ServiceProvider
@@ -19,6 +25,29 @@ class MultiUserServiceProvider extends ServiceProvider
         $this->registerViews();
     // $this->registerFactories();
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+
+        Event::listen(Login::class, SyncMultiUserPermissionsOnLogin::class);
+
+        // Después del commit: cambiar de empresa en medio de la transacción
+        // dejaría guardada la contraseña en la base equivocada.
+        User::saved(function (User $user) {
+            if (!$user->wasChanged('password') || $user->is_multi_user) {
+                return;
+            }
+
+            $userId = (int) $user->id;
+            $passwordHash = (string) $user->password;
+
+            DB::connection('tenant')->afterCommit(function () use ($userId, $passwordHash) {
+                app(SyncLinkedUserPassword::class)->fromCurrentTenant($userId, $passwordHash);
+            });
+        });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                \Modules\MultiUser\Console\Commands\SyncMultiUserPermissionsCommand::class,
+            ]);
+        }
     }
 
     /**

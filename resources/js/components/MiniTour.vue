@@ -37,7 +37,7 @@
         >
             <div class="minitour-arrow" :style="arrowStyle"></div>
             <div class="minitour-step-tag">
-                {{ currentStep.tag }}
+                {{ currentTag }}
                 <span v-if="currentStep.badge" class="minitour-badge">{{ currentStep.badge }}</span>
             </div>
             <h2>{{ currentStep.title }}</h2>
@@ -45,7 +45,7 @@
             <div class="minitour-footer">
                 <div class="minitour-dots">
                     <span
-                        v-for="(s, k) in steps"
+                        v-for="(s, k) in activeSteps"
                         :key="k"
                         class="minitour-dot"
                         :class="{ on: k === current }"
@@ -61,7 +61,7 @@
         </div>
 
         <div class="minitour-toast" :class="{ show: toast }">
-            <span class="minitour-check">✔</span> {{ doneText }}
+            <span class="minitour-check">✔</span> {{ onlyNewRun ? doneTextNew : doneText }}
         </div>
 
         <button
@@ -112,6 +112,10 @@ export default {
             type: String,
             default: "¡Listo! Ya conoces las opciones del formulario.",
         },
+        doneTextNew: {
+            type: String,
+            default: "¡Listo! Ya conoces lo nuevo.",
+        },
         // Botón flotante para re-lanzar el tour
         showFab: {
             type: Boolean,
@@ -143,6 +147,9 @@ export default {
             toast: false,
             nudge: false,
             avoidActive: false,
+            activeSteps: [],
+            onlyNewRun: false,
+            seenVersion: 0,
             current: -1,
             highlighted: null,
             hole: { x: 0, y: 0, w: 0, h: 0 },
@@ -162,14 +169,27 @@ export default {
             return `minitour-mask-${this._uid}`;
         },
         currentStep() {
-            return this.steps[this.current] || {};
+            return this.activeSteps[this.current] || {};
         },
         isLast() {
-            return this.current === this.steps.length - 1;
+            return this.current === this.activeSteps.length - 1;
+        },
+        newSteps() {
+            if (!this.seenVersion) return [];
+            return this.steps.filter(step => Number(step.since || 1) > this.seenVersion);
+        },
+        currentTag() {
+            if (this.currentStep.tag) return this.currentStep.tag;
+            const total = this.activeSteps.length;
+            if (this.onlyNewRun) {
+                return total > 1 ? `Novedad ${this.current + 1} de ${total}` : "Novedad";
+            }
+            return `Paso ${this.current + 1} de ${total}`;
         },
     },
     mounted() {
         this.mounted = true;
+        this.seenVersion = this.readSeen();
         if (this.fabAvoidSelector) {
             this.avoidActive = !!document.querySelector(this.fabAvoidSelector);
         }
@@ -178,7 +198,9 @@ export default {
         window.addEventListener("scroll", this.reposition, { passive: true });
 
         if (this.auto && !this.hasSeen()) {
-            this._autoTimer = setTimeout(() => this.start(), this.autoDelay);
+            // Solo en el arranque automático: quien ya vio una versión anterior
+            // ve únicamente lo que se agregó después
+            this._autoTimer = setTimeout(() => this.start({ onlyNew: true }), this.autoDelay);
         }
     },
     beforeDestroy() {
@@ -199,12 +221,21 @@ export default {
                 return false;
             }
         },
+        readSeen() {
+            try {
+                const visto = parseInt(localStorage.getItem(this.storageKey), 10);
+                return isNaN(visto) ? 0 : visto;
+            } catch (e) {
+                return 0;
+            }
+        },
         markSeen() {
             try {
                 localStorage.setItem(this.storageKey, String(this.version));
             } catch (e) {
                 /* almacenamiento no disponible */
             }
+            this.seenVersion = this.readSeen();
         },
         waitForEl(selector, timeout = 6000, interval = 120) {
             return new Promise(resolve => {
@@ -224,18 +255,24 @@ export default {
                 }, interval);
             });
         },
-        start() {
-            if (!this.steps.length) return;
+        start(options) {
+            const soloNuevos = !!(options && options.onlyNew === true);
+            const nuevos = this.newSteps;
+
+            this.onlyNewRun = soloNuevos && nuevos.length > 0;
+            this.activeSteps = this.onlyNewRun ? nuevos : this.steps;
+
+            if (!this.activeSteps.length) return;
             this.toast = false;
             this.current = 0;
             this.showStep(0);
         },
         async showStep(i) {
-            const step = this.steps[i];
+            const step = this.activeSteps[i];
             const el = await this.waitForEl(step.target);
             if (this.current !== i) return;
             if (!el) {
-                if (i < this.steps.length - 1) {
+                if (i < this.activeSteps.length - 1) {
                     this.current = i + 1;
                     this.showStep(this.current);
                 } else {
@@ -297,11 +334,11 @@ export default {
         },
         reposition() {
             if (this.current < 0) return;
-            const step = this.steps[this.current];
+            const step = this.activeSteps[this.current];
             if (step) this.positionFor(document.querySelector(step.target));
         },
         next() {
-            if (this.current < this.steps.length - 1) {
+            if (this.current < this.activeSteps.length - 1) {
                 this.current++;
                 this.showStep(this.current);
             } else {

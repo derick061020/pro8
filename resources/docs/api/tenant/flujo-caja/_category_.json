@@ -1,0 +1,10 @@
+{
+  "label": "Configuración del flujo de caja",
+  "icon": "arrows-exchange",
+  "position": 33,
+  "link": {
+    "type": "generated-index",
+    "slug": "flujo-caja",
+    "description": "Métodos de pago, opciones de caja y reportes por turno de caja."
+  }
+}

@@ -7,20 +7,20 @@
             <ol class="breadcrumbs">
                 <li class="active"><span>{{ title }}</span></li>
             </ol>
+            
             <div class="right-wrapper pull-right">
-                <button type="button" class="btn btn-custom btn-sm  mt-2 me-2" @click.prevent="clickCreate()"><i
-                    class="fa fa-plus-circle"></i> Nuevo
+                <button type="button" class="btn btn-custom btn-sm mt-2 me-2" @click.prevent="showImportTransports = true">
+                    <i class="fa fa-upload"></i> Importar Excel
+                </button>
+                <button type="button" class="btn btn-custom btn-sm mt-2 me-2" @click.prevent="clickCreate()">
+                    <i class="fa fa-plus-circle"></i> Nuevo
                 </button>
             </div>
         </div>
         <div class="card tab-content-default row-new mb-0">
-            <!-- <div class="card-header bg-info">
-                <h3 class="my-0">Listado de {{ title }}</h3>
-            </div> -->
             <div class="card-body">
                 <data-table :resource="resource">
                     <tr slot="heading">
-                        <!-- <th>#</th> -->
                         <th class="text-start">Nro. de Placa</th>
                         <th class="text-start">Modelo</th>
                         <th class="text-start">Marca</th>
@@ -30,7 +30,6 @@
                         <th class="text-end">Acciones</th>
                     </tr>
                     <tr slot-scope="{ index, row }">
-                        <!-- <td>{{ index }}</td> -->
                         <td class="text-start">{{ row.plate_number }}</td>
                         <td class="text-start">{{ row.model }}</td>
                         <td class="text-start">{{ row.brand }}</td>
@@ -58,9 +57,18 @@
             <transport-form :showDialog.sync="showDialog"
                             :recordId="recordId"
                             @success="successCreate"></transport-form>
+
+            <import-modal
+                :visible.sync="showImportTransports"
+                title="Importar Vehículos"
+                upload-url="/transports/import"
+                download-url="/transports/download-format"
+                @imported="reloadTransports"
+            />
         </div>
     </div>
 </template>
+
 <style>
 @media only screen and (max-width: 485px){
     .filter-container{
@@ -73,23 +81,29 @@
     }
 }
 </style>
-<script>
 
+<script>
 import TransportForm from './form.vue'
 import DataTable from '@components/DataTable.vue'
+import ImportModal from '@/components/dispatch/ImportModal.vue'
 import {deletable} from '@mixins/deletable'
 
 export default {
     name: 'DispatchTransportIndex',
     mixins: [deletable],
     props: ['typeUser'],
-    components: {TransportForm, DataTable},
+    components: {
+        TransportForm, 
+        DataTable,
+        ImportModal
+    },
     data() {
         return {
             title: null,
             showDialog: false,
             resource: 'transports',
             recordId: null,
+            showImportTransports: false
         }
     },
     created() {
@@ -106,6 +120,9 @@ export default {
             )
         },
         successCreate() {
+            this.$eventHub.$emit('reloadData')
+        },
+        reloadTransports() {
             this.$eventHub.$emit('reloadData')
         },
         toggleActiveTransport(row) {

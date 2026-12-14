@@ -12,10 +12,8 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-$current_hostname = app(Hyn\Tenancy\Contracts\CurrentHostname::class);
 
-if ($current_hostname) {
-    Route::domain($current_hostname->fqdn)->group(function () {
+    Route::middleware('tenant.required')->group(function () {
 
         // ──────────────────────────────────────────────────────────────────────────
         // Rutas PÚBLICAS — sin autenticación, sin middleware de tenant de sesión
@@ -41,13 +39,15 @@ if ($current_hostname) {
         // Tablas de referencia pública para el widget (canales, tipos de documento, ubicaciones)
         Route::get('/claims/remote/tables/{slug}', 'ClaimController@publicTables');
 
-        // Lookup público de código de reclamo (para precargar datos de reclamo previo)
-        Route::get('/claims/lookup/{code}', 'ClaimController@lookupCode');
+        // Lookup público de código de reclamo (código + documento; 10 intentos por minuto por IP)
+        Route::middleware('throttle:10,1')->get('/claims/lookup/{code}', 'ClaimController@lookupCode');
 
         // Servir archivos del disco tenant relacionados con reclamos
         // Ruta pública relacionada a `claims` y manejada por `ClaimController::file`
         // Ej: /claims/file/responses/imagen.png
+        // Enlace firmado y con vencimiento (Claim::signedFileUrl): sin firma no se descarga
         Route::get('/claims/file/{folder}/{filename}', 'ClaimController@file')
+            ->middleware('signed:relative')
             ->name('tenant.claims.file')
             ->where('filename', '.*');
 
@@ -55,7 +55,7 @@ if ($current_hostname) {
         // Rutas PRIVADAS — requieren auth y tenant activo
         // ──────────────────────────────────────────────────────────────────────────
 
-        Route::middleware(['auth', 'locked.tenant', 'check.email.verified'])
+        Route::middleware(['auth', 'locked.tenant', 'check.email.verified', \Modules\ClaimsBook\Http\Middleware\EnsureClaimsBookAccess::class])
             ->prefix('claims')
             ->group(function () {
                 // Vista principal del libro de reclamaciones
@@ -91,7 +91,7 @@ if ($current_hostname) {
                 Route::put('/{id}/assign', 'ClaimController@updateAssign');
             });
 
-        Route::middleware(['auth', 'locked.tenant', 'check.email.verified'])
+        Route::middleware(['auth', 'locked.tenant', 'check.email.verified', \Modules\ClaimsBook\Http\Middleware\EnsureClaimsBookAccess::class])
             ->prefix('statusClaim')
             ->group(function () {
                 Route::get('/records',          'StatusClaimController@records');
@@ -101,7 +101,7 @@ if ($current_hostname) {
                 Route::post('/reorder',         'StatusClaimController@reorder');
             });
 
-        Route::middleware(['auth', 'locked.tenant', 'check.email.verified'])
+        Route::middleware(['auth', 'locked.tenant', 'check.email.verified', \Modules\ClaimsBook\Http\Middleware\EnsureClaimsBookAccess::class])
             ->prefix('claimChannels')
             ->group(function () {
                 Route::get('/records',         'ClaimChannelController@records');
@@ -111,4 +111,3 @@ if ($current_hostname) {
                 Route::post('/sync',           'ClaimChannelController@sync');
             });
     });
-}

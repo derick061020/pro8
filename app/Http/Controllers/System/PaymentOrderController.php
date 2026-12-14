@@ -179,13 +179,18 @@ class PaymentOrderController extends Controller
         $model->order_state_id = 2;
         $model->save();
 
-        if (!$model->plan_id) {
-            $client = $model->client;
+        $client = $model->client;
+
+        if (!$model->plan_id && $client) {
             $months = optional($client->period)->months ? $client->period->months : 1;
             $ending = Carbon::parse($client->ending_billing_cycle)->addMonths($months);
 
             $client->ending_billing_cycle = $ending;
             $client->save();
+        }
+
+        if ($client) {
+            $client->unlockIfPaymentsAreSettled();
         }
 
         return [
@@ -315,7 +320,7 @@ class PaymentOrderController extends Controller
 
     public function clientTables(Request $request)
     {
-        $plans = Plan::all()->transform(function($row) {
+        $plans = Plan::active()->get()->transform(function($row) {
             return [
                 'id' => $row->id,
                 'name' => $row->name,
@@ -393,9 +398,16 @@ class PaymentOrderController extends Controller
         $status = $this->returnStatusOrder($request->status);
         $order =  PaymentOrder::where('uuid', $request->uuid)->first();
 
-        $order->order_state_id = $status ? '02' : $order->order_state_id;
+        if ($status) {
+            $order->order_state_id = 2;
+            $order->date_of_payment = now()->toDateTimeString();
+        }
 
         $order->save();
+
+        if ($status && $order->client) {
+            $order->client->unlockIfPaymentsAreSettled();
+        }
 
         return [
             'uuid' => $request->uuid,

@@ -59,6 +59,9 @@
         protected $fillable = [
             'expense_id',
             'date_of_payment',
+            // El catalogo comun. expense_method_type_id se conserva para que el
+            // historico anterior siga siendo trazable.
+            'payment_method_type_id',
             'expense_method_type_id',
             'has_card',
             'card_brand_id',
@@ -80,6 +83,27 @@
         public function expense_method_type()
         {
             return $this->belongsTo(ExpenseMethodType::class);
+        }
+
+        /**
+         * @return BelongsTo
+         */
+        public function payment_method_type()
+        {
+            return $this->belongsTo(\App\Models\Tenant\PaymentMethodType::class);
+        }
+
+        /**
+         * Metodo con que se pago: el catalogo comun, o el de gastos en los
+         * pagos anteriores a el. Los gastos nuevos no traen expense_method_type.
+         *
+         * @return string
+         */
+        public function getMethodDescriptionAttribute()
+        {
+            return optional($this->payment_method_type)->description
+                ?? optional($this->expense_method_type)->description
+                ?? '';
         }
 
         /**

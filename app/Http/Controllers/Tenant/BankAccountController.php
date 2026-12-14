@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Tenant;
 
+use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\BankAccountRequest;
 use App\Http\Resources\Tenant\BankAccountCollection;
@@ -41,7 +42,12 @@ class BankAccountController extends Controller
         $establishments = Establishment::filterDataForTables()->get();
         $select_establishment_bank_account = Configuration::getRecordIndividualColumn('select_establishment_bank_account');
 
-        return compact('banks', 'currency_types', 'establishments', 'select_establishment_bank_account');
+        // Tipo de cuenta: banco, pasarela o billetera. Decide contra que se
+        // cuadra el dinero que llega ahi.
+        $account_types = BankAccount::accountTypes();
+
+        return compact('banks', 'currency_types', 'establishments', 'select_establishment_bank_account',
+                       'account_types');
     }
 
 
@@ -52,16 +58,49 @@ class BankAccountController extends Controller
         return $record;
     }
 
+    /**
+     * Logotipo del destino. Se sube el archivo oficial de la marca: no se
+     * genera ninguna aproximacion.
+     */
+    public function uploadLogo(Request $request, $id)
+    {
+        $request->validate(['file' => 'required|image|mimes:jpeg,png,jpg,svg,webp|max:1024']);
+
+        $account = BankAccount::findOrFail($id);
+        $file = $request->file('file');
+
+        $name = \Illuminate\Support\Str::slug($account->description).'-'.$account->id.'.'.$file->getClientOriginalExtension();
+        $file->move(public_path('logo/payment-destinations'), $name);
+
+        $account->logo = 'logo/payment-destinations/'.$name;
+        $account->save();
+
+        return ['success' => true, 'message' => 'Logotipo actualizado', 'logo_url' => $account->logo_url];
+    }
+
     public function store(BankAccountRequest $request)
     {
         $id = $request->input('id');
         $bank_account = BankAccount::firstOrNew(['id' => $id]);
         $bank_account->fill($request->all());
+
+        // Una pasarela o una billetera no pertenecen a un banco. Las cuentas
+        // bancarias y las billeteras digitales (Yape, Plin) sí se pueden
+        // imprimir en comprobantes si el usuario lo activa.
+        if ($bank_account->getAccountType() !== BankAccount::TYPE_BANK) {
+            $bank_account->bank_id = null;
+            if ($bank_account->getAccountType() !== BankAccount::TYPE_WALLET) {
+                $bank_account->show_in_documents = false;
+            }
+        }
+
         $bank_account->save();
+
+        $label = BankAccount::TYPES[$bank_account->getAccountType()] ?? 'Cuenta';
 
         return [
             'success' => true,
-            'message' => ($id)?'Cuenta bancaria editada con éxito':'Cuenta bancaria registrada con éxito'
+            'message' => ($id) ? "{$label} editada con éxito" : "{$label} registrada con éxito"
         ];
     }
 
@@ -74,7 +113,7 @@ class BankAccountController extends Controller
 
             return [
                 'success' => true,
-                'message' => 'Cuenta bancaria eliminada con éxito'
+                'message' => 'Destino de cobro eliminado con éxito'
             ];
 
         } catch (Exception $e) {

@@ -40,7 +40,7 @@
         @if($company->logo)
             <td width="20%">
                 <img
-                    src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}"
+                    src="{{ \App\CoreFacturalo\Helpers\Template\TemplateHelper::dataUri("storage/uploads/logos/{$company->logo}") }}"
                     alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 300px">
             </td>
             <td width="50%" class="text-center">
@@ -278,7 +278,7 @@
     @endif
 
     <tr>
-        <td>Peso Bruto Total({{ $document->unit_type_id }}): {{ $document->total_weight }}</td>
+        <td>Peso Bruto Total({{ func_unit_type_display($document->unit_type_id) }}): {{ $document->total_weight }}</td>
         @if($document->packages_number)
             <td>Número de Bultos: {{ $document->packages_number }}</td>
         @endif
@@ -289,10 +289,10 @@
             @php
                 $direction_label_origin = $document['transfer_reason_type_id'] != '02' ? 'P.Partida:': 'P.Llegada:';
                 $origin = $document->origin;
-                $ubigeo_origin = App\Models\Tenant\Catalogs\District::find($origin->location_id);
+                $ubigeo_origin = $origin && $origin->location_id ? App\Models\Tenant\Catalogs\District::find($origin->location_id) : null;
             @endphp
             {{ $direction_label_origin }}
-            {{ ($origin->address !== '-')? $origin->address : '' }}
+            {{ ($origin && $origin->address !== '-')? $origin->address : '' }}
             {{ (isset($ubigeo_origin)) ? ', '.$ubigeo_origin->description : '' }}
             {{ (isset($ubigeo_origin))? ', '.$ubigeo_origin->province->description : '' }}
             {{ (isset($ubigeo_origin))? '- '.$ubigeo_origin->province->department->description : '' }}
@@ -305,16 +305,18 @@
                 $delivery = Illuminate\Support\Facades\DB::connection('tenant')->table('districts')
                     ->join('provinces', 'districts.province_id', '=', 'provinces.id')
                     ->join('departments', 'provinces.department_id', '=', 'departments.id')
-                    ->where('districts.id', '=', $document->delivery->location_id)
+                    ->where('districts.id', '=', optional($document->delivery)->location_id)
                     ->select('districts.description as district_description', 'provinces.description as province_description','departments.description as department_description')
                     ->first();
                 $direction_label_delivery = $document['transfer_reason_type_id'] == '02' ? 'P.Partida:': 'P.Llegada:';
             @endphp
             {{ $direction_label_delivery }}
-            {{  $document->delivery->address  }}
+            {{  optional($document->delivery)->address  }}
+            @if($delivery)
             {{ ($delivery->district_description !== '-')? ', '.$delivery->district_description : '' }}
             {{ ($delivery->province_description !== '-')? ', '.$delivery->province_description : '' }}
             {{ ($delivery->department_description !== '-')? '- '.$delivery->department_description : '' }}
+            @endif
         </td>
     </tr>
     <tr>
@@ -485,8 +487,8 @@ foreach($document->items as $row) {
         $showBrand = true;
     }
 
-    $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-    $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+    $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+    $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
 
     if (!empty($lot)) {
         $showLot = true;
@@ -596,7 +598,9 @@ $showDateDue  = $showDateDue  && ($showColumns['fecha_vencimiento'] ?? false);
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
                 @if($row->relation_item->is_set == 1)
@@ -632,8 +636,8 @@ $showDateDue  = $showDateDue  && ($showColumns['fecha_vencimiento'] ?? false);
             @endif
             @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
             @php
-                $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
+                $lot = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLote($row->item->IdLoteSelected) : '';
+                $date_due = optional($row->item)->IdLoteSelected ? $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected) : '';
             @endphp
 
             @if($showLot)
@@ -659,7 +663,7 @@ $showDateDue  = $showDateDue  && ($showColumns['fecha_vencimiento'] ?? false);
                 </td>
             @endif
             @if($showColumns['unidad'] ?? true)
-            <td class="text-center">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             @endif
             @if($showColumns['cantidad'] ?? true)
             <td class="text-center">
@@ -700,7 +704,9 @@ $showDateDue  = $showDateDue  && ($showColumns['fecha_vencimiento'] ?? false);
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
                 @if($row->relation_item->is_set == 1)
@@ -732,7 +738,7 @@ $showDateDue  = $showDateDue  && ($showColumns['fecha_vencimiento'] ?? false);
             <td class="text-left">{{ $row->item->model ?? '' }}</td>
             @endif
             @if($showColumns['unidad'] ?? true)
-            <td class="text-center">{{ $row->item->unit_type_id }}</td>
+            <td class="text-center">{{ func_unit_type_display($row->item->unit_type_id) }}</td>
             @endif
             @if($showColumns['cantidad'] ?? true)
             <td class="text-right">

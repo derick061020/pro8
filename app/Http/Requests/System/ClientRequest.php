@@ -64,7 +64,7 @@ class ClientRequest extends FormRequest
             ],
             'phone_ws' => [
                 'nullable',
-                'numeric',
+                'regex:/^\+?[0-9]{6,19}$/',
             ],
         ];
     }
@@ -98,6 +98,7 @@ class ClientRequest extends FormRequest
     {
         return [
             'number.digits' => 'El número del ruc debe tener 11 dígitos y ser númerico.',
+            'phone_ws.regex' => 'El número de WhatsApp solo admite dígitos (hasta 20, con + opcional).',
         ];
     }
 

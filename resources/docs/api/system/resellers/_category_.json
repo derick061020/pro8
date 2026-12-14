@@ -1,0 +1,10 @@
+{
+  "label": "Revendedores (Resellers)",
+  "icon": "users-group",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "slug": "resellers",
+    "description": "Métricas, estados y bloqueos de empresas asignadas a un revendedor."
+  }
+}

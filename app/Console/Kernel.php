@@ -23,8 +23,12 @@ class Kernel extends ConsoleKernel
      * @return void
      */
     protected function schedule(Schedule $schedule) {
+        // Tareas por empresa (tenant_tasks): filtra por la hora exacta y solo se conecta a las
+        // empresas con trabajo en este minuto. withoutOverlapping evita que una tarea larga
+        // haga que el siguiente minuto abra otra instancia sobre la misma base.
         $schedule->command('tenant:run')
-            ->everyMinute();
+            ->everyMinute()
+            ->withoutOverlapping(10);
         // Autoenvío a SUNAT en todas las empresas (ver AutoEnvioSunatCommand).
         // Facturas cada 30 min con reintento; resumen de boletas de madrugada y al
         // mediodía (por si el primero falló); tickets de resúmenes cada hora.
@@ -37,19 +41,59 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping(30)->runInBackground()->appendOutputTo($autoenvioLog);
         // Se ejecutara por hora guardando estado de cpu y memoria (windows/linux)
         //$schedule->command('status:server')->everyMinute();
-        // $schedule->command('order:payments')->everyMinute()->appendOutputTo(storage_path('logs/order_create.log'));
-        $schedule->command('order:payments')->everyMinute()->sendOutputTo(storage_path('logs/order_create.log'));
-        $schedule->command('tenancy:run suscription:create-orders')->dailyAt('08:00')->timezone('America/Lima')->appendOutputTo(storage_path('logs/suscription_orders.log'));
-        $schedule->command('tenancy:run suscription:check-expired')->dailyAt('08:30')->timezone('America/Lima')->appendOutputTo(storage_path('logs/suscription_expired.log'));
-        // $schedule->command('tenancy:run suscription:send-reminders')->everyMinute()->appendOutputTo(storage_path('logs/suscription_reminders.log'));
-        $schedule->command('tenancy:run suscription:send-reminders') ->everyMinute() ->sendOutputTo(storage_path('logs/suscription_reminders.log'));
-        // Limpieza de órdenes de impresión ya impresas (status=2) — pdf_b64 es pesado
-        $schedule->command('tenancy:run print-orders:prune')->dailyAt('04:00')->timezone('America/Lima')->appendOutputTo(storage_path('logs/print_orders_prune.log'));
+        // Ordenes de pago del central: el comando solo genera algo cuando la hora coincide con
+        // hour_generate_payment_order y bloquea morosos a las 00:00, asi que basta correrlo una
+        // vez por hora. Antes corria cada minuto recorriendo todos los clientes.
+        $schedule->command('order:payments')
+            ->hourly()
+            ->withoutOverlapping(30)
+            ->appendOutputTo(storage_path('logs/order_create.log'));
+        // Comandos por empresa (suscripciones, campañas de descuento, ordenes de impresion):
+        // se ejecutan solo en las empresas registradas en tenant_schedules, no con tenancy:run
+        // sobre todas. Ver App\Services\System\TenantSchedules\TenantScheduleRegistry.
+        // withoutOverlapping con expiracion: si el proceso muere, el bloqueo no frena la agenda
+        // 24 horas. En segundo plano para no retrasar los demas comandos del minuto.
+        $schedule->command('tenant-schedules:dispatch')
+            ->everyMinute()
+            ->withoutOverlapping(15)
+            ->runInBackground()
+            ->appendOutputTo(storage_path('logs/tenant_schedules.log'));
+        // Red de seguridad: recalcula la agenda de todas las empresas una vez al dia,
+        // antes de print-orders:prune (04:00) y de las suscripciones (08:00)
+        $schedule->command('tenant-schedules:sync')->dailyAt('02:00')->timezone('America/Lima')->appendOutputTo(storage_path('logs/tenant_schedules_sync.log'));
+        // Marketplace: minimización de retención (Ley 29733) — purga contactos e IPs viejas
+        $schedule->command('marketplace:purge')->dailyAt('03:30')->timezone('America/Lima')->appendOutputTo(storage_path('logs/marketplace_purge.log'));
+        // Limpieza de archivos por empresa segun lo programado en storage_cleanup_configurations.
+        // Corre cada 15 min porque la hora la define cada configuracion, no el schedule; el
+        // comando compara contra last_run_at, asi que una corrida perdida se recupera igual.
+        $schedule->command('storage:clean')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping(60)
+            ->timezone('America/Lima')
+            ->appendOutputTo(storage_path('logs/storage_clean.log'));
+        // Límite de almacenamiento del reseller: locked.tenant lee esta medición de cache.
+        // Cada 10 min para que el bloqueo se levante pronto tras limpiar archivos.
+        $schedule->command('reseller:storage-measure')
+            ->everyTenMinutes()
+            ->withoutOverlapping(30)
+            ->appendOutputTo(storage_path('logs/reseller_storage.log'));
+        // Límite mensual de documentos: los eventos de emisión llevan el contador, esto lo corrige
+        $schedule->command('reseller:documents-count')
+            ->hourly()
+            ->withoutOverlapping(30)
+            ->appendOutputTo(storage_path('logs/reseller_documents.log'));
+        // Bandeja de backups del central: borra vencidos, libera procesos colgados y
+        // limpia parciales huerfanos. Corre despues de las otras purgas nocturnas.
+        $schedule->command('backup:prune')->dailyAt('05:00')->timezone('America/Lima')->appendOutputTo(storage_path('logs/backup_prune.log'));
+        // Reaplican el logo sobre el build de cada app. Es I/O de disco sin cambio real la mayor
+        // parte del tiempo; una vez al dia alcanza como red de seguridad tras un deploy.
+        $schedule->command('mozo:sync')->dailyAt('04:30')->timezone('America/Lima')->appendOutputTo(storage_path('logs/mozo_sync.log'));
+        $schedule->command('vendeya:sync')->dailyAt('04:35')->timezone('America/Lima')->appendOutputTo(storage_path('logs/vendeya_sync.log'));
         // Llena las tablas para libro mayor - Se desactiva CMAR - buscar opcion de url
         // $schedule->command('account_ledger:fill')->hourly();
         
-        //restaurar base de datos demo para restaurant
-        // $schedule->command('database:restoredemo')->dailyAt('23:50');
+        // Reiniciar workers cada hora para liberar memoria y evitar procesos zombies
+        $schedule->command('queue:restart')->everyMinute();
     }
 
     /**

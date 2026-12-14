@@ -2,6 +2,7 @@
 
 namespace Modules\Digemid\Http\Controllers;
 
+use App\Helpers\CacheHelper;
 use App\Models\Tenant\Configuration;
 use App\Models\Tenant\Item;
 use Illuminate\Http\Request;
@@ -18,14 +19,34 @@ class DigemidController extends Controller
     {
         return view('digemid::index');
     }
-    public function updateExportableItem(Item $item){
-
+    /**
+     * Marca o desmarca un producto como Exportable. Recibe el valor deseado (antes alternaba,
+     * y la pantalla volvía a invertirlo) y limpia el caché de la lista de productos.
+     */
+    public function updateExportableItem(Request $request, Item $item)
+    {
         $catDigemid = $item->cat_digemid()->first();
-        if(!empty($catDigemid)) {
-            $catDigemid->toggleActive()->push();
+        if (empty($catDigemid)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'El producto aún no está enlazado al catálogo DIGEMID: importe el catálogo para poder exportarlo.',
+            ], 422);
         }
-        $configuration = Configuration::first();
-        return $item->getCollectionData($configuration);
+
+        $exportable = $request->has('exportable') ? $request->boolean('exportable') : !$catDigemid->isActive();
+        $catDigemid->setActive($exportable);
+        if ($exportable) {
+            $catDigemid->updatePrices();
+        }
+        $catDigemid->push();
+
+        CacheHelper::flush(['items_list']);
+
+        return [
+            'success' => true,
+            'message' => $exportable ? 'Producto marcado como Exportable.' : 'Producto quitado de Exportable.',
+            'exportable' => (bool) $exportable,
+        ];
     }
 
     /**

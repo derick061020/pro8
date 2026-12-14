@@ -7,6 +7,8 @@
     use App\Http\Requests\System\ClientRequest;
     use App\Http\Resources\System\ClientCollection;
     use App\Http\Resources\System\ClientResource;
+    use App\Models\System\BusinessTurn;
+    use Modules\BusinessTurn\Models\BusinessTurn as TenantBusinessTurn;
     use App\Models\System\Client;
     use App\Models\System\Configuration;
     use App\Models\System\Module;
@@ -30,12 +32,16 @@
     use App\Helpers\GuestRegisterHelper;
     use App\Models\System\PlanPeriod;
     use App\Models\System\User as SystemUser;
-    use Illuminate\Support\Facades\Config;
+use App\Traits\StorageManagementTrait;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use App\Support\ResellerLimits;
 
     class ClientController extends Controller
     {
+        use StorageManagementTrait;
+
         public function index()
         {
             return view('system.clients.index');
@@ -50,7 +56,7 @@ use Illuminate\Support\Facades\Mail;
         {
 
             $url_base = '.' . config('tenant.app_url_base');
-            $plans = Plan::all();
+            $plans = Plan::active()->get();
             $types = [['type' => 'admin', 'description' => 'Administrador'], ['type' => 'integrator', 'description' => 'Listar Documentos']];
             $modules = Module::with('levels')
                 ->where('sort', '<', 14)
@@ -70,56 +76,9 @@ use Illuminate\Support\Facades\Mail;
                     return $this->prepareModules($module);
                 });
 
-            // luego se podria crear grupos mediante algun modulo, de momento se pasan los id de manera directa
-            $group_basic = Module::with('levels')
-                ->whereIn('id', [7,1,6,17,18,5,14])
-                ->orderBy('sort')
-                ->get()
-                ->each(function ($module) {
-                    return $this->prepareModules($module);
-                });
-            $group_hotel = Module::with('levels')
-                ->whereIn('id', [7,1,6,17,18,5,14,8,4])
-                ->orderBy('sort')
-                ->get()
-                ->each(function ($module) {
-                    return $this->prepareModules($module);
-                });
-            $group_pharmacy = Module::with('levels')
-                ->whereIn('id', [7,1,6,17,18,5,14,8,4])
-                ->orderBy('sort')
-                ->get()
-                ->each(function ($module) {
-                    return $this->prepareModules($module);
-                });
-            $group_restaurant = Module::with('levels')
-                ->whereIn('id', [7,1,6,17,18,5,14,8,4])
-                ->orderBy('sort')
-                ->get()
-                ->each(function ($module) {
-                    return $this->prepareModules($module);
-                });
-            $group_hotel_apps = Module::with('levels')
-                ->whereIn('id', [15])
-                ->orderBy('sort')
-                ->get()
-                ->each(function ($module) {
-                    return $this->prepareModules($module);
-                });
-            $group_pharmacy_apps = Module::with('levels')
-                ->whereIn('id', [19])
-                ->orderBy('sort')
-                ->get()
-                ->each(function ($module) {
-                    return $this->prepareModules($module);
-                });
-            $group_restaurant_apps = Module::with('levels')
-                ->whereIn('id', [23])
-                ->orderBy('sort')
-                ->get()
-                ->each(function ($module) {
-                    return $this->prepareModules($module);
-                });
+            // Giros de negocio administrables desde el panel system.
+            $business_turns = BusinessTurn::formOptions();
+
             $plan_periods = PlanPeriod::all();
 
             $config = Configuration::first();
@@ -147,15 +106,8 @@ use Illuminate\Support\Facades\Mail;
                 'certificate_admin',
                 'soap_username',
                 'soap_password',
-                'group_basic',
-                'group_hotel',
-                'group_pharmacy',
-                'group_restaurant',
-                'group_hotel_apps',
-                'group_pharmacy_apps',
+                'business_turns',
                 'regex_password_client',
-                'group_restaurant_apps',
-                'group_restaurant_apps',
                 'global_smtp_config');
         }
 
@@ -187,10 +139,96 @@ use Illuminate\Support\Facades\Mail;
             return null;
         }
 
+        /**
+         * Valida que el plan cumpla los límites NRUS cuando el régimen está activo.
+         * NRUS ya no restringe módulos: solo ventas (S/ 8000) y sucursales (1).
+         *
+         * @param  mixed $plan_id
+         * @param  bool $is_nrus
+         * @return string|null
+         */
+        private function validateNrusPlan($plan_id, $is_nrus)
+        {
+            if (!$is_nrus) {
+                return null;
+            }
+
+            $plan = Plan::find($plan_id);
+            if (!$plan) {
+                return 'Plan no encontrado.';
+            }
+
+            if (!$this->planMeetsNrusLimits($plan)) {
+                return 'El plan seleccionado no cumple los límites NRUS (ventas máx. S/ 8000 y 1 sucursal, sin límites ilimitados).';
+            }
+
+            return null;
+        }
+
+        /**
+         * Régimen NRUS enviado por el formulario; si no viene, se toma del plan.
+         *
+         * @param  \Illuminate\Http\Request $request
+         * @param  Plan|null $plan
+         * @return bool
+         */
+        private function resolveNrusFlag($request, $plan): bool
+        {
+            if ($request->has('nrus')) {
+                return filter_var($request->input('nrus'), FILTER_VALIDATE_BOOLEAN);
+            }
+
+            return $this->permissionsAreNrus($plan ? $plan->module_permissions : null);
+        }
+
+        /**
+         * Lee el régimen NRUS de un `module_permissions`. Antes NRUS se guardaba
+         * como el giro de negocio 6; ese valor se sigue reconociendo para las
+         * cuentas creadas antes del switch.
+         *
+         * @param  mixed $module_permissions
+         * @return bool
+         */
+        private function permissionsAreNrus($module_permissions): bool
+        {
+            $nrus = data_get($module_permissions, 'nrus');
+
+            if (!is_null($nrus)) {
+                return filter_var($nrus, FILTER_VALIDATE_BOOLEAN);
+            }
+
+            return (int) data_get($module_permissions, 'business') === BusinessTurn::NRUS_ID;
+        }
+
+        /**
+         * @param  Plan $plan
+         * @return bool
+         */
+        private function planMeetsNrusLimits(Plan $plan): bool
+        {
+            if ($plan->sales_unlimited || (float) $plan->sales_limit > 8000) {
+                return false;
+            }
+
+            if ($plan->establishments_unlimited || (int) $plan->establishments_limit > 1) {
+                return false;
+            }
+
+            return true;
+        }
+
         private function prepareModules(Module $module): Module
         {
+            if ($module->value === 'configuration') {
+                $module->description = 'Configuraciones globales';
+            }
+
+            $hiddenLevels = ['configuration_visual', 'configuration_global'];
             $levels = [];
             foreach ($module->levels as $level) {
+                if (in_array($level->value, $hiddenLevels, true)) {
+                    continue;
+                }
                 array_push($levels, [
                     'id' => "{$module->id}-{$level->id}",
                     'description' => $level->description,
@@ -202,6 +240,251 @@ use Illuminate\Support\Facades\Mail;
             $module->is_parent = true;
             $module->childrens = $levels;
             return $module;
+        }
+
+        /**
+         * Asegura que los módulos (por value) existan en el tenant.
+         * Evita que al activar "Configurar menú" se pierda al editar si la migración no corrió.
+         *
+         * @param  array<int> $systemModuleIds
+         */
+        private function ensureTenantModulesExist(array $systemModuleIds): void
+        {
+            if (empty($systemModuleIds)) {
+                return;
+            }
+
+            $systemModules = DB::connection('system')
+                ->table('modules')
+                ->whereIn('id', $systemModuleIds)
+                ->get(['value', 'description', 'sort']);
+
+            foreach ($systemModules as $systemModule) {
+                $exists = DB::connection('tenant')
+                    ->table('modules')
+                    ->where('value', $systemModule->value)
+                    ->exists();
+
+                if ($exists) {
+                    continue;
+                }
+
+                DB::connection('tenant')->table('modules')->insert([
+                    'value' => $systemModule->value,
+                    'description' => $systemModule->description,
+                    'order_menu' => (int) ($systemModule->sort ?? 99),
+                ]);
+            }
+        }
+
+        /**
+         * Configuraciones globales ya no es una casilla. Si el módulo está marcado,
+         * el permiso se guarda igual para que el menú del tenant siga disponible.
+         *
+         * @param  array<int> $systemModuleIds
+         * @param  array<int> $systemLevelIds
+         * @return array<int>
+         */
+        private function withDefaultConfigurationLevels(array $systemModuleIds, array $systemLevelIds): array
+        {
+            $configurationId = DB::connection('system')
+                ->table('modules')
+                ->where('value', 'configuration')
+                ->value('id');
+
+            if (!$configurationId || !in_array((int) $configurationId, $systemModuleIds, true)) {
+                return array_values(array_unique($systemLevelIds));
+            }
+
+            // Niveles ocultos en el panel (ver prepareModules): sin casilla, se otorgan
+            // siempre con el módulo. Si no, al crear o editar el cliente se pierden.
+            $hiddenLevelIds = DB::connection('system')
+                ->table('module_levels')
+                ->whereIn('value', ['configuration_global', 'configuration_visual'])
+                ->pluck('id');
+
+            foreach ($hiddenLevelIds as $hiddenLevelId) {
+                $systemLevelIds[] = (int) $hiddenLevelId;
+            }
+
+            return array_values(array_unique($systemLevelIds));
+        }
+
+        /**
+         * Quita los módulos que tienen submódulos si no quedó ninguno marcado.
+         * Los que no tienen submódulos se conservan.
+         *
+         * @param  array<int> $systemModuleIds
+         * @param  array<int> $systemLevelIds
+         * @return array<int>
+         */
+        private function discardEmptyParentModules(array $systemModuleIds, array $systemLevelIds): array
+        {
+            $systemModuleIds = array_values(array_unique(array_filter(array_map('intval', $systemModuleIds))));
+            $systemLevelIds = array_values(array_filter(array_map('intval', $systemLevelIds)));
+
+            if (empty($systemModuleIds)) {
+                return [];
+            }
+
+            $collapsibleIds = DB::connection('system')
+                ->table('modules')
+                ->whereIn('id', $systemModuleIds)
+                ->whereIn('value', \App\Support\CollapsibleModules::VALUES)
+                ->pluck('id')
+                ->map(function ($id) {
+                    return (int) $id;
+                });
+
+            $parentsWithLevels = DB::connection('system')
+                ->table('module_levels')
+                ->whereIn('module_id', $collapsibleIds)
+                ->distinct()
+                ->pluck('module_id')
+                ->map(function ($id) {
+                    return (int) $id;
+                });
+
+            $selectedParents = empty($systemLevelIds)
+                ? collect()
+                : DB::connection('system')
+                    ->table('module_levels')
+                    ->whereIn('id', $systemLevelIds)
+                    ->distinct()
+                    ->pluck('module_id')
+                    ->map(function ($id) {
+                        return (int) $id;
+                    });
+
+            return array_values(array_filter($systemModuleIds, function ($id) use ($collapsibleIds, $parentsWithLevels, $selectedParents) {
+                if (!$collapsibleIds->contains($id) || !$parentsWithLevels->contains($id)) {
+                    return true;
+                }
+
+                return $selectedParents->contains($id);
+            }));
+        }
+
+        /**
+         * Mapea IDs de módulos del system → filas module_user del tenant (por value).
+         *
+         * @param  int   $userId
+         * @param  array<int> $systemModuleIds
+         * @return array<int, array{module_id:int, user_id:int|string}>
+         */
+        private function mapSystemModulesToTenantUserRows(int $userId, array $systemModuleIds): array
+        {
+            if (empty($systemModuleIds)) {
+                return [];
+            }
+
+            $this->ensureTenantModulesExist($systemModuleIds);
+
+            $values = DB::connection('system')
+                ->table('modules')
+                ->whereIn('id', $systemModuleIds)
+                ->pluck('value');
+
+            if ($values->isEmpty()) {
+                return [];
+            }
+
+            return DB::connection('tenant')
+                ->table('modules')
+                ->whereIn('value', $values)
+                ->get(['id'])
+                ->map(function ($module) use ($userId) {
+                    return [
+                        'module_id' => (int) $module->id,
+                        'user_id' => $userId,
+                    ];
+                })
+                ->values()
+                ->all();
+        }
+
+        /**
+         * Crea en el tenant el nivel que el reseller marcó, si la migración aún no corrió.
+         * El id del módulo se resuelve por value: el del system no coincide con el del tenant.
+         *
+         * @param  array<int> $systemLevelIds
+         */
+        private function ensureTenantLevelsExist(array $systemLevelIds): void
+        {
+            $systemLevels = DB::connection('system')
+                ->table('module_levels')
+                ->whereIn('id', $systemLevelIds)
+                ->get(['value', 'description', 'module_id']);
+
+            foreach ($systemLevels as $systemLevel) {
+                $exists = DB::connection('tenant')
+                    ->table('module_levels')
+                    ->where('value', $systemLevel->value)
+                    ->exists();
+
+                if ($exists) {
+                    continue;
+                }
+
+                $moduleValue = DB::connection('system')
+                    ->table('modules')
+                    ->where('id', $systemLevel->module_id)
+                    ->value('value');
+
+                $tenantModuleId = $moduleValue
+                    ? DB::connection('tenant')->table('modules')->where('value', $moduleValue)->value('id')
+                    : null;
+
+                if (!$tenantModuleId) {
+                    continue;
+                }
+
+                DB::connection('tenant')->table('module_levels')->insert([
+                    'value' => $systemLevel->value,
+                    'description' => $systemLevel->description,
+                    'module_id' => $tenantModuleId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        /**
+         * Mapea IDs de module_levels del system → filas module_level_user del tenant (por value).
+         *
+         * @param  int   $userId
+         * @param  array<int> $systemLevelIds
+         * @return array<int, array{module_level_id:int, user_id:int|string}>
+         */
+        private function mapSystemLevelsToTenantUserRows(int $userId, array $systemLevelIds): array
+        {
+            if (empty($systemLevelIds)) {
+                return [];
+            }
+
+            $this->ensureTenantLevelsExist($systemLevelIds);
+
+            $values = DB::connection('system')
+                ->table('module_levels')
+                ->whereIn('id', $systemLevelIds)
+                ->pluck('value');
+
+            if ($values->isEmpty()) {
+                return [];
+            }
+
+            return DB::connection('tenant')
+                ->table('module_levels')
+                ->whereIn('value', $values)
+                ->get(['id'])
+                ->map(function ($level) use ($userId) {
+                    return [
+                        'module_level_id' => (int) $level->id,
+                        'user_id' => $userId,
+                    ];
+                })
+                ->values()
+                ->all();
         }
 
         public function records()
@@ -221,10 +504,14 @@ use Illuminate\Support\Facades\Mail;
                 $row->count_doc_pse = DB::connection('tenant')->table('documents')->where('send_to_pse', true)->count();
                 //dd($row->count_doc_pse);
 
-                $row->count_doc = DB::connection('tenant')
+                $tenant_configuration = DB::connection('tenant')
                     ->table('configurations')
-                    ->first()
-                    ->quantity_documents;
+                    ->first();
+
+                $row->count_doc = $tenant_configuration->quantity_documents;
+                $row->is_nrus = $this->permissionsAreNrus(
+                    data_get(json_decode($tenant_configuration->plan ?? 'null'), 'module_permissions')
+                );
                 $row->soap_type = DB::connection('tenant')
                     ->table('companies')
                     ->first()
@@ -426,6 +713,12 @@ use Illuminate\Support\Facades\Mail;
                 ->get()
                 ->pluck('id');
 
+            $levelIds = $client->levels->map(function ($id) {
+                return (int) $id;
+            })->all();
+            $client->modules = $this->discardEmptyParentModules($client->modules->all(), $levelIds);
+            $client->apps = $this->discardEmptyParentModules($client->apps->all(), $levelIds);
+
             $config = DB::connection('tenant')
                 ->table('configurations')
                 ->first();
@@ -434,23 +727,14 @@ use Illuminate\Support\Facades\Mail;
             $client->ruc_api_provider = $config->ruc_api_provider ?? 'apiperu';
 
             $tenant_plan = json_decode($config->plan);
-            $business = (int) data_get($tenant_plan, 'module_permissions.business', data_get($client->plan->module_permissions, 'business'));
+            $module_permissions = data_get($tenant_plan, 'module_permissions', $client->plan->module_permissions);
 
-            if ($business !== 6) {
-                $nrus_modules = collect([7, 2, 1, 17, 18, 8, 12, 52, 4])->sort()->values();
-                $nrus_apps = collect([11, 14, 5, 53])->sort()->values();
-                $selected_modules = collect($client->modules)->map(fn($id) => (int) $id)->sort()->values();
-                $selected_apps = collect($client->apps)->map(fn($id) => (int) $id)->sort()->values();
+            $business = data_get($module_permissions, 'business');
+            $business = is_null($business) ? null : (int) $business;
 
-                if ($selected_modules->diff($nrus_modules)->isEmpty()
-                    && $nrus_modules->diff($selected_modules)->isEmpty()
-                    && $selected_apps->diff($nrus_apps)->isEmpty()
-                    && $nrus_apps->diff($selected_apps)->isEmpty()) {
-                    $business = 6;
-                }
-            }
-
-            $client->business = $business;
+            // El giro 6 era NRUS; ahora NRUS es un switch y no ocupa un giro.
+            $client->business = ($business === BusinessTurn::NRUS_ID) ? null : $business;
+            $client->nrus = $this->permissionsAreNrus($module_permissions);
 
             $client->smtp_host       = $config->smtp_host;
             $client->smtp_port       = $config->smtp_port;
@@ -571,6 +855,15 @@ use Illuminate\Support\Facades\Mail;
              * @var Collection $valueModules
              * @var Collection $valueLevels
              */
+            // Mismas reglas que al crear (ClientRequest): sin esto un correo autocompletado
+            // en WhatsApp llegaba a la base y respondía con el error SQL.
+            $request->validate([
+                'phone_ws' => ['nullable', 'regex:/^\+?[0-9]{6,19}$/'],
+                'contact_email' => ['nullable', 'email', 'max:255'],
+            ], [
+                'phone_ws.regex' => 'El número de WhatsApp solo admite dígitos (hasta 20, con + opcional).',
+            ]);
+
             $user_id = 1;
             $array_modules = [];
             $array_levels = [];
@@ -619,6 +912,18 @@ use Illuminate\Support\Facades\Mail;
                     ];
                 }
 
+                $plan = Plan::find($request->plan_id);
+                $selected_business = $request->input('business', data_get($plan->module_permissions ?? [], 'business'));
+                $selected_business = is_null($selected_business) ? null : (int) $selected_business;
+                $is_nrus = $this->resolveNrusFlag($request, $plan);
+                $nrus_error = $this->validateNrusPlan($request->plan_id, $is_nrus);
+                if ($nrus_error) {
+                    return [
+                        'success' => false,
+                        'message' => $nrus_error,
+                    ];
+                }
+
                 $client
                     ->setSmtpHost($smtp_host)
                     ->setSmtpPort($smtp_port)
@@ -639,16 +944,20 @@ use Illuminate\Support\Facades\Mail;
                 $client->enable_list_product = $request->enable_list_product;
                 $client->save();
 
-                $plan = Plan::find($request->plan_id);
-                $selected_business = (int) $request->input('business', data_get($plan->module_permissions, 'business'));
                 $plan_for_config = $plan->toArray();
                 $module_permissions = $plan_for_config['module_permissions'] ?? [];
                 $module_permissions = is_array($module_permissions) ? $module_permissions : (array) $module_permissions;
                 $module_permissions['business'] = $selected_business;
+                $module_permissions['nrus'] = $is_nrus;
                 $plan_for_config['module_permissions'] = $module_permissions;
 
                 $tenancy = app(Environment::class);
                 $tenancy->tenant($client->hostname->website);
+
+                // Se lee antes de sobreescribir el plan para saber si el régimen cambió.
+                $previous_config = DB::connection('tenant')->table('configurations')->where('id', 1)->first();
+                $was_nrus = $this->permissionsAreNrus(data_get(json_decode($previous_config->plan ?? 'null'), 'module_permissions'));
+
                 $clientData = [
                     'plan' => json_encode($plan_for_config),
                     'config_system_env' => $request->config_system_env,
@@ -692,55 +1001,46 @@ use Illuminate\Support\Facades\Mail;
                     ->where('user_id', $user_id)
                     ->delete();
 
-                // Obtenemos los value de las tablas
-                $valueModules = DB::connection('system')
-                    ->table('modules')
-                    ->wherein('id', $request->modules)
-                    ->get()
-                    ->pluck('value');
-                $valueLevels = DB::connection('system')
-                    ->table('module_levels')
-                    ->wherein('id', $request->levels)
-                    ->get()
-                    ->pluck('value');
-
-                // Obtenemos el modelo del modulo, asi se obtendrá el id del elemento
-                DB::connection('tenant')
-                    ->table('modules')
-                    ->wherein('value', $valueModules)
-                    ->select(
-                        'id as module_id',
-                        DB::raw(" CONCAT($user_id) as user_id")
-                    )
-                    ->get()
-                    ->transform(function ($module) use (&$array_modules) {
-                        $array_modules[] = (array)$module;
-                    });
-                DB::connection('tenant')
-                    ->table('module_levels')
-                    ->wherein('value', $valueLevels)
-                    ->select(
-                        'id as module_level_id',
-                        DB::raw(" CONCAT($user_id) as user_id")
-                    )
-                    ->get()
-                    ->transform(function ($level) use (&$array_levels) {
-                        $array_levels[] = (array)$level;
-                    });
+                // Mapear por value (system → tenant). No usar IDs directos del system.
+                $moduleIds = array_map('intval', (array) $request->modules);
+                $levelIds = $this->withDefaultConfigurationLevels(
+                    $moduleIds,
+                    array_map('intval', (array) ($request->levels ?? []))
+                );
+                $array_modules = $this->mapSystemModulesToTenantUserRows(
+                    (int) $user_id,
+                    $this->discardEmptyParentModules($moduleIds, $levelIds)
+                );
+                $array_levels = $this->mapSystemLevelsToTenantUserRows(
+                    (int) $user_id,
+                    $levelIds
+                );
 
                 // Se actualiza las tablas de permisos
-                DB::connection('tenant')
-                    ->table('module_user')
-                    ->insert($array_modules);
-                DB::connection('tenant')
-                    ->table('module_level_user')
-                    ->insert($array_levels);
+                if (!empty($array_modules)) {
+                    DB::connection('tenant')
+                        ->table('module_user')
+                        ->insert($array_modules);
+                }
+                if (!empty($array_levels)) {
+                    DB::connection('tenant')
+                        ->table('module_level_user')
+                        ->insert($array_levels);
+                }
+
+                if ($is_nrus) {
+                    $this->applyNrusTenantConfig();
+                } elseif ($was_nrus) {
+                    $this->revertNrusTenantConfig();
+                }
+
+                $this->syncTenantBusinessTurns();
 
                 // Actualiza el modulo de farmacia.
                 $config = (array)DB::connection('tenant')
                     ->table('configurations')
                     ->first();
-                $config['is_pharmacy'] = (self::EnablePharmacy($user_id)) ? 1 : 0;
+                $config['is_pharmacy'] = self::EnablePharmacy($user_id) ? 1 : 0;
                 DB::connection('tenant')
                     ->table('configurations')
                     ->update($config);
@@ -800,11 +1100,28 @@ use Illuminate\Support\Facades\Mail;
                 ];
             }
 
+            // aplica a todas las altas: panel, API /tenants y registro de invitados
+            if (ResellerLimits::clientsLimitReached()) {
+                return [
+                    'success' => false,
+                    'message' => 'Ha alcanzado el límite de clientes permitidos',
+                ];
+            }
+
             $whatsapp_override_error = $this->validateWhatsappMessagesOverride($request->input('plan_id'), $request->input('whatsapp_messages_limit_override'));
             if ($whatsapp_override_error) {
                 return [
                     'success' => false,
                     'message' => $whatsapp_override_error,
+                ];
+            }
+
+            $plan = Plan::find($request->input('plan_id'));
+            $nrus_error = $this->validateNrusPlan($request->input('plan_id'), $this->resolveNrusFlag($request, $plan));
+            if ($nrus_error) {
+                return [
+                    'success' => false,
+                    'message' => $nrus_error,
                 ];
             }
 
@@ -919,12 +1236,14 @@ use Illuminate\Support\Facades\Mail;
                 \Log::info('Company insertada');
 
             $plan = Plan::findOrFail($request->input('plan_id'));
-            $selected_business = (int) $request->input('business', data_get($plan->module_permissions, 'business'));
-            $is_nrus = $selected_business === 6;
+            $selected_business = $request->input('business', data_get($plan->module_permissions, 'business'));
+            $selected_business = is_null($selected_business) ? null : (int) $selected_business;
+            $is_nrus = $this->resolveNrusFlag($request, $plan);
             $plan_for_config = $plan->toArray();
             $module_permissions = $plan_for_config['module_permissions'] ?? [];
             $module_permissions = is_array($module_permissions) ? $module_permissions : (array) $module_permissions;
             $module_permissions['business'] = $selected_business;
+            $module_permissions['nrus'] = $is_nrus;
             $plan_for_config['module_permissions'] = $module_permissions;
 
             $http = config('tenant.force_https') == true ? 'https://' : 'http://';
@@ -974,6 +1293,7 @@ use Illuminate\Support\Facades\Mail;
                 'send_auto' => true,
                 'locked_emission' => $request->input('locked_emission'),
                 'enable_list_product' => $request->input('enable_list_product'),
+                'enable_global_discount' => Configuration::isGlobalDiscountEnabledAllTenants() || (bool) config('tenant.enabled_discount_global'),
                 'ticket_single_shipment' => true,
                 'locked_tenant' => false,
                 'locked_users' => false,
@@ -1014,8 +1334,44 @@ use Illuminate\Support\Facades\Mail;
                 'top_menu_c_id' => 76,
                 'quantity_sales_notes' => 0,
                 'from_guest_register' => $from_guest_register,
-                'date_of_due_test_days' => $plan->test_days > 0 ? Carbon::now()->addDays($plan->test_days)->toDateTimeLocalString() :null
+                'date_of_due_test_days' => $plan->test_days > 0 ? Carbon::now()->addDays($plan->test_days)->toDateTimeLocalString() :null,
+                'has_advanced_statuses' => true,
+                'show_item_discounts_charges_attributes' => false,
+                'edit_name_product' => false,
             ]);
+
+
+            \Log::info('Configuración insertada');
+
+            \Log::info('Sembrando Estados de Pedido Avanzados...');
+            DB::connection('tenant')->table('status_orders')->delete();
+
+            $advancedStatuses = [
+                // === ESTADOS FINANCIEROS (Payment) ===
+                ['description' => 'Pago pendiente', 'color' => '#ffc107', 'is_initial' => true, 'is_final' => false, 'is_payment_status' => true, 'is_shipping_status' => false, 'is_order_status' => false, 'action_mark_payment' => false, 'sort_order' => 1],
+                ['description' => 'Pago completado', 'color' => '#28a745', 'is_initial' => false, 'is_final' => true, 'is_payment_status' => true, 'is_shipping_status' => false, 'is_order_status' => false, 'action_mark_payment' => true, 'action_generate_document' => true, 'sort_order' => 2],
+                ['description' => 'Pago rechazado', 'color' => '#dc3545', 'is_initial' => false, 'is_final' => true, 'is_payment_status' => true, 'is_shipping_status' => false, 'is_order_status' => false, 'action_send_email' => true, 'sort_order' => 3],
+                ['description' => 'Reembolso', 'color' => '#6c757d', 'is_initial' => false, 'is_final' => true, 'is_payment_status' => true, 'is_shipping_status' => false, 'is_order_status' => false, 'action_send_email' => true, 'sort_order' => 4],
+
+                // === ESTADOS LOGÍSTICOS (Shipping) ===
+                ['description' => 'Preparando pedido', 'color' => '#17a2b8', 'is_initial' => true, 'is_final' => false, 'is_payment_status' => false, 'is_shipping_status' => true, 'is_order_status' => false, 'action_discount_stock' => true, 'sort_order' => 5],
+                ['description' => 'Listo para recojo', 'color' => '#fd7e14', 'is_initial' => false, 'is_final' => false, 'is_payment_status' => false, 'is_shipping_status' => true, 'is_order_status' => false, 'action_send_email' => true, 'sort_order' => 6],
+                ['description' => 'En camino', 'color' => '#007bff', 'is_initial' => false, 'is_final' => false, 'is_payment_status' => false, 'is_shipping_status' => true, 'is_order_status' => false, 'action_notify_dispatch' => true, 'sort_order' => 7],
+                ['description' => 'Entregado', 'color' => '#28a745', 'is_initial' => false, 'is_final' => true, 'is_payment_status' => false, 'is_shipping_status' => true, 'is_order_status' => false, 'action_mark_payment' => false, 'sort_order' => 8],
+                ['description' => 'Entrega pendiente', 'color' => '#ffc107', 'is_initial' => false, 'is_final' => false, 'is_payment_status' => false, 'is_shipping_status' => true, 'is_order_status' => false, 'action_send_email' => true, 'sort_order' => 9],
+
+                // === ESTADOS ADMINISTRATIVOS (Order) ===
+                ['description' => 'Nuevo pedido', 'color' => '#17a2b8', 'is_initial' => true, 'is_final' => false, 'is_payment_status' => false, 'is_shipping_status' => false, 'is_order_status' => true, 'sort_order' => 10],
+                ['description' => 'En proceso', 'color' => '#007bff', 'is_initial' => false, 'is_final' => false, 'is_payment_status' => false, 'is_shipping_status' => false, 'is_order_status' => true, 'sort_order' => 11],
+                ['description' => 'Cancelado', 'color' => '#dc3545', 'is_initial' => false, 'is_final' => true, 'is_payment_status' => false, 'is_shipping_status' => false, 'is_order_status' => true, 'action_send_email' => true, 'action_void_order' => true, 'sort_order' => 12],
+                ['description' => 'Completado', 'color' => '#28a745', 'is_initial' => false, 'is_final' => true, 'is_payment_status' => false, 'is_shipping_status' => false, 'is_order_status' => true, 'sort_order' => 13],
+            ];
+
+            foreach ($advancedStatuses as $status) {
+                $status['created_at'] = now();
+                $status['updated_at'] = now();
+                DB::connection('tenant')->table('status_orders')->insert($status);
+            }
 
 
             \Log::info('Configuración insertada');
@@ -1045,20 +1401,12 @@ use Illuminate\Support\Facades\Mail;
             \Log::info('Warehouse insertado');
 
             \Log::info('Insertando series...');
-            // Solo se siembran las básicas (SUNAT: factura, boleta, NC y ND) y la nota de venta,
-            // con la codificación estándar (FF/BB/FC/BC/FD/BD/NV). Fuente única: SeriesCodeGenerator.
-            // Las avanzadas (retención/percepción/guías/liquidación) se crean a demanda desde la UI.
+            // Siembra completa (como antes): CPE, NC/ND, retención, percepción,
+            // guías remitente/transportista, liquidación, NV y guías de almacén.
+            // NRUS: boleta, sus notas de crédito/débito y nota de venta. Fuente: SeriesCodeGenerator.
             DB::connection('tenant')->table('series')->insert(
-                \App\Services\SeriesCodeGenerator::defaultTenantSeries($establishment_id)
+                \App\Services\SeriesCodeGenerator::defaultTenantSeries($establishment_id, (bool) $is_nrus)
             );
-
-            // Series internas de almacén (U2/U3/U4): NO confirmadas para sembrar.
-            // Descomentar en un commit posterior si se decide habilitarlas:
-            // DB::connection('tenant')->table('series')->insert([
-            //     ['establishment_id' => $establishment_id, 'document_type_id' => 'U2', 'number' => 'AI01'],
-            //     ['establishment_id' => $establishment_id, 'document_type_id' => 'U3', 'number' => 'AS01'],
-            //     ['establishment_id' => $establishment_id, 'document_type_id' => 'U4', 'number' => 'AT01'],
-            // ]);
             \Log::info('Series insertadas');
 
             \Log::info('Insertando usuario...');
@@ -1076,24 +1424,33 @@ use Illuminate\Support\Facades\Mail;
             ]);
             \Log::info('Usuario insertado', ['user_id' => $user_id]);
 
+            $this->insertDefaultColumnVisibility($user_id);
+
             \Log::info('Configurando módulos y permisos...');
             if ($request->input('type') == 'admin') {
-                $array_modules = [];
-                $array_levels = [];
-                foreach ($request->modules as $module) {
-                    array_push($array_modules, [
-                        'module_id' => $module, 'user_id' => $user_id
-                    ]);
+                // Importante: mapear por value. Los IDs del system NO coinciden con el tenant.
+                $moduleIds = array_map('intval', (array) $request->modules);
+                $levelIds = $this->withDefaultConfigurationLevels(
+                    $moduleIds,
+                    array_map('intval', (array) ($request->levels ?? []))
+                );
+                $array_modules = $this->mapSystemModulesToTenantUserRows(
+                    (int) $user_id,
+                    $this->discardEmptyParentModules($moduleIds, $levelIds)
+                );
+                $array_levels = $this->mapSystemLevelsToTenantUserRows(
+                    (int) $user_id,
+                    $levelIds
+                );
+
+                \Log::info('Insertando módulos de usuario...', ['count' => count($array_modules)]);
+                if (!empty($array_modules)) {
+                    DB::connection('tenant')->table('module_user')->insert($array_modules);
                 }
-                foreach ($request->levels as $level) {
-                    array_push($array_levels, [
-                        'module_level_id' => $level, 'user_id' => $user_id
-                    ]);
+                \Log::info('Insertando niveles de usuario...', ['count' => count($array_levels)]);
+                if (!empty($array_levels)) {
+                    DB::connection('tenant')->table('module_level_user')->insert($array_levels);
                 }
-                \Log::info('Insertando módulos de usuario...');
-                DB::connection('tenant')->table('module_user')->insert($array_modules);
-                \Log::info('Insertando niveles de usuario...');
-                DB::connection('tenant')->table('module_level_user')->insert($array_levels);
 
                 \Log::info('Insertando módulos de app...');
                 $this->insertAppModules($user_id);
@@ -1109,14 +1466,11 @@ use Illuminate\Support\Facades\Mail;
                 \Log::info('Módulos básicos insertados');
             }
 
-            // Si la empresa se creó con el giro de negocio NRUS, dejar activo únicamente
-            // el tipo de operación "Venta Interna - NRUS" (0113) y desactivar los demás.
             if ($is_nrus) {
-                \Log::info('Plan NRUS detectado, configurando tipos de operación...');
-                DB::connection('tenant')->table('cat_operation_types')->update(['active' => false]);
-                DB::connection('tenant')->table('cat_operation_types')->where('id', '0113')->update(['active' => true]);
-                \Log::info('Tipos de operación NRUS configurados');
+                $this->applyNrusTenantConfig();
             }
+
+            $this->syncTenantBusinessTurns();
 
             \Log::info('=== CLIENTE REGISTRADO EXITOSAMENTE ===', ['timestamp' => now()]);
             return [
@@ -1149,6 +1503,88 @@ use Illuminate\Support\Facades\Mail;
             ];
         }
     }
+
+        /**
+         * Configura el tenant para régimen NRUS: plantilla ticket PDF y tipo de operación 0113.
+         */
+        private function applyNrusTenantConfig(): void
+        {
+            DB::connection('tenant')->table('establishments')->update([
+                'template_ticket_pdf' => 'nrus',
+            ]);
+
+            DB::connection('tenant')->table('cat_operation_types')->update(['active' => false]);
+            DB::connection('tenant')->table('cat_operation_types')->where('id', '0113')->update(['active' => true]);
+        }
+
+        /**
+         * Deshace la configuración NRUS del tenant al desactivar el régimen: vuelve
+         * a la plantilla y al tipo de operación por defecto (venta interna 0101).
+         */
+        private function revertNrusTenantConfig(): void
+        {
+            DB::connection('tenant')->table('establishments')
+                ->where('template_ticket_pdf', 'nrus')
+                ->update(['template_ticket_pdf' => 'default']);
+
+            DB::connection('tenant')->table('cat_operation_types')->update(['active' => false]);
+            DB::connection('tenant')->table('cat_operation_types')->where('id', '0101')->update(['active' => true]);
+        }
+
+        /**
+         * Un giro solo sirve si su módulo quedó habilitado para el cliente: activar el rubro de
+         * Farmacia sin el módulo Farmacia no enciende nada. Se consulta después de escribir
+         * module_user, así que refleja lo que se acaba de guardar.
+         *
+         * @param string $tenant_turn_value
+         *
+         * @return bool
+         */
+        private function tenantTurnModuleEnabled($tenant_turn_value): bool
+        {
+            $module = TenantBusinessTurn::REQUIRED_MODULE[$tenant_turn_value] ?? null;
+
+            if ($module === null) {
+                return false;
+            }
+
+            return DB::connection('tenant')
+                ->table('modules')
+                ->join('module_user', 'module_user.module_id', '=', 'modules.id')
+                ->where('module_user.user_id', TenantBusinessTurn::TENANT_ADMIN_USER_ID)
+                ->where('modules.value', $module)
+                ->exists();
+        }
+
+        /**
+         * El giro lo decide el módulo contratado, no el rubro elegido en el formulario: quedan
+         * activos los giros cuyo módulo se acaba de guardar y apagados los demás, para que el
+         * cliente entre con su giro listo sin tener que prenderlo a mano.
+         *
+         * @return void
+         */
+        private function syncTenantBusinessTurns(): void
+        {
+            $module_turns = array_keys(TenantBusinessTurn::REQUIRED_MODULE);
+
+            $enabled_turns = collect($module_turns)
+                ->filter(function ($turn_value) {
+                    return $this->tenantTurnModuleEnabled($turn_value);
+                })
+                ->values()
+                ->all();
+
+            DB::connection('tenant')->table('business_turns')
+                ->whereIn('value', $module_turns)
+                ->whereNotIn('value', $enabled_turns)
+                ->update(['active' => false, 'updated_at' => now()]);
+
+            if (!empty($enabled_turns)) {
+                DB::connection('tenant')->table('business_turns')
+                    ->whereIn('value', $enabled_turns)
+                    ->update(['active' => true, 'updated_at' => now()]);
+            }
+        }
 
         private function runGuestRegister($from_guest_register, $user_id, $email, $client_id, $payment_order = null)
         {
@@ -1198,6 +1634,41 @@ use Illuminate\Support\Facades\Mail;
                                 })->toArray();
 
             DB::connection('tenant')->table('app_module_user')->insert($all_app_modules);
+        }
+
+
+        /**
+         *
+         * Columnas visibles por defecto en los listados de un tenant nuevo,
+         * los tenants existentes conservan el default de cada listado
+         *
+         * @param  int $user_id
+         * @return void
+         */
+        private function insertDefaultColumnVisibility($user_id)
+        {
+            $defaults = [
+                'users_index' => [
+                    'email'         => ['title' => 'Email',        'visible' => true],
+                    'name'          => ['title' => 'Nombre',       'visible' => true],
+                    'type'          => ['title' => 'Perfil',       'visible' => true],
+                    'app_modules'   => ['title' => 'Permisos app', 'visible' => false],
+                    'api_token'     => ['title' => 'Api Token',    'visible' => true],
+                    'establishment' => ['title' => 'Sucursal',     'visible' => false],
+                    'phone'         => ['title' => 'Teléfono',     'visible' => false],
+                    'bot'           => ['title' => 'Bot',          'visible' => false],
+                ],
+            ];
+
+            foreach ($defaults as $module => $columns) {
+                DB::connection('tenant')->table('columns_to_reports')->insert([
+                    'user_id' => $user_id,
+                    'report' => \App\Models\Tenant\ColumnsToReport::TENANT_DEFAULT_PREFIX . $module,
+                    'columns' => json_encode($columns),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
         }
 
 
@@ -1336,8 +1807,21 @@ use Illuminate\Support\Facades\Mail;
             $hostname = Hostname::find($client->hostname_id);
             $website = Website::find($hostname->website_id);
 
+            $uuid = $website->uuid;
+            // la ruta se resuelve antes de borrar el website, despues el uuid ya no
+            // esta en la tabla y la validacion fallaria
+            $tenant_path = $this->getValidatedTenantPath($uuid);
+
             app(HostnameRepository::class)->delete($hostname, true);
             app(WebsiteRepository::class)->delete($website, true);
+
+            // recien aca se tocan los archivos: si algo de arriba falla, el cliente
+            // y sus archivos quedan intactos
+            $storage = $this->deleteDirectory($tenant_path);
+
+            if (!$storage['removed']) {
+                Log::warning("No se pudo eliminar la carpeta del tenant {$uuid}", $storage);
+            }
 
             return [
                 'success' => true,
@@ -1351,9 +1835,16 @@ use Illuminate\Support\Facades\Mail;
             $website = Website::find($client->hostname->website_id);
             $tenancy = app(Environment::class);
             $tenancy->tenant($website);
+            $passwordHash = bcrypt($client->number);
+            $admin = DB::connection('tenant')->table('users')->where('id', 1)->first();
             DB::connection('tenant')->table('users')
                 ->where('id', 1)
-                ->update(['password' => bcrypt($client->number)]);
+                ->update(['password' => $passwordHash]);
+
+            if ($admin && empty($admin->is_multi_user)) {
+                app(\Modules\MultiUser\Services\SyncLinkedUserPassword::class)
+                    ->copy($client->id, 1, $passwordHash);
+            }
 
             return [
                 'success' => true,
@@ -1481,14 +1972,20 @@ use Illuminate\Support\Facades\Mail;
                 return $this->generalResponse(true, 'Sin evaluación de cupo de suscripción');
             }
 
-            $limiteClientes = (int) config('app.limite_reseller' , 999);
-            $totalClientes = Client::count();
-
-            if($totalClientes >= $limiteClientes && $limiteClientes > 0){
+            if (ResellerLimits::clientsLimitReached()) {
                 return $this->generalResponse(false, 'Ha alcanzado el límite de clientes permitidos');
             }
 
             return $this->generalResponse(true, 'Aun puede registrar más clientes');
+        }
+
+        /**
+         * Límites del reseller y su uso para el dashboard. Solo lectura: el panel los muestra
+         * en lugar de las donas de entorno y planes cuando hay alguno fijado por API (source = api)
+         */
+        public function resellerLimits()
+        {
+            return ResellerLimits::summary();
         }
 
         /**

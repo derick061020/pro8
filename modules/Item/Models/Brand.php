@@ -2,6 +2,7 @@
 
     namespace Modules\Item\Models;
 
+    use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
     use App\Models\Tenant\Item;
     use App\Models\Tenant\ModelTenant;
     use Carbon\Carbon;
@@ -26,6 +27,9 @@
      */
     class Brand extends ModelTenant
     {
+        use CachesCatalogQueries;
+
+        protected $catalogCacheTtl = 3600;
 
         protected $fillable = [
             'name',

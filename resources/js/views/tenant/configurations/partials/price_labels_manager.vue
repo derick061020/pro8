@@ -147,7 +147,7 @@
         </div>
 
         <span slot="footer" class="dialog-footer">
-            <el-button class="me-2" @click="close" :disabled="loading">Cerrar</el-button>
+            <el-button class="second-buton me-2" @click="close" :disabled="loading">Cerrar</el-button>
             <!-- <el-button type="primary" @click="updateMainLabel" :loading="loading">Actualizar</el-button> -->
         </span>
     </el-dialog>

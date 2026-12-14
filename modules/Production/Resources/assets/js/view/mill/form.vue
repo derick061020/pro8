@@ -178,7 +178,7 @@
                         <div class="row">
                             <div class="col-lg-2 col-md-6 mt-4">
                                 <div class="form-group">
-                                    <button class="btn waves-effect waves-light btn-primary"
+                                    <button class="btn btn-primary"
                                             type="button"
                                             @click.prevent="showAddItemModal">+ Seleccionar Insumo
                                     </button>
@@ -208,9 +208,9 @@
                                             <td class="text-end">{{ row.height_to_mill }}</td>
                                             <td class="text-end">{{ row.total_height }}</td>
                                             <td class="text-end">
-                                                <button class="btn waves-effect waves-light btn-xs btn-danger"
+                                                <button class="btn btn-xs btn-danger btn-shad"
                                                         type="button"
-                                                        @click.prevent="clickRemoveItem(index)">x
+                                                        @click.prevent="clickRemoveItem(index)"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
                                                 </button>
                                             </td>
                                         </tr>
@@ -225,7 +225,7 @@
                         </div>
                     </div>
                     <div class="form-actions text-end mt-4">
-                        <el-button class="second-buton btn btn-default second-buton-default" @click.prevent="close()">Cancelar</el-button>
+                        <el-button class="second-buton btn btn-default second-buton-default me-2" @click.prevent="close()">Cancelar</el-button>
                         <el-button class="btn btn-primary btn-submit-default" v-if="form.items.length > 0"
                                    :loading="loading_submit"
                                    native-type="submit"

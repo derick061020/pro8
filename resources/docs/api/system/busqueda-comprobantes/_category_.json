@@ -1,0 +1,10 @@
+{
+  "label": "Búsqueda Pública de Comprobantes",
+  "icon": "file-search",
+  "position": 8,
+  "link": {
+    "type": "generated-index",
+    "slug": "busqueda-comprobantes",
+    "description": "Búsqueda pública y descarga de XML, PDF y CDR emitidos ante SUNAT."
+  }
+}

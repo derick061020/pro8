@@ -14,30 +14,59 @@ use App\Services\SeriesResolver;
 use Illuminate\Support\Str;
 use Modules\ApiPeruDev\Data\ServiceData;
 use Modules\FullSuscription\Models\Tenant\UserRelSuscriptionPlan;
+use Modules\Store\Http\Controllers\StoreController;
 
 trait SuscriptionDocumentService
 {
-    public function document(UserRelSuscriptionPlan $suscription): array
+    /**
+     * Registra y envía el comprobante de la suscripción para el cobro número $period.
+     */
+    public function document(UserRelSuscriptionPlan $suscription, int $period = 1): array
     {
-        $_data   = $this->transform($suscription->toArray(), $suscription->suscription_plan->items);
+        $response = $this->storeDocument($suscription, $period);
+
+        if (!$response['success']) {
+            return $response;
+        }
+
+        return $this->sendDocument($response);
+    }
+
+    /**
+     * Registra el comprobante (sin enviarlo). Ítems y totales salen de la copia de la
+     * suscripción (no del plan actual), solo con los ítems que aplican en el cobro $period.
+     */
+    public function storeDocument(UserRelSuscriptionPlan $suscription, int $period = 1): array
+    {
+        $values  = array_merge($suscription->toArray(), $suscription->totalsForPeriod($period));
+        $_data   = $this->transform($values, $suscription->itemsForPeriod($period));
         $request = new DocumentRequest($_data);
         $response = app(DocumentController::class)->store($request);
 
         if (!isset($response['data'])) {
             return [
                 'success' => false,
-                'message' => $response['message'],
+                'message' => $response['message'] ?? 'No se pudo registrar el comprobante.',
             ];
         }
 
-        $_response = app(DocumentController::class)->send($response['data']['id']);
-
         return [
-            'success' => $response['success'],
+            'success'     => (bool) $response['success'],
             'number'      => $response['data']['number_full'],
-            'response'    => isset($_response['response']) ? $_response['response']['description'] : 'No se pudo enviar el documento',
             'document_id' => $response['data']['id'],
         ];
+    }
+
+    /**
+     * Envía a SUNAT un comprobante ya registrado con storeDocument()
+     */
+    public function sendDocument(array $stored): array
+    {
+        $_response = app(DocumentController::class)->send($stored['document_id']);
+
+        return array_merge($stored, [
+            'response' => isset($_response['response']) ? $_response['response']['description'] : 'No se pudo enviar el documento',
+        ]);
     }
 
     public function transform(array $values, $get_ids): array
@@ -48,7 +77,9 @@ trait SuscriptionDocumentService
         $identity_document_type_id = $customer->identity_document_type_id;
         $establishment_id     = auth()->user()->establishment_id;
         $document_type_id     = $this->getDocumentType($identity_document_type_id);
-        $items                = $this->items($get_ids);
+        // IGV vigente del establecimiento para las filas que no traen su porcentaje
+        $percentage_igv       = StoreController::resolveIgv($establishment_id, now()->format('Y-m-d')) * 100;
+        $items                = $this->items($get_ids, $percentage_igv);
 
         // Emisión automática (suscripción): siempre se omiten series dedicadas; no hay lectura de grupo/dispositivo.
         $serie = app(SeriesResolver::class)->applyContext(Series::where([
@@ -117,12 +148,14 @@ trait SuscriptionDocumentService
         ];
     }
 
-    public function items($items): array
+    public function items($items, float $percentage_igv = 18): array
     {
         $_items = [];
 
         foreach ($items as $row) {
             $item = Item::find($row->item_id);
+            // solo el gravado (10) lleva IGV; exonerado e inafecto van con IGV 0
+            $is_taxed = (string) $row->affectation_igv_type_id === '10';
 
             $_items[] = [
                 'item_id'                  => $item->id,
@@ -153,9 +186,9 @@ trait SuscriptionDocumentService
                 'price_type_id'            => $row->price_type_id,
                 'unit_price'               => $row->unit_price,
                 'affectation_igv_type_id'  => $row->affectation_igv_type_id,
-                'total_base_igv'           => $row->total_base_igv,
-                'percentage_igv'           => 18,
-                'total_igv'                => $row->total_igv,
+                'total_base_igv'           => $row->total_base_igv ?? $row->total_value,
+                'percentage_igv'           => (float) ($row->percentage_igv ?? 0) > 0 ? (float) $row->percentage_igv : $percentage_igv,
+                'total_igv'                => $is_taxed ? $row->total_igv : 0,
                 'system_isc_type_id'       => $row->system_isc_type_id ?? null,
                 'total_base_isc'           => $row->total_base_isc ?? null,
                 'percentage_isc'           => $row->percentage_isc ?? null,

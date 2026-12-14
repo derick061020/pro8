@@ -5,6 +5,7 @@
     use App\Http\Controllers\SearchCustomerController;
     use Carbon\Carbon;
     use Illuminate\Http\Request;
+    use Illuminate\Support\Facades\DB;
     use Modules\Suscription\Http\Requests\PaymentsSuscriptionRequest;
     use Modules\Suscription\Http\Resources\UserRelSuscriptionPlansCollection;
     use Modules\Suscription\Http\Resources\UserRelSuscriptionPlansResource;
@@ -32,7 +33,8 @@
 
         public function Records(Request $request)
         {
-            $records = UserRelSuscriptionPlan::query();
+            // Las suscripciones del menú Suscripción comparten la tabla y no tienen hijo
+            $records = UserRelSuscriptionPlan::where('children_customer_id', '>', 0);
             if ($request->has('column') && !empty($request->column)) {
                 $records->where($request->column, 'like', "%{$request->value}%");
             }
@@ -48,8 +50,10 @@
             $customers = SearchCustomerController::getSuscriptionCustomers();
             $periods = CatPeriod::where('active', 1)->get();
             $startDate = Carbon::createFromFormat('Y-m-d', '2022-01-01')->format('Y-m-d');
-            $plans = SuscriptionPlan::where('id', '!=', 0)
-                ->get()
+            $plans = SuscriptionPlan::where('id', '!=', 0)->get();
+            // Relaciones, productos y suscriptores de todos los planes en consultas por lote
+            SuscriptionPlan::preloadCollectionData($plans);
+            $plans = $plans
                 ->transform(function ($row) {
                     return $row->getCollectionData();
                 });
@@ -151,17 +155,52 @@
         {
             $id = null;
             if ($request->has('id')) $id = (int)$request->id;
-            $plan = UserRelSuscriptionPlan::firstOrNew(['id' => $id], []);
-            $plan->fill($request->all());
-            $plan->push();
-            $salesNotes = UserRelSuscriptionPlan::setSaleNote($plan);
 
-            if ( !empty($salesNotes)) {
-                $plan->sale_notes = implode(',', $salesNotes);
-                $plan->push();
+            try {
+                $plan = $this->saveRecord($id, $request);
+            } catch (\Exception $e) {
+                // La transacción ya se deshizo; antes el usuario solo veía "Server Error"
+                \Illuminate\Support\Facades\Log::error('Matrícula: no se pudo guardar', ['error' => $e->getMessage()]);
+                if (str_contains($e->getMessage(), 'Tenant\\Cash')) {
+                    // Los recibos se registran en la caja del usuario
+                    $message = 'Para registrar la matrícula debe tener una caja abierta: sus recibos se registran en caja.';
+                } elseif ($e instanceof \Illuminate\Database\QueryException || str_contains($e->getMessage(), 'SQLSTATE')) {
+                    // El error de base también llega como texto desde el registro del recibo: no se muestra el SQL
+                    $message = 'No se pudo guardar la matrícula. Revise los datos e intente de nuevo.';
+                } else {
+                    $message = $e->getMessage();
+                }
+                return response()->json(['success' => false, 'message' => $message], 422);
             }
+
             return new UserRelSuscriptionPlansResource($plan);
 
+        }
+
+        /**
+         * Graba la matrícula y, si es nueva, sus recibos, todo en una transacción.
+         */
+        private function saveRecord(?int $id, PaymentsSuscriptionRequest $request): UserRelSuscriptionPlan
+        {
+            return DB::connection('tenant')->transaction(function () use ($id, $request) {
+                $plan = UserRelSuscriptionPlan::firstOrNew(['id' => $id], []);
+                // Los recibos se generan solo al crear la matrícula; al editarla
+                // se volvían a generar y quedaban duplicados.
+                $isNew = !$plan->exists;
+                $plan->fill($request->all());
+                $plan->push();
+
+                if ($isNew) {
+                    $salesNotes = UserRelSuscriptionPlan::setSaleNote($plan);
+
+                    if ( !empty($salesNotes)) {
+                        $plan->sale_notes = implode(',', $salesNotes);
+                        $plan->push();
+                    }
+                }
+
+                return $plan;
+            });
         }
 
 

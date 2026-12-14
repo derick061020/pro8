@@ -84,7 +84,10 @@
             }
 
 
-            $arrayModel = $model->toArray();
+            // Del ítem de comprobante solo se usan sus propios campos: toArray()
+            // serializaría además el comprobante relacionado, que genera el QR
+            // y consulta empresa y cliente por cada ítem.
+            $arrayModel = ($model instanceof DocumentItem) ? $model->attributesToArray() : $model->toArray();
             if (
                 !isset($arrayModel['quantity']) ||
                 !isset($arrayModel['item_id'])
@@ -140,7 +143,10 @@
                 $movement = new ItemMovement($toSearch);
             }
             $establisment_id = 0;
-            $parentModel = $movement->getParentModel();
+            // El ítem recién creado ya trae su comprobante: evita recargarlo
+            // completo (con todas sus relaciones) por cada ítem.
+            $parentLoaded = $model instanceof DocumentItem && $model->relationLoaded('document');
+            $parentModel = $parentLoaded ? $model->getRelation('document') : $movement->getParentModel();
             if (empty($parentModel)) {
                 // Si no existe el padre, se establece en 0 el elemento y previene ser contado
                 $movement
@@ -149,7 +155,9 @@
                     ->push();
                 return null;
             } else {
-                $arrayModelParent = $parentModel->toArray();
+                $arrayModelParent = $parentLoaded
+                    ? ['establishment_id' => $parentModel->establishment_id]
+                    : $parentModel->toArray();
                 if (isset($arrayModelParent['establishment_id'])) {
                     $establisment_id = $arrayModelParent['establishment_id'];
                 }

@@ -71,9 +71,13 @@ use Illuminate\Support\Str;
         {
             $param_array = (array)$params;
             /** @var Builder $records */
+            // Agrupado: el scope de Document/Dispatch arma "user_id = ? OR seller_id = ?"
+            // sin paréntesis, y suelto anulaba el rango de fechas y el tipo de documento.
             $records = $model::whereBetween('date_of_issue', [$params->date_start, $params->date_end])
                 ->latest()
-                ->whereTypeUser($param_array);
+                ->where(function ($query) use ($param_array) {
+                    $query->whereTypeUser($param_array);
+                });
 
             if ($params->person_id) {
                 $records = $records->where('customer_id', $params->person_id);
@@ -130,6 +134,148 @@ use Illuminate\Support\Str;
 
             return $total_documents;
 
+        }
+
+        /**
+         *
+         * Expande los tipos de documento seleccionados (incluido "all") a los tipos soportados
+         *
+         * @param  array $document_types
+         * @return array
+         */
+        public function getDocumentTypesForChunk($document_types)
+        {
+            $available_types = ['01', '03', '80', '09'];
+            $types = [];
+
+            foreach ($document_types as $document_type) {
+                if (in_array($document_type, $available_types, true)) {
+                    $types[] = $document_type;
+                } else {
+                    $types = array_merge($types, $available_types);
+                }
+            }
+
+            return array_values(array_unique($types));
+        }
+
+        /**
+         *
+         * Total de registros por tipo de documento
+         *
+         * @param  string $document_type
+         * @param  object $params
+         * @return int
+         */
+        public function getTotalByDocumentType($document_type, $params)
+        {
+            switch ($document_type) {
+                case '01':
+                    return $this->getRecordsByModel(Document::class, $params)->where('document_type_id', '01')->count();
+                case '03':
+                    return $this->getRecordsByModel(Document::class, $params)->where('document_type_id', '03')->count();
+                case '80':
+                    return $this->getRecordsByModel(SaleNote::class, $params)->count();
+                case '09':
+                    return $this->getRecordsByModel(Dispatch::class, $params)->count();
+            }
+
+            return 0;
+        }
+
+        /**
+         *
+         * Divide los documentos seleccionados en secciones (tipo de documento + offset + limit)
+         * para generar cada bloque en un job independiente del batch
+         *
+         * @param  array $document_types
+         * @param  object $params
+         * @param  int $record_chunk
+         * @param  string $format_pdf
+         * @return array
+         */
+        public function getChunkSections($document_types, $params, $record_chunk, $format_pdf = 'a4')
+        {
+            $record_chunk = (int)$record_chunk;
+            $sections = [];
+
+            if ($record_chunk < 1) {
+                return $sections;
+            }
+
+            // Las guías de remisión solo se generan en el formato a4
+            $only_a4_types = ['09'];
+
+            foreach ($this->getDocumentTypesForChunk($document_types) as $document_type) {
+
+                if (in_array($document_type, $only_a4_types, true) && $format_pdf !== 'a4') {
+                    continue;
+                }
+
+                $total = $this->getTotalByDocumentType($document_type, $params);
+
+                for ($i = 0; $i < ceil($total / $record_chunk); $i++) {
+                    $sections[] = [
+                        'document_type' => $document_type,
+                        'offset' => $i * $record_chunk,
+                        'limit' => $record_chunk,
+                    ];
+                }
+
+            }
+
+            return $sections;
+        }
+
+        /**
+         *
+         * Registros de una sección (tipo de documento + offset + limit)
+         *
+         * @param  string $document_type
+         * @param  object $params
+         * @param  int $offset
+         * @param  int $limit
+         * @return array
+         */
+        public function getDataByChunk($document_type, $params, $offset, $limit)
+        {
+            $data = [
+                'documents_01' => [],
+                'documents_03' => [],
+                'sale_notes' => [],
+                'dispatches' => [],
+            ];
+
+            switch ($document_type) {
+                case '01':
+                    $data['documents_01'] = $this->applyChunk($this->getRecordsByModel(Document::class, $params)->where('document_type_id', '01'), $offset, $limit)->get();
+                    break;
+                case '03':
+                    $data['documents_03'] = $this->applyChunk($this->getRecordsByModel(Document::class, $params)->where('document_type_id', '03'), $offset, $limit)->get();
+                    break;
+                case '80':
+                    $data['sale_notes'] = $this->applyChunk($this->getRecordsByModel(SaleNote::class, $params), $offset, $limit)->get();
+                    break;
+                case '09':
+                    $data['dispatches'] = $this->applyChunk($this->getRecordsByModel(Dispatch::class, $params), $offset, $limit)->get();
+                    break;
+            }
+
+            return $data;
+        }
+
+        /**
+         *
+         * Ordena por id para que las secciones no se superpongan y aplica el rango
+         *
+         * @param  Builder $records
+         * @param  int $offset
+         * @param  int $limit
+         * @return Builder
+         */
+        private function applyChunk($records, $offset, $limit)
+        {
+            return $records->reorder('id', 'asc')->offset((int)$offset)->limit((int)$limit);
         }
 
         public function toPrintByView($folder, $view)
@@ -321,7 +467,7 @@ use Illuminate\Support\Str;
             $pdf->WriteHTML($html, HTMLParserMode::HTML_BODY);
 
             if (config('tenant.pdf_template_footer')) {
-                // if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58') AND ($format_pdf != 'ticket_50')) {
+                // if (($format_pdf != 'ticket') AND ($format_pdf != 'ticket_58')) {
                 if ($base_template != 'full_height') {
                     $html_footer = $template->pdfFooter($base_template, $this->document);
                 } else {
@@ -339,7 +485,7 @@ use Illuminate\Support\Str;
 
             if ($base_template === 'brand') {
 
-                if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58') || ($format_pdf === 'ticket_50')) {
+                if (($format_pdf === 'ticket') || ($format_pdf === 'ticket_58')) {
                     $pdf->SetHTMLHeader("");
                     $pdf->SetHTMLFooter("");
                 }
@@ -364,7 +510,9 @@ use Illuminate\Support\Str;
             } else if (isset($array['user_id'])) {
                 $user = Auth::loginUsingId($array['user_id']);
                 $base_pdf_template = $user->establishment->template_pdf;
-            } 
+            } else {
+                $base_pdf_template = $configuration->formats ?? 'default';
+            }
             if (($format_pdf === 'ticket') or ($format_pdf === 'ticket_58')) {
                 // Buscar el primer documento para obtener el establecimiento
                 $first_document = null;

@@ -1,11 +1,7 @@
 @php
     $establishment = $document->establishment;
     $customer = $document->customer;
-    //$path_style = app_path('CoreFacturalo'.DIRECTORY_SEPARATOR.'Templates'.DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR.'style.css');
-
     $document_number = $document->series.'-'.str_pad($document->number, 8, '0', STR_PAD_LEFT);
-    // $document_type_driver = App\Models\Tenant\Catalogs\IdentityDocumentType::findOrFail($document->driver->identity_document_type_id);
-
 @endphp
 <html>
 <head>
@@ -13,80 +9,7 @@
     {{--<link href="{{ $path_style }}" rel="stylesheet" />--}}
 </head>
 <body>
-@php
-    $logo = null;
-
-    if (!empty($establishment->logo)) {
-        $logo = $establishment->logo;
-    } elseif (!empty($company->logo)) {
-        $logo = "storage/uploads/logos/{$company->logo}";
-    }
-@endphp
-
-@if($logo)
-    <div class="item_watermark" style="
-        position: absolute;
-        top: 35%;
-        left: 10%;
-        width: 80%;
-        height: 300px;
-        text-align: center;
-    ">
-        <img
-            src="data:{{ mime_content_type(public_path($logo)) }};base64,{{ base64_encode(file_get_contents(public_path($logo))) }}"
-            alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}"
-            style="width: 100%; height: auto; object-fit: contain; opacity: 0.1;"
-        >
-    </div>
-@endif
-<table class="full-width">
-    <tr>
-        @if($company->logo)
-            <td width="10%">
-                <img
-                    src="data:{{mime_content_type(public_path("storage/uploads/logos/{$company->logo}"))}};base64, {{base64_encode(file_get_contents(public_path("storage/uploads/logos/{$company->logo}")))}}"
-                    alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" alt="{{ \App\CoreFacturalo\Helpers\CompanyDocumentDisplay::logoAlt($company) }}" class="company_logo" style="max-width: 300px">
-            </td>
-            <td width="50%" class="text-center">
-                <div class="text-left">
-                    @include('pdf.partials.company_document_header_names', ['tagPrimary' => 'h3', 'tagLegal' => 'h4'])
-                    <h4>{{ 'RUC '.$company->number }}</h4>
-                    <h5 style="text-transform: uppercase;">
-                        {{ ($establishment->address !== '-')? $establishment->address : '' }}
-                        {{ ($establishment->district_id !== '-')? ', '.$establishment->district->description : '' }}
-                        {{ ($establishment->province_id !== '-')? ', '.$establishment->province->description : '' }}
-                        {{ ($establishment->department_id !== '-')? '- '.$establishment->department->description : '' }}
-                    </h5>
-                    <h5>{{ ($establishment->email !== '-')? $establishment->email : '' }}</h5>
-                    <h5>{{ ($establishment->telephone !== '-')? $establishment->telephone : '' }}</h5>
-                </div>
-            </td>
-            <td width="40%" class="border-box p-4 text-center">
-                <h4 class="text-center">{{ $document->document_type->description }}</h4>
-                <h3 class="text-center">{{ $document_number }}</h3>
-            </td>
-        @else
-            <td width="60%" class="pl-1">
-                <div class="text-left">
-                    @include('pdf.partials.company_document_header_names', ['tagPrimary' => 'h3', 'tagLegal' => 'h4'])
-                    <h4>{{ 'RUC '.$company->number }}</h4>
-                    <h5 style="text-transform: uppercase;">
-                        {{ ($establishment->address !== '-')? $establishment->address : '' }}
-                        {{ ($establishment->district_id !== '-')? ', '.$establishment->district->description : '' }}
-                        {{ ($establishment->province_id !== '-')? ', '.$establishment->province->description : '' }}
-                        {{ ($establishment->department_id !== '-')? '- '.$establishment->department->description : '' }}
-                    </h5>
-                    <h5>{{ ($establishment->email !== '-')? $establishment->email : '' }}</h5>
-                    <h5>{{ ($establishment->telephone !== '-')? $establishment->telephone : '' }}</h5>
-                </div>
-            </td>
-            <td width="40%" class="border-box p-4 text-center">
-                <h4 class="text-center">{{ $document->document_type->description }}</h4>
-                <h3 class="text-center">{{ $document_number }}</h3>
-            </td>
-        @endif        
-    </tr>
-</table>
+@include('pdf.marca_de_agua.partials.document_header_a4')
 @if($document->transfer_reason_type_id === '04')
     <table class="full-width border-box mt-10 mb-10">
         <thead>
@@ -227,7 +150,7 @@
     @endif
 
     <tr>
-        <td>Peso Bruto Total({{ $document->unit_type_id }}): {{ $document->total_weight }}</td>
+        <td>Peso Bruto Total({{ func_unit_type_display($document->unit_type_id) }}): {{ $document->total_weight }}</td>
         @if($document->packages_number)
             <td>Número de Bultos: {{ $document->packages_number }}</td>
         @endif
@@ -300,6 +223,34 @@
             <td>Nombre y/o razón social: {{ $document->dispatcher->name }}</td>
             <td>{{ $document_type_dispatcher->description }}: {{ $document->dispatcher->number }}</td>
         </tr>
+        @if ($document->has_transport_driver_01)
+            <tr>
+                @if($document->transport_data)
+                    <td>Número de placa del vehículo Principal: {{ $document->transport_data['plate_number'] }}</td>
+                @endif
+                @if(isset($document->transport_data['tuc']) && $document->transport_data['tuc'])
+                    <td>Certificado de habilitación vehicular: {{ $document->transport_data['tuc'] }}</td>
+                @endif
+            </tr>
+            <tr>
+                @if($document->driver->number)
+                    <td>Conductor Principal: {{$document->driver->name}}</td>
+                @endif
+                @if($document->driver->number)
+                    <td>Documento de conductor: {{ $document->driver->number }}</td>
+                @endif
+            </tr>
+            <tr>
+                @if($document->secondary_license_plates)
+                    @if($document->secondary_license_plates->semitrailer)
+                        <td>Número de placa semirremolque: {{ $document->secondary_license_plates->semitrailer }}</td>
+                    @endif
+                @endif
+                @if($document->driver->license)
+                    <td>Licencia del conductor: {{ $document->driver->license }}</td>
+                @endif
+            </tr>
+        @endif
     @else
         @if(!$document->is_transport_m1l)
         <tr>
@@ -379,80 +330,42 @@
     </table>
 @endif
 
-@php
-$showSerie = false;
-$showModel = false;
-$showBrand = false;
-$showLot = false;
-$showDateDue = false;
-
-$itemLotGroup = app('App\Services\ItemLotsGroupService');
-
-foreach($document->items as $row) {
-    if (!empty($row->item->lots)) {
-        foreach ($row->item->lots as $lot) {
-            if (!empty($lot->series)) {
-                $showSerie = true;
-                break;
-            }
-        }
-    }
-
-    if (!empty($row->item->model)) {
-        $showModel = true;
-    }
-
-    if (!empty($row->relation_item->brand->name ?? null)) {
-        $showBrand = true;
-    }
-
-    $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-    $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
-
-    if (!empty($lot)) {
-        $showLot = true;
-    }
-
-    if (!empty($date_due) || !empty($row->relation_item->date_of_due)) {
-        $showDateDue = true;
-    }
-
-    if ($showSerie && $showModel && $showBrand && $showLot && $showDateDue) {
-        break;
-    }
-}
-@endphp
-
+@inject('unitTypeService', 'App\Services\UnitTypeService')
 <table class="full-width border-box mt-10 mb-10">
     <thead class="">
     <tr>
-        <th class="border-top-bottom text-center">Item</th>
-        <th class="border-top-bottom text-center">Código</th>
-        <th class="border-top-bottom text-left">Descripción</th>
-        @if($showSerie)
-            <th class="border-top-bottom text-left">Serie</th>
-        @endif
-        @if($showModel)
-            <th class="border-top-bottom text-left">Modelo</th>
-        @endif
-        @if($showBrand)
-            <th class="border-top-bottom text-center">Marca</th>
-        @endif
-        @if($showLot)
-            <th class="border-top-bottom text-center">Lote</th>
-        @endif
-        @if($showDateDue)
-            <th class="border-top-bottom text-center">F. Venc.</th>
-        @endif
-        <th class="border-top-bottom text-center">Unidad</th>
-        <th class="border-top-bottom text-right">Cantidad</th>
+        <th class="border-top-bottom text-center" width="6%">ITEM</th>
+        <th class="border-top-bottom text-center" width="12%">CÓDIGO</th>
+        <th class="border-top-bottom text-center" width="10%">CANTIDAD</th>
+        <th class="border-top-bottom text-center" width="10%">U.M</th>
+        <th class="border-top-bottom text-left">DESCRIPCIÓN</th>
+        <th class="border-top-bottom text-center" width="10%">PESO</th>
     </tr>
     </thead>
     <tbody>
     @foreach($document->items as $row)
+        @php
+            $unitTypeId = $row->item->unit_type_id ?? null;
+            $unitMeasure = (func_unit_type_display_mode() === 'code')
+                ? (($unitTypeId === 'NIU')
+                    ? 'UNIDAD'
+                    : ($unitTypeService->getDescription($unitTypeId) ?: $unitTypeId))
+                : func_unit_type_display($unitTypeId);
+            $itemWeight = $row->item->weight
+                ?? optional($row->relation_item)->weight
+                ?? '';
+        @endphp
         <tr>
             <td class="text-center">{{ $loop->iteration }}</td>
             <td class="text-center">{{ $row->item->internal_id }}</td>
+            <td class="text-center">
+                @if(((int)$row->quantity != $row->quantity))
+                    {{ $row->quantity }}
+                @else
+                    {{ number_format($row->quantity, 0) }}
+                @endif
+            </td>
+            <td class="text-center">{{ $unitMeasure }}</td>
             <td class="text-left">
                 @if($row->name_product_pdf)
                     {!!$row->name_product_pdf!!}
@@ -469,10 +382,12 @@ foreach($document->items as $row) {
                 @endif
                 @if($row->discounts)
                     @foreach($row->discounts as $dtos)
-                        <br/><span style="font-size: 9px">{{ $dtos->factor * 100 }}% {{$dtos->description }}</span>
+                        @if(!($dtos->from_global_distribution ?? false))
+                            <br/><span style="font-size: 9px">{{ ($dtos->is_amount ?? false) ? '' : ($dtos->factor * 100).'%' }} {{$dtos->description }}</span>
+                        @endif
                     @endforeach
                 @endif
-                @if($row->relation_item->is_set == 1)
+                @if(optional($row->relation_item)->is_set == 1)
                     <br>
                     @inject('itemSet', 'App\Services\ItemSetService')
                     @foreach ($itemSet->getItemsSet($row->item_id) as $item)
@@ -485,59 +400,7 @@ foreach($document->items as $row) {
                     *** Pago Anticipado ***
                 @endif
             </td>
-            @if($showSerie)
-            <td class="text-left align-top">
-                @isset($row->item->lots)
-                    @foreach($row->item->lots as $lot)
-                        @if(!empty($lot->series))
-                            <span style="font-size: 9px">{{ $lot->series }}</span><br>
-                        @endif
-                    @endforeach
-                @endisset
-            </td>
-            @endif
-            @if($showModel)
-            <td class="text-left">{{ $row->item->model ?? '' }}</td>
-            @endif
-            @if($showBrand)
-            <td class="text-center align-top">{{ $row->relation_item->brand->name ?? '' }}</td>
-            @endif
-            @inject('itemLotGroup', 'App\Services\ItemLotsGroupService')
-            @php
-                $lot = $itemLotGroup->getLote($row->item->IdLoteSelected);
-                $date_due = $itemLotGroup->getLotDateOfDue($row->item->IdLoteSelected);
-            @endphp
-
-            @if($showLot)
-                <td class="text-center align-top">
-                    @if($lot)
-                        @foreach(explode('/', $lot) as $code)
-                            @if(trim($code) !== '')
-                                {{ trim($code) }}<br>
-                            @endif
-                        @endforeach
-                    @endif
-                </td>
-            @endif
-            @if($showDateDue)
-                <td class="text-center align-top">
-                    @php
-                        $cleanedDate = $date_due != ''
-                            ? ltrim($date_due, '/')
-                            : ($row->relation_item->date_of_due ? $row->relation_item->date_of_due->format('Y-m-d') : '');
-                    @endphp
-            
-                    {{ $cleanedDate }}
-                </td>
-            @endif
-            <td class="text-center">{{ $row->item->unit_type_id }}</td>
-            <td class="text-right">
-                @if(((int)$row->quantity != $row->quantity))
-                    {{ $row->quantity }}
-                @else
-                    {{ number_format($row->quantity, 0) }}
-                @endif
-            </td>
+            <td class="text-center">{{ $itemWeight }}</td>
         </tr>
     @endforeach
     </tbody>

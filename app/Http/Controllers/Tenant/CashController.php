@@ -2,7 +2,6 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Exports\CashProductExport;
-use App\Exports\CashPaymentExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\CashRequest;
 use App\Http\Resources\Tenant\CashCollection;
@@ -10,6 +9,7 @@ use App\Http\Resources\Tenant\CashResource;
 use App\Models\Tenant\Cash;
 use App\Models\Tenant\CashDocument;
 use App\Models\Tenant\Company;
+use App\Models\Tenant\Configuration;
 use App\Models\Tenant\DocumentItem;
 use App\Models\Tenant\PaymentMethodType;
 use App\Models\Tenant\PurchaseItem;
@@ -25,8 +25,12 @@ use Modules\Pos\Models\CashTransaction;
 use App\Models\Tenant\CashDocumentCredit;
 use Modules\Finance\Models\Income;
 use App\CoreFacturalo\Helpers\Template\ReportHelper;
+use Modules\CashReport\Services\Builders\ProductsBuilder;
+use Modules\CashReport\Services\CashReportRenderer;
+use App\Services\Tenant\CashLedger;
 use Carbon\Carbon;
 use Modules\Restaurant\Models\RestaurantTable;
+use Modules\Restaurant\Models\RestaurantTableEnv;
 use App\Models\Tenant\CashDocumentPayment;
 
 
@@ -40,6 +44,10 @@ class CashController extends Controller
 {
 
     use FinanceTrait;
+
+    const SELLER_NO_CASH_COUNT_MESSAGE = 'El arqueo de su caja es automático: ciérrela sin contar el efectivo.';
+
+    const AUTO_CASH_COUNT_NOTE = 'Arqueo automático: el vendedor cerró sin contar el efectivo y se registró el teórico como contado.';
 
     public function index()
     {
@@ -57,13 +65,14 @@ class CashController extends Controller
     public function records(Request $request)
     {
         $query = Cash::withOut(['cash_documents'])
+                ->with(['user', 'closed_by'])
                 ->whereTypeUser();
                 
         if ($request->column == 'user') {   
             $query->whereHas('user', function($q) use($request) {
                 $q->where('name', 'like', "%{$request->value}%");
             });
-        } else {
+        } elseif (!empty($request->column)) {
             $query->where($request->column, 'like', "%{$request->value}%");
         }
     
@@ -95,7 +104,10 @@ class CashController extends Controller
                 break;
         }
 
-        return compact('users', 'user');
+        // El saldo inicial en dolares solo se pide si la empresa cobra en dolares.
+        $usd_active = self::usdActive();
+
+        return compact('users', 'user', 'usd_active');
     }
 
     public function opening_cash()
@@ -148,19 +160,70 @@ class CashController extends Controller
     public function store(CashRequest $request) {
 
         $id = $request->input('id');
-        $user_id = $request->input('user_id');
         $cashId = 0;
+        $notFound = false;
+        $alreadyOpen = false;
+        $blocked = null;
 
-        if($user_id == 0){
-            $request->merge(['user_id' => auth()->user()->id]);
-        }
 
-        DB::connection('tenant')->transaction(function () use ($id, $request,&$cashId) {
+        DB::connection('tenant')->transaction(function () use ($id, $request,&$cashId,&$notFound,&$alreadyOpen,&$blocked) {
+            $user_id = $request->input('user_id');
 
-            $cash = Cash::firstOrNew(['id' => $id]);
-            $cash->fill($request->all());
+            if($user_id == 0){
+                $user_id = auth()->user()->id;
+                $request->merge(['user_id' => auth()->user()->id]);
+            }
+
+            if (!$id) {
+                // Apertura. Si el usuario ya tiene una caja activa NO se toca: antes se
+                // reutilizaba y el fill() le reescribia el saldo inicial y le movia la
+                // hora de apertura al momento actual, lo que ademas expulsaba del saldo
+                // los ingresos anteriores a esa hora. Un doble clic alteraba una caja
+                // con ventas ya registradas.
+                $cash = Cash::where('user_id', $user_id)
+                        ->where('state', true)
+                        ->first();
+
+                if ($cash) {
+                    $alreadyOpen = true;
+                    $cashId = $cash->id;
+                    return;
+                }
+
+                $cash = new Cash;
+            } else {
+                // Edición: la caja debe existir, no se crea una nueva
+                $cash = Cash::find($id);
+
+                if (!$cash) {
+                    $notFound = true;
+                    return;
+                }
+
+                // Una caja cerrada ya tiene su arqueo: cambiarle el saldo
+                // inicial o reabrirla reescribe un cierre que alguien firmo.
+                if (!$cash->state) {
+                    $blocked = 'La caja está cerrada y su arqueo no puede cambiar. Si hubo un error, corrígelo en la caja abierta.';
+                    return;
+                }
+
+                // Reasignar la caja a alguien que ya tiene una abierta dejaria a
+                // ese usuario con dos turnos y los cobros caerian en cualquiera.
+                if ($user_id != $cash->user_id && Cash::where('user_id', $user_id)->where('state', true)->exists()) {
+                    $blocked = 'Ese usuario ya tiene una caja aperturada. Ciérrala antes de asignarle otra.';
+                    return;
+                }
+            }
+
+            // El estado solo cambia al cerrar, y las fechas al aperturar.
+            $cash->fill($request->except(['state', 'date_opening', 'time_opening', 'date_closed', 'time_closed', 'final_balance', 'income', 'counted_amount', 'difference', 'closed_by_user_id', 'closed_at']));
+
+            // Una pantalla que no manda dolares no los borra: se conserva lo que
+            // habia, y una caja nueva sin dolares arranca en cero.
+            $cash->beginning_balance_usd = (float) ($request->input('beginning_balance_usd') ?? $cash->beginning_balance_usd ?? 0);
 
             if(!$id){
+                $cash->state = true;
                 $cash->date_opening = date('Y-m-d');
                 $cash->time_opening = date('H:i:s');
             }
@@ -170,6 +233,42 @@ class CashController extends Controller
             $this->createCashTransaction($cash, $request);
 
         });
+
+        if ($notFound) {
+            return [
+                'success' => false,
+                'message' => 'Caja no encontrada',
+            ];
+        }
+
+        if ($blocked) {
+            return [
+                'success' => false,
+                'message' => $blocked,
+            ];
+        }
+
+        if ($alreadyOpen) {
+            // La app (api/cash/open) espera success como en main, donde se
+            // reutilizaba la caja: se devuelve la abierta, sin tocarla.
+            if ($request->is('api/*')) {
+                return [
+                    'success' => true,
+                    'message' => 'La caja ya se encontraba aperturada.',
+                    'data' => [
+                        'cash_id' => $cashId
+                    ]
+                ];
+            }
+
+            return [
+                'success' => false,
+                'message' => 'El vendedor ya tiene una caja aperturada. Ciérrala antes de abrir otra, o edítala si necesitas corregir el saldo inicial.',
+                'data' => [
+                    'cash_id' => $cashId
+                ]
+            ];
+        }
 
 
         return [
@@ -211,9 +310,10 @@ class CashController extends Controller
      * @param  int $id
      * @return array
      */
-    public function close($id) {
+    public function close($id, Request $request = null) {
 
-        $cash = Cash::findOrFail($id);
+        $request = $request ?: request();
+        $cash = Cash::find($id);
 
         if(!$cash){
             return [
@@ -222,152 +322,327 @@ class CashController extends Controller
             ];
         }
 
-        $notAvailable = RestaurantTable::where('status', 'notavailable')->exists();
-
-        if ($notAvailable) {
+        if(!$cash->state){
             return [
                 'success' => false,
-                'message' => 'No se puede cerrar caja , existe mesas abiertas.',
+                'message' => 'La caja ya se encuentra cerrada.',
             ];
         }
 
-        // dd($cash->cash_documents);
+        // Web, API, app movil y restaurante cierran por aqui. Si el vendedor
+        // no hace arqueo, cierra igual y el conteo se toma del teorico (lo
+        // decide el administrador); lo que mande la pantalla se ignora.
+        $auto_count = Configuration::sellerCashRestricted('seller_does_cash_count');
+
+        if($message = $this->getClosingBlockerMessage($cash)){
+            return [
+                'success' => false,
+                'message' => $message,
+            ];
+        }
+
+        // El arqueo es lo que convierte un saldo calculado en un saldo auditado.
+        // Es opcional a nivel de API para no romper la app movil, pero cuando no
+        // viene la caja queda marcada como cerrada sin contar.
+        $counted_amount = $request->filled('counted_amount') ? (float) str_replace(',', '.', $request->input('counted_amount')) : null;
+        // Los dolares se cuentan en dolares. Opcional, como el conteo en soles.
+        $counted_amount_usd = $request->filled('counted_amount_usd') ? (float) str_replace(',', '.', $request->input('counted_amount_usd')) : null;
+        $closing_notes = $request->input('closing_notes');
+
+        if ($auto_count) {
+            $counted_amount = $counted_amount_usd = null;
+            $closing_notes = self::AUTO_CASH_COUNT_NOTE;
+        }
+
+        return DB::connection('tenant')->transaction(function () use ($id, $counted_amount, $closing_notes, $counted_amount_usd, $auto_count) {
+
+            // Se relee bloqueando la fila: dos cierres simultaneos (web y app)
+            // recalculaban y se pisaban el saldo el uno al otro.
+            $cash = Cash::lockForUpdate()->find($id);
+
+            if(!$cash || !$cash->state){
+                return [
+                    'success' => false,
+                    'message' => 'La caja ya se encuentra cerrada.',
+                ];
+            }
+
+            return $this->applyClose($cash, $counted_amount, $closing_notes, $counted_amount_usd, $auto_count);
+
+        });
+
+    }
+
+
+    /**
+     *
+     * Motivo por el que la caja no puede cerrarse, o null si puede.
+     *
+     * @param  Cash $cash
+     * @return string|null
+     */
+    private function getClosingBlockerMessage(Cash $cash)
+    {
+        // Las mesas solo bloquean el cierre de una caja de restaurante. Antes la
+        // consulta era global y sin condiciones: una sola mesa ocupada dejaba sin
+        // poder cerrar a todas las cajas del tenant, usara o no el modulo.
+        // apply_restaurant solo lo marca la API: la caja web del restaurante no
+        // lo lleva, asi que tambien cuenta el modulo del usuario de la caja.
+        $is_restaurant = $cash->apply_restaurant
+            || (bool) optional($cash->user)->searchModule('restaurant_app');
+
+        if(!$is_restaurant){
+            return null;
+        }
+
+        $pending_environments = RestaurantTable::where('status', 'notavailable')
+            ->where('is_active', true)
+            ->where('is_paid', false)
+            ->pluck('environment');
+
+        if ($pending_environments->isEmpty()) {
+            return null;
+        }
+
+        $environments = RestaurantTableEnv::whereIn(
+            'name',
+            $pending_environments->filter()->unique()
+        )->get()->keyBy('name');
+
+        $pending_categories = [
+            'tables' => false,
+            'delivery' => false,
+            'takeaway' => false,
+        ];
+
+        foreach ($pending_environments as $environment_name) {
+            $environment = $environments->get($environment_name);
+
+            if (!$environment || ($environment->is_delivery && $environment->is_takeaway)) {
+                // Los entornos sin clasificacion valida conservan el bloqueo como mesa.
+                $pending_categories['tables'] = true;
+            } elseif ($environment->is_delivery) {
+                $pending_categories['delivery'] = true;
+            } elseif ($environment->is_takeaway) {
+                $pending_categories['takeaway'] = true;
+            } else {
+                $pending_categories['tables'] = true;
+            }
+        }
+
+        $messages = [];
+
+        if ($pending_categories['tables']) {
+            $messages[] = 'mesas con consumo pendiente de cobro';
+        }
+
+        if ($pending_categories['delivery']) {
+            $messages[] = 'pedidos de delivery pendientes de cobro';
+        }
+
+        if ($pending_categories['takeaway']) {
+            $messages[] = 'pedidos para llevar pendientes de cobro';
+        }
+
+        $last_message = array_pop($messages);
+        $message = $messages
+            ? implode(', ', $messages).' y '.$last_message
+            : $last_message;
+
+        return 'No se puede cerrar la caja: hay '.$message.'.';
+    }
+
+
+    /**
+     *
+     * Calcular y persistir el cierre. La caja ya viene validada y bloqueada.
+     *
+     * @param  Cash $cash
+     * @return array
+     */
+    private function applyClose(Cash $cash, $counted_amount = null, $closing_notes = null, $counted_amount_usd = null, $auto_count = false)
+    {
+
+        // El saldo sale del libro de caja. Antes este metodo recorria los
+        // cash_documents con su propia aritmetica, distinta de la del listado y
+        // de la del reporte, y por eso lo que quedaba guardado al cerrar no
+        // coincidia con lo que el cliente acababa de imprimir.
+        $ledger = app(CashLedger::class);
+        $ledger->reconcile($cash);
+        $balance = $ledger->balance($cash);
+
+        // Arqueo automatico: lo contado es el teorico, sin diferencia.
+        if ($auto_count) {
+            $counted_amount = (float) $balance['expected_cash'];
+            $counted_amount_usd = (self::usdActive() || round((float) ($balance['expected_cash_usd'] ?? 0), 2) != 0)
+                ? (float) ($balance['expected_cash_usd'] ?? 0)
+                : null;
+        }
+
+        // Lo que la pantalla ya exige, tambien aqui: el conteo no puede ser
+        // negativo y una diferencia sin explicacion no es un arqueo.
+        if ($counted_amount !== null && $counted_amount < 0) {
+            return ['success' => false, 'message' => 'El efectivo contado no puede ser negativo.'];
+        }
+
+        if ($counted_amount !== null
+            && round($counted_amount - $balance['expected_cash'], 2) != 0
+            && trim((string) $closing_notes) === '') {
+            return ['success' => false, 'message' => 'Hay una diferencia entre el efectivo contado y el teórico. Explícala antes de cerrar.'];
+        }
+
+        // Lo mismo en dolares: la pantalla lo pedia, el servidor no.
+        if ($counted_amount_usd !== null && $counted_amount_usd < 0) {
+            return ['success' => false, 'message' => 'El efectivo contado en dólares no puede ser negativo.'];
+        }
+
+        if ($counted_amount_usd !== null
+            && round($counted_amount_usd - $balance['expected_cash_usd'], 2) != 0
+            && trim((string) $closing_notes) === '') {
+            return ['success' => false, 'message' => 'Hay una diferencia en dólares entre lo contado y el teórico. Explícala antes de cerrar.'];
+        }
 
         $cash->date_closed = date('Y-m-d');
         $cash->time_closed = date('H:i:s');
-
-        $final_balance = 0;
-        $income = 0;
-
-        foreach ($cash->cash_documents as $cash_document) {
-
-
-            if($cash_document->sale_note){
-
-                // Comprobantes de hotel: el efectivo ya se cuenta vía pagos de
-                // hotel (getHotelRentIncome). El comprobante solo re-registra el
-                // mismo dinero, por lo que se excluye para no duplicar.
-                if($cash_document->sale_note->hotel_rent_id){
-                    continue;
-                }
-
-                if(in_array($cash_document->sale_note->state_type_id, ['01','03','05','07','13'])){
-                    $balance = $cash_document->sale_note->payments()
-                    ->whereHas('cashDocumentPayments', function ($query) use ($id) {
-                        $query->where('cash_id', $id);
-                    })
-                    ->sum('payment');
-
-                    $final_balance += ($cash_document->sale_note->currency_type_id == 'PEN')
-                    ? $balance
-                    : ($balance * $cash_document->sale_note->exchange_rate_sale);
-                }
-
-                // $final_balance += $cash_document->sale_note->total;
-
-            }
-            else if($cash_document->document){
-
-                // Comprobantes de hotel: ver nota anterior.
-                if($cash_document->document->isHotelDocument()){
-                    continue;
-                }
-
-                $note = $cash_document->document->getNotes();
-
-                if (is_null($note) || count($note) === 0) {
-                    if(in_array($cash_document->document->state_type_id, ['01','03','05','07','13'])){
-                        $balance = $cash_document->document->payments()
-                        ->whereHas('cashDocumentPayments', function ($query) use ($id) {
-                            $query->where('cash_id', $id);
-                        })
-                        ->sum('payment');
-                        $final_balance += ($cash_document->document->currency_type_id == 'PEN')
-                            ? $balance
-                            : ($balance * $cash_document->document->exchange_rate_sale);
-                    }
-                } else {
-                    foreach ($note as $n) {
-                        $sum = $n->isDebit();
-                        if ($sum) {
-                            $final_balance += ($n->currency_type_id == 'PEN')
-                                ? $n->total
-                                : ($n->total * $n->exchange_rate_sale);
-                        } else {
-                            $final_balance -= ($n->currency_type_id == 'PEN')
-                                ? $n->total
-                                : ($n->total * $n->exchange_rate_sale);
-                        }
-                    }
-
-                }
-
-
-
-            }
-            else if($cash_document->expense_payment){
-                
-                $expense = $cash_document->expense_payment->expense;
-                if($expense->state_type_id == '05'){
-    
-                    $final_balance -= ($expense->currency_type_id == 'PEN') 
-                        ? $cash_document->expense_payment->payment 
-                        : ($cash_document->expense_payment->payment * $expense->exchange_rate_sale);
-                }
-
-                // $final_balance -= $cash_document->expense_payment->payment;
-            }
-            else if($cash_document->purchase){
-                if(in_array($cash_document->purchase->state_type_id, ['01','03','05','07','13'])){
-                    if($cash_document->purchase->total_canceled == 1) {
-                        $final_balance -= ($cash_document->purchase->currency_type_id == 'PEN') 
-                            ? $cash_document->purchase->total 
-                            : ($cash_document->purchase->total * $cash_document->purchase->exchange_rate_sale);
-                    }
-                }
-            }
-            // cotizacion
-            else if($cash_document->quotation)
-            {
-                $final_balance += ($cash_document->quotation->applyQuotationToCash()) 
-                    ? $cash_document->quotation->getTransformTotal() 
-                    : 0;
-            }
-
-
-        }
-
-        // Pagos del módulo Hotel (habitación/productos/adelantos) que ingresaron
-        // a esta caja y aún no fueron facturados. Cuando se factura, el ingreso
-        // lo aporta el comprobante (su cash_document) para no duplicar el monto.
-        $final_balance += $cash->getHotelRentIncome();
-
-        $incomes=Income::where('user_id', $cash->user_id)->whereTypeUser();
-        $incomes=$incomes->whereBetween('date_of_issue',[$cash->date_opening,$cash->date_closed]);
-        $incomes=$incomes->whereBetween('time_of_issue',[$cash->time_opening,$cash->time_closed]);
-        $incomes=$incomes->get();
-
-        if (isset($incomes[0])) {
-            foreach ($incomes as $income) {
-                if (in_array($income->state_type_id, ['01','03','05','07','13'])) {
-                    $final_balance += ($income->currency_type_id == 'PEN')
-                        ? $income->total
-                        : ($income->total * $income->exchange_rate_sale);
-                }
-            }
-        }
-
-
-        $cash->final_balance = round($final_balance + $cash->beginning_balance, 2);
-        $cash->income = round($final_balance, 2);
+        $cash->final_balance = $balance['expected_cash'];
+        $cash->income = round($balance['expected_cash'] - (float) $cash->beginning_balance, 2);
+        $cash->counted_amount = $counted_amount !== null ? round($counted_amount, 2) : null;
+        $cash->difference = $counted_amount !== null ? round($counted_amount - $balance['expected_cash'], 2) : null;
+        $cash->counted_amount_usd = $counted_amount_usd !== null ? round($counted_amount_usd, 2) : null;
+        $cash->difference_usd = $counted_amount_usd !== null
+            ? round($counted_amount_usd - $balance['expected_cash_usd'], 2)
+            : null;
+        $cash->closing_notes = $closing_notes ?: null;
         $cash->state = false;
+        $cash->closed_by_user_id = auth()->id();
+        $cash->closed_at = now();
         $cash->save();
 
         return [
             'success' => true,
-            'message' => 'Caja cerrada con éxito',
+            'message' => $auto_count
+                ? 'Caja cerrada. El arqueo se registró automáticamente.'
+                : $this->closingMessage($cash),
+            'data' => array_merge($this->closingSummaryData($cash, $balance), [
+                'counted_amount' => $cash->counted_amount,
+                'difference' => $cash->difference,
+                'difference_label' => $cash->difference_label,
+                'counted_amount_usd' => $cash->counted_amount_usd,
+                'difference_usd' => $cash->difference_usd,
+                'difference_usd_label' => $cash->difference_usd_label,
+            ]),
         ];
 
+    }
+
+
+    /**
+     * Mensaje del cierre. Un faltante no se anuncia como un exito sin mas.
+     *
+     * @param  Cash $cash
+     * @return string
+     */
+    private function closingMessage(Cash $cash)
+    {
+        if (!$cash->hasArqueo()) {
+            return 'Caja cerrada sin arqueo. No se registró el efectivo contado.';
+        }
+
+        $parts = [];
+        $difference = round((float) $cash->difference, 2);
+
+        if ($difference != 0.0) {
+            $parts[] = ($difference > 0 ? 'sobrante' : 'faltante').' de S/ '.number_format(abs($difference), 2);
+        }
+
+        if ($cash->hasArqueoUsd()) {
+            $difference_usd = round((float) $cash->difference_usd, 2);
+
+            if ($difference_usd != 0.0) {
+                $parts[] = ($difference_usd > 0 ? 'sobrante' : 'faltante').' de $ '.number_format(abs($difference_usd), 2);
+            }
+        }
+
+        return $parts
+            ? 'Caja cerrada con '.implode(' y ', $parts).'.'
+            : 'Caja cerrada y cuadrada.';
+    }
+
+
+    /**
+     * Datos del arqueo para la pantalla de cierre y para la respuesta.
+     *
+     * @param  Cash $cash
+     * @param  array $balance
+     * @return array
+     */
+    private static function usdActive()
+    {
+        return \App\Models\Tenant\Catalogs\CurrencyType::where('id', 'USD')->where('active', true)->exists();
+    }
+
+
+    /**
+     * @param  Cash $cash
+     * @param  array $balance
+     * @return array
+     */
+    private function closingSummaryData(Cash $cash, array $balance)
+    {
+        return [
+            'cash_id' => $cash->id,
+            'reference_number' => $cash->reference_number,
+            'user' => optional($cash->user)->name,
+            'opening' => "{$cash->date_opening} {$cash->time_opening}",
+            'beginning_balance' => round((float) $cash->beginning_balance, 2),
+            'cash_income' => round($balance['cash_income'] - $balance['opening_balance'], 2),
+            'cash_egress' => $balance['cash_egress'],
+            'expected_cash' => $balance['expected_cash'],
+            // Se pide contar dolares si la empresa cobra en dolares o si en esta
+            // caja hubo dolares, aunque despues se haya desactivado la moneda.
+            'has_usd' => isset($balance['cash_by_currency']['USD'])
+                || (float) $cash->beginning_balance_usd != 0.0
+                || self::usdActive(),
+            'beginning_balance_usd' => round((float) $cash->beginning_balance_usd, 2),
+            'cash_income_usd' => $balance['cash_by_currency']['USD']['income'] ?? 0.0,
+            'cash_egress_usd' => $balance['cash_by_currency']['USD']['egress'] ?? 0.0,
+            'expected_cash_usd' => $balance['expected_cash_usd'],
+            'other_means' => round($balance['other_income'] - $balance['other_egress'], 2),
+            'movements' => \App\Models\Tenant\CashMovement::active()->where('cash_id', $cash->id)->count(),
+        ];
+    }
+
+
+    /**
+     * Resumen previo al cierre: lo que la pantalla de arqueo le muestra al
+     * cajero antes de pedirle que cuente.
+     *
+     * @param  int $id
+     * @return array
+     */
+    public function closing_summary($id)
+    {
+        $cash = Cash::find($id);
+
+        if (!$cash) {
+            return ['success' => false, 'message' => 'Caja no encontrada'];
+        }
+
+        // El resumen es el arqueo: si el vendedor no puede cerrar tampoco ve
+        // el efectivo teorico por aqui.
+        if (Configuration::sellerCashRestricted('seller_does_cash_count')) {
+            return ['success' => false, 'message' => self::SELLER_NO_CASH_COUNT_MESSAGE];
+        }
+
+        $ledger = app(CashLedger::class);
+        $ledger->reconcile($cash);
+        $balance = $ledger->balance($cash);
+
+        return [
+            'success' => true,
+            'blocker' => $cash->state ? $this->getClosingBlockerMessage($cash) : 'La caja ya se encuentra cerrada.',
+            'data' => $this->closingSummaryData($cash, $balance),
+        ];
     }
 
     /**
@@ -394,7 +669,9 @@ class CashController extends Controller
 
         $document = $documentModel::findOrFail((int) $request->$documentField);
 
-        $isCredit = $document->$paymentConditionField === $creditCondition;
+        $isCredit = method_exists($document, 'isCreditSale')
+            ? $document->isCreditSale()
+            : $document->$paymentConditionField === $creditCondition;
         // Evitar duplicicdad si ya existe
 
         $cashDocumentCredit = $isCredit ? CashDocumentCredit::updateOrCreate([
@@ -441,14 +718,28 @@ class CashController extends Controller
 
             $cash = Cash::findOrFail($id);
 
-            if($cash->global_destination()->where('payment_type', '!=', CashTransaction::class)->count() > 0){
+            if(!$cash->state && $cash->hasArqueo()){
                 return [
                     'success' => false,
-                    'message' => 'No puede eliminar la caja, tiene transacciones relacionadas'
+                    'message' => 'La caja está cerrada con arqueo: es un registro auditable y no se elimina.'
+                ];
+            }
+
+            $has_payments = $cash->global_destination()->where('payment_type', '!=', CashTransaction::class)->exists()
+                || \App\Models\Tenant\CashDocumentPayment::where('cash_id', $cash->id)->exists()
+                || \App\Models\Tenant\CashMovement::where('cash_id', $cash->id)
+                    ->where('concept', '!=', \App\Models\Tenant\CashMovement::CONCEPT_OPENING_BALANCE)->exists();
+
+            if($has_payments){
+                return [
+                    'success' => false,
+                    'message' => 'No puede eliminar la caja: tiene cobros o pagos registrados.'
                 ];
             }
 
             $this->destroyCashTransaction($cash);
+            \App\Models\Tenant\CashMovement::where('cash_id', $cash->id)->delete();
+            \App\Models\Tenant\CashDocument::where('cash_id', $cash->id)->delete();
             $cash->delete();
 
             return [
@@ -474,809 +765,59 @@ class CashController extends Controller
     }
 
 
-    public function report($cash) {
-        
-
-        $cash = Cash::query()->findOrFail($cash);
-        $company = Company::query()->first();
-
-        $methods_payment = collect(PaymentMethodType::all())->transform(function($row){
-            return (object)[
-                'id' => $row->id,
-                'name' => $row->description,
-                'sum' => 0
-            ];
-        });
-
-        set_time_limit(0);
-
-        $pdf = PDF::loadView('tenant.cash.report_pdf', compact("cash", "company", "methods_payment"));
-
-        $filename = "Reporte_POS - {$cash->user->name} - {$cash->date_opening} {$cash->time_opening}";
-
-        return $pdf->stream($filename.'.pdf');
-    }
-
-    public function report_general()
+    /**
+     * Legacy: el "Reporte general" de cabecera. Ahora es el consolidado del
+     * día, que sale del libro de caja y coincide con cada cierre.
+     */
+    public function report_general(Request $request)
     {
-        $cashes = Cash::whereDate('date_opening', date('Y-m-d'))->get();
-        $cash_documents =  CashDocument::whereIn('cash_id', $cashes->pluck('id'))->get();
-        // dd($cash_documents);
+        $request->merge(['action' => 'download']);
 
-        // Pagos del módulo Hotel (no facturados / el pago de hotel manda). Los
-        // comprobantes ligados a hotel se excluyen en la vista para no duplicar.
-        $hotel_payments = $cashes->flatMap(function ($cash) {
-            return $cash->getHotelRentPaymentsData();
-        });
-
-        $company = Company::first();
-        set_time_limit(0);
-
-        $pdf = PDF::loadView('tenant.cash.report_general_pdf', compact("cash_documents", "company", "hotel_payments"));
-        $filename = "Reporte_POS";
-        return $pdf->download($filename.'.pdf');
-
+        return app(\Modules\CashReport\Http\Controllers\CashReportController::class)
+            ->daily($request, app(\Modules\CashReport\Services\CashReportRenderer::class));
     }
     
 
     /**
-     * 
-     * Usado en:
-     * CashController - App
+     * Legacy (web y app móvil): productos PDF inline.
+     * La lógica vive en Modules\CashReport.
      *
      * @param  int $id
      * @param  bool $is_garage
-     * @return mixed
      */
     public function report_products($id, $is_garage = false)
     {
+        $cash = Cash::findOrFail($id);
+        $content = app(CashReportRenderer::class)->pdfContent($is_garage ? 'products_garage' : 'products', $cash);
 
-        $data = $this->getDataReport($id, $is_garage);
-        $pdf = PDF::loadView('tenant.cash.report_product_pdf', $data);
-        $filename = "Reporte_POS_PRODUCTOS - {$data['cash']->user->name} - {$data['cash']->date_opening} {$data['cash']->time_opening}";
+        $temp = tempnam(sys_get_temp_dir(), 'cash_report_products');
+        file_put_contents($temp, $content);
 
-        return $pdf->stream($filename.'.pdf');
-
+        return response()->file($temp, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Reporte"'
+        ]);
     }
 
+    /**
+     * Legacy web: productos Excel.
+     *
+     * @deprecated Usar cash-reports/generate/products/{cash}?format=excel
+     */
     public function report_products_excel($id)
     {
+        $cash = Cash::findOrFail($id);
+        $renderer = app(CashReportRenderer::class);
 
-        $data = $this->getDataReport($id);
-        $filename = "Reporte_POS_PRODUCTOS - {$data['cash']->user->name} - {$data['cash']->date_opening} {$data['cash']->time_opening}";
-
-        $cashProductExport = new CashProductExport();
-        $cashProductExport
-            ->documents($data['documents'])
-            ->company($data['company'])
-            ->cash($data['cash']);
-        // return $cashProductExport->view();
-        return $cashProductExport
-                ->download($filename.'.xlsx');
-
+        return $renderer->excelExport('products', $cash)->download($renderer->filename('products', $cash).'.xlsx');
     }
 
-
+    /**
+     * Compatibilidad: data del reporte de productos.
+     */
     public function getDataReport($id, $is_garage = false)
     {
-
-        $cash = Cash::findOrFail($id);
-        $company = Company::first();
-        $cash_documents =  CashDocument::getDocumentIdsReport($cash);
-        ReportHelper::setBoolIsGarage($is_garage);
-
-        $source = DocumentItem::with('document')->whereIn('document_id', $cash_documents)->get();
-
-        $documents = collect($source)->transform(function(DocumentItem $row){
-
-            $item = $row->item;
-            $data = $row->toArray();
-            $data['item'] =$item;
-            $data['unit_value']=$data['unit_value']??0;
-            $data['sub_total'] =$data['unit_value'] * $data['quantity'];
-            $data['number_full'] = $row->document->number_full;
-            $data['description'] = $row->item->description;
-            $data['unit_type_id'] = $this->getUnitTypeId($row);
-            $data['record_type'] = 'document_item';
-
-            $data['total'] = $row->total;
-            $data['item_id'] = $row->item_id;
-
-            /*
-            $data['total'] = $row->document->total;
-            $data['item_id'] =$row->relation_item->id;
-            */
-
-            return $data;
-        });
-
-        $documents = $documents->merge($this->getSaleNotesReportProducts($cash));
-
-        $documents = $documents->merge($this->getPurchasesReportProducts($cash));
-
-        return compact("cash", "company", "documents", 'is_garage');
-
-    }
-
-
-
-    public function getSaleNotesReportProducts($cash)
-    {
-
-        $cd_sale_notes =  CashDocument::getSaleNoteIdsReport($cash);
-
-        $sale_note_items = SaleNoteItem::with('sale_note')->whereIn('sale_note_id', $cd_sale_notes)->get();
-
-        return collect($sale_note_items)->transform(function(SaleNoteItem $row){
-            $item = $row->item;
-            $data = $row->toArray();
-            $data['item'] =$item;
-            $data['unit_value']=$data['unit_value']??0;
-            $data['sub_total'] =$data['unit_value'] * $data['quantity'];
-            $data['number_full'] = $row->sale_note->number_full;
-            $data['description'] = $row->item->description;
-            $data['unit_type_id'] = $this->getUnitTypeId($row);
-            $data['record_type'] = 'sale_note_item';
-            
-            $data['total'] = $row->total;
-            $data['item_id'] = $row->item_id;
-
-            /*
-            $data['total'] = $row->sale_note->total;
-            $data['item_id'] =$row->relation_item->id;
-            */
-
-            return $data;
-        });
-
-    }
-
-
-    public function getPurchasesReportProducts($cash)
-    {
-
-        $cd_purchases =  CashDocument::getPurchaseIdsReport($cash);
-
-        $purchase_items = PurchaseItem::with('purchase')->whereIn('purchase_id', $cd_purchases)->get();
-
-        return collect($purchase_items)->transform(function(PurchaseItem $row){
-
-            $item = $row->item;
-            $data = $row->toArray();
-            $data['item'] =$item;
-            $data['unit_value']=$data['unit_value']??0;
-            $data['sub_total'] =$data['unit_value'] * $data['quantity'];
-            $data['number_full'] = $row->purchase->number_full;
-            $data['description'] = $row->item->description;
-            $data['unit_type_id'] = $this->getUnitTypeId($row);
-            $data['record_type'] = 'purchase_item';
-
-            $data['total'] = $row->total;
-            $data['item_id'] = $row->item_id;
-
-            /*
-            $data['total'] = $row->purchase->total;
-            $data['item_id'] =$row->purchase->id;
-            */
-
-            return $data;
-        });
-
-    }
-    
-    
-    /**
-     * @param  array $row
-     * @return string
-     */
-    private function getUnitTypeId($row)
-    {
-        return $row->item->unit_type_id ?? null;
-    }
-
-
-    public function report_cash_excel($cash_id)
-    {
-        
-
-        set_time_limit(0);
-        $data = [];
-        /** @var Cash $cash */
-        $cash = Cash::findOrFail($cash_id);
-        $establishment = $cash->user->establishment;
-        $status_type_id = self::getStateTypeId();
-        $final_balance = 0;
-        $cash_income = 0;
-        $credit = 0;
-        $cash_egress = 0;
-        $cash_final_balance = 0;
-        $cash_documents = $cash->cash_documents;
-        $all_documents = [];
-        $type_payment = ['01'];
-
-        // Metodos de pago de no credito
-        $methods_payment_credit = PaymentMethodType::NonCredit()->get()->transform(function ($row) {
-            return $row->id;
-        })->toArray();
-
-        $methods_payment = collect(PaymentMethodType::where('id','01')->get())->transform(function ($row) {
-            return (object)[
-                'id'   => $row->id,
-                'name' => $row->description,
-                'sum'  => 0,
-            ];
-        });
-        $company = Company::first();
-
-        $data['cash'] = $cash;
-        $data['cash_user_name'] = $cash->user->name;
-        $data['cash_date_opening'] = $cash->date_opening;
-        $data['cash_state'] = $cash->state;
-        $data['cash_date_closed'] = $cash->date_closed;
-        $data['cash_time_closed'] = $cash->time_closed;
-        $data['cash_time_opening'] = $cash->time_opening;
-        $data['cash_documents'] = $cash_documents;
-        $data['cash_documents_total'] = (int)$cash_documents->count();
-
-        $data['company_name'] = $company->name;
-        $data['company_number'] = $company->number;
-        $data['company'] = $company;
-
-        $data['status_type_id'] = $status_type_id;
-
-        $data['establishment'] = $establishment;
-        $data['establishment_address'] = $establishment->address;
-        $data['establishment_department_description'] = $establishment->department->description;
-        $data['establishment_district_description'] = $establishment->district->description;
-        $data['nota_venta'] = 0;
-        $nota_credito = 0;
-        $nota_debito = 0;
-        /************************/
-
-        foreach ($cash_documents as $cash_document) {
-            $type_transaction = null;
-            $document_type_description = null;
-            $number = null;
-            $date_of_issue = null;
-            $customer_name = null;
-            $customer_number = null;
-            $currency_type_id = null;
-            $temp = [];
-            $notes = [];
-            $usado = '';
-            
-            /** Documentos de Tipo Nota de venta */
-            if ($cash_document->sale_note) {
-                $sale_note = $cash_document->sale_note;
-                // Comprobantes de hotel: el efectivo ya se cuenta vía pagos de
-                // hotel; se excluye el comprobante para no duplicar.
-                if ($sale_note->hotel_rent_id) {
-                    continue;
-                }
-                if (in_array($sale_note->state_type_id, $status_type_id)) {
-                        $record_total = 0;
-                        $total = self::CalculeTotalOfCurency(
-                            $sale_note->total,
-                            $sale_note->currency_type_id,
-                            $sale_note->exchange_rate_sale
-                        );
-                        $cash_income += $total;
-                        $final_balance += $total;
-                        if (count($sale_note->payments) > 0) {
-                            $pays = $sale_note->payments;
-                            foreach ($methods_payment as $record) {
-                                $record_total = $pays->where('payment_method_type_id', $record->id)->sum('payment');
-                                $record->sum = ($record->sum + $record_total);
-
-                                if (!empty($record_total)) {
-                                    if(self::getStringPaymentMethod($record->id) == "Efectivo"){
-                                        $temp = [
-                                            'type_transaction'          => 'Venta',
-                                            'document_type_description' => 'NOTA DE VENTA',
-                                            'number'                    => $sale_note->number_full,
-                                            'date_of_issue'             => $sale_note->date_of_issue->format('Y-m-d'),
-                                            'date_sort'                 => $sale_note->date_of_issue,
-                                            'customer_name'             => $sale_note->customer->name,
-                                            'customer_number'           => $sale_note->customer->number,
-                                            'total'                     => ((!in_array($sale_note->state_type_id, $status_type_id)) ? 0
-                                                : $sale_note->total),
-                                            'currency_type_id'          => $sale_note->currency_type_id,
-                                            'usado'                     => $usado." ".__LINE__,
-                                            'tipo'                      => 'sale_note',
-                                            'total_payments'            => (!in_array($sale_note->state_type_id, $status_type_id)) ? 0 : $sale_note->payments->sum('payment'),
-                                        ];
-
-                                    }
-                                }
-                            }
-                        }
-                    
-                }
-              
-            } 
-            /** Documentos de Tipo Document */
-            
-            else if ($cash_document->document) {
-                $record_total = 0;
-                $document = $cash_document->document;
-                // Comprobantes de hotel: ver nota anterior.
-                if ($document->isHotelDocument()) {
-                    continue;
-                }
-                $payment_condition_id = $document->payment_condition_id;
-                $pays = $document->payments;
-                $pagado = 0;
-                if (in_array($document->state_type_id, $status_type_id)) {
-                    if ($payment_condition_id == '01') {
-                            $total = self::CalculeTotalOfCurency(
-                                $document->total,
-                                $document->currency_type_id,
-                                $document->exchange_rate_sale
-                            );
-                            // $usado .= '<br>Tomado para income<br>';
-                            $cash_income += $total;
-                            $final_balance += $total;
-                            if (count($pays) > 0) {
-                                // $usado .= '<br>Se usan los pagos<br>';
-                                foreach ($methods_payment as $record) {
-                                    $record_total = $pays
-                                        ->where('payment_method_type_id', $record->id)
-                                        ->whereIn('document.state_type_id', $status_type_id)
-                                        ->sum('payment');
-                                    $record->sum = ($record->sum + $record_total);
-                                    if (!empty($record_total)) {
-                                        // $usado .= self::getStringPaymentMethod($record->id).'<br>Se usan los pagos Tipo - 1er IF -  '.$record->id.'<br>';
-                                        if(self::getStringPaymentMethod($record->id) == "Efectivo"){
-                                            $temp = [
-                                                'type_transaction'          => 'Venta',
-                                                'document_type_description' => $document->document_type->description,
-                                                'number'                    => $document->number_full,
-                                                'date_of_issue'             => $document->date_of_issue->format('Y-m-d'),
-                                                'date_sort'                 => $document->date_of_issue,
-                                                'customer_name'             => $document->customer->name,
-                                                'customer_number'           => $document->customer->number,
-                                                'id_pagos'                  => $document->payment_condition_id,
-                                                'total'                     => (!in_array($document->state_type_id, $status_type_id)) ? 0
-                                                    : $document->total,
-                                                'currency_type_id'          => $document->currency_type_id,
-                                                'usado'                     => $usado." ".__LINE__,
-                            
-                                                'tipo' => 'document',
-                                                'total_payments'            => (!in_array($document->state_type_id, $status_type_id)) ? 0 : $document->payments->sum('payment'),
-                                            ];
-
-                                        }
-                                    }
-                                }
-                        }
-                    }
-                }
-                
-                /* Notas de credito o debito*/
-                $notes = $document->getNotes();
-            } 
-            /** Documentos de Tipo Servicio tecnico */
-            else if ($cash_document->technical_service) {
-                
-                    $usado = '<br>Se usan para cash<br>';
-                    $technical_service = $cash_document->technical_service;
-                    $cash_income += $technical_service->cost;
-                    $final_balance += $technical_service->cost;
-                        if (count($technical_service->payments) > 0) {
-                            $usado = '<br>Se usan los pagos<br>';
-                            $pays = $technical_service->payments;
-                            foreach ($methods_payment as $record) {
-                                $record->sum = ($record->sum + $pays->where('payment_method_type_id', $record->id)->sum('payment'));
-                                if (!empty($record_total)) {
-                                    $usado .= self::getStringPaymentMethod($record->id).'<br>Se usan los pagos Tipo '.$record->id.'<br>';
-                                }
-                            }
-                        }
-                    
-                $temp = [
-                    'type_transaction'          => 'Venta',
-                    'document_type_description' => 'Servicio técnico',
-                    'number'                    => 'TS-'.$technical_service->id,//$value->document->number_full,
-                    'date_of_issue'             => $technical_service->date_of_issue->format('Y-m-d'),
-                    'date_sort'                 => $technical_service->date_of_issue,
-                    'customer_name'             => $technical_service->customer->name,
-                    'customer_number'           => $technical_service->customer->number,
-                    'total'                     => $technical_service->cost,
-                    'currency_type_id'          => 'PEN',
-                    'usado'                     => $usado." ".__LINE__,
-                    'tipo'                      => 'technical_service',
-                    'total_payments'            => $technical_service->payments->sum('payment'),
-                ];
-            }
-            
-            /** Documentos de Tipo compras */
-            else if ($cash_document->purchase) {
-
-                /**
-                 * @var \App\Models\Tenant\CashDocument $cash_document
-                 * @var \App\Models\Tenant\Purchase $purchase
-                 * @var \Illuminate\Database\Eloquent\Collection $payments
-                 */
-                $purchase = $cash_document->purchase;
-
-                if (in_array($purchase->state_type_id, $status_type_id)) {
-                    
-                    $payments = $purchase->purchase_payments;
-                    /* dd($payments[0]['payment_method_type_id']); */
-                    $record_total = 0;
-                    // $total = self::CalculeTotalOfCurency($purchase->total, $purchase->currency_type_id, $purchase->exchange_rate_sale);
-                    // $cash_egress += $total;
-                    // $final_balance -= $total;
-                    if (count($payments) > 0) {
-                        $pays = $payments;
-                        foreach ($methods_payment as $record) {
-                            $record_total = $pays->where('payment_method_type_id', '01')->sum('payment');
-                            // $record->sum = ($record->sum - $record_total);
-                            $cash_egress += $record_total;
-                            $final_balance -= $record_total;
-
-                            if(!empty($record_total)){
-                                if(self::getStringPaymentMethod($record->id) == "Efectivo"){
-                                    $temp = [
-                                        'type_transaction'          => 'Compra',
-                                        'document_type_description' => $purchase->document_type->description,
-                                        'number'                    => $purchase->number_full,
-                                        'date_of_issue'             => $purchase->date_of_issue->format('Y-m-d'),
-                                        'date_sort'                 => $purchase->date_of_issue,
-                                        'customer_name'             => $purchase->supplier->name,
-                                        'customer_number'           => $purchase->supplier->number,
-                                        'total'                     => ((!in_array($purchase->state_type_id, $status_type_id)) ? 0 : -$purchase->total),
-                                        'currency_type_id'          => $purchase->currency_type_id,
-                                        'usado'                     => $usado." ".__LINE__,
-                                        'tipo'                      => 'purchase',
-                                        'total_payments'            => (!in_array($purchase->state_type_id, $status_type_id)) ? 0 : $purchase->payments->sum('payment'),                        
-                                    ];
-                                }
-                            }
-                        }
-                    }
-                }
-                
-            }
-
-            /** Documentos de Tipo Gastos */
-            elseif ($cash_document->expense_payment) 
-            {
-                $expense_payment = $cash_document->expense_payment;
-                $total_expense_payment = 0;
-
-                if ($expense_payment->expense->state_type_id == '05') 
-                {
-                    $total_expense_payment = self::CalculeTotalOfCurency(
-                        $expense_payment->payment,
-                        $expense_payment->expense->currency_type_id,
-                        $expense_payment->expense->exchange_rate_sale
-                    );
-
-                    $cash_egress += $total_expense_payment;
-                    $final_balance -= $total_expense_payment;
-                    // $cash_egress += $total;
-                    // $final_balance -= $total;
-                }
-
-                $order_number = 9;
-
-                $temp = [
-                    'type_transaction'          => 'Gasto diverso',
-                    'document_type_description' => $expense_payment->expense->expense_type->description,
-                    'number'                    => $expense_payment->expense->number,
-                    'date_of_issue'             => $expense_payment->expense->date_of_issue->format('Y-m-d'),
-                    'date_sort'                 => $expense_payment->expense->date_of_issue,
-                    'customer_name'             => $expense_payment->expense->supplier->name,
-                    'customer_number'           => $expense_payment->expense->supplier->number,
-                    'total'                     => -$total_expense_payment,
-                    // 'total'                     => -$expense_payment->payment,
-                    'currency_type_id'          => $expense_payment->expense->currency_type_id,
-                    'usado'                     => $usado." ".__LINE__,
-
-                    'tipo' => 'expense_payment',
-                    'total_payments'            => $total_expense_payment,
-                    // 'total_payments'            => -$expense_payment->payment,
-                    'type_transaction_prefix'   => 'egress',
-                    'order_number_key'          => $order_number.'_'.$expense_payment->expense->created_at->format('YmdHis'),
-                    'document_items_description' => $this->getDocumentItemsDescription($expense_payment->expense),
-
-                ];
-            }
-
-            /** Cotizaciones */
-            else if ($cash_document->quotation) 
-            {
-                $quotation = $cash_document->quotation;
-
-                // validar si cumple condiciones para usar registro en reporte
-                if($quotation->applyQuotationToCash())
-                {
-                        if (in_array($quotation->state_type_id, $status_type_id)) 
-                        {
-                            $record_total = 0;
-        
-                            $total = self::CalculeTotalOfCurency(
-                                $quotation->total,
-                                $quotation->currency_type_id,
-                                $quotation->exchange_rate_sale
-                            );
-        
-                            $cash_income += $total;
-                            $final_balance += $total;
-        
-                            if (count($quotation->payments) > 0) 
-                            {
-                                $pays = $quotation->payments;
-                                foreach ($methods_payment as $record) {
-                                    $record_total = $pays->where('payment_method_type_id', $record->id)->sum('payment');
-                                    $record->sum = ($record->sum + $record_total);
-
-                                    if(!empty($record_total)){
-                                        if(self::getStringPaymentMethod($record->id) == "Efectivo"){
-                                            $temp = [
-                                                'type_transaction'          => 'Venta (Pago a cuenta)',
-                                                'document_type_description' => 'COTIZACION  ',
-                                                'number'                    => $quotation->number_full,
-                                                'date_of_issue'             => $quotation->date_of_issue->format('Y-m-d'),
-                                                'date_sort'                 => $quotation->date_of_issue,
-                                                'customer_name'             => $quotation->customer->name,
-                                                'customer_number'           => $quotation->customer->number,
-                                                'total'                     => ((!in_array($quotation->state_type_id, $status_type_id)) ? 0 : $quotation->total),
-                                                'currency_type_id'          => $quotation->currency_type_id,
-                                                'usado'                     => $usado." ".__LINE__,
-                                                'tipo'                      => 'quotation',
-                                                'total_payments'            => (!in_array($quotation->state_type_id, $status_type_id)) ? 0 : $record_total,
-                                            ];
-                                        }
-                                    }
-                                }
-                            }
-                    }
-    
-                    
-
-                }
-                /** Cotizaciones */
-
-            }
-
-            
-
-            if (!empty($temp)) {
-                $temp['usado'] = isset($temp['usado']) ? $temp['usado'] : '--';
-                $temp['total_string'] = self::FormatNumber($temp['total']);
-                $temp['total_payments'] = self::FormatNumber($temp['total_payments']);
-                $all_documents[] = $temp;
-            }
-
-            /** Notas de credito o debito */
-            // if ($notes !== null) {
-            //     foreach ($notes as $note) {
-            //         $usado = 'Tomado para ';
-            //         /** @var \App\Models\Tenant\Note $note */
-            //         $sum = $note->isDebit();
-            //         $type = ($note->isDebit()) ? 'Nota de debito' : 'Nota de crédito';
-            //         $document = $note->getDocument();
-            //         if (in_array($document->state_type_id, $status_type_id)) {
-            //             $record_total = $document->getTotal();
-            //             /** Si es credito resta */
-            //             if ($sum) {
-            //                 $usado .= 'Nota de debito';
-            //                 $nota_debito += $record_total;
-            //                 $final_balance += $record_total;
-            //                 $usado .= "Id de documento {$document->id} - Nota de Debito /* $record_total * /<br>";
-            //             } else {
-            //                 $usado .= 'Nota de credito';
-            //                 $nota_credito += $record_total;
-            //                 $final_balance -= $record_total;
-            //                 $usado .= "Id de documento {$document->id} - Nota de Credito /* $record_total * /<br>";
-            //             }
-            //             $temp = [
-            //                 'type_transaction'          => $type,
-            //                 'document_type_description' => $document->document_type->description,
-            //                 'number'                    => $document->number_full,
-            //                 'date_of_issue'             => $document->date_of_issue->format('Y-m-d'),
-            //                 'date_sort'                 => $document->date_of_issue,
-            //                 'customer_name'             => $document->customer->name,
-            //                 'customer_number'           => $document->customer->number,
-            //                 'total'                     => (!in_array($document->state_type_id, $status_type_id)) ? 0
-            //                     : $document->total,
-            //                 'currency_type_id'          => $document->currency_type_id,
-            //                 'usado'                     => $usado.' '.__LINE__,
-            //                 'tipo'                      => 'document',
-            //                 'total_payments'            => (!in_array($document->state_type_id, $status_type_id)) ? 0
-            //                 : $document->total,
-            //             ];
-
-            //             $temp['usado'] = isset($temp['usado']) ? $temp['usado'] : '--';
-            //             $temp['total_string'] = self::FormatNumber($temp['total']);
-            //             $all_documents[] = $temp;
-            //         }
-
-            //     }
-            // }
-
-        }
-
-        // finanzas ingresos
-        $id_income=$cash->user_id;
-        $incomes=Income::where('user_id', $id_income)->whereTypeUser();
-        $date_closed = Carbon::now()->format('Y-m-d');
-        $time_closed = Carbon::now()->format('H:m:s');
-        if($cash->date_closed){
-            $incomes=$incomes->whereBetween('date_of_issue',[$cash->date_opening,$cash->date_closed]);
-            $incomes=$incomes->whereBetween('time_of_issue',[$cash->time_opening,$cash->time_closed]);
-        }else{
-            $incomes=$incomes->whereBetween('date_of_issue',[$cash->date_opening,$date_closed]);
-            $incomes=$incomes->whereBetween('time_of_issue',[$cash->time_opening,$time_closed]);
-        }
-
-        $incomes=$incomes->get();
-        
-        if (isset($incomes[0])) {
-
-            $data['cash_documents_total'] = (int)$incomes->count();
-            /* dd(isset($incomes[0])); */
-            foreach ($incomes as $income) {
-                
-                $usado = '';                
-                if( $income->payments[0]['payment_method_type']['id'] == "01"){
-                    if (in_array($income->state_type_id, $status_type_id)){
-                        $payments=$income->payments;
-                            $record_total = 0;
-        
-                            $total = self::CalculeTotalOfCurency(
-                                $income->total,
-                                $income->currency_type_id,
-                                $income->exchange_rate_sale
-                            );
-        
-                            $cash_income += $total;
-                            $final_balance += $total;
-
-                            if (count($income->payments) > 0) 
-                            {
-                                $pays = $income->payments;
-                                foreach ($methods_payment as $record) {
-                                    $record_total = $pays->where('payment_method_type_id', $record->id)->sum('payment');
-                                    $record->sum = ($record->sum + $record_total);
-                                }
-                            }
-
-                            $temp = [
-                                'type_transaction'          => 'Ingresos (finanzas)',
-                                'document_type_description' => $income->income_type->description,
-                                'number'                    => $income->number,
-                                'date_of_issue'             => $income->date_of_issue->format('Y-m-d'),
-                                'date_sort'                 => $income->date_of_issue,
-                                'customer_name'             => $income->customer,
-                                'customer_number'           => '-',
-                                'total'                     => ((!in_array($income->state_type_id, $status_type_id)) ? 0 : $income->total),
-                                'currency_type_id'          => $income->currency_type_id,
-                                'usado'                     => $usado." ".__LINE__,
-                                'tipo'                      => 'finance',
-                                'total_payments'            => (!in_array($income->state_type_id, $status_type_id)) ? 0 : $income->payments->sum('payment'),
-                                'document_items_description' => $this->getDocumentItemsDescription($income),
-                            ];
-                    }
-                } else {
-                    $temp = [];
-                }
-            
-                /* dd((!in_array($income->state_type_id, $status_type_id)) ? 0 : $income->payments->sum('payment')); */                
-                
-                if (!empty($temp)) {
-                    $temp['usado'] = isset($temp['usado']) ? $temp['usado'] : '--';
-                    $temp['total_string'] = self::FormatNumber($temp['total']);
-                    $temp['total_payments'] = self::FormatNumber($temp['total_payments']);
-                    $all_documents[] = $temp;
-                }
-            }
-        }
-
-        
-
-        // Pagos del módulo Hotel (habitación/productos/adelantos) que ingresaron
-        // a esta caja y aún no fueron facturados (al facturarse, el ingreso lo
-        // aporta el comprobante para no duplicar el monto).
-        foreach ($cash->getHotelRentPaymentsData() as $hotel_payment) {
-
-            $amount = (float) $hotel_payment->payment;
-            $hotel_item = $hotel_payment->associated_record_payment;
-            $hotel_rent = $hotel_item ? $hotel_item->hotel_rent : null;
-            $hotel_customer = $hotel_rent ? $hotel_rent->customer : null;
-
-            if ($amount >= 0) {
-                $cash_income += $amount;
-            } else {
-                $cash_egress += abs($amount);
-            }
-            $final_balance += $amount;
-
-            foreach ($methods_payment as $record) {
-                if ($record->id == $hotel_payment->payment_method_type_id) {
-                    $record->sum = ($record->sum + $amount);
-                }
-            }
-
-            $temp = [
-                'type_transaction'          => $amount < 0 ? 'Devolución (Hotel)' : 'Venta (Hotel)',
-                'document_type_description' => ($hotel_item ? $hotel_item->getDescriptionFromType() : 'Hotel').' (HOTEL)',
-                'number'                    => '-',
-                'date_of_issue'             => optional($hotel_payment->date_of_payment)->format('Y-m-d'),
-                'date_sort'                 => $hotel_payment->date_of_payment,
-                'customer_name'             => $hotel_customer->name ?? '-',
-                'customer_number'           => $hotel_customer->number ?? '-',
-                'total'                     => $amount,
-                'currency_type_id'          => 'PEN',
-                'usado'                     => 'hotel '.__LINE__,
-                'tipo'                      => 'hotel_rent_item',
-                'total_payments'            => $amount,
-            ];
-            $temp['total_string'] = self::FormatNumber($temp['total']);
-            $temp['total_payments'] = self::FormatNumber($temp['total_payments']);
-            $all_documents[] = $temp;
-        }
-
-//        $all_documents = collect($all_documents)->sortBy('date_sort')->all();
-        /************************/
-        /************************/
-        $data['all_documents'] = $all_documents;
-        $temp = [];
-        
-        foreach ($methods_payment as $index => $item) {
-            $temp[] = [
-                'iteracion' => $index + 1,
-                'name'      => $item->name,
-                'sum'       => self::FormatNumber($item->sum),
-            ];
-        }
-
-        $data['nota_credito'] = $nota_credito;
-        $data['nota_debito'] = $nota_debito;
-        $data['methods_payment'] = $temp;
-        $data['credit'] = self::FormatNumber($credit);
-        $data['cash_beginning_balance'] = self::FormatNumber($cash->beginning_balance);
-        $cash_final_balance = $final_balance + $cash->beginning_balance;
-        $data['cash_egress'] = self::FormatNumber($cash_egress);
-        $data['cash_final_balance'] = self::FormatNumber($cash_final_balance);
-
-        $data['cash_income'] = self::FormatNumber($cash_income);
-
-        //$cash_income = ($final_balance > 0) ? ($cash_final_balance - $cash->beginning_balance) : 0;
-        /* return $data; */
-        /* dd($data); */
-        $filename = "Reporte_POS_EFECTIVO - {$cash->user->name} - {$cash->date_opening} {$cash->time_opening}";
-
-        $cashPaymentExport = new CashPaymentExport();
-        $cashPaymentExport
-            ->data($data);
-        // return $cashProductExport->view();
-        return $cashPaymentExport
-                ->download($filename.'.xlsx');
-
-    }
-    
-
-    /**
-     * 
-     * Descripcion de los items
-     *
-     * @param  $record
-     * @return string
-     */
-    private function getDocumentItemsDescription($record)
-    {
-        $data = $record->items->pluck('description')->toArray();
-        $full_description = "";
-
-        foreach ($data as $value) 
-        {
-            $full_description .= "- {$value}<br>";
-        }
-
-        return $full_description;
+        return app(ProductsBuilder::class)->getDataReport($id, $is_garage);
     }
 
 

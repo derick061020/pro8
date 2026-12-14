@@ -3,6 +3,9 @@
     namespace App\Http\Resources\Tenant;
 
     use App\Models\Tenant\Configuration;
+    use App\Models\Tenant\SaleNote;
+    use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+    use Illuminate\Http\Resources\Json\JsonResource;
     use Illuminate\Http\Resources\Json\ResourceCollection;
     use App\Models\Tenant\Person;
     /**
@@ -20,12 +23,21 @@
          */
         public function toArray($request) {
             $configuration = Configuration::first();
+
+            // La coleccion puede traer el modelo directo o envuelto en un resource
+            $sale_notes = $this->collection->map(function ($row) {
+                return $row instanceof JsonResource ? $row->resource : $row;
+            })->filter(function ($row) {
+                return $row instanceof SaleNote;
+            });
+            SaleNote::preloadCollectionData(new EloquentCollection($sale_notes->values()->all()));
+
             return $this->collection->transform(function ($row, $key) use($configuration) {
                 /** @var \App\Models\Tenant\SaleNote $row */
                 return $row->getCollectionData($configuration);
                 /** Movido al modelo */
                 $total_paid = number_format($row->payments->sum('payment'), 2, ".", "");
-                $total_pending_paid = number_format($row->total - $total_paid, 2, ".", "");
+                $total_pending_paid = number_format(max(0, $row->total - $total_paid), 2, ".", "");
 
                 $btn_generate = (count($row->documents) > 0) ? false : true;
                 $btn_payments = (count($row->documents) > 0) ? false : true;

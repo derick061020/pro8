@@ -1,0 +1,10 @@
+{
+    "label": "Vender",
+    "position": 20,
+    "icon": "shopping-cart",
+    "link": {
+        "type": "generated-index",
+        "slug": "vender",
+        "description": "Elige los productos, confirma la venta, emite el comprobante y revisa tus ventas."
+    }
+}

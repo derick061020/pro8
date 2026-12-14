@@ -13,6 +13,7 @@ use Modules\Finance\Exports\MovementExport;
 use Modules\Finance\Http\Resources\MovementCollection;
 use Modules\Finance\Models\GlobalPayment;
 use Modules\Finance\Traits\FinanceTrait;
+use Modules\Finance\Traits\MovementRelationsTrait;
 use Modules\Pos\Models\CashTransaction;
 use App\Models\Tenant\DownloadTray;
 use Modules\Finance\Jobs\ProcessMovementsReport;
@@ -21,7 +22,7 @@ use App\Models\System\Client;
 class MovementController extends Controller
 {
 
-    use FinanceTrait;
+    use FinanceTrait, MovementRelationsTrait;
 
     public function index(){
 
@@ -101,6 +102,8 @@ class MovementController extends Controller
         $company = Company::first();
         $establishment = ($request->establishment_id) ? Establishment::findOrFail($request->establishment_id) : auth()->user()->establishment;
         $records = $this->getRecords($request->all(), GlobalPayment::class)->get();
+        // relaciones que lee cada fila del reporte: se cargan una sola vez
+        $this->preloadMovementRelations($records);
 
         $pdf = PDF::loadView('finance::movements.report_pdf', compact("records", "company", "establishment"))->setPaper('a4', 'landscape');;
 
@@ -155,7 +158,7 @@ class MovementController extends Controller
 
         $tray = DownloadTray::create([
             'user_id' => auth()->user()->id,
-            'module' => 'INVENTORY',
+            'module' => 'FINANCE',
             'path' => $request->path,
             'format' => 'xlsx',
             'date_init' => date('Y-m-d H:i:s'),
@@ -169,7 +172,7 @@ class MovementController extends Controller
 
         return [
             'success' => true,
-            'message' => 'El reporte se esta procesando; puede ver el proceso en bandeja de descargas.'
+            'message' => 'El reporte se está procesando; puede ver el proceso en bandeja de descargas.'
         ];
 
         /*$company = Company::first();

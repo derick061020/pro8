@@ -1,6 +1,8 @@
 <?php
 namespace Modules\Expense\Http\Controllers;
 
+use App\Models\Tenant\PaymentMethodType;
+
 use App\Http\Controllers\Controller;
 use Modules\Expense\Http\Resources\ExpensePaymentCollection;
 use Modules\Expense\Http\Requests\ExpensePaymentRequest;
@@ -18,7 +20,7 @@ class ExpensePaymentController extends Controller
 
     public function records($expense_id)
     {
-        $records = ExpensePayment::where('expense_id', $expense_id)->get();
+        $records = ExpensePayment::with(['expense_method_type', 'global_payment.destination', 'payment_file'])->where('expense_id', $expense_id)->get();
 
         return new ExpensePaymentCollection($records);
     }
@@ -26,7 +28,10 @@ class ExpensePaymentController extends Controller
     public function tables()
     {
         return [
-            'expense_method_types' => ExpenseMethodType::all(),
+            // El mismo catalogo que los cobros, filtrado por "para pagar".
+            'payment_method_types' => PaymentMethodType::getPaymentMethodTypes()
+                ->filter(fn ($method) => $method->use_for_expense)
+                ->values(),
             'payment_destinations' => $this->getPaymentDestinations()
         ];
     }
@@ -57,13 +62,16 @@ class ExpensePaymentController extends Controller
 
             $record = ExpensePayment::firstOrNew(['id' => $id]);
             $record->fill($request->all());
+            $this->assertNotDuplicatePayment($record, 'expense_id');
             
-            if($request->expense_method_type_id == 1){
+            // Clientes con el catalogo viejo: "1" era CAJA GENERAL.
+            if(!$request->payment_method_type_id && $request->expense_method_type_id == 1){
                 $request['payment_destination_id'] = 'cash';
             }
 
             $record->save();
-            $this->createGlobalPayment($record, $request->all());
+            // El dinero sale: la coherencia se valida contra el origen.
+            $this->createGlobalPayment($record, $request->all() + ['is_expense' => true]);
             $this->saveFiles($record, $request, 'expenses');
 
         });

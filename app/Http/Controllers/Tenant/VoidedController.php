@@ -10,11 +10,7 @@ use App\Models\Tenant\Voided;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Requests\Tenant\VoidedRequest;
-use Carbon\Carbon;
-use App\Models\Tenant\{
-    Document,
-    Configuration
-};
+use App\Services\Tenant\VoidedShippingWindow;
 
 
 class VoidedController extends Controller
@@ -90,25 +86,16 @@ class VoidedController extends Controller
     public function validateVoided($request)
     {
 
-        $configuration = Configuration::select('restrict_voided_send', 'shipping_time_days_voided')->firstOrFail();
-        $voided_date_of_issue = Carbon::parse($request->date_of_issue);
+        $error = VoidedShippingWindow::check(
+            collect($request->documents)->pluck('document_id'),
+            $request->date_of_issue
+        );
 
-        if($configuration->restrict_voided_send)
-        {
-            foreach ($request->documents as $row)
-            {
-                $document = Document::whereFilterWithOutRelations()->select('date_of_issue')->findOrFail($row['document_id']);
-
-                $difference_days = $configuration->shipping_time_days_voided - $document->getDiffInDaysDateOfIssue($voided_date_of_issue);
-
-                if($difference_days < 0)
-                {
-                    return [
-                        'success' => false,
-                        'message' => "El documento excede los {$configuration->shipping_time_days_voided} días válidos para ser anulado."
-                    ];
-                }
-            }
+        if ($error) {
+            return [
+                'success' => false,
+                'message' => $error
+            ];
         }
 
         return [
@@ -164,6 +151,24 @@ class VoidedController extends Controller
     public function destroy($voided_id)
     {
         $document = Voided::find($voided_id);
+
+        if (!$document) {
+            return [
+                'success' => false,
+                'message' => 'La comunicación de baja no existe.',
+            ];
+        }
+
+        // Mismo criterio que el botón Eliminar del listado (VoidedCollection
+        // btn_ticket): una baja aceptada por SUNAT (05) no se elimina; borrarla
+        // devolvería sus comprobantes a Aceptado estando anulados en SUNAT.
+        if ($document->state_type_id === '05') {
+            return [
+                'success' => false,
+                'message' => 'No se puede eliminar una comunicación de baja aceptada por SUNAT.',
+            ];
+        }
+
         foreach ($document->documents as $doc)
         {
             $doc->document->update([

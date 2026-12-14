@@ -303,7 +303,7 @@
                     <div class="row col-md-12">
                         <div class="col-md-3">
                             <div class="form-group" >
-                                <label class="control-label">Imágen <span class="text-danger"></span></label>
+                                <label class="control-label">Imagen <span class="text-danger"></span></label>
                                 <el-upload class="avatar-uploader"
                                         :data="{'type': 'items'}"
                                         :headers="headers"
@@ -471,7 +471,7 @@ import ItemSetFormItem from './partials/item.vue'
                 percentage_perception:null,
                 enabled_percentage_of_profit:false,
                 titleDialog: null,
-                resource: ' item-production',
+                resource: 'item-production',
                 total: 0,
                 errors: {},
                 headers: headers_token,
@@ -794,6 +794,7 @@ import ItemSetFormItem from './partials/item.vue'
                         if (response.data.success) {
                             this.$message.success(response.data.message)
                             this.brands.push(response.data.data)
+                            this.form.brand_id = response.data.data.id
                             this.form_brand.name = null
 
                         } else {

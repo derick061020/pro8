@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\CoreFacturalo\Facturalo;
 use App\CoreFacturalo\Helpers\Storage\StorageDocument;
 use App\Http\Controllers\Controller;
+use App\CoreFacturalo\Helpers\Dispatch\DispatchIssueDate;
 use App\Http\Requests\Tenant\DispatchRequest;
 use App\Http\Resources\Tenant\DispatchCollection;
 use App\Models\Tenant\Catalogs\AffectationIgvType;
@@ -225,12 +226,18 @@ class DispatchCarrierController extends Controller
             $data = [
                 'establishment_id' => $document->establishment_id,
                 'customer_id' => $document->customer_id,
+                'customer_number' => $document->customer->number,
+                'customer_name' => $document->customer->name,
+                'customer_identity_document_type_id' => $document->customer->identity_document_type_id,
+                'customer_identity_document_type_description' => $document->customer->identity_document_type->description,
                 'items' => $items,
                 'reference_document_id' => $reference_document_id,
                 'reference_quotation_id' => $reference_quotation_id,
                 'reference_sale_note_id' => $reference_sale_note_id,
                 'reference_order_form_id' => $reference_order_form_id,
                 'reference_order_note_id' => $reference_order_note_id,
+                'reference_number' => $document->number_full ?? $document->identifier,
+                'reference_document_type_id' => $document->document_type_id ?? 'COT', // COT is a placeholder for quotations if not document_type_id exists
             ];
         }
 
@@ -511,7 +518,10 @@ class DispatchCarrierController extends Controller
 //            'receivers',
             'related_document_types',
             'itemsFromSummary'
-        );
+        ) + [
+            // Fecha y hora del servidor: el formulario no depende del reloj ni de la zona horaria de la PC.
+            'server_clock' => DispatchIssueDate::serverClock(),
+        ];
     }
 
     public function downloadExternal($type, $external_id)
@@ -581,20 +591,37 @@ class DispatchCarrierController extends Controller
 
     public function generateDocumentTables($id)
     {
-        $dispatch = Dispatch::findOrFail($id);
+        $dispatch = Dispatch::with(['transfer_reason_type', 'items'])->findOrFail($id);
         $establishment = Establishment::where('id', auth()->user()->establishment_id)->first();
         $establishment_id = $establishment->id;
         $warehouse = ModuleWarehouse::where('establishment_id', $establishment_id)->first();
         $relation_external_document = $dispatch->getRelationExternalDocument();
         $set_unit_price_dispatch_related_record = Configuration::getUnitPriceDispatchRelatedRecord();
+        $guideConsumedStock = $dispatch->hasConsumedPhysicalStock();
+        $copyLotsToDocument = !$guideConsumedStock;
+        if ($guideConsumedStock) {
+            $dispatch->markAttachedItemLotsAsSold();
+        }
+        $dispatchItemsByItemId = $dispatch->items->groupBy('item_id');
 
         $itemsId = $dispatch->items->pluck('item_id')->all();
 
-        $items = Item::whereIn('id', $itemsId)->get()->transform(function ($row) use ($warehouse, $dispatch, $relation_external_document, $set_unit_price_dispatch_related_record) {
+        $items = Item::whereIn('id', $itemsId)->get()->transform(function ($row) use ($warehouse, $dispatch, $relation_external_document, $set_unit_price_dispatch_related_record, $copyLotsToDocument, $dispatchItemsByItemId) {
 
             $detail = $this->getFullDescription($row, $warehouse);
 
             $sale_unit_price = $this->getDispatchSaleUnitPrice($row, $dispatch, $relation_external_document, $set_unit_price_dispatch_related_record);
+
+            $lots = [];
+            $idLoteSelected = null;
+            if ($copyLotsToDocument) {
+                foreach ($dispatchItemsByItemId->get($row->id, collect()) as $dispatchItem) {
+                    $lots = array_merge($lots, $this->extractLotsFromDispatchItem($dispatchItem));
+                    if ($idLoteSelected === null) {
+                        $idLoteSelected = $this->extractIdLoteSelectedFromDispatchItem($dispatchItem);
+                    }
+                }
+            }
 
             return [
                 'id' => $row->id,
@@ -648,7 +675,8 @@ class DispatchCarrierController extends Controller
                         'checked' => false
                     ];
                 }),
-                'lots' => [],
+                'lots' => $lots,
+                'IdLoteSelected' => $idLoteSelected,
                 'lots_enabled' => (bool)$row->lots_enabled,
                 'series_enabled' => (bool)$row->series_enabled,
             ];
@@ -658,7 +686,7 @@ class DispatchCarrierController extends Controller
         $series = app(SeriesResolver::class)->applyContext(Series::where('establishment_id', $establishment->id))->get();
         $document_types_invoice = DocumentType::whereIn('id', ['01', '03'])->get();
         // $document_types_invoice = DocumentType::whereIn('id', ['01', '03', '80'])->get();
-        $payment_method_types = PaymentMethodType::all();
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
         $payment_destinations = $this->getPaymentDestinations();
         $affectation_igv_types = AffectationIgvType::whereActive()->get();
         $payment_conditions = PaymentCondition::get();
@@ -753,14 +781,69 @@ class DispatchCarrierController extends Controller
             'dispatches_id' => 'required|array',
         ]);
 
-        $items = DispatchItem::whereIn('dispatch_id', $request->dispatches_id)
-            ->select('item_id', 'quantity')
-            ->get();
+        $items = DispatchItem::with(['dispatch.transfer_reason_type'])
+            ->whereIn('dispatch_id', $request->dispatches_id)
+            ->get()
+            ->map(function (DispatchItem $dispatchItem) {
+                $dispatch = $dispatchItem->dispatch;
+                $consumed = $dispatch && (
+                    $dispatch->discountsPhysicalStock()
+                    || $dispatch->hasDiscountedPhysicalStockForItem((int) $dispatchItem->item_id)
+                );
+
+                if ($consumed) {
+                    \Modules\Item\Models\ItemLot::markSoldFromItemData($dispatchItem->item, false);
+                }
+
+                $copyLots = $dispatch && !$consumed;
+
+                return [
+                    'item_id' => $dispatchItem->item_id,
+                    'quantity' => $dispatchItem->quantity,
+                    'item' => [
+                        'lots' => $copyLots ? $this->extractLotsFromDispatchItem($dispatchItem) : [],
+                        'IdLoteSelected' => $copyLots
+                            ? $this->extractIdLoteSelectedFromDispatchItem($dispatchItem)
+                            : null,
+                    ],
+                ];
+            })
+            ->values();
 
         return response()->json([
             'success' => true,
             'data' => $items,
         ], 200);
+    }
+
+    private function extractLotsFromDispatchItem(DispatchItem $dispatchItem): array
+    {
+        $itemData = $dispatchItem->item;
+        if (!$itemData || empty($itemData->lots)) {
+            return [];
+        }
+
+        $lots = json_decode(json_encode($itemData->lots), true);
+
+        return is_array($lots) ? $lots : [];
+    }
+
+    private function extractIdLoteSelectedFromDispatchItem(DispatchItem $dispatchItem)
+    {
+        $itemData = $dispatchItem->item;
+        if (!$itemData) {
+            return null;
+        }
+
+        if (!empty($itemData->IdLoteSelected)) {
+            return json_decode(json_encode($itemData->IdLoteSelected), true);
+        }
+
+        if (!empty($itemData->lot_group)) {
+            return json_decode(json_encode($itemData->lot_group), true);
+        }
+
+        return null;
     }
 
     /**

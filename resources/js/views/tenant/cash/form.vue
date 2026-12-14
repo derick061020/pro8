@@ -1,6 +1,6 @@
 <template>
-    <el-dialog :title="titleDialog" :visible="showDialog" :close-on-click-modal="false" :close-on-press-escape="false" @close="handleCloseDialog" @open="create">
-        <form autocomplete="off" @submit.prevent="submit">
+    <el-dialog :title="titleDialog" :visible="showDialog" :close-on-click-modal="false" :close-on-press-escape="false" append-to-body @close="handleCloseDialog" @open="create">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                  
                 <div class="row">
@@ -16,9 +16,19 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-group" :class="{'has-danger': errors.beginning_balance}">
-                            <label class="control-label">Saldo inicial</label>
+                            <label class="control-label">Saldo inicial{{ usd_active ? ' en soles' : '' }}</label>
                             <el-input v-model="form.beginning_balance"></el-input>
                             <small class="form-control-feedback" v-if="errors.beginning_balance" v-text="errors.beginning_balance[0]"></small>
+                        </div>
+                    </div>
+                    <!-- Los billetes de dólar se cuentan en dólares: tienen su propio saldo inicial. -->
+                    <div class="col-md-6" v-if="usd_active">
+                        <div class="form-group" :class="{'has-danger': errors.beginning_balance_usd}">
+                            <label class="control-label">Saldo inicial en dólares</label>
+                            <el-input v-model="form.beginning_balance_usd">
+                                <template slot="prepend">$</template>
+                            </el-input>
+                            <small class="form-control-feedback" v-if="errors.beginning_balance_usd" v-text="errors.beginning_balance_usd[0]"></small>
                         </div>
                     </div>
                     <div class="col-md-6">
@@ -30,11 +40,11 @@
                     </div>
                 </div> 
             </div>
-            <div class="form-actions text-end mt-4">
-                <el-button class="second-buton me-2" @click.prevent="handleCloseDialog()">Cancelar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit">Guardar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="handleCloseDialog()">Cancelar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit">Guardar</el-button>
+        </span>
     </el-dialog>
 </template>
 
@@ -45,6 +55,7 @@
         props: ['showDialog', 'recordId', 'typeUser'],
         data() {
             return {
+                usd_active: false,
                 loading_submit: false,
                 titleDialog: null,
                 resource: 'cash',
@@ -66,6 +77,7 @@
                 .then(response => {
                     
                     this.users = response.data.users.filter(user => user.restaurant_role_id !== 1)
+                    this.usd_active = !!response.data.usd_active
                     this.user = response.data.user
                 })
 
@@ -115,6 +127,7 @@
                     date_closed: null,
                     time_closed: null,
                     beginning_balance: 0,
+                    beginning_balance_usd: 0,
                     final_balance: 0,
                     income: 0, 
                     state: true,
@@ -127,7 +140,7 @@
                 if (this.recordId) {
                     this.$http.get(`/${this.resource}/record/${this.recordId}`)
                         .then(response => {
-                            this.form = response.data.data 
+                            this.form = Object.assign({beginning_balance_usd: 0}, response.data.data)
                         })
                 }else{                    
                     this.form.user_id = this.user.id //sesion

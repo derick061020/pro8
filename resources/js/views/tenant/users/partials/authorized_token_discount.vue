@@ -6,7 +6,7 @@
         @open="create"
         width="30%"
     >
-        <form autocomplete="off" @submit.prevent="submit">
+        <form :id="'dialog-form-' + _uid" autocomplete="off" @submit.prevent="submit">
             <div class="form-body">
                 <div class="row">
                     <div class="col-md-12" v-if="form.token">
@@ -17,11 +17,11 @@
                     </div>
                 </div>
             </div>
-            <div class="form-actions text-right mt-3">
-                <el-button @click.prevent="close()">Cerrar</el-button>
-                <el-button type="primary" native-type="submit" :loading="loading_submit" v-if="form.token == null">Generar</el-button>
-            </div>
         </form>
+        <span slot="footer" class="dialog-footer">
+            <el-button class="second-buton" @click.prevent="close()">Cerrar</el-button>
+            <el-button type="primary" native-type="submit" :form="'dialog-form-' + _uid" :loading="loading_submit" v-if="form.token == null">Generar</el-button>
+        </span>
     </el-dialog>
 </template>
 

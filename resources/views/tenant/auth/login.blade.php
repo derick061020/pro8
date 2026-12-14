@@ -4,7 +4,7 @@
 <section class="auth auth__form-{{ $login->position_form }} {{ !$useLoginGlobal ? ' d-flex align-items-center justify-content-center' : '' }}">
     @include('tenant.auth.partials.side_left')
     <article class="auth__form {{ !$useLoginGlobal ? 'h-auto login-container px-5 py-4' : '' }}">
-        <form method="POST" action="{{ route('login') }}">
+        <form method="POST" action="{{ route('login', [], false) }}">
             @csrf
             @if ($useLoginGlobal)
                 @if (($login->logo ?? false) && $login->show_logo_in_form)
@@ -40,7 +40,7 @@
             <div class="form-group">
                 <label for="password" class="label-password">
                     Contraseña
-                    <a class="forgot-password d-none" href="{{ route('password.request') }}" tabindex="5">¿Olvidaste tu contraseña?</a>
+                    <a class="forgot-password d-none" href="{{ route('password.request', [], false) }}" tabindex="5">¿Olvidaste tu contraseña?</a>
                 </label>
                 <div class="position-relative">
                     <input type="password" name="password" id="password" placeholder="********" class="form-control hide-password {{ $errors->has('password') ? 'is-invalid' : '' }}">
@@ -58,15 +58,15 @@
                     <input name="remember" id="RememberMe" type="checkbox" {{ old('remember') ? 'checked' : '' }}>
                     <label class="m-0" for="RememberMe">Recordarme</label>
                 </div>
-                <a class="forgot-password-modern d-none" href="{{ route('password.request') }}" tabindex="5">¿Olvidaste tu contraseña?</a>
+                <a class="forgot-password-modern d-none" href="{{ route('password.request', [], false) }}" tabindex="5">¿Olvidaste tu contraseña?</a>
             </div>
 
-            <button type="submit" class="btn btn-signin btn-block">
+            <button type="submit" class="btn btn-signin btn-block" id="btnSignin">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-login-2 mr-1 icon-login d-none"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M9 8v-2a2 2 0 0 1 2 -2h7a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2"></path><path d="M3 12h13l-3 -3"></path><path d="M13 15l3 -3"></path></svg>
                 iniciar sesión
             </button>
             <div class="text-center p-4 password-down">
-                <a href="{{ route('password.request') }}" tabindex="5">¿Has olvidado tu contraseña?</a>
+                <a href="{{ route('password.request', [], false) }}" tabindex="5">¿Has olvidado tu contraseña?</a>
             </div>
             @include('tenant.auth.partials.socials')
         </form>
@@ -92,6 +92,21 @@
                 inputPassword.type = 'password';
                 inputPassword.classList.add('hide-password');
                 btnEye.innerHTML = '<i class="fa fa-eye"></i>'
+            }
+        });
+
+        var btnSignin = document.getElementById('btnSignin');
+        var btnSigninHtml = btnSignin.innerHTML;
+        btnSignin.form.addEventListener('submit', function () {
+            btnSignin.disabled = true;
+            btnSignin.style.pointerEvents = 'none';
+            btnSignin.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Ingresando...';
+        });
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                btnSignin.disabled = false;
+                btnSignin.style.pointerEvents = '';
+                btnSignin.innerHTML = btnSigninHtml;
             }
         });
     </script>

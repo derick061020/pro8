@@ -17,7 +17,10 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Http\Resources\Tenant\UserResource;
 use Illuminate\Support\Str;
+use App\Helpers\MozoAccessHelper;
 use Modules\Restaurant\Services\RestaurantStockService;
+use App\Services\CentrifugoService;
+use Hyn\Tenancy\Contracts\CurrentHostname;
 
 
 class RestaurantConfigurationController extends Controller
@@ -53,12 +56,20 @@ class RestaurantConfigurationController extends Controller
 
     public function tablesAndEnv()
     {
-        $tables = RestaurantTable::whereNotNull('environment')->get()->transform(function ($row) {
+        $tables = RestaurantTable::whereNotNull('environment')->get();
+
+        // Mesa principal de cada grupo en una sola consulta, no una por mesa agrupada
+        $group_ids = $tables->pluck('group_id')->filter()->unique()->values();
+        $main_table_by_group = $group_ids->isEmpty()
+            ? collect()
+            : RestaurantTableGroup::whereIn('id', $group_ids)->get()->keyBy('id');
+
+        $tables = $tables->transform(function ($row) use ($main_table_by_group) {
 
             // Verificar si es la mesa principal del grupo
             $isMainTable = false;
             if ($row->group_id) {
-                $group = RestaurantTableGroup::find($row->group_id);
+                $group = $main_table_by_group->get($row->group_id);
                 $isMainTable = $group && $group->main_table_id === $row->id;
             }
 
@@ -85,6 +96,7 @@ class RestaurantConfigurationController extends Controller
                 'order_status' => $row->order_status,
                 'is_paid' => (bool)$row->is_paid,
                 'delivery' => $row->delivery,
+                'opening_token' => $this->getOpeningToken($row),
             ];
         });
 
@@ -98,6 +110,50 @@ class RestaurantConfigurationController extends Controller
             'enabled_environment_4' => (object)['active' => (bool)$configuration->enabled_environment_4, 'tablesQuantity' => $configuration->tables_quantity_environment_4,'name'=> RestaurantTableEnv::where('id', 4)->pluck('name')->first()],
             'environments' => RestaurantTableEnv::where('active', true)->get()
         ];
+    }
+
+    /**
+     * Identifica la "sesión" actual de la mesa: cambia cada vez que se abre o se
+     * cierra. El cliente lo devuelve al guardar (expected_opening_token); si no coincide, su copia es de
+     * una apertura anterior (evento WebSocket perdido, equipo suspendido...).
+     */
+    private function getOpeningToken($table)
+    {
+        return $table->opening_date ? $table->opening_date->timestamp : null;
+    }
+
+    private function publishTablesUpdate(): void
+    {
+        $fqdn = app(CurrentHostname::class)?->fqdn ?? 'local';
+        app(CentrifugoService::class)->publish("restaurant:{$fqdn}", [
+            'event'   => 'tables-env-updated',
+            'payload' => $this->tablesAndEnv(),
+        ]);
+    }
+
+    /**
+     * Publica el snapshot de stock (cantidades disponibles por ítem) vía WebSocket.
+     * Pasa por RestaurantStockSync para salir en una sola publicación junto con
+     * los cambios de stock del mismo request (insumos, item_warehouse).
+     */
+    private function publishStockUpdate(): void
+    {
+        app(\Modules\Restaurant\Services\RestaurantStockSync::class)->requestPublish();
+    }
+
+    /**
+     * Publica el snapshot completo de la comanda vía WebSocket. getStatusItems
+     * vive en RestaurantItemOrderStatusController, se llama cross-controller.
+     */
+    private function publishCommandUpdate(): void
+    {
+        $fqdn = app(CurrentHostname::class)?->fqdn ?? 'local';
+        $data = app(\Modules\Restaurant\Http\Controllers\RestaurantItemOrderStatusController::class)
+            ->getStatusItems(0)['data'] ?? [];
+        app(CentrifugoService::class)->publish("restaurant:{$fqdn}", [
+            'event'   => 'command-items-updated',
+            'payload' => $data,
+        ]);
     }
 
     private function getTimeByDateOpening($date_opening = null)
@@ -129,18 +185,89 @@ class RestaurantConfigurationController extends Controller
     }
 
     /**
+     * Valida si el usuario de restaurante puede cerrar mesas según los switches
+     * (enabled_close_table para cajero/CAJA y enabled_close_table_mozo para MOZO).
+     * ADM y usuarios admin del tenant siempre pueden.
+     */
+    private function assertCanCloseTable(): void
+    {
+        $user = auth()->user();
+        if (!$user) {
+            abort(403, 'No autorizado para cerrar mesas.');
+        }
+
+        if (($user->type ?? null) === 'admin') {
+            return;
+        }
+
+        $roleCode = optional($user->restaurant_role)->code;
+        if ($roleCode === 'ADM') {
+            return;
+        }
+
+        $configuration = RestaurantConfiguration::first();
+        if (!$configuration) {
+            abort(403, 'No autorizado para cerrar mesas.');
+        }
+
+        if ($roleCode === 'MOZO') {
+            if (!$configuration->enabled_close_table_mozo) {
+                abort(403, 'El mozo no tiene permiso para cerrar mesas.');
+            }
+
+            return;
+        }
+
+        // CAJA y cualquier otro rol distinto de ADM/MOZO
+        if (!$configuration->enabled_close_table) {
+            abort(403, 'El cajero no tiene permiso para cerrar mesas.');
+        }
+    }
+
+    /**
      * guarda cada nueva configuración para utilizar en mozo
      */
     public function setConfiguration(Request $request)
     {
         $configuration = RestaurantConfiguration::first();
-        $configuration->fill($request->all());
+        $data = $request->except([
+            'printer_enabled',
+            'printer_host',
+            'printer_status',
+            'printer_public_ip',
+            'print_local_enabled',
+            'print_destination',
+            'printer_name_comanda',
+            'printer_name_documents',
+            'printer_name_precuenta',
+            'printer_per_area_enabled',
+        ]);
+
+        foreach ([
+            'enabled_close_table',
+            'enabled_close_table_mozo',
+            'enabled_command_waiter',
+            'enabled_pos_waiter',
+            'enabled_send_command',
+            'enabled_print_command',
+            'enabled_print_group_commands',
+            'enabled_printsend_command',
+            'menu_pos',
+            'menu_order',
+            'menu_tables',
+            'menu_bar',
+            'menu_kitchen',
+        ] as $boolKey) {
+            if (array_key_exists($boolKey, $data)) {
+                $data[$boolKey] = filter_var($data[$boolKey], FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+
+        $configuration->fill($data);
         if (!$configuration->menu_pos && !$configuration->menu_order && !$configuration->menu_tables) {
             $configuration->menu_pos = true;
         }
         $configuration->save();
-
-        $this->generateMesas();
 
         return [
             'success' => true,
@@ -150,47 +277,101 @@ class RestaurantConfigurationController extends Controller
     }
 
     /**
-     * Recrea las mesas manteniendo los labels existentes por ambiente.
-     * Si hay más mesas que antes, asigna labels numéricos nuevos.
-     * Si hay menos, solo se conservan los primeros labels existentes.
+     * Ajusta la cantidad de mesas de cada ambiente activo.
+     * Una mesa con pedido, agrupada o abierta se conserva.
      */
     private function generateMesas()
     {
-        // Obtener labels existentes por ambiente
-        $oldTables = RestaurantTable::all();
-        $labelsByEnv = [];
-        foreach ($oldTables as $table) {
-            $env = $table->environment;
-            if (!isset($labelsByEnv[$env])) {
-                $labelsByEnv[$env] = [];
-            }
-            $labelsByEnv[$env][] = $table->label;
-        }
-
-        // Eliminar todas las mesas y grupos
-        RestaurantTable::query()->delete();
-        RestaurantTableGroup::query()->delete();
-        RestaurantItemOrderStatus::query()->delete();
-
         $activeEnvironments = RestaurantTableEnv::where('active', true)->get();
+        $activeNames = $activeEnvironments->pluck('name')->filter()->values()->all();
+
+        $inactiveTables = empty($activeNames)
+            ? RestaurantTable::all()
+            : RestaurantTable::whereNotIn('environment', $activeNames)->orWhereNull('environment')->get();
+
+        foreach ($inactiveTables as $table) {
+            if (!$this->tableHasOpenOrder($table)) {
+                $this->deleteFreeTable($table);
+            }
+        }
 
         foreach ($activeEnvironments as $environment) {
-            $labels = isset($labelsByEnv[$environment->name]) ? $labelsByEnv[$environment->name] : [];
-            $total = (int)$environment->tables_quantity;
-            for ($i = 0; $i < $total; $i++) {
-                // Usar label existente si hay, si no, asignar uno nuevo numérico
-                $label = isset($labels[$i]) ? $labels[$i] : strval($i + 1);
-                RestaurantTable::create([
-                    'status' => 'available',
-                    'products' => [],
-                    'total' => 0,
-                    'personas' => 1,
-                    'label' => $label,
-                    'shape' => 'CUADRADO',
-                    'environment' => $environment->name,
-                ]);
+            $tables = RestaurantTable::where('environment', $environment->name)
+                ->orderBy('id')
+                ->get();
+            $total = (int) $environment->tables_quantity;
+
+            if ($tables->count() < $total) {
+                $usedLabels = $tables->pluck('label')->map(function ($label) {
+                    return (string) $label;
+                })->all();
+                $missing = $total - $tables->count();
+
+                for ($i = 0; $i < $missing; $i++) {
+                    $label = $this->nextTableLabel($usedLabels);
+                    $usedLabels[] = $label;
+                    RestaurantTable::create([
+                        'status' => 'available',
+                        'products' => [],
+                        'total' => 0,
+                        'personas' => 1,
+                        'label' => $label,
+                        'shape' => 'CUADRADO',
+                        'environment' => $environment->name,
+                    ]);
+                }
+            } elseif ($tables->count() > $total) {
+                $extra = $tables->count() - $total;
+                foreach ($tables->reverse() as $table) {
+                    if ($extra <= 0) {
+                        break;
+                    }
+                    if ($this->tableHasOpenOrder($table)) {
+                        continue;
+                    }
+                    $this->deleteFreeTable($table);
+                    $extra--;
+                }
             }
         }
+    }
+
+    private function tableHasOpenOrder(RestaurantTable $table)
+    {
+        if ($table->group_id || $table->opening_date) {
+            return true;
+        }
+
+        if ((float) $table->total > 0) {
+            return true;
+        }
+
+        if ((string) $table->status !== '' && (string) $table->status !== 'available') {
+            return true;
+        }
+
+        $products = $table->products;
+        if (is_object($products)) {
+            $products = (array) $products;
+        }
+
+        return is_array($products) && count($products) > 0;
+    }
+
+    private function deleteFreeTable(RestaurantTable $table)
+    {
+        RestaurantItemOrderStatus::where('table_id', $table->id)->delete();
+        $table->delete();
+    }
+
+    private function nextTableLabel(array $used)
+    {
+        $number = 1;
+        while (in_array((string) $number, $used, true)) {
+            $number++;
+        }
+
+        return (string) $number;
     }
 
     /**
@@ -214,7 +395,7 @@ class RestaurantConfigurationController extends Controller
      */
     public function getUsers()
     {
-        $users = User::orderBy('name')->where('type','<>','client')->get();
+        $users = User::orderBy('name')->where('type','<>','client')->with('restaurant_role')->get();
         $alls = $users->transform(function ($item) {
             return $item->getCollectionRestaurantData();
         });
@@ -222,6 +403,30 @@ class RestaurantConfigurationController extends Controller
         return [
             'success' => true,
             'data' => $alls
+        ];
+    }
+
+    public function generateMozoAccessLink(Request $request)
+    {
+        $request->validate([
+            'user_id' => 'required|integer',
+        ]);
+
+        $user = User::findOrFail($request->user_id);
+
+        if (!$user->restaurant_role_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'El usuario no tiene un rol de restaurante asignado.',
+            ], 422);
+        }
+
+        $helper = new MozoAccessHelper();
+        $url = $helper->generateLink($user);
+
+        return [
+            'success' => true,
+            'url' => $url,
         ];
     }
 
@@ -264,9 +469,12 @@ class RestaurantConfigurationController extends Controller
             'shape' => $request->shape ?? 'CUADRADO',
             'environment' => $request->environment,
             'waiter' => $request->waiter,
-            'order_status' => $request->order_status,
+            // La columna es NOT NULL con default 'pending': sin el campo el insert explícito de null daba 500
+            'order_status' => $request->order_status ?? 'pending',
             'delivery' => $request->delivery,
         ]);
+
+        $this->publishTablesUpdate();
 
         return [
             'success' => true,
@@ -274,7 +482,8 @@ class RestaurantConfigurationController extends Controller
             'data' => [
                 'id' => $table->id,
                 'status' => $table->status,
-                'products' => $table->products,
+                // El accessor devuelve un objeto ({} si está vacía): la respuesta documenta una lista
+                'products' => array_values((array) (json_decode($table->getAttributes()['products'] ?? '[]', true) ?: [])),
                 'total' => $table->total,
                 'personas' => $table->personas,
                 'cliente' => $table->cliente,
@@ -284,6 +493,7 @@ class RestaurantConfigurationController extends Controller
                 'waiter' => $table->waiter,
                 'order_status' => $table->order_status,
                 'delivery' => $table->delivery,
+                'opening_token' => $this->getOpeningToken($table),
             ],
         ];
     }
@@ -301,7 +511,42 @@ class RestaurantConfigurationController extends Controller
 
         $data['status'] = (count($data['products'])<1)?$data['status']:'notavailable';
 
+        // El cliente guarda la mesa completa. Si su copia es de una apertura anterior
+        // (la mesa se cerró o se volvió a ocupar desde otro equipo), guardarla pisaría
+        // el estado actual con el pedido viejo. Se valida con expected_opening_token y no
+        // con opening_token porque los clientes anteriores reenvían la mesa tal como la
+        // recibieron, sin actualizar ese campo; a ellos solo los cubre la validación de
+        // mesa cerrada de abajo.
+        if (array_key_exists('expected_opening_token', $request->all())
+            && (string) $request->input('expected_opening_token') !== (string) $this->getOpeningToken($table)) {
+            $this->publishTablesUpdate();
+
+            return [
+                'success' => false,
+                'stale' => true,
+                'message' => 'La mesa cambió en otro equipo. Se actualizaron los datos.',
+            ];
+        }
+
+        // Cerrar mesa: respetar switches de restaurante (cajero / mozo).
+        if (!empty($data['close'])) {
+            $this->assertCanCloseTable();
+        }
+
         $isDeliveryOrTakeaway = ($table->environment === 'Delivery' || $table->environment === 'Para Llevar');
+
+        // Una mesa cerrada solo se reabre con "open". Si llegan productos sin ese flag,
+        // es un cliente con datos desactualizados que reabriría la mesa con el pedido anterior.
+        $tableIsClosed = $table->status === 'available' && count((array) $table->products) === 0;
+        if (!$isDeliveryOrTakeaway && $tableIsClosed && count($data['products'] ?? []) > 0 && empty($data['open'])) {
+            $this->publishTablesUpdate();
+
+            return [
+                'success' => false,
+                'stale' => true,
+                'message' => 'La mesa ya fue cerrada. Actualice para continuar.',
+            ];
+        }
 
         if($isDeliveryOrTakeaway && $table->order_status === 'delivered' || $isDeliveryOrTakeaway && $data['order_status'] === 'deleted') {
             $table->delete();
@@ -311,13 +556,20 @@ class RestaurantConfigurationController extends Controller
                 $itemsToDelete->delete();
             }
 
+            // La mesa (delivery/takeaway) y sus órdenes se eliminaron → notificar a
+            // todas las pantallas para que se limpien (antes lo cubría el polling).
+            $this->publishTablesUpdate();
+            $this->publishCommandUpdate();
+
             return [
                 'success' => true,
                 'message' => 'Pedido finalizado, entrega realizada',
             ];
         }
 
-        if(isset($data['open'])&& $data['open']){
+        // "open" puede llegar repetido (el cliente lo conserva en su copia local):
+        // solo inicia la apertura si la mesa no tiene una en curso.
+        if(isset($data['open'])&& $data['open'] && (!$table->opening_date || $tableIsClosed)){
             $data['opening_date'] = Carbon::now();
         }
 
@@ -327,6 +579,7 @@ class RestaurantConfigurationController extends Controller
 
         $table->fill($data);
         $table->save();
+        $this->publishTablesUpdate();
 
         if ($table->group_id) {
             \Modules\Restaurant\Models\RestaurantTableGroup::where('id', $table->group_id)
@@ -378,11 +631,17 @@ class RestaurantConfigurationController extends Controller
             if ($ordersToRelease->isNotEmpty()) {
                 RestaurantItemOrderStatus::where('table_id', $id)->delete();
             }
+
+            // Se liberó stock reservado y se borraron las órdenes → notificar al
+            // POS (stock) y a la comanda (ítems) vía WebSocket.
+            $this->publishStockUpdate();
+            $this->publishCommandUpdate();
         }
 
         return [
             'success' => true,
             'message' => 'Mesa actualizada.',
+            'opening_token' => $this->getOpeningToken($table),
         ];
     }
 
@@ -392,6 +651,7 @@ class RestaurantConfigurationController extends Controller
         $table->label = $request->label ;
         $table->shape = $request->shape ;
         $table->save();
+        $this->publishTablesUpdate();
         return [
             'success' => true,
             'message' => 'Mesa actualizada con éxito.',
@@ -418,6 +678,7 @@ class RestaurantConfigurationController extends Controller
             'waiter' => $row->waiter,
             'order_status' => $row->order_status,
             'delivery' => $row->delivery,
+            'opening_token' => $this->getOpeningToken($row),
         ];
 
         return compact('table');
@@ -631,6 +892,7 @@ class RestaurantConfigurationController extends Controller
         // Toggle estado
         $table->is_active = !$table->is_active;
         $table->save();
+        $this->publishTablesUpdate();
 
         return response()->json([
             'success' => true,
@@ -713,6 +975,7 @@ class RestaurantConfigurationController extends Controller
         }
 
         $mesa->save();
+        $this->publishTablesUpdate();
 
         DB::connection('tenant')->commit();
 
@@ -779,6 +1042,7 @@ class RestaurantConfigurationController extends Controller
         $mesa->environment = $ambienteOriginal;
         $mesa->original_environment = null;
         $mesa->save();
+        $this->publishTablesUpdate();
 
         DB::connection('tenant')->commit();
 

@@ -1,0 +1,10 @@
+{
+  "label": "Gastos",
+  "icon": "cash-banknote-off",
+  "position": 34,
+  "link": {
+    "type": "generated-index",
+    "slug": "gastos",
+    "description": "Gastos diversos (servicios, alquileres, etc.) con sus pagos."
+  }
+}

@@ -35,7 +35,13 @@ class Plan extends Model
     ];
 
 
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
     protected $casts = [
+        'is_active' => 'boolean',
         'is_popular' => 'boolean',
         'establishments_unlimited' => 'boolean',
         'establishments_limit' => 'int',

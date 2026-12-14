@@ -3,7 +3,7 @@
         <div class="page-header pe-0">
             <h2><a href="/dashboard"><i class="fas fa-tachometer-alt"></i></a></h2>
             <ol class="breadcrumbs">
-                <li class="active"><span> Listado de cuentas bancarias </span></li>
+                <li class="active"><span> Destinos y orígenes de dinero </span></li>
             </ol>
             <div class="right-wrapper pull-right">
                 <button type="button" class="btn btn-custom btn-sm  mt-2 me-2" @click.prevent="clickCreate()"><i class="fa fa-plus-circle"></i> Nuevo</button>
@@ -11,7 +11,7 @@
         </div>
         <div class="card tab-content-default row-new">
             <!-- <div class="card-header bg-info">
-                <h3 class="my-0">Listado de cuentas bancarias</h3>
+                <h3 class="my-0">Destinos de cobro</h3>
             </div> -->
             <div class="card-body">
                 <div class="table-responsive">
@@ -20,6 +20,10 @@
                         <tr>
                             <th>#</th>
                             <th>Descripción</th>
+                            <th>Tipo</th>
+                            <th>Uso</th>
+                            <th>Sucursal</th>
+                            <th>Dónde se cuadra</th>
                             <th class="text-end">Número</th>
                             <!-- <th class="text-right">CCI</th> -->
                             <th class="text-end">Acciones</th>
@@ -28,7 +32,17 @@
                         <tbody>
                         <tr v-for="(row, index) in records">
                             <td>{{ index + 1 }}</td>
-                            <td>{{ row.description }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <img v-if="row.logo_url" :src="row.logo_url" alt="" class="destination-logo">
+                                    <span v-else class="destination-monogram" :style="{ backgroundColor: row.monogram_color }">{{ row.initials }}</span>
+                                    <span>{{ row.description }}</span>
+                                </div>
+                            </td>
+                            <td>{{ row.type_label }}</td>
+                            <td>{{ row.uses_label }}</td>
+                            <td>{{ row.establishment_label }}</td>
+                            <td class="text-muted">{{ row.reconciles_with }}</td>
                             <td class="text-end">{{ row.number }}</td>
                             <!-- <td class="text-right">{{ row.cci }}</td> -->
                             <td class="text-end">
@@ -52,6 +66,14 @@
         </div>
     </div>
 </template>
+
+<style scoped>
+.destination-logo { width: 26px; height: 26px; object-fit: contain; flex-shrink: 0; }
+.destination-monogram {
+    width: 26px; height: 26px; flex-shrink: 0; border-radius: 6px; color: #fff;
+    font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+}
+</style>
 
 <script>
 

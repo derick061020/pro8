@@ -80,13 +80,13 @@
                         </div>
 
                         <div class="col-lg-7 col-md-7 col-md-7 col-sm-12" style="margin-top:29px">
-                            <el-button class="submit me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
+                            <el-button class="me-2" type="primary" @click.prevent="getRecordsByFilter" :loading="loading_submit" icon="el-icon-search" >Buscar</el-button>
 
                             <template v-if="records.length>0">
 
                                 <!-- <el-button class="submit" type="danger"  icon="el-icon-tickets" @click.prevent="clickDownload('pdf')" >Exportar PDF</el-button> -->
 
-                                <el-button class="submit" type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportal Excel</el-button>
+                                <el-button type="success" @click.prevent="clickDownload('excel')"><i class="fa fa-file-excel" ></i>  Exportar Excel</el-button>
 
                             </template>
 
@@ -111,18 +111,25 @@
                         <tbody>
                             <slot v-for="(row, index) in records" :row="row" :index="customIndex(index)"></slot>
                         </tbody> 
+                        <!-- Ingresos y egresos por separado; el neto es ingresos - egresos -->
                         <tfoot v-if="resource == 'finances/global-payments'">
-                            <tr>
-                                <td colspan="9"></td>
-                                <td ><strong>Totales PEN</strong></td> 
-                                <td>{{totals.total_pen}}</td>
-                            </tr>
-                            <tr>
-                                <td colspan="9"></td>
-                                <td ><strong>Totales USD</strong></td> 
-                                <td>{{totals.total_usd}}</td>
-
-                            </tr>
+                            <template v-for="currency in footerCurrencies">
+                                <tr :key="`in-${currency}`">
+                                    <td colspan="9"></td>
+                                    <td><strong>Ingresos {{ currency.toUpperCase() }}</strong></td>
+                                    <td>{{ formatDecimal(totals[`input_${currency}`]) }}</td>
+                                </tr>
+                                <tr :key="`out-${currency}`">
+                                    <td colspan="9"></td>
+                                    <td><strong>Egresos {{ currency.toUpperCase() }}</strong></td>
+                                    <td>{{ formatDecimal(totals[`output_${currency}`]) }}</td>
+                                </tr>
+                                <tr :key="`net-${currency}`">
+                                    <td colspan="9"></td>
+                                    <td><strong>Neto {{ currency.toUpperCase() }}</strong></td>
+                                    <td><strong>{{ formatDecimal(totals[`total_${currency}`]) }}</strong></td>
+                                </tr>
+                            </template>
                         </tfoot>
                     </table>
                     <div>
@@ -149,8 +156,10 @@
 
     import moment from 'moment'
     import queryString from 'query-string'
+    import { decimalQuantity } from '@mixins/decimal-quantity'
 
     export default {
+        mixins: [decimalQuantity],
         props: {
             resource: String,
             applyCustomer: { type : Boolean, required: false, default: false},
@@ -189,6 +198,12 @@
             }
         },
         computed: {
+            // Soles siempre; dólares solo si hay movimientos en esa moneda
+            footerCurrencies() {
+                const t = this.totals || {}
+                const hasUsd = Number(t.input_usd || 0) !== 0 || Number(t.output_usd || 0) !== 0
+                return hasUsd ? ['pen', 'usd'] : ['pen']
+            },
         },
         created() {
             this.initForm()
@@ -234,7 +249,11 @@
             initTotals(){
 
                 this.totals = {
+                    input_pen : 0,
+                    output_pen : 0,
                     total_pen : 0,
+                    input_usd : 0,
+                    output_usd : 0,
                     total_usd : 0,
                 }
 
@@ -271,7 +290,7 @@
 
                         })
                         .catch(error => {
-                            this.$message.error(`Ocurrión un error: ${error.response.data.message}`)
+                            this.$message.error(`Ocurrió un error: ${error.response.data.message}`)
                         })
                         .then(()=>{
                             this.loading = false
@@ -305,7 +324,12 @@
                     this.records = response.data.data
                     this.pagination = response.data.meta
                     this.pagination.per_page = parseInt(response.data.meta.per_page)
-                    this.getTotals(response.data.data)
+                    // Totales de todo el filtro calculados en el servidor; si no llegan, se suma la página
+                    if (response.data.totals) {
+                        this.totals = response.data.totals
+                    } else {
+                        this.getTotals(response.data.data)
+                    }
                     this.loading_submit = false
                 });
 
@@ -313,9 +337,18 @@
             },
             getTotals(records){
 
+                // Respaldo si el servidor no envía totales: misma regla sobre la página
                 this.initTotals()
-                this.totals.total_pen = _.round(_.sumBy(_.filter(records, {currency_type_id : 'PEN'}), (row) => { return parseFloat(row.total) }), 2)
-                this.totals.total_usd = _.round(_.sumBy(_.filter(records, {currency_type_id : 'USD'}), (row) => { return parseFloat(row.total) }), 2)
+                const sum = (currency, movement) => _.round(_.sumBy(
+                    _.filter(records, {currency_type_id: currency, type_movement: movement}),
+                    (row) => parseFloat(row.total) || 0
+                ), 2)
+                ;['PEN', 'USD'].forEach((currency) => {
+                    const key = currency.toLowerCase()
+                    this.totals[`input_${key}`] = sum(currency, 'input')
+                    this.totals[`output_${key}`] = sum(currency, 'output')
+                    this.totals[`total_${key}`] = _.round(this.totals[`input_${key}`] - this.totals[`output_${key}`], 2)
+                })
  
             },
             getQueryParameters() {

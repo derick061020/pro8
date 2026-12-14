@@ -1,5 +1,1 @@
-var block0 = {};
-const _sfc_main = {};
-if (typeof block0 === "function")
-  block0(_sfc_main);
-export { _sfc_main as default };
+var f={};const o={};typeof f=="function"&&f(o);export{o as default};

@@ -29,9 +29,11 @@ trait KardexTrait
     }
 
     public function updateStock($item_id, $quantity, $is_sale){
-        
-        $item = Item::find($item_id);
-        /* dd($item); */
+
+        // Lectura con bloqueo: dentro de la transacción de emisión una lectura
+        // normal devuelve la foto inicial (REPEATABLE READ) y, al guardar el
+        // stock recalculado, pisaba el movimiento de otra venta simultánea.
+        $item = Item::query()->setEagerLoads([])->whereKey($item_id)->lockForUpdate()->first();
         $item->stock = ($is_sale) ? $item->stock - $quantity : $item->stock + $quantity;
         $item->save();
 

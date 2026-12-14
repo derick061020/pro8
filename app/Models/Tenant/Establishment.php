@@ -2,6 +2,7 @@
 
 namespace App\Models\Tenant;
 
+use App\Models\Tenant\Catalogs\Cache\CachesCatalogQueries;
 use App\Models\Tenant\Catalogs\Country;
 use App\Models\Tenant\Catalogs\Department;
 use App\Models\Tenant\Catalogs\District;
@@ -12,6 +13,11 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class Establishment extends ModelTenant
 {
+    use CachesCatalogQueries;
+
+    protected $catalogCacheTtl = 3600;
+    protected $catalogCacheEagerLoads = true; // $with apunta a catálogos (ubigeo)
+
     protected $with = ['country', 'department', 'province', 'district'];
     protected $fillable = [
         'description',

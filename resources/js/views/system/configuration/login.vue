@@ -100,7 +100,11 @@
               </div>
               <div class="col-6 col-md-6">
                 <ImageBgUpload type="logo" :config="configuration.login"></ImageBgUpload>
-              </div>                                      
+              </div>
+              <div class="col-12 mt-3">
+                <h4 class="mt-2">Favicon</h4>
+                <FaviconUpload :initial-url="configuration.favicon_url"></FaviconUpload>
+              </div>
             </div>
             <div class="col-12 pb-4">
               <h4 class="mt-2">Redes Sociales y Enlaces Externos</h4>
@@ -138,7 +142,7 @@
               :disabled="loading"
               @click="onSubmit"
               type="primary"
-              >GUARDAR</el-button
+              >Guardar</el-button
             >
           </div>
         </div>
@@ -154,10 +158,12 @@
 </style>
 <script>
 import ImageBgUpload from "./UploadBgImage.vue";
+import FaviconUpload from "./FaviconUpload.vue";
 
 export default {
   components: {
     ImageBgUpload,
+    FaviconUpload,
   },
   props: ["configuration"],
   data() {

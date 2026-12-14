@@ -33,10 +33,10 @@ if (!function_exists('func_str_to_lower_utf8')) {
 if (!function_exists('func_filter_items')) {
     function func_filter_items($query, $text)
     {
-        $text_array = explode(' ', $text);
+        // Cada palabra debe estar en text_filter, en cualquier orden (ver ItemTextFilterService)
+        $text_array = preg_split('/\s+/', trim((string) $text), -1, PREG_SPLIT_NO_EMPTY);
         foreach ($text_array as $txt) {
-            $trim_txt = trim($txt);
-            $query->where('text_filter', 'like', "%$trim_txt%");
+            $query->where('text_filter', 'like', "%$txt%");
         }
 
         return $query;
@@ -142,6 +142,7 @@ if (!function_exists('func_get_identity_document_types')) {
 
         $identity_document_types = IdentityDocumentType::query()
             ->where('active', true)
+            ->orderByPersonPriority()
             ->get();
 
         Cache::put('identity_document_types', $identity_document_types, 1440);
@@ -171,6 +172,88 @@ if (!function_exists('func_is_windows')) {
     function func_is_windows()
     {
         return strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
+    }
+}
+
+if (!function_exists('func_unit_type_display_mode')) {
+    /**
+     * Devuelve el modo configurado para mostrar la unidad de medida
+     * (configurations.unit_type_display): 'code', 'symbol' o 'description'.
+     * Si no puede resolverse (columna aún no migrada, sin conexión tenant),
+     * devuelve 'code'.
+     *
+     * @return string
+     */
+    function func_unit_type_display_mode()
+    {
+        static $cache = [];
+
+        try {
+            $tenant = \Illuminate\Support\Facades\DB::connection('tenant')->getDatabaseName();
+        } catch (\Throwable $e) {
+            return 'code';
+        }
+
+        if (!isset($cache[$tenant])) {
+            try {
+                $cache[$tenant] = \App\Models\Tenant\Configuration::query()->value('unit_type_display') ?: 'code';
+            } catch (\Throwable $e) {
+                $cache[$tenant] = 'code';
+            }
+        }
+
+        return $cache[$tenant];
+    }
+}
+
+if (!function_exists('func_unit_type_display')) {
+    /**
+     * Devuelve la unidad de medida formateada según la configuración del tenant
+     * (unit_type_display): 'code' => código SUNAT (NIU), 'symbol' => símbolo (UND),
+     * 'description' => nombre completo (Unidades). Si no puede resolverse
+     * (catálogo incompleto, columna aún no migrada, sin conexión tenant),
+     * devuelve el código tal cual.
+     *
+     * @param string|null $unit_type_id
+     * @return string|null
+     */
+    function func_unit_type_display($unit_type_id)
+    {
+        if ($unit_type_id === null || trim((string) $unit_type_id) === '') {
+            return $unit_type_id;
+        }
+
+        $mode = func_unit_type_display_mode();
+        if ($mode === 'code') {
+            return $unit_type_id;
+        }
+
+        static $cache = [];
+
+        try {
+            $tenant = \Illuminate\Support\Facades\DB::connection('tenant')->getDatabaseName();
+        } catch (\Throwable $e) {
+            return $unit_type_id;
+        }
+
+        if (!isset($cache[$tenant])) {
+            try {
+                $cache[$tenant] = \App\Models\Tenant\Catalogs\UnitType::query()
+                    ->get(['id', 'symbol', 'description'])
+                    ->keyBy('id');
+            } catch (\Throwable $e) {
+                $cache[$tenant] = collect();
+            }
+        }
+
+        $unit = $cache[$tenant]->get(trim((string) $unit_type_id));
+        if (!$unit) {
+            return $unit_type_id;
+        }
+
+        $value = $mode === 'symbol' ? $unit->symbol : $unit->description;
+
+        return $value ?: $unit_type_id;
     }
 }
 

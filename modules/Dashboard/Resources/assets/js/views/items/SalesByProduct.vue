@@ -132,7 +132,7 @@
                                                 <td>{{ row.internal_id }}</td>
                                                 <td>{{ row.description }}</td>
                                                 <td class="text-right">{{ row.move_quantity }}</td>
-                                                <td class="text-right">{{ row.total }}</td>
+                                                <td class="text-right">{{ formatDecimal(row.total) }}</td>
                                             </tr>
                                         </template>
                                     </tbody>
@@ -157,8 +157,10 @@
 
 import LoaderGraph from "../../components/loaders/l-graph.vue";
 import queryString from 'query-string'
+import { decimalQuantity } from '@mixins/decimal-quantity'
 
 export default {
+    mixins: [decimalQuantity],
     components: { LoaderGraph },
     data() {
         return {

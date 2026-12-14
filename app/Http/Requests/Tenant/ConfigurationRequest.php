@@ -18,6 +18,7 @@ class ConfigurationRequest extends FormRequest
             'send_auto' => ['required', 'boolean'],
             'cron' => ['required', 'boolean'],
             'decimal_quantity' => ['required', 'integer'],
+            'default_discount_input_type' => ['sometimes', 'required', Rule::in(['amount', 'percentage'])],
 
 
             // 'subtotal_account' => ['required'],

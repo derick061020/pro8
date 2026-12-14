@@ -1,0 +1,21 @@
+---
+title: "Finanzas"
+sidebar_position: 3
+slug: "/novedades/finanzas"
+description: "Novedades de Pro 9 en Finanzas: 9 cambios con su fecha y tipo."
+---
+
+<!-- Página generada por php artisan docs:novedades-build. Edita resources/docs/novedades/_data/ y vuelve a generarla. -->
+
+# Finanzas
+
+<p class="nov-lead">9 cambios: <span class="nov-summary"><span class="nov-count nov-count--new">2 nuevos</span> · <span class="nov-count nov-count--tweak">1 mejora</span> · <span class="nov-count nov-count--fix">6 correcciones</span></span></p>
+
+<div class="nov-filters" data-nov-filters><div class="nov-filters__types" role="group" aria-label="Filtrar por tipo de cambio"><button type="button" class="nov-chip is-active" data-nov-type="">Todos<span>9</span></button><button type="button" class="nov-chip" data-nov-type="new"><i class="nov-dot nov-dot--new"></i>Nuevo<span>2</span></button><button type="button" class="nov-chip" data-nov-type="tweak"><i class="nov-dot nov-dot--tweak"></i>Mejora<span>1</span></button><button type="button" class="nov-chip" data-nov-type="fix"><i class="nov-dot nov-dot--fix"></i>Corrección<span>6</span></button></div></div><p class="nov-empty" data-nov-empty hidden>No hay cambios con estos filtros.</p>
+
+<section class="nov-group" data-nov-group><h2>Noviembre 2026</h2><ul class="nov-list"><li class="nov-item" data-type="fix" data-module="finanzas"><span class="nov-badge nov-badge--fix">Corrección</span><span class="nov-item__text">Gastos diversos se abre con el módulo Finanzas aunque no tengas Compras, y Nuevo comprobante sin caja abierta ya no queda en un bucle</span><span class="nov-item__meta"><time datetime="2026-11-19">19 nov</time></span></li><li class="nov-item" data-type="fix" data-module="finanzas"><span class="nov-badge nov-badge--fix">Corrección</span><span class="nov-item__text">Cuentas por cobrar indica cuando la penalidad no está activada</span><span class="nov-item__meta"><time datetime="2026-11-10">10 nov</time></span></li><li class="nov-item" data-type="fix" data-module="finanzas"><span class="nov-badge nov-badge--fix">Corrección</span><span class="nov-item__text">Ingresos y egresos por método de pago sin filas vacías ni saldo inicial</span><span class="nov-item__meta"><time datetime="2026-11-09">9 nov</time></span></li><li class="nov-item" data-type="fix" data-module="finanzas"><span class="nov-badge nov-badge--fix">Corrección</span><span class="nov-item__text">Cuotas del préstamo cuadran con el total y solo cuentas bancarias</span><span class="nov-item__meta"><time datetime="2026-11-09">9 nov</time></span></li><li class="nov-item" data-type="fix" data-module="finanzas"><span class="nov-badge nov-badge--fix">Corrección</span><span class="nov-item__text">El número de préstamo bancario admite letras</span><span class="nov-item__meta"><time datetime="2026-11-09">9 nov</time></span></li><li class="nov-item" data-type="fix" data-module="finanzas"><span class="nov-badge nov-badge--fix">Corrección</span><span class="nov-item__text">La lista de préstamos bancarios daba error 500 con al menos un préstamo</span><span class="nov-item__meta"><time datetime="2026-11-09">9 nov</time></span></li><li class="nov-item" data-type="new" data-module="finanzas"><span class="nov-badge nov-badge--new">Nuevo</span><span class="nov-item__text">F. Vencimiento muestra la duración del crédito y F. Límite de Pago la cuota que corresponde, con mejoras en el pago de cuotas</span><span class="nov-item__meta"><time datetime="2026-11-09">9 nov</time></span></li></ul></section>
+
+<section class="nov-group" data-nov-group><h2>Octubre 2026</h2><ul class="nov-list"><li class="nov-item" data-type="tweak" data-module="finanzas"><span class="nov-badge nov-badge--tweak">Mejora</span><span class="nov-item__text">Cuentas por cobrar: filtro por todas las sucursales</span><span class="nov-item__meta"><time datetime="2026-10-30">30 oct</time></span></li></ul></section>
+
+<section class="nov-group" data-nov-group><h2>Septiembre 2026</h2><ul class="nov-list"><li class="nov-item" data-type="new" data-module="finanzas"><span class="nov-badge nov-badge--new">Nuevo</span><span class="nov-item__text">Cuenta bancaria en soles por defecto</span><span class="nov-item__meta"><time datetime="2026-09-11">11 sep</time></span></li></ul></section>
+
