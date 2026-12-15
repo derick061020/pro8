@@ -487,10 +487,6 @@
          */
         private function isHotelChannel()
         {
-            if (app()->runningInConsole()) {
-                return false;
-            }
-
             return request()->is('hotels/*')
                 || str_contains((string) request()->headers->get('referer', ''), '/hotels/');
         }
