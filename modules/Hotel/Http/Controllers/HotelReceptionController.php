@@ -300,6 +300,62 @@ class HotelReceptionController extends Controller
     }
 
     /**
+     * Habitaciones ocupadas desde que se abrió la caja del usuario, con lo
+     * pagado y lo que deben (pedido de Junior, 2026-12-14). Incluye las que ya
+     * salieron en ese turno.
+     */
+    public function occupiedSummary()
+    {
+        $user = auth()->user();
+        $cash = \App\Models\Tenant\Cash::where('user_id', $user->id)->where('state', true)
+            ->orderByDesc('id')->first();
+
+        $since = $cash
+            ? Carbon::parse($cash->date_opening . ' ' . ($cash->time_opening ?: '00:00:00'))
+            : Carbon::today();
+
+        $rents = HotelRent::with(['room', 'items'])
+            ->where('establishment_id', $user->establishment_id)
+            ->where('is_reserve', false)
+            ->whereRaw("TIMESTAMP(input_date, COALESCE(input_time, '00:00:00')) >= ?", [$since->format('Y-m-d H:i:s')])
+            ->orderBy('input_date')->orderBy('input_time')
+            ->get();
+
+        $rows = $rents->map(function (HotelRent $rent) {
+            $this->attachRentBalances($rent);
+            $customer = $rent->customer ?: (object) [];
+            $debt = max(0, round((float) $rent->total_debt, 2));
+
+            return [
+                'id'         => $rent->id,
+                'room'       => optional($rent->room)->name,
+                'customer'   => $customer->name ?? '-',
+                'number'     => $customer->number ?? '',
+                'input'      => trim($rent->input_date . ' ' . substr((string) $rent->input_time, 0, 5)),
+                'output'     => trim($rent->output_date . ' ' . substr((string) $rent->output_time, 0, 5)),
+                'in_house'   => $rent->status !== 'FINALIZADO',
+                'total'      => round((float) $rent->total_items + (float) ($rent->arrears ?? 0), 2),
+                'paid'       => round((float) $rent->total_paid, 2),
+                'debt'       => $debt,
+                'is_paid'    => $debt <= 0.009,
+            ];
+        })->values();
+
+        return [
+            'since'   => $since->format('d/m/Y H:i'),
+            'has_cash'=> (bool) $cash,
+            'rows'    => $rows,
+            'totals'  => [
+                'rooms' => $rows->count(),
+                'paid_rooms' => $rows->where('is_paid', true)->count(),
+                'total' => round($rows->sum('total'), 2),
+                'paid'  => round($rows->sum('paid'), 2),
+                'debt'  => round($rows->sum('debt'), 2),
+            ],
+        ];
+    }
+
+    /**
      * Calcula y adjunta al rent los totales de items, pagos netos y deuda
      * usando la misma fórmula que Checkout.vue (onCalculatePaidAndDebts):
      *

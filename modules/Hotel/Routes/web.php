@@ -69,6 +69,10 @@ use Illuminate\Support\Facades\Route;
         Route::post('rooms/{id}/rates/store', 'HotelRoomController@addRateToRoom');
         Route::delete('rooms/{id}/rates/{rateId}/delete', 'HotelRoomController@deleteRoomRate');
 
+        // Configuración → Hotel: ingreso de madrugada (salida el mismo día)
+        Route::get('settings/dawn-checkin', 'HotelCheckinSettingsController@record');
+        Route::post('settings/dawn-checkin', 'HotelCheckinSettingsController@store');
+
         Route::prefix('reception')->group(function () {
             /**
             hotels/reception
@@ -88,6 +92,8 @@ use Illuminate\Support\Facades\Route;
             hotels/reception/{id}/rent/observations
               */
             Route::get('', 'HotelReceptionController@index')->name('tenant.hotels.index');
+            // Ocupadas desde que se abrió la caja, pagado / debe
+            Route::get('occupied-summary', 'HotelReceptionController@occupiedSummary');
             Route::get('/data', 'HotelReceptionController@data');
             Route::post('/search', 'HotelReceptionController@searchRooms');
             Route::get('/tables', 'HotelRentController@tables');

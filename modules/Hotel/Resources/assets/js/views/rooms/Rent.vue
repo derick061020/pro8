@@ -916,6 +916,8 @@ export default {
             recordItem: null,
             payment_method_types: [],
             payment_destinations: [],
+            // Ingreso de madrugada (Configuración → Hotel): {enabled, from, to, checkout}
+            dawn_checkin: null,
             resource_documents: "sale-notes",
             document: {
                 payments: [],
@@ -1255,7 +1257,9 @@ export default {
                 // Misma fecha de entrada y salida => mínimo 1 día.
                 const checkIn = moment(this.form.input_date, 'YYYY-MM-DD').startOf('day');
                 const checkOut = moment(this.form.output_date, 'YYYY-MM-DD').startOf('day');
-                const days = checkOut.diff(checkIn, 'days');
+                let days = checkOut.diff(checkIn, 'days');
+                // Ingreso de madrugada: salir el mismo día ya es 1 noche.
+                if (this.isDawnCheckin()) days += 1;
                 newDuration = Math.max(1, days);
             }
 
@@ -1891,6 +1895,17 @@ export default {
             // Si hay un adelanto abonado en la reserva, sólo se cobra el saldo.
             this.form.rent_payment.payment = this.saldoPendiente
         },
+        /**
+         * ¿El ingreso cae en el horario de madrugada? (Configuración → Hotel)
+         * Por defecto de 00:00 a 04:59: la salida es ese mismo día a las 11:00.
+         */
+        isDawnCheckin() {
+            const d = this.dawn_checkin;
+            if (!d || !d.enabled || this.form.rental_period_type !== 'day') return false;
+            const t = String(this.form.input_time || '').slice(0, 5);
+            if (!/^\d{2}:\d{2}$/.test(t)) return false;
+            return t >= d.from && t <= d.to;
+        },
         onUpdateOutputDate() {
             if (!this.form.input_date) return;
 
@@ -1906,6 +1921,9 @@ export default {
                 checkOut = checkIn.clone().add(duration, 'hours');
             } else if (this.form.rental_period_type === 'month') {
                 checkOut = checkIn.clone().add(duration, 'months');
+            } else if (this.isDawnCheckin()) {
+                // Ingreso de madrugada: la primera noche termina ese mismo día.
+                checkOut = checkIn.clone().add(duration - 1, 'days');
             } else {
                 checkOut = checkIn.clone().add(duration, 'days');
             }
@@ -1914,9 +1932,10 @@ export default {
             // recalcular la cantidad (manteniendo intacto el valor del stepper).
             this._skipDurationSync = true;
             this.form.output_date = checkOut.format('YYYY-MM-DD');
-            // Para renta por día, usar siempre 12:00 como hora de salida.
+            // Para renta por día, usar siempre 12:00 como hora de salida (o la
+            // hora configurada si el ingreso es de madrugada).
             this.form.output_time = this.form.rental_period_type === 'day'
-                ? '12:00'
+                ? (this.isDawnCheckin() ? this.dawn_checkin.checkout : '12:00')
                 : checkOut.format('HH:mm');
             this.$nextTick(() => { this._skipDurationSync = false; });
         },
@@ -2011,6 +2030,10 @@ export default {
             await this.$http
                 .get("/hotels/reception/tables")
                 .then((response) => {
+                    this.dawn_checkin = response.data.dawn_checkin || null;
+                    if (this.isDawnCheckin() && !this.reservation && !this.isEditMode) {
+                        this.$nextTick(() => this.onUpdateOutputDate());
+                    }
                     this.customers = response.data.customers;
                     this.configuration = response.data.configuration
 

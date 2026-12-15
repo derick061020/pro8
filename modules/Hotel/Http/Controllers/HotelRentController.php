@@ -1751,7 +1751,9 @@ class HotelRentController extends Controller
 			'customers' => $customers,
 			'configuration' => $configuration,
 			'payment_method_types' => $payment_method_types,
-			'payment_destinations' => $payment_destinations
+			'payment_destinations' => $payment_destinations,
+			// Ingreso de madrugada: salida el mismo día (Configuración → Hotel)
+			'dawn_checkin' => HotelCheckinSettingsController::current(),
 		], 200);
 	}
 

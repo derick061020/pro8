@@ -2816,6 +2816,15 @@
                         </div>
                     </el-tab-pane>
 
+                    <el-tab-pane class="mb-3" name="hotel" :lazy="true">
+                        <span slot="label">Hotel</span>
+                        <div class="row switch-configuration-container">
+                            <div class="col-12 pb-3">
+                                <HotelCheckinConfig />
+                            </div>
+                        </div>
+                    </el-tab-pane>
+
                     <el-tab-pane class="mb-3" name="whatsapp" :lazy="true">
                         <span slot="label"><i class="fab fa-whatsapp"></i> WhatsApp</span>
                         <div class="row switch-configuration-container">
@@ -3645,6 +3654,7 @@ import SessionLifetime from '@viewsModuleLevelAccess/configurations/SessionLifet
 import PriceLabelsManager from './partials/price_labels_manager.vue';
 import DeletePasswordConfig from './partials/delete_password.vue';
 import WhatsappEvolutionConfig from './partials/whatsapp_evolution.vue';
+import HotelCheckinConfig from './partials/hotel_checkin.vue';
 import PrintConfig from '../../../../../modules/Restaurant/Resources/assets/js/views/configuration/partials/print-config.vue';
 import { buhoprinter } from '@mixins/buhoprinter';
 import { collectableMethods } from '../../../helpers/payment-destinations';
@@ -3667,7 +3677,8 @@ export default {
         PriceLabelsManager,
         PrintConfig,
         DeletePasswordConfig,
-        WhatsappEvolutionConfig
+        WhatsappEvolutionConfig,
+        HotelCheckinConfig
     },
     mixins: [buhoprinter],
     computed: {

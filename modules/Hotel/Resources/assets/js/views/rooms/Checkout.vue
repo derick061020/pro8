@@ -2639,21 +2639,29 @@ export default {
             // `reference` y destino, para que la boleta/factura refleje los
             // métodos reales.
             const newTotal = parseFloat(this.document.total) || 0;
+            // Nota de venta: solo lleva lo que el huésped pagó de verdad (los
+            // pagos del hotel, que traen id). La fila sin id que el checkout
+            // agrega por la deuda es solo de relleno. Si falta pagar, la nota
+            // queda "Pendiente" (como en la pro7); antes se estiraban los pagos
+            // al total y salía "Pagado" sin estarlo.
+            const isSaleNoteDoc = this.document.document_type_id === '80';
             const paymentsToRescale = (savedPayments || []).filter(
-                p => parseFloat(p.payment) > 0 || parseFloat(p.change) > 0
+                p => (parseFloat(p.payment) > 0 || parseFloat(p.change) > 0) && (!isSaleNoteDoc || p.id)
             );
             const originalSum = _.sumBy(paymentsToRescale, p => parseFloat(p.payment) || 0);
 
-            if (paymentsToRescale.length > 0 && newTotal > 0) {
-                // Distribuir newTotal proporcionalmente. Cualquier residuo de
+            const targetTotal = isSaleNoteDoc ? Math.min(newTotal, originalSum) : newTotal;
+
+            if (paymentsToRescale.length > 0 && targetTotal > 0) {
+                // Distribuir el total proporcionalmente. Cualquier residuo de
                 // redondeo lo absorbe el último pago para que la suma sea
                 // exacta y cuadre contra el total de la boleta.
-                let remaining = newTotal;
+                let remaining = targetTotal;
                 this.document.payments = paymentsToRescale.map((p, idx) => {
                     const isLast = idx === paymentsToRescale.length - 1;
                     let amount = originalSum > 0
-                        ? (parseFloat(p.payment) * newTotal) / originalSum
-                        : (isLast ? newTotal : 0);
+                        ? (parseFloat(p.payment) * targetTotal) / originalSum
+                        : (isLast ? targetTotal : 0);
                     amount = _.round(amount, 2);
                     if (isLast) {
                         amount = _.round(remaining, 2);
@@ -2672,7 +2680,12 @@ export default {
                 }).filter(p => parseFloat(p.payment) > 0);
             }
 
-            if (this.document.payments.length === 0 && newTotal > 0) {
+            // Sin pagos: la nota de venta queda pendiente (sin pago inventado).
+            if (isSaleNoteDoc && paymentsToRescale.length === 0) {
+                this.document.payments = [];
+            }
+
+            if (!isSaleNoteDoc && this.document.payments.length === 0 && newTotal > 0) {
                 const cash = _.find(this.paymentDestinations, { id: 'cash' });
                 this.document.payments.push({
                     id: null,

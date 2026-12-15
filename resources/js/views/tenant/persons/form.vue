@@ -76,6 +76,36 @@
                             </div>
                         </div>
 
+                        <div class="row mt-3 section-header">
+                            <div class="col-12">
+                                <h5 class="section-title">Datos generales</h5>
+                                <p class="section-subtitle">Nombre y datos comerciales del {{ personLabel }}</p>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div :class="{'has-danger': errors.name}"
+                                     class="form-group">
+                                    <label class="control-label">Nombre <span class="text-danger">*</span></label>
+                                    <el-input v-model="form.name"
+                                              dusk="name"></el-input>
+                                    <small v-if="errors.name"
+                                           class="form-control-feedback"
+                                           v-text="errors.name[0]"></small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div :class="{'has-danger': errors.trade_name}"
+                                     class="form-group">
+                                    <label class="control-label">Nombre comercial</label>
+                                    <el-input v-model="form.trade_name"
+                                              dusk="trade_name"></el-input>
+                                    <small v-if="errors.trade_name"
+                                           class="form-control-feedback"
+                                           v-text="errors.trade_name[0]"></small>
+                                </div>
+                            </div>
+                        </div>
                         <!-- Establecimientos SUNAT (solo con token ApiPeru y RUC consultado) -->
                         <div v-if="canQueryEstablishments" class="row mt-2">
                             <div class="col-12 text-end">
@@ -136,33 +166,28 @@
                             </div>
                         </div>
 
-                        <div class="row mt-3 section-header">
-                            <div class="col-12">
-                                <h5 class="section-title">Datos generales</h5>
-                                <p class="section-subtitle">Nombre y datos comerciales del {{ personLabel }}</p>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div :class="{'has-danger': errors.name}"
-                                     class="form-group">
-                                    <label class="control-label">Nombre <span class="text-danger">*</span></label>
-                                    <el-input v-model="form.name"
-                                              dusk="name"></el-input>
-                                    <small v-if="errors.name"
-                                           class="form-control-feedback"
-                                           v-text="errors.name[0]"></small>
+                        <!-- Estado SUNAT (antes en Avanzado): arriba de Guardar/Cancelar -->
+                        <div class="row mt-3">
+                            <div v-if="form.state" class="col-md-6">
+                                <div class="form-group">
+                                    <label class="control-label">Estado del Contribuyente</label>
+                                    <template v-if="form.state == 'ACTIVO'">
+                                        <el-alert :closable="false" :title="`${form.state}`" show-icon type="success"></el-alert>
+                                    </template>
+                                    <template v-else>
+                                        <el-alert :closable="false" :title="`${form.state}`" show-icon type="error"></el-alert>
+                                    </template>
                                 </div>
                             </div>
-                            <div class="col-md-6">
-                                <div :class="{'has-danger': errors.trade_name}"
-                                     class="form-group">
-                                    <label class="control-label">Nombre comercial</label>
-                                    <el-input v-model="form.trade_name"
-                                              dusk="trade_name"></el-input>
-                                    <small v-if="errors.trade_name"
-                                           class="form-control-feedback"
-                                           v-text="errors.trade_name[0]"></small>
+                            <div v-if="form.condition" class="col-md-6">
+                                <div class="form-group">
+                                    <label class="control-label">Condición del Contribuyente</label>
+                                    <template v-if="form.condition == 'HABIDO'">
+                                        <el-alert :closable="false" :title="`${form.condition}`" show-icon type="success"></el-alert>
+                                    </template>
+                                    <template v-else>
+                                        <el-alert :closable="false" :title="`${form.condition}`" show-icon type="error"></el-alert>
+                                    </template>
                                 </div>
                             </div>
                         </div>
@@ -770,30 +795,6 @@
                             </div>
                         </div>
 
-                        <div class="row mt-3">
-                            <div v-if="form.state" class="col-md-6">
-                                <div class="form-group">
-                                    <label class="control-label">Estado del Contribuyente</label>
-                                    <template v-if="form.state == 'ACTIVO'">
-                                        <el-alert :closable="false" :title="`${form.state}`" show-icon type="success"></el-alert>
-                                    </template>
-                                    <template v-else>
-                                        <el-alert :closable="false" :title="`${form.state}`" show-icon type="error"></el-alert>
-                                    </template>
-                                </div>
-                            </div>
-                            <div v-if="form.condition" class="col-md-6">
-                                <div class="form-group">
-                                    <label class="control-label">Condición del Contribuyente</label>
-                                    <template v-if="form.condition == 'HABIDO'">
-                                        <el-alert :closable="false" :title="`${form.condition}`" show-icon type="success"></el-alert>
-                                    </template>
-                                    <template v-else>
-                                        <el-alert :closable="false" :title="`${form.condition}`" show-icon type="error"></el-alert>
-                                    </template>
-                                </div>
-                            </div>
-                        </div>
                     </el-tab-pane>
                 </el-tabs>
             </div>

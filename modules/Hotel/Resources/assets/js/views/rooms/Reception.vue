@@ -42,6 +42,11 @@
                             href="#"
                             @click.prevent="clickExportCleaning()"
                         >Reporte limpieza</a>
+                        <a
+                            class="dropdown-item text-1"
+                            href="#"
+                            @click.prevent="openOccupiedSummary()"
+                        >Ocupadas (caja actual)</a>
 
                     </div>
                 </div>
@@ -370,6 +375,42 @@
             :visible.sync="openDialogExtendTimeRoom"
             @onRefresh="onRefresh">
         </ExtendTimeRoom>
+        <!-- Ocupadas desde que se abrió la caja: pagado / debe (pedido de Junior) -->
+        <el-dialog title="Habitaciones ocupadas desde la apertura de caja" :visible.sync="occupied.visible" width="900px" append-to-body>
+            <div v-loading="occupied.loading">
+                <p class="mb-2 text-muted">
+                    Desde {{ occupied.since }}<span v-if="!occupied.has_cash"> (no tiene caja abierta: se muestra el día de hoy)</span>
+                </p>
+                <el-table :data="occupied.rows" size="mini" border max-height="460" empty-text="Sin habitaciones en este turno">
+                    <el-table-column prop="room" label="Hab." width="70"></el-table-column>
+                    <el-table-column label="Huésped" min-width="180">
+                        <template slot-scope="{row}">{{ row.customer }}<div class="text-muted small">{{ row.number }}</div></template>
+                    </el-table-column>
+                    <el-table-column prop="input" label="Ingreso" width="125"></el-table-column>
+                    <el-table-column label="Estado" width="95">
+                        <template slot-scope="{row}"><el-tag size="mini" :type="row.in_house ? '' : 'info'">{{ row.in_house ? 'En curso' : 'Salió' }}</el-tag></template>
+                    </el-table-column>
+                    <el-table-column label="Importe" width="85" align="right">
+                        <template slot-scope="{row}">{{ row.total.toFixed(2) }}</template>
+                    </el-table-column>
+                    <el-table-column label="Pagado" width="85" align="right">
+                        <template slot-scope="{row}">{{ row.paid.toFixed(2) }}</template>
+                    </el-table-column>
+                    <el-table-column label="Debe" width="80" align="right">
+                        <template slot-scope="{row}"><b :class="row.debt > 0 ? 'text-danger' : ''">{{ row.debt.toFixed(2) }}</b></template>
+                    </el-table-column>
+                    <el-table-column label="" width="90" align="center">
+                        <template slot-scope="{row}"><el-tag size="mini" :type="row.is_paid ? 'success' : 'danger'" effect="dark">{{ row.is_paid ? 'Pagado' : 'Debe' }}</el-tag></template>
+                    </el-table-column>
+                </el-table>
+                <div class="mt-2 text-end" v-if="occupied.totals">
+                    {{ occupied.totals.rooms }} habitación(es) · {{ occupied.totals.paid_rooms }} pagadas ·
+                    Importe S/ {{ occupied.totals.total.toFixed(2) }} · Pagado S/ {{ occupied.totals.paid.toFixed(2) }} ·
+                    <b class="text-danger">Debe S/ {{ occupied.totals.debt.toFixed(2) }}</b>
+                </div>
+            </div>
+        </el-dialog>
+
         <reception-export
             :showDialog.sync="showExportDialog"
             :user-type="userType"
@@ -479,6 +520,22 @@
                         <path d="M17 9v-2a2 2 0 0 0 -2 -2h-10a2 2 0 0 0 -2 2v6a2 2 0 0 0 2 2h2"/>
                     </svg>
                     Adelanto de pago
+                </button>
+
+                <button
+                    v-if="canManageRooms && selectedRoom && selectedRoom.rent"
+                    class="btn btn-info occupied-option-btn"
+                    @click="onEditGuests(selectedRoom)"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-users-plus">
+                        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                        <path d="M5 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
+                        <path d="M3 21v-2a4 4 0 0 1 4 -4h4c.96 0 1.84 .338 2.53 .901" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        <path d="M16 19h6" />
+                        <path d="M19 16v6" />
+                    </svg>
+                    Editar / agregar familiares
                 </button>
 
                 <button
@@ -646,30 +703,9 @@
                 </el-select>
             </div>
             
-            <!-- Qué hay que hacer. Va todo marcado por defecto; se desmarca lo
-                 que no toque en esta habitación. -->
-            <div class="form-group">
-                <label class="control-label">Tareas de la limpieza</label>
-                <div class="clk-plan">
-                    <div v-for="sec in checklistPlan" :key="sec.key" class="clk-plan-col">
-                        <div class="clk-plan-head">
-                            <el-checkbox
-                                :indeterminate="isSectionIndeterminate(sec)"
-                                :value="isSectionAllChecked(sec)"
-                                @change="toggleSection(sec, $event)"
-                            >{{ sec.label }}</el-checkbox>
-                        </div>
-                        <el-checkbox-group v-model="plannedChecklist" class="clk-plan-list">
-                            <el-checkbox
-                                v-for="it in sec.items"
-                                :key="sec.key + ':' + it.key"
-                                :label="sec.key + ':' + it.key"
-                            >{{ it.label }}</el-checkbox>
-                        </el-checkbox-group>
-                    </div>
-                </div>
-            </div>
-
+            <!-- Pedido de Junior (2026-12-14): al iniciar solo se asigna la
+                 limpieza; los artículos (se puso / se cambió) se marcan al
+                 completarla. Se planifican todos (resetPlannedChecklist). -->
             <div class="form-group">
                 <label class="control-label">Notas (opcional)</label>
                 <el-input
@@ -2336,6 +2372,7 @@ export default {
             openDialogExtendTimeRoom: false,
             showExportDialog: false,
             showCleaningExportDialog: false,
+            occupied: { visible: false, loading: false, since: '', has_cash: true, rows: [], totals: null },
             showOccupiedOptionsModal: false,
             selectedRoom: null,
             showObservationsModal: false,
@@ -2828,6 +2865,18 @@ export default {
         onGoToCheckout(room) {
             window.location.href = `/hotels/reception/${room.rent.id}/rent/checkout`;
         },
+        // Misma pantalla que "Editar" en el calendario: ahí se agregan los
+        // acompañantes (Huéspedes registrados) del alquiler en curso.
+        onEditGuests(room) {
+            if (!room || !room.rent) return;
+            const params = new URLSearchParams({
+                reservation_id: String(room.rent.id),
+                edit_mode: 'true',
+                source: 'calendar_edit',
+                t: String(Date.now()),
+            });
+            window.location.href = `/hotels/reception/${room.id}/rent?${params.toString()}`;
+        },
         onGoToHistory(room) {
             // Abre el checkout con el historial de cambios de la habitación
             // desplegado automáticamente.
@@ -3024,6 +3073,20 @@ export default {
         },
         clickExport() {
             this.showExportDialog = true;
+        },
+        openOccupiedSummary() {
+            this.occupied.visible = true;
+            this.occupied.loading = true;
+            this.$http.get('/hotels/reception/occupied-summary').then(({data}) => {
+                this.occupied.since = data.since;
+                this.occupied.has_cash = data.has_cash;
+                this.occupied.rows = data.rows || [];
+                this.occupied.totals = data.totals || null;
+            }).catch(() => {
+                this.$message.error('No se pudo cargar la lista de ocupadas');
+            }).finally(() => {
+                this.occupied.loading = false;
+            });
         },
         clickExportCleaning() {
             this.showCleaningExportDialog = true;
