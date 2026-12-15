@@ -82,6 +82,7 @@
                                             <div class="form-group mb-2 me-2" :class="{ 'has-danger': errors[`products.${index}.rent_payment.payment_method_type_id`] }">
                                                 <el-select
                                                     v-model="p.rent_payment.payment_method_type_id"
+                                                    @change="onMethodChange(p)"
                                                     filterable
                                                     :disabled="p.is_registered"
                                                 >
@@ -277,6 +278,7 @@
 </template>
 
 <script>
+import {destinationForMethod, findMethod} from '@helpers/paymentDestination'
 // import DocumentFormItem from "@views/documents/partials/item.vue";
 import {functions} from "@mixins/functions";
 import moment from "moment";
@@ -380,6 +382,11 @@ export default {
         await this.getTables()
     },
     methods: {
+        onMethodChange(p) {
+            // Efectivo → caja; Yape/Plin/transferencia → su cuenta (reglas de pro9)
+            const m = findMethod(this.payment_method_types, p.rent_payment.payment_method_type_id)
+            p.rent_payment.payment_destination_id = destinationForMethod(m, this.payment_destinations, p.rent_payment.payment_destination_id)
+        },
         changePaymentStatus(index)
         {
             this.form.products[index].rent_payment.payment_destination_id = null

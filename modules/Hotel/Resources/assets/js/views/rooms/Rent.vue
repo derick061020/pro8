@@ -806,6 +806,7 @@
 </template>
 
 <script>
+import {destinationForMethod, findMethod} from '@helpers/paymentDestination'
 
 import PersonForm from "@views/persons/form.vue";
 import moment from "moment";
@@ -1094,6 +1095,11 @@ export default {
         },
     },
     watch: {
+        'form.rent_payment.payment_method_type_id'(id) {
+            // Efectivo → caja; Yape/Plin/transferencia → su cuenta (reglas de pro9)
+            const m = findMethod(this.payment_method_types, id)
+            this.form.rent_payment.payment_destination_id = destinationForMethod(m, this.payment_destinations, this.form.rent_payment.payment_destination_id)
+        },
         showDialogNewPerson(newVal) {
             if (!newVal) {
                 this.editPerson = false;

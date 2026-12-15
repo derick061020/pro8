@@ -1311,6 +1311,7 @@
 </template>
 
 <script>
+import {destinationForMethod, findMethod} from '@helpers/paymentDestination'
 import moment from 'moment/min/moment-with-locales'
 
 moment.locale('es')
@@ -1741,6 +1742,11 @@ export default {
         } catch (e) { /* noop */ }
     },
     watch: {
+        'paymentForm.payment_method_type_id'(id) {
+            // Efectivo → caja; Yape/Plin/transferencia → su cuenta (reglas de pro9)
+            const m = findMethod(this.paymentMethodTypes, id)
+            this.paymentForm.payment_destination_id = destinationForMethod(m, this.paymentDestinations, this.paymentForm.payment_destination_id)
+        },
         arrears(value) {
             if (isNaN(value)) {
                 return;
