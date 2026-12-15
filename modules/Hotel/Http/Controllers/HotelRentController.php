@@ -535,6 +535,9 @@ class HotelRentController extends Controller
 			return;
 		}
 
+		// pro9: Yape/Plin/transferencia no entran al cajón; van a la cuenta del método.
+		$paymentDestinationId = $this->hotelDestinationForMethod($payment->payment_method_type_id, $paymentDestinationId);
+
 		// Validar que la caja esté abierta antes de registrar el ingreso.
 		if ($paymentDestinationId === 'cash') {
 			$cash = $this->getCash();
@@ -574,6 +577,8 @@ class HotelRentController extends Controller
 		if (empty($paymentDestinationId)) {
 			$paymentDestinationId = 'cash';
 		}
+		// pro9: Yape/Plin/transferencia no entran al cajón; van a la cuenta del método.
+		$paymentDestinationId = $this->hotelDestinationForMethod($payment->payment_method_type_id, $paymentDestinationId);
 
 		// Solo se registra el movimiento en caja si hay una caja abierta. No se
 		// interrumpe la operación de hotel cuando la caja está cerrada.
@@ -1735,7 +1740,11 @@ class HotelRentController extends Controller
 		$customers = $this->customers();
 		$configuration = Configuration::select('affectation_igv_type_id')->first();
 
-        $payment_method_types = PaymentMethodType::getTableCashPaymentMethodTypes();
+        // Con el destino de cada método (pro9) para que la pantalla elija sola
+        // caja o cuenta: efectivo → caja, Yape/Plin/transferencia → su cuenta.
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes()
+            ->filter(function ($m) { return !$m->is_credit && $m->is_payment_medium && $m->use_for_income; })
+            ->values();
         $payment_destinations = $this->getPaymentDestinations();
 
 		return response()->json([
@@ -1755,7 +1764,11 @@ class HotelRentController extends Controller
 	 */
 	public function rentProductsTables()
 	{
-        $payment_method_types = PaymentMethodType::getTableCashPaymentMethodTypes();
+        // Con el destino de cada método (pro9) para que la pantalla elija sola
+        // caja o cuenta: efectivo → caja, Yape/Plin/transferencia → su cuenta.
+        $payment_method_types = PaymentMethodType::getPaymentMethodTypes()
+            ->filter(function ($m) { return !$m->is_credit && $m->is_payment_medium && $m->use_for_income; })
+            ->values();
         $payment_destinations = $this->getPaymentDestinations();
 
 		return [
@@ -3117,6 +3130,7 @@ class HotelRentController extends Controller
                     if (empty($paymentDestinationId)) {
                         $paymentDestinationId = 'cash';
                     }
+                    $paymentDestinationId = $this->hotelDestinationForMethod($paymentMethodTypeId, $paymentDestinationId);
 
                     // Registrar la devolución como un pago negativo asociado al item.
                     $refundPayment = new HotelRentItemPayment();

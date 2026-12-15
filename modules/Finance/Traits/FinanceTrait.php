@@ -273,7 +273,7 @@
          */
         private function fixLegacyCashDestination($row)
         {
-            if ($row['payment_destination_id'] !== 'cash' || !$this->isUnattendedChannel()) {
+            if ($row['payment_destination_id'] !== 'cash' || (!$this->isUnattendedChannel() && !$this->isHotelChannel())) {
                 return $row;
             }
 
@@ -285,6 +285,14 @@
 
             if ($method->default_destination_id) {
                 $row['payment_destination_id'] = $method->default_destination_id;
+
+                return $row;
+            }
+
+            // Hotel (propio): sin cuenta fija pero con una sola cuenta que recibe
+            // cobros, el dinero va ahí (Yape/Plin/transferencia → el banco).
+            if ($this->isHotelChannel() && ($sole = $this->soleIncomeAccountId())) {
+                $row['payment_destination_id'] = $sole;
 
                 return $row;
             }
@@ -445,6 +453,60 @@
         private function isUnattendedChannel()
         {
             return app()->runningInConsole() || request()->is('api/*');
+        }
+
+        /**
+         * Destino definitivo de un cobro del hotel según su método: el efectivo a
+         * la caja, el resto a la cuenta del método (ver fixLegacyCashDestination).
+         *
+         * @param  string|null     $method_id
+         * @param  string|int|null $destination_id
+         * @return string|int|null
+         */
+        public function hotelDestinationForMethod($method_id, $destination_id)
+        {
+            if (empty($method_id)) {
+                return $destination_id;
+            }
+
+            $row = $this->fixLegacyCashDestination([
+                'payment_method_type_id' => $method_id,
+                'payment_destination_id' => $destination_id ?: 'cash',
+            ]);
+
+            return $row['payment_destination_id'];
+        }
+
+        /**
+         * Cobros del módulo Hotel (propio) y los comprobantes que genera su
+         * checkout: sus pantallas mandaban 'cash' para cualquier método. Con las
+         * reglas de destino de pro9 un Yape a la caja bloqueaba la salida del
+         * huésped; aquí se lleva a la cuenta del método.
+         *
+         * @return bool
+         */
+        private function isHotelChannel()
+        {
+            if (app()->runningInConsole()) {
+                return false;
+            }
+
+            return request()->is('hotels/*')
+                || str_contains((string) request()->headers->get('referer', ''), '/hotels/');
+        }
+
+        /**
+         * Única cuenta activa que recibe cobros, o null si hay varias o ninguna.
+         *
+         * @return int|null
+         */
+        private function soleIncomeAccountId()
+        {
+            $accounts = BankAccount::query()->where('status', 1)->get()->filter(function ($account) {
+                return !method_exists($account, 'receivesIncome') || $account->receivesIncome();
+            });
+
+            return $accounts->count() === 1 ? $accounts->first()->id : null;
         }
 
 

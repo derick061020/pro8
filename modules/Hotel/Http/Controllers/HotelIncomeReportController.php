@@ -84,9 +84,21 @@ class HotelIncomeReportController extends Controller
             ->orderBy('time_opening')
             ->get();
 
+        // Cobros que entraron a la caja y, con las reglas de pro9, los del mismo
+        // turno que fueron a una cuenta (Yape/Plin/transferencia): el libro de
+        // caja (cash_movements) guarda a qué turno pertenece cada uno.
+        $cashIds = $cashes->pluck('id');
+        $bankInTurn = $this->bankPaymentsByTurn($cashIds);
+
         $payments = GlobalPayment::query()
-            ->where('destination_type', Cash::class)
-            ->whereIn('destination_id', $cashes->pluck('id'))
+            ->where(function ($q) use ($cashIds, $bankInTurn) {
+                $q->where(function ($c) use ($cashIds) {
+                    $c->where('destination_type', Cash::class)->whereIn('destination_id', $cashIds);
+                });
+                if ($bankInTurn->isNotEmpty()) {
+                    $q->orWhereIn('id', $bankInTurn->keys());
+                }
+            })
             ->whereBetween('created_at', [$from, $to])
             ->whereIn('payment_type', [
                 DocumentPayment::class,
@@ -102,7 +114,12 @@ class HotelIncomeReportController extends Controller
                     $global->payment->loadMissing('associated_record_payment.hotel_rent.room');
                 }
             })
-            ->groupBy('destination_id');
+            ->groupBy(function ($global) use ($bankInTurn) {
+                // Los que fueron a una cuenta se agrupan con la caja de su turno.
+                return $global->destination_type === Cash::class
+                    ? $global->destination_id
+                    : $bankInTurn->get($global->id);
+            });
 
         $usedMethods = [];
         $turns = [];
@@ -361,6 +378,27 @@ class HotelIncomeReportController extends Controller
         return (new HotelIncomeExport)
             ->report($report)
             ->download('ingresos-diarios-'.$report['from'].'-a-'.$report['to'].'.xlsx');
+    }
+
+    /**
+     * Pagos (global_payments) que fueron a una cuenta bancaria pero pertenecen a
+     * uno de estos turnos de caja, según el libro de caja de pro9.
+     *
+     * @return \Illuminate\Support\Collection  [global_payment_id => cash_id]
+     */
+    private function bankPaymentsByTurn($cashIds)
+    {
+        if (!\Illuminate\Support\Facades\Schema::connection('tenant')->hasTable('cash_movements') || $cashIds->isEmpty()) {
+            return collect();
+        }
+
+        return \Illuminate\Support\Facades\DB::connection('tenant')->table('cash_movements as m')
+            ->join('global_payments as g', function ($j) {
+                $j->on('g.payment_type', '=', 'm.source_type')->on('g.payment_id', '=', 'm.source_id');
+            })
+            ->whereIn('m.cash_id', $cashIds)
+            ->where('g.destination_type', '!=', Cash::class)
+            ->pluck('m.cash_id', 'g.id');
     }
 
     /** Monto que cuenta como ingreso de ese pago (0 si no corresponde) */

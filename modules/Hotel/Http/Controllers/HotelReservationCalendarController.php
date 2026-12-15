@@ -1897,6 +1897,8 @@ class HotelReservationCalendarController extends Controller
         if (empty($paymentDestinationId)) {
             $paymentDestinationId = 'cash';
         }
+        // pro9: Yape/Plin/transferencia no entran al cajón; van a la cuenta del método.
+        $paymentDestinationId = $this->hotelDestinationForMethod($payment->payment_method_type_id, $paymentDestinationId);
 
         // Sin caja abierta no se registra el movimiento, pero tampoco se
         // interrumpe la operación de la reserva.
