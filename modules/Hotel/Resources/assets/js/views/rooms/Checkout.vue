@@ -956,7 +956,13 @@
                                 :key="option.id"
                                 :label="option.description"
                                 :value="option.id"
-                            ></el-option>
+                            >
+                                <span class="pm-badge">
+                                    <img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo">
+                                    <span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color || '#64748b' }">{{ option.initials }}</span>
+                                    <span>{{ option.description }}</span>
+                                </span>
+                            </el-option>
                         </el-select>
                     </div>
                     <div class="pay-field">
@@ -4018,7 +4024,9 @@ export default {
         getMethodLabel(methodTypeId) {
             // Resolver la descripción desde los métodos reales del sistema.
             const found = _.find(this.paymentMethodTypes, { id: methodTypeId });
-            return found ? found.description : (methodTypeId || '-');
+            // Crédito/Contado ya no se ofrecen al cobrar, pero puede haber pagos viejos con ellos.
+            const legacy = { '09': 'Crédito', '10': 'Contado' };
+            return found ? found.description : (legacy[methodTypeId] || methodTypeId || '-');
         },
         getPaymentMethodTagType(methodTypeId) {
             // Color del tag según el código estándar de SUNAT (01..08).

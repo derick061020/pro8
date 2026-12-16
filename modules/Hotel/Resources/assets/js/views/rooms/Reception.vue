@@ -376,10 +376,24 @@
             @onRefresh="onRefresh">
         </ExtendTimeRoom>
         <!-- Ocupadas desde que se abrió la caja: pagado / debe (pedido de Junior) -->
-        <el-dialog title="Habitaciones ocupadas desde la apertura de caja" :visible.sync="occupied.visible" width="900px" append-to-body>
+        <el-dialog :title="occupied.by_dates ? 'Habitaciones ocupadas por fecha' : 'Habitaciones ocupadas desde la apertura de caja'" :visible.sync="occupied.visible" width="900px" custom-class="occupied-summary-dialog" append-to-body>
             <div v-loading="occupied.loading">
+                <div class="occupied-dates mb-2">
+                    <div>
+                        <label class="small text-muted d-block mb-0">Fecha inicio</label>
+                        <el-date-picker v-model="occupied.date_start" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy"
+                                        :clearable="false" size="small" placeholder="Fecha inicio" @change="loadOccupiedSummary(true)"></el-date-picker>
+                    </div>
+                    <div>
+                        <label class="small text-muted d-block mb-0">Fecha término</label>
+                        <el-date-picker v-model="occupied.date_end" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy"
+                                        :clearable="false" size="small" placeholder="Fecha término" @change="loadOccupiedSummary(true)"></el-date-picker>
+                    </div>
+                    <el-button v-if="occupied.by_dates" size="small" @click="loadOccupiedSummary(false)">Caja actual</el-button>
+                </div>
                 <p class="mb-2 text-muted">
-                    Desde {{ occupied.since }}<span v-if="!occupied.has_cash"> (no tiene caja abierta: se muestra el día de hoy)</span>
+                    <template v-if="occupied.by_dates">Ingresos del {{ occupied.since }}</template>
+                    <template v-else>Desde {{ occupied.since }}<span v-if="!occupied.has_cash"> (no tiene caja abierta: se muestra el día de hoy)</span></template>
                 </p>
                 <el-table :data="occupied.rows" size="mini" border max-height="460" empty-text="Sin habitaciones en este turno">
                     <el-table-column prop="room" label="Hab." width="70"></el-table-column>
@@ -1036,7 +1050,13 @@
                                 :key="option.id"
                                 :label="option.description"
                                 :value="option.id"
-                            ></el-option>
+                            >
+                                <span class="pm-badge">
+                                    <img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo">
+                                    <span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color || '#64748b' }">{{ option.initials }}</span>
+                                    <span>{{ option.description }}</span>
+                                </span>
+                            </el-option>
                         </el-select>
                     </div>
                     <div class="pay-field">
@@ -1635,6 +1655,18 @@
     }
 }
 
+.occupied-summary-dialog {
+    max-width: 96vw;
+}
+.occupied-dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+}
+.occupied-dates .el-date-editor.el-input {
+    width: 150px;
+}
 .occupied-options-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -2372,7 +2404,7 @@ export default {
             openDialogExtendTimeRoom: false,
             showExportDialog: false,
             showCleaningExportDialog: false,
-            occupied: { visible: false, loading: false, since: '', has_cash: true, rows: [], totals: null },
+            occupied: { visible: false, loading: false, since: '', has_cash: true, by_dates: false, date_start: null, date_end: null, rows: [], totals: null },
             showOccupiedOptionsModal: false,
             selectedRoom: null,
             showObservationsModal: false,
@@ -3076,10 +3108,17 @@ export default {
         },
         openOccupiedSummary() {
             this.occupied.visible = true;
+            this.loadOccupiedSummary(false);
+        },
+        loadOccupiedSummary(byDates) {
             this.occupied.loading = true;
-            this.$http.get('/hotels/reception/occupied-summary').then(({data}) => {
+            const params = byDates ? { date_start: this.occupied.date_start, date_end: this.occupied.date_end } : {};
+            this.$http.get('/hotels/reception/occupied-summary', { params }).then(({data}) => {
                 this.occupied.since = data.since;
                 this.occupied.has_cash = data.has_cash;
+                this.occupied.by_dates = !!data.by_dates;
+                this.occupied.date_start = data.date_start;
+                this.occupied.date_end = data.date_end;
                 this.occupied.rows = data.rows || [];
                 this.occupied.totals = data.totals || null;
             }).catch(() => {

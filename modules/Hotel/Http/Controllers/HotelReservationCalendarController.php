@@ -1197,7 +1197,7 @@ class HotelReservationCalendarController extends Controller
      */
     public function getFormTables()
     {
-        $payment_method_types = PaymentMethodType::all();
+        $payment_method_types = \Modules\Hotel\Http\Controllers\HotelRentController::incomePaymentMethodTypes();
         $payment_destinations = $this->getPaymentDestinations();
         $configuration = Configuration::first();
         $affectation_igv_types = AffectationIgvType::whereActive()->get();

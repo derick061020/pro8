@@ -1140,7 +1140,7 @@ class HotelRentController extends Controller
     $customer = Person::withOut('department', 'province', 'district')
       ->findOrFail($rent->customer_id);
 
-        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
+        $payment_method_types = self::incomePaymentMethodTypes();
         $payment_destinations = $this->getPaymentDestinations();
         $series = app(SeriesResolver::class)->applyContext(Series::where('establishment_id',  auth()->user()->establishment_id))->get();
         $document_types_invoice = DocumentType::whereIn('id', ['01', '03', '80'])->get();
@@ -1194,7 +1194,7 @@ class HotelRentController extends Controller
     $customer = Person::withOut('department', 'province', 'district')
       ->findOrFail($rent->customer_id);
 
-        $payment_method_types = PaymentMethodType::getPaymentMethodTypes();
+        $payment_method_types = self::incomePaymentMethodTypes();
         $payment_destinations = $this->getPaymentDestinations();
         $series = Series::where('establishment_id', auth()->user()->establishment_id)->get();
         $document_types_invoice = DocumentType::whereIn('id', ['01', '03', '80'])->get();
@@ -1735,6 +1735,21 @@ class HotelRentController extends Controller
 		return $customers;
 	}
 
+	/**
+	 * Métodos con los que se cobra en el hotel: sin condiciones de pago
+	 * (Crédito, Contado, A 30 días…) ni métodos ocultos o solo de egreso.
+	 * Cada uno lleva logo_url / initials para pintar su icono.
+	 */
+	public static function incomePaymentMethodTypes()
+	{
+		return PaymentMethodType::getPaymentMethodTypes()
+			->filter(function ($m) {
+				return !$m->is_credit && $m->is_payment_medium && $m->use_for_income
+					&& ($m->is_visible === null || $m->is_visible);
+			})
+			->values();
+	}
+
 	public function tables()
 	{
 		$customers = $this->customers();
@@ -1742,9 +1757,7 @@ class HotelRentController extends Controller
 
         // Con el destino de cada método (pro9) para que la pantalla elija sola
         // caja o cuenta: efectivo → caja, Yape/Plin/transferencia → su cuenta.
-        $payment_method_types = PaymentMethodType::getPaymentMethodTypes()
-            ->filter(function ($m) { return !$m->is_credit && $m->is_payment_medium && $m->use_for_income; })
-            ->values();
+        $payment_method_types = self::incomePaymentMethodTypes();
         $payment_destinations = $this->getPaymentDestinations();
 
 		return response()->json([
@@ -1768,9 +1781,7 @@ class HotelRentController extends Controller
 	{
         // Con el destino de cada método (pro9) para que la pantalla elija sola
         // caja o cuenta: efectivo → caja, Yape/Plin/transferencia → su cuenta.
-        $payment_method_types = PaymentMethodType::getPaymentMethodTypes()
-            ->filter(function ($m) { return !$m->is_credit && $m->is_payment_medium && $m->use_for_income; })
-            ->values();
+        $payment_method_types = self::incomePaymentMethodTypes();
         $payment_destinations = $this->getPaymentDestinations();
 
 		return [

@@ -304,7 +304,7 @@ class HotelReceptionController extends Controller
      * pagado y lo que deben (pedido de Junior, 2026-12-14). Incluye las que ya
      * salieron en ese turno.
      */
-    public function occupiedSummary()
+    public function occupiedSummary(Request $request)
     {
         $user = auth()->user();
         $cash = \App\Models\Tenant\Cash::where('user_id', $user->id)->where('state', true)
@@ -314,12 +314,29 @@ class HotelReceptionController extends Controller
             ? Carbon::parse($cash->date_opening . ' ' . ($cash->time_opening ?: '00:00:00'))
             : Carbon::today();
 
-        $rents = HotelRent::with(['room', 'items'])
+        $query = HotelRent::with(['room', 'items'])
             ->where('establishment_id', $user->establishment_id)
-            ->where('is_reserve', false)
-            ->whereRaw("TIMESTAMP(input_date, COALESCE(input_time, '00:00:00')) >= ?", [$since->format('Y-m-d H:i:s')])
-            ->orderBy('input_date')->orderBy('input_time')
-            ->get();
+            ->where('is_reserve', false);
+
+        // Con fechas (Fecha inicio / Fecha término) se consulta ese rango;
+        // sin fechas, desde la apertura de la caja actual.
+        $isDate = function ($v) { return is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v); };
+        $dateStart = $isDate($request->input('date_start')) ? $request->input('date_start') : null;
+        $dateEnd = $isDate($request->input('date_end')) ? $request->input('date_end') : null;
+        $byDates = $dateStart || $dateEnd;
+
+        if ($byDates) {
+            $dateStart = $dateStart ?: $dateEnd;
+            $dateEnd = $dateEnd ?: $dateStart;
+            if ($dateStart > $dateEnd) {
+                [$dateStart, $dateEnd] = [$dateEnd, $dateStart];
+            }
+            $query->whereBetween('input_date', [$dateStart, $dateEnd]);
+        } else {
+            $query->whereRaw("TIMESTAMP(input_date, COALESCE(input_time, '00:00:00')) >= ?", [$since->format('Y-m-d H:i:s')]);
+        }
+
+        $rents = $query->orderBy('input_date')->orderBy('input_time')->get();
 
         $rows = $rents->map(function (HotelRent $rent) {
             $this->attachRentBalances($rent);
@@ -342,8 +359,13 @@ class HotelReceptionController extends Controller
         })->values();
 
         return [
-            'since'   => $since->format('d/m/Y H:i'),
+            'since'   => $byDates
+                ? Carbon::parse($dateStart)->format('d/m/Y') . ' al ' . Carbon::parse($dateEnd)->format('d/m/Y')
+                : $since->format('d/m/Y H:i'),
+            'by_dates'=> (bool) $byDates,
             'has_cash'=> (bool) $cash,
+            'date_start' => $byDates ? $dateStart : $since->format('Y-m-d'),
+            'date_end'   => $byDates ? $dateEnd : Carbon::today()->format('Y-m-d'),
             'rows'    => $rows,
             'totals'  => [
                 'rooms' => $rows->count(),
