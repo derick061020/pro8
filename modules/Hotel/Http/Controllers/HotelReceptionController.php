@@ -318,14 +318,24 @@ class HotelReceptionController extends Controller
             ->where('establishment_id', $user->establishment_id)
             ->where('is_reserve', false);
 
-        // Con fechas (Fecha inicio / Fecha término) se consulta ese rango;
-        // sin fechas, desde la apertura de la caja actual.
+        // Vistas: 'current' (por defecto) = todas las habitaciones ocupadas ahora,
+        // sin importar hace cuántos días entraron; 'cash' = ingresos desde la
+        // apertura de la caja actual; 'dates' = ingresos entre Fecha inicio y término.
         $isDate = function ($v) { return is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v); };
         $dateStart = $isDate($request->input('date_start')) ? $request->input('date_start') : null;
         $dateEnd = $isDate($request->input('date_end')) ? $request->input('date_end') : null;
-        $byDates = $dateStart || $dateEnd;
+        $mode = $request->input('mode');
+        if (!in_array($mode, ['current', 'cash', 'dates'], true)) {
+            $mode = ($dateStart || $dateEnd) ? 'dates' : 'current';
+        }
+        $byDates = $mode === 'dates' && ($dateStart || $dateEnd);
+        if ($mode === 'dates' && !$byDates) {
+            $mode = 'current';
+        }
 
-        if ($byDates) {
+        if ($mode === 'current') {
+            $query->where('status', '!=', 'FINALIZADO');
+        } elseif ($byDates) {
             $dateStart = $dateStart ?: $dateEnd;
             $dateEnd = $dateEnd ?: $dateStart;
             if ($dateStart > $dateEnd) {
@@ -350,6 +360,8 @@ class HotelReceptionController extends Controller
                 'number'     => $customer->number ?? '',
                 'input'      => trim($rent->input_date . ' ' . substr((string) $rent->input_time, 0, 5)),
                 'output'     => trim($rent->output_date . ' ' . substr((string) $rent->output_time, 0, 5)),
+                // Días desde que entró (0 = hoy)
+                'days_in'    => $rent->input_date ? max(0, Carbon::parse($rent->input_date)->startOfDay()->diffInDays(Carbon::today(), false)) : 0,
                 'in_house'   => $rent->status !== 'FINALIZADO',
                 'total'      => round((float) $rent->total_items + (float) ($rent->arrears ?? 0), 2),
                 'paid'       => round((float) $rent->total_paid, 2),
@@ -359,6 +371,7 @@ class HotelReceptionController extends Controller
         })->values();
 
         return [
+            'mode'    => $mode,
             'since'   => $byDates
                 ? Carbon::parse($dateStart)->format('d/m/Y') . ' al ' . Carbon::parse($dateEnd)->format('d/m/Y')
                 : $since->format('d/m/Y H:i'),

@@ -46,7 +46,7 @@
                             class="dropdown-item text-1"
                             href="#"
                             @click.prevent="openOccupiedSummary()"
-                        >Ocupadas (caja actual)</a>
+                        >Habitaciones ocupadas</a>
 
                     </div>
                 </div>
@@ -376,31 +376,39 @@
             @onRefresh="onRefresh">
         </ExtendTimeRoom>
         <!-- Ocupadas desde que se abrió la caja: pagado / debe (pedido de Junior) -->
-        <el-dialog :title="occupied.by_dates ? 'Habitaciones ocupadas por fecha' : 'Habitaciones ocupadas desde la apertura de caja'" :visible.sync="occupied.visible" width="900px" custom-class="occupied-summary-dialog" append-to-body>
+        <el-dialog :title="occupiedTitle" :visible.sync="occupied.visible" width="960px" custom-class="occupied-summary-dialog" append-to-body>
             <div v-loading="occupied.loading">
-                <div class="occupied-dates mb-2">
+                <el-radio-group v-model="occupied.mode" size="small" class="mb-2" @change="loadOccupiedSummary(occupied.mode)">
+                    <el-radio-button label="current">Ocupadas ahora</el-radio-button>
+                    <el-radio-button label="cash">Desde apertura de caja</el-radio-button>
+                    <el-radio-button label="dates">Por fechas</el-radio-button>
+                </el-radio-group>
+                <div class="occupied-dates mb-2" v-if="occupied.mode === 'dates'">
                     <div>
                         <label class="small text-muted d-block mb-0">Fecha inicio</label>
                         <el-date-picker v-model="occupied.date_start" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy"
-                                        :clearable="false" size="small" placeholder="Fecha inicio" @change="loadOccupiedSummary(true)"></el-date-picker>
+                                        :clearable="false" size="small" placeholder="Fecha inicio" @change="loadOccupiedSummary('dates')"></el-date-picker>
                     </div>
                     <div>
                         <label class="small text-muted d-block mb-0">Fecha término</label>
                         <el-date-picker v-model="occupied.date_end" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy"
-                                        :clearable="false" size="small" placeholder="Fecha término" @change="loadOccupiedSummary(true)"></el-date-picker>
+                                        :clearable="false" size="small" placeholder="Fecha término" @change="loadOccupiedSummary('dates')"></el-date-picker>
                     </div>
-                    <el-button v-if="occupied.by_dates" size="small" @click="loadOccupiedSummary(false)">Caja actual</el-button>
                 </div>
                 <p class="mb-2 text-muted">
-                    <template v-if="occupied.by_dates">Ingresos del {{ occupied.since }}</template>
+                    <template v-if="occupied.mode === 'current'">Todas las habitaciones ocupadas en este momento, entren el día que entren (pagadas y con deuda).</template>
+                    <template v-else-if="occupied.mode === 'dates'">Ingresos del {{ occupied.since }}</template>
                     <template v-else>Desde {{ occupied.since }}<span v-if="!occupied.has_cash"> (no tiene caja abierta: se muestra el día de hoy)</span></template>
                 </p>
-                <el-table :data="occupied.rows" size="mini" border max-height="460" empty-text="Sin habitaciones en este turno">
+                <el-table :data="occupied.rows" size="mini" border max-height="460" :empty-text="occupied.mode === 'current' ? 'No hay habitaciones ocupadas' : 'Sin habitaciones en este periodo'">
                     <el-table-column prop="room" label="Hab." width="70"></el-table-column>
                     <el-table-column label="Huésped" min-width="180">
                         <template slot-scope="{row}">{{ row.customer }}<div class="text-muted small">{{ row.number }}</div></template>
                     </el-table-column>
                     <el-table-column prop="input" label="Ingreso" width="125"></el-table-column>
+                    <el-table-column label="Días" width="60" align="center">
+                        <template slot-scope="{row}">{{ row.days_in === 0 ? 'Hoy' : row.days_in }}</template>
+                    </el-table-column>
                     <el-table-column label="Estado" width="95">
                         <template slot-scope="{row}"><el-tag size="mini" :type="row.in_house ? '' : 'info'">{{ row.in_house ? 'En curso' : 'Salió' }}</el-tag></template>
                     </el-table-column>
@@ -2404,7 +2412,7 @@ export default {
             openDialogExtendTimeRoom: false,
             showExportDialog: false,
             showCleaningExportDialog: false,
-            occupied: { visible: false, loading: false, since: '', has_cash: true, by_dates: false, date_start: null, date_end: null, rows: [], totals: null },
+            occupied: { visible: false, loading: false, mode: 'current', since: '', has_cash: true, by_dates: false, date_start: null, date_end: null, rows: [], totals: null },
             showOccupiedOptionsModal: false,
             selectedRoom: null,
             showObservationsModal: false,
@@ -2480,6 +2488,11 @@ export default {
         };
     },
     computed: {
+        occupiedTitle() {
+            if (this.occupied.mode === 'cash') return 'Habitaciones ocupadas desde la apertura de caja';
+            if (this.occupied.mode === 'dates') return 'Habitaciones ocupadas por fecha';
+            return 'Habitaciones ocupadas';
+        },
         /** Tareas planificadas del checklist de completado. */
         checklistPlannedCount() {
             return this.checklist.reduce(
@@ -3108,15 +3121,21 @@ export default {
         },
         openOccupiedSummary() {
             this.occupied.visible = true;
-            this.loadOccupiedSummary(false);
+            this.occupied.mode = 'current';
+            this.loadOccupiedSummary('current');
         },
-        loadOccupiedSummary(byDates) {
+        loadOccupiedSummary(mode) {
             this.occupied.loading = true;
-            const params = byDates ? { date_start: this.occupied.date_start, date_end: this.occupied.date_end } : {};
+            const params = { mode };
+            if (mode === 'dates' && this.occupied.date_start) {
+                params.date_start = this.occupied.date_start;
+                params.date_end = this.occupied.date_end || this.occupied.date_start;
+            }
             this.$http.get('/hotels/reception/occupied-summary', { params }).then(({data}) => {
                 this.occupied.since = data.since;
                 this.occupied.has_cash = data.has_cash;
                 this.occupied.by_dates = !!data.by_dates;
+                this.occupied.mode = data.mode || mode;
                 this.occupied.date_start = data.date_start;
                 this.occupied.date_end = data.date_end;
                 this.occupied.rows = data.rows || [];
