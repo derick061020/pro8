@@ -306,6 +306,56 @@ class HotelReceptionController extends Controller
      */
     public function occupiedSummary(Request $request)
     {
+        return $this->buildOccupiedSummary($request);
+    }
+
+    /**
+     * La misma lista de ocupadas en PDF (A4), para previsualizar e imprimir
+     * como el reporte de caja. Respeta la vista elegida (ahora / caja / fechas).
+     */
+    public function occupiedSummaryPdf(Request $request)
+    {
+        $data = $this->buildOccupiedSummary($request);
+        $user = auth()->user();
+        $data['establishment'] = Establishment::find($user->establishment_id);
+        $data['company'] = \App\Models\Tenant\Company::first();
+        $data['user_name'] = $user->name;
+        $data['printed_at'] = Carbon::now()->format('d/m/Y H:i');
+        $data['title'] = [
+            'current' => 'Habitaciones ocupadas',
+            'cash'    => 'Habitaciones ocupadas desde la apertura de caja',
+            'dates'   => 'Habitaciones ocupadas por fecha',
+        ][$data['mode']] ?? 'Habitaciones ocupadas';
+
+        $html = view('hotel::rooms.occupied_pdf', $data)->render();
+
+        $pdf = new \Mpdf\Mpdf([
+            'mode'          => 'utf-8',
+            'format'        => 'A4',
+            'default_font'  => 'dejavusanscondensed',
+            'margin_top'    => 10,
+            'margin_bottom' => 14,
+            'margin_left'   => 8,
+            'margin_right'  => 8,
+            'margin_footer' => 5,
+        ]);
+        $pdf->SetTitle($data['title']);
+        $pdf->WriteHTML($html);
+
+        $name = 'Ocupadas-' . Carbon::now()->format('Y-m-d-Hi');
+
+        return response(
+            $pdf->Output($name . '.pdf', \Mpdf\Output\Destination::STRING_RETURN),
+            200,
+            [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . $name . '.pdf"',
+            ]
+        );
+    }
+
+    private function buildOccupiedSummary(Request $request)
+    {
         $user = auth()->user();
         $cash = \App\Models\Tenant\Cash::where('user_id', $user->id)->where('state', true)
             ->orderByDesc('id')->first();

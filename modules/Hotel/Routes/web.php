@@ -94,6 +94,7 @@ use Illuminate\Support\Facades\Route;
             Route::get('', 'HotelReceptionController@index')->name('tenant.hotels.index');
             // Ocupadas desde que se abrió la caja, pagado / debe
             Route::get('occupied-summary', 'HotelReceptionController@occupiedSummary');
+            Route::get('occupied-summary/pdf', 'HotelReceptionController@occupiedSummaryPdf');
             Route::get('/data', 'HotelReceptionController@data');
             Route::post('/search', 'HotelReceptionController@searchRooms');
             Route::get('/tables', 'HotelRentController@tables');

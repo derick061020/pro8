@@ -378,11 +378,14 @@
         <!-- Ocupadas desde que se abrió la caja: pagado / debe (pedido de Junior) -->
         <el-dialog :title="occupiedTitle" :visible.sync="occupied.visible" width="960px" custom-class="occupied-summary-dialog" append-to-body>
             <div v-loading="occupied.loading">
-                <el-radio-group v-model="occupied.mode" size="small" class="mb-2" @change="loadOccupiedSummary(occupied.mode)">
-                    <el-radio-button label="current">Ocupadas ahora</el-radio-button>
-                    <el-radio-button label="cash">Desde apertura de caja</el-radio-button>
-                    <el-radio-button label="dates">Por fechas</el-radio-button>
-                </el-radio-group>
+                <div class="occupied-toolbar mb-2">
+                    <el-radio-group v-model="occupied.mode" size="small" @change="loadOccupiedSummary(occupied.mode)">
+                        <el-radio-button label="current">Ocupadas ahora</el-radio-button>
+                        <el-radio-button label="cash">Desde apertura de caja</el-radio-button>
+                        <el-radio-button label="dates">Por fechas</el-radio-button>
+                    </el-radio-group>
+                    <el-button size="small" type="primary" icon="el-icon-printer" @click="previewOccupiedPdf">Previsualizar PDF</el-button>
+                </div>
                 <div class="occupied-dates mb-2" v-if="occupied.mode === 'dates'">
                     <div>
                         <label class="small text-muted d-block mb-0">Fecha inicio</label>
@@ -560,17 +563,8 @@
                     Editar / agregar familiares
                 </button>
 
-                <button
-                    class="btn btn-dark occupied-option-btn"
-                    @click="onGoToHistory(selectedRoom)"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-history">
-                        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                        <path d="M12 8l0 4l2 2" />
-                        <path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5" />
-                    </svg>
-                    Historial
-                </button>
+                <!-- "Historial" se quitó a pedido de Junior: su lugar lo ocupa
+                     "Editar / agregar familiares". El historial sigue dentro de Salida. -->
 
                 <button
                     v-if="canManageRooms"
@@ -1665,6 +1659,13 @@
 
 .occupied-summary-dialog {
     max-width: 96vw;
+}
+.occupied-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 .occupied-dates {
     display: flex;
@@ -3123,6 +3124,15 @@ export default {
             this.occupied.visible = true;
             this.occupied.mode = 'current';
             this.loadOccupiedSummary('current');
+        },
+        previewOccupiedPdf() {
+            // Igual que el reporte de caja: el PDF se abre en otra pestaña para ver e imprimir.
+            const params = new URLSearchParams({ mode: this.occupied.mode });
+            if (this.occupied.mode === 'dates' && this.occupied.date_start) {
+                params.set('date_start', this.occupied.date_start);
+                params.set('date_end', this.occupied.date_end || this.occupied.date_start);
+            }
+            window.open(`/hotels/reception/occupied-summary/pdf?${params.toString()}`, '_blank');
         },
         loadOccupiedSummary(mode) {
             this.occupied.loading = true;
