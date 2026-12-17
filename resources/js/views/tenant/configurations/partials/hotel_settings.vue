@@ -87,6 +87,18 @@
                         </div>
                     </template>
                     <div class="col-12 mb-2">
+                        <el-switch v-model="form.wa_cleaning_hours" :disabled="!isAdmin" active-text="Solo en el horario del personal de limpieza"></el-switch>
+                        <div class="d-flex flex-wrap align-items-center mt-1" style="gap: 8px" v-if="form.wa_cleaning_hours">
+                            <span class="small">De</span>
+                            <el-time-select v-model="form.wa_cleaning_from" :picker-options="{start: '00:00', step: '00:30', end: '23:30'}" :disabled="!isAdmin" size="small" style="width: 120px"></el-time-select>
+                            <span class="small">a</span>
+                            <el-time-select v-model="form.wa_cleaning_to" :picker-options="{start: '00:30', step: '00:30', end: '23:30'}" :disabled="!isAdmin" size="small" style="width: 120px"></el-time-select>
+                        </div>
+                        <small class="text-muted d-block" v-if="form.wa_cleaning_hours">
+                            Fuera de ese horario (p. ej. salidas de madrugada) no se envía nada; el aviso llega cuando se asigna la limpieza en horario de trabajo.
+                        </small>
+                    </div>
+                    <div class="col-12 mb-2">
                         <label class="small">Mensaje</label>
                         <el-input v-model="form.wa_cleaning_message" maxlength="500" :disabled="!isAdmin"></el-input>
                         <small class="text-muted">{habitacion} {sucursal} {hora} {limpiador}</small>

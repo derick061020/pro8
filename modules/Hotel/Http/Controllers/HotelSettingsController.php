@@ -41,6 +41,10 @@ class HotelSettingsController extends Controller
         'wa_cleaning_phones'      => [],
         // {establishment_id: "1203630...@g.us"} grupo de WhatsApp de limpieza
         'wa_cleaning_groups'      => [],
+        // Horario del personal de limpieza: fuera de él no se envían avisos
+        'wa_cleaning_hours'       => false,
+        'wa_cleaning_from'        => '08:00',
+        'wa_cleaning_to'          => '20:00',
         'wa_cleaning_message'     => '🧹 Habitación {habitacion} ({sucursal}) pasó a LIMPIEZA a las {hora}.',
     ];
 
@@ -108,6 +112,9 @@ class HotelSettingsController extends Controller
             'wa_cleaning_phones'      => 'nullable|array',
             'wa_cleaning_phones.*'    => 'nullable|string|max:200',
             'wa_cleaning_message'     => 'required|string|max:500',
+            'wa_cleaning_hours'       => 'boolean',
+            'wa_cleaning_from'        => $time,
+            'wa_cleaning_to'          => $time,
             'wa_cleaning_groups'      => 'nullable|array',
             'wa_cleaning_groups.*'    => ['nullable', 'string', 'max:80', 'regex:/^[\d-]+@g\.us$/'],
         ], [
@@ -128,7 +135,7 @@ class HotelSettingsController extends Controller
         $data['wa_cleaning_phones'] = $phones;
         $data['wa_cleaning_groups'] = array_filter((array) ($data['wa_cleaning_groups'] ?? []));
 
-        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning'] as $flag) {
+        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours'] as $flag) {
             $data[$flag] = (bool) ($data[$flag] ?? false);
         }
 

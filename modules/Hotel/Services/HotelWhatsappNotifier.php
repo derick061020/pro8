@@ -69,6 +69,11 @@ class HotelWhatsappNotifier
             if (!$phones) {
                 return;
             }
+            // Fuera del horario del personal no se avisa: la habitación queda en
+            // limpieza y el aviso sale al asignar la limpieza cuando ya trabajan.
+            if (!$this->withinCleaningHours()) {
+                return;
+            }
             // Al asignar limpiador justo después de la salida no se manda otro aviso
             if ($skipIfRecent && DB::connection('tenant')->table('hotel_whatsapp_logs')
                     ->where('type', 'cleaning')->where('hotel_room_id', $room->id)
@@ -91,6 +96,19 @@ class HotelWhatsappNotifier
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    /** ¿La hora actual está dentro del horario de limpieza? (admite horario que cruza la medianoche) */
+    public function withinCleaningHours(?Carbon $at = null): bool
+    {
+        if (empty($this->settings['wa_cleaning_hours'])) {
+            return true;
+        }
+        $now = ($at ?: Carbon::now())->format('H:i');
+        $from = (string) ($this->settings['wa_cleaning_from'] ?? '00:00');
+        $to = (string) ($this->settings['wa_cleaning_to'] ?? '23:59');
+
+        return $from <= $to ? ($now >= $from && $now <= $to) : ($now >= $from || $now <= $to);
     }
 
     /** Números de limpieza de la sucursal (y los de "todas", clave 0). */
