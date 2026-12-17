@@ -66,7 +66,7 @@ class HotelRateRulesController extends Controller
             'weekdays'          => 'nullable|array',
             'weekdays.*'        => 'integer|between:0,6',
             'date_from'         => 'nullable|date|required_if:type,season',
-            'date_to'           => 'nullable|date|required_if:type,season|after_or_equal:date_from',
+            'date_to'           => 'nullable|date|required_if:type,season',
             'mode'              => 'required|in:fixed,amount,percent',
             'value'             => 'required|numeric|between:-100000,100000',
             'hotel_category_id' => 'nullable|integer',
@@ -76,9 +76,11 @@ class HotelRateRulesController extends Controller
         ], [
             'date_from.required_if' => 'Indique desde qué fecha aplica la temporada.',
             'date_to.required_if'   => 'Indique hasta qué fecha aplica la temporada.',
-            'date_to.after_or_equal'=> 'La fecha final debe ser igual o posterior a la inicial.',
         ]);
 
+        if ($data['type'] === 'season' && $data['date_to'] < $data['date_from']) {
+            return response()->json(['message' => 'La fecha final debe ser igual o posterior a la inicial.', 'errors' => ['date_to' => ['La fecha final debe ser igual o posterior a la inicial.']]], 422);
+        }
         if ($data['type'] === 'weekdays' && empty($data['weekdays'])) {
             return response()->json(['message' => 'Elija al menos un día de la semana.', 'errors' => ['weekdays' => ['Elija al menos un día de la semana.']]], 422);
         }

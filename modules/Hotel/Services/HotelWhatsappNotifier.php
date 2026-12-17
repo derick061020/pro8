@@ -92,8 +92,11 @@ class HotelWhatsappNotifier
         $map = (array) ($this->settings['wa_cleaning_phones'] ?? []);
         $raw = trim(($map[(string) $establishmentId] ?? '') . ',' . ($map['0'] ?? ''), ', ');
         $phones = array_filter(array_map(function ($p) {
-            return preg_replace('/[^\d+]/', '', $p);
-        }, preg_split('/[,;\s\/]+/', $raw)));
+            // "999 111 222" es un solo número: se quitan espacios y guiones
+            $digits = preg_replace('/\D/', '', $p);
+
+            return strlen($digits) >= 9 ? $digits : null;
+        }, preg_split('/[,;\/\n]+/', $raw)));
 
         return array_values(array_unique($phones));
     }
