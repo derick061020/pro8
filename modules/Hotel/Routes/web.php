@@ -75,6 +75,7 @@ use Illuminate\Support\Facades\Route;
         // Opciones del hotel (hora de salida, aviso de caja, WhatsApp) y tarifas automáticas
         Route::get('settings/general', 'HotelSettingsController@record');
         Route::post('settings/general', 'HotelSettingsController@store');
+        Route::get('settings/whatsapp-groups', 'HotelSettingsController@whatsappGroups');
         Route::get('settings/rate-rules', 'HotelRateRulesController@index');
         Route::post('settings/rate-rules', 'HotelRateRulesController@store');
         Route::post('settings/rate-rules/{id}', 'HotelRateRulesController@store');

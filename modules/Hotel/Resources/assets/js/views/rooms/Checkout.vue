@@ -3037,8 +3037,11 @@ export default {
         },
         /** Pagos reales del hotel (positivos) en el formato del comprobante. */
         currentHotelPaymentsForDocument() {
+            // Solo formas de cobro reales: un pago viejo registrado con "Crédito" o
+            // "Contado" (condiciones, no medios) hacía que el sistema rechazara la NV.
             return (this.savedPayments || [])
                 .filter(p => parseFloat(p.amount) > 0)
+                .filter(p => findMethod(this.paymentMethodTypes, p.payment_method_type_id))
                 .map(p => {
                     const method = findMethod(this.paymentMethodTypes, p.payment_method_type_id);
                     return {

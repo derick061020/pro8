@@ -109,6 +109,9 @@ class HotelCleaningController extends Controller
 
             DB::connection('tenant')->commit();
 
+            // Aviso por WhatsApp a limpieza (Configuración → Hotel)
+            \Modules\Hotel\Services\HotelWhatsappNotifier::notifyCleaning($room, $cleaner->name ?? null);
+
             // Obtener el registro completo para respuesta
             $cleaningResponse = DB::connection('tenant')->table('hotel_cleanings')
                 ->where('id', $cleaning)
@@ -333,6 +336,10 @@ class HotelCleaningController extends Controller
             // hasta que se complete la limpieza
 
             DB::connection('tenant')->commit();
+
+            // Aviso por WhatsApp a limpieza con el nombre de quien limpia (si ya se
+            // avisó hace poco al pasar a limpieza en la salida, no se repite)
+            \Modules\Hotel\Services\HotelWhatsappNotifier::notifyCleaning($room, $cleaner->name ?? null, true);
 
             // Obtener el registro completo para respuesta
             $cleaningResponse = DB::connection('tenant')->table('hotel_cleanings')

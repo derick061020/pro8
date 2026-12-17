@@ -68,14 +68,28 @@
             <div class="hs-block">
                 <el-switch v-model="form.wa_cleaning" :disabled="!isAdmin" active-text="Avisar a limpieza cuando una habitación pasa a LIMPIEZA"></el-switch>
                 <div class="row mt-2" v-if="form.wa_cleaning">
-                    <div class="col-md-6 mb-2" v-for="e in establishments" :key="e.id">
-                        <label class="small">Celulares de limpieza — {{ e.description }}</label>
-                        <el-input v-model="form.wa_cleaning_phones[e.id]" placeholder="999111222, 988777666" :disabled="!isAdmin"></el-input>
+                    <div class="col-12 mb-1">
+                        <small class="text-muted">Puede enviar a un <b>grupo de WhatsApp</b> (el WhatsApp de la empresa debe estar dentro del grupo), a celulares sueltos, o a ambos.</small>
+                        <el-button size="mini" class="ms-2" :loading="loadingGroups" @click="loadGroups">Cargar mis grupos</el-button>
+                        <small v-if="groupsError" class="text-danger ms-2">{{ groupsError }}</small>
                     </div>
+                    <template v-for="e in establishments">
+                        <div class="col-md-6 mb-2" :key="'g' + e.id">
+                            <label class="small">Grupo de limpieza — {{ e.description }}</label>
+                            <el-select v-model="form.wa_cleaning_groups[e.id]" clearable filterable :disabled="!isAdmin"
+                                       placeholder="Sin grupo (pulse Cargar mis grupos)" style="width:100%">
+                                <el-option v-for="g in groupOptions(e.id)" :key="g.id" :value="g.id" :label="g.name"></el-option>
+                            </el-select>
+                        </div>
+                        <div class="col-md-6 mb-2" :key="'p' + e.id">
+                            <label class="small">Celulares de limpieza — {{ e.description }}</label>
+                            <el-input v-model="form.wa_cleaning_phones[e.id]" placeholder="999111222, 988777666" :disabled="!isAdmin"></el-input>
+                        </div>
+                    </template>
                     <div class="col-12 mb-2">
                         <label class="small">Mensaje</label>
                         <el-input v-model="form.wa_cleaning_message" maxlength="500" :disabled="!isAdmin"></el-input>
-                        <small class="text-muted">{habitacion} {sucursal} {hora}</small>
+                        <small class="text-muted">{habitacion} {sucursal} {hora} {limpiador}</small>
                     </div>
                 </div>
             </div>
@@ -100,7 +114,10 @@ export default {
             isAdmin: false,
             hasColumn: true,
             establishments: [],
-            form: {wa_cleaning_phones: {}},
+            form: {wa_cleaning_phones: {}, wa_cleaning_groups: {}},
+            groups: [],
+            loadingGroups: false,
+            groupsError: '',
         }
     },
     computed: {
@@ -118,6 +135,11 @@ export default {
                 if (phones[e.id] === undefined) phones[e.id] = ''
             })
             settings.wa_cleaning_phones = phones
+            const groups = Array.isArray(settings.wa_cleaning_groups) ? {} : {...(settings.wa_cleaning_groups || {})}
+            data.establishments.forEach(e => {
+                if (groups[e.id] === undefined) groups[e.id] = null
+            })
+            settings.wa_cleaning_groups = groups
             this.form = settings
             this.establishments = data.establishments
             this.isAdmin = data.is_admin
@@ -127,6 +149,30 @@ export default {
         })
     },
     methods: {
+        loadGroups() {
+            this.loadingGroups = true
+            this.groupsError = ''
+            this.$http.get('/hotels/settings/whatsapp-groups').then(({data}) => {
+                if (!data.success) {
+                    this.groupsError = data.message || 'No se pudieron cargar los grupos.'
+                    return
+                }
+                this.groups = data.groups || []
+                if (!this.groups.length) this.groupsError = 'El WhatsApp conectado no está en ningún grupo.'
+            }).catch(() => {
+                this.groupsError = 'No se pudieron cargar los grupos.'
+            }).finally(() => {
+                this.loadingGroups = false
+            })
+        },
+        groupOptions(establishmentId) {
+            // Muestra el grupo ya guardado aunque todavía no se hayan cargado los grupos
+            const current = this.form.wa_cleaning_groups && this.form.wa_cleaning_groups[establishmentId]
+            if (current && !this.groups.find(g => g.id === current)) {
+                return [{id: current, name: 'Grupo guardado'}, ...this.groups]
+            }
+            return this.groups
+        },
         save() {
             this.saving = true
             this.$http.post('/hotels/settings/general', this.form).then(({data}) => {

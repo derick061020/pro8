@@ -39,6 +39,8 @@ class HotelSettingsController extends Controller
         'wa_cleaning'             => false,
         // {establishment_id: "999111222, 988777666"}
         'wa_cleaning_phones'      => [],
+        // {establishment_id: "1203630...@g.us"} grupo de WhatsApp de limpieza
+        'wa_cleaning_groups'      => [],
         'wa_cleaning_message'     => '🧹 Habitación {habitacion} ({sucursal}) pasó a LIMPIEZA a las {hora}.',
     ];
 
@@ -78,6 +80,12 @@ class HotelSettingsController extends Controller
         ];
     }
 
+    /** Grupos del WhatsApp conectado, para elegir el de limpieza. */
+    public function whatsappGroups()
+    {
+        return app(\App\Http\Controllers\Tenant\WhatsappEvolutionController::class)->fetchGroups();
+    }
+
     public function store(Request $request)
     {
         if (optional(auth()->user())->type !== 'admin') {
@@ -100,6 +108,8 @@ class HotelSettingsController extends Controller
             'wa_cleaning_phones'      => 'nullable|array',
             'wa_cleaning_phones.*'    => 'nullable|string|max:200',
             'wa_cleaning_message'     => 'required|string|max:500',
+            'wa_cleaning_groups'      => 'nullable|array',
+            'wa_cleaning_groups.*'    => ['nullable', 'string', 'max:80', 'regex:/^[\d-]+@g\.us$/'],
         ], [
             'regex' => 'Use el formato HH:MM (24 horas).',
         ]);
@@ -116,6 +126,7 @@ class HotelSettingsController extends Controller
             }
         }
         $data['wa_cleaning_phones'] = $phones;
+        $data['wa_cleaning_groups'] = array_filter((array) ($data['wa_cleaning_groups'] ?? []));
 
         foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning'] as $flag) {
             $data[$flag] = (bool) ($data[$flag] ?? false);

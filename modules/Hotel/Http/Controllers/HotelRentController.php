@@ -1577,9 +1577,15 @@ class HotelRentController extends Controller
 			return [];
 		}
 
+		// Solo formas de cobro reales (no condiciones como "Crédito"/"Contado",
+		// que el sistema rechaza como cobro de la nota de venta).
+		$mediumIds = self::incomePaymentMethodTypes()->pluck('id')->map(function ($id) { return (string) $id; })->all();
 		$payments = HotelRentItemPayment::whereHas('associated_record_payment', function ($q) use ($rent) {
 			$q->where('hotel_rent_id', $rent->id);
-		})->orderBy('id', 'asc')->get();
+		})->orderBy('id', 'asc')->get()
+			->filter(function ($p) use ($mediumIds) {
+				return (float) $p->payment > 0 && in_array((string) $p->payment_method_type_id, $mediumIds, true);
+			})->values();
 
 		$paidTotal = round((float) $payments->sum('payment'), 2);
 

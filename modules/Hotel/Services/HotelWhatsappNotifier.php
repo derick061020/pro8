@@ -38,13 +38,13 @@ class HotelWhatsappNotifier
      * Avisa a limpieza cuando la habitación ya quedó guardada: si hay una
      * transacción abierta espera al commit (si se revierte, no se avisa).
      */
-    public static function notifyCleaning(?HotelRoom $room): void
+    public static function notifyCleaning(?HotelRoom $room, ?string $cleaner = null, bool $skipIfRecent = false): void
     {
         if (!$room) {
             return;
         }
-        $run = function () use ($room) {
-            (new self())->cleaning($room);
+        $run = function () use ($room, $cleaner, $skipIfRecent) {
+            (new self())->cleaning($room, $cleaner, $skipIfRecent);
         };
         try {
             $connection = DB::connection('tenant');
@@ -59,7 +59,7 @@ class HotelWhatsappNotifier
         $run();
     }
 
-    public function cleaning(?HotelRoom $room): void
+    public function cleaning(?HotelRoom $room, ?string $cleaner = null, bool $skipIfRecent = false): void
     {
         try {
             if (!$room || empty($this->settings['wa_cleaning']) || !$this->hasLogTable()) {
@@ -69,11 +69,18 @@ class HotelWhatsappNotifier
             if (!$phones) {
                 return;
             }
+            // Al asignar limpiador justo después de la salida no se manda otro aviso
+            if ($skipIfRecent && DB::connection('tenant')->table('hotel_whatsapp_logs')
+                    ->where('type', 'cleaning')->where('hotel_room_id', $room->id)
+                    ->where('created_at', '>=', now()->subHours(3))->exists()) {
+                return;
+            }
             $establishment = DB::connection('tenant')->table('establishments')->where('id', $room->establishment_id)->value('description');
             $text = $this->fill($this->settings['wa_cleaning_message'], [
                 '{habitacion}' => $room->name,
                 '{sucursal}'   => (string) $establishment,
                 '{hora}'       => Carbon::now()->format('H:i'),
+                '{limpiador}'  => (string) $cleaner,
             ]);
 
             $wa = app(WhatsappEvolutionController::class);
@@ -88,6 +95,16 @@ class HotelWhatsappNotifier
 
     /** Números de limpieza de la sucursal (y los de "todas", clave 0). */
     public function cleaningPhones($establishmentId): array
+    {
+        // Grupo de WhatsApp elegido para la sucursal (id del grupo: ...@g.us)
+        $groups = array_values(array_filter([
+            ((array) ($this->settings['wa_cleaning_groups'] ?? []))[(string) $establishmentId] ?? null,
+        ], function ($g) { return is_string($g) && substr($g, -5) === '@g.us'; }));
+
+        return array_values(array_unique(array_merge($groups, $this->cleaningNumbers($establishmentId))));
+    }
+
+    private function cleaningNumbers($establishmentId): array
     {
         $map = (array) ($this->settings['wa_cleaning_phones'] ?? []);
         $raw = trim(($map[(string) $establishmentId] ?? '') . ',' . ($map['0'] ?? ''), ', ');

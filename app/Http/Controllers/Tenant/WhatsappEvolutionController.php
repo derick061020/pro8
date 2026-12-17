@@ -285,7 +285,8 @@ class WhatsappEvolutionController extends Controller
         if ($error = $this->missingServer()) {
             return ['success' => false, 'message' => $error];
         }
-        $to = $this->normalizeNumber($number);
+        // Grupo de WhatsApp (…@g.us): se envía tal cual
+        $to = preg_match('/^[\d-]+@g\.us$/', $number) ? $number : $this->normalizeNumber($number);
         if (!$to) {
             return ['success' => false, 'message' => 'Número no válido: ' . $number];
         }
@@ -304,8 +305,31 @@ class WhatsappEvolutionController extends Controller
         }
 
         return $response->successful()
-            ? ['success' => true, 'message' => 'Enviado al +' . $to]
+            ? ['success' => true, 'message' => 'Enviado a ' . (strpos($to, '@') ? 'grupo' : '+' . $to)]
             : ['success' => false, 'message' => $this->errorText($response)];
+    }
+
+    /** Grupos del WhatsApp conectado: [{id, name}] (para el aviso a limpieza). */
+    public function fetchGroups(): array
+    {
+        if ($error = $this->missingServer()) {
+            return ['success' => false, 'message' => $error, 'groups' => []];
+        }
+        try {
+            $response = $this->http(25)->get('/group/fetchAllGroups/' . $this->instance(), ['getParticipants' => 'false']);
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => 'Sin conexión con el servidor de WhatsApp.', 'groups' => []];
+        }
+        if (!$response->successful()) {
+            return ['success' => false, 'message' => $this->errorText($response), 'groups' => []];
+        }
+        $groups = collect($response->json() ?: [])->map(function ($g) {
+            return ['id' => data_get($g, 'id'), 'name' => data_get($g, 'subject') ?: data_get($g, 'id')];
+        })->filter(function ($g) {
+            return is_string($g['id']) && substr($g['id'], -5) === '@g.us';
+        })->sortBy('name')->values();
+
+        return ['success' => true, 'groups' => $groups];
     }
 
     /** ¿Está activado el envío por WhatsApp y hay servidor? */
