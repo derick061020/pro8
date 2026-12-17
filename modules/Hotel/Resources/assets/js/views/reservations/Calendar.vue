@@ -431,7 +431,6 @@
                     <!-- Clic = constancia con precios; menú = sin precios -->
                     <el-dropdown v-if="detail && detail.id"
                                  split-button size="small" type="primary"
-                                 style="margin-left: 10px;"
                                  @click="openReservationVoucher(true)"
                                  @command="openReservationVoucher(false)">
                         Constancia PDF
@@ -2387,7 +2386,17 @@ export default {
 .rcal-det-field span { font-size: 14px; font-weight: 600; color: #111827; }
 .rcal-det-price span { font-size: 20px; font-weight: 800; color: #059669; }
 .rcal-det-notes { font-size: 13px; color: #6b7280; line-height: 1.5; margin: 0; background: #f9fafb; padding: 10px 14px; border-radius: 8px; }
-.rcal-modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
+.rcal-modal-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+/* En el celular los botones (Constancia, Eliminar, Cambiar habitación, Editar, Gestionar)
+   no caben en una fila y se salían de la pantalla: se acomodan en varias filas. */
+.rcal-modal-footer > .el-button + .el-button,
+.rcal-modal-footer > .el-dropdown { margin-left: 0 !important; }
+@media (max-width: 600px) {
+    .rcal-modal-footer > .el-button,
+    .rcal-modal-footer > .el-dropdown { flex: 1 1 calc(50% - 8px); }
+    .rcal-modal-footer > .el-dropdown ::v-deep .el-button-group { display: flex; width: 100%; }
+    .rcal-modal-footer > .el-dropdown ::v-deep .el-button-group > .el-button:first-child { flex: 1; }
+}
 
 /* ── Action choice (reservar / mantenimiento) ── */
 .rcal-action-body { display: flex; flex-direction: column; gap: 12px; }

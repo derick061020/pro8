@@ -1318,6 +1318,7 @@
 
 <script>
 import {destinationForMethod, findMethod} from '@helpers/paymentDestination'
+import {evolutionState, loadEvolutionState} from '@helpers/whatsappEvolution'
 import moment from 'moment/min/moment-with-locales'
 
 moment.locale('es')
@@ -1571,6 +1572,7 @@ export default {
             loading: false,
             totalPaid: 0,
             totalDebt: 0,
+            autoWhatsappDocument: false,
             // Suma de los cargos del alquiler (items no-PAY), sin mora.
             totalConsumption: 0,
             response: {},
@@ -1665,6 +1667,11 @@ export default {
     async mounted() {
         // console.log(this.config);
         moment.locale("es");
+        // ¿Enviar el comprobante por WhatsApp al dar salida? (Configuración → Hotel)
+        loadEvolutionState(this.$http);
+        this.$http.get('/hotels/settings/general').then(({data}) => {
+            this.autoWhatsappDocument = !!(data && data.settings && data.settings.wa_checkout_document);
+        }).catch(() => {});
         this.form.establishment_id = this.config.establishment.id;
         this.form.date_of_issue = moment().format("YYYY-MM-DD");
 
@@ -2651,12 +2658,23 @@ export default {
             // queda "Pendiente" (como en la pro7); antes se estiraban los pagos
             // al total y salía "Pagado" sin estarlo.
             const isSaleNoteDoc = this.document.document_type_id === '80';
-            const paymentsToRescale = (savedPayments || []).filter(
-                p => (parseFloat(p.payment) > 0 || parseFloat(p.change) > 0) && (!isSaleNoteDoc || p.id)
-            );
+            // La lista de pagos del comprobante se arma al abrir la pantalla; los
+            // pagos registrados después aquí mismo (botón Registrar pago) no
+            // estaban y la NV salía "Pendiente" aunque la habitación ya estuviera
+            // pagada. Para la NV se usan los pagos actuales del hotel (savedPayments
+            // se recarga tras cada pago), menos lo que ya cubrieron comprobantes
+            // anteriores de esta misma estadía.
+            const paymentsToRescale = isSaleNoteDoc
+                ? this.currentHotelPaymentsForDocument()
+                : (savedPayments || []).filter(p => parseFloat(p.payment) > 0 || parseFloat(p.change) > 0);
             const originalSum = _.sumBy(paymentsToRescale, p => parseFloat(p.payment) || 0);
 
-            const targetTotal = isSaleNoteDoc ? Math.min(newTotal, originalSum) : newTotal;
+            // Estadía sin deuda → la NV sale pagada por su total (aunque se le haya
+            // cambiado el monto). Con deuda → solo lo pagado y queda "Pendiente".
+            const stayFullyPaid = (parseFloat(this.totalDebt) || 0) <= 0.009 && originalSum > 0;
+            const targetTotal = isSaleNoteDoc && !stayFullyPaid
+                ? Math.min(newTotal, this.availablePaidForNewDocument())
+                : newTotal;
 
             if (paymentsToRescale.length > 0 && targetTotal > 0) {
                 // Distribuir el total proporcionalmente. Cualquier residuo de
@@ -2793,6 +2811,8 @@ export default {
                 this.successGoToInvoice();
                 this.saveCashDocument();
                 this.$message.success('Comprobante generado correctamente.');
+                // Sin esperar: el envío no debe frenar la salida
+                this.autoSendDocumentWhatsapp(isSaleNote, this.documentNewId);
             } catch (error) {
                 if (error.response && error.response.status === 422) {
                     this.errors = error.response.data;
@@ -2973,6 +2993,81 @@ export default {
                 .catch((error) => {
                     this.axiosError(error);
                 });
+        },
+        /**
+         * Envía el PDF A4 del comprobante recién generado al celular del cliente
+         * por el WhatsApp de la empresa (Evolution). Solo si está activado en
+         * Configuración → Hotel y el cliente tiene celular.
+         */
+        async autoSendDocumentWhatsapp(isSaleNote, id) {
+            if (!this.autoWhatsappDocument || !id) return;
+            await loadEvolutionState(this.$http);
+            if (!evolutionState.enabled) return;
+            try {
+                const resource = isSaleNote ? 'sale-notes' : 'documents';
+                const {data} = await this.$http.get(`/${resource}/record/${id}`);
+                const rec = (data && data.data) || {};
+                const phone = String(rec.customer_telephone || '').replace(/\D/g, '');
+                if (phone.length < 9) {
+                    this.$message.info('No se envió por WhatsApp: el cliente no tiene celular registrado.');
+                    return;
+                }
+                const number = rec.number_full || rec.number || '';
+                const pdf = await fetch(rec.pdf_a4_filename, {credentials: 'same-origin'});
+                if (!pdf.ok) throw new Error('pdf');
+                const blob = await pdf.blob();
+                const file = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(String(reader.result).split(',')[1]);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+                const res = await this.$http.post('/whatsapp-evolution/send', {
+                    number: phone,
+                    file,
+                    filename: `${String(number || 'comprobante').replace(/[^\w-]+/g, '_')}.pdf`,
+                    document_number: number || null,
+                });
+                res.data.success
+                    ? this.$message.success(`Comprobante enviado por WhatsApp. ${res.data.message || ''}`)
+                    : this.$message.warning(`No se pudo enviar por WhatsApp: ${res.data.message || ''}`);
+            } catch (e) {
+                this.$message.warning('El comprobante se generó, pero no se pudo enviar por WhatsApp.');
+            }
+        },
+        /** Pagos reales del hotel (positivos) en el formato del comprobante. */
+        currentHotelPaymentsForDocument() {
+            return (this.savedPayments || [])
+                .filter(p => parseFloat(p.amount) > 0)
+                .map(p => {
+                    const method = findMethod(this.paymentMethodTypes, p.payment_method_type_id);
+                    return {
+                        id: p.id,
+                        document_id: null,
+                        date_of_payment: moment(p.created_at).format('YYYY-MM-DD'),
+                        payment_method_type_id: p.payment_method_type_id || '01',
+                        payment_destination_id: destinationForMethod(method, this.paymentDestinations, 'cash'),
+                        reference: p.reference,
+                        payment: parseFloat(p.amount),
+                        change: 0,
+                    };
+                });
+        },
+        /**
+         * Lo pagado que todavía no respalda a ningún comprobante: pagos netos
+         * (menos devoluciones) − total de los consumos ya facturados antes.
+         */
+        availablePaidForNewDocument() {
+            const net = _.sumBy(this.savedPayments || [], p => parseFloat(p.amount) || 0);
+            const invoiced = _.sumBy(
+                (this.currentRent && this.currentRent.items) || [],
+                it => {
+                    if (it.type === 'PAY' || !(it.sale_note_id || it.document_id)) return 0;
+                    const row = typeof it.item === 'string' ? JSON.parse(it.item || '{}') : (it.item || {});
+                    return parseFloat(row.total) || 0;
+                }
+            );
+            return Math.max(0, _.round(net - invoiced, 2));
         },
         async loadRentData() {
             try {

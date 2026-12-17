@@ -270,6 +270,52 @@ class WhatsappEvolutionController extends Controller
         return ['success' => false, 'message' => 'No se pudo enviar: ' . $text];
     }
 
+    /**
+     * Envío de texto desde el servidor (avisos automáticos del hotel: recordatorios
+     * y aviso a limpieza). No depende del navegador.
+     *
+     * @return array{success: bool, message: string}
+     */
+    public function sendTextMessage(string $number, string $text, int $timeout = 15): array
+    {
+        $config = $this->config();
+        if (!($config->wapdf_enabled ?? null)) {
+            return ['success' => false, 'message' => 'WhatsApp no activado (Configuración → WhatsApp).'];
+        }
+        if ($error = $this->missingServer()) {
+            return ['success' => false, 'message' => $error];
+        }
+        $to = $this->normalizeNumber($number);
+        if (!$to) {
+            return ['success' => false, 'message' => 'Número no válido: ' . $number];
+        }
+        $text = trim($text);
+        if ($text === '') {
+            return ['success' => false, 'message' => 'Mensaje vacío.'];
+        }
+
+        try {
+            $response = $this->http($timeout)->post('/message/sendText/' . $this->instance(), [
+                'number' => $to,
+                'text'   => $text,
+            ]);
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => 'Sin conexión con el servidor de WhatsApp.'];
+        }
+
+        return $response->successful()
+            ? ['success' => true, 'message' => 'Enviado al +' . $to]
+            : ['success' => false, 'message' => $this->errorText($response)];
+    }
+
+    /** ¿Está activado el envío por WhatsApp y hay servidor? */
+    public function isReady(): bool
+    {
+        $config = $this->config();
+
+        return (bool) ($config->wapdf_enabled ?? null) && !$this->missingServer();
+    }
+
     // ---------------------------------------------------------------------
 
     private function documentMessage($config, string $number): string

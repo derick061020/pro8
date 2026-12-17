@@ -198,7 +198,7 @@ class HotelReservationRelationController extends Controller
     }
 
     /** Titular + acompañantes (sin repetir al titular). */
-    private function guests(HotelRent $rent): array
+    public function guests(HotelRent $rent): array
     {
         $customer = $rent->customer ?: (object) [];
         $mainNumber = trim((string) ($customer->number ?? ''));

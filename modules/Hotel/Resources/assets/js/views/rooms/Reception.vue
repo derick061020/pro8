@@ -47,12 +47,24 @@
                             href="#"
                             @click.prevent="openOccupiedSummary()"
                         >Habitaciones ocupadas</a>
+                        <a
+                            class="dropdown-item text-1"
+                            href="#"
+                            @click.prevent="$refs.extras.openDebtors()"
+                        >Reporte de deudores</a>
+                        <a
+                            class="dropdown-item text-1"
+                            href="#"
+                            @click.prevent="$refs.extras.openGuestBookDialog()"
+                        >Libro de huéspedes</a>
 
                     </div>
                 </div>
             </div>
 
         </div>
+        <!-- Aviso de caja abierta, deudores y libro de huéspedes -->
+        <ReceptionExtras ref="extras" />
         <div class="card tab-content-default row-new mb-0">
             <!-- <div class="card-header bg-info">
                 <h3 class="my-0">Vista general recepción</h3>
@@ -2364,6 +2376,7 @@ import ModalRoomRates from "./RoomRates.vue";
 import ReceptionExport from './partials/ReceptionExport.vue';
 import CleaningExport from './partials/CleaningExport.vue';
 import RoomCountdown from './partials/RoomCountdown.vue';
+import ReceptionExtras from './partials/ReceptionExtras.vue';
 
 export default {
     components: {
@@ -2372,6 +2385,7 @@ export default {
         ReceptionExport,
         CleaningExport,
         RoomCountdown,
+        ReceptionExtras,
     },
     props: {
         roomStatus: {

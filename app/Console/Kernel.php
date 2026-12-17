@@ -39,6 +39,9 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping(60)->runInBackground()->appendOutputTo($autoenvioLog);
         $schedule->command('sunat:auto-envio tickets')->hourlyAt(45)
             ->withoutOverlapping(30)->runInBackground()->appendOutputTo($autoenvioLog);
+        // Hotel: recordatorios por WhatsApp (reserva de mañana / hora de salida)
+        $schedule->command('hotel:whatsapp-reminders')->everyFiveMinutes()
+            ->withoutOverlapping(10)->runInBackground()->appendOutputTo(storage_path('logs/hotel_whatsapp.log'));
         // Se ejecutara por hora guardando estado de cpu y memoria (windows/linux)
         //$schedule->command('status:server')->everyMinute();
         // Ordenes de pago del central: el comando solo genera algo cuando la hora coincide con

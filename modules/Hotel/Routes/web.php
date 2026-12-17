@@ -72,6 +72,13 @@ use Illuminate\Support\Facades\Route;
         // Configuración → Hotel: ingreso de madrugada (salida el mismo día)
         Route::get('settings/dawn-checkin', 'HotelCheckinSettingsController@record');
         Route::post('settings/dawn-checkin', 'HotelCheckinSettingsController@store');
+        // Opciones del hotel (hora de salida, aviso de caja, WhatsApp) y tarifas automáticas
+        Route::get('settings/general', 'HotelSettingsController@record');
+        Route::post('settings/general', 'HotelSettingsController@store');
+        Route::get('settings/rate-rules', 'HotelRateRulesController@index');
+        Route::post('settings/rate-rules', 'HotelRateRulesController@store');
+        Route::post('settings/rate-rules/{id}', 'HotelRateRulesController@store');
+        Route::delete('settings/rate-rules/{id}', 'HotelRateRulesController@destroy');
 
         Route::prefix('reception')->group(function () {
             /**
@@ -95,6 +102,10 @@ use Illuminate\Support\Facades\Route;
             // Ocupadas desde que se abrió la caja, pagado / debe
             Route::get('occupied-summary', 'HotelReceptionController@occupiedSummary');
             Route::get('occupied-summary/pdf', 'HotelReceptionController@occupiedSummaryPdf');
+            // Aviso de caja abierta, deudores y libro de huéspedes
+            Route::get('cash-alert', 'HotelExtrasController@cashAlert');
+            Route::get('debtors', 'HotelExtrasController@debtors');
+            Route::get('guest-book', 'HotelExtrasController@guestBook');
             Route::get('/data', 'HotelReceptionController@data');
             Route::post('/search', 'HotelReceptionController@searchRooms');
             Route::get('/tables', 'HotelRentController@tables');

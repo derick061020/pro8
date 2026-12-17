@@ -1266,6 +1266,9 @@ class HotelRentController extends Controller
 
       DB::connection('tenant')->commit();
 
+      // Aviso por WhatsApp a limpieza (Configuración → Hotel)
+      \Modules\Hotel\Services\HotelWhatsappNotifier::notifyCleaning($room);
+
       $rent = HotelRent::with('room', 'room.category', 'items')->findOrFail($rentId);
       return response()->json([
         'success'     => true,
@@ -1767,6 +1770,9 @@ class HotelRentController extends Controller
 			'payment_destinations' => $payment_destinations,
 			// Ingreso de madrugada: salida el mismo día (Configuración → Hotel)
 			'dawn_checkin' => HotelCheckinSettingsController::current(),
+			// Hora de salida normal y tarifas automáticas (Configuración → Hotel)
+			'checkout_time' => HotelSettingsController::checkoutTime(),
+			'rate_rules' => HotelRateRulesController::activeRules(),
 		], 200);
 	}
 
@@ -2429,6 +2435,7 @@ class HotelRentController extends Controller
                 $oldRoom->save();
                 $newRoom->status = 'OCUPADO';
                 $newRoom->save();
+                \Modules\Hotel\Services\HotelWhatsappNotifier::notifyCleaning($oldRoom);
 
                 // Aplicar crédito disponible (saldo a favor) a la nueva deuda.
                 $this->applyAdvanceCreditToDebtItems($rent);
@@ -2666,6 +2673,7 @@ class HotelRentController extends Controller
 
             $newRoom->status = 'OCUPADO';
             $newRoom->save();
+            \Modules\Hotel\Services\HotelWhatsappNotifier::notifyCleaning($oldRoom);
 
             // Aplicar adelantos disponibles a la nueva deuda (o liberar saldo a
             // favor si la nueva habitación resulta más barata).

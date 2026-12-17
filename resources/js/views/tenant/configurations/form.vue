@@ -2822,6 +2822,12 @@
                             <div class="col-12 pb-3">
                                 <HotelCheckinConfig />
                             </div>
+                            <div class="col-12 pb-3">
+                                <HotelSettingsConfig />
+                            </div>
+                            <div class="col-12 pb-3">
+                                <HotelRateRulesConfig />
+                            </div>
                         </div>
                     </el-tab-pane>
 
@@ -3655,6 +3661,8 @@ import PriceLabelsManager from './partials/price_labels_manager.vue';
 import DeletePasswordConfig from './partials/delete_password.vue';
 import WhatsappEvolutionConfig from './partials/whatsapp_evolution.vue';
 import HotelCheckinConfig from './partials/hotel_checkin.vue';
+import HotelSettingsConfig from './partials/hotel_settings.vue';
+import HotelRateRulesConfig from './partials/hotel_rate_rules.vue';
 import PrintConfig from '../../../../../modules/Restaurant/Resources/assets/js/views/configuration/partials/print-config.vue';
 import { buhoprinter } from '@mixins/buhoprinter';
 import { collectableMethods } from '../../../helpers/payment-destinations';
@@ -3678,7 +3686,9 @@ export default {
         PrintConfig,
         DeletePasswordConfig,
         WhatsappEvolutionConfig,
-        HotelCheckinConfig
+        HotelCheckinConfig,
+        HotelSettingsConfig,
+        HotelRateRulesConfig
     },
     mixins: [buhoprinter],
     computed: {

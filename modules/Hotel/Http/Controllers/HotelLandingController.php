@@ -356,7 +356,7 @@ class HotelLandingController extends Controller
         // Horas de entrada/salida (se permite reservar el mismo día siempre que
         // la hora de salida sea posterior a la de entrada).
         $inTime  = $this->parseTime($request->checkin_time, self::DEFAULT_INPUT_TIME);
-        $outTime = $this->parseTime($request->checkout_time, self::DEFAULT_OUTPUT_TIME);
+        $outTime = $this->parseTime($request->checkout_time, HotelSettingsController::checkoutTime());
 
         $newStart = Carbon::parse($inDate->format('Y-m-d') . ' ' . $inTime);
         $newEnd   = Carbon::parse($outDate->format('Y-m-d') . ' ' . $outTime);
@@ -622,7 +622,7 @@ class HotelLandingController extends Controller
         $outDate = $this->parseDate($request->query('checkout'));
 
         $inTime  = $this->parseTime($request->query('checkin_time'), self::DEFAULT_INPUT_TIME);
-        $outTime = $this->parseTime($request->query('checkout_time'), self::DEFAULT_OUTPUT_TIME);
+        $outTime = $this->parseTime($request->query('checkout_time'), HotelSettingsController::checkoutTime());
 
         $newStart = ($inDate && $outDate) ? Carbon::parse($inDate->format('Y-m-d') . ' ' . $inTime) : null;
         $newEnd   = ($inDate && $outDate) ? Carbon::parse($outDate->format('Y-m-d') . ' ' . $outTime) : null;
@@ -758,7 +758,7 @@ class HotelLandingController extends Controller
 
         // Horas de entrada/salida elegidas por el huésped (se admite el mismo día).
         $inTime  = $this->parseTime($request->checkin_time, self::DEFAULT_INPUT_TIME);
-        $outTime = $this->parseTime($request->checkout_time, self::DEFAULT_OUTPUT_TIME);
+        $outTime = $this->parseTime($request->checkout_time, HotelSettingsController::checkoutTime());
 
         $newStart = Carbon::parse($inDate->format('Y-m-d') . ' ' . $inTime);
         $newEnd   = Carbon::parse($outDate->format('Y-m-d') . ' ' . $outTime);
@@ -784,7 +784,7 @@ class HotelLandingController extends Controller
             if ($conflict) {
                 DB::connection('tenant')->rollBack();
                 $cStart = Carbon::parse($conflict->input_date . ' ' . ($conflict->input_time ?: self::DEFAULT_INPUT_TIME))->format('d/m/Y');
-                $cEnd   = Carbon::parse($conflict->output_date . ' ' . ($conflict->output_time ?: self::DEFAULT_OUTPUT_TIME))->format('d/m/Y');
+                $cEnd   = Carbon::parse($conflict->output_date . ' ' . ($conflict->output_time ?: HotelSettingsController::checkoutTime()))->format('d/m/Y');
                 return $this->alert('danger', "La habitación ya está reservada del {$cStart} al {$cEnd}. Elige otras fechas.");
             }
 

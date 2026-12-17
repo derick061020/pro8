@@ -474,8 +474,12 @@
                                         v-model="form.rate_price"
                                         controls-position="right"
                                         :min="0"
-                                        @change="onUpdateTotalToPay"
+                                        @change="onManualRatePrice"
                                     ></el-input-number>
+                                    <small v-if="seasonNights.length" class="d-block text-success" style="line-height:1.2">
+                                        <i class="el-icon-date"></i> Tarifa automática:
+                                        <span v-for="(n, i) in seasonNights" :key="i">{{ i ? ' · ' : '' }}{{ n.label }} S/ {{ n.price.toFixed(2) }}<template v-if="n.rule"> ({{ n.rule }})</template></span>
+                                    </small>
                                     <small
                                         class="form-control-feedback"
                                         v-if="errors.rate_price"
@@ -924,6 +928,11 @@ export default {
             payment_destinations: [],
             // Ingreso de madrugada (Configuración → Hotel): {enabled, from, to, checkout}
             dawn_checkin: null,
+            // Hora de salida normal y tarifas automáticas (Configuración → Hotel)
+            checkout_time: '12:00',
+            rate_rules: [],
+            seasonNights: [],
+            priceTouched: false,
             resource_documents: "sale-notes",
             document: {
                 payments: [],
@@ -1131,6 +1140,8 @@ export default {
                 // noches/horas elegida y se recalcula la fecha/hora de salida.
                 if (newVal !== oldVal) {
                     this.onUpdateOutputDate();
+                    // La tarifa automática depende de la fecha de cada noche
+                    if ((this.rate_rules || []).length) this.recomputeTotal();
                 }
             }
         },
@@ -1845,6 +1856,7 @@ export default {
         // (noches/horas/meses). Separado de onUpdateTotalToPay para poder
         // reusarlo desde el watcher de la cantidad sin volver a tocar la salida.
         recomputeTotal() {
+            this.applyRateRules();
             // Si hay un precio de renta personalizado, usarlo en lugar del cálculo estándar
             if (this.form.rental_price) {
                 this.form.total_to_pay = parseFloat(this.form.rental_price);
@@ -1912,6 +1924,71 @@ export default {
             if (!/^\d{2}:\d{2}$/.test(t)) return false;
             return t >= d.from && t <= d.to;
         },
+        onManualRatePrice() {
+            // El precio escrito a mano manda sobre las tarifas automáticas.
+            this.priceTouched = true;
+            this.seasonNights = [];
+            this.onUpdateTotalToPay();
+        },
+        /** Regla que aplica a una noche (la de mayor prioridad; temporada antes que días). */
+        rateRuleFor(date) {
+            const day = date.day();
+            const ymd = date.format('YYYY-MM-DD');
+            const categoryId = this.room ? (this.room.hotel_category_id || (this.room.category && this.room.category.id)) : null;
+            const candidates = (this.rate_rules || []).filter(r => {
+                if (!r.active) return false;
+                if (r.hotel_category_id && Number(r.hotel_category_id) !== Number(categoryId)) return false;
+                if (r.hotel_rate_id && Number(r.hotel_rate_id) !== Number(this.form.hotel_rate_id)) return false;
+                if (r.type === 'season') return r.date_from && r.date_to && ymd >= r.date_from && ymd <= r.date_to;
+                return (r.weekdays || []).includes(day);
+            });
+            candidates.sort((a, b) => (b.priority - a.priority) || ((b.type === 'season') - (a.type === 'season')));
+            return candidates[0] || null;
+        },
+        /**
+         * Tarifas automáticas por temporada / días de la semana: el precio por
+         * noche sale de la tarifa base de la habitación noche por noche y se usa
+         * el promedio como "Precio". No se aplica con precio personalizado, si el
+         * precio se escribió a mano, al editar una reserva o en renta por hora/mes.
+         */
+        applyRateRules() {
+            const base = parseFloat(this.rate_unit_value) || 0;
+            const eligible = (this.rate_rules || []).length && base > 0 && !this.priceTouched
+                && !this.reservation && !this.isEditMode
+                && (!this.form.rental_period_type || this.form.rental_period_type === 'day')
+                && !(this.form.rental_price !== null && this.form.rental_price !== '' && !isNaN(parseFloat(this.form.rental_price)));
+            if (!eligible || !this.form.input_date) {
+                if (this.seasonNights.length && !this.priceTouched && base > 0) {
+                    this.form.rate_price = base;
+                }
+                this.seasonNights = [];
+                return;
+            }
+            const nights = Math.max(1, parseInt(this.form.duration) || 1);
+            const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+            const list = [];
+            let any = false;
+            for (let i = 0; i < nights; i++) {
+                const date = moment(this.form.input_date, 'YYYY-MM-DD').add(i, 'days');
+                const rule = this.rateRuleFor(date);
+                let price = base;
+                if (rule) {
+                    any = true;
+                    if (rule.mode === 'fixed') price = rule.value;
+                    else if (rule.mode === 'amount') price = base + rule.value;
+                    else price = base * (1 + rule.value / 100);
+                }
+                list.push({ label: `${days[date.day()]} ${date.format('DD/MM')}`, price: Math.max(0, _.round(price, 2)), rule: rule ? rule.name : null });
+            }
+            if (!any) {
+                if (this.seasonNights.length) this.form.rate_price = base;
+                this.seasonNights = [];
+                return;
+            }
+            const total = _.sumBy(list, 'price');
+            this.form.rate_price = _.round(total / nights, 2);
+            this.seasonNights = nights <= 7 ? list : [{ label: `${nights} noches, total`, price: total, rule: null }];
+        },
         onUpdateOutputDate() {
             if (!this.form.input_date) return;
 
@@ -1941,7 +2018,7 @@ export default {
             // Para renta por día, usar siempre 12:00 como hora de salida (o la
             // hora configurada si el ingreso es de madrugada).
             this.form.output_time = this.form.rental_period_type === 'day'
-                ? (this.isDawnCheckin() ? this.dawn_checkin.checkout : '12:00')
+                ? (this.isDawnCheckin() ? this.dawn_checkin.checkout : (this.checkout_time || '12:00'))
                 : checkOut.format('HH:mm');
             this.$nextTick(() => { this._skipDurationSync = false; });
         },
@@ -1953,6 +2030,8 @@ export default {
             this.rate.price = rate.price;
             this.rate_unit_value = rate.price;
             this.form.rate_price = rate.price;
+            // Tarifa nueva: vuelven a aplicar las tarifas automáticas
+            this.priceTouched = false;
             this.onUpdateTotalToPay();
         },
         /**
@@ -2037,8 +2116,13 @@ export default {
                 .get("/hotels/reception/tables")
                 .then((response) => {
                     this.dawn_checkin = response.data.dawn_checkin || null;
-                    if (this.isDawnCheckin() && !this.reservation && !this.isEditMode) {
-                        this.$nextTick(() => this.onUpdateOutputDate());
+                    this.checkout_time = response.data.checkout_time || '12:00';
+                    this.rate_rules = response.data.rate_rules || [];
+                    if (!this.reservation && !this.isEditMode) {
+                        this.$nextTick(() => {
+                            this.onUpdateOutputDate();
+                            this.recomputeTotal();
+                        });
                     }
                     this.customers = response.data.customers;
                     this.configuration = response.data.configuration

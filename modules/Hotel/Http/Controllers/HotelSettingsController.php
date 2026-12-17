@@ -1,0 +1,130 @@
+<?php
+
+namespace Modules\Hotel\Http\Controllers;
+
+use App\Models\Tenant\Establishment;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Configuración → Hotel: opciones generales del hotel (pedido de Junior, 2026-12-16).
+ *
+ *  - Hora de salida normal (la de madrugada sigue en HotelCheckinSettingsController).
+ *  - Aviso de caja abierta hace más de N horas.
+ *  - WhatsApp: comprobante al dar salida, recordatorio de reserva, aviso de hora de
+ *    salida y aviso a limpieza.
+ *
+ * Se guarda en configurations.hotel_settings (JSON). Lo que falte toma DEFAULTS.
+ */
+class HotelSettingsController extends Controller
+{
+    public const DEFAULTS = [
+        'checkout_time'           => '12:00',
+
+        'cash_alert_enabled'      => true,
+        'cash_alert_hours'        => 24,
+
+        'wa_checkout_document'    => false,
+
+        'wa_reservation_reminder' => false,
+        'wa_reservation_hour'     => '18:00',
+        'wa_reservation_message'  => 'Hola {cliente}, le recordamos su reserva en {empresa} para mañana {fecha} a partir de las {hora_ingreso} (habitación {habitacion}). ¡Lo esperamos!',
+
+        'wa_checkout_reminder'    => false,
+        'wa_checkout_minutes'     => 60,
+        'wa_checkout_message'     => 'Hola {cliente}, le recordamos que su hora de salida de la habitación {habitacion} es hoy a las {hora_salida}. Si desea quedarse más tiempo, avísenos en recepción. Gracias por hospedarse en {empresa}.',
+
+        'wa_cleaning'             => false,
+        // {establishment_id: "999111222, 988777666"}
+        'wa_cleaning_phones'      => [],
+        'wa_cleaning_message'     => '🧹 Habitación {habitacion} ({sucursal}) pasó a LIMPIEZA a las {hora}.',
+    ];
+
+    public static function current(): array
+    {
+        try {
+            if (!Schema::connection('tenant')->hasColumn('configurations', 'hotel_settings')) {
+                return self::DEFAULTS;
+            }
+            $raw = DB::connection('tenant')->table('configurations')->value('hotel_settings');
+            $data = $raw ? json_decode($raw, true) : null;
+
+            return is_array($data)
+                ? array_merge(self::DEFAULTS, array_intersect_key($data, self::DEFAULTS))
+                : self::DEFAULTS;
+        } catch (\Throwable $e) {
+            return self::DEFAULTS;
+        }
+    }
+
+    /** Hora de salida normal (HH:MM). */
+    public static function checkoutTime(): string
+    {
+        $t = (string) (self::current()['checkout_time'] ?? '12:00');
+
+        return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ? $t : '12:00';
+    }
+
+    public function record()
+    {
+        return [
+            'settings'       => self::current(),
+            'defaults'       => self::DEFAULTS,
+            'is_admin'       => optional(auth()->user())->type === 'admin',
+            'establishments' => Establishment::query()->orderBy('id')->get(['id', 'description']),
+            'has_column'     => Schema::connection('tenant')->hasColumn('configurations', 'hotel_settings'),
+        ];
+    }
+
+    public function store(Request $request)
+    {
+        if (optional(auth()->user())->type !== 'admin') {
+            return response()->json(['success' => false, 'message' => 'Solo un administrador puede cambiar esta configuración.'], 403);
+        }
+
+        $time = ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'];
+        $data = $request->validate([
+            'checkout_time'           => $time,
+            'cash_alert_enabled'      => 'boolean',
+            'cash_alert_hours'        => 'required|integer|min:1|max:720',
+            'wa_checkout_document'    => 'boolean',
+            'wa_reservation_reminder' => 'boolean',
+            'wa_reservation_hour'     => $time,
+            'wa_reservation_message'  => 'required|string|max:1000',
+            'wa_checkout_reminder'    => 'boolean',
+            'wa_checkout_minutes'     => 'required|integer|min:10|max:720',
+            'wa_checkout_message'     => 'required|string|max:1000',
+            'wa_cleaning'             => 'boolean',
+            'wa_cleaning_phones'      => 'nullable|array',
+            'wa_cleaning_phones.*'    => 'nullable|string|max:200',
+            'wa_cleaning_message'     => 'required|string|max:500',
+        ], [
+            'regex' => 'Use el formato HH:MM (24 horas).',
+        ]);
+
+        if (!Schema::connection('tenant')->hasColumn('configurations', 'hotel_settings')) {
+            return ['success' => false, 'message' => 'Falta actualizar la base de datos de esta empresa.'];
+        }
+
+        $phones = [];
+        foreach ((array) ($data['wa_cleaning_phones'] ?? []) as $establishmentId => $list) {
+            $list = trim((string) $list);
+            if ($list !== '') {
+                $phones[(string) $establishmentId] = $list;
+            }
+        }
+        $data['wa_cleaning_phones'] = $phones;
+
+        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning'] as $flag) {
+            $data[$flag] = (bool) ($data[$flag] ?? false);
+        }
+
+        DB::connection('tenant')->table('configurations')->update([
+            'hotel_settings' => json_encode(array_merge(self::DEFAULTS, $data), JSON_UNESCAPED_UNICODE),
+        ]);
+
+        return ['success' => true, 'message' => 'Configuración del hotel guardada.'];
+    }
+}
