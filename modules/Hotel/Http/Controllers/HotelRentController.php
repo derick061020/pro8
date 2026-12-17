@@ -481,6 +481,11 @@ class HotelRentController extends Controller
 				$this->applyAdvanceCreditToDebtItems($rent);
 			}
 
+			// Aviso por WhatsApp de habitación ocupada (Configuración → Hotel)
+			if (!$rent->is_reserve) {
+				\Modules\Hotel\Services\HotelWhatsappNotifier::notifyOccupied($rent);
+			}
+
 			// Si es renta como pagado, redirigir a recepción
 			if ($request->payment_status === 'PAID') {
 				return response()->json([

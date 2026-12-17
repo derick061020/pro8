@@ -95,13 +95,30 @@
                             <el-time-select v-model="form.wa_cleaning_to" :picker-options="{start: '00:30', step: '00:30', end: '23:30'}" :disabled="!isAdmin" size="small" style="width: 120px"></el-time-select>
                         </div>
                         <small class="text-muted d-block" v-if="form.wa_cleaning_hours">
-                            Fuera de ese horario (p. ej. salidas de madrugada) no se envía nada; el aviso llega cuando se asigna la limpieza en horario de trabajo.
+                            Fuera de ese horario (p. ej. salidas de madrugada) no se envía nada en el momento: al empezar el horario llega un solo mensaje con todas las habitaciones que quedaron pendientes de limpieza (o antes, si se asigna la limpieza).
                         </small>
                     </div>
                     <div class="col-12 mb-2">
                         <label class="small">Mensaje</label>
                         <el-input v-model="form.wa_cleaning_message" maxlength="500" :disabled="!isAdmin"></el-input>
-                        <small class="text-muted">{habitacion} {sucursal} {hora} {limpiador}</small>
+                        <small class="text-muted d-block">{habitacion} {sucursal} {hora} {limpiador}</small>
+                        <small class="text-muted d-block">El nombre de quien limpia se agrega solo cuando se asigna. Si el huésped sigue alojado (limpieza sin salida) el mensaje lo indica con su fecha de salida.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hs-block">
+                <el-switch v-model="form.wa_occupied" :disabled="!isAdmin" active-text="Avisarme cuando se ocupa una habitación"></el-switch>
+                <div class="row mt-2" v-if="form.wa_occupied">
+                    <div class="col-md-6 mb-2">
+                        <label class="small">Mis números de WhatsApp</label>
+                        <el-input v-model="form.wa_occupied_phones" placeholder="999111222, 988777666" :disabled="!isAdmin"></el-input>
+                        <small class="text-muted">Separe varios números con comas.</small>
+                    </div>
+                    <div class="col-12 mb-2">
+                        <label class="small">Mensaje</label>
+                        <el-input type="textarea" :rows="5" v-model="form.wa_occupied_message" maxlength="1000" :disabled="!isAdmin"></el-input>
+                        <small class="text-muted">{habitacion} {sucursal} {hora} {cliente} {duracion} {fecha_salida} {hora_salida} {total} {pagado} {usuario}</small>
                     </div>
                 </div>
             </div>

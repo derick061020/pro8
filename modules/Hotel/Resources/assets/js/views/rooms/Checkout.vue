@@ -2519,7 +2519,35 @@ export default {
             }
 
         },
+        // Pedido de Junior (17/12): preguntar antes de generar el comprobante y
+        // antes de dar salida, para no hacerlo por un clic equivocado.
+        async confirmAction(message, title, okText) {
+            try {
+                await this.$confirm(message, title, {
+                    confirmButtonText: okText || 'Sí',
+                    cancelButtonText: 'No',
+                    type: 'warning',
+                    dangerouslyUseHTMLString: true,
+                    closeOnClickModal: false,
+                });
+                return true;
+            } catch (e) {
+                return false;
+            }
+        },
         async onGoToFinalizeRent() {
+            const room = (this.currentRent && this.currentRent.room && this.currentRent.room.name) || '';
+            const debt = parseFloat(this.totalDebt) || 0;
+            const debtNote = debt > 0.009
+                ? `<br><b style="color:#d9534f">Todavía tiene una deuda de S/ ${debt.toFixed(2)}.</b>`
+                : '';
+            if (!(await this.confirmAction(
+                `¿Está seguro de dar salida a la habitación <b>${_.escape(room)}</b>?${debtNote}`,
+                'Dar salida',
+                'Sí, dar salida'
+            ))) {
+                return;
+            }
             this.loading = true;
             const payloadFinalizedRent = {
                 arrears: this.arrears != null && this.arrears !== '' ? this.arrears : 0,
@@ -2610,6 +2638,15 @@ export default {
             this.document.items = result;
         },
         async onGenerateInvoice() {
+            const docNames = { '01': 'una FACTURA', '03': 'una BOLETA', '80': 'una NOTA DE VENTA' };
+            const docName = docNames[this.document && this.document.document_type_id] || 'el comprobante';
+            if (!(await this.confirmAction(
+                `¿Está seguro de generar ${docName}?`,
+                'Generar comprobante',
+                'Sí, generar'
+            ))) {
+                return;
+            }
             // Consolidar en una sola línea las noches de la misma habitación que
             // todavía no se han facturado (habitación base + extensiones hechas
             // de forma individual). Sin esto, cada noche/extensión sale como un

@@ -69,24 +69,44 @@ class HotelWhatsappNotifier
             if (!$phones) {
                 return;
             }
-            // Fuera del horario del personal no se avisa: la habitación queda en
-            // limpieza y el aviso sale al asignar la limpieza cuando ya trabajan.
+            // Fuera del horario del personal no se avisa en el momento: queda
+            // pendiente y sale junto con las demás al empezar el horario
+            // (hotel:whatsapp-reminders → pendingCleanings), o antes si se asigna.
             if (!$this->withinCleaningHours()) {
+                $this->log('cleaning_pending', null, $room->id, null, ['success' => false, 'message' => 'Fuera del horario de limpieza']);
+
                 return;
             }
-            // Al asignar limpiador justo después de la salida no se manda otro aviso
-            if ($skipIfRecent && DB::connection('tenant')->table('hotel_whatsapp_logs')
-                    ->where('type', 'cleaning')->where('hotel_room_id', $room->id)
-                    ->where('created_at', '>=', now()->subHours(3))->exists()) {
-                return;
-            }
+            $cleaner = trim((string) $cleaner);
+            $recent = DB::connection('tenant')->table('hotel_whatsapp_logs')
+                ->where('type', 'cleaning')->where('hotel_room_id', $room->id)
+                ->where('created_at', '>=', now()->subHours(3))->exists();
             $establishment = DB::connection('tenant')->table('establishments')->where('id', $room->establishment_id)->value('description');
-            $text = $this->fill($this->settings['wa_cleaning_message'], [
-                '{habitacion}' => $room->name,
-                '{sucursal}'   => (string) $establishment,
-                '{hora}'       => Carbon::now()->format('H:i'),
-                '{limpiador}'  => (string) $cleaner,
-            ]);
+
+            if ($skipIfRecent && $recent) {
+                // Ya se avisó al pasar a limpieza: solo se informa quién la hará.
+                if ($cleaner === '') {
+                    return;
+                }
+                $text = '👤 Habitación ' . $room->name . ' (' . $establishment . '): la limpieza la hará *' . $cleaner . '* (' . Carbon::now()->format('H:i') . ').';
+            } else {
+                $template = (string) $this->settings['wa_cleaning_message'];
+                $text = $this->fill($template, [
+                    '{habitacion}' => $room->name,
+                    '{sucursal}'   => (string) $establishment,
+                    '{hora}'       => Carbon::now()->format('H:i'),
+                    '{limpiador}'  => $cleaner,
+                ]);
+                // El nombre de quien limpia sale siempre (sin tener que poner {limpiador})
+                if ($cleaner !== '' && strpos($template, '{limpiador}') === false) {
+                    $text .= "\n👤 Limpia: *" . $cleaner . '*';
+                }
+            }
+            // Limpieza con el huésped todavía alojado (sigue más noches)
+            $stay = $this->activeStay($room->id);
+            if ($stay) {
+                $text .= "\n🛏️ *Huésped continúa* (no es salida). Sale el " . $stay;
+            }
 
             $wa = app(WhatsappEvolutionController::class);
             foreach ($phones as $phone) {
@@ -96,6 +116,173 @@ class HotelWhatsappNotifier
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    /** Si la habitación tiene un huésped alojado, la fecha y hora de su salida (dd/mm HH:MM). */
+    private function activeStay($roomId): ?string
+    {
+        $rent = DB::connection('tenant')->table('hotel_rents')
+            ->where('hotel_room_id', $roomId)
+            ->where('status', '!=', 'FINALIZADO')
+            ->where(function ($q) {
+                $q->where('is_reserve', false)->orWhereNull('is_reserve');
+            })
+            ->orderByDesc('id')->first(['output_date', 'output_time']);
+        if (!$rent || !$rent->output_date) {
+            return null;
+        }
+        try {
+            return Carbon::parse($rent->output_date)->format('d/m') . ' a las ' . substr((string) $rent->output_time, 0, 5);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Al empezar el horario de limpieza: envía en un solo mensaje por sucursal
+     * las habitaciones que pasaron a limpieza fuera del horario y que siguen
+     * en LIMPIEZA sin haber sido avisadas. Devuelve cuántas habitaciones avisó.
+     */
+    public function pendingCleanings(): int
+    {
+        try {
+            if (empty($this->settings['wa_cleaning']) || !$this->hasLogTable() || !$this->withinCleaningHours()) {
+                return 0;
+            }
+            $db = DB::connection('tenant');
+            $pending = $db->table('hotel_whatsapp_logs')
+                ->where('type', 'cleaning_pending')
+                ->where('created_at', '>=', now()->subDay())
+                ->pluck('hotel_room_id')->filter()->unique()->values();
+            if ($pending->isEmpty()) {
+                return 0;
+            }
+            // Ya no pendientes (aunque no se envíe nada): no se vuelven a revisar
+            $markDone = function ($roomIds) use ($db) {
+                $db->table('hotel_whatsapp_logs')->where('type', 'cleaning_pending')
+                    ->whereIn('hotel_room_id', $roomIds)
+                    ->update(['type' => 'cleaning_pending_done', 'updated_at' => now()]);
+            };
+
+            $rooms = HotelRoom::whereIn('id', $pending)->where('status', 'LIMPIEZA')->get();
+            $markDone($pending->all());
+
+            $sent = 0;
+            foreach ($rooms->groupBy('establishment_id') as $establishmentId => $group) {
+                // Si ya se avisó (al asignar la limpieza) no se repite
+                $group = $group->filter(function ($room) use ($db) {
+                    return !$db->table('hotel_whatsapp_logs')->where('type', 'cleaning')
+                        ->where('hotel_room_id', $room->id)
+                        ->where('created_at', '>=', now()->subHours(12))->exists();
+                });
+                $phones = $this->cleaningPhones($establishmentId);
+                if ($group->isEmpty() || !$phones) {
+                    continue;
+                }
+                $establishment = $db->table('establishments')->where('id', $establishmentId)->value('description');
+                $lines = $group->sortBy('name', SORT_NATURAL)->map(function ($room) {
+                    $stay = $this->activeStay($room->id);
+
+                    return '• Habitación *' . $room->name . '*' . ($stay ? ' (huésped continúa, sale el ' . $stay . ')' : '');
+                })->implode("\n");
+                $text = '🧹 Habitaciones pendientes de LIMPIEZA (' . $establishment . "):\n" . $lines;
+
+                $wa = app(WhatsappEvolutionController::class);
+                foreach ($phones as $i => $phone) {
+                    $result = $wa->sendTextMessage($phone, $text, 8);
+                    foreach ($group as $room) {
+                        // Un registro por habitación y número, como los avisos normales
+                        $this->log('cleaning', null, $room->id, $phone, $result);
+                    }
+                }
+                $sent += $group->count();
+            }
+
+            return $sent;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 0;
+        }
+    }
+
+    // ------------------------------------------------------ habitación ocupada
+
+    /** Aviso al dueño/administrador cuando una habitación se ocupa (check-in). */
+    public static function notifyOccupied(?HotelRent $rent): void
+    {
+        if (!$rent || $rent->is_reserve) {
+            return;
+        }
+        $run = function () use ($rent) {
+            (new self())->occupied($rent);
+        };
+        try {
+            $connection = DB::connection('tenant');
+            if ($connection->transactionLevel() > 0) {
+                $connection->afterCommit($run);
+
+                return;
+            }
+        } catch (\Throwable $e) {
+        }
+        $run();
+    }
+
+    public function occupied(HotelRent $rent): void
+    {
+        try {
+            if (empty($this->settings['wa_occupied']) || !$this->hasLogTable()) {
+                return;
+            }
+            $phones = $this->phoneList((string) ($this->settings['wa_occupied_phones'] ?? ''));
+            if (!$phones) {
+                return;
+            }
+            $db = DB::connection('tenant');
+            $rent = HotelRent::with('room')->find($rent->id) ?: $rent;
+            $room = $rent->room;
+            $customer = $rent->customer ?: (object) [];
+            $total = (float) $db->table('hotel_rent_items')->where('hotel_rent_id', $rent->id)
+                ->where('type', '!=', 'PAY')->sum('total');
+            $paid = (float) $db->table('hotel_rent_item_payments as p')
+                ->join('hotel_rent_items as i', 'i.id', '=', 'p.hotel_rent_item_id')
+                ->where('i.hotel_rent_id', $rent->id)->sum('p.payment');
+            $unit = ['hour' => 'hora(s)', 'month' => 'mes(es)'][$rent->rental_period_type] ?? 'noche(s)';
+
+            $text = $this->fill((string) $this->settings['wa_occupied_message'], [
+                '{habitacion}'   => optional($room)->name,
+                '{sucursal}'     => (string) $db->table('establishments')->where('id', optional($room)->establishment_id ?: $rent->establishment_id)->value('description'),
+                '{cliente}'      => (string) ($customer->name ?? ''),
+                '{hora}'         => Carbon::now()->format('H:i'),
+                '{duracion}'     => trim($rent->duration . ' ' . $unit),
+                '{fecha_salida}' => $rent->output_date ? Carbon::parse($rent->output_date)->format('d/m/Y') : '',
+                '{hora_salida}'  => substr((string) $rent->output_time, 0, 5),
+                '{total}'        => number_format($total, 2),
+                '{pagado}'       => number_format(min($paid, $total ?: $paid), 2),
+                '{usuario}'      => (string) optional(auth()->user())->name,
+            ]);
+
+            $wa = app(WhatsappEvolutionController::class);
+            foreach ($phones as $phone) {
+                $result = $wa->sendTextMessage($phone, $text, 8);
+                $this->log('occupied', $rent->id, $rent->hotel_room_id, $phone, $result);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** "999 111 222, 988777666" → ['999111222', '988777666'] */
+    private function phoneList(string $raw): array
+    {
+        $phones = array_filter(array_map(function ($p) {
+            $digits = preg_replace('/\D/', '', $p);
+
+            return strlen($digits) >= 9 ? $digits : null;
+        }, preg_split('/[,;\/\n]+/', $raw)));
+
+        return array_values(array_unique($phones));
     }
 
     /** ¿La hora actual está dentro del horario de limpieza? (admite horario que cruza la medianoche) */

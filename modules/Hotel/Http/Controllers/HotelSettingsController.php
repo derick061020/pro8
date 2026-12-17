@@ -46,6 +46,11 @@ class HotelSettingsController extends Controller
         'wa_cleaning_from'        => '08:00',
         'wa_cleaning_to'          => '20:00',
         'wa_cleaning_message'     => '🧹 Habitación {habitacion} ({sucursal}) pasó a LIMPIEZA a las {hora}.',
+
+        // Aviso al dueño cuando se ocupa una habitación (pedido de Junior, 17/12)
+        'wa_occupied'             => false,
+        'wa_occupied_phones'      => '',
+        'wa_occupied_message'     => "🛎️ Habitación {habitacion} ({sucursal}) OCUPADA a las {hora}.\n👤 {cliente}\n🛏️ {duracion}, sale el {fecha_salida} a las {hora_salida}\n💰 Total S/ {total} · Pagado S/ {pagado}\n🧑‍💼 Registró: {usuario}",
     ];
 
     public static function current(): array
@@ -117,6 +122,9 @@ class HotelSettingsController extends Controller
             'wa_cleaning_to'          => $time,
             'wa_cleaning_groups'      => 'nullable|array',
             'wa_cleaning_groups.*'    => ['nullable', 'string', 'max:80', 'regex:/^[\d-]+@g\.us$/'],
+            'wa_occupied'             => 'boolean',
+            'wa_occupied_phones'      => 'nullable|string|max:300',
+            'wa_occupied_message'     => 'required|string|max:1000',
         ], [
             'regex' => 'Use el formato HH:MM (24 horas).',
         ]);
@@ -135,7 +143,7 @@ class HotelSettingsController extends Controller
         $data['wa_cleaning_phones'] = $phones;
         $data['wa_cleaning_groups'] = array_filter((array) ($data['wa_cleaning_groups'] ?? []));
 
-        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours'] as $flag) {
+        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours', 'wa_occupied'] as $flag) {
             $data[$flag] = (bool) ($data[$flag] ?? false);
         }
 

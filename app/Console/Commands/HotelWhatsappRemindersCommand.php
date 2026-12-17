@@ -51,8 +51,9 @@ class HotelWhatsappRemindersCommand extends Command
                 $notifier = new HotelWhatsappNotifier();
                 $reservations = $notifier->reservationReminders();
                 $checkouts = $notifier->checkoutReminders();
-                if ($reservations || $checkouts) {
-                    $this->line('[' . now()->format('Y-m-d H:i') . "] {$website->uuid}: reservas {$reservations}, salidas {$checkouts}");
+                $cleanings = $notifier->pendingCleanings();
+                if ($reservations || $checkouts || $cleanings) {
+                    $this->line('[' . now()->format('Y-m-d H:i') . "] {$website->uuid}: reservas {$reservations}, salidas {$checkouts}, limpiezas pendientes {$cleanings}");
                 }
             } catch (\Throwable $e) {
                 $this->line("  {$website->uuid}: ERROR " . $e->getMessage());
