@@ -24,6 +24,9 @@ use Modules\Hotel\Models\HotelRoom;
  */
 class HotelWhatsappNotifier
 {
+    /** Minutos que espera el aviso de limpieza de una salida por si se asigna quién limpia. */
+    public const CLEANING_WAIT_MINUTES = 5;
+
     /** @var array */
     private $settings;
 
@@ -72,12 +75,20 @@ class HotelWhatsappNotifier
             // Fuera del horario del personal no se avisa en el momento: queda
             // pendiente y sale junto con las demás al empezar el horario
             // (hotel:whatsapp-reminders → pendingCleanings), o antes si se asigna.
+            $cleaner = trim((string) $cleaner);
             if (!$this->withinCleaningHours()) {
                 $this->log('cleaning_pending', null, $room->id, null, ['success' => false, 'message' => 'Fuera del horario de limpieza']);
 
                 return;
             }
-            $cleaner = trim((string) $cleaner);
+            // Al dar salida todavía no se sabe quién limpia: el aviso espera unos
+            // minutos (pendingCleanings). Si en ese tiempo se asigna la limpieza
+            // sale un solo mensaje con el nombre, en vez de dos (pedido de Junior).
+            if ($cleaner === '' && !$skipIfRecent) {
+                $this->log('cleaning_pending', null, $room->id, null, ['success' => false, 'message' => 'Esperando asignación']);
+
+                return;
+            }
             $recent = DB::connection('tenant')->table('hotel_whatsapp_logs')
                 ->where('type', 'cleaning')->where('hotel_room_id', $room->id)
                 ->where('created_at', '>=', now()->subHours(3))->exists();
@@ -153,6 +164,7 @@ class HotelWhatsappNotifier
             $pending = $db->table('hotel_whatsapp_logs')
                 ->where('type', 'cleaning_pending')
                 ->where('created_at', '>=', now()->subDay())
+                ->where('created_at', '<=', now()->subMinutes(self::CLEANING_WAIT_MINUTES))
                 ->pluck('hotel_room_id')->filter()->unique()->values();
             if ($pending->isEmpty()) {
                 return 0;
@@ -160,6 +172,7 @@ class HotelWhatsappNotifier
             // Ya no pendientes (aunque no se envíe nada): no se vuelven a revisar
             $markDone = function ($roomIds) use ($db) {
                 $db->table('hotel_whatsapp_logs')->where('type', 'cleaning_pending')
+                    ->where('created_at', '<=', now()->subMinutes(self::CLEANING_WAIT_MINUTES))
                     ->whereIn('hotel_room_id', $roomIds)
                     ->update(['type' => 'cleaning_pending_done', 'updated_at' => now()]);
             };
@@ -185,7 +198,19 @@ class HotelWhatsappNotifier
 
                     return '• Habitación *' . $room->name . '*' . ($stay ? ' (huésped continúa, sale el ' . $stay . ')' : '');
                 })->implode("\n");
-                $text = '🧹 Habitaciones pendientes de LIMPIEZA (' . $establishment . "):\n" . $lines;
+                if ($group->count() === 1) {
+                    // Una sola habitación: el mensaje normal de limpieza
+                    $room = $group->first();
+                    $stay = $this->activeStay($room->id);
+                    $text = $this->fill((string) $this->settings['wa_cleaning_message'], [
+                        '{habitacion}' => $room->name,
+                        '{sucursal}'   => (string) $establishment,
+                        '{hora}'       => Carbon::now()->format('H:i'),
+                        '{limpiador}'  => '',
+                    ]) . ($stay ? "\n🛏️ *Huésped continúa* (no es salida). Sale el " . $stay : '');
+                } else {
+                    $text = '🧹 Habitaciones pendientes de LIMPIEZA (' . $establishment . "):\n" . $lines;
+                }
 
                 $wa = app(WhatsappEvolutionController::class);
                 foreach ($phones as $i => $phone) {

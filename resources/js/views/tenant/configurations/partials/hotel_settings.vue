@@ -102,7 +102,7 @@
                         <label class="small">Mensaje</label>
                         <el-input v-model="form.wa_cleaning_message" maxlength="500" :disabled="!isAdmin"></el-input>
                         <small class="text-muted d-block">{habitacion} {sucursal} {hora} {limpiador}</small>
-                        <small class="text-muted d-block">El nombre de quien limpia se agrega solo cuando se asigna. Si el huésped sigue alojado (limpieza sin salida) el mensaje lo indica con su fecha de salida.</small>
+                        <small class="text-muted d-block">Al dar salida el aviso espera unos minutos: si en ese tiempo se asigna la limpieza, llega un solo mensaje con el nombre de quien limpia. Si el huésped sigue alojado (limpieza sin salida) el mensaje lo indica con su fecha de salida.</small>
                     </div>
                 </div>
             </div>

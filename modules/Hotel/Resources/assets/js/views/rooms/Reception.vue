@@ -57,6 +57,11 @@
                             href="#"
                             @click.prevent="$refs.extras.openGuestBookDialog()"
                         >Libro de huéspedes</a>
+                        <a
+                            class="dropdown-item text-1"
+                            href="#"
+                            @click.prevent="$refs.extras.openOccupancy()"
+                        >Estadística de ocupación</a>
 
                     </div>
                 </div>

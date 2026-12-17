@@ -107,6 +107,7 @@ use Illuminate\Support\Facades\Route;
             Route::get('cash-alert', 'HotelExtrasController@cashAlert');
             Route::get('debtors', 'HotelExtrasController@debtors');
             Route::get('guest-book', 'HotelExtrasController@guestBook');
+            Route::get('occupancy', 'HotelExtrasController@occupancy');
             Route::get('/data', 'HotelReceptionController@data');
             Route::post('/search', 'HotelReceptionController@searchRooms');
             Route::get('/tables', 'HotelRentController@tables');

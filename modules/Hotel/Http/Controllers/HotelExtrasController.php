@@ -232,6 +232,122 @@ class HotelExtrasController extends Controller
         return $this->pdf('hotel::reports.guest_book_pdf', $data, 'Libro-huespedes-' . $month, 'A4-L');
     }
 
+    // ------------------------------------------------------- ocupación por día
+
+    /**
+     * Estadística de ocupación por día (pedido de Junior, 17/12): según las
+     * boletas y facturas emitidas ese día para habitaciones del hotel (directas o
+     * desde una nota de venta del hotel). Anuladas y rechazadas no cuentan.
+     */
+    public function occupancy(Request $request)
+    {
+        $data = $this->occupancyData($request);
+
+        if ($request->get('format') === 'pdf') {
+            return $this->pdf('hotel::reports.occupancy_pdf', $data, 'Ocupacion');
+        }
+        if ($request->get('format') === 'xlsx') {
+            return (new HotelViewExport('hotel::reports.occupancy_excel', $data))
+                ->download('Ocupacion-' . $data['date_start'] . '-' . $data['date_end'] . '.xlsx');
+        }
+
+        return $data;
+    }
+
+    private function occupancyData(Request $request): array
+    {
+        $user = auth()->user();
+        $establishmentId = ($user->type === 'admin' && $request->filled('establishment_id'))
+            ? (int) $request->get('establishment_id')
+            : $user->establishment_id;
+        [$from, $to] = $this->range($request, Carbon::today()->startOfMonth(), Carbon::today());
+        if ($from->diffInDays($to) > 366) {
+            $from = $to->copy()->subDays(366);
+        }
+        $db = DB::connection('tenant');
+
+        $totalRooms = (int) $db->table('hotel_rooms')->where('establishment_id', $establishmentId)
+            ->where(function ($q) { $q->where('active', true)->orWhereNull('active'); })->count();
+
+        $documents = $db->table('documents')
+            ->where('establishment_id', $establishmentId)
+            ->whereIn('document_type_id', ['01', '03'])
+            ->whereNotIn('state_type_id', ['09', '11'])
+            ->whereBetween('date_of_issue', [$from->format('Y-m-d'), $to->format('Y-m-d')])
+            ->get(['id', 'date_of_issue', 'document_type_id', 'total', 'sale_note_id']);
+
+        // Habitación de cada comprobante: por el ítem de la habitación (HAB) que
+        // lo tiene, o por la nota de venta del hotel desde la que se emitió.
+        $byDocument = $db->table('hotel_rent_items as i')
+            ->join('hotel_rents as r', 'r.id', '=', 'i.hotel_rent_id')
+            ->where('i.type', 'HAB')
+            ->whereIn('i.document_id', $documents->pluck('id')->all() ?: [0])
+            ->select('i.document_id', 'r.hotel_room_id')->get()
+            ->groupBy('document_id');
+        $bySaleNote = $db->table('hotel_rent_items as i')
+            ->join('hotel_rents as r', 'r.id', '=', 'i.hotel_rent_id')
+            ->where('i.type', 'HAB')
+            ->whereIn('i.sale_note_id', $documents->pluck('sale_note_id')->filter()->all() ?: [0])
+            ->select('i.sale_note_id', 'r.hotel_room_id')->get()
+            ->groupBy('sale_note_id');
+
+        $days = [];
+        foreach ($documents as $doc) {
+            $rooms = collect($byDocument[$doc->id] ?? [])
+                ->merge($doc->sale_note_id ? ($bySaleNote[$doc->sale_note_id] ?? []) : [])
+                ->pluck('hotel_room_id')->unique();
+            if ($rooms->isEmpty()) {
+                continue; // no es de una habitación del hotel
+            }
+            $key = substr((string) $doc->date_of_issue, 0, 10);
+            if (!isset($days[$key])) {
+                $days[$key] = ['rooms' => [], 'boletas' => 0, 'facturas' => 0, 'amount' => 0.0];
+            }
+            $days[$key]['rooms'] = array_unique(array_merge($days[$key]['rooms'], $rooms->all()));
+            $days[$key][$doc->document_type_id === '01' ? 'facturas' : 'boletas']++;
+            $days[$key]['amount'] += (float) $doc->total;
+        }
+
+        $names = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        $rows = [];
+        for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
+            $day = $days[$d->format('Y-m-d')] ?? ['rooms' => [], 'boletas' => 0, 'facturas' => 0, 'amount' => 0.0];
+            $occupied = count($day['rooms']);
+            $rows[] = [
+                'date'     => $d->format('d/m/Y'),
+                'weekday'  => $names[$d->dayOfWeek],
+                'occupied' => $occupied,
+                'free'     => max(0, $totalRooms - $occupied),
+                'percent'  => $totalRooms > 0 ? round(min(100, $occupied * 100 / $totalRooms), 1) : 0,
+                'boletas'  => $day['boletas'],
+                'facturas' => $day['facturas'],
+                'amount'   => round($day['amount'], 2),
+            ];
+        }
+
+        $collection = collect($rows);
+        $count = max(1, $collection->count());
+        $best = $collection->sortByDesc('occupied')->first();
+
+        return $this->header($establishmentId) + [
+            'title'       => 'Estadística de ocupación',
+            'period'      => $from->format('d/m/Y') . ' al ' . $to->format('d/m/Y'),
+            'date_start'  => $from->format('Y-m-d'),
+            'date_end'    => $to->format('Y-m-d'),
+            'total_rooms' => $totalRooms,
+            'rows'        => $rows,
+            'totals'      => [
+                'occupied' => $collection->sum('occupied'),
+                'avg_rooms'=> round($collection->sum('occupied') / $count, 1),
+                'percent'  => $totalRooms > 0 ? round($collection->sum('occupied') * 100 / ($totalRooms * $count), 1) : 0,
+                'boletas'  => $collection->sum('boletas'),
+                'facturas' => $collection->sum('facturas'),
+                'amount'   => round($collection->sum('amount'), 2),
+                'best'     => $best && $best['occupied'] > 0 ? $best['date'] . ' (' . $best['occupied'] . ' hab.)' : '-',
+            ],
+        ];
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private function header($establishmentId): array
