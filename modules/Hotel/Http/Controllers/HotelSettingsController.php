@@ -46,10 +46,13 @@ class HotelSettingsController extends Controller
         'wa_cleaning_from'        => '08:00',
         'wa_cleaning_to'          => '20:00',
         'wa_cleaning_message'     => '🧹 Habitación {habitacion} ({sucursal}) pasó a LIMPIEZA a las {hora}.',
+        // Mensaje aparte "la limpieza la hará X" al asignar, si ya se avisó antes
+        'wa_cleaning_assign'      => true,
 
         // Aviso al dueño cuando se ocupa una habitación (pedido de Junior, 17/12)
         'wa_occupied'             => false,
-        'wa_occupied_phones'      => '',
+        // {"0": "dueño (todas)", establishment_id: "encargado de la sucursal"}
+        'wa_occupied_phones'      => [],
         'wa_occupied_message'     => "🛎️ Habitación {habitacion} ({sucursal}) OCUPADA a las {hora}.\n👤 {cliente}\n🛏️ {duracion}, sale el {fecha_salida} a las {hora_salida}\n💰 Total S/ {total} · Pagado S/ {pagado}\n🧑‍💼 Registró: {usuario}",
     ];
 
@@ -62,9 +65,15 @@ class HotelSettingsController extends Controller
             $raw = DB::connection('tenant')->table('configurations')->value('hotel_settings');
             $data = $raw ? json_decode($raw, true) : null;
 
-            return is_array($data)
-                ? array_merge(self::DEFAULTS, array_intersect_key($data, self::DEFAULTS))
-                : self::DEFAULTS;
+            if (!is_array($data)) {
+                return self::DEFAULTS;
+            }
+            // Antes el aviso de habitación ocupada tenía un solo texto: vale para todas
+            if (isset($data['wa_occupied_phones']) && is_string($data['wa_occupied_phones'])) {
+                $data['wa_occupied_phones'] = trim($data['wa_occupied_phones']) !== '' ? ['0' => $data['wa_occupied_phones']] : [];
+            }
+
+            return array_merge(self::DEFAULTS, array_intersect_key($data, self::DEFAULTS));
         } catch (\Throwable $e) {
             return self::DEFAULTS;
         }
@@ -123,7 +132,9 @@ class HotelSettingsController extends Controller
             'wa_cleaning_groups'      => 'nullable|array',
             'wa_cleaning_groups.*'    => ['nullable', 'string', 'max:80', 'regex:/^[\d-]+@g\.us$/'],
             'wa_occupied'             => 'boolean',
-            'wa_occupied_phones'      => 'nullable|string|max:300',
+            'wa_occupied_phones'      => 'nullable|array',
+            'wa_occupied_phones.*'    => 'nullable|string|max:300',
+            'wa_cleaning_assign'      => 'boolean',
             'wa_occupied_message'     => 'required|string|max:1000',
         ], [
             'regex' => 'Use el formato HH:MM (24 horas).',
@@ -142,8 +153,15 @@ class HotelSettingsController extends Controller
         }
         $data['wa_cleaning_phones'] = $phones;
         $data['wa_cleaning_groups'] = array_filter((array) ($data['wa_cleaning_groups'] ?? []));
+        $occupied = [];
+        foreach ((array) ($data['wa_occupied_phones'] ?? []) as $key => $list) {
+            if (trim((string) $list) !== '') {
+                $occupied[(string) $key] = trim((string) $list);
+            }
+        }
+        $data['wa_occupied_phones'] = $occupied;
 
-        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours', 'wa_occupied'] as $flag) {
+        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours', 'wa_occupied', 'wa_cleaning_assign'] as $flag) {
             $data[$flag] = (bool) ($data[$flag] ?? false);
         }
 

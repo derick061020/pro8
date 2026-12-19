@@ -95,8 +95,9 @@ class HotelWhatsappNotifier
             $establishment = DB::connection('tenant')->table('establishments')->where('id', $room->establishment_id)->value('description');
 
             if ($skipIfRecent && $recent) {
-                // Ya se avisó al pasar a limpieza: solo se informa quién la hará.
-                if ($cleaner === '') {
+                // Ya se avisó al pasar a limpieza: solo se informa quién la hará
+                // (se puede apagar en Configuración → Hotel).
+                if ($cleaner === '' || empty($this->settings['wa_cleaning_assign'])) {
                     return;
                 }
                 $text = '👤 Habitación ' . $room->name . ' (' . $establishment . '): la limpieza la hará *' . $cleaner . '* (' . Carbon::now()->format('H:i') . ').';
@@ -260,13 +261,16 @@ class HotelWhatsappNotifier
             if (empty($this->settings['wa_occupied']) || !$this->hasLogTable()) {
                 return;
             }
-            $phones = $this->phoneList((string) ($this->settings['wa_occupied_phones'] ?? ''));
-            if (!$phones) {
-                return;
-            }
             $db = DB::connection('tenant');
             $rent = HotelRent::with('room')->find($rent->id) ?: $rent;
             $room = $rent->room;
+            // Dueño (todas las sucursales, clave "0") + encargado de la sucursal
+            $establishmentId = optional($room)->establishment_id ?: $rent->establishment_id;
+            $map = (array) ($this->settings['wa_occupied_phones'] ?? []);
+            $phones = $this->phoneList(($map['0'] ?? '') . ',' . ($map[(string) $establishmentId] ?? ''));
+            if (!$phones) {
+                return;
+            }
             $customer = $rent->customer ?: (object) [];
             $total = (float) $db->table('hotel_rent_items')->where('hotel_rent_id', $rent->id)
                 ->where('type', '!=', 'PAY')->sum('total');

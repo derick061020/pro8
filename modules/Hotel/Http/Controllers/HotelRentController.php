@@ -551,11 +551,11 @@ class HotelRentController extends Controller
 			}
 		}
 
-		// Evitar duplicar el pago global al editar un pago existente.
+		// Si ya tiene pago global, createGlobalPayment lo actualiza (método/destino).
+		// Antes se borraba aquí pero la relación quedaba cargada: pro9 intentaba
+		// actualizar el registro borrado y fallaba ("Error al guardar el pago"
+		// al cambiar Yape ↔ Efectivo).
 		$payment->load('global_payment');
-		if ($payment->global_payment) {
-			$payment->global_payment()->delete();
-		}
 
 		$this->createGlobalPayment($payment, [
 			'payment_destination_id' => $paymentDestinationId,
@@ -594,11 +594,11 @@ class HotelRentController extends Controller
 			}
 		}
 
-		// Evitar duplicar el pago global (p. ej. al reprocesar).
+		// Si ya tiene pago global, createGlobalPayment lo actualiza (método/destino).
+		// Antes se borraba aquí pero la relación quedaba cargada: pro9 intentaba
+		// actualizar el registro borrado y fallaba ("Error al guardar el pago"
+		// al cambiar Yape ↔ Efectivo).
 		$payment->load('global_payment');
-		if ($payment->global_payment) {
-			$payment->global_payment()->delete();
-		}
 
 		$this->createGlobalPayment($payment, [
 			'payment_destination_id' => $paymentDestinationId,

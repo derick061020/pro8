@@ -3946,7 +3946,9 @@ export default {
                 }
             } catch (error) {
                 console.error('Error al guardar pago:', error);
-                this.$message.error('Error al guardar el pago');
+                const data = (error.response && error.response.data) || {};
+                const firstError = data.errors ? Object.values(data.errors)[0] : null;
+                this.$message.error((firstError && firstError[0]) || data.message || 'Error al guardar el pago');
             } finally {
                 this.loadingPayment = false;
             }

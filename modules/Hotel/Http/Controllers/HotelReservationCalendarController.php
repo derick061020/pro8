@@ -1390,8 +1390,9 @@ class HotelReservationCalendarController extends Controller
             'payment_status'                      => 'nullable|string|max:20',
             'rent_payment'                        => 'nullable|array',
             'rent_payment.payment'                => 'nullable|numeric|min:0',
-            'rent_payment.payment_method_type_id' => 'nullable|string|max:5',
-            'rent_payment.payment_destination_id' => 'nullable|string|max:50',
+            // Pueden llegar como número (id de la cuenta: Yape → cuenta 6)
+            'rent_payment.payment_method_type_id' => ['nullable', 'regex:/^[A-Za-z0-9_-]{1,5}$/'],
+            'rent_payment.payment_destination_id' => ['nullable', 'regex:/^[A-Za-z0-9_-]{1,50}$/'],
             'rent_payment.reference'              => 'nullable|string|max:255',
         ]);
 
@@ -1909,11 +1910,11 @@ class HotelReservationCalendarController extends Controller
             }
         }
 
-        // Evitar duplicar el pago global al reprocesar.
+        // Si ya tiene pago global, createGlobalPayment lo actualiza (método/destino).
+        // Antes se borraba aquí pero la relación quedaba cargada: pro9 intentaba
+        // actualizar el registro borrado y fallaba ("Error al guardar el pago"
+        // al cambiar Yape ↔ Efectivo).
         $payment->load('global_payment');
-        if ($payment->global_payment) {
-            $payment->global_payment()->delete();
-        }
 
         $this->createGlobalPayment($payment, [
             'payment_destination_id' => $paymentDestinationId,

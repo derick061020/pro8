@@ -101,6 +101,7 @@
                     <div class="col-12 mb-2">
                         <label class="small">Mensaje</label>
                         <el-input v-model="form.wa_cleaning_message" maxlength="500" :disabled="!isAdmin"></el-input>
+                        <el-switch v-model="form.wa_cleaning_assign" :disabled="!isAdmin" active-text="Avisar también quién hará la limpieza cuando se asigna" class="d-block mb-1"></el-switch>
                         <small class="text-muted d-block">{habitacion} {sucursal} {hora} {limpiador}</small>
                         <small class="text-muted d-block">Al dar salida el aviso espera unos minutos: si en ese tiempo se asigna la limpieza, llega un solo mensaje con el nombre de quien limpia. Si el huésped sigue alojado (limpieza sin salida) el mensaje lo indica con su fecha de salida.</small>
                     </div>
@@ -111,9 +112,14 @@
                 <el-switch v-model="form.wa_occupied" :disabled="!isAdmin" active-text="Avisarme cuando se ocupa una habitación"></el-switch>
                 <div class="row mt-2" v-if="form.wa_occupied">
                     <div class="col-md-6 mb-2">
-                        <label class="small">Mis números de WhatsApp</label>
-                        <el-input v-model="form.wa_occupied_phones" placeholder="999111222, 988777666" :disabled="!isAdmin"></el-input>
-                        <small class="text-muted">Separe varios números con comas.</small>
+                        <label class="small">Todas las sucursales (dueño)</label>
+                        <el-input v-model="form.wa_occupied_phones['0']" placeholder="999111222" :disabled="!isAdmin"></el-input>
+                        <small class="text-muted">Recibe el aviso de cualquier sucursal.</small>
+                    </div>
+                    <div class="col-md-6 mb-2" v-for="e in establishments" :key="'occ' + e.id">
+                        <label class="small">Encargado de {{ e.description }}</label>
+                        <el-input v-model="form.wa_occupied_phones[e.id]" placeholder="999111222, 988777666" :disabled="!isAdmin"></el-input>
+                        <small class="text-muted">Solo las habitaciones de esta sucursal. Varios números con comas.</small>
                     </div>
                     <div class="col-12 mb-2">
                         <label class="small">Mensaje</label>
@@ -169,6 +175,14 @@ export default {
                 if (groups[e.id] === undefined) groups[e.id] = null
             })
             settings.wa_cleaning_groups = groups
+            // Aviso de habitación ocupada: "0" = todas las sucursales (antes era un solo texto)
+            let occ = settings.wa_occupied_phones
+            occ = typeof occ === 'string' ? {'0': occ} : (Array.isArray(occ) || !occ ? {} : {...occ})
+            if (occ['0'] === undefined) occ['0'] = ''
+            data.establishments.forEach(e => {
+                if (occ[e.id] === undefined) occ[e.id] = ''
+            })
+            settings.wa_occupied_phones = occ
             this.form = settings
             this.establishments = data.establishments
             this.isAdmin = data.is_admin
