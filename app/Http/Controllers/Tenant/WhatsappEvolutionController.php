@@ -8,6 +8,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -259,6 +260,8 @@ class WhatsappEvolutionController extends Controller
         }
 
         if ($response->successful()) {
+            self::rememberSent($response);
+
             return ['success' => true, 'message' => 'Enviado por WhatsApp al +' . $number];
         }
 
@@ -304,9 +307,164 @@ class WhatsappEvolutionController extends Controller
             return ['success' => false, 'message' => 'Sin conexión con el servidor de WhatsApp.'];
         }
 
+        if ($response->successful()) {
+            self::rememberSent($response);
+        }
+
         return $response->successful()
-            ? ['success' => true, 'message' => 'Enviado a ' . (strpos($to, '@') ? 'grupo' : '+' . $to)]
+            ? ['success' => true, 'message' => 'Enviado a ' . (strpos($to, '@') ? 'grupo' : '+' . $to), 'id' => data_get($response->json(), 'key.id')]
             : ['success' => false, 'message' => $this->errorText($response)];
+    }
+
+    // ------------------------------------------------ asistente del hotel (bot)
+
+    /**
+     * Mensajes que manda el propio sistema: sirve para distinguirlos de los que
+     * escribe una persona desde el teléfono (el asistente se calla en ese chat).
+     */
+    public static function rememberSent($response): void
+    {
+        try {
+            $id = data_get($response->json(), 'key.id');
+            if ($id) {
+                Cache::put('wa-out:' . $id, 1, now()->addDays(2));
+            }
+        } catch (\Throwable $e) {
+        }
+    }
+
+    public static function wasSentBySystem(?string $id): bool
+    {
+        return $id ? Cache::has('wa-out:' . $id) : false;
+    }
+
+    /** Destino: un JID tal cual (…@lid, …@s.whatsapp.net, …@g.us) o un número. */
+    private function target(string $to): ?string
+    {
+        return strpos($to, '@') !== false ? $to : $this->normalizeNumber($to);
+    }
+
+    /** Texto a un chat (acepta JID). */
+    public function sendToChat(string $to, string $text, int $timeout = 20): array
+    {
+        if (!$this->isReady()) {
+            return ['success' => false, 'message' => 'WhatsApp no activado.'];
+        }
+        $target = $this->target($to);
+        if (!$target || trim($text) === '') {
+            return ['success' => false, 'message' => 'Destino o mensaje vacío.'];
+        }
+        // Marca de "enviando" por si el aviso de Evolution llega antes que la respuesta
+        Cache::put('wa-sending:' . preg_replace('/\D/', '', explode('@', $target)[0]), 1, now()->addSeconds(30));
+        try {
+            $response = $this->http($timeout)->post('/message/sendText/' . $this->instance(), [
+                'number' => $target,
+                'text'   => trim($text),
+            ]);
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => 'Sin conexión con el servidor de WhatsApp.'];
+        }
+        if ($response->successful()) {
+            self::rememberSent($response);
+
+            return ['success' => true, 'id' => data_get($response->json(), 'key.id')];
+        }
+
+        return ['success' => false, 'message' => $this->errorText($response)];
+    }
+
+    /** Imagen o documento (base64) a un chat. $mediatype: image | document. */
+    public function sendMediaToChat(string $to, string $mediatype, string $base64, string $mimetype, ?string $fileName = null, ?string $caption = null, int $timeout = 60): array
+    {
+        if (!$this->isReady()) {
+            return ['success' => false, 'message' => 'WhatsApp no activado.'];
+        }
+        $target = $this->target($to);
+        if (!$target || $base64 === '') {
+            return ['success' => false, 'message' => 'Destino o archivo vacío.'];
+        }
+        Cache::put('wa-sending:' . preg_replace('/\D/', '', explode('@', $target)[0]), 1, now()->addSeconds(60));
+        $payload = array_filter([
+            'number'    => $target,
+            'mediatype' => $mediatype,
+            'mimetype'  => $mimetype,
+            'media'     => $base64,
+            'fileName'  => $fileName,
+            'caption'   => $caption,
+        ], function ($v) { return $v !== null && $v !== ''; });
+        try {
+            $response = $this->http($timeout)->post('/message/sendMedia/' . $this->instance(), $payload);
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => 'Sin conexión con el servidor de WhatsApp.'];
+        }
+        if ($response->successful()) {
+            self::rememberSent($response);
+
+            return ['success' => true, 'id' => data_get($response->json(), 'key.id')];
+        }
+
+        return ['success' => false, 'message' => $this->errorText($response)];
+    }
+
+    /** "Escribiendo…" mientras el asistente prepara la respuesta. */
+    public function sendTyping(string $to, int $ms = 4000): void
+    {
+        try {
+            $target = $this->target($to);
+            if ($target) {
+                $this->http(5)->post('/chat/sendPresence/' . $this->instance(), [
+                    'number' => $target, 'presence' => 'composing', 'delay' => $ms,
+                ]);
+            }
+        } catch (\Throwable $e) {
+        }
+    }
+
+    /** Webhook de la instancia (mensajes y contactos hacia el asistente). */
+    public function setWebhook(?string $url, array $events = ['MESSAGES_UPSERT', 'CONTACTS_UPSERT']): array
+    {
+        if ($error = $this->missingServer()) {
+            return ['success' => false, 'message' => $error];
+        }
+        try {
+            $response = $this->http(20)->post('/webhook/set/' . $this->instance(), [
+                'webhook' => [
+                    'enabled'  => (bool) $url,
+                    'url'      => $url ?: 'http://localhost/disabled',
+                    'byEvents' => false,
+                    'base64'   => true,
+                    'events'   => $events,
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => 'Sin conexión con el servidor de WhatsApp.'];
+        }
+
+        return $response->successful()
+            ? ['success' => true]
+            : ['success' => false, 'message' => $this->errorText($response)];
+    }
+
+    public function webhookInfo(): array
+    {
+        if ($this->missingServer()) {
+            return [];
+        }
+        try {
+            $response = $this->http(10)->get('/webhook/find/' . $this->instance());
+
+            return $response->successful() ? (array) $response->json() : [];
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /** Número del WhatsApp conectado (solo dígitos). */
+    public function connectedPhone(): ?string
+    {
+        $profile = $this->profile($this->instance());
+
+        return !empty($profile['phone']) ? preg_replace('/\D/', '', $profile['phone']) : null;
     }
 
     /** Grupos del WhatsApp conectado: [{id, name}] (para el aviso a limpieza). */

@@ -22,6 +22,10 @@ use Illuminate\Support\Facades\Route;
     Route::get('reservas/document/{type}/{number}', 'HotelLandingController@documentLookup');
     Route::post('reservas/store', 'HotelLandingController@store');
 
+    // Asistente de WhatsApp: Evolution avisa aquí los mensajes (token secreto en la URL)
+    Route::post('hotel-bot/webhook/{token}', 'HotelGuestBotController@webhook')
+      ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
+
     // Direcciones antiguas (/reservas...) -> raíz, para no romper los enlaces
     // ya compartidos ni lo que tenga indexado el buscador.
     Route::get('reservas', function () { return redirect('/', 301); })->name('tenant.hotels.landing');
@@ -73,6 +77,16 @@ use Illuminate\Support\Facades\Route;
         Route::get('settings/dawn-checkin', 'HotelCheckinSettingsController@record');
         Route::post('settings/dawn-checkin', 'HotelCheckinSettingsController@store');
         // Opciones del hotel (hora de salida, aviso de caja, WhatsApp) y tarifas automáticas
+        // Asistente de WhatsApp (bot con IA)
+        Route::get('settings/bot', 'HotelGuestBotController@record');
+        Route::post('settings/bot', 'HotelGuestBotController@store');
+        Route::post('settings/bot/activate', 'HotelGuestBotController@activate');
+        Route::post('settings/bot/test-key', 'HotelGuestBotController@testKey');
+        Route::post('settings/bot/contacts', 'HotelGuestBotController@importContacts');
+        Route::post('settings/bot/contacts/clear', 'HotelGuestBotController@clearContacts');
+        Route::get('settings/bot/chats', 'HotelGuestBotController@chats');
+        Route::get('settings/bot/chats/{id}', 'HotelGuestBotController@chatMessages');
+        Route::post('settings/bot/chats/{id}', 'HotelGuestBotController@chatAction');
         Route::get('settings/general', 'HotelSettingsController@record');
         Route::post('settings/general', 'HotelSettingsController@store');
         Route::get('settings/whatsapp-groups', 'HotelSettingsController@whatsappGroups');
