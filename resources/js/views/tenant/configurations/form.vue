@@ -2828,6 +2828,9 @@
                             <div class="col-12 pb-3">
                                 <HotelRateRulesConfig />
                             </div>
+                            <div class="col-12 pb-3">
+                                <HotelBotConfig />
+                            </div>
                         </div>
                     </el-tab-pane>
 
@@ -3663,6 +3666,7 @@ import WhatsappEvolutionConfig from './partials/whatsapp_evolution.vue';
 import HotelCheckinConfig from './partials/hotel_checkin.vue';
 import HotelSettingsConfig from './partials/hotel_settings.vue';
 import HotelRateRulesConfig from './partials/hotel_rate_rules.vue';
+import HotelBotConfig from './partials/hotel_bot.vue';
 import PrintConfig from '../../../../../modules/Restaurant/Resources/assets/js/views/configuration/partials/print-config.vue';
 import { buhoprinter } from '@mixins/buhoprinter';
 import { collectableMethods } from '../../../helpers/payment-destinations';
@@ -3688,6 +3692,7 @@ export default {
         WhatsappEvolutionConfig,
         HotelCheckinConfig,
         HotelSettingsConfig,
+        HotelBotConfig,
         HotelRateRulesConfig
     },
     mixins: [buhoprinter],

@@ -188,7 +188,7 @@
                                     ></small>
                                 </div>
                                 <div
-                                    class="form-group col-12 col-md-5"
+                                    class="form-group col-12 col-md-3"
                                     :class="{ 'has-danger': errors['customer.address'] }"
                                 >
                                     <label class="control-label">Dirección (Opcional)</label>
@@ -198,6 +198,12 @@
                                         v-if="errors['customer.address']"
                                         v-text="errors['customer.address'][0]"
                                     ></small>
+                                </div>
+                                <!-- Celular del titular: lo usan los avisos por WhatsApp (hora de salida, recordatorio, comprobante) -->
+                                <div class="form-group col-12 col-md-2">
+                                    <label class="control-label">Celular (WhatsApp)</label>
+                                    <el-input v-model="form.customer.telephone" placeholder="999 111 222" maxlength="20"
+                                              @input="$set(form.customer, 'telephone', $event)"></el-input>
                                 </div>
                                 
                                     <div
