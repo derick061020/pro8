@@ -135,6 +135,9 @@ use Illuminate\Support\Facades\Route;
             Route::get('/{id}/rent/checkout', 'HotelRentController@showFormChekout');
             Route::get('/{id}/rent/checkout-data', 'HotelRentController@getCheckoutData');
             Route::post('/{id}/rent/finalized', 'HotelRentController@finalizeRent');
+            Route::get('/{id}/rent/points', 'HotelParkingController@points');
+            Route::post('/{id}/rent/points/redeem', 'HotelParkingController@redeem');
+            Route::post('/{id}/rent/points/undo', 'HotelParkingController@undoRedeem');
             Route::post('/{id}/rent/mark-items-invoiced', 'HotelRentController@markItemsInvoiced');
             Route::get('/{id}/rent/invoices-history', 'HotelRentController@invoicesHistory');
             Route::post('/{id}/rent/sale-note', 'HotelRentController@generateSaleNoteFromRent');
@@ -176,6 +179,14 @@ use Illuminate\Support\Facades\Route;
         });
 
         // Ingresos diarios por turno de caja y método de pago (sólo administradores)
+        // Cochera (estacionamientos asignados a una estadía)
+        Route::get('parking', 'HotelParkingController@index')->name('tenant.hotels.parking');
+        Route::get('parking/data', 'HotelParkingController@data');
+        Route::post('parking/configure', 'HotelParkingController@configure');
+        Route::post('parking/{id}/assign', 'HotelParkingController@assign');
+        Route::post('parking/{id}/release', 'HotelParkingController@release');
+        Route::post('parking/{id}/rename', 'HotelParkingController@rename');
+
         Route::get('income-report', 'HotelIncomeReportController@index')->name('tenant.hotels.income_report');
         Route::get('income-report/data', 'HotelIncomeReportController@data');
         Route::get('income-report/export', 'HotelIncomeReportController@export');

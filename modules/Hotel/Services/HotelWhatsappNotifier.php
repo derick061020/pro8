@@ -302,6 +302,98 @@ class HotelWhatsappNotifier
         }
     }
 
+    // ------------------------------------------------ bienvenida y agradecimiento
+
+    /** Bienvenida al huésped al registrar el ingreso (WiFi, hora de salida). */
+    public static function notifyWelcome(?HotelRent $rent): void
+    {
+        if (!$rent || $rent->is_reserve) {
+            return;
+        }
+        self::afterCommit(function () use ($rent) {
+            (new self())->welcome($rent);
+        });
+    }
+
+    /** Agradecimiento al dar salida, con los puntos del cliente. */
+    public static function notifyGoodbye(?HotelRent $rent, float $pointsEarned = 0): void
+    {
+        if (!$rent) {
+            return;
+        }
+        self::afterCommit(function () use ($rent, $pointsEarned) {
+            (new self())->goodbye($rent, $pointsEarned);
+        });
+    }
+
+    private static function afterCommit(callable $run): void
+    {
+        try {
+            $connection = DB::connection('tenant');
+            if ($connection->transactionLevel() > 0) {
+                $connection->afterCommit($run);
+
+                return;
+            }
+        } catch (\Throwable $e) {
+        }
+        $run();
+    }
+
+    public function welcome(HotelRent $rent): void
+    {
+        try {
+            if (empty($this->settings['wa_welcome']) || !$this->hasLogTable() || $this->alreadySent('welcome', $rent->id)) {
+                return;
+            }
+            $rent = HotelRent::with('room')->find($rent->id) ?: $rent;
+            $this->sendToCustomer($rent, 'welcome', (string) $this->settings['wa_welcome_message'], [
+                '{wifi_usuario}' => (string) ($this->settings['wifi_user'] ?? ''),
+                '{wifi_clave}'   => (string) ($this->settings['wifi_password'] ?? ''),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    public function goodbye(HotelRent $rent, float $pointsEarned = 0): void
+    {
+        try {
+            if (empty($this->settings['wa_goodbye']) || !$this->hasLogTable() || $this->alreadySent('goodbye', $rent->id)) {
+                return;
+            }
+            $rent = HotelRent::with('room')->find($rent->id) ?: $rent;
+            $template = (string) $this->settings['wa_goodbye_message'];
+
+            $configuration = \Modules\Hotel\Services\HotelPoints::configuration();
+            $pointsOn = \Modules\Hotel\Services\HotelPoints::enabled($configuration);
+            $balance = 0;
+            if ($pointsOn && $rent->customer_id) {
+                $balance = (float) Person::where('id', $rent->customer_id)->value('accumulated_points');
+            }
+            if (!$pointsOn || ($balance <= 0 && $pointsEarned <= 0)) {
+                // sin sistema de puntos (o sin puntos): se quitan las líneas que los mencionan
+                $template = implode("\n", array_filter(explode("\n", $template), function ($line) {
+                    return !preg_match('/\{(puntos|puntos_ganados|puntos_soles)\}/', $line);
+                }));
+            }
+            $value = $pointsOn ? \Modules\Sale\Services\PointSystemService::pointValue($configuration) : 0;
+
+            $this->sendToCustomer($rent, 'goodbye', $template, [
+                '{puntos}'         => $this->number($balance),
+                '{puntos_ganados}' => $this->number($pointsEarned),
+                '{puntos_soles}'   => number_format($balance * $value, 2),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function number(float $value): string
+    {
+        return floor($value) == $value ? (string) (int) $value : number_format($value, 2);
+    }
+
     /** "999 111 222, 988777666" → ['999111222', '988777666'] */
     private function phoneList(string $raw): array
     {
@@ -421,7 +513,7 @@ class HotelWhatsappNotifier
 
     // ------------------------------------------------------------------ helpers
 
-    private function sendToCustomer(HotelRent $rent, string $type, string $template): int
+    private function sendToCustomer(HotelRent $rent, string $type, string $template, array $extra = []): int
     {
         $phone = $this->customerPhone($rent);
         if (!$phone) {
@@ -440,7 +532,8 @@ class HotelWhatsappNotifier
             '{hora_ingreso}' => substr((string) $rent->input_time, 0, 5),
             '{hora_salida}'  => substr((string) $rent->output_time, 0, 5),
             '{fecha_salida}' => Carbon::parse($rent->output_date)->format('d/m/Y'),
-        ]);
+            '{cliente_completo}' => $this->fullName($customer->name ?? ''),
+        ] + $extra);
 
         $result = app(WhatsappEvolutionController::class)->sendTextMessage($phone, $text);
         $this->log($type, $rent->id, $rent->hotel_room_id, $phone, $result);
@@ -474,6 +567,18 @@ class HotelWhatsappNotifier
         $name = trim($name);
         if (strpos($name, ',') !== false) {
             $name = trim(explode(',', $name, 2)[1]);
+        }
+
+        return mb_convert_case(mb_strtolower($name), MB_CASE_TITLE, 'UTF-8');
+    }
+
+    /** "MACHUCA FUERTE, JUAN" → "Juan Machuca Fuerte". */
+    private function fullName(string $name): string
+    {
+        $name = trim($name);
+        if (strpos($name, ',') !== false) {
+            [$last, $first] = array_map('trim', explode(',', $name, 2));
+            $name = trim($first . ' ' . $last);
         }
 
         return mb_convert_case(mb_strtolower($name), MB_CASE_TITLE, 'UTF-8');

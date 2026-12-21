@@ -1,0 +1,307 @@
+<?php
+
+namespace Modules\Hotel\Http\Controllers;
+
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Modules\Hotel\Models\HotelRent;
+use Modules\Hotel\Services\HotelPoints;
+
+/**
+ * Cochera del hotel (espacios de estacionamiento asignados a una estadía) y canje de puntos en
+ * el checkout. Pedido de Junior, 21/12/2026.
+ */
+class HotelParkingController extends Controller
+{
+    // ------------------------------------------------------------------ cochera
+
+    public function index()
+    {
+        return view('hotel::parking.index');
+    }
+
+    private function hasTable(): bool
+    {
+        return Schema::connection('tenant')->hasTable('hotel_parking_spots');
+    }
+
+    private function establishmentId(Request $request)
+    {
+        $user = auth()->user();
+        $requested = $request->input('establishment_id');
+        if ($requested && $user->type === 'admin') {
+            return (int) $requested;
+        }
+
+        return (int) $user->establishment_id;
+    }
+
+    /** Libera los espacios cuya estadía ya terminó o ya no existe. */
+    public static function releaseFinished(): void
+    {
+        $db = DB::connection('tenant');
+        if (!Schema::connection('tenant')->hasTable('hotel_parking_spots')) {
+            return;
+        }
+        $db->table('hotel_parking_spots as s')
+            ->leftJoin('hotel_rents as r', 'r.id', '=', 's.hotel_rent_id')
+            ->whereNotNull('s.hotel_rent_id')
+            ->where(function ($q) {
+                $q->whereNull('r.id')->orWhere('r.status', 'FINALIZADO');
+            })
+            ->update(['s.hotel_rent_id' => null, 's.license_plate' => null, 's.vehicle' => null, 's.assigned_at' => null, 's.assigned_by' => null, 's.updated_at' => now()]);
+    }
+
+    /** Al dar salida (o cancelar) la estadía, su espacio queda libre. */
+    public static function releaseRent(int $rentId): void
+    {
+        if (!Schema::connection('tenant')->hasTable('hotel_parking_spots')) {
+            return;
+        }
+        DB::connection('tenant')->table('hotel_parking_spots')->where('hotel_rent_id', $rentId)
+            ->update(['hotel_rent_id' => null, 'license_plate' => null, 'vehicle' => null, 'assigned_at' => null, 'assigned_by' => null, 'updated_at' => now()]);
+    }
+
+    public function data(Request $request)
+    {
+        if (!$this->hasTable()) {
+            return ['success' => false, 'message' => 'Falta actualizar la base de datos de esta empresa.'];
+        }
+        self::releaseFinished();
+
+        $db = DB::connection('tenant');
+        $user = auth()->user();
+        $establishmentId = $this->establishmentId($request);
+
+        $spots = $db->table('hotel_parking_spots as s')
+            ->leftJoin('hotel_rents as r', 'r.id', '=', 's.hotel_rent_id')
+            ->leftJoin('hotel_rooms as h', 'h.id', '=', 'r.hotel_room_id')
+            ->leftJoin('users as u', 'u.id', '=', 's.assigned_by')
+            ->where('s.establishment_id', $establishmentId)
+            ->where('s.active', true)
+            ->orderBy('s.position')->orderBy('s.id')
+            ->get([
+                's.id', 's.name', 's.position', 's.hotel_rent_id', 's.license_plate', 's.vehicle', 's.assigned_at',
+                'h.name as room_name', 'r.customer', 'r.output_date', 'r.output_time', 'u.name as assigned_by_name',
+            ])
+            ->map(function ($s) {
+                $customer = $s->customer ? json_decode($s->customer) : null;
+                $s->customer_name = $customer->name ?? null;
+                unset($s->customer);
+                $s->output = $s->output_date
+                    ? Carbon::parse($s->output_date)->format('d/m/Y') . ' ' . substr((string) $s->output_time, 0, 5)
+                    : null;
+
+                return $s;
+            });
+
+        // estadías en curso de la sucursal (para asignar)
+        $assigned = $spots->pluck('hotel_rent_id')->filter()->all();
+        $rents = HotelRent::with('room:id,name')
+            ->where('status', '!=', 'FINALIZADO')
+            ->where('is_reserve', false)
+            ->whereHas('room', function ($q) use ($establishmentId) {
+                $q->where('establishment_id', $establishmentId);
+            })
+            ->get(['id', 'hotel_room_id', 'customer', 'license_plate', 'output_date', 'output_time'])
+            ->map(function ($r) use ($assigned) {
+                return [
+                    'id'            => $r->id,
+                    'room'          => optional($r->room)->name,
+                    'customer'      => $r->customer->name ?? '',
+                    'license_plate' => $r->license_plate,
+                    'has_spot'      => in_array($r->id, $assigned),
+                ];
+            })
+            ->sortBy('room', SORT_NATURAL)
+            ->values();
+
+        return [
+            'success'          => true,
+            'spots'            => $spots,
+            'rents'            => $rents,
+            'establishment_id' => $establishmentId,
+            'establishments'   => $user->type === 'admin'
+                ? $db->table('establishments')->orderBy('id')->get(['id', 'description'])
+                : [],
+            'is_admin'         => $user->type === 'admin',
+        ];
+    }
+
+    /** Define cuántos espacios hay (crea o desactiva los que sobran, sin tocar los ocupados). */
+    public function configure(Request $request)
+    {
+        if (auth()->user()->type !== 'admin') {
+            return response()->json(['success' => false, 'message' => 'Solo un administrador puede configurar la cochera.'], 403);
+        }
+        $data = $request->validate([
+            'quantity' => 'required|integer|min:0|max:200',
+            'prefix'   => 'nullable|string|max:10',
+        ]);
+        $establishmentId = $this->establishmentId($request);
+        $db = DB::connection('tenant');
+        $prefix = trim((string) ($data['prefix'] ?? ''));
+
+        $spots = $db->table('hotel_parking_spots')->where('establishment_id', $establishmentId)
+            ->orderBy('position')->orderBy('id')->get();
+        $active = $spots->where('active', 1)->values();
+        $quantity = (int) $data['quantity'];
+
+        if ($active->count() > $quantity) {
+            $toRemove = $active->slice($quantity);
+            if ($toRemove->whereNotNull('hotel_rent_id')->count()) {
+                return ['success' => false, 'message' => 'Hay espacios ocupados entre los que se quitarían. Libérelos primero.'];
+            }
+            $db->table('hotel_parking_spots')->whereIn('id', $toRemove->pluck('id'))->update(['active' => false, 'updated_at' => now()]);
+        } else {
+            // primero reactiva los desactivados, luego crea los que falten
+            $missing = $quantity - $active->count();
+            foreach ($spots->where('active', 0) as $spot) {
+                if ($missing <= 0) {
+                    break;
+                }
+                $db->table('hotel_parking_spots')->where('id', $spot->id)->update(['active' => true, 'updated_at' => now()]);
+                $missing--;
+            }
+            $position = (int) $spots->max('position');
+            for ($i = 0; $i < $missing; $i++) {
+                $position++;
+                $db->table('hotel_parking_spots')->insert([
+                    'establishment_id' => $establishmentId,
+                    'name'             => $prefix . $position,
+                    'position'         => $position,
+                    'active'           => true,
+                    'created_at'       => now(),
+                    'updated_at'       => now(),
+                ]);
+            }
+        }
+
+        if ($prefix !== '') {
+            foreach ($db->table('hotel_parking_spots')->where('establishment_id', $establishmentId)->get(['id', 'position']) as $spot) {
+                $db->table('hotel_parking_spots')->where('id', $spot->id)->update(['name' => $prefix . $spot->position]);
+            }
+        }
+
+        return ['success' => true, 'message' => 'Cochera actualizada.'];
+    }
+
+    public function rename(Request $request, $id)
+    {
+        $data = $request->validate(['name' => 'required|string|max:30']);
+        DB::connection('tenant')->table('hotel_parking_spots')->where('id', $id)
+            ->update(['name' => trim($data['name']), 'updated_at' => now()]);
+
+        return ['success' => true, 'message' => 'Nombre actualizado.'];
+    }
+
+    public function assign(Request $request, $id)
+    {
+        $data = $request->validate([
+            'hotel_rent_id' => 'required|integer',
+            'license_plate' => 'nullable|string|max:20',
+            'vehicle'       => 'nullable|string|max:60',
+        ]);
+        $db = DB::connection('tenant');
+        $spot = $db->table('hotel_parking_spots')->where('id', $id)->first();
+        if (!$spot || !$spot->active) {
+            return ['success' => false, 'message' => 'El espacio no existe.'];
+        }
+        self::releaseFinished();
+        $spot = $db->table('hotel_parking_spots')->where('id', $id)->first();
+        if ($spot->hotel_rent_id && (int) $spot->hotel_rent_id !== (int) $data['hotel_rent_id']) {
+            return ['success' => false, 'message' => 'Ese espacio ya está ocupado.'];
+        }
+        $rent = HotelRent::with('room')->find($data['hotel_rent_id']);
+        if (!$rent || $rent->status === 'FINALIZADO' || $rent->is_reserve) {
+            return ['success' => false, 'message' => 'La habitación ya no está ocupada.'];
+        }
+
+        $plate = mb_strtoupper(trim((string) ($data['license_plate'] ?? '')));
+
+        DB::connection('tenant')->transaction(function () use ($db, $id, $rent, $plate, $data) {
+            // una estadía ocupa un solo espacio: si ya tenía otro, se mueve
+            $db->table('hotel_parking_spots')->where('hotel_rent_id', $rent->id)->where('id', '!=', $id)
+                ->update(['hotel_rent_id' => null, 'license_plate' => null, 'vehicle' => null, 'assigned_at' => null, 'assigned_by' => null, 'updated_at' => now()]);
+            $db->table('hotel_parking_spots')->where('id', $id)->update([
+                'hotel_rent_id' => $rent->id,
+                'license_plate' => $plate ?: null,
+                'vehicle'       => trim((string) ($data['vehicle'] ?? '')) ?: null,
+                'assigned_at'   => now(),
+                'assigned_by'   => auth()->id(),
+                'updated_at'    => now(),
+            ]);
+            // la placa también queda en la estadía (sale en el check-in y en los reportes)
+            if ($plate !== '' && $plate !== (string) $rent->license_plate) {
+                $rent->license_plate = $plate;
+                $rent->save();
+            }
+        });
+
+        return ['success' => true, 'message' => 'Cochera ' . $spot->name . ' asignada a la habitación ' . optional($rent->room)->name . '.'];
+    }
+
+    public function release($id)
+    {
+        DB::connection('tenant')->table('hotel_parking_spots')->where('id', $id)
+            ->update(['hotel_rent_id' => null, 'license_plate' => null, 'vehicle' => null, 'assigned_at' => null, 'assigned_by' => null, 'updated_at' => now()]);
+
+        return ['success' => true, 'message' => 'Espacio liberado.'];
+    }
+
+    /** Espacio de cochera de una estadía (para mostrarlo en el checkout). */
+    public static function spotOfRent(int $rentId)
+    {
+        if (!Schema::connection('tenant')->hasTable('hotel_parking_spots')) {
+            return null;
+        }
+
+        return DB::connection('tenant')->table('hotel_parking_spots')->where('hotel_rent_id', $rentId)
+            ->first(['id', 'name', 'license_plate', 'vehicle']);
+    }
+
+    // ------------------------------------------------------------------- puntos
+
+    public function points($rentId)
+    {
+        $rent = HotelRent::findOrFail($rentId);
+
+        return ['success' => true, 'points' => HotelPoints::summary($rent), 'parking' => self::spotOfRent($rent->id)];
+    }
+
+    public function redeem(Request $request, $rentId)
+    {
+        $request->validate(['points' => 'required|numeric|min:1']);
+        try {
+            $result = DB::connection('tenant')->transaction(function () use ($request, $rentId) {
+                $rent = HotelRent::lockForUpdate()->findOrFail($rentId);
+
+                return HotelPoints::redeem($rent, (float) $request->input('points'));
+            });
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+
+        return [
+            'success' => true,
+            'message' => 'Se canjearon ' . $result['points'] . ' puntos: descuento de S/ ' . number_format($result['amount'], 2) . '.',
+        ];
+    }
+
+    public function undoRedeem($rentId)
+    {
+        try {
+            DB::connection('tenant')->transaction(function () use ($rentId) {
+                $rent = HotelRent::lockForUpdate()->findOrFail($rentId);
+                HotelPoints::undoRedeem($rent);
+            });
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+
+        return ['success' => true, 'message' => 'Se quitó el canje y los puntos volvieron al cliente.'];
+    }
+}

@@ -484,6 +484,8 @@ class HotelRentController extends Controller
 			// Aviso por WhatsApp de habitación ocupada (Configuración → Hotel)
 			if (!$rent->is_reserve) {
 				\Modules\Hotel\Services\HotelWhatsappNotifier::notifyOccupied($rent);
+				// Bienvenida al huésped (WiFi y hora de salida)
+				\Modules\Hotel\Services\HotelWhatsappNotifier::notifyWelcome($rent);
 			}
 
 			// Si es renta como pagado, redirigir a recepción
@@ -491,7 +493,8 @@ class HotelRentController extends Controller
 				return response()->json([
 					'success' => true,
 					'message' => 'Habitación rentada como pagada correctamente.',
-					'redirect' => '/hotels/reception'
+					'redirect' => '/hotels/reception',
+					'rent_id' => $rent->id,
 				], 200);
 			}
 
@@ -500,6 +503,7 @@ class HotelRentController extends Controller
 			return response()->json([
 				'success' => true,
 				'message' => 'Habitación rentada de forma correcta.',
+				'rent_id' => $rent->id,
 			], 200);
 		} catch (\Throwable $th) {
 			DB::connection('tenant')->rollBack();
@@ -1269,10 +1273,21 @@ class HotelRentController extends Controller
         $room->save();
       }
 
+      // Puntos del cliente por toda la estadía (una sola vez) y cochera libre
+      $pointsEarned = 0;
+      try {
+        $pointsEarned = \Modules\Hotel\Services\HotelPoints::accrue($rent->fresh());
+      } catch (\Throwable $e) {
+        report($e);
+      }
+      \Modules\Hotel\Http\Controllers\HotelParkingController::releaseRent((int) $rent->id);
+
       DB::connection('tenant')->commit();
 
       // Aviso por WhatsApp a limpieza (Configuración → Hotel)
       \Modules\Hotel\Services\HotelWhatsappNotifier::notifyCleaning($room);
+      // Agradecimiento al huésped con sus puntos
+      \Modules\Hotel\Services\HotelWhatsappNotifier::notifyGoodbye($rent, (float) $pointsEarned);
 
       $rent = HotelRent::with('room', 'room.category', 'items')->findOrFail($rentId);
       return response()->json([

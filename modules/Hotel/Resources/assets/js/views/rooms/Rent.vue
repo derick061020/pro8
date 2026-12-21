@@ -751,6 +751,16 @@
                                     <span v-if="isEditMode">Guardar cambios</span>
                                     <span v-else>Guardar y registrar Check-in</span>
                                 </el-button>
+                                <el-button v-if="Number(rate_unit_value) > 0 && !isEditMode && !form.is_reservation"
+                                    type="success"
+                                    :loading="loading"
+                                    :disabled="loading"
+                                    @click="onSubmitAndEmit"
+                                    class="btn btn-success"
+                                    title="Registra el ingreso y abre la pantalla para emitir la boleta o factura (el huésped sigue alojado)"
+                                >
+                                    Guardar y emitir comprobante
+                                </el-button>
                             </template>
                         </div>
                     </div>
@@ -870,6 +880,7 @@ export default {
     },
     data() {
         return {
+            emitAfterSave: false,
             customers: [],
             customer: {},
             customerId: null,
@@ -1728,6 +1739,12 @@ export default {
                 this.loading = false;
             }
         },
+        onSubmitAndEmit() {
+            this.emitAfterSave = true;
+            return this.onSubmit().finally(() => {
+                if (!this.submitted) this.emitAfterSave = false;
+            });
+        },
         async onSubmit() {
             try {
                 this.loading = true;
@@ -1829,6 +1846,9 @@ export default {
                     setTimeout(() => {
                         if (!this.isPaid) window.location.href = '/hotels/reservations/calendar';
                     }, 500);
+                } else if (this.emitAfterSave && response_reception.data.rent_id) {
+                    // "Guardar y emitir comprobante": al checkout, sin dar salida
+                    window.location.href = `/hotels/reception/${response_reception.data.rent_id}/rent/checkout?emit=1`;
                 } else {
                     this.onToBackPage();
                 }

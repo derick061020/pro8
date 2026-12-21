@@ -91,6 +91,9 @@
             'arrears',
             'status',
             'establishment_id',
+            'points_earned',
+            'points_redeemed',
+            'points_discount',
         ];
 
         protected $casts = [

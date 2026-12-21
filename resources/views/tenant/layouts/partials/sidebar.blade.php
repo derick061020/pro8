@@ -307,6 +307,12 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                         <a class="nav-link" href="{{ url('hotels/reception') }}">Recepción</a>
                                     </li>
                                 @endif
+                                @if(in_array('hotels_reception', $vc_module_levels))
+                                    <li
+                                        class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'parking')) ? 'nav-active' : '' }}">
+                                        <a class="nav-link" href="{{ url('hotels/parking') }}">Cochera</a>
+                                    </li>
+                                @endif
                                 @if(in_array('hotels_rooms', $vc_module_levels))
                                     <li
                                         class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'reservations') && !in_array($thridLevel, ['report', 'relation'])) ? 'nav-active' : '' }}">

@@ -53,6 +53,22 @@ class HotelSettingsController extends Controller
         'wa_occupied'             => false,
         // {"0": "dueño (todas)", establishment_id: "encargado de la sucursal"}
         'wa_occupied_phones'      => [],
+        // Bienvenida al huésped al registrar el ingreso (check-in)
+        'wa_welcome'              => false,
+        'wifi_user'               => '',
+        'wifi_password'           => '',
+        'wa_welcome_message'      => "Bienvenido(a) a {empresa}, Sr(a). {cliente_completo} 🙌\n\n📶 *WiFi*\nUsuario: {wifi_usuario}\nClave: {wifi_clave}\n\n🕚 La salida de la habitación {habitacion} es el {fecha_salida} a las {hora_salida}.\n\nGracias por su preferencia.",
+        // Agradecimiento al dar salida (con los puntos del cliente)
+        'wa_goodbye'              => false,
+        'wa_goodbye_message'      => "Gracias por su preferencia, {cliente} 🙏\n\nEn esta estadía ganó {puntos_ganados} puntos y ahora tiene *{puntos} puntos* acumulados. Puede canjearlos con descuento en su próxima estadía en {empresa}.\n\n¡Lo esperamos pronto!",
+        // Descripciones para elegir al emitir la boleta/factura de la habitación
+        'invoice_descriptions'    => [
+            'Servicio de hospedaje - Hab. {categoria} ({noches}: {fechas})',
+            'Servicio de hospedaje - Habitación {categoria} ({noches}: {fechas}) - Huésped: {huesped} DNI: {dni}',
+            'Servicio de hospedaje corporativo - Hab. {categoria} ({noches}: {fechas})',
+            'Servicio de alojamiento por {noches} {fechas}',
+        ],
+
         'wa_occupied_message'     => "🛎️ Habitación {habitacion} ({sucursal}) OCUPADA a las {hora}.\n👤 {cliente}\n🛏️ {duracion}, sale el {fecha_salida} a las {hora_salida}\n💰 Total S/ {total} · Pagado S/ {pagado}\n🧑‍💼 Registró: {usuario}",
     ];
 
@@ -141,6 +157,14 @@ class HotelSettingsController extends Controller
             'wa_occupied_phones.*'    => 'nullable|string|max:300',
             'wa_cleaning_assign'      => 'boolean',
             'wa_occupied_message'     => 'required|string|max:1000',
+            'wa_welcome'              => 'boolean',
+            'wifi_user'               => 'nullable|string|max:100',
+            'wifi_password'           => 'nullable|string|max:100',
+            'wa_welcome_message'      => 'nullable|string|max:1000',
+            'wa_goodbye'              => 'boolean',
+            'wa_goodbye_message'      => 'nullable|string|max:1000',
+            'invoice_descriptions'    => 'nullable|array|max:15',
+            'invoice_descriptions.*'  => 'nullable|string|max:250',
         ], [
             'regex' => 'Use el formato HH:MM (24 horas).',
         ]);
@@ -166,7 +190,22 @@ class HotelSettingsController extends Controller
         }
         $data['wa_occupied_phones'] = $occupied;
 
-        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours', 'wa_occupied', 'wa_cleaning_assign'] as $flag) {
+        // lo que no venga (pantalla vieja o texto vacío) conserva lo guardado o el valor por defecto
+        $current = self::current();
+        foreach (['wa_welcome', 'wifi_user', 'wifi_password', 'wa_welcome_message', 'wa_goodbye', 'wa_goodbye_message', 'invoice_descriptions'] as $key) {
+            if (!array_key_exists($key, $data) || $data[$key] === null || $data[$key] === '') {
+                if (!in_array($key, ['wifi_user', 'wifi_password'], true) || !array_key_exists($key, $data)) {
+                    $data[$key] = $current[$key];
+                }
+            }
+        }
+        $data['wifi_user'] = trim((string) ($data['wifi_user'] ?? ''));
+        $data['wifi_password'] = trim((string) ($data['wifi_password'] ?? ''));
+        $data['invoice_descriptions'] = array_values(array_filter(array_map(function ($t) {
+            return trim((string) $t);
+        }, (array) ($data['invoice_descriptions'] ?? []))));
+
+        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours', 'wa_occupied', 'wa_cleaning_assign', 'wa_welcome', 'wa_goodbye'] as $flag) {
             $data[$flag] = (bool) ($data[$flag] ?? false);
         }
 

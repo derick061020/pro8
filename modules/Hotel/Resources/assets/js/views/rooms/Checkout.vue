@@ -415,6 +415,38 @@
                     
                     
                     
+                    <!-- Puntos del cliente y cochera -->
+                    <div class="row card-body shadow-none mb-2 mx-0 points-box" v-if="(pointsInfo && pointsInfo.enabled) || parkingSpot">
+                        <div class="col-md-8 mb-2" v-if="pointsInfo && pointsInfo.enabled">
+                            <div class="h6 mb-1"><b><i class="fa fa-star text-warning"></i> Puntos del cliente</b></div>
+                            <template v-if="pointsInfo.identified">
+                                <div>
+                                    Tiene <b>{{ fmtPoints(pointsInfo.balance) }} puntos</b>
+                                    <span v-if="pointsInfo.redemption" class="text-muted">(valen S/ {{ (pointsInfo.balance * pointsInfo.point_value).toFixed(2) }})</span>.
+                                    <span v-if="!pointsInfo.finalized">Al dar salida ganará <b>{{ fmtPoints(pointsInfo.points_to_earn) }}</b> puntos por esta estadía.</span>
+                                    <span v-else>Ganó <b>{{ fmtPoints(pointsInfo.points_earned) }}</b> puntos por esta estadía.</span>
+                                </div>
+                                <div v-if="pointsInfo.points_redeemed > 0" class="mt-1">
+                                    <el-tag type="success" size="small">Canjeó {{ fmtPoints(pointsInfo.points_redeemed) }} puntos: descuento de S/ {{ Number(pointsInfo.points_discount).toFixed(2) }}</el-tag>
+                                    <el-button v-if="!pointsInfo.finalized" type="text" size="mini" :loading="loadingPoints" @click="onUndoRedeem">Quitar canje</el-button>
+                                </div>
+                                <div v-else-if="pointsInfo.redemption && !pointsInfo.finalized && pointsInfo.balance >= Math.max(1, pointsInfo.minimum)" class="d-flex flex-wrap align-items-center mt-1" style="gap: 8px">
+                                    <span class="small">Canjear</span>
+                                    <el-input-number v-model="redeemPoints" size="small" :min="Math.max(1, pointsInfo.minimum)" :max="maxRedeemPoints" :step="1" :precision="0" controls-position="right" style="width: 130px"></el-input-number>
+                                    <span class="small">puntos = <b>S/ {{ ((redeemPoints || 0) * pointsInfo.point_value).toFixed(2) }}</b> de descuento</span>
+                                    <el-button type="warning" size="small" :loading="loadingPoints" :disabled="!redeemPoints" @click="onRedeemPoints">Canjear</el-button>
+                                    <small class="text-muted w-100">Se descuenta del precio de la habitación (antes de emitir la boleta o factura). Tope: {{ pointsInfo.max_percent }}% de la estadía.</small>
+                                </div>
+                            </template>
+                            <div v-else class="text-muted small">El cliente es "Clientes varios": no acumula puntos.</div>
+                        </div>
+                        <div class="col-md-4 mb-2" v-if="parkingSpot">
+                            <div class="h6 mb-1"><b><i class="fa fa-car"></i> Cochera</b></div>
+                            <div>Espacio <b>{{ parkingSpot.name }}</b><span v-if="parkingSpot.license_plate"> · Placa {{ parkingSpot.license_plate }}</span></div>
+                            <small class="text-muted">Se libera solo al dar salida.</small>
+                        </div>
+                    </div>
+
                     <div class="row card-body shadow-none mb-2">
                         <div class="col-12 h6 m-0">
                             <b><svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-file-dollar"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M14 11h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5" /><path d="M12 17v1m0 -8v1" /></svg> Información del comprobante (puedes emitir comprobante o nota de venta aunque ya esté pagado)</b>
@@ -503,6 +535,16 @@
                                     class="form-control-feedback"
                                     v-text="errors.date_of_due[0]"
                                 ></small>
+                            </div>
+                        </div>
+                        <div class="col-12" v-if="roomDescriptions.length">
+                            <div class="form-group mb-1">
+                                <label class="control-label">Descripción de la habitación en el comprobante</label>
+                                <el-select v-model="roomDescriptionIndex" style="width: 100%" @change="onRoomDescriptionChange">
+                                    <el-option :value="-1" :label="'Como siempre: ' + defaultRoomDescriptionPreview"></el-option>
+                                    <el-option v-for="(text, index) in roomDescriptions" :key="'rd' + index" :value="index" :label="renderRoomDescription(text)"></el-option>
+                                </el-select>
+                                <small class="text-muted">Las opciones se cambian en Configuración → Hotel.</small>
                             </div>
                         </div>
                     </div>
@@ -1448,6 +1490,19 @@ export default {
         canGenerateReceipt: function () {
             return this.canGenerateInvoice;
         },
+        maxRedeemPoints() {
+            const info = this.pointsInfo || {};
+            if (!info.enabled || !info.point_value) return 0;
+            const stay = _.sumBy((this.currentRent.items || []).filter(i => i.type !== 'PAY'), i => parseFloat(i.item && i.item.total) || 0);
+            const capAmount = info.max_percent > 0 ? stay * info.max_percent / 100 : stay;
+            return Math.max(0, Math.min(Math.floor(info.balance || 0), Math.floor((capAmount + 0.001) / info.point_value)));
+        },
+        defaultRoomDescriptionPreview() {
+            const name = (this.room && this.room.item && this.room.item.name) || 'Habitación';
+            const type = this.currentRent && this.currentRent.rental_period_type;
+            const unit = type === 'hour' ? 'hora(s)' : (type === 'month' ? 'mes(es)' : 'noche(s)');
+            return `${name} x ${this.pendingRoomNights()} ${unit}`;
+        },
         canGenerateInvoice() {
             if (!this.document || !Array.isArray(this.document.items)) return false;
             return this.document.items.some(it => !it._invoiced);
@@ -1573,6 +1628,12 @@ export default {
             totalPaid: 0,
             totalDebt: 0,
             autoWhatsappDocument: false,
+            roomDescriptions: [],
+            roomDescriptionIndex: -1,
+            pointsInfo: {enabled: false},
+            parkingSpot: null,
+            redeemPoints: null,
+            loadingPoints: false,
             // Suma de los cargos del alquiler (items no-PAY), sin mora.
             totalConsumption: 0,
             response: {},
@@ -1671,6 +1732,11 @@ export default {
         loadEvolutionState(this.$http);
         this.$http.get('/hotels/settings/general').then(({data}) => {
             this.autoWhatsappDocument = !!(data && data.settings && data.settings.wa_checkout_document);
+            this.roomDescriptions = (data && data.settings && Array.isArray(data.settings.invoice_descriptions))
+                ? data.settings.invoice_descriptions.filter(t => t && String(t).trim() !== '') : [];
+            let saved = -1;
+            try { saved = parseInt(localStorage.getItem('hotel_room_description_index'), 10); } catch (e) { /* sin storage */ }
+            this.roomDescriptionIndex = (saved >= 0 && saved < this.roomDescriptions.length) ? saved : -1;
         }).catch(() => {});
         this.form.establishment_id = this.config.establishment.id;
         this.form.date_of_issue = moment().format("YYYY-MM-DD");
@@ -1744,6 +1810,23 @@ export default {
         });
 
         await this.loadInvoicesHistory();
+        this.loadPointsInfo();
+
+        // Desde el check-in ("Guardar y emitir comprobante"): llevar a la emisión
+        try {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('emit') === '1') {
+                this.$nextTick(() => {
+                    const el = document.querySelector('.el-select-document-anchor') || this.$el.querySelector('[dusk="document_type_id"]');
+                    if (el && el.scrollIntoView) el.scrollIntoView({behavior: 'smooth', block: 'center'});
+                });
+                this.$message({
+                    type: 'info',
+                    duration: 6000,
+                    message: 'Elija Boleta o Factura y presione "Generar Comprobante". No presione "Dar Salida": el huésped sigue alojado.',
+                });
+            }
+        } catch (e) { /* noop */ }
 
         // Si se llegó al checkout con ?show_history=1 (botón "Historial" de
         // Recepción), abrir automáticamente el modal de historial de cambios.
@@ -2991,7 +3074,10 @@ export default {
                         timeUnit = 'mes(es)';
                     }
                     
-                    const name = `${it.item.name} x ${dayQuantity} ${timeUnit}`;
+                    const custom = this.roomDescriptionIndex >= 0 ? this.roomDescriptions[this.roomDescriptionIndex] : null;
+                    const name = custom
+                        ? this.renderRoomDescription(custom, dayQuantity)
+                        : `${it.item.name} x ${dayQuantity} ${timeUnit}`;
                     it.item.description = name;
                     it.item.full_description = name;
                     it.name_product_pdf = name;
@@ -4274,6 +4360,129 @@ export default {
 
             return `S/ ${(isNaN(amount) ? 0 : amount).toFixed(2)}`;
         },
+        fmtPoints(value) {
+            const n = parseFloat(value) || 0;
+            return Number.isInteger(n) ? String(n) : n.toFixed(2);
+        },
+        // Noches pendientes de facturar de la habitación (las que van en el comprobante)
+        pendingRoomNights() {
+            const roomItemId = this.room && this.room.item_id;
+            const rows = (this.document.items || []).filter(it => it && it.item_id === roomItemId && !it._invoiced);
+            const qty = _.sumBy(rows, r => parseFloat(r.quantity) || 0);
+            return qty > 0 ? qty : (parseInt(this.currentRent.duration, 10) || 1);
+        },
+        guestNameAndDni() {
+            const titleCase = (name) => {
+                let n = String(name || '').trim();
+                if (n.includes(',')) {
+                    const [last, first] = n.split(',', 2).map(x => x.trim());
+                    n = `${first} ${last}`.trim();
+                }
+                return n.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+            };
+            let persons = this.currentRent.data_persons;
+            if (typeof persons === 'string') {
+                try { persons = JSON.parse(persons); } catch (e) { persons = []; }
+            }
+            persons = Array.isArray(persons) ? persons : [];
+            const customer = this.currentRent.customer || {};
+            const isPerson = (number) => String(number || '').replace(/\D/g, '').length !== 11;
+            if (customer.name && isPerson(customer.number)) {
+                return {name: titleCase(customer.name), dni: customer.number || ''};
+            }
+            const guest = persons.find(p => p && p.name && isPerson(p.number));
+            return guest ? {name: titleCase(guest.name), dni: guest.number || ''} : {name: titleCase(customer.name), dni: customer.number || ''};
+        },
+        // "Servicio de hospedaje - Hab. {categoria} ({noches}: {fechas})" → texto final
+        renderRoomDescription(template, quantity = null) {
+            const qty = quantity || this.pendingRoomNights();
+            const rent = this.currentRent || {};
+            const type = rent.rental_period_type;
+            const units = type === 'hour' ? ['hora', 'horas'] : (type === 'month' ? ['mes', 'meses'] : ['noche', 'noches']);
+            const nights = `${qty} ${qty == 1 ? units[0] : units[1]}`;
+            const total = parseInt(rent.duration, 10) || qty;
+            let end = rent.output_date ? moment(rent.output_date) : moment();
+            // Si solo se facturan las últimas noches (p. ej. una extensión), las fechas son esas
+            let start = (type === 'hour' || type === 'month' || qty >= total || !rent.output_date)
+                ? moment(rent.input_date) : end.clone().subtract(qty, 'days');
+            const fmt = d => d.isValid() ? d.format('DD/MM/YYYY') : '';
+            const sameDay = qty == 1 || type === 'hour' || fmt(start) === fmt(end);
+            const dates = sameDay ? fmt(start) : `${fmt(start)} al ${fmt(end)}`;
+            const room = rent.room || {};
+            const guest = this.guestNameAndDni();
+            const vars = {
+                '{categoria}': (room.category && room.category.description) || '',
+                '{habitacion}': room.name || '',
+                '{noches}': nights,
+                '{fechas}': dates,
+                '{fecha_ingreso}': fmt(start),
+                '{fecha_salida}': fmt(end),
+                '{huesped}': guest.name,
+                '{dni}': guest.dni,
+            };
+            return String(template || '').replace(/\{[a-z_]+\}/g, m => (m in vars ? vars[m] : m)).replace(/\s{2,}/g, ' ').trim();
+        },
+        onRoomDescriptionChange(value) {
+            try { localStorage.setItem('hotel_room_description_index', String(value)); } catch (e) { /* sin storage */ }
+        },
+        async loadPointsInfo() {
+            try {
+                const {data} = await this.$http.get(`/hotels/reception/${this.currentRent.id}/rent/points`);
+                if (data && data.success) {
+                    this.pointsInfo = data.points || {enabled: false};
+                    this.parkingSpot = data.parking || null;
+                    if (this.pointsInfo.enabled && !this.redeemPoints) {
+                        this.redeemPoints = Math.min(this.maxRedeemPoints, Math.max(1, this.pointsInfo.minimum || 1)) || null;
+                    }
+                }
+            } catch (e) { /* sin puntos */ }
+        },
+        async afterPointsChange() {
+            await this.loadRentData();
+            await this.onCalculateTotals();
+            await this.loadPointsInfo();
+            this.refreshRoomHistory();
+        },
+        async onRedeemPoints() {
+            const points = parseInt(this.redeemPoints, 10) || 0;
+            const amount = (points * this.pointsInfo.point_value).toFixed(2);
+            if (!(await this.confirmAction(`¿Canjear ${points} puntos por S/ ${amount} de descuento en la habitación?`, 'Canjear puntos', 'Sí, canjear'))) {
+                return;
+            }
+            this.loadingPoints = true;
+            try {
+                const {data} = await this.$http.post(`/hotels/reception/${this.currentRent.id}/rent/points/redeem`, {points});
+                if (!data.success) {
+                    this.$message.error(data.message);
+                    return;
+                }
+                this.$message.success(data.message);
+                await this.afterPointsChange();
+            } catch (e) {
+                this.$message.error((e.response && e.response.data && e.response.data.message) || 'No se pudo canjear.');
+            } finally {
+                this.loadingPoints = false;
+            }
+        },
+        async onUndoRedeem() {
+            if (!(await this.confirmAction('¿Quitar el canje? Los puntos vuelven al cliente y la habitación recupera su precio.', 'Quitar canje', 'Sí, quitar'))) {
+                return;
+            }
+            this.loadingPoints = true;
+            try {
+                const {data} = await this.$http.post(`/hotels/reception/${this.currentRent.id}/rent/points/undo`);
+                if (!data.success) {
+                    this.$message.error(data.message);
+                    return;
+                }
+                this.$message.success(data.message);
+                await this.afterPointsChange();
+            } catch (e) {
+                this.$message.error('No se pudo quitar el canje.');
+            } finally {
+                this.loadingPoints = false;
+            }
+        },
         getChangeTypeLabel(changeType) {
             const labels = {
                 'CHECKIN': 'Check-In',
@@ -4282,7 +4491,8 @@ export default {
                 'DATE_EDIT': 'Edición de Fechas',
                 'ROOM_CHANGE': 'Cambio de Habitación',
                 'PRICE_CHANGE': 'Cambio de Precio',
-                'PRODUCT_ADD': 'Productos Agregados'
+                'PRODUCT_ADD': 'Productos Agregados',
+                'POINTS': 'Canje de puntos'
             };
             return labels[changeType] || changeType;
         },
@@ -4306,7 +4516,8 @@ export default {
                 'DATE_EDIT': 'fa fa-calendar-alt',
                 'ROOM_CHANGE': 'fa fa-exchange-alt',
                 'PRICE_CHANGE': 'fa fa-dollar-sign',
-                'PRODUCT_ADD': 'fa fa-shopping-cart'
+                'PRODUCT_ADD': 'fa fa-shopping-cart',
+                'POINTS': 'fa fa-star'
             };
             return icons[changeType] || 'fa fa-info-circle';
         },
@@ -4395,6 +4606,11 @@ export default {
 </script>
 
 <style scoped>
+.points-box {
+    border: 1px dashed #f0b429;
+    border-radius: 8px;
+    background: #fffbeb;
+}
 .companions-box {
     margin-top: 4px;
 }

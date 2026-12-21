@@ -279,7 +279,8 @@ class PointSystemService
             throw new Exception('El cliente no tiene puntos suficientes para este canje.');
         }
 
-        if ($accrue) {
+        // las ventas del hotel no acumulan: los puntos se dan al dar salida por toda la estadía
+        if ($accrue && !self::isHotelSale($sale)) {
             $earned = self::earnedPointsForSale($sale);
             if ($earned > 0) {
                 self::move($customer, PointMovement::TYPE_ACCRUAL, $earned, $sale, [
@@ -397,7 +398,7 @@ class PointSystemService
 
         $redemption = $sale->point_system_data->redemption ?? null;
         $target_redeemed = -(self::exchangedPointsOf($sale) + (float) ($redemption->points ?? 0));
-        $target_earned = self::isFromSaleNote($sale) ? 0 : self::earnedPointsForSale($sale);
+        $target_earned = (self::isFromSaleNote($sale) || self::isHotelSale($sale)) ? 0 : self::earnedPointsForSale($sale);
 
         $redeemed_diff = round($target_redeemed - $redeemed, 2);
         if ($redeemed_diff <= -0.01) {
@@ -550,6 +551,15 @@ class PointSystemService
     /**
      * Comprobante generado desde una o varias notas de venta: los puntos se registraron en ellas.
      */
+    /**
+     * Comprobante o nota de venta de una estadía del hotel: sus puntos se acumulan una sola vez al
+     * dar salida (Modules\Hotel\Services\HotelPoints), así no se duplican con NV → factura.
+     */
+    public static function isHotelSale(Model $sale): bool
+    {
+        return !empty($sale->hotel_rent_id);
+    }
+
     public static function isFromSaleNote(Model $sale): bool
     {
         return $sale instanceof Document
@@ -650,7 +660,7 @@ class PointSystemService
         ];
     }
 
-    private static function lockCustomer($person_id): ?Person
+    public static function lockCustomer($person_id): ?Person
     {
         $customer = Person::lockForUpdate()->find($person_id);
 
@@ -661,7 +671,7 @@ class PointSystemService
         return $customer;
     }
 
-    private static function move(Person $customer, string $type, float $points, ?Model $source, array $extra = []): PointMovement
+    public static function move(Person $customer, string $type, float $points, ?Model $source, array $extra = []): PointMovement
     {
         $customer->accumulated_points = round((float) $customer->accumulated_points + $points, 2);
         $customer->save();

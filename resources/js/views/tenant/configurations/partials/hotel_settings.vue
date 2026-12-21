@@ -36,6 +36,40 @@
             </div>
 
             <div class="hs-block">
+                <el-switch v-model="form.wa_welcome" :disabled="!isAdmin" active-text="Mensaje de bienvenida al registrar el ingreso (WiFi y hora de salida)"></el-switch>
+                <div class="row mt-2" v-if="form.wa_welcome">
+                    <div class="col-md-3 mb-2">
+                        <label class="small">Usuario del WiFi</label>
+                        <el-input v-model="form.wifi_user" maxlength="100" :disabled="!isAdmin"></el-input>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label class="small">Clave del WiFi</label>
+                        <el-input v-model="form.wifi_password" maxlength="100" :disabled="!isAdmin"></el-input>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <small class="text-muted d-block mt-md-4">Si cambia la clave del WiFi, cámbiela solo aquí: el mensaje la toma sola.</small>
+                    </div>
+                    <div class="col-12 mb-2">
+                        <label class="small">Mensaje</label>
+                        <el-input v-model="form.wa_welcome_message" type="textarea" :rows="6" maxlength="1000" :disabled="!isAdmin"></el-input>
+                        <small class="text-muted">{cliente_completo} {cliente} {empresa} {habitacion} {wifi_usuario} {wifi_clave} {fecha} {hora_ingreso} {fecha_salida} {hora_salida}</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hs-block">
+                <el-switch v-model="form.wa_goodbye" :disabled="!isAdmin" active-text="Mensaje de agradecimiento al dar salida (con sus puntos acumulados)"></el-switch>
+                <div class="row mt-2" v-if="form.wa_goodbye">
+                    <div class="col-12 mb-2">
+                        <label class="small">Mensaje</label>
+                        <el-input v-model="form.wa_goodbye_message" type="textarea" :rows="5" maxlength="1000" :disabled="!isAdmin"></el-input>
+                        <small class="text-muted d-block">{cliente} {cliente_completo} {empresa} {habitacion} {puntos} (puntos acumulados) {puntos_ganados} (ganados en esta estadía) {puntos_soles} (lo que valen en soles)</small>
+                        <small class="text-muted d-block">Si el sistema por puntos está apagado o el cliente no tiene puntos, las líneas con {puntos} no se envían.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hs-block">
                 <el-switch v-model="form.wa_reservation_reminder" :disabled="!isAdmin" active-text="Recordatorio de reserva un día antes"></el-switch>
                 <div class="row mt-2" v-if="form.wa_reservation_reminder">
                     <div class="col-md-3 mb-2">
@@ -129,6 +163,18 @@
                 </div>
             </div>
 
+            <!-- Descripción en la boleta / factura -->
+            <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Descripción de la habitación en el comprobante</span></h5>
+            <p class="text-muted mb-2">Opciones que aparecen en el Checkout al generar la boleta o factura, para elegir cómo sale la línea de la habitación.</p>
+            <div class="hs-block">
+                <div class="d-flex mb-2" style="gap: 8px" v-for="(text, index) in form.invoice_descriptions" :key="'desc' + index">
+                    <el-input v-model="form.invoice_descriptions[index]" maxlength="250" :disabled="!isAdmin"></el-input>
+                    <el-button v-if="isAdmin" icon="el-icon-delete" type="danger" plain @click="form.invoice_descriptions.splice(index, 1)"></el-button>
+                </div>
+                <el-button v-if="isAdmin" size="small" icon="el-icon-plus" @click="form.invoice_descriptions.push('')">Agregar opción</el-button>
+                <small class="text-muted d-block mt-2">{categoria} (Matrimonial, Doble…) {habitacion} (número) {noches} (2 noches) {fechas} (19/12/2026 al 21/12/2026) {fecha_ingreso} {fecha_salida} {huesped} {dni}</small>
+            </div>
+
             <div class="mt-3" v-if="isAdmin">
                 <el-button type="primary" :loading="saving" :disabled="!hasColumn" @click="save">Guardar opciones del hotel</el-button>
             </div>
@@ -183,6 +229,7 @@ export default {
                 if (occ[e.id] === undefined) occ[e.id] = ''
             })
             settings.wa_occupied_phones = occ
+            settings.invoice_descriptions = Array.isArray(settings.invoice_descriptions) ? [...settings.invoice_descriptions] : []
             this.form = settings
             this.establishments = data.establishments
             this.isAdmin = data.is_admin

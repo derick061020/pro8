@@ -3269,20 +3269,20 @@
                                         </div>
 
                                         <template v-if="form.enabled_point_system">
-                                            <div class="col-md-6">
+                                            <div class="col-md-6 pts-field">
                                                 <label class="control-label">Monto de venta</label>
                                                 <div :class="{ 'has-danger': errors.point_system_sale_amount }" class="form-group">
                                                     <el-input-number v-model="form.point_system_sale_amount" :min="0.01"
-                                                        :precision="2" :step="1" @change="submit"></el-input-number>
+                                                        :precision="2" :step="1" @change="submit" controls-position="right" style="width: 100%"></el-input-number>
                                                     <small v-if="errors.point_system_sale_amount" class="form-control-feedback"
                                                         v-text="errors.point_system_sale_amount[0]"></small>
                                                 </div>
                                             </div>
-                                            <div class="col-md-6">
+                                            <div class="col-md-6 pts-field">
                                                 <label class="control-label">N° de puntos</label>
                                                 <div :class="{ 'has-danger': errors.quantity_of_points }" class="form-group">
                                                     <el-input-number v-model="form.quantity_of_points" :min="0.01" :precision="2"
-                                                        :step="1" @change="submit"></el-input-number>
+                                                        :step="1" @change="submit" controls-position="right" style="width: 100%"></el-input-number>
                                                     <small v-if="errors.quantity_of_points" class="form-control-feedback"
                                                         v-text="errors.quantity_of_points[0]"></small>
                                                 </div>
@@ -3305,36 +3305,36 @@
                                                     </el-tooltip>
                                                 </label>
                                             </div>
-                                            <div class="col-md-6">
+                                            <div class="col-md-6 pts-field">
                                                 <label class="control-label">Puntos</label>
                                                 <div :class="{ 'has-danger': errors.points_discount_points }" class="form-group">
                                                     <el-input-number v-model="form.points_discount_points" :min="1" :precision="0"
-                                                        :step="1" @change="submit"></el-input-number>
+                                                        :step="1" @change="submit" controls-position="right" style="width: 100%"></el-input-number>
                                                     <small v-if="errors.points_discount_points" class="form-control-feedback"
                                                         v-text="errors.points_discount_points[0]"></small>
                                                 </div>
                                             </div>
-                                            <div class="col-md-6">
+                                            <div class="col-md-6 pts-field">
                                                 <label class="control-label">Equivalen a S/</label>
                                                 <div :class="{ 'has-danger': errors.points_discount_amount }" class="form-group">
                                                     <el-input-number v-model="form.points_discount_amount" :min="0" :precision="2"
-                                                        :step="1" @change="submit"></el-input-number>
+                                                        :step="1" @change="submit" controls-position="right" style="width: 100%"></el-input-number>
                                                     <small v-if="errors.points_discount_amount" class="form-control-feedback"
                                                         v-text="errors.points_discount_amount[0]"></small>
                                                 </div>
                                             </div>
-                                            <div class="col-md-6">
+                                            <div class="col-md-6 pts-field">
                                                 <label class="control-label">Mínimo de puntos para canjear</label>
                                                 <div :class="{ 'has-danger': errors.points_discount_minimum }" class="form-group">
                                                     <el-input-number v-model="form.points_discount_minimum" :min="0" :precision="0"
-                                                        :step="1" @change="submit"></el-input-number>
+                                                        :step="1" @change="submit" controls-position="right" style="width: 100%"></el-input-number>
                                                 </div>
                                             </div>
-                                            <div class="col-md-6">
+                                            <div class="col-md-6 pts-field">
                                                 <label class="control-label">Tope de descuento por venta (%)</label>
                                                 <div :class="{ 'has-danger': errors.points_discount_max_percent }" class="form-group">
                                                     <el-input-number v-model="form.points_discount_max_percent" :min="1" :max="100"
-                                                        :precision="2" :step="5" @change="submit"></el-input-number>
+                                                        :precision="2" :step="5" @change="submit" controls-position="right" style="width: 100%"></el-input-number>
                                                 </div>
                                             </div>
                                             <!-- descuento por puntos -->
@@ -3342,7 +3342,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-12 pb-3">
+                            <div class="col-md-6 pb-3">
                                 <div class="card-body h-100">
                                     <div class="d-flex flex-column header-card">
                                         <div class="d-flex justify-content-between align-items-center">
@@ -3550,6 +3550,12 @@
 
 <style>
 /* Títulos de bloque dentro de la tarjeta Gestión de vendedores */
+.adv-conf-container .pts-field .control-label {
+    min-height: 2.6em;
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: 4px;
+}
 .adv-conf-container > .seller-group {
     font-size: 12px;
     font-weight: 600;
