@@ -451,6 +451,35 @@
                         <div class="col-12 h6 m-0">
                             <b><svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-file-dollar"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M14 11h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5" /><path d="M12 17v1m0 -8v1" /></svg> Información del comprobante (puedes emitir comprobante o nota de venta aunque ya esté pagado)</b>
                         </div>
+                        <div class="col-12">
+                            <div class="form-group mb-2">
+                                <label class="control-label">
+                                    Cliente del comprobante
+                                    <small class="text-muted">(para FACTURA elija o cree la empresa con su RUC; el huésped sigue siendo el mismo)</small>
+                                </label>
+                                <div class="d-flex" style="gap: 8px">
+                                    <el-select
+                                        v-model="documentCustomerId"
+                                        filterable
+                                        remote
+                                        :remote-method="searchDocumentCustomers"
+                                        :loading="loadingDocumentCustomers"
+                                        placeholder="Escriba el RUC, DNI o nombre"
+                                        style="flex: 1"
+                                        @change="onChangeDocumentCustomer"
+                                    >
+                                        <el-option
+                                            v-for="option in documentCustomers"
+                                            :key="option.id"
+                                            :label="option.description"
+                                            :value="option.id"
+                                        ></el-option>
+                                    </el-select>
+                                    <el-button type="primary" plain icon="el-icon-plus" @click="openNewDocumentCustomer">Nuevo</el-button>
+                                    <el-button v-if="currentRent.customer_id && documentCustomerId !== currentRent.customer_id" icon="el-icon-refresh-left" @click="resetDocumentCustomer">Huésped</el-button>
+                                </div>
+                            </div>
+                        </div>
                         <div class="col-lg-3">
                             <div
                                 :class="{ 'has-danger': errors.document_type_id }"
@@ -1355,6 +1384,14 @@
             </div>
         </el-dialog>
 
+        <person-form
+            :showDialog.sync="showDialogNewDocumentCustomer"
+            type="customers"
+            :external="true"
+            :input_person="newDocumentCustomerInput"
+            document_type_id="01"
+        ></person-form>
+
     </div>
 </template>
 
@@ -1368,6 +1405,7 @@ moment.locale('es')
 console.log(moment.locales())
 import DocumentOptions from "@views/documents/partials/options.vue";
 import SaleNoteOptions from "@views/sale_notes/partials/options.vue";
+import PersonForm from "@views/persons/form.vue";
 import {calculateRowItem} from "@helpers/functions";
 import {exchangeRate, functions} from "@mixins/functions";
 import {mapActions, mapState} from "vuex/dist/vuex.mjs";
@@ -1376,6 +1414,7 @@ export default {
     components: {
         DocumentOptions,
         SaleNoteOptions,
+        PersonForm,
     },
     mixins: [
         exchangeRate,
@@ -1609,6 +1648,13 @@ export default {
         }
     },
     created() {
+        // Cliente nuevo creado desde "Cliente del comprobante"
+        this.$eventHub.$on('reloadDataPersons', (customerId) => {
+            if (this.showDialogNewDocumentCustomer || this.waitingNewDocumentCustomer) {
+                this.waitingNewDocumentCustomer = false;
+                this.selectDocumentCustomerById(customerId);
+            }
+        });
         this.loadConfiguration();
         this.$store.commit('setConfiguration', this.configuration);
         this.currentRent = this.rent
@@ -1629,6 +1675,12 @@ export default {
             totalDebt: 0,
             autoWhatsappDocument: false,
             roomDescriptions: [],
+            documentCustomerId: null,
+            documentCustomers: [],
+            loadingDocumentCustomers: false,
+            showDialogNewDocumentCustomer: false,
+            waitingNewDocumentCustomer: false,
+            newDocumentCustomerInput: {},
             roomDescriptionIndex: -1,
             pointsInfo: {enabled: false},
             parkingSpot: null,
@@ -1803,6 +1855,7 @@ export default {
             });
         }
 
+        this.resetDocumentCustomer(false);
         this.validateIdentityDocumentType();
         const date = moment().format("YYYY-MM-DD");
         await this.searchExchangeRateByDate(date).then((res) => {
@@ -4359,6 +4412,68 @@ export default {
             const amount = parseFloat(value);
 
             return `S/ ${(isNaN(amount) ? 0 : amount).toFixed(2)}`;
+        },
+        customerOption(c) {
+            return {
+                id: c.id,
+                description: c.description || `${c.number || ''} - ${c.name || ''}`,
+                name: c.name,
+                number: c.number,
+                identity_document_type_id: String(c.identity_document_type_id || ''),
+                address: c.address || null,
+                email: c.email || null,
+                telephone: c.telephone || null,
+            };
+        },
+        resetDocumentCustomer(revalidate = true) {
+            const c = this.currentRent.customer || {};
+            const option = this.customerOption({...c, id: this.currentRent.customer_id});
+            this.documentCustomers = [option];
+            this.documentCustomerId = this.currentRent.customer_id;
+            this.document.customer_id = this.currentRent.customer_id;
+            this.document.customer = this.currentRent.customer;
+            if (revalidate) this.validateIdentityDocumentType();
+        },
+        searchDocumentCustomers(input) {
+            this.loadingDocumentCustomers = true;
+            this.$http.get('/hotels/reception/tables/customers', {params: {input: input || ''}}).then(({data}) => {
+                const list = (data.customers || []).map(c => this.customerOption(c));
+                const current = this.documentCustomers.find(o => o.id === this.documentCustomerId);
+                if (current && !list.find(o => o.id === current.id)) list.unshift(current);
+                this.documentCustomers = list;
+            }).finally(() => {
+                this.loadingDocumentCustomers = false;
+            });
+        },
+        onChangeDocumentCustomer(id) {
+            const option = this.documentCustomers.find(o => o.id === id);
+            if (!option) return;
+            this.document.customer_id = option.id;
+            this.document.customer = {...(id === this.currentRent.customer_id ? this.currentRent.customer : {}), ...option};
+            this.validateIdentityDocumentType();
+            // con RUC: factura de una vez
+            if (option.identity_document_type_id === '6' && this.document_types.some(t => t.id === '01')) {
+                this.document.document_type_id = '01';
+                this.changeDocumentType();
+            }
+        },
+        openNewDocumentCustomer() {
+            this.newDocumentCustomerInput = {identity_document_type_id: '6', number: null};
+            this.waitingNewDocumentCustomer = true;
+            this.showDialogNewDocumentCustomer = true;
+        },
+        async selectDocumentCustomerById(customerId) {
+            try {
+                const {data} = await this.$http.get(`/documents/search/customer/${customerId}`);
+                const c = (data.customers || []).find(x => x.id === customerId) || (data.customers || [])[0];
+                if (!c) return;
+                const option = this.customerOption(c);
+                this.documentCustomers = [option, ...this.documentCustomers.filter(o => o.id !== option.id)];
+                this.documentCustomerId = option.id;
+                this.onChangeDocumentCustomer(option.id);
+            } catch (e) {
+                this.$message.error('No se pudo cargar el cliente nuevo.');
+            }
         },
         fmtPoints(value) {
             const n = parseFloat(value) || 0;
