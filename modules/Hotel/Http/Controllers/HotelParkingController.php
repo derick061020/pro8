@@ -39,6 +39,19 @@ class HotelParkingController extends Controller
         return (int) $user->establishment_id;
     }
 
+    /** Cochera compartida por todas las sucursales: sus espacios van sin sucursal (NULL). */
+    public static function isShared(): bool
+    {
+        return Schema::connection('tenant')->hasTable('hotel_parking_spots')
+            && DB::connection('tenant')->table('hotel_parking_spots')->whereNull('establishment_id')->where('active', true)->exists();
+    }
+
+    /** Espacios de la cochera que se está viendo (compartida o de una sucursal). */
+    private function scope($query, bool $shared, $establishmentId, string $column = 'establishment_id')
+    {
+        return $shared ? $query->whereNull($column) : $query->where($column, $establishmentId);
+    }
+
     /** Libera los espacios cuya estadía ya terminó o ya no existe. */
     public static function releaseFinished(): void
     {
@@ -76,16 +89,17 @@ class HotelParkingController extends Controller
         $user = auth()->user();
         $establishmentId = $this->establishmentId($request);
 
-        $spots = $db->table('hotel_parking_spots as s')
+        $shared = self::isShared();
+        $spots = $this->scope($db->table('hotel_parking_spots as s')
             ->leftJoin('hotel_rents as r', 'r.id', '=', 's.hotel_rent_id')
             ->leftJoin('hotel_rooms as h', 'h.id', '=', 'r.hotel_room_id')
-            ->leftJoin('users as u', 'u.id', '=', 's.assigned_by')
-            ->where('s.establishment_id', $establishmentId)
+            ->leftJoin('establishments as e', 'e.id', '=', 'h.establishment_id')
+            ->leftJoin('users as u', 'u.id', '=', 's.assigned_by'), $shared, $establishmentId, 's.establishment_id')
             ->where('s.active', true)
             ->orderBy('s.position')->orderBy('s.id')
             ->get([
                 's.id', 's.name', 's.position', 's.hotel_rent_id', 's.license_plate', 's.vehicle', 's.assigned_at',
-                'h.name as room_name', 'r.customer', 'r.output_date', 'r.output_time', 'u.name as assigned_by_name',
+                'h.name as room_name', 'e.description as establishment_name', 'r.customer', 'r.output_date', 'r.output_time', 'u.name as assigned_by_name',
             ])
             ->map(function ($s) {
                 $customer = $s->customer ? json_decode($s->customer) : null;
@@ -100,17 +114,21 @@ class HotelParkingController extends Controller
 
         // estadías en curso de la sucursal (para asignar)
         $assigned = $spots->pluck('hotel_rent_id')->filter()->all();
-        $rents = HotelRent::with('room:id,name')
+        $branches = $db->table('establishments')->pluck('description', 'id');
+        $rents = HotelRent::with('room:id,name,establishment_id')
             ->where('status', '!=', 'FINALIZADO')
             ->where('is_reserve', false)
-            ->whereHas('room', function ($q) use ($establishmentId) {
-                $q->where('establishment_id', $establishmentId);
+            ->whereHas('room', function ($q) use ($establishmentId, $shared) {
+                if (!$shared) {
+                    $q->where('establishment_id', $establishmentId);
+                }
             })
             ->get(['id', 'hotel_room_id', 'customer', 'license_plate', 'output_date', 'output_time'])
-            ->map(function ($r) use ($assigned) {
+            ->map(function ($r) use ($assigned, $branches) {
                 return [
                     'id'            => $r->id,
                     'room'          => optional($r->room)->name,
+                    'establishment' => $branches[optional($r->room)->establishment_id] ?? '',
                     'customer'      => $r->customer->name ?? '',
                     'license_plate' => $r->license_plate,
                     'has_spot'      => in_array($r->id, $assigned),
@@ -124,6 +142,7 @@ class HotelParkingController extends Controller
             'spots'            => $spots,
             'rents'            => $rents,
             'establishment_id' => $establishmentId,
+            'shared'           => $shared,
             'establishments'   => $user->type === 'admin'
                 ? $db->table('establishments')->orderBy('id')->get(['id', 'description'])
                 : [],
@@ -140,12 +159,31 @@ class HotelParkingController extends Controller
         $data = $request->validate([
             'quantity' => 'required|integer|min:0|max:200',
             'prefix'   => 'nullable|string|max:10',
+            'shared'   => 'nullable|boolean',
         ]);
         $establishmentId = $this->establishmentId($request);
         $db = DB::connection('tenant');
         $prefix = trim((string) ($data['prefix'] ?? ''));
 
-        $spots = $db->table('hotel_parking_spots')->where('establishment_id', $establishmentId)
+        // Cambiar entre cochera compartida y una por sucursal: los espacios de la sucursal
+        // que se está viendo pasan a ser de todas (NULL) o vuelven a ella.
+        $wasShared = self::isShared();
+        $shared = array_key_exists('shared', $data) && $data['shared'] !== null ? (bool) $data['shared'] : $wasShared;
+        if ($shared && !$wasShared) {
+            // se usan los espacios de esta sucursal; si no tiene, los de la que sí tenga
+            $source = $establishmentId;
+            if (!$db->table('hotel_parking_spots')->where('establishment_id', $source)->where('active', true)->exists()) {
+                $source = $db->table('hotel_parking_spots')->where('active', true)->whereNotNull('establishment_id')
+                    ->groupBy('establishment_id')->orderByRaw('count(*) desc')->value('establishment_id') ?: $establishmentId;
+            }
+            $db->table('hotel_parking_spots')->where('establishment_id', $source)
+                ->update(['establishment_id' => null, 'updated_at' => now()]);
+        } elseif (!$shared && $wasShared) {
+            $db->table('hotel_parking_spots')->whereNull('establishment_id')
+                ->update(['establishment_id' => $establishmentId, 'updated_at' => now()]);
+        }
+
+        $spots = $this->scope($db->table('hotel_parking_spots'), $shared, $establishmentId)
             ->orderBy('position')->orderBy('id')->get();
         $active = $spots->where('active', 1)->values();
         $quantity = (int) $data['quantity'];
@@ -170,7 +208,7 @@ class HotelParkingController extends Controller
             for ($i = 0; $i < $missing; $i++) {
                 $position++;
                 $db->table('hotel_parking_spots')->insert([
-                    'establishment_id' => $establishmentId,
+                    'establishment_id' => $shared ? null : $establishmentId,
                     'name'             => $prefix . $position,
                     'position'         => $position,
                     'active'           => true,
@@ -181,12 +219,12 @@ class HotelParkingController extends Controller
         }
 
         if ($prefix !== '') {
-            foreach ($db->table('hotel_parking_spots')->where('establishment_id', $establishmentId)->get(['id', 'position']) as $spot) {
+            foreach ($this->scope($db->table('hotel_parking_spots'), $shared, $establishmentId)->get(['id', 'position']) as $spot) {
                 $db->table('hotel_parking_spots')->where('id', $spot->id)->update(['name' => $prefix . $spot->position]);
             }
         }
 
-        return ['success' => true, 'message' => 'Cochera actualizada.'];
+        return ['success' => true, 'message' => $shared ? 'Cochera compartida por todas las sucursales.' : 'Cochera actualizada.'];
     }
 
     public function rename(Request $request, $id)

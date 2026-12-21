@@ -13,7 +13,8 @@
                     <div class="d-flex flex-wrap align-items-center" style="gap: 10px">
                         <span class="pk-chip pk-chip--free"><b>{{ freeCount }}</b> disponibles</span>
                         <span class="pk-chip pk-chip--busy"><b>{{ busyCount }}</b> ocupados</span>
-                        <el-select v-if="isAdmin && establishments.length > 1" v-model="establishmentId" size="small" style="width: 220px" @change="load">
+                        <el-tag v-if="shared" type="info" size="small">Compartida por todas las sucursales</el-tag>
+                        <el-select v-if="isAdmin && establishments.length > 1 && !shared" v-model="establishmentId" size="small" style="width: 220px" @change="load">
                             <el-option v-for="e in establishments" :key="e.id" :value="e.id" :label="e.description"></el-option>
                         </el-select>
                     </div>
@@ -52,6 +53,7 @@
                                         <rect x="35" y="47" width="4" height="9" rx="2" fill="#374151"/>
                                     </svg>
                                     <span class="pk-spot__tag">Hab. {{ spot.room_name }}</span>
+                                    <span class="pk-spot__branch" v-if="shared && spot.establishment_name">{{ spot.establishment_name }}</span>
                                     <span class="pk-spot__plate" v-if="spot.license_plate">{{ spot.license_plate }}</span>
                                 </template>
                                 <template v-else>
@@ -73,7 +75,7 @@
             <div v-if="current">
                 <label class="small">Habitación</label>
                 <el-select v-model="assignForm.hotel_rent_id" filterable placeholder="Elija la habitación ocupada" style="width: 100%" @change="onRentChange">
-                    <el-option v-for="r in rents" :key="r.id" :value="r.id" :label="'Hab. ' + r.room + ' — ' + r.customer + (r.has_spot ? ' (ya tiene cochera)' : '')"></el-option>
+                    <el-option v-for="r in rents" :key="r.id" :value="r.id" :label="'Hab. ' + r.room + (shared && r.establishment ? ' (' + r.establishment + ')' : '') + ' — ' + r.customer + (r.has_spot ? ' (ya tiene cochera)' : '')"></el-option>
                 </el-select>
                 <small v-if="!rents.length" class="text-muted d-block mt-1">No hay habitaciones ocupadas en esta sucursal.</small>
                 <div class="row mt-3">
@@ -97,7 +99,7 @@
         <!-- Detalle de un espacio ocupado -->
         <el-dialog :visible.sync="detailDialog" :title="'Cochera ' + (current ? current.name : '')" width="420px" append-to-body>
             <div v-if="current">
-                <p class="mb-1"><b>Habitación:</b> {{ current.room_name }}</p>
+                <p class="mb-1"><b>Habitación:</b> {{ current.room_name }}<span v-if="current.establishment_name"> · {{ current.establishment_name }}</span></p>
                 <p class="mb-1" v-if="current.customer_name"><b>Huésped:</b> {{ current.customer_name }}</p>
                 <p class="mb-1"><b>Placa:</b> {{ current.license_plate || '—' }}<span v-if="current.vehicle"> · {{ current.vehicle }}</span></p>
                 <p class="mb-1" v-if="current.output"><b>Salida prevista:</b> {{ current.output }}</p>
@@ -116,6 +118,13 @@
             <label class="small mt-3">Letra o prefijo de los espacios (opcional)</label>
             <el-input v-model="configForm.prefix" maxlength="10" placeholder="Ej.: E → E1, E2, E3…"></el-input>
             <small class="text-muted d-block mt-2">Si quita espacios, se quitan los últimos (deben estar libres).</small>
+            <el-switch v-if="establishments.length > 1" v-model="configForm.shared" class="mt-3"
+                       active-text="Cochera compartida por todas las sucursales"></el-switch>
+            <small class="text-muted d-block mt-1" v-if="establishments.length > 1">
+                {{ configForm.shared
+                    ? 'Una sola cochera: cualquier sucursal puede asignar sus habitaciones a estos espacios.'
+                    : 'Cada sucursal tiene su propia cochera.' }}
+            </small>
             <span slot="footer">
                 <el-button @click="configDialog = false">Cancelar</el-button>
                 <el-button type="primary" :loading="saving" @click="saveConfig">Guardar</el-button>
@@ -140,12 +149,13 @@ export default {
             establishments: [],
             establishmentId: null,
             isAdmin: false,
+            shared: false,
             current: null,
             assignDialog: false,
             detailDialog: false,
             configDialog: false,
             assignForm: {hotel_rent_id: null, license_plate: '', vehicle: ''},
-            configForm: {quantity: 10, prefix: ''},
+            configForm: {quantity: 10, prefix: '', shared: false},
             perRow: 8,
         }
     },
@@ -193,6 +203,7 @@ export default {
                 this.establishments = data.establishments || []
                 this.establishmentId = data.establishment_id
                 this.isAdmin = data.is_admin
+                this.shared = !!data.shared
             }).catch(() => {
                 this.error = 'No se pudo cargar la cochera.'
             }).finally(() => {
@@ -260,7 +271,7 @@ export default {
         openConfig() {
             const first = this.spots[0]
             const prefix = first ? String(first.name).replace(/\d+$/, '') : ''
-            this.configForm = {quantity: this.spots.length || 10, prefix}
+            this.configForm = {quantity: this.spots.length || 10, prefix, shared: this.shared}
             this.configDialog = true
         },
         saveConfig() {
@@ -366,6 +377,12 @@ export default {
     white-space: nowrap;
 }
 .pk-spot--free .pk-spot__tag { background: transparent; color: #fff; }
+.pk-spot__branch {
+    font-size: 10px;
+    opacity: .9;
+    text-align: center;
+    line-height: 1.1;
+}
 .pk-spot__plate {
     font-family: monospace;
     font-size: 12px;
