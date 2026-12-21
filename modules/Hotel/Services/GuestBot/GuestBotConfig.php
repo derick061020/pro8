@@ -99,6 +99,7 @@ class GuestBotConfig
                 $merged['api_key_encrypted'] = Crypt::encryptString($key);
             }
         }
+        $merged['notify_phones'] = (object) (array) ($merged['notify_phones'] ?? []);
         DB::connection('tenant')->table('configurations')->update([
             'hotel_bot_settings' => json_encode($merged, JSON_UNESCAPED_UNICODE),
         ]);

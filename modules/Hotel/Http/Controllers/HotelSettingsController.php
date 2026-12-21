@@ -89,8 +89,13 @@ class HotelSettingsController extends Controller
 
     public function record()
     {
+        $settings = self::current();
+        foreach (['wa_cleaning_phones', 'wa_cleaning_groups', 'wa_occupied_phones'] as $map) {
+            $settings[$map] = (object) (array) ($settings[$map] ?? []);
+        }
+
         return [
-            'settings'       => self::current(),
+            'settings'       => $settings,
             'defaults'       => self::DEFAULTS,
             'is_admin'       => optional(auth()->user())->type === 'admin',
             'establishments' => Establishment::query()->orderBy('id')->get(['id', 'description']),
@@ -165,8 +170,14 @@ class HotelSettingsController extends Controller
             $data[$flag] = (bool) ($data[$flag] ?? false);
         }
 
+        $settings = array_merge(self::DEFAULTS, $data);
+        // Mapas {sucursal: números}: con solo la clave "0" (dueño) PHP los guardaba como
+        // lista ["..."] y la pantalla no los reconocía al volver a abrir (Junior, 19/12).
+        foreach (['wa_cleaning_phones', 'wa_cleaning_groups', 'wa_occupied_phones'] as $map) {
+            $settings[$map] = (object) (array) ($settings[$map] ?? []);
+        }
         DB::connection('tenant')->table('configurations')->update([
-            'hotel_settings' => json_encode(array_merge(self::DEFAULTS, $data), JSON_UNESCAPED_UNICODE),
+            'hotel_settings' => json_encode($settings, JSON_UNESCAPED_UNICODE),
         ]);
 
         return ['success' => true, 'message' => 'Configuración del hotel guardada.'];

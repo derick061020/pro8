@@ -63,7 +63,7 @@ class HotelGuestBotController extends Controller
         return [
             'has_column'     => $hasColumn,
             'is_admin'       => $this->isAdmin(),
-            'settings'       => GuestBotConfig::current(),
+            'settings'       => ['notify_phones' => (object) (array) (GuestBotConfig::current()['notify_phones'] ?? [])] + GuestBotConfig::current(),
             'has_key'        => (bool) GuestBotConfig::apiKey(),
             'whatsapp_ready' => $wa->isReady(),
             'webhook_active' => $url && !empty($webhook['enabled']) && ($webhook['url'] ?? null) === $url,
