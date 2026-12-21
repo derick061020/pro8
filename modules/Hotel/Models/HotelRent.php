@@ -52,6 +52,16 @@
     class HotelRent extends ModelTenant
     {
         use UsesTenantConnection;
+
+        protected static function booted()
+        {
+            // Celular del titular y fichas de los acompañantes (pedido de Junior, 19/12/2026)
+            static::saved(function (HotelRent $rent) {
+                if ($rent->wasRecentlyCreated || $rent->wasChanged(['customer', 'data_persons', 'customer_id'])) {
+                    \Modules\Hotel\Services\HotelGuestRegistry::sync($rent);
+                }
+            });
+        }
         protected $table = 'hotel_rents';
 
         protected $fillable = [

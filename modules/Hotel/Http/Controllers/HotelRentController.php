@@ -1740,6 +1740,7 @@ class HotelRentController extends Controller
 					'identity_document_type_code' => $row->identity_document_type->code,
 					'addresses'                   => $row->addresses,
 					'address'                     => $row->address,
+					'telephone'                   => $row->telephone,
 					'internal_code'               => $row->internal_code,
 					'barcode'					  => $row->barcode,
 					'observation'                 => $row->observation

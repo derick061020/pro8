@@ -273,7 +273,7 @@
          */
         private function fixLegacyCashDestination($row)
         {
-            if ($row['payment_destination_id'] !== 'cash' || (!$this->isUnattendedChannel() && !$this->isHotelChannel())) {
+            if ($row['payment_destination_id'] !== 'cash' || (!$this->isUnattendedChannel() && !$this->isHotelChannel() && !$this->isSaleNoteConversion($row))) {
                 return $row;
             }
 
@@ -485,6 +485,20 @@
          *
          * @return bool
          */
+        /**
+         * Comprobante emitido desde una nota de venta: sus pagos copian los de la
+         * nota, que en el pro8 se guardaban con destino 'cash' aunque fueran Yape.
+         * Ese dinero ya entró con la nota (el pago va marcado from_sale_note y no
+         * vuelve a sumar a caja); rechazarlo dejaba la nota sin poder pasar a
+         * factura (Junior, 20/12/2026). Se lleva a la cuenta del método.
+         */
+        private function isSaleNoteConversion($row = [])
+        {
+            return !empty($row['from_sale_note'])
+                || request()->filled('sale_note_id')
+                || request()->filled('sale_notes_relateds');
+        }
+
         private function isHotelChannel()
         {
             return request()->is('hotels/*')

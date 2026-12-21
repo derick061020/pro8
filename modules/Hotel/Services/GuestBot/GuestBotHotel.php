@@ -734,8 +734,11 @@ class GuestBotHotel
         }
         $items = $q->orderBy('description')->limit(40)->get(['id', 'description', 'sale_unit_price']);
 
+        // El mismo producto puede estar dos veces (uno por sucursal): se muestra una vez
         return [
-            'productos' => $items->map(function ($i) {
+            'productos' => $items->unique(function ($i) {
+                return mb_strtolower(trim($i->description)) . '|' . (float) $i->sale_unit_price;
+            })->map(function ($i) {
                 return ['item_id' => $i->id, 'nombre' => $i->description, 'precio' => round((float) $i->sale_unit_price, 2)];
             })->values()->all(),
         ];
