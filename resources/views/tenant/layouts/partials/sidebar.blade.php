@@ -218,7 +218,9 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
         </div>
         <div class="nano-content nano-content-mobile pt-0">
             <nav id="menu" class="nav-main" role="navigation">
-                @php($vcShowFavorites = in_array('configuration_menu', $vc_modules) && (optional($vc_configuration ?? null)->enable_sidebar_favorites ?? true))
+                @php
+                    $vcShowFavorites = in_array('configuration_menu', $vc_modules) && (optional($vc_configuration ?? null)->enable_sidebar_favorites ?? true);
+                @endphp
                 @if($vcShowFavorites)
                     <section id="sidebar-favorites" class="sidebar-favorites" aria-label="Accesos favoritos">
                         <div class="sidebar-favorites-header">
