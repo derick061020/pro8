@@ -3470,6 +3470,20 @@
 
                                         <div class="col-12">
                                             <label class="control-label mt-0 ms-1">
+                                                Buscador en el menú lateral
+                                                <el-tooltip class="item"
+                                                    content="Muestra u oculta el botón Buscar (Ctrl + K) del menú lateral"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div class="form-group">
+                                                <el-switch v-model="form.enable_sidebar_search" @change="submit"></el-switch>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="control-label mt-0 ms-1">
                                                 Resúmenes Contextuales (Burbujas)
                                                 <el-tooltip class="item"
                                                     content="Habilita pequeñas burbujas que resumen la función de la pantalla actual"
@@ -4227,6 +4241,7 @@ export default {
                 enable_interactive_tours: false,
                 enable_guided_tours: false,
                 enable_sidebar_favorites: true,
+                enable_sidebar_search: true,
             };
         },
         UpdateFormPurchase(e) {

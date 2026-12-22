@@ -408,6 +408,7 @@ use Illuminate\Support\Facades\Log;
             'enable_interactive_tours',
             'enable_guided_tours',
             'enable_sidebar_favorites',
+            'enable_sidebar_search',
             'before_day_creation_suscription_order',
             'printer_name_documents',
             'enable_help_center',
@@ -609,6 +610,7 @@ use Illuminate\Support\Facades\Log;
             'enable_public_docs' => 'bool',
             'enable_interactive_tours' => 'bool',
             'enable_sidebar_favorites' => 'bool',
+            'enable_sidebar_search' => 'bool',
             'enable_guided_tours' => 'bool',
         ];
 
@@ -1020,6 +1022,7 @@ use Illuminate\Support\Facades\Log;
                 'enable_interactive_tours' => (bool)$this->enable_interactive_tours,
                 'enable_guided_tours' => (bool)$this->enable_guided_tours,
                 'enable_sidebar_favorites' => $this->enable_sidebar_favorites === null ? true : (bool)$this->enable_sidebar_favorites,
+                'enable_sidebar_search' => $this->enable_sidebar_search === null ? true : (bool)$this->enable_sidebar_search,
                 'smtp_host' => $this->smtp_host,
                 'smtp_port' => $this->smtp_port,
                 'smtp_user' => $this->smtp_user,

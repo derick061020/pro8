@@ -507,6 +507,7 @@
                                         v-model="form.duration"
                                         controls-position="right"
                                         @change="onUpdateTotalToPay"
+                                        :disabled="isMomentary"
                                         :min="1"
                                         :step="form.rental_period_type === 'hour' ? 1 : 1"
                                     ></el-input-number>
@@ -515,6 +516,12 @@
                                         v-if="errors.duration"
                                         v-text="errors.duration[0]"
                                     ></small>
+                                </div>
+                                <div class="col-12 form-group mb-2" v-if="momentaryHours > 0 && !isEditMode && !form.is_reservation && !form.is_checkin_from_reservation">
+                                    <el-checkbox v-model="isMomentary" border size="small" @change="onMomentaryChange">
+                                        Momentáneo ({{ momentaryHours }} {{ momentaryHours === 1 ? 'hora' : 'horas' }})
+                                    </el-checkbox>
+                                    <small v-if="isMomentary" class="text-muted ms-2">La salida es a las {{ momentaryHours }} h del ingreso. Escriba el precio en "Precio Personalizado".</small>
                                 </div>
                                 <div class="col-12 col-md-4 form-group">
                                     <label class="control-label m-0">Tipo de Renta</label>
@@ -905,6 +912,11 @@ export default {
             type: Object,
             default: null,
         },
+        // Horas del ingreso "momentáneo" (Configuración → Hotel); 0 = sin la opción
+        momentaryHours: {
+            type: Number,
+            default: 0,
+        },
         showEmitButton: {
             type: Boolean,
             default: true,
@@ -962,6 +974,7 @@ export default {
             advancePaidFromReservation: 0, // Adelanto ya abonado en la reserva (check-in)
             // Puntos del cliente para canjear al registrar el ingreso (Junior, 22/12)
             customerPoints: {enabled: false},
+            isMomentary: false,
             pointsRedeem: 0,
             loading: false,
             submitted: false,
@@ -1832,6 +1845,10 @@ export default {
             });
         },
         async onSubmit() {
+            if (this.isMomentary && !(parseFloat(this.form.rental_price) > 0)) {
+                this.$message.warning('Momentáneo: escriba el precio en "Precio Personalizado".');
+                return;
+            }
             try {
                 this.loading = true;
 
@@ -1988,7 +2005,25 @@ export default {
             this.recomputeTotal();
             this.onUpdateOutputDate();
         },
+        // Momentáneo: renta por horas con la cantidad fija de Configuración → Hotel y precio libre.
+        onMomentaryChange(on) {
+            if (on) {
+                this.form.rental_period_type = 'hour';
+                this.form.duration = this.momentaryHours;
+                this.form.rental_price = null;
+                this.$message({message: `Momentáneo: ${this.momentaryHours} h. Escriba el precio.`, type: 'info'});
+            } else {
+                this.form.rental_period_type = '';
+                this.form.duration = 1;
+                this.form.rental_price = null;
+            }
+            this.onUpdateTotalToPay();
+        },
         onRentalPeriodChange(value) {
+            // cambiar el tipo a mano quita el modo momentáneo
+            if (this.isMomentary && value !== 'hour') {
+                this.isMomentary = false;
+            }
             // Limpiar el precio personalizado si vuelve a estándar
             if (!value) {
                 this.form.rental_price = null;

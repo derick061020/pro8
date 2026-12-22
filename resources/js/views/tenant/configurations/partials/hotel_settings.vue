@@ -186,6 +186,16 @@
                 <small class="text-muted d-block mt-1">Apáguelo si prefiere que el comprobante se emita solo desde el Checkout, después de cobrar.</small>
             </div>
 
+            <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Momentáneo</span></h5>
+            <div class="hs-block">
+                <div class="d-flex flex-wrap align-items-center" style="gap: 8px">
+                    <span>Horas de estadía del ingreso momentáneo:</span>
+                    <el-input-number v-model="form.momentary_hours" :min="0" :max="24" :step="1" :precision="0" size="small" controls-position="right" :disabled="!isAdmin" style="width: 120px"></el-input-number>
+                    <span>horas</span>
+                </div>
+                <small class="text-muted d-block mt-1">Al registrar el ingreso aparece la opción "Momentáneo": la salida se pone sola a estas horas y el precio lo escribe recepción (40, 50, 60…). Con 0 no aparece la opción.</small>
+            </div>
+
             <!-- Descripción en la boleta / factura -->
             <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Descripción de la habitación en el comprobante</span></h5>
             <p class="text-muted mb-2">Opciones que aparecen en el Checkout al generar la boleta o factura, para elegir cómo sale la línea de la habitación.</p>

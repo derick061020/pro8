@@ -220,6 +220,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
             <nav id="menu" class="nav-main" role="navigation">
                 @php
                     $vcShowFavorites = in_array('configuration_menu', $vc_modules) && (optional($vc_configuration ?? null)->enable_sidebar_favorites ?? true);
+                    $vcShowSearch = (bool) (optional($vc_configuration ?? null)->enable_sidebar_search ?? true);
                 @endphp
                 @if($vcShowFavorites)
                     <section id="sidebar-favorites" class="sidebar-favorites" aria-label="Accesos favoritos">
@@ -228,7 +229,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-pin"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4" /><path d="M9 15l-4.5 4.5" /><path d="M14.5 4l5.5 5.5" /></svg>
                                 <span class="text-uppercase">Favoritos</span>
                                 <div class="ms-auto">
-                                    <button type="button" class="sidebar-search-trigger text-muted js-sidebar-search-open" title="Buscar opciones (Ctrl + K)" aria-label="Abrir buscador de opciones">
+                                    <button type="button" class="sidebar-search-trigger text-muted js-sidebar-search-open" @if(!$vcShowSearch) style="display:none" @endif title="Buscar opciones (Ctrl + K)" aria-label="Abrir buscador de opciones">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-search"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
                                     </button>
                                     <button id="sidebar-menu-config-quick-trigger" type="button" class="sidebar-menu-config-quick-trigger text-muted" title="Configurar menú" aria-label="Abrir configuración del menú">
@@ -251,7 +252,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                     </section>
                 @else
                     <section id="sidebar-favorites" class="sidebar-favorites sidebar-favorites--search-only" style="background-color: transparent !important" aria-label="Buscar opciones">
-                        <button type="button" class="sidebar-search-bar text-muted js-sidebar-search-open" title="Buscar opciones (Ctrl + K)" aria-label="Abrir buscador de opciones">
+                        <button type="button" class="sidebar-search-bar text-muted js-sidebar-search-open" @if(!$vcShowSearch) style="display:none !important" @endif title="Buscar opciones (Ctrl + K)" aria-label="Abrir buscador de opciones">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-search" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
                             <span class="sidebar-search-bar-label">Buscar</span>
                             <kbd class="sidebar-search-bar-kbd">Ctrl K</kbd>
@@ -2282,6 +2283,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
         const status = document.getElementById('sidebar-preferences-status');
         const retryButton = document.getElementById('sidebar-preferences-retry');
         const searchTriggers = document.querySelectorAll('.js-sidebar-search-open');
+        const searchEnabled = {{ ($vcShowSearch ?? true) ? 'true' : 'false' }};
         const menuConfigQuickTrigger = document.getElementById('sidebar-menu-config-quick-trigger');
         const menuConfigTrigger = document.getElementById('sidebar-menu-config-trigger');
         const endpoint = @json(url('api/user/menu-preferences'));
@@ -3114,7 +3116,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
             });
         }
         document.addEventListener('keydown', function (event) {
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            if (searchEnabled && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
                 emitSidebarSearch('sidebarSearchToggle');
                 return;
