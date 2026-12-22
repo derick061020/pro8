@@ -1,1 +1,303 @@
-import{d as l}from"./data-tables.min-9d6522d6.js";import{n as r}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const n={props:["showDialog"],data(){return{loading_submit:!1,headers:headers_token,titleDialog:null,errors:{},form:{},warehouses:[]}},async created(){this.initForm()},methods:{onBeforeUpload(s){},initForm(){this.errors={},this.form={warehouse_id:null}},create(){this.titleDialog="Importar Series"},async submit(){this.loading_submit=!0,await this.$refs.upload.submit(),this.loading_submit=!1},close(){this.$emit("update:showDialog",!1),this.initForm()},successUpload(s,t,e){s.success?(this.$eventHub.$emit("responseImportSeries",s),this.$message.success(s.message),this.$refs.upload.clearFiles(),this.close()):this.$message({message:s.message,type:"error"})},errorUpload(s){console.log(s)}}};var c=function(){var t=this,e=t._self._c;return e("el-dialog",{staticClass:"dialog-import",attrs:{title:t.titleDialog,visible:t.showDialog,"append-to-body":""},on:{close:t.close,open:t.create}},[e("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(a){return a.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-12 form-group",class:{"has-danger":t.errors.file}},[e("el-upload",{ref:"upload",attrs:{headers:t.headers,action:"/purchases/import-series","show-file-list":!0,"auto-upload":!1,multiple:!1,"on-error":t.errorUpload,"before-upload":t.onBeforeUpload,limit:1,data:t.form,"on-success":t.successUpload}},[e("el-button",{attrs:{slot:"trigger",type:"primary"},slot:"trigger"},[t._v("Seleccione un archivo (xlsx)")])],1),t.errors.file?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.file[0])}}):t._e()],1),e("div",{staticClass:"col-12 mt-4 mb-2"},[e("a",{staticClass:"text-dark mr-auto",attrs:{href:"/formats/formato_series.xlsx",target:"_new"}},[e("span",{staticClass:"mr-2"},[t._v("Descargar formato de ejemplo para importar")]),e("i",{staticClass:"fa fa-download"})])])])])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(a){return a.preventDefault(),t.close()}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Procesar")])],1)])},d=[],u=r(n,c,d,!1,null,null,null,null);const p=u.exports,h={components:{DataTables:l.DataTables,SeriesImport:p},props:["showDialog","lots","stock","recordId"],data(){return{titleDialog:"Series",showImportDialog:!1,loading:!1,errors:{},form:{},states:["Activo","Inactivo","Desactivado","Voz","M2m"],tableProps:{border:!0},currentPage:1,per_page:20}},async created(){this.$eventHub.$on("responseImportSeries",s=>{this.responseImportSeries(s)})},methods:{async responseImportSeries(s){let t=s.data.news_rows;try{for(let e=0;e<this.lots.length;e++)this.lots[e].series=t[e].series,this.lots[e].date=t[e].date,this.lots[e].state=t[e].state}catch{}s.data.news_rows.length!=this.lots.length&&this.$notify({title:"",message:"La cantidad de registros del archivo importado, es diferente a la cantidad ingresada",type:"error",duration:4e3}),this.$emit("addRowLot",this.lots)},clickImport(){this.showImportDialog=!0},getMaxItems(s){return this.currentPage>1&&(s=s-this.per_page),this.per_page*(this.currentPage-1)+s+1},async keyupEnterSeries(s,t){if(t!=this.getIndex()-1)try{await this.changeFocus(t)}catch{await this.nextPage(),await this.$nextTick(()=>{this.changeFocus(t)})}},changeFocus(s){this.$refs[`ref_series_${s+1}`].$el.getElementsByTagName("input")[0].focus()},nextPage(){this.currentPage++},async duplicateSerie(s,t){s&&(await _.filter(this.lots,{series:s})).length>1&&(this.$message.error("Ingres\xF3 una serie duplicada"),this.lots[t].series="")},create(){this.loading=!0},opened(){if(!this.recordId)if(this.lots.length==0)this.addMoreLots(this.stock);else{let s=this.stock-this.lots.length;s>0&&this.addMoreLots(s)}this.loading=!1},addMoreLots(s){for(let t=0;t<s;t++)this.clickAddLot()},deleteMoreLots(s){for(let t=0;t<s;t++)this.lots.pop(),this.$emit("addRowLot",this.lots)},async validateLots(){let s=0;return await this.lots.forEach(t=>{t.series==null&&s++}),s>0?{success:!1,message:"El campo serie es obligatorio"}:{success:!0}},async submit(){let s=await this.validateLots();if(!s.success)return this.$message.error(s.message);await this.$emit("addRowLot",this.lots),await this.$emit("update:showDialog",!1)},async clickAddLot(){if(!this.recordId&&this.lots.length>=this.stock)return this.$message.error("La cantidad de registros es superior al stock o cantidad");await this.lots.push({id:null,item_id:null,series:null,date:moment().format("YYYY-MM-DD"),state:"Activo",index:this.getIndex()}),this.$emit("addRowLot",this.lots)},getIndex(){return this.lots.length},close(){this.$emit("update:showDialog",!1),this.$emit("addRowLot",this.lots)},async clickCancel(s){await this.lots.splice(s,1),await this.renewIndexes(),await this.$emit("addRowLot",this.lots)},async renewIndexes(){await this.lots.forEach((s,t)=>{s.index=t})},async clickCancelSubmit(){this.$emit("addRowLot",[]),await this.$emit("update:showDialog",!1)},close(){this.$emit("update:showDialog",!1)}}};var f=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:t.titleDialog,width:"50%",visible:t.showDialog,"close-on-click-modal":!1,"close-on-press-escape":!1,"append-to-body":"","show-close":!1},on:{open:t.create,opened:t.opened}},[e("div",{staticClass:"form-body"},[e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading,expression:"loading"}],staticClass:"row"},[e("div",{staticClass:"col-md-12"},[e("el-button",{staticClass:"me-2",attrs:{type:"primary"},on:{click:function(a){return a.preventDefault(),t.clickAddLot()}}},[t._v("Agregar")]),e("el-button",{attrs:{type:"success"},on:{click:function(a){return a.preventDefault(),t.clickImport()}}},[t._v("Importar")])],1),e("div",{staticClass:"col-md-12 mt-2"},[e("data-tables",{staticStyle:{width:"100%"},attrs:{data:t.lots,"current-page":t.currentPage,"table-props":t.tableProps,"pagination-props":{pageSizes:[20]}},on:{"update:currentPage":function(a){t.currentPage=a},"update:current-page":function(a){t.currentPage=a}}},[e("el-table-column",{attrs:{width:"80",prop:"index",label:"#"},scopedSlots:t._u([{key:"default",fn:function(a){return[t._v(" "+t._s(a.row.index+1)+" ")]}}])}),e("el-table-column",{attrs:{prop:"series",label:"Series"},scopedSlots:t._u([{key:"default",fn:function(a){return[e("el-input",{ref:`ref_series_${a.row.index}`,on:{blur:function(o){return t.duplicateSerie(a.row.series,a.row.index)}},nativeOn:{keyup:function(o){return!o.type.indexOf("key")&&t._k(o.keyCode,"enter",13,o.key,"Enter")?null:t.keyupEnterSeries(a.row.series,a.row.index)}},model:{value:a.row.series,callback:function(o){t.$set(a.row,"series",o)},expression:"scope.row.series"}})]}}])}),e("el-table-column",{attrs:{prop:"state",label:"Estado"},scopedSlots:t._u([{key:"default",fn:function(a){return[e("el-select",{model:{value:a.row.state,callback:function(o){t.$set(a.row,"state",o)},expression:"scope.row.state"}},t._l(t.states,function(o,i){return e("el-option",{key:i,attrs:{value:o,label:o}})}),1)]}}])}),e("el-table-column",{attrs:{prop:"date",label:"Fecha"},scopedSlots:t._u([{key:"default",fn:function(a){return[e("el-date-picker",{attrs:{type:"date","value-format":"yyyy-MM-dd",clearable:!1},model:{value:a.row.date,callback:function(o){t.$set(a.row,"date",o)},expression:"scope.row.date"}})]}}])}),e("el-table-column",{staticStyle:{width:"10%"},attrs:{width:"80",label:"Acciones"},scopedSlots:t._u([{key:"default",fn:function(a){return[e("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{type:"button"},on:{click:function(o){return o.preventDefault(),t.clickCancel(a.row.index)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])]}}])})],1)],1)]),e("series-import",{attrs:{showDialog:t.showImportDialog},on:{"update:showDialog":function(a){t.showImportDialog=a},"update:show-dialog":function(a){t.showImportDialog=a}}})],1),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(a){return a.preventDefault(),t.clickCancelSubmit()}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary"},on:{click:t.submit}},[t._v("Guardar")])],1)])},m=[],g=r(h,f,m,!1,null,null,null,null);const w=g.exports;export{w as L};
+import { d as dataTables_minExports } from "./data-tables.min-9d6522d6.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main$1 = {
+  props: ["showDialog"],
+  data() {
+    return {
+      loading_submit: false,
+      headers: headers_token,
+      titleDialog: null,
+      errors: {},
+      form: {},
+      warehouses: []
+    };
+  },
+  async created() {
+    this.initForm();
+  },
+  methods: {
+    onBeforeUpload(file) {
+    },
+    initForm() {
+      this.errors = {};
+      this.form = {
+        warehouse_id: null
+      };
+    },
+    create() {
+      this.titleDialog = "Importar Series";
+    },
+    async submit() {
+      this.loading_submit = true;
+      await this.$refs.upload.submit();
+      this.loading_submit = false;
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    },
+    successUpload(response, file, fileList) {
+      if (response.success) {
+        this.$eventHub.$emit("responseImportSeries", response);
+        this.$message.success(response.message);
+        this.$refs.upload.clearFiles();
+        this.close();
+      } else {
+        this.$message({ message: response.message, type: "error" });
+      }
+    },
+    errorUpload(error) {
+      console.log(error);
+    }
+  }
+};
+var _sfc_render$1 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { staticClass: "dialog-import", attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog, "append-to-body": "" }, on: { "close": _vm.close, "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12 form-group", class: { "has-danger": _vm.errors.file } }, [_c("el-upload", { ref: "upload", attrs: { "headers": _vm.headers, "action": "/purchases/import-series", "show-file-list": true, "auto-upload": false, "multiple": false, "on-error": _vm.errorUpload, "before-upload": _vm.onBeforeUpload, "limit": 1, "data": _vm.form, "on-success": _vm.successUpload } }, [_c("el-button", { attrs: { "slot": "trigger", "type": "primary" }, slot: "trigger" }, [_vm._v("Seleccione un archivo (xlsx)")])], 1), _vm.errors.file ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.file[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "col-12 mt-4 mb-2" }, [_c("a", { staticClass: "text-dark mr-auto", attrs: { "href": "/formats/formato_series.xlsx", "target": "_new" } }, [_c("span", { staticClass: "mr-2" }, [_vm._v("Descargar formato de ejemplo para importar")]), _c("i", { staticClass: "fa fa-download" })])])])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Procesar")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const SeriesImport = __component__$1.exports;
+const _sfc_main = {
+  components: {
+    DataTables: dataTables_minExports.DataTables,
+    SeriesImport
+  },
+  props: ["showDialog", "lots", "stock", "recordId"],
+  data() {
+    return {
+      titleDialog: "Series",
+      showImportDialog: false,
+      loading: false,
+      errors: {},
+      form: {},
+      states: ["Activo", "Inactivo", "Desactivado", "Voz", "M2m"],
+      tableProps: {
+        border: true
+      },
+      currentPage: 1,
+      per_page: 20
+    };
+  },
+  async created() {
+    this.$eventHub.$on("responseImportSeries", (response) => {
+      this.responseImportSeries(response);
+    });
+  },
+  methods: {
+    async responseImportSeries(response) {
+      let lots_import = response.data.news_rows;
+      try {
+        for (let index = 0; index < this.lots.length; index++) {
+          this.lots[index].series = lots_import[index].series;
+          this.lots[index].date = lots_import[index].date;
+          this.lots[index].state = lots_import[index].state;
+        }
+      } catch (error) {
+      }
+      if (response.data.news_rows.length != this.lots.length) {
+        this.$notify({ title: "", message: "La cantidad de registros del archivo importado, es diferente a la cantidad ingresada", type: "error", duration: 4e3 });
+      }
+      this.$emit("addRowLot", this.lots);
+    },
+    clickImport() {
+      this.showImportDialog = true;
+    },
+    getMaxItems(index) {
+      if (this.currentPage > 1) {
+        index = index - this.per_page;
+      }
+      return this.per_page * (this.currentPage - 1) + index + 1;
+    },
+    async keyupEnterSeries(series, index) {
+      if (index == this.getIndex() - 1) {
+        return;
+      }
+      try {
+        await this.changeFocus(index);
+      } catch (e) {
+        await this.nextPage();
+        await this.$nextTick(() => {
+          this.changeFocus(index);
+        });
+      }
+    },
+    changeFocus(index) {
+      this.$refs[`ref_series_${index + 1}`].$el.getElementsByTagName("input")[0].focus();
+    },
+    nextPage() {
+      this.currentPage++;
+    },
+    async duplicateSerie(data, index) {
+      if (data) {
+        let duplicates = await _.filter(this.lots, { "series": data });
+        if (duplicates.length > 1) {
+          this.$message.error("Ingresó una serie duplicada");
+          this.lots[index].series = "";
+        }
+      }
+    },
+    create() {
+      this.loading = true;
+    },
+    opened() {
+      if (!this.recordId) {
+        if (this.lots.length == 0) {
+          this.addMoreLots(this.stock);
+        } else {
+          let quantity = this.stock - this.lots.length;
+          if (quantity > 0) {
+            this.addMoreLots(quantity);
+          }
+        }
+      }
+      this.loading = false;
+    },
+    addMoreLots(number) {
+      for (let i = 0; i < number; i++) {
+        this.clickAddLot();
+      }
+    },
+    deleteMoreLots(number) {
+      for (let i = 0; i < number; i++) {
+        this.lots.pop();
+        this.$emit("addRowLot", this.lots);
+      }
+    },
+    async validateLots() {
+      let error = 0;
+      await this.lots.forEach((element) => {
+        if (element.series == null) {
+          error++;
+        }
+      });
+      if (error > 0)
+        return { success: false, message: "El campo serie es obligatorio" };
+      return { success: true };
+    },
+    async submit() {
+      let val_lots = await this.validateLots();
+      if (!val_lots.success)
+        return this.$message.error(val_lots.message);
+      await this.$emit("addRowLot", this.lots);
+      await this.$emit("update:showDialog", false);
+    },
+    async clickAddLot() {
+      if (!this.recordId) {
+        if (this.lots.length >= this.stock)
+          return this.$message.error("La cantidad de registros es superior al stock o cantidad");
+      }
+      await this.lots.push({
+        id: null,
+        item_id: null,
+        series: null,
+        date: moment().format("YYYY-MM-DD"),
+        state: "Activo",
+        index: this.getIndex()
+      });
+      this.$emit("addRowLot", this.lots);
+    },
+    getIndex() {
+      return this.lots.length;
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.$emit("addRowLot", this.lots);
+    },
+    async clickCancel(index) {
+      await this.lots.splice(index, 1);
+      await this.renewIndexes();
+      await this.$emit("addRowLot", this.lots);
+    },
+    async renewIndexes() {
+      await this.lots.forEach((row, index) => {
+        row.index = index;
+      });
+    },
+    async clickCancelSubmit() {
+      this.$emit("addRowLot", []);
+      await this.$emit("update:showDialog", false);
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+    }
+  }
+};
+var _sfc_render = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "width": "50%", "visible": _vm.showDialog, "close-on-click-modal": false, "close-on-press-escape": false, "append-to-body": "", "show-close": false }, on: { "open": _vm.create, "opened": _vm.opened } }, [_c("div", { staticClass: "form-body" }, [_c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }], staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("el-button", { staticClass: "me-2", attrs: { "type": "primary" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddLot();
+  } } }, [_vm._v("Agregar")]), _c("el-button", { attrs: { "type": "success" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickImport();
+  } } }, [_vm._v("Importar")])], 1), _c("div", { staticClass: "col-md-12 mt-2" }, [_c("data-tables", { staticStyle: { "width": "100%" }, attrs: { "data": _vm.lots, "current-page": _vm.currentPage, "table-props": _vm.tableProps, "pagination-props": { pageSizes: [20] } }, on: { "update:currentPage": function($event) {
+    _vm.currentPage = $event;
+  }, "update:current-page": function($event) {
+    _vm.currentPage = $event;
+  } } }, [_c("el-table-column", { attrs: { "width": "80", "prop": "index", "label": "#" }, scopedSlots: _vm._u([{ key: "default", fn: function(scope) {
+    return [_vm._v(" " + _vm._s(scope.row.index + 1) + " ")];
+  } }]) }), _c("el-table-column", { attrs: { "prop": "series", "label": "Series" }, scopedSlots: _vm._u([{ key: "default", fn: function(scope) {
+    return [_c("el-input", { ref: `ref_series_${scope.row.index}`, on: { "blur": function($event) {
+      return _vm.duplicateSerie(scope.row.series, scope.row.index);
+    } }, nativeOn: { "keyup": function($event) {
+      if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter"))
+        return null;
+      return _vm.keyupEnterSeries(scope.row.series, scope.row.index);
+    } }, model: { value: scope.row.series, callback: function($$v) {
+      _vm.$set(scope.row, "series", $$v);
+    }, expression: "scope.row.series" } })];
+  } }]) }), _c("el-table-column", { attrs: { "prop": "state", "label": "Estado" }, scopedSlots: _vm._u([{ key: "default", fn: function(scope) {
+    return [_c("el-select", { model: { value: scope.row.state, callback: function($$v) {
+      _vm.$set(scope.row, "state", $$v);
+    }, expression: "scope.row.state" } }, _vm._l(_vm.states, function(option, index) {
+      return _c("el-option", { key: index, attrs: { "value": option, "label": option } });
+    }), 1)];
+  } }]) }), _c("el-table-column", { attrs: { "prop": "date", "label": "Fecha" }, scopedSlots: _vm._u([{ key: "default", fn: function(scope) {
+    return [_c("el-date-picker", { attrs: { "type": "date", "value-format": "yyyy-MM-dd", "clearable": false }, model: { value: scope.row.date, callback: function($$v) {
+      _vm.$set(scope.row, "date", $$v);
+    }, expression: "scope.row.date" } })];
+  } }]) }), _c("el-table-column", { staticStyle: { "width": "10%" }, attrs: { "width": "80", "label": "Acciones" }, scopedSlots: _vm._u([{ key: "default", fn: function(scope) {
+    return [_c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCancel(scope.row.index);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])];
+  } }]) })], 1)], 1)]), _c("series-import", { attrs: { "showDialog": _vm.showImportDialog }, on: { "update:showDialog": function($event) {
+    _vm.showImportDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showImportDialog = $event;
+  } } })], 1), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickCancelSubmit();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary" }, on: { "click": _vm.submit } }, [_vm._v("Guardar")])], 1)]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const LotsForm = __component__.exports;
+export {
+  LotsForm as L
+};

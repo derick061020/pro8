@@ -1,1 +1,216 @@
-import{p as o}from"./payment-destinations-2d4c05f4.js";import{d as r}from"./deletable-6ac5d5f2.js";import{m as l}from"./vue-clipboard-4d1accef.js";import{n as d}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const c={props:["showDialog","expenseId"],mixins:[r,o],computed:{...l(["config","establishment","payment_destinations","payment_method_types"])},data(){return{title:null,resource:"loan-payments",records:[],headers:headers_token,index_file:null,fileList:[],showAddButton:!0,expense:{}}},async created(){await this.initForm(),await this.$http.get(`/${this.resource}/tables`).then(s=>{this.$store.commit("setPaymentMethodTypes",s.data.payment_method_types),this.$store.commit("setPaymentDestinations",s.data.payment_destinations)})},methods:{changeExpenseMethodType(s){this.records[s].payment_destination_id=this.payment_destinations.length>0&&this.records[s].payment_method_type_id!=1?this.payment_destinations[0].id:null,this.records[s].payment_destination_disabled=this.records[s].payment_method_type_id==1},clickDownloadFile(s){window.open(`/finances/payment-file/download-file/${s}/expenses`,"_blank")},onSuccess(s,e,t){this.fileList=t,s.success?(this.index_file=s.data.index,this.records[this.index_file].filename=s.data.filename,this.records[this.index_file].temp_path=s.data.temp_path):(this.cleanFileList(),this.$message.error(s.message))},cleanFileList(){this.fileList=[]},handleRemove(s,e){this.records[this.index_file].filename=null,this.records[this.index_file].temp_path=null,this.fileList=[],this.index_file=null},initForm(){this.records=[],this.fileList=[],this.showAddButton=!0},async getData(){this.initForm(),await this.$http.get(`/${this.resource}/expense/${this.expenseId}`).then(s=>{this.expense=s.data,this.title="Pagos del prestamo: "+this.expense.number_full}),await this.$http.get(`/${this.resource}/records/${this.expenseId}`).then(s=>{this.records=s.data.data}),this.$eventHub.$emit("reloadDataToPay")},clickAddRow(){let s="04",e=null,t=!1;_.findIndex(this.payment_method_types,{id:"04"})===void 0&&(s=null,t=!0),this.expense&&this.expense.payment_destination_id&&this.expense.payment_destination_id!=0&&(e=this.expense.payment_destination_id),this.records.push({id:null,date_of_payment:moment().format("YYYY-MM-DD"),payment_method_type_id:s,payment_destination_id:e,payment_destination_disabled:t,reference:null,filename:null,temp_path:null,payment:0,errors:{},loading:!1}),this.showAddButton=!1},clickCancel(s){this.records.splice(s,1),this.showAddButton=!0,this.fileList=[]},clickSubmit(s){if(this.records[s].payment>parseFloat(this.expense.total_difference)){this.$message.error("El monto ingresado supera al monto pendiente de pago, verifique.");return}let e={id:this.records[s].id,bank_loan_id:this.expenseId,date_of_payment:this.records[s].date_of_payment,payment_method_type_id:this.records[s].payment_method_type_id,payment_destination_id:this.records[s].payment_destination_id,reference:this.records[s].reference,filename:this.records[s].filename,temp_path:this.records[s].temp_path,payment:this.records[s].payment};this.$http.post(`/${this.resource}`,e).then(t=>{t.data.success?(this.$message.success(t.data.message),this.getData(),this.$eventHub.$emit("reloadData"),this.showAddButton=!0):this.$message.error(t.data.message)}).catch(t=>{t.response.status===422?this.records[s].errors=t.response.data:(this.$message.error(t.response.data.message),console.log(t))})},close(){this.$emit("update:showDialog",!1)},clickDelete(s){this.destroy(`/${this.resource}/${s}`).then(()=>{this.getData(),this.$eventHub.$emit("reloadData")})}}};var h=function(){var e=this,t=e._self._c;return t("el-dialog",{attrs:{title:e.title,visible:e.showDialog,width:"65%"},on:{close:e.close,open:e.getData}},[t("div",{staticClass:"form-body"},[t("div",{staticClass:"row"},[e.records.length>0?t("div",{staticClass:"col-md-12"},[t("div",{staticClass:"table-responsive"},[t("table",{staticClass:"table"},[t("thead",[t("tr",[t("th",[e._v("#")]),t("th",[e._v("Fecha de pago")]),t("th",[e._v("M\xE9todo de pago")]),t("th",[e._v("Destino")]),t("th",[e._v("Referencia")]),t("th",{staticClass:"text-right"},[e._v("Monto")]),t("th")])]),t("tbody",e._l(e.records,function(a,n){return t("tr",{key:n},[a.id?[t("td",[e._v("PAGO-"+e._s(a.id))]),t("td",[e._v(e._s(a.date_of_payment))]),t("td",[e._v(e._s(a.expense_method_type_description))]),t("td",[e._v(e._s(a.destination_description))]),t("td",[e._v(e._s(a.reference))]),t("td",{staticClass:"text-right"},[e._v(e._s(a.payment))]),t("td",{staticClass:"series-table-actions text-end"},[t("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{title:"Eliminar",type:"button"},on:{click:function(i){return i.preventDefault(),e.clickDelete(a.id)}}},[t("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[t("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),t("path",{attrs:{d:"M4 7l16 0"}}),t("path",{attrs:{d:"M10 11l0 6"}}),t("path",{attrs:{d:"M14 11l0 6"}}),t("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),t("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])]:[t("td"),t("td",[t("div",{staticClass:"form-group mb-0",class:{"has-danger":a.errors.date_of_payment}},[t("el-date-picker",{attrs:{clearable:!1,format:"dd/MM/yyyy",type:"date","value-format":"yyyy-MM-dd"},model:{value:a.date_of_payment,callback:function(i){e.$set(a,"date_of_payment",i)},expression:"row.date_of_payment"}}),a.errors.date_of_payment?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(a.errors.date_of_payment[0])}}):e._e()],1)]),t("td",[t("div",{staticClass:"form-group mb-0",class:{"has-danger":a.errors.payment_method_type_id}},[t("el-select",{on:{change:function(i){e.changeExpenseMethodType(n),e.onPaymentMethodChange(a)}},model:{value:a.payment_method_type_id,callback:function(i){e.$set(a,"payment_method_type_id",i)},expression:"row.payment_method_type_id"}},e._l(e.payable_payment_methods,function(i){return t("el-option",{key:i.id,attrs:{label:i.description,value:i.id}},[t("span",{staticClass:"pm-badge"},[i.logo_url?t("img",{staticClass:"pm-badge__logo",attrs:{src:i.logo_url,alt:""}}):t("span",{staticClass:"pm-badge__monogram",style:{backgroundColor:i.monogram_color}},[e._v(e._s(i.initials))]),t("span",[e._v(e._s(i.description))])])])}),1),a.errors.payment_method_type_id?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(a.errors.payment_method_type_id[0])}}):e._e()],1)]),t("td",[t("div",{staticClass:"form-group mb-0",class:{"has-danger":a.errors.payment_destination_id}},[t("el-select",{attrs:{disabled:a.payment_destination_disabled||e.originLockedForRow(a),filterable:""},on:{change:function(i){return e.onPaymentDestinationChange(a)}},model:{value:a.payment_destination_id,callback:function(i){e.$set(a,"payment_destination_id",i)},expression:"row.payment_destination_id"}},e._l(e.originsForRow(a),function(i){return t("el-option",{key:i.id,attrs:{label:i.description,value:i.id}})}),1),a.errors.payment_destination_id?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(a.errors.payment_destination_id[0])}}):e._e()],1)]),t("td",[t("div",{staticClass:"form-group mb-0",class:{"has-danger":a.errors.reference}},[t("el-input",{model:{value:a.reference,callback:function(i){e.$set(a,"reference",i)},expression:"row.reference"}}),a.errors.reference?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(a.errors.reference[0])}}):e._e()],1)]),t("td",[t("div",{staticClass:"form-group mb-0",class:{"has-danger":a.errors.payment}},[t("el-input",{model:{value:a.payment,callback:function(i){e.$set(a,"payment",i)},expression:"row.payment"}}),a.errors.payment?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(a.errors.payment[0])}}):e._e()],1)]),t("td",{staticClass:"series-table-actions text-end"},[t("button",{staticClass:"btn btn-xs btn-info btn-shad me-1",attrs:{type:"button"},on:{click:function(i){return i.preventDefault(),e.clickSubmit(n)}}},[t("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-check",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[t("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),t("path",{attrs:{d:"M5 12l5 5l10 -10"}})])]),t("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{type:"button"},on:{click:function(i){return i.preventDefault(),e.clickCancel(n)}}},[t("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[t("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),t("path",{attrs:{d:"M4 7l16 0"}}),t("path",{attrs:{d:"M10 11l0 6"}}),t("path",{attrs:{d:"M14 11l0 6"}}),t("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),t("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])]],2)}),0),t("tfoot",[t("tr",[t("td",{staticClass:"text-right",attrs:{colspan:"6"}},[e._v("TOTAL PAGADO ")]),t("td",{staticClass:"text-right"},[e._v(e._s(e.expense.total_paid))]),t("td")]),t("tr",[t("td",{staticClass:"text-right",attrs:{colspan:"6"}},[e._v("TOTAL A PAGAR ")]),t("td",{staticClass:"text-right"},[e._v(e._s(e.expense.total))]),t("td")]),t("tr",[t("td",{staticClass:"text-right",attrs:{colspan:"6"}},[e._v("PENDIENTE DE PAGO ")]),t("td",{staticClass:"text-right"},[e._v(e._s(e.expense.total_difference))]),t("td")])])])])]):e._e(),e.showAddButton&&e.expense.total_difference>0?t("div",{staticClass:"col-md-12 text-center pt-2"},[t("el-button",{attrs:{icon:"el-icon-plus",type:"primary"},on:{click:e.clickAddRow}},[e._v(" Nuevo ")])],1):e._e()])])])},p=[],m=d(c,h,p,!1,null,null,null,null);const f=m.exports;export{f as L};
+import { p as paymentOrigins } from "./payment-destinations-2d4c05f4.js";
+import { d as deletable } from "./deletable-6ac5d5f2.js";
+import { m as mapState } from "./vue-clipboard-4d1accef.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  props: [
+    "showDialog",
+    "expenseId"
+  ],
+  mixins: [
+    deletable,
+    paymentOrigins
+  ],
+  computed: {
+    ...mapState([
+      "config",
+      "establishment",
+      "payment_destinations",
+      "payment_method_types"
+    ])
+  },
+  data() {
+    return {
+      title: null,
+      resource: "loan-payments",
+      records: [],
+      // expense_method_types: [],
+      // payment_destinations: [],
+      headers: headers_token,
+      index_file: null,
+      fileList: [],
+      showAddButton: true,
+      expense: {}
+    };
+  },
+  async created() {
+    await this.initForm();
+    await this.$http.get(`/${this.resource}/tables`).then((response) => {
+      this.$store.commit("setPaymentMethodTypes", response.data.payment_method_types);
+      this.$store.commit("setPaymentDestinations", response.data.payment_destinations);
+    });
+  },
+  methods: {
+    changeExpenseMethodType(index) {
+      this.records[index].payment_destination_id = this.payment_destinations.length > 0 && this.records[index].payment_method_type_id != 1 ? this.payment_destinations[0].id : null;
+      this.records[index].payment_destination_disabled = this.records[index].payment_method_type_id == 1 ? true : false;
+    },
+    clickDownloadFile(filename) {
+      window.open(
+        `/finances/payment-file/download-file/${filename}/expenses`,
+        "_blank"
+      );
+    },
+    onSuccess(response, file, fileList) {
+      this.fileList = fileList;
+      if (response.success) {
+        this.index_file = response.data.index;
+        this.records[this.index_file].filename = response.data.filename;
+        this.records[this.index_file].temp_path = response.data.temp_path;
+      } else {
+        this.cleanFileList();
+        this.$message.error(response.message);
+      }
+    },
+    cleanFileList() {
+      this.fileList = [];
+    },
+    handleRemove(file, fileList) {
+      this.records[this.index_file].filename = null;
+      this.records[this.index_file].temp_path = null;
+      this.fileList = [];
+      this.index_file = null;
+    },
+    initForm() {
+      this.records = [];
+      this.fileList = [];
+      this.showAddButton = true;
+    },
+    async getData() {
+      this.initForm();
+      await this.$http.get(`/${this.resource}/expense/${this.expenseId}`).then((response) => {
+        this.expense = response.data;
+        this.title = "Pagos del prestamo: " + this.expense.number_full;
+      });
+      await this.$http.get(`/${this.resource}/records/${this.expenseId}`).then((response) => {
+        this.records = response.data.data;
+      });
+      this.$eventHub.$emit("reloadDataToPay");
+    },
+    clickAddRow() {
+      let payment_method_type_id = "04";
+      let payment_destination_id = null;
+      let payment_destination_disabled = false;
+      if (_.findIndex(this.payment_method_types, { id: "04" }) === void 0) {
+        payment_method_type_id = null;
+        payment_destination_disabled = true;
+      }
+      if (this.expense && this.expense.payment_destination_id && this.expense.payment_destination_id != 0) {
+        payment_destination_id = this.expense.payment_destination_id;
+      }
+      this.records.push({
+        id: null,
+        date_of_payment: moment().format("YYYY-MM-DD"),
+        payment_method_type_id,
+        payment_destination_id,
+        payment_destination_disabled,
+        reference: null,
+        filename: null,
+        temp_path: null,
+        payment: 0,
+        errors: {},
+        loading: false
+      });
+      this.showAddButton = false;
+    },
+    clickCancel(index) {
+      this.records.splice(index, 1);
+      this.showAddButton = true;
+      this.fileList = [];
+    },
+    clickSubmit(index) {
+      if (this.records[index].payment > parseFloat(this.expense.total_difference)) {
+        this.$message.error("El monto ingresado supera al monto pendiente de pago, verifique.");
+        return;
+      }
+      let form = {
+        id: this.records[index].id,
+        bank_loan_id: this.expenseId,
+        date_of_payment: this.records[index].date_of_payment,
+        payment_method_type_id: this.records[index].payment_method_type_id,
+        payment_destination_id: this.records[index].payment_destination_id,
+        reference: this.records[index].reference,
+        filename: this.records[index].filename,
+        temp_path: this.records[index].temp_path,
+        payment: this.records[index].payment
+      };
+      this.$http.post(`/${this.resource}`, form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.getData();
+          this.$eventHub.$emit("reloadData");
+          this.showAddButton = true;
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.records[index].errors = error.response.data;
+        } else {
+          this.$message.error(error.response.data.message);
+          console.log(error);
+        }
+      });
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+    },
+    clickDelete(id) {
+      this.destroy(`/${this.resource}/${id}`).then(
+        () => {
+          this.getData();
+          this.$eventHub.$emit("reloadData");
+        }
+      );
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.title, "visible": _vm.showDialog, "width": "65%" }, on: { "close": _vm.close, "open": _vm.getData } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_vm.records.length > 0 ? _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_c("thead", [_c("tr", [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Fecha de pago")]), _c("th", [_vm._v("Método de pago")]), _c("th", [_vm._v("Destino")]), _c("th", [_vm._v("Referencia")]), _c("th", { staticClass: "text-right" }, [_vm._v("Monto")]), _c("th")])]), _c("tbody", _vm._l(_vm.records, function(row, index) {
+    return _c("tr", { key: index }, [row.id ? [_c("td", [_vm._v("PAGO-" + _vm._s(row.id))]), _c("td", [_vm._v(_vm._s(row.date_of_payment))]), _c("td", [_vm._v(_vm._s(row.expense_method_type_description))]), _c("td", [_vm._v(_vm._s(row.destination_description))]), _c("td", [_vm._v(_vm._s(row.reference))]), _c("td", { staticClass: "text-right" }, [_vm._v(_vm._s(row.payment))]), _c("td", { staticClass: "series-table-actions text-end" }, [_c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "title": "Eliminar", "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDelete(row.id);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])] : [_c("td"), _c("td", [_c("div", { staticClass: "form-group mb-0", class: { "has-danger": row.errors.date_of_payment } }, [_c("el-date-picker", { attrs: { "clearable": false, "format": "dd/MM/yyyy", "type": "date", "value-format": "yyyy-MM-dd" }, model: { value: row.date_of_payment, callback: function($$v) {
+      _vm.$set(row, "date_of_payment", $$v);
+    }, expression: "row.date_of_payment" } }), row.errors.date_of_payment ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(row.errors.date_of_payment[0]) } }) : _vm._e()], 1)]), _c("td", [_c("div", { staticClass: "form-group mb-0", class: { "has-danger": row.errors.payment_method_type_id } }, [_c("el-select", { on: { "change": function($event) {
+      _vm.changeExpenseMethodType(index);
+      _vm.onPaymentMethodChange(row);
+    } }, model: { value: row.payment_method_type_id, callback: function($$v) {
+      _vm.$set(row, "payment_method_type_id", $$v);
+    }, expression: "row.payment_method_type_id" } }, _vm._l(_vm.payable_payment_methods, function(option) {
+      return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } }, [_c("span", { staticClass: "pm-badge" }, [option.logo_url ? _c("img", { staticClass: "pm-badge__logo", attrs: { "src": option.logo_url, "alt": "" } }) : _c("span", { staticClass: "pm-badge__monogram", style: { backgroundColor: option.monogram_color } }, [_vm._v(_vm._s(option.initials))]), _c("span", [_vm._v(_vm._s(option.description))])])]);
+    }), 1), row.errors.payment_method_type_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(row.errors.payment_method_type_id[0]) } }) : _vm._e()], 1)]), _c("td", [_c("div", { staticClass: "form-group mb-0", class: { "has-danger": row.errors.payment_destination_id } }, [_c("el-select", { attrs: { "disabled": row.payment_destination_disabled || _vm.originLockedForRow(row), "filterable": "" }, on: { "change": function($event) {
+      return _vm.onPaymentDestinationChange(row);
+    } }, model: { value: row.payment_destination_id, callback: function($$v) {
+      _vm.$set(row, "payment_destination_id", $$v);
+    }, expression: "row.payment_destination_id" } }, _vm._l(_vm.originsForRow(row), function(option) {
+      return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } });
+    }), 1), row.errors.payment_destination_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(row.errors.payment_destination_id[0]) } }) : _vm._e()], 1)]), _c("td", [_c("div", { staticClass: "form-group mb-0", class: { "has-danger": row.errors.reference } }, [_c("el-input", { model: { value: row.reference, callback: function($$v) {
+      _vm.$set(row, "reference", $$v);
+    }, expression: "row.reference" } }), row.errors.reference ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(row.errors.reference[0]) } }) : _vm._e()], 1)]), _c("td", [_c("div", { staticClass: "form-group mb-0", class: { "has-danger": row.errors.payment } }, [_c("el-input", { model: { value: row.payment, callback: function($$v) {
+      _vm.$set(row, "payment", $$v);
+    }, expression: "row.payment" } }), row.errors.payment ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(row.errors.payment[0]) } }) : _vm._e()], 1)]), _c("td", { staticClass: "series-table-actions text-end" }, [_c("button", { staticClass: "btn btn-xs btn-info btn-shad me-1", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickSubmit(index);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-check", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M5 12l5 5l10 -10" } })])]), _c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCancel(index);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]], 2);
+  }), 0), _c("tfoot", [_c("tr", [_c("td", { staticClass: "text-right", attrs: { "colspan": "6" } }, [_vm._v("TOTAL PAGADO ")]), _c("td", { staticClass: "text-right" }, [_vm._v(_vm._s(_vm.expense.total_paid))]), _c("td")]), _c("tr", [_c("td", { staticClass: "text-right", attrs: { "colspan": "6" } }, [_vm._v("TOTAL A PAGAR ")]), _c("td", { staticClass: "text-right" }, [_vm._v(_vm._s(_vm.expense.total))]), _c("td")]), _c("tr", [_c("td", { staticClass: "text-right", attrs: { "colspan": "6" } }, [_vm._v("PENDIENTE DE PAGO ")]), _c("td", { staticClass: "text-right" }, [_vm._v(_vm._s(_vm.expense.total_difference))]), _c("td")])])])])]) : _vm._e(), _vm.showAddButton && _vm.expense.total_difference > 0 ? _c("div", { staticClass: "col-md-12 text-center pt-2" }, [_c("el-button", { attrs: { "icon": "el-icon-plus", "type": "primary" }, on: { "click": _vm.clickAddRow } }, [_vm._v(" Nuevo ")])], 1) : _vm._e()])])]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const LoanPayments = __component__.exports;
+export {
+  LoanPayments as L
+};

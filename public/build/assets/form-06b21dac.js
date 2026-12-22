@@ -1,1 +1,76 @@
-import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const r={data(){return{loading_submit:!1,resource:"options",errors:{},form:{},loading_submit_voided:!1}},methods:{initForm(){this.errors={},this.form={}},deleteDocuments(){this.loading_submit=!0,this.$http.post(`/${this.resource}/delete_documents`).then(t=>{t.data.success?this.$message.success(t.data.message):this.$message.error(t.data.message)}).catch(t=>{t.response.status===422?this.errors=t.response.data.errors:console.log(t)}).then(()=>{this.loading_submit=!1})},consultVoided(){this.loading_submit_voided=!0,this.$http.get("/voided/status_masive").then(t=>{t.data.success?this.$message.success(t.data.message):this.$message.error("Sucedio un error")}).catch(t=>{t.response.status===422?this.errors=t.response.data.errors:console.log(t)}).then(()=>{this.loading_submit_voided=!1})}}};var n=function(){var e=this,s=e._self._c;return s("form",{attrs:{autocomplete:"off"},on:{submit:function(a){return a.preventDefault(),e.deleteDocuments.apply(null,arguments)}}},[s("el-button",{staticClass:"btn btn-danger",attrs:{type:"danger","native-type":"submit",loading:e.loading_submit}},[s("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[s("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),s("path",{attrs:{d:"M4 7l16 0"}}),s("path",{attrs:{d:"M10 11l0 6"}}),s("path",{attrs:{d:"M14 11l0 6"}}),s("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),s("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})]),e._v(" Eliminar documentos de prueba ")])],1)},i=[],l=o(r,n,i,!1,null,null,null,null);const d=l.exports;export{d as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  data() {
+    return {
+      loading_submit: false,
+      resource: "options",
+      errors: {},
+      form: {},
+      loading_submit_voided: false
+    };
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {};
+    },
+    deleteDocuments() {
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}/delete_documents`).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    consultVoided() {
+      this.loading_submit_voided = true;
+      this.$http.get(`/voided/status_masive`).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+        } else {
+          this.$message.error("Sucedio un error");
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit_voided = false;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("form", { attrs: { "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.deleteDocuments.apply(null, arguments);
+  } } }, [_c("el-button", { staticClass: "btn btn-danger", attrs: { "type": "danger", "native-type": "submit", "loading": _vm.loading_submit } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })]), _vm._v(" Eliminar documentos de prueba ")])], 1);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const form = __component__.exports;
+export {
+  form as default
+};

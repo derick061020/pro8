@@ -1,1 +1,417 @@
-import{n as i}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const c={props:["showDialog"],data(){return{loading_submit:!1,headers:headers_token,titleDialog:null,formatUrl:"/formats/product_variables.xlsx",errors:{},importErrors:[],form:{}}},created(){this.initForm()},methods:{initForm(){this.errors={},this.importErrors=[],this.form={file:null}},create(){this.titleDialog="Importar atributos"},async submit(){this.loading_submit=!0,this.importErrors=[],await this.$refs.upload.submit(),this.loading_submit=!1},close(){this.$emit("update:showDialog",!1),this.initForm(),this.$refs.upload&&this.$refs.upload.clearFiles()},successUpload(e){e.success?(this.$message.success(e.message),this.importErrors=e.data&&e.data.errors||[],this.$emit("imported"),this.importErrors.length===0&&(this.$refs.upload&&this.$refs.upload.clearFiles(),this.close())):(this.$message({message:e.message,type:"error"}),this.importErrors=this.splitErrors(e.message))},errorUpload(){this.$message.error("Error al importar el archivo")},splitErrors(e){return e?String(e).split(" | ").filter(Boolean):[]}}};var u=function(){var t=this,a=t._self._c;return a("el-dialog",{staticClass:"dialog-import",attrs:{title:t.titleDialog,visible:t.showDialog},on:{close:t.close,open:t.create}},[a("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(s){return s.preventDefault(),t.submit.apply(null,arguments)}}},[a("div",{staticClass:"form-body"},[a("div",{staticClass:"row"},[a("div",{staticClass:"col-md-12"},[a("a",{attrs:{href:t.formatUrl,target:"_blank"}},[t._v("Descargar formato de ejemplo")])]),a("div",{staticClass:"col-md-12 mt-3"},[a("small",{staticClass:"text-muted d-block"},[t._v(" Crea de forma masiva los "),a("strong",[t._v("atributos y sus valores")]),t._v(" (cat\xE1logo). No vincula variaciones con productos. ")]),a("small",{staticClass:"text-muted d-block mt-1"},[t._v(" Columnas: "),a("code",[t._v("Nombre")]),t._v(", "),a("code",[t._v("Tipo")]),t._v(" (lista o color), "),a("code",[t._v("Valor")]),t._v(" (uno por fila o varios separados por coma), ")]),a("small",{staticClass:"text-muted d-block"},[a("code",[t._v("Color")]),t._v(" (#RRGGBB), "),a("code",[t._v("Orden")]),t._v(", "),a("code",[t._v("Activo")]),t._v(" (1 o 0). ")])]),a("div",{staticClass:"col-md-12 mt-4"},[a("div",{staticClass:"form-group text-center",class:{"has-danger":t.errors.file}},[a("el-upload",{ref:"upload",attrs:{headers:t.headers,action:"/product-variables/import","show-file-list":!0,"auto-upload":!1,multiple:!1,accept:".xlsx,.xls","on-error":t.errorUpload,limit:1,"on-success":t.successUpload}},[a("el-button",{attrs:{slot:"trigger",type:"primary"},slot:"trigger"},[t._v("Seleccione un archivo (xlsx)")])],1),t.errors.file?a("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.file[0])}}):t._e()],1)]),t.importErrors.length>0?a("div",{staticClass:"col-md-12 mt-2"},[a("el-alert",{attrs:{title:"Filas con error",type:"warning",closable:!1,"show-icon":""}},[a("ul",{staticClass:"mb-0 ps-3"},t._l(t.importErrors,function(s,o){return a("li",{key:"import-error-"+o},[t._v(" "+t._s(s)+" ")])}),0)])],1):t._e()])])]),a("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[a("el-button",{staticClass:"second-buton",on:{click:function(s){return s.preventDefault(),t.close()}}},[t._v("Cancelar")]),a("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Procesar")])],1)])},d=[],m=i(c,u,d,!1,null,null,null,null);const p=m.exports,C="",r="#409EFF",n={rojo:"#E53935","rojo oscuro":"#8E1414",vino:"#6D1B2E",guinda:"#6D1B2E",granate:"#7B1E1E",coral:"#FF7F50",salmon:"#FA8072",naranja:"#FB8C00",anaranjado:"#FB8C00",mandarina:"#F4711F",durazno:"#FFCBA4",amarillo:"#FDD835",mostaza:"#D4A017",dorado:"#D4AF37",oro:"#D4AF37",ocre:"#CC7722",verde:"#43A047","verde claro":"#81C784","verde oscuro":"#1B5E20","verde limon":"#B2D732",limon:"#B2D732",menta:"#98E2C6",oliva:"#808000",esmeralda:"#0F9D58",turquesa:"#1ABC9C",aqua:"#00FFFF",cian:"#00BCD4",celeste:"#4FC3F7",azul:"#1E88E5","azul claro":"#64B5F6","azul oscuro":"#0D47A1","azul marino":"#1A237E",marino:"#1A237E",indigo:"#3F51B5",morado:"#8E24AA",purpura:"#6A1B9A",violeta:"#7B1FA2",lila:"#B39DDB",lavanda:"#B57EDC",magenta:"#D81B60",fucsia:"#E91E8C",rosado:"#F06292",rosa:"#F06292","palo rosa":"#E8B4B8",marron:"#795548",cafe:"#795548",chocolate:"#5D4037",terracota:"#C56E4E",camel:"#C19A6B",beige:"#E8DCC4",crema:"#F3E9D2",arena:"#D9CBA3",khaki:"#C3B091",caqui:"#C3B091",hueso:"#F2EDE4",blanco:"#FFFFFF",gris:"#9E9E9E","gris claro":"#D5D8DC","gris oscuro":"#4F4F4F",plateado:"#C0C0C0",plata:"#C0C0C0",negro:"#111111"},v={name:"TenantProductVariablesIndex",components:{ProductVariablesImport:p},data(){return{resource:"product-variables",records:[],loading:!1,loading_submit:!1,showDialogForm:!1,showImportDialog:!1,errors:{},form:{},new_value:{value:"",color:r},color_touched:!1}},watch:{"new_value.value"(e){if(this.form.value_type!=="color"||this.color_touched)return;const t=(e||"").split(",").pop(),a=this.colorFromName(t);a&&(this.new_value.color=a)}},computed:{titleForm(){return this.form.id?`Editar variable \xB7 ${this.form.name||""}`:"Nueva variable"},valueErrors(){const e={};return Object.keys(this.errors).forEach(t=>{t.startsWith("values")&&(e[t]=this.errors[t][0])}),e}},created(){this.initForm(),this.load()},methods:{initForm(){this.errors={},this.form={id:null,name:null,value_type:"list",values:[]},this.new_value={value:"",color:r},this.color_touched=!1},colorFromName(e){const t=(e||"").toString().normalize("NFD").toLowerCase().replace(/[^a-z0-9 #]/g,"").replace(/\s+/g," ").trim();return/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(t)?t.toUpperCase():n[t]||n[t.replace(/s$/,"")]||null},load(){this.loading=!0,this.$http.get(`/${this.resource}/records`).then(e=>{this.records=e.data.data||[]}).then(()=>{this.loading=!1})},clickCreate(){this.initForm(),this.showDialogForm=!0},clickEdit(e){this.errors={},this.form={id:e.id,name:e.name,value_type:e.value_type,values:e.values.map(t=>({...t}))},this.new_value={value:"",color:r},this.color_touched=!1,this.showDialogForm=!0},cancelEdit(){this.showDialogForm=!1,this.initForm()},addValue(){const e=(this.new_value.value||"").split(",").map(a=>a.trim()).filter(a=>a!=="");if(e.length===0)return this.$message.warning("Escribe un valor primero");const t=[];e.forEach(a=>{if(this.form.values.some(l=>l.value.toLowerCase()===a.toLowerCase())){t.push(a);return}const o={id:null,value:a,active:!0};this.form.value_type==="color"&&(o.color=!this.color_touched&&this.colorFromName(a)||this.new_value.color),this.form.values.push(o)}),t.length>0&&this.$message.warning(`Ya existe${t.length!==1?"n":""}: ${t.join(", ")}`),this.new_value.value="",this.color_touched=!1},removeValue(e){this.form.values.splice(e,1)},submit(){if(this.errors={},this.form.values.length===0)return this.$message.warning("Agrega al menos un valor");this.loading_submit=!0,this.$http.post(`/${this.resource}`,this.form).then(e=>{e.data.success?(this.$message.success(e.data.message),(e.data.warnings||[]).forEach(t=>{this.$message.warning(t)}),this.showDialogForm=!1,this.initForm(),this.load()):this.$message.error(e.data.message)}).catch(e=>{e.response&&e.response.status===422?this.errors=e.response.data.errors||e.response.data:this.$message.error("Error inesperado al guardar la variable")}).then(()=>{this.loading_submit=!1})},toggleActive(e){this.$http.post(`/${this.resource}/toggle/${e.id}`).then(t=>{t.data.success&&(e.active=!e.active,this.$message.success(t.data.message))}).catch(()=>{this.$message.error("No se pudo cambiar el estado de la variable")})},clickDelete(e){this.$confirm(`\xBFEliminar la variable "${e.name}" y sus valores?`,"Confirmar",{confirmButtonText:"Eliminar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.delete(`/${this.resource}/${e.id}`).then(t=>{t.data.success?(this.$message.success(t.data.message),this.load()):this.$message.error(t.data.message)})}).catch(()=>{})}}};var h=function(){var t=this,a=t._self._c;return a("div",[a("div",{staticClass:"page-header pe-0"},[a("h2",[a("a",{attrs:{href:"/list-settings"}},[a("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-clipboard-list",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[a("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),a("path",{attrs:{d:"M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"}}),a("path",{attrs:{d:"M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"}}),a("path",{attrs:{d:"M9 12l.01 0"}}),a("path",{attrs:{d:"M13 12l2 0"}}),a("path",{attrs:{d:"M9 16l.01 0"}}),a("path",{attrs:{d:"M13 16l2 0"}})])])]),t._m(0),a("div",{staticClass:"right-wrapper pull-right"},[a("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",attrs:{type:"button"},on:{click:function(s){s.preventDefault(),t.showImportDialog=!0}}},[a("i",{staticClass:"fa fa-upload"}),t._v(" Importar ")]),a("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",attrs:{type:"button"},on:{click:function(s){return s.preventDefault(),t.clickCreate()}}},[a("i",{staticClass:"fa fa-plus-circle"}),t._v(" Nueva variable ")])])]),a("div",{staticClass:"card mb-0 tab-content-default row-new"},[a("div",{staticClass:"card-body"},[a("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading,expression:"loading"}],staticClass:"table-responsive"},[a("table",{staticClass:"table"},[t._m(1),a("tbody",[t._l(t.records,function(s){return a("tr",{key:s.id},[a("td",{staticClass:"align-middle"},[a("el-switch",{attrs:{value:s.active},on:{change:function(o){return t.toggleActive(s)}}})],1),a("td",{staticClass:"align-middle"},[a("span",{staticClass:"fw-semibold"},[t._v(t._s(s.name))]),s.items_count>0?a("small",{staticClass:"text-muted d-block"},[t._v(" Usada en "+t._s(s.items_count)+" producto"+t._s(s.items_count!==1?"s":"")+" ")]):t._e()]),a("td",{staticClass:"align-middle"},[a("el-tag",{attrs:{size:"mini",effect:"plain",type:s.value_type==="color"?"warning":"primary"}},[t._v(" "+t._s(s.value_type==="color"?"Con color":"Lista")+" ")])],1),a("td",{staticClass:"align-middle"},t._l(s.values,function(o){return a("el-tag",{key:o.id,staticClass:"me-1 mb-1",attrs:{size:"mini",effect:"plain",type:"info"}},[s.value_type==="color"?a("span",{staticClass:"pv-color-dot",style:{background:o.color}}):t._e(),t._v(t._s(o.value)+" ")])}),1),a("td",{staticClass:"align-middle text-end text-nowrap"},[a("button",{staticClass:"btn btn-xs btn-info btn-shad me-1",attrs:{type:"button",plain:"",title:"Editar"},on:{click:function(o){return o.preventDefault(),t.clickEdit(s)}}},[a("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[a("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),a("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),a("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"}}),a("path",{attrs:{d:"M16 5l3 3"}})])]),a("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{type:"button",plain:"",title:"Eliminar"},on:{click:function(o){return o.preventDefault(),t.clickDelete(s)}}},[a("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[a("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),a("path",{attrs:{d:"M4 7l16 0"}}),a("path",{attrs:{d:"M10 11l0 6"}}),a("path",{attrs:{d:"M14 11l0 6"}}),a("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),a("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}),!t.loading&&t.records.length===0?a("tr",[a("td",{staticClass:"text-center text-muted py-3",attrs:{colspan:"5"}},[t._v("A\xFAn no hay variables registradas")])]):t._e()],2)])])])]),a("el-dialog",{attrs:{title:t.titleForm,visible:t.showDialogForm,"close-on-click-modal":!1,width:"540px",top:"7vh"},on:{close:t.cancelEdit}},[a("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(s){return s.preventDefault(),t.submit.apply(null,arguments)}}},[a("div",{staticClass:"row"},[a("div",{staticClass:"col-md-7"},[a("div",{staticClass:"form-group",class:{"has-danger":t.errors.name}},[a("label",{staticClass:"control-label"},[t._v("Nombre de la variable")]),a("el-input",{attrs:{placeholder:"Ej: Talla, Color, Material"},model:{value:t.form.name,callback:function(s){t.$set(t.form,"name",s)},expression:"form.name"}}),t.errors.name?a("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.name[0])}}):t._e()],1)]),a("div",{staticClass:"col-md-5"},[a("div",{staticClass:"form-group",class:{"has-danger":t.errors.value_type}},[a("label",{staticClass:"control-label"},[t._v("Tipo de valor")]),a("el-select",{model:{value:t.form.value_type,callback:function(s){t.$set(t.form,"value_type",s)},expression:"form.value_type"}},[a("el-option",{attrs:{label:"Lista simple",value:"list"}}),a("el-option",{attrs:{label:"Lista con color",value:"color"}})],1),t.errors.value_type?a("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.value_type[0])}}):t._e()],1)])]),a("div",{staticClass:"row"},[a("div",{staticClass:"col-12"},[a("div",{staticClass:"form-group"},[a("label",{staticClass:"mt-2"},[t._v("Valores de la variable")]),a("div",{staticClass:"pv-add-row mb-2"},[a("el-input",{attrs:{placeholder:"Ej: S, M, L (separa con comas para agregar varios)"},nativeOn:{keyup:function(s){return!s.type.indexOf("key")&&t._k(s.keyCode,"enter",13,s.key,"Enter")?null:(s.preventDefault(),t.addValue.apply(null,arguments))}},model:{value:t.new_value.value,callback:function(s){t.$set(t.new_value,"value",s)},expression:"new_value.value"}}),t.form.value_type==="color"?a("label",{staticClass:"pv-color-input",attrs:{title:"Color del valor"}},[a("input",{directives:[{name:"model",rawName:"v-model",value:t.new_value.color,expression:"new_value.color"}],attrs:{type:"color"},domProps:{value:t.new_value.color},on:{input:[function(s){s.target.composing||t.$set(t.new_value,"color",s.target.value)},function(s){t.color_touched=!0}]}})]):t._e(),a("el-button",{attrs:{plain:""},on:{click:function(s){return s.preventDefault(),t.addValue.apply(null,arguments)}}},[t._v("+ Agregar")])],1),a("div",t._l(t.form.values,function(s,o){return a("el-tag",{key:"draft-value-"+o,staticClass:"me-1 mb-1",attrs:{size:"small",effect:"plain",closable:"",type:s.active===!1?"info":""},on:{close:function(l){return t.removeValue(o)}}},[t.form.value_type==="color"?a("span",{staticClass:"pv-color-dot",style:{background:s.color}}):t._e(),t._v(t._s(s.value)+" ")])}),1),t._l(t.valueErrors,function(s,o){return a("small",{key:"value-error-"+o,staticClass:"form-control-feedback text-danger d-block",domProps:{textContent:t._s(s)}})}),a("p",{staticClass:"text-muted mb-0"},[a("small",[t._v("Escribe un valor y presiona Enter o el bot\xF3n Agregar. Quita valores con la \u2715 de cada uno.")])])],2)])])]),a("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[a("el-button",{staticClass:"second-buton",on:{click:function(s){return s.preventDefault(),t.cancelEdit.apply(null,arguments)}}},[t._v("Cancelar")]),a("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Guardar variable")])],1)]),a("product-variables-import",{attrs:{showDialog:t.showImportDialog},on:{"update:showDialog":function(s){t.showImportDialog=s},"update:show-dialog":function(s){t.showImportDialog=s},imported:t.load}})],1)},f=[function(){var e=this,t=e._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[e._v("Atributos de productos")])])])},function(){var e=this,t=e._self._c;return t("thead",[t("tr",[t("th",{staticStyle:{width:"70px"}},[e._v("Activo")]),t("th",{staticStyle:{width:"22%"}},[e._v("Nombre")]),t("th",{staticStyle:{width:"110px"}},[e._v("Tipo")]),t("th",[e._v("Valores")]),t("th",{staticClass:"text-end",staticStyle:{width:"100px"}},[e._v("Acciones")])])])}],_=i(v,h,f,!1,null,"8f600611",null,null);const g=_.exports;export{g as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main$1 = {
+  props: ["showDialog"],
+  data() {
+    return {
+      loading_submit: false,
+      headers: headers_token,
+      titleDialog: null,
+      formatUrl: "/formats/product_variables.xlsx",
+      errors: {},
+      importErrors: [],
+      form: {}
+    };
+  },
+  created() {
+    this.initForm();
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.importErrors = [];
+      this.form = {
+        file: null
+      };
+    },
+    create() {
+      this.titleDialog = "Importar atributos";
+    },
+    async submit() {
+      this.loading_submit = true;
+      this.importErrors = [];
+      await this.$refs.upload.submit();
+      this.loading_submit = false;
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+      if (this.$refs.upload) {
+        this.$refs.upload.clearFiles();
+      }
+    },
+    successUpload(response) {
+      if (response.success) {
+        this.$message.success(response.message);
+        this.importErrors = response.data && response.data.errors || [];
+        this.$emit("imported");
+        if (this.importErrors.length === 0) {
+          if (this.$refs.upload) {
+            this.$refs.upload.clearFiles();
+          }
+          this.close();
+        }
+      } else {
+        this.$message({ message: response.message, type: "error" });
+        this.importErrors = this.splitErrors(response.message);
+      }
+    },
+    errorUpload() {
+      this.$message.error("Error al importar el archivo");
+    },
+    splitErrors(message) {
+      if (!message) {
+        return [];
+      }
+      return String(message).split(" | ").filter(Boolean);
+    }
+  }
+};
+var _sfc_render$1 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { staticClass: "dialog-import", attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog }, on: { "close": _vm.close, "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("a", { attrs: { "href": _vm.formatUrl, "target": "_blank" } }, [_vm._v("Descargar formato de ejemplo")])]), _c("div", { staticClass: "col-md-12 mt-3" }, [_c("small", { staticClass: "text-muted d-block" }, [_vm._v(" Crea de forma masiva los "), _c("strong", [_vm._v("atributos y sus valores")]), _vm._v(" (catálogo). No vincula variaciones con productos. ")]), _c("small", { staticClass: "text-muted d-block mt-1" }, [_vm._v(" Columnas: "), _c("code", [_vm._v("Nombre")]), _vm._v(", "), _c("code", [_vm._v("Tipo")]), _vm._v(" (lista o color), "), _c("code", [_vm._v("Valor")]), _vm._v(" (uno por fila o varios separados por coma), ")]), _c("small", { staticClass: "text-muted d-block" }, [_c("code", [_vm._v("Color")]), _vm._v(" (#RRGGBB), "), _c("code", [_vm._v("Orden")]), _vm._v(", "), _c("code", [_vm._v("Activo")]), _vm._v(" (1 o 0). ")])]), _c("div", { staticClass: "col-md-12 mt-4" }, [_c("div", { staticClass: "form-group text-center", class: { "has-danger": _vm.errors.file } }, [_c("el-upload", { ref: "upload", attrs: { "headers": _vm.headers, "action": "/product-variables/import", "show-file-list": true, "auto-upload": false, "multiple": false, "accept": ".xlsx,.xls", "on-error": _vm.errorUpload, "limit": 1, "on-success": _vm.successUpload } }, [_c("el-button", { attrs: { "slot": "trigger", "type": "primary" }, slot: "trigger" }, [_vm._v("Seleccione un archivo (xlsx)")])], 1), _vm.errors.file ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.file[0]) } }) : _vm._e()], 1)]), _vm.importErrors.length > 0 ? _c("div", { staticClass: "col-md-12 mt-2" }, [_c("el-alert", { attrs: { "title": "Filas con error", "type": "warning", "closable": false, "show-icon": "" } }, [_c("ul", { staticClass: "mb-0 ps-3" }, _vm._l(_vm.importErrors, function(message, index2) {
+    return _c("li", { key: "import-error-" + index2 }, [_vm._v(" " + _vm._s(message) + " ")]);
+  }), 0)])], 1) : _vm._e()])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Procesar")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const ProductVariablesImport = __component__$1.exports;
+const index_vue_vue_type_style_index_0_scoped_8f600611_lang = "";
+const DEFAULT_COLOR = "#409EFF";
+const COLOR_NAMES = {
+  "rojo": "#E53935",
+  "rojo oscuro": "#8E1414",
+  "vino": "#6D1B2E",
+  "guinda": "#6D1B2E",
+  "granate": "#7B1E1E",
+  "coral": "#FF7F50",
+  "salmon": "#FA8072",
+  "naranja": "#FB8C00",
+  "anaranjado": "#FB8C00",
+  "mandarina": "#F4711F",
+  "durazno": "#FFCBA4",
+  "amarillo": "#FDD835",
+  "mostaza": "#D4A017",
+  "dorado": "#D4AF37",
+  "oro": "#D4AF37",
+  "ocre": "#CC7722",
+  "verde": "#43A047",
+  "verde claro": "#81C784",
+  "verde oscuro": "#1B5E20",
+  "verde limon": "#B2D732",
+  "limon": "#B2D732",
+  "menta": "#98E2C6",
+  "oliva": "#808000",
+  "esmeralda": "#0F9D58",
+  "turquesa": "#1ABC9C",
+  "aqua": "#00FFFF",
+  "cian": "#00BCD4",
+  "celeste": "#4FC3F7",
+  "azul": "#1E88E5",
+  "azul claro": "#64B5F6",
+  "azul oscuro": "#0D47A1",
+  "azul marino": "#1A237E",
+  "marino": "#1A237E",
+  "indigo": "#3F51B5",
+  "morado": "#8E24AA",
+  "purpura": "#6A1B9A",
+  "violeta": "#7B1FA2",
+  "lila": "#B39DDB",
+  "lavanda": "#B57EDC",
+  "magenta": "#D81B60",
+  "fucsia": "#E91E8C",
+  "rosado": "#F06292",
+  "rosa": "#F06292",
+  "palo rosa": "#E8B4B8",
+  "marron": "#795548",
+  "cafe": "#795548",
+  "chocolate": "#5D4037",
+  "terracota": "#C56E4E",
+  "camel": "#C19A6B",
+  "beige": "#E8DCC4",
+  "crema": "#F3E9D2",
+  "arena": "#D9CBA3",
+  "khaki": "#C3B091",
+  "caqui": "#C3B091",
+  "hueso": "#F2EDE4",
+  "blanco": "#FFFFFF",
+  "gris": "#9E9E9E",
+  "gris claro": "#D5D8DC",
+  "gris oscuro": "#4F4F4F",
+  "plateado": "#C0C0C0",
+  "plata": "#C0C0C0",
+  "negro": "#111111"
+};
+const _sfc_main = {
+  name: "TenantProductVariablesIndex",
+  components: {
+    ProductVariablesImport
+  },
+  data() {
+    return {
+      resource: "product-variables",
+      records: [],
+      loading: false,
+      loading_submit: false,
+      showDialogForm: false,
+      showImportDialog: false,
+      errors: {},
+      form: {},
+      new_value: { value: "", color: DEFAULT_COLOR },
+      color_touched: false
+    };
+  },
+  watch: {
+    "new_value.value"(value) {
+      if (this.form.value_type !== "color" || this.color_touched) {
+        return;
+      }
+      const last = (value || "").split(",").pop();
+      const color = this.colorFromName(last);
+      if (color) {
+        this.new_value.color = color;
+      }
+    }
+  },
+  computed: {
+    titleForm() {
+      return this.form.id ? `Editar variable · ${this.form.name || ""}` : "Nueva variable";
+    },
+    valueErrors() {
+      const messages = {};
+      Object.keys(this.errors).forEach((key) => {
+        if (key.startsWith("values")) {
+          messages[key] = this.errors[key][0];
+        }
+      });
+      return messages;
+    }
+  },
+  created() {
+    this.initForm();
+    this.load();
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        id: null,
+        name: null,
+        value_type: "list",
+        values: []
+      };
+      this.new_value = { value: "", color: DEFAULT_COLOR };
+      this.color_touched = false;
+    },
+    colorFromName(name) {
+      const key = (name || "").toString().normalize("NFD").toLowerCase().replace(/[^a-z0-9 #]/g, "").replace(/\s+/g, " ").trim();
+      if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(key)) {
+        return key.toUpperCase();
+      }
+      return COLOR_NAMES[key] || COLOR_NAMES[key.replace(/s$/, "")] || null;
+    },
+    load() {
+      this.loading = true;
+      this.$http.get(`/${this.resource}/records`).then((response) => {
+        this.records = response.data.data || [];
+      }).then(() => {
+        this.loading = false;
+      });
+    },
+    clickCreate() {
+      this.initForm();
+      this.showDialogForm = true;
+    },
+    clickEdit(row) {
+      this.errors = {};
+      this.form = {
+        id: row.id,
+        name: row.name,
+        value_type: row.value_type,
+        values: row.values.map((value) => ({ ...value }))
+      };
+      this.new_value = { value: "", color: DEFAULT_COLOR };
+      this.color_touched = false;
+      this.showDialogForm = true;
+    },
+    cancelEdit() {
+      this.showDialogForm = false;
+      this.initForm();
+    },
+    addValue() {
+      const values = (this.new_value.value || "").split(",").map((value) => value.trim()).filter((value) => value !== "");
+      if (values.length === 0) {
+        return this.$message.warning("Escribe un valor primero");
+      }
+      const skipped = [];
+      values.forEach((value) => {
+        const exists = this.form.values.some((row2) => row2.value.toLowerCase() === value.toLowerCase());
+        if (exists) {
+          skipped.push(value);
+          return;
+        }
+        const row = { id: null, value, active: true };
+        if (this.form.value_type === "color") {
+          row.color = !this.color_touched && this.colorFromName(value) || this.new_value.color;
+        }
+        this.form.values.push(row);
+      });
+      if (skipped.length > 0) {
+        this.$message.warning(`Ya existe${skipped.length !== 1 ? "n" : ""}: ${skipped.join(", ")}`);
+      }
+      this.new_value.value = "";
+      this.color_touched = false;
+    },
+    removeValue(index2) {
+      this.form.values.splice(index2, 1);
+    },
+    submit() {
+      this.errors = {};
+      if (this.form.values.length === 0) {
+        return this.$message.warning("Agrega al menos un valor");
+      }
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          (response.data.warnings || []).forEach((warning) => {
+            this.$message.warning(warning);
+          });
+          this.showDialogForm = false;
+          this.initForm();
+          this.load();
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response && error.response.status === 422) {
+          this.errors = error.response.data.errors || error.response.data;
+        } else {
+          this.$message.error("Error inesperado al guardar la variable");
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    toggleActive(row) {
+      this.$http.post(`/${this.resource}/toggle/${row.id}`).then((response) => {
+        if (response.data.success) {
+          row.active = !row.active;
+          this.$message.success(response.data.message);
+        }
+      }).catch(() => {
+        this.$message.error("No se pudo cambiar el estado de la variable");
+      });
+    },
+    clickDelete(row) {
+      this.$confirm(`¿Eliminar la variable "${row.name}" y sus valores?`, "Confirmar", {
+        confirmButtonText: "Eliminar",
+        cancelButtonText: "Cancelar",
+        type: "warning"
+      }).then(() => {
+        this.$http.delete(`/${this.resource}/${row.id}`).then((response) => {
+          if (response.data.success) {
+            this.$message.success(response.data.message);
+            this.load();
+          } else {
+            this.$message.error(response.data.message);
+          }
+        });
+      }).catch(() => {
+      });
+    }
+  }
+};
+var _sfc_render = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/list-settings" } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-clipboard-list", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" } }), _c("path", { attrs: { "d": "M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2" } }), _c("path", { attrs: { "d": "M9 12l.01 0" } }), _c("path", { attrs: { "d": "M13 12l2 0" } }), _c("path", { attrs: { "d": "M9 16l.01 0" } }), _c("path", { attrs: { "d": "M13 16l2 0" } })])])]), _vm._m(0), _c("div", { staticClass: "right-wrapper pull-right" }, [_c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    _vm.showImportDialog = true;
+  } } }, [_c("i", { staticClass: "fa fa-upload" }), _vm._v(" Importar ")]), _c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickCreate();
+  } } }, [_c("i", { staticClass: "fa fa-plus-circle" }), _vm._v(" Nueva variable ")])])]), _c("div", { staticClass: "card mb-0 tab-content-default row-new" }, [_c("div", { staticClass: "card-body" }, [_c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }], staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_vm._m(1), _c("tbody", [_vm._l(_vm.records, function(row) {
+    return _c("tr", { key: row.id }, [_c("td", { staticClass: "align-middle" }, [_c("el-switch", { attrs: { "value": row.active }, on: { "change": function($event) {
+      return _vm.toggleActive(row);
+    } } })], 1), _c("td", { staticClass: "align-middle" }, [_c("span", { staticClass: "fw-semibold" }, [_vm._v(_vm._s(row.name))]), row.items_count > 0 ? _c("small", { staticClass: "text-muted d-block" }, [_vm._v(" Usada en " + _vm._s(row.items_count) + " producto" + _vm._s(row.items_count !== 1 ? "s" : "") + " ")]) : _vm._e()]), _c("td", { staticClass: "align-middle" }, [_c("el-tag", { attrs: { "size": "mini", "effect": "plain", "type": row.value_type === "color" ? "warning" : "primary" } }, [_vm._v(" " + _vm._s(row.value_type === "color" ? "Con color" : "Lista") + " ")])], 1), _c("td", { staticClass: "align-middle" }, _vm._l(row.values, function(value) {
+      return _c("el-tag", { key: value.id, staticClass: "me-1 mb-1", attrs: { "size": "mini", "effect": "plain", "type": "info" } }, [row.value_type === "color" ? _c("span", { staticClass: "pv-color-dot", style: { background: value.color } }) : _vm._e(), _vm._v(_vm._s(value.value) + " ")]);
+    }), 1), _c("td", { staticClass: "align-middle text-end text-nowrap" }, [_c("button", { staticClass: "btn btn-xs btn-info btn-shad me-1", attrs: { "type": "button", "plain": "", "title": "Editar" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickEdit(row);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })])]), _c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "type": "button", "plain": "", "title": "Eliminar" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDelete(row);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  }), !_vm.loading && _vm.records.length === 0 ? _c("tr", [_c("td", { staticClass: "text-center text-muted py-3", attrs: { "colspan": "5" } }, [_vm._v("Aún no hay variables registradas")])]) : _vm._e()], 2)])])])]), _c("el-dialog", { attrs: { "title": _vm.titleForm, "visible": _vm.showDialogForm, "close-on-click-modal": false, "width": "540px", "top": "7vh" }, on: { "close": _vm.cancelEdit } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-7" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.name } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombre de la variable")]), _c("el-input", { attrs: { "placeholder": "Ej: Talla, Color, Material" }, model: { value: _vm.form.name, callback: function($$v) {
+    _vm.$set(_vm.form, "name", $$v);
+  }, expression: "form.name" } }), _vm.errors.name ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.name[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-5" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.value_type } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Tipo de valor")]), _c("el-select", { model: { value: _vm.form.value_type, callback: function($$v) {
+    _vm.$set(_vm.form, "value_type", $$v);
+  }, expression: "form.value_type" } }, [_c("el-option", { attrs: { "label": "Lista simple", "value": "list" } }), _c("el-option", { attrs: { "label": "Lista con color", "value": "color" } })], 1), _vm.errors.value_type ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.value_type[0]) } }) : _vm._e()], 1)])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "mt-2" }, [_vm._v("Valores de la variable")]), _c("div", { staticClass: "pv-add-row mb-2" }, [_c("el-input", { attrs: { "placeholder": "Ej: S, M, L (separa con comas para agregar varios)" }, nativeOn: { "keyup": function($event) {
+    if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter"))
+      return null;
+    $event.preventDefault();
+    return _vm.addValue.apply(null, arguments);
+  } }, model: { value: _vm.new_value.value, callback: function($$v) {
+    _vm.$set(_vm.new_value, "value", $$v);
+  }, expression: "new_value.value" } }), _vm.form.value_type === "color" ? _c("label", { staticClass: "pv-color-input", attrs: { "title": "Color del valor" } }, [_c("input", { directives: [{ name: "model", rawName: "v-model", value: _vm.new_value.color, expression: "new_value.color" }], attrs: { "type": "color" }, domProps: { "value": _vm.new_value.color }, on: { "input": [function($event) {
+    if ($event.target.composing)
+      return;
+    _vm.$set(_vm.new_value, "color", $event.target.value);
+  }, function($event) {
+    _vm.color_touched = true;
+  }] } })]) : _vm._e(), _c("el-button", { attrs: { "plain": "" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.addValue.apply(null, arguments);
+  } } }, [_vm._v("+ Agregar")])], 1), _c("div", _vm._l(_vm.form.values, function(value, index2) {
+    return _c("el-tag", { key: "draft-value-" + index2, staticClass: "me-1 mb-1", attrs: { "size": "small", "effect": "plain", "closable": "", "type": value.active === false ? "info" : "" }, on: { "close": function($event) {
+      return _vm.removeValue(index2);
+    } } }, [_vm.form.value_type === "color" ? _c("span", { staticClass: "pv-color-dot", style: { background: value.color } }) : _vm._e(), _vm._v(_vm._s(value.value) + " ")]);
+  }), 1), _vm._l(_vm.valueErrors, function(message, key) {
+    return _c("small", { key: "value-error-" + key, staticClass: "form-control-feedback text-danger d-block", domProps: { "textContent": _vm._s(message) } });
+  }), _c("p", { staticClass: "text-muted mb-0" }, [_c("small", [_vm._v("Escribe un valor y presiona Enter o el botón Agregar. Quita valores con la ✕ de cada uno.")])])], 2)])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.cancelEdit.apply(null, arguments);
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Guardar variable")])], 1)]), _c("product-variables-import", { attrs: { "showDialog": _vm.showImportDialog }, on: { "update:showDialog": function($event) {
+    _vm.showImportDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showImportDialog = $event;
+  }, "imported": _vm.load } })], 1);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Atributos de productos")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", { staticStyle: { "width": "70px" } }, [_vm._v("Activo")]), _c("th", { staticStyle: { "width": "22%" } }, [_vm._v("Nombre")]), _c("th", { staticStyle: { "width": "110px" } }, [_vm._v("Tipo")]), _c("th", [_vm._v("Valores")]), _c("th", { staticClass: "text-end", staticStyle: { "width": "100px" } }, [_vm._v("Acciones")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "8f600611",
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

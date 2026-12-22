@@ -1,1 +1,48 @@
-import{D as a}from"./DataTableKardex-c43a9069.js";import{n}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./index-9013fab9.js";import"./index-2203e924.js";import"./vue.esm-79369350.js";import"./base-f17dfd72.js";import"./vuex-5d38ee4a.js";import"./variation_chips-24466956.js";import"./item-variations-4a4d39d0.js";const _={components:{DataTable:a},data(){return{resource:"reports/kardex_series",form:{},item_id:"",records:[],items:[]}},created(){this.$eventHub.$on("emitItemID",r=>{this.item_id=r})},methods:{}};var i=function(){var t=this,e=t._self._c;return e("data-table",{attrs:{resource:t.resource},scopedSlots:t._u([{key:"default",fn:function({index:c,row:s}){return e("tr",{},[e("td",[t._v(t._s(s.code_item))]),e("td",{staticClass:"text-center"},[t._v(t._s(s.series))]),e("td",[t._v(t._s(s.name_item))]),e("td",[t._v(t._s(s.und_item))]),e("td",[t._v(t._s(s.date))]),e("td",{staticClass:"text-center"},[t._v(t._s(s.status))])])}}])},[e("tr",{attrs:{slot:"heading"},slot:"heading"},[e("th",[t._v("C\xF3digo")]),e("th",{staticClass:"text-center"},[t._v("Serie")]),e("th",[t._v("Nombre")]),e("th",[t._v("Und")]),e("th",[t._v("Fecha")]),e("th",{staticClass:"text-center"},[t._v("Estado")])])])},o=[],d=n(_,i,o,!1,null,null,null,null);const m=d.exports;export{m as default};
+import { D as DataTable } from "./DataTableKardex-c43a9069.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./index-9013fab9.js";
+import "./index-2203e924.js";
+import "./vue.esm-79369350.js";
+import "./base-f17dfd72.js";
+import "./vuex-5d38ee4a.js";
+import "./variation_chips-24466956.js";
+import "./item-variations-4a4d39d0.js";
+const _sfc_main = {
+  components: { DataTable },
+  data() {
+    return {
+      resource: "reports/kardex_series",
+      form: {},
+      item_id: "",
+      records: [],
+      items: []
+    };
+  },
+  created() {
+    this.$eventHub.$on("emitItemID", (item_id) => {
+      this.item_id = item_id;
+    });
+  },
+  methods: {}
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("data-table", { attrs: { "resource": _vm.resource }, scopedSlots: _vm._u([{ key: "default", fn: function({ index, row }) {
+    return _c("tr", {}, [_c("td", [_vm._v(_vm._s(row.code_item))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(row.series))]), _c("td", [_vm._v(_vm._s(row.name_item))]), _c("td", [_vm._v(_vm._s(row.und_item))]), _c("td", [_vm._v(_vm._s(row.date))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(row.status))])]);
+  } }]) }, [_c("tr", { attrs: { "slot": "heading" }, slot: "heading" }, [_c("th", [_vm._v("Código")]), _c("th", { staticClass: "text-center" }, [_vm._v("Serie")]), _c("th", [_vm._v("Nombre")]), _c("th", [_vm._v("Und")]), _c("th", [_vm._v("Fecha")]), _c("th", { staticClass: "text-center" }, [_vm._v("Estado")])])]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const series = __component__.exports;
+export {
+  series as default
+};

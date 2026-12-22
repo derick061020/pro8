@@ -1,1 +1,178 @@
-import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const l={name:"CustomFieldsRenderer",props:{documentType:{type:String,required:!0,validator:function(s){return["documents","sale_notes","dispatches","order_notes","quotations"].includes(s)}},formData:{type:Object,required:!0}},data(){return{customFields:[],loading:!1,validationErrors:[]}},computed:{data:{get(){return this.formData},set(s){this.$emit("update:formData",s)}}},created(){this.loadCustomFields()},methods:{loadCustomFields(){this.loading=!0;const s=this.getTypeEndpoint();(s?this.$http.get(`/configurations/custom-fields/${s}`):this.$http.post("/configurations/custom-fields/records",{column:"name",value:""})).then(a=>{const t=this.getEnabledFieldName();this.customFields=(a.data.data||[]).filter(r=>r[t]).sort((r,n)=>r.order-n.order),this.customFields.forEach(r=>{r.slug in this.formData||(r.type==="checkbox"?this.$set(this.formData,r.slug,[]):this.$set(this.formData,r.slug,null))}),this.loading=!1}).catch(a=>{console.error("Error cargando campos personalizados:",a),this.loading=!1})},getTypeEndpoint(){return{documents:"documents",sale_notes:"sale-notes",dispatches:"dispatches",order_notes:"order-notes",quotations:"quotations"}[this.documentType]||null},getEnabledFieldName(){return{documents:"enabled_for_documents",sale_notes:"enabled_for_sale_notes",dispatches:"enabled_for_dispatches",order_notes:"enabled_for_order_notes",quotations:"enabled_for_quotations"}[this.documentType]||"enabled_for_documents"},normalizeOptions(s){return s?Array.isArray(s)?s.length===1&&typeof s[0]=="string"&&s[0].includes(",")?s[0].split(",").map(e=>e.trim()).filter(e=>e.length>0):s:typeof s=="string"?s.split(/[\n,]/).map(e=>e.trim()).filter(e=>e.length>0):[]:[]},validateRequiredFields(){const s=[];return this.customFields.forEach(e=>{if(e.required){const a=this.formData[e.slug];(a==null||a==="")&&s.push(`${e.name} es requerido`),Array.isArray(a)&&a.length===0&&s.push(`${e.name} es requerido`)}}),this.validationErrors=s,{valid:s.length===0,errors:s}}}};var u=function(){var e=this,a=e._self._c;return e.customFields.length>0?a("div",{staticClass:"row p-0 py-1 py-md-2 px-md-2 m-0 mx-1"},[e._m(0),e._l(e.customFields,function(t){return a("div",{key:t.id,staticClass:"col-md-4"},[t.type==="text"?a("div",{staticClass:"form-group"},[a("label",{staticClass:"control-label"},[e._v(" "+e._s(t.name)+" "),t.required?a("span",{staticClass:"text-danger"},[e._v("*")]):e._e()]),a("el-input",{attrs:{placeholder:`Ingresa ${t.name}`,required:t.required},model:{value:e.data[t.slug],callback:function(r){e.$set(e.data,t.slug,r)},expression:"data[field.slug]"}})],1):t.type==="number"?a("div",{staticClass:"form-group"},[a("label",{staticClass:"control-label"},[e._v(" "+e._s(t.name)+" "),t.required?a("span",{staticClass:"text-danger"},[e._v("*")]):e._e()]),a("el-input",{attrs:{type:"number",placeholder:`Ingresa ${t.name}`,required:t.required},model:{value:e.data[t.slug],callback:function(r){e.$set(e.data,t.slug,e._n(r))},expression:"data[field.slug]"}})],1):t.type==="textarea"?a("div",{staticClass:"form-group"},[a("label",{staticClass:"control-label"},[e._v(" "+e._s(t.name)+" "),t.required?a("span",{staticClass:"text-danger"},[e._v("*")]):e._e()]),a("el-input",{attrs:{type:"textarea",rows:3,placeholder:`Ingresa ${t.name}`,required:t.required},model:{value:e.data[t.slug],callback:function(r){e.$set(e.data,t.slug,r)},expression:"data[field.slug]"}})],1):t.type==="select"?a("div",{staticClass:"form-group"},[a("label",{staticClass:"control-label"},[e._v(" "+e._s(t.name)+" "),t.required?a("span",{staticClass:"text-danger"},[e._v("*")]):e._e()]),a("el-select",{attrs:{placeholder:`Selecciona ${t.name}`,required:t.required,clearable:""},model:{value:e.data[t.slug],callback:function(r){e.$set(e.data,t.slug,r)},expression:"data[field.slug]"}},e._l(e.normalizeOptions(t.options),function(r){return a("el-option",{key:r,attrs:{label:r,value:r}})}),1)],1):t.type==="checkbox"?a("div",{staticClass:"form-group"},[a("label",{staticClass:"control-label"},[e._v(" "+e._s(t.name)+" "),t.required?a("span",{staticClass:"text-danger"},[e._v("*")]):e._e()]),a("el-checkbox-group",{attrs:{required:t.required},model:{value:e.data[t.slug],callback:function(r){e.$set(e.data,t.slug,r)},expression:"data[field.slug]"}},e._l(e.normalizeOptions(t.options),function(r){return a("el-checkbox",{key:r,attrs:{label:r,value:r}})}),1)],1):t.type==="date"?a("div",{staticClass:"form-group"},[a("label",{staticClass:"control-label"},[e._v(" "+e._s(t.name)+" "),t.required?a("span",{staticClass:"text-danger"},[e._v("*")]):e._e()]),a("el-date-picker",{attrs:{type:"date",placeholder:`Selecciona ${t.name}`,required:t.required,format:"yyyy-MM-dd","value-format":"yyyy-MM-dd"},model:{value:e.data[t.slug],callback:function(r){e.$set(e.data,t.slug,r)},expression:"data[field.slug]"}})],1):e._e()])})],2):e._e()},i=[function(){var s=this,e=s._self._c;return e("div",{staticClass:"col-12"},[e("hr"),e("h5",{staticClass:"mb-0"},[s._v("Campos Personalizados")])])}],c=o(l,u,i,!1,null,null,null,null);const d=c.exports;export{d as C};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  name: "CustomFieldsRenderer",
+  props: {
+    // Tipo de documento para filtrar campos habilitados
+    documentType: {
+      type: String,
+      required: true,
+      validator: function(value) {
+        return ["documents", "sale_notes", "dispatches", "order_notes", "quotations"].includes(value);
+      }
+    },
+    // Datos del formulario (v-model.sync)
+    formData: {
+      type: Object,
+      required: true
+    }
+  },
+  data() {
+    return {
+      customFields: [],
+      loading: false,
+      validationErrors: []
+      // Almacena errores de validación
+    };
+  },
+  computed: {
+    // Alias para facilitar el acceso a formData
+    data: {
+      get() {
+        return this.formData;
+      },
+      set(value) {
+        this.$emit("update:formData", value);
+      }
+    }
+  },
+  created() {
+    this.loadCustomFields();
+  },
+  methods: {
+    /**
+     * Cargar campos personalizados habilitados para este tipo de documento
+     */
+    loadCustomFields() {
+      this.loading = true;
+      const endpoint = this.getTypeEndpoint();
+      const request = endpoint ? this.$http.get(`/configurations/custom-fields/${endpoint}`) : this.$http.post("/configurations/custom-fields/records", {
+        column: "name",
+        value: ""
+      });
+      request.then((response) => {
+        const enabledField = this.getEnabledFieldName();
+        this.customFields = (response.data.data || []).filter((field) => field[enabledField]).sort((a, b) => a.order - b.order);
+        this.customFields.forEach((field) => {
+          if (!(field.slug in this.formData)) {
+            if (field.type === "checkbox") {
+              this.$set(this.formData, field.slug, []);
+            } else {
+              this.$set(this.formData, field.slug, null);
+            }
+          }
+        });
+        this.loading = false;
+      }).catch((error) => {
+        console.error("Error cargando campos personalizados:", error);
+        this.loading = false;
+      });
+    },
+    getTypeEndpoint() {
+      const map = {
+        "documents": "documents",
+        "sale_notes": "sale-notes",
+        "dispatches": "dispatches",
+        "order_notes": "order-notes",
+        "quotations": "quotations"
+      };
+      return map[this.documentType] || null;
+    },
+    /**
+     * Obtener el nombre del campo booleano según el tipo de documento
+     * @returns {string}
+     */
+    getEnabledFieldName() {
+      const map = {
+        "documents": "enabled_for_documents",
+        "sale_notes": "enabled_for_sale_notes",
+        "dispatches": "enabled_for_dispatches",
+        "order_notes": "enabled_for_order_notes",
+        "quotations": "enabled_for_quotations"
+      };
+      return map[this.documentType] || "enabled_for_documents";
+    },
+    /**
+     * Normalizar opciones: soporta tanto array como string con comas/newlines
+     * Útil para datos guardados antes de la actualización
+     * @param {Array|String} options
+     * @returns {Array}
+     */
+    normalizeOptions(options) {
+      if (!options)
+        return [];
+      if (Array.isArray(options)) {
+        if (options.length === 1 && typeof options[0] === "string" && options[0].includes(",")) {
+          return options[0].split(",").map((opt) => opt.trim()).filter((opt) => opt.length > 0);
+        }
+        return options;
+      }
+      if (typeof options === "string") {
+        return options.split(/[\n,]/).map((opt) => opt.trim()).filter((opt) => opt.length > 0);
+      }
+      return [];
+    },
+    /**
+     * Validar que todos los campos requeridos estén rellenos
+     * @returns {Object} { valid: boolean, errors: Array }
+     */
+    validateRequiredFields() {
+      const errors = [];
+      this.customFields.forEach((field) => {
+        if (field.required) {
+          const value = this.formData[field.slug];
+          if (value === null || value === void 0 || value === "") {
+            errors.push(`${field.name} es requerido`);
+          }
+          if (Array.isArray(value) && value.length === 0) {
+            errors.push(`${field.name} es requerido`);
+          }
+        }
+      });
+      this.validationErrors = errors;
+      return {
+        valid: errors.length === 0,
+        errors
+      };
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _vm.customFields.length > 0 ? _c("div", { staticClass: "row p-0 py-1 py-md-2 px-md-2 m-0 mx-1" }, [_vm._m(0), _vm._l(_vm.customFields, function(field) {
+    return _c("div", { key: field.id, staticClass: "col-md-4" }, [field.type === "text" ? _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" " + _vm._s(field.name) + " "), field.required ? _c("span", { staticClass: "text-danger" }, [_vm._v("*")]) : _vm._e()]), _c("el-input", { attrs: { "placeholder": `Ingresa ${field.name}`, "required": field.required }, model: { value: _vm.data[field.slug], callback: function($$v) {
+      _vm.$set(_vm.data, field.slug, $$v);
+    }, expression: "data[field.slug]" } })], 1) : field.type === "number" ? _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" " + _vm._s(field.name) + " "), field.required ? _c("span", { staticClass: "text-danger" }, [_vm._v("*")]) : _vm._e()]), _c("el-input", { attrs: { "type": "number", "placeholder": `Ingresa ${field.name}`, "required": field.required }, model: { value: _vm.data[field.slug], callback: function($$v) {
+      _vm.$set(_vm.data, field.slug, _vm._n($$v));
+    }, expression: "data[field.slug]" } })], 1) : field.type === "textarea" ? _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" " + _vm._s(field.name) + " "), field.required ? _c("span", { staticClass: "text-danger" }, [_vm._v("*")]) : _vm._e()]), _c("el-input", { attrs: { "type": "textarea", "rows": 3, "placeholder": `Ingresa ${field.name}`, "required": field.required }, model: { value: _vm.data[field.slug], callback: function($$v) {
+      _vm.$set(_vm.data, field.slug, $$v);
+    }, expression: "data[field.slug]" } })], 1) : field.type === "select" ? _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" " + _vm._s(field.name) + " "), field.required ? _c("span", { staticClass: "text-danger" }, [_vm._v("*")]) : _vm._e()]), _c("el-select", { attrs: { "placeholder": `Selecciona ${field.name}`, "required": field.required, "clearable": "" }, model: { value: _vm.data[field.slug], callback: function($$v) {
+      _vm.$set(_vm.data, field.slug, $$v);
+    }, expression: "data[field.slug]" } }, _vm._l(_vm.normalizeOptions(field.options), function(option) {
+      return _c("el-option", { key: option, attrs: { "label": option, "value": option } });
+    }), 1)], 1) : field.type === "checkbox" ? _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" " + _vm._s(field.name) + " "), field.required ? _c("span", { staticClass: "text-danger" }, [_vm._v("*")]) : _vm._e()]), _c("el-checkbox-group", { attrs: { "required": field.required }, model: { value: _vm.data[field.slug], callback: function($$v) {
+      _vm.$set(_vm.data, field.slug, $$v);
+    }, expression: "data[field.slug]" } }, _vm._l(_vm.normalizeOptions(field.options), function(option) {
+      return _c("el-checkbox", { key: option, attrs: { "label": option, "value": option } });
+    }), 1)], 1) : field.type === "date" ? _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" " + _vm._s(field.name) + " "), field.required ? _c("span", { staticClass: "text-danger" }, [_vm._v("*")]) : _vm._e()]), _c("el-date-picker", { attrs: { "type": "date", "placeholder": `Selecciona ${field.name}`, "required": field.required, "format": "yyyy-MM-dd", "value-format": "yyyy-MM-dd" }, model: { value: _vm.data[field.slug], callback: function($$v) {
+      _vm.$set(_vm.data, field.slug, $$v);
+    }, expression: "data[field.slug]" } })], 1) : _vm._e()]);
+  })], 2) : _vm._e();
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "col-12" }, [_c("hr"), _c("h5", { staticClass: "mb-0" }, [_vm._v("Campos Personalizados")])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const CustomFieldsRenderer = __component__.exports;
+export {
+  CustomFieldsRenderer as C
+};

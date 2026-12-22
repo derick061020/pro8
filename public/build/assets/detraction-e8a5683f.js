@@ -1,1 +1,698 @@
-import{n as r}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import{a as l}from"./vuex-5d38ee4a.js";const n={props:["showDialog","identity_document_types","api_service_token","sexs","civil_status"],data(){return{titleDialog:"Nuevo Huesped",form:{},errors:{},loading_submit:!1,resource:"bussiness_turns"}},computed:{maxLength:function(){return this.identity_document_type_id==="1"?8:12}},async created(){},methods:{create(){this.initForm()},initForm(){this.form={identity_document_type_id:"1",number:"",name:null,sex:null,ocupation:null,age:null,civil_status:null,nacionality:null,origin:null}},async submit(){await this.$http.post(`/${this.resource}/validate_hotel_guest`,this.form).then(a=>{a.data.success&&(this.$emit("addRowGuest",this.form),this.close())}).catch(a=>{a.response.status===422?this.errors=a.response.data:console.log(a)}).then(()=>{this.loading_submit=!1})},searchCustomer(){this.searchServiceNumberByType()},async searchServiceNumberByType(){if(this.form.number===""){this.$message.error("Ingresar el n\xFAmero a buscar");return}let a="";this.form.identity_document_type_id==="1"&&(a="dni"),this.loading_search=!0;let t=await this.$http.get(`/services/${a}/${this.form.number}`);if(t.data.success){console.log(t);let e=t.data.data;this.form.name=e.name,this.form.sex=e.sex=="Masculino"?"M":"F"}else this.$message.error(t.data.message);this.loading_search=!1},searchNumber(a){a&&(this.form.name=a.nombre_completo,this.form.sex=a.sexo=="MASCULINO"?"M":"F")},close(){this.errors={},this.$emit("update:showDialog",!1)}}};var c=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:t.titleDialog,visible:t.showDialog,"append-to-body":"","close-on-click-modal":!1,"close-on-press-escape":!1,"show-close":!1},on:{open:t.create}},[e("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(s){return s.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.identity_document_type_id}},[e("label",{staticClass:"control-label"},[t._v("Tipo Doc. Identidad "),e("span",{staticClass:"text-danger"},[t._v("*")])]),e("el-select",{attrs:{filterable:"","popper-class":"el-select-identity_document_type",dusk:"identity_document_type_id"},model:{value:t.form.identity_document_type_id,callback:function(s){t.$set(t.form,"identity_document_type_id",s)},expression:"form.identity_document_type_id"}},t._l(t.identity_document_types,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:s.description}})}),1),t.errors.identity_document_type_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.identity_document_type_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.number}},[e("label",{staticClass:"control-label"},[t._v("N\xFAmero "),e("span",{staticClass:"text-danger"},[t._v("*")])]),e("x-input-service",{attrs:{identity_document_type_id:t.form.identity_document_type_id},on:{search:t.searchNumber},model:{value:t.form.number,callback:function(s){t.$set(t.form,"number",s)},expression:"form.number"}}),t.errors.number?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.number[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.name}},[e("label",{staticClass:"control-label"},[t._v("Nombres y Apellidos")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.form.name,callback:function(s){t.$set(t.form,"name",s)},expression:"form.name"}}),t.errors.name?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.name[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.sex}},[e("label",{staticClass:"control-label"},[t._v("Sexo")]),e("el-select",{attrs:{filterable:""},model:{value:t.form.sex,callback:function(s){t.$set(t.form,"sex",s)},expression:"form.sex"}},t._l(t.sexs,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:s.description}})}),1),t.errors.sex?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.sex[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.ocupation}},[e("label",{staticClass:"control-label"},[t._v("Ocupaci\xF3n")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.form.ocupation,callback:function(s){t.$set(t.form,"ocupation",s)},expression:"form.ocupation"}}),t.errors.ocupation?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.ocupation[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.age}},[e("label",{staticClass:"control-label"},[t._v("Edad")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.form.age,callback:function(s){t.$set(t.form,"age",s)},expression:"form.age"}}),t.errors.age?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.age[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.civil_status}},[e("label",{staticClass:"control-label"},[t._v("Estado civil")]),e("el-select",{attrs:{filterable:""},model:{value:t.form.civil_status,callback:function(s){t.$set(t.form,"civil_status",s)},expression:"form.civil_status"}},t._l(t.civil_status,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:s.description}})}),1),t.errors.civil_status?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.civil_status[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.nacionality}},[e("label",{staticClass:"control-label"},[t._v("Nacionalidad")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.form.nacionality,callback:function(s){t.$set(t.form,"nacionality",s)},expression:"form.nacionality"}}),t.errors.nacionality?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.nacionality[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.origin}},[e("label",{staticClass:"control-label"},[t._v("Procedencia")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.form.origin,callback:function(s){t.$set(t.form,"origin",s)},expression:"form.origin"}}),t.errors.origin?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.origin[0])}}):t._e()],1)])])])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(s){return s.preventDefault(),t.close()}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Guardar")])],1)])},d=[],u=r(n,c,d,!1,null,null,null,null);const m=u.exports,p={components:{Guest:m},props:["showDialog","hotel"],data(){return{titleDialog:"Datos personales para reserva de hospedaje",loading_submit:!1,errors:{},resource:"bussiness_turns",company:{},configuration:{},identity_document_types:[],api_service_token:!1,sexs:[],civil_status:[],cards_brand:[],room_types:[],name:null,identity_document_type_id:"1",sex:null,loading_search:!1,showDialogGuest:!1,guests:[]}},computed:{maxLength:function(){return this.identity_document_type_id==="1"?8:12}},async created(){await this.$http.get(`/${this.resource}/tables`).then(a=>{this.identity_document_types=a.data.identity_document_types,this.api_service_token=a.data.api_service_token,this.sexs=a.data.sexs,this.civil_status=a.data.civil_status,this.room_types=a.data.room_types})},methods:{initVars(){this.name=null,this.identity_document_type_id="1",this.sex=null},create(){_.isEmpty(this.hotel)&&this.initVars()},async submit(){this.hotel.name=this.name,this.hotel.sex=this.sex,this.hotel.identity_document_type_id=this.identity_document_type_id,this.hotel.guests=JSON.stringify(this.guests),this.loading_submit=!0,await this.$http.post(`/${this.resource}/validate_hotel`,this.hotel).then(a=>{a.data.success&&(this.$emit("addDocumentHotel",this.hotel),this.close(!1))}).catch(a=>{a.response.status===422?this.errors=a.response.data:console.log(a)}).then(()=>{this.loading_submit=!1})},close(a){a&&this.$emit("addDocumentHotel",{}),this.errors={},this.$emit("update:showDialog",!1)},searchCustomer(){this.searchServiceNumberByType()},async searchServiceNumberByType(){if(this.hotel.number===""){this.$message.error("Ingresar el n\xFAmero a buscar");return}let a="";this.identity_document_type_id==="1"&&(a="dni"),this.loading_search=!0;let t=await this.$http.get(`/services/${a}/${this.hotel.number}`);if(t.data.success){let e=t.data.data;this.name=e.name,this.sex=e.sex=="Masculino"?"M":"F"}else this.$message.error(t.data.message);this.loading_search=!1},searchNumber(a){a&&(this.name=a.nombre_completo,this.sex=a.sexo=="MASCULINO"?"M":"F")},addRowGuest(a){this.guests.push(a)},clickCancelGuest(a){this.guests.splice(a,1)}}};var f=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:t.titleDialog,visible:t.showDialog,"close-on-click-modal":!1,"close-on-press-escape":!1,"show-close":!1},on:{open:t.create}},[e("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(s){return s.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.identity_document_type_id}},[e("label",{staticClass:"control-label"},[t._v("Tipo Doc. Identidad "),e("span",{staticClass:"text-danger"},[t._v("*")])]),e("el-select",{attrs:{filterable:"","popper-class":"el-select-identity_document_type",dusk:"identity_document_type_id"},model:{value:t.identity_document_type_id,callback:function(s){t.identity_document_type_id=s},expression:"identity_document_type_id"}},t._l(t.identity_document_types,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:s.description}})}),1),t.errors.identity_document_type_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.identity_document_type_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.number}},[e("label",{staticClass:"control-label"},[t._v("N\xFAmero "),e("span",{staticClass:"text-danger"},[t._v("*")])]),e("x-input-service",{attrs:{identity_document_type_id:t.identity_document_type_id},on:{search:t.searchNumber},model:{value:t.hotel.number,callback:function(s){t.$set(t.hotel,"number",s)},expression:"hotel.number"}}),t.errors.number?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.number[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.name}},[e("label",{staticClass:"control-label"},[t._v("Nombres y Apellidos")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.name,callback:function(s){t.name=s},expression:"name"}}),t.errors.name?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.name[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.sex}},[e("label",{staticClass:"control-label"},[t._v("Sexo")]),e("el-select",{attrs:{filterable:""},model:{value:t.sex,callback:function(s){t.sex=s},expression:"sex"}},t._l(t.sexs,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:s.description}})}),1),t.errors.sex?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.sex[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.ocupation}},[e("label",{staticClass:"control-label"},[t._v("Ocupaci\xF3n")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.hotel.ocupation,callback:function(s){t.$set(t.hotel,"ocupation",s)},expression:"hotel.ocupation"}}),t.errors.ocupation?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.ocupation[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.age}},[e("label",{staticClass:"control-label"},[t._v("Edad")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.hotel.age,callback:function(s){t.$set(t.hotel,"age",s)},expression:"hotel.age"}}),t.errors.age?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.age[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.civil_status}},[e("label",{staticClass:"control-label"},[t._v("Estado civil")]),e("el-select",{attrs:{filterable:""},model:{value:t.hotel.civil_status,callback:function(s){t.$set(t.hotel,"civil_status",s)},expression:"hotel.civil_status"}},t._l(t.civil_status,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:s.description}})}),1),t.errors.civil_status?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.civil_status[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.room_type}},[e("label",{staticClass:"control-label"},[t._v("Tipo habitaci\xF3n")]),e("el-select",{attrs:{filterable:""},model:{value:t.hotel.room_type,callback:function(s){t.$set(t.hotel,"room_type",s)},expression:"hotel.room_type"}},t._l(t.room_types,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:s.description}})}),1),t.errors.room_type?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.room_type[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.room_number}},[e("label",{staticClass:"control-label"},[t._v("N\xB0 Habitaci\xF3n")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.hotel.room_number,callback:function(s){t.$set(t.hotel,"room_number",s)},expression:"hotel.room_number"}}),t.errors.room_number?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.room_number[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.nacionality}},[e("label",{staticClass:"control-label"},[t._v("Nacionalidad")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.hotel.nacionality,callback:function(s){t.$set(t.hotel,"nacionality",s)},expression:"hotel.nacionality"}}),t.errors.nacionality?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.nacionality[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.origin}},[e("label",{staticClass:"control-label"},[t._v("Procedencia")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.hotel.origin,callback:function(s){t.$set(t.hotel,"origin",s)},expression:"hotel.origin"}}),t.errors.origin?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.origin[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.date_entry}},[e("label",{staticClass:"control-label"},[t._v("Fecha Ingreso")]),e("el-date-picker",{attrs:{type:"date","value-format":"yyyy-MM-dd",clearable:!1},model:{value:t.hotel.date_entry,callback:function(s){t.$set(t.hotel,"date_entry",s)},expression:"hotel.date_entry"}}),t.errors.date_entry?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.date_entry[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.time_entry}},[e("label",{staticClass:"control-label"},[t._v("Hora Ingreso")]),e("el-time-picker",{attrs:{"value-format":"HH:mm:ss"},model:{value:t.hotel.time_entry,callback:function(s){t.$set(t.hotel,"time_entry",s)},expression:"hotel.time_entry"}}),t.errors.time_entry?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.time_entry[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.date_exit}},[e("label",{staticClass:"control-label"},[t._v("Fecha Salida")]),e("el-date-picker",{attrs:{type:"date","value-format":"yyyy-MM-dd",clearable:!1},model:{value:t.hotel.date_exit,callback:function(s){t.$set(t.hotel,"date_exit",s)},expression:"hotel.date_exit"}}),t.errors.date_exit?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.date_exit[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.time_exit}},[e("label",{staticClass:"control-label"},[t._v("Hora Salida")]),e("el-time-picker",{attrs:{"value-format":"HH:mm:ss"},model:{value:t.hotel.time_exit,callback:function(s){t.$set(t.hotel,"time_exit",s)},expression:"hotel.time_exit"}}),t.errors.time_exit?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.time_exit[0])}}):t._e()],1)])]),t._v(" "),e("br"),e("hr"),e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-12"},[e("table",{attrs:{width:"100%"}},[e("thead",[e("tr",{attrs:{width:"100%"}},[e("th",[t._v("Tipo Doc. ")]),e("th",[t._v("N\xFAmero ")]),e("th",[t._v("Nombres ")]),e("th",[t._v("Sexo ")]),e("th",[t._v("Ocupaci\xF3n ")]),e("th",[t._v("Origen ")]),e("th",{attrs:{width:"15%"}},[e("a",{staticClass:"text-center font-weight-bold text-info",attrs:{href:"#"},on:{click:function(s){s.preventDefault(),t.showDialogGuest=!0}}},[t._v("[+ Agregar hueped]")])])])]),e("tbody",t._l(t.guests,function(s,o){return e("tr",{key:o,attrs:{width:"100%"}},[e("td",[t._v(t._s(s.identity_document_type_id))]),e("td",[t._v(t._s(s.number))]),e("td",[t._v(t._s(s.name))]),e("td",[t._v(t._s(s.sex))]),e("td",[t._v(t._s(s.ocupation))]),e("td",[t._v(t._s(s.origin))]),e("td",{staticClass:"series-table-actions text-center"},[e("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{type:"button"},on:{click:function(i){return i.preventDefault(),t.clickCancelGuest(o)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])]),e("br")])}),0)])])])])]),e("guest",{attrs:{showDialog:t.showDialogGuest,identity_document_types:t.identity_document_types,api_service_token:t.api_service_token,sexs:t.sexs,civil_status:t.civil_status},on:{"update:showDialog":function(s){t.showDialogGuest=s},"update:show-dialog":function(s){t.showDialogGuest=s},addRowGuest:t.addRowGuest}}),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(s){return s.preventDefault(),t.close(!0)}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Guardar")])],1)],1)},v=[],g=r(p,f,v,!1,null,null,null,null);const h=g.exports,b={props:["showDialog","transport"],data(){return{titleDialog:"Datos para transporte de pasajeros",loading_submit:!1,errors:{},form:{},resource:"bussiness_turns",company:{},configuration:{},identity_document_types:[],locations:[]}},computed:{maxLength:function(){return this.transport.identity_document_type_id==="1"?8:12}},async created(){await this.$http.get(`/${this.resource}/tables/transports`).then(a=>{this.identity_document_types=a.data.identity_document_types,this.locations=a.data.locations})},methods:{create(){},submit(){this.loading_submit=!0,this.$http.post(`/${this.resource}/validate_transports`,this.transport).then(a=>{a.data.success&&(this.$emit("addDocumentTransport",this.transport),this.close(!1))}).catch(a=>{a.response.status===422?this.errors=a.response.data:console.log(a)}).then(()=>{this.loading_submit=!1})},close(a){a&&this.$emit("addDocumentTransport",{}),this.errors={},this.$emit("update:showDialog",!1)}}};var y=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:t.titleDialog,visible:t.showDialog,"close-on-click-modal":!1,"close-on-press-escape":!1,"show-close":!1},on:{open:t.create}},[e("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(s){return s.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.identity_document_type_id}},[e("label",{staticClass:"control-label"},[t._v("Tipo Doc. Identidad")]),e("el-select",{attrs:{filterable:"","popper-class":"el-select-identity_document_type"},model:{value:t.transport.identity_document_type_id,callback:function(s){t.$set(t.transport,"identity_document_type_id",s)},expression:"transport.identity_document_type_id"}},t._l(t.identity_document_types,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:s.description}})}),1),t.errors.identity_document_type_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.identity_document_type_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.number_identity_document}},[e("label",{staticClass:"control-label"},[t._v("N\xFAmero documento")]),e("el-input",{attrs:{maxlength:t.maxLength},on:{focus:function(s){return s.target.select()}},model:{value:t.transport.number_identity_document,callback:function(s){t.$set(t.transport,"number_identity_document",s)},expression:"transport.number_identity_document"}}),t.errors.number_identity_document?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.number_identity_document[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.passenger_fullname}},[e("label",{staticClass:"control-label"},[t._v("Nombres y Apellidos")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.transport.passenger_fullname,callback:function(s){t.$set(t.transport,"passenger_fullname",s)},expression:"transport.passenger_fullname"}}),t.errors.passenger_fullname?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.passenger_fullname[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.seat_number}},[e("label",{staticClass:"control-label"},[t._v("N\xB0 Asiento")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.transport.seat_number,callback:function(s){t.$set(t.transport,"seat_number",s)},expression:"transport.seat_number"}}),t.errors.seat_number?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.seat_number[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.passenger_manifest}},[e("label",{staticClass:"control-label"},[t._v("Manifiesto pasajeros")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.transport.passenger_manifest,callback:function(s){t.$set(t.transport,"passenger_manifest",s)},expression:"transport.passenger_manifest"}}),t.errors.passenger_manifest?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.passenger_manifest[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.start_date}},[e("label",{staticClass:"control-label"},[t._v("F. Inicio programado")]),e("el-date-picker",{attrs:{type:"date","value-format":"yyyy-MM-dd",clearable:!1},on:{focus:function(s){return s.target.select()}},model:{value:t.transport.start_date,callback:function(s){t.$set(t.transport,"start_date",s)},expression:"transport.start_date"}}),t.errors.start_date?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.start_date[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.start_time}},[e("label",{staticClass:"control-label"},[t._v("H. Inicio programado")]),e("el-time-picker",{attrs:{"value-format":"HH:mm:ss"},model:{value:t.transport.start_time,callback:function(s){t.$set(t.transport,"start_time",s)},expression:"transport.start_time"}}),t.errors.start_time?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.start_time[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.origin_district_id}},[e("label",{staticClass:"control-label"},[t._v("Ubigeo Origen")]),e("el-cascader",{attrs:{options:t.locations,filterable:""},model:{value:t.transport.origin_district_id,callback:function(s){t.$set(t.transport,"origin_district_id",s)},expression:"transport.origin_district_id"}}),t.errors.origin_district_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.origin_district_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.origin_address}},[e("label",{staticClass:"control-label"},[t._v("Direcci\xF3n detallada de origen")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.transport.origin_address,callback:function(s){t.$set(t.transport,"origin_address",s)},expression:"transport.origin_address"}}),t.errors.origin_address?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.origin_address[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.destinatation_district_id}},[e("label",{staticClass:"control-label"},[t._v("Ubigeo Destino")]),e("el-cascader",{attrs:{options:t.locations,filterable:""},model:{value:t.transport.destinatation_district_id,callback:function(s){t.$set(t.transport,"destinatation_district_id",s)},expression:"transport.destinatation_district_id"}}),t.errors.destinatation_district_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.destinatation_district_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.destinatation_address}},[e("label",{staticClass:"control-label"},[t._v("Direcci\xF3n detallada de llegada")]),e("el-input",{on:{focus:function(s){return s.target.select()}},model:{value:t.transport.destinatation_address,callback:function(s){t.$set(t.transport,"destinatation_address",s)},expression:"transport.destinatation_address"}}),t.errors.destinatation_address?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.destinatation_address[0])}}):t._e()],1)])])])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(s){return s.preventDefault(),t.close(!0)}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Guardar")])],1)])},C=[],x=r(b,y,C,!1,null,null,null,null);const k=x.exports,S="",$={props:["showDialog","detraction","total","currencyTypeIdActive","operationTypeId","exchangeRateSale","isUpdateDocument","detractionDecimalQuantity","configuration"],data(){return{headers:headers_token,resource:"documents",dialogVisible:!1,load:!1,imageUrl:"",form:{},title:"Registrar datos de detracci\xF3n",cat_payment_method_types:[],payment_method_type:null,detraction_types:[],locations:[],all_detraction_types:[],detraction_invoice_amount:0,loading_tables:!1,tables_promise:null}},created(){this.initForm(),this.$eventHub.$on("eventInitForm",()=>{this.initForm()})},mounted(){},computed:{...l(["config"])},methods:{getDetractionRound(){return 0},async changeDetractionType(){let a=_.find(this.detraction_types,t=>String(t.id)===String(this.detraction.detraction_type_id));if(a){const t=parseFloat(a.percentage)||0,e=parseFloat(this.total)||0,s=parseFloat(this.exchangeRateSale)||1,o=this.getDetractionRound(),i=this.currencyTypeIdActive=="PEN"?_.round(e*(t/100),o):_.round(e*s*(t/100),o);this.$set(this.detraction,"percentage",t),this.$set(this.detraction,"amount",i)}},validateDetraction(){let a=this.detraction;if(!a.detraction_type_id)return{success:!1,message:"El campo bien o servicio sujeto a detracci\xF3n es obligatorio"};if(!this.payment_method_type)return{success:!1,message:"El campo m\xE9todo de pago - detracci\xF3n es obligatorio"};if(!a.bank_account)return{success:!1,message:"El campo cuenta bancaria es obligatorio"};if(this.operationTypeId=="1004"){if(a.detraction_type_id!="027")return{success:!1,message:"El campo Bienes y servicios sujetos a detracciones debe ser: Servicio de transporte de carga"};if(!a.origin_location_id)return{success:!1,message:"El campo Ubigeo origen es obligatorio"};if(!a.origin_address)return{success:!1,message:"El campo Direcci\xF3n origen es obligatorio"};if(!a.delivery_location_id)return{success:!1,message:"El campo Ubigeo destino es obligatorio"};if(!a.delivery_address)return{success:!1,message:"El campo Direcci\xF3n destino es obligatorio"};if(!a.reference_value_service)return{success:!1,message:"El campo Valor referencial servicio de transporte es obligatorio"};if(!a.reference_value_effective_load)return{success:!1,message:"El campo Valor referencia carga efectiva es obligatorio"};if(!a.reference_value_payload)return{success:!1,message:"El campo Valor referencial carga \xFAtil es obligatorio"};if(!a.trip_detail)return{success:!1,message:"El campo Detalle del viaje es obligatorio"}}else if(a.detraction_type_id=="027")return{success:!1,message:"El campo Bienes y servicios sujetos a detracciones debe ser diferente de: Servicio de transporte de carga"};return{success:!0}},onSuccess(a,t,e){a.success?(this.form.image=a.data.filename,this.form.imageUrl=a.data.temp_image,this.form.temp_path=a.data.temp_path,this.detraction.image_pay_constancy=this.form):this.$message.error(a.message)},ensureTables(){return this.tables_promise||(this.loading_tables=!0,this.tables_promise=this.$http.get(`/${this.resource}/detraction/tables`).then(a=>{this.all_detraction_types=a.data.detraction_types,this.cat_payment_method_types=a.data.cat_payment_method_types,this.locations=a.data.locations}).catch(a=>{this.tables_promise=null,console.log(a)}).finally(()=>{this.loading_tables=!1})),this.tables_promise},async create(){this.$message.warning("Sujeta a detracci\xF3n"),await this.ensureTables(),await this.filterDetractionTypes(),await this.setDataUpdateDocument()},setDataUpdateDocument(){this.isUpdateDocument&&(this.payment_method_type=this.detraction.payment_method_id,!this.form.temp_path&&this.detraction.image_pay_constancy&&(this.form.imageUrl=`/storage/uploads/image_detractions/${this.detraction.image_pay_constancy}`))},filterDetractionTypes(){this.detraction_types=_.filter(this.all_detraction_types,{operation_type_id:this.operationTypeId})},initForm(){this.form={image:null,imageUrl:null,temp_path:null},this.imageUrl=null,this.payment_method_type="001"},changePaymentMethod(){this.detraction.payment_method_id=this.payment_method_type},async clickCancel(){await this.initForm(),this.$emit("addDocumentDetraction",{}),await this.$emit("update:showDialog",!1)},close(){this.$emit("update:showDialog",!1)},async submit(){let a=await this.validateDetraction();if(!a.success)return this.$message.error(a.message);this.detraction.payment_method_id=this.payment_method_type,this.detraction.has_data_detraction=!0,await this.$emit("addDocumentDetraction",this.detraction),await this.$emit("update:showDialog",!1)},changeAmountDetraction(){let a=this.getDetractionRound();_.round(this.detraction.reference_value_service*(parseFloat(this.detraction.percentage)/100),a)>this.detraction.amount?(this.detraction_invoice_amount=this.detraction.amount,this.detraction.amount=_.round(this.detraction.reference_value_service*(parseFloat(this.detraction.percentage)/100),a)):this.detraction.amount=this.detraction_invoice_amount}}};var D=function(){var t=this,e=t._self._c;return e("el-dialog",{staticClass:"text-left",attrs:{title:t.title,visible:t.showDialog,"close-on-click-modal":!1},on:{open:t.ensureTables,opened:t.create,close:t.close}},[t.detraction?e("form",{directives:[{name:"loading",rawName:"v-loading",value:t.loading_tables,expression:"loading_tables"}],attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(s){return s.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row mb-3"},[e("div",{staticClass:"col-lg-6 col-md-6"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Bienes y servicios sujetos a detracciones"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-select",{attrs:{filterable:""},on:{change:t.changeDetractionType},model:{value:t.detraction.detraction_type_id,callback:function(s){t.$set(t.detraction,"detraction_type_id",s)},expression:"detraction.detraction_type_id"}},t._l(t.detraction_types,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:`${s.description} - ${s.percentage}%`}})}),1)],1)]),e("div",{staticClass:"col-lg-6 col-md-6"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("M\xE9todo pago - Detracci\xF3n"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-select",{ref:"select_payment",attrs:{filterable:""},on:{change:t.changePaymentMethod},model:{value:t.payment_method_type,callback:function(s){t.payment_method_type=s},expression:"payment_method_type"}},t._l(t.cat_payment_method_types,function(s){return e("el-option",{key:s.id,attrs:{value:s.id,label:`${s.description}`}})}),1)],1)])]),e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"row"},[e("div",{staticClass:"short-div col-md-12"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("N\xB0 Cta Detracciones"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-input",{attrs:{readonly:""},model:{value:t.detraction.bank_account,callback:function(s){t.$set(t.detraction,"bank_account",s)},expression:"detraction.bank_account"}})],1)]),e("div",{staticClass:"short-div col-md-12"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("N\xB0 Constancia de pago - detracci\xF3n")]),e("el-input",{model:{value:t.detraction.pay_constancy,callback:function(s){t.$set(t.detraction,"pay_constancy",s)},expression:"detraction.pay_constancy"}})],1)]),e("div",{staticClass:"short-div col-md-12"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Monto de la detracci\xF3n "),e("span",{staticClass:"text-danger"},[t._v(" *")]),e("el-tooltip",{staticClass:"item",attrs:{effect:"dark",content:"Se calcula automaticamente en base al total del comprobante",placement:"top"}},[e("i",{staticClass:"fa fa-info-circle"})])],1),e("el-input",{attrs:{readonly:""},model:{value:t.detraction.amount,callback:function(s){t.$set(t.detraction,"amount",s)},expression:"detraction.amount"}})],1)])])]),e("div",{staticClass:"col-md-6"},[t.configuration&&t.configuration.enabled_guarantee_fund?e("div",{staticClass:"short-div col-md-12"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Fondo de garant\xEDa ")]),e("el-input",{model:{value:t.detraction.guarantee_fund,callback:function(s){t.$set(t.detraction,"guarantee_fund",s)},expression:"detraction.guarantee_fund"}})],1)]):t._e(),e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Imagen constancia")]),e("el-upload",{staticClass:"uploader",attrs:{headers:t.headers,action:"/documents/pay-constancy/upload","show-file-list":!1,"on-success":t.onSuccess}},[t.form.imageUrl?e("img",{staticClass:"avatar",attrs:{src:t.form.imageUrl}}):e("i",{staticClass:"el-icon-plus uploader-icon"})])],1)])]),t.operationTypeId=="1004"?[e("h6",[t._v("DETALLE - SERVICIOS DE TRANSPORTE DE CARGA")]),e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Ubigeo origen"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-cascader",{attrs:{options:t.locations,filterable:""},model:{value:t.detraction.origin_location_id,callback:function(s){t.$set(t.detraction,"origin_location_id",s)},expression:"detraction.origin_location_id"}})],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Direcci\xF3n origen"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-input",{model:{value:t.detraction.origin_address,callback:function(s){t.$set(t.detraction,"origin_address",s)},expression:"detraction.origin_address"}})],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Ubigeo destino"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-cascader",{attrs:{options:t.locations,filterable:""},model:{value:t.detraction.delivery_location_id,callback:function(s){t.$set(t.detraction,"delivery_location_id",s)},expression:"detraction.delivery_location_id"}})],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Direcci\xF3n destino"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-input",{model:{value:t.detraction.delivery_address,callback:function(s){t.$set(t.detraction,"delivery_address",s)},expression:"detraction.delivery_address"}})],1)]),e("div",{staticClass:"col-md-4"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Valor referencial servicio de transporte"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-input-number",{attrs:{precision:2,step:1,min:.01},on:{change:t.changeAmountDetraction},model:{value:t.detraction.reference_value_service,callback:function(s){t.$set(t.detraction,"reference_value_service",s)},expression:"detraction.reference_value_service"}})],1)]),e("div",{staticClass:"col-md-4"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Valor referencia carga efectiva"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-input-number",{attrs:{precision:2,step:1,min:.01},model:{value:t.detraction.reference_value_effective_load,callback:function(s){t.$set(t.detraction,"reference_value_effective_load",s)},expression:"detraction.reference_value_effective_load"}})],1)]),e("div",{staticClass:"col-md-4"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Valor referencial carga \xFAtil"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-input-number",{attrs:{precision:2,step:1,min:.01},model:{value:t.detraction.reference_value_payload,callback:function(s){t.$set(t.detraction,"reference_value_payload",s)},expression:"detraction.reference_value_payload"}})],1)]),e("div",{staticClass:"col-md-12"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Detalle del viaje"),e("span",{staticClass:"text-danger"},[t._v(" *")])]),e("el-input",{attrs:{type:"textarea"},model:{value:t.detraction.trip_detail,callback:function(s){t.$set(t.detraction,"trip_detail",s)},expression:"detraction.trip_detail"}})],1)])])]:t._e()],2)]):t._e(),t.detraction?e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(s){return s.preventDefault(),t.clickCancel()}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid}},[t._v("Guardar")])],1):t._e()])},w=[],P=r($,D,w,!1,null,null,null,null);const N=P.exports;export{h as D,N as a,k as b};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import { a as mapState } from "./vuex-5d38ee4a.js";
+const _sfc_main$3 = {
+  // mixins: [serviceNumber],
+  props: ["showDialog", "identity_document_types", "api_service_token", "sexs", "civil_status"],
+  data() {
+    return {
+      titleDialog: "Nuevo Huesped",
+      form: {},
+      errors: {},
+      loading_submit: false,
+      resource: "bussiness_turns"
+    };
+  },
+  computed: {
+    maxLength: function() {
+      if (this.identity_document_type_id === "1") {
+        return 8;
+      } else {
+        return 12;
+      }
+    }
+  },
+  async created() {
+  },
+  methods: {
+    create() {
+      this.initForm();
+    },
+    initForm() {
+      this.form = {
+        identity_document_type_id: "1",
+        number: "",
+        name: null,
+        sex: null,
+        ocupation: null,
+        age: null,
+        civil_status: null,
+        nacionality: null,
+        origin: null
+      };
+    },
+    async submit() {
+      await this.$http.post(`/${this.resource}/validate_hotel_guest`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$emit("addRowGuest", this.form);
+          this.close();
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    searchCustomer() {
+      this.searchServiceNumberByType();
+    },
+    async searchServiceNumberByType() {
+      if (this.form.number === "") {
+        this.$message.error("Ingresar el número a buscar");
+        return;
+      }
+      let identity_document_type_name = "";
+      if (this.form.identity_document_type_id === "1") {
+        identity_document_type_name = "dni";
+      }
+      this.loading_search = true;
+      let response = await this.$http.get(`/services/${identity_document_type_name}/${this.form.number}`);
+      if (response.data.success) {
+        console.log(response);
+        let data = response.data.data;
+        this.form.name = data.name;
+        this.form.sex = data.sex == "Masculino" ? "M" : "F";
+      } else {
+        this.$message.error(response.data.message);
+      }
+      this.loading_search = false;
+    },
+    searchNumber(data) {
+      if (data) {
+        this.form.name = data.nombre_completo;
+        this.form.sex = data.sexo == "MASCULINO" ? "M" : "F";
+      }
+    },
+    close() {
+      this.errors = {};
+      this.$emit("update:showDialog", false);
+    }
+  }
+};
+var _sfc_render$3 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog, "append-to-body": "", "close-on-click-modal": false, "close-on-press-escape": false, "show-close": false }, on: { "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.identity_document_type_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Tipo Doc. Identidad "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _c("el-select", { attrs: { "filterable": "", "popper-class": "el-select-identity_document_type", "dusk": "identity_document_type_id" }, model: { value: _vm.form.identity_document_type_id, callback: function($$v) {
+    _vm.$set(_vm.form, "identity_document_type_id", $$v);
+  }, expression: "form.identity_document_type_id" } }, _vm._l(_vm.identity_document_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.identity_document_type_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.identity_document_type_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.number } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Número "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _c("x-input-service", { attrs: { "identity_document_type_id": _vm.form.identity_document_type_id }, on: { "search": _vm.searchNumber }, model: { value: _vm.form.number, callback: function($$v) {
+    _vm.$set(_vm.form, "number", $$v);
+  }, expression: "form.number" } }), _vm.errors.number ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.number[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.name } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombres y Apellidos")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.form.name, callback: function($$v) {
+    _vm.$set(_vm.form, "name", $$v);
+  }, expression: "form.name" } }), _vm.errors.name ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.name[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.sex } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Sexo")]), _c("el-select", { attrs: { "filterable": "" }, model: { value: _vm.form.sex, callback: function($$v) {
+    _vm.$set(_vm.form, "sex", $$v);
+  }, expression: "form.sex" } }, _vm._l(_vm.sexs, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.sex ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.sex[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.ocupation } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Ocupación")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.form.ocupation, callback: function($$v) {
+    _vm.$set(_vm.form, "ocupation", $$v);
+  }, expression: "form.ocupation" } }), _vm.errors.ocupation ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.ocupation[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.age } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Edad")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.form.age, callback: function($$v) {
+    _vm.$set(_vm.form, "age", $$v);
+  }, expression: "form.age" } }), _vm.errors.age ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.age[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.civil_status } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Estado civil")]), _c("el-select", { attrs: { "filterable": "" }, model: { value: _vm.form.civil_status, callback: function($$v) {
+    _vm.$set(_vm.form, "civil_status", $$v);
+  }, expression: "form.civil_status" } }, _vm._l(_vm.civil_status, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.civil_status ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.civil_status[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.nacionality } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nacionalidad")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.form.nacionality, callback: function($$v) {
+    _vm.$set(_vm.form, "nacionality", $$v);
+  }, expression: "form.nacionality" } }), _vm.errors.nacionality ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.nacionality[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.origin } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Procedencia")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.form.origin, callback: function($$v) {
+    _vm.$set(_vm.form, "origin", $$v);
+  }, expression: "form.origin" } }), _vm.errors.origin ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.origin[0]) } }) : _vm._e()], 1)])])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Guardar")])], 1)]);
+};
+var _sfc_staticRenderFns$3 = [];
+var __component__$3 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$3,
+  _sfc_render$3,
+  _sfc_staticRenderFns$3,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const Guest = __component__$3.exports;
+const _sfc_main$2 = {
+  // mixins: [serviceNumber],
+  components: { Guest },
+  props: ["showDialog", "hotel"],
+  data() {
+    return {
+      titleDialog: "Datos personales para reserva de hospedaje",
+      loading_submit: false,
+      errors: {},
+      resource: "bussiness_turns",
+      company: {},
+      configuration: {},
+      identity_document_types: [],
+      api_service_token: false,
+      sexs: [],
+      civil_status: [],
+      cards_brand: [],
+      room_types: [],
+      name: null,
+      identity_document_type_id: "1",
+      sex: null,
+      loading_search: false,
+      showDialogGuest: false,
+      guests: []
+    };
+  },
+  computed: {
+    maxLength: function() {
+      if (this.identity_document_type_id === "1") {
+        return 8;
+      } else {
+        return 12;
+      }
+    }
+  },
+  async created() {
+    await this.$http.get(`/${this.resource}/tables`).then((response) => {
+      this.identity_document_types = response.data.identity_document_types;
+      this.api_service_token = response.data.api_service_token;
+      this.sexs = response.data.sexs;
+      this.civil_status = response.data.civil_status;
+      this.room_types = response.data.room_types;
+    });
+  },
+  methods: {
+    initVars() {
+      this.name = null;
+      this.identity_document_type_id = "1";
+      this.sex = null;
+    },
+    create() {
+      if (_.isEmpty(this.hotel)) {
+        this.initVars();
+      }
+    },
+    async submit() {
+      this.hotel.name = this.name;
+      this.hotel.sex = this.sex;
+      this.hotel.identity_document_type_id = this.identity_document_type_id;
+      this.hotel.guests = JSON.stringify(this.guests);
+      this.loading_submit = true;
+      await this.$http.post(`/${this.resource}/validate_hotel`, this.hotel).then((response) => {
+        if (response.data.success) {
+          this.$emit("addDocumentHotel", this.hotel);
+          this.close(false);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    close(flag) {
+      if (flag)
+        this.$emit("addDocumentHotel", {});
+      this.errors = {};
+      this.$emit("update:showDialog", false);
+    },
+    searchCustomer() {
+      this.searchServiceNumberByType();
+    },
+    async searchServiceNumberByType() {
+      if (this.hotel.number === "") {
+        this.$message.error("Ingresar el número a buscar");
+        return;
+      }
+      let identity_document_type_name = "";
+      if (this.identity_document_type_id === "1") {
+        identity_document_type_name = "dni";
+      }
+      this.loading_search = true;
+      let response = await this.$http.get(`/services/${identity_document_type_name}/${this.hotel.number}`);
+      if (response.data.success) {
+        let data = response.data.data;
+        this.name = data.name;
+        this.sex = data.sex == "Masculino" ? "M" : "F";
+      } else {
+        this.$message.error(response.data.message);
+      }
+      this.loading_search = false;
+    },
+    searchNumber(data) {
+      if (data) {
+        this.name = data.nombre_completo;
+        this.sex = data.sexo == "MASCULINO" ? "M" : "F";
+      }
+    },
+    addRowGuest(row) {
+      this.guests.push(row);
+    },
+    clickCancelGuest(index) {
+      this.guests.splice(index, 1);
+    }
+  }
+};
+var _sfc_render$2 = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog, "close-on-click-modal": false, "close-on-press-escape": false, "show-close": false }, on: { "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.identity_document_type_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Tipo Doc. Identidad "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _c("el-select", { attrs: { "filterable": "", "popper-class": "el-select-identity_document_type", "dusk": "identity_document_type_id" }, model: { value: _vm.identity_document_type_id, callback: function($$v) {
+    _vm.identity_document_type_id = $$v;
+  }, expression: "identity_document_type_id" } }, _vm._l(_vm.identity_document_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.identity_document_type_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.identity_document_type_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.number } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Número "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _c("x-input-service", { attrs: { "identity_document_type_id": _vm.identity_document_type_id }, on: { "search": _vm.searchNumber }, model: { value: _vm.hotel.number, callback: function($$v) {
+    _vm.$set(_vm.hotel, "number", $$v);
+  }, expression: "hotel.number" } }), _vm.errors.number ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.number[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.name } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombres y Apellidos")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.name, callback: function($$v) {
+    _vm.name = $$v;
+  }, expression: "name" } }), _vm.errors.name ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.name[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.sex } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Sexo")]), _c("el-select", { attrs: { "filterable": "" }, model: { value: _vm.sex, callback: function($$v) {
+    _vm.sex = $$v;
+  }, expression: "sex" } }, _vm._l(_vm.sexs, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.sex ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.sex[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.ocupation } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Ocupación")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.hotel.ocupation, callback: function($$v) {
+    _vm.$set(_vm.hotel, "ocupation", $$v);
+  }, expression: "hotel.ocupation" } }), _vm.errors.ocupation ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.ocupation[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.age } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Edad")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.hotel.age, callback: function($$v) {
+    _vm.$set(_vm.hotel, "age", $$v);
+  }, expression: "hotel.age" } }), _vm.errors.age ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.age[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.civil_status } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Estado civil")]), _c("el-select", { attrs: { "filterable": "" }, model: { value: _vm.hotel.civil_status, callback: function($$v) {
+    _vm.$set(_vm.hotel, "civil_status", $$v);
+  }, expression: "hotel.civil_status" } }, _vm._l(_vm.civil_status, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.civil_status ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.civil_status[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.room_type } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Tipo habitación")]), _c("el-select", { attrs: { "filterable": "" }, model: { value: _vm.hotel.room_type, callback: function($$v) {
+    _vm.$set(_vm.hotel, "room_type", $$v);
+  }, expression: "hotel.room_type" } }, _vm._l(_vm.room_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.room_type ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.room_type[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.room_number } }, [_c("label", { staticClass: "control-label" }, [_vm._v("N° Habitación")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.hotel.room_number, callback: function($$v) {
+    _vm.$set(_vm.hotel, "room_number", $$v);
+  }, expression: "hotel.room_number" } }), _vm.errors.room_number ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.room_number[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.nacionality } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nacionalidad")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.hotel.nacionality, callback: function($$v) {
+    _vm.$set(_vm.hotel, "nacionality", $$v);
+  }, expression: "hotel.nacionality" } }), _vm.errors.nacionality ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.nacionality[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.origin } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Procedencia")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.hotel.origin, callback: function($$v) {
+    _vm.$set(_vm.hotel, "origin", $$v);
+  }, expression: "hotel.origin" } }), _vm.errors.origin ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.origin[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.date_entry } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha Ingreso")]), _c("el-date-picker", { attrs: { "type": "date", "value-format": "yyyy-MM-dd", "clearable": false }, model: { value: _vm.hotel.date_entry, callback: function($$v) {
+    _vm.$set(_vm.hotel, "date_entry", $$v);
+  }, expression: "hotel.date_entry" } }), _vm.errors.date_entry ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.date_entry[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.time_entry } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Hora Ingreso")]), _c("el-time-picker", { attrs: { "value-format": "HH:mm:ss" }, model: { value: _vm.hotel.time_entry, callback: function($$v) {
+    _vm.$set(_vm.hotel, "time_entry", $$v);
+  }, expression: "hotel.time_entry" } }), _vm.errors.time_entry ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.time_entry[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.date_exit } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha Salida")]), _c("el-date-picker", { attrs: { "type": "date", "value-format": "yyyy-MM-dd", "clearable": false }, model: { value: _vm.hotel.date_exit, callback: function($$v) {
+    _vm.$set(_vm.hotel, "date_exit", $$v);
+  }, expression: "hotel.date_exit" } }), _vm.errors.date_exit ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.date_exit[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.time_exit } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Hora Salida")]), _c("el-time-picker", { attrs: { "value-format": "HH:mm:ss" }, model: { value: _vm.hotel.time_exit, callback: function($$v) {
+    _vm.$set(_vm.hotel, "time_exit", $$v);
+  }, expression: "hotel.time_exit" } }), _vm.errors.time_exit ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.time_exit[0]) } }) : _vm._e()], 1)])]), _vm._v(" "), _c("br"), _c("hr"), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("table", { attrs: { "width": "100%" } }, [_c("thead", [_c("tr", { attrs: { "width": "100%" } }, [_c("th", [_vm._v("Tipo Doc. ")]), _c("th", [_vm._v("Número ")]), _c("th", [_vm._v("Nombres ")]), _c("th", [_vm._v("Sexo ")]), _c("th", [_vm._v("Ocupación ")]), _c("th", [_vm._v("Origen ")]), _c("th", { attrs: { "width": "15%" } }, [_c("a", { staticClass: "text-center font-weight-bold text-info", attrs: { "href": "#" }, on: { "click": function($event) {
+    $event.preventDefault();
+    _vm.showDialogGuest = true;
+  } } }, [_vm._v("[+ Agregar hueped]")])])])]), _c("tbody", _vm._l(_vm.guests, function(row, index) {
+    return _c("tr", { key: index, attrs: { "width": "100%" } }, [_c("td", [_vm._v(_vm._s(row.identity_document_type_id))]), _c("td", [_vm._v(_vm._s(row.number))]), _c("td", [_vm._v(_vm._s(row.name))]), _c("td", [_vm._v(_vm._s(row.sex))]), _c("td", [_vm._v(_vm._s(row.ocupation))]), _c("td", [_vm._v(_vm._s(row.origin))]), _c("td", { staticClass: "series-table-actions text-center" }, [_c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCancelGuest(index);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])]), _c("br")]);
+  }), 0)])])])])]), _c("guest", { attrs: { "showDialog": _vm.showDialogGuest, "identity_document_types": _vm.identity_document_types, "api_service_token": _vm.api_service_token, "sexs": _vm.sexs, "civil_status": _vm.civil_status }, on: { "update:showDialog": function($event) {
+    _vm.showDialogGuest = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogGuest = $event;
+  }, "addRowGuest": _vm.addRowGuest } }), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close(true);
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Guardar")])], 1)], 1);
+};
+var _sfc_staticRenderFns$2 = [];
+var __component__$2 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$2,
+  _sfc_render$2,
+  _sfc_staticRenderFns$2,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const DocumentHotelForm = __component__$2.exports;
+const _sfc_main$1 = {
+  props: ["showDialog", "transport"],
+  data() {
+    return {
+      titleDialog: "Datos para transporte de pasajeros",
+      loading_submit: false,
+      errors: {},
+      form: {},
+      resource: "bussiness_turns",
+      company: {},
+      configuration: {},
+      identity_document_types: [],
+      locations: []
+    };
+  },
+  computed: {
+    maxLength: function() {
+      if (this.transport.identity_document_type_id === "1") {
+        return 8;
+      } else {
+        return 12;
+      }
+    }
+  },
+  async created() {
+    await this.$http.get(`/${this.resource}/tables/transports`).then((response) => {
+      this.identity_document_types = response.data.identity_document_types;
+      this.locations = response.data.locations;
+    });
+  },
+  methods: {
+    create() {
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}/validate_transports`, this.transport).then((response) => {
+        if (response.data.success) {
+          this.$emit("addDocumentTransport", this.transport);
+          this.close(false);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    close(flag) {
+      if (flag)
+        this.$emit("addDocumentTransport", {});
+      this.errors = {};
+      this.$emit("update:showDialog", false);
+    }
+  }
+};
+var _sfc_render$1 = function render3() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog, "close-on-click-modal": false, "close-on-press-escape": false, "show-close": false }, on: { "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.identity_document_type_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Tipo Doc. Identidad")]), _c("el-select", { attrs: { "filterable": "", "popper-class": "el-select-identity_document_type" }, model: { value: _vm.transport.identity_document_type_id, callback: function($$v) {
+    _vm.$set(_vm.transport, "identity_document_type_id", $$v);
+  }, expression: "transport.identity_document_type_id" } }, _vm._l(_vm.identity_document_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.identity_document_type_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.identity_document_type_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.number_identity_document } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Número documento")]), _c("el-input", { attrs: { "maxlength": _vm.maxLength }, on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.transport.number_identity_document, callback: function($$v) {
+    _vm.$set(_vm.transport, "number_identity_document", $$v);
+  }, expression: "transport.number_identity_document" } }), _vm.errors.number_identity_document ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.number_identity_document[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.passenger_fullname } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombres y Apellidos")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.transport.passenger_fullname, callback: function($$v) {
+    _vm.$set(_vm.transport, "passenger_fullname", $$v);
+  }, expression: "transport.passenger_fullname" } }), _vm.errors.passenger_fullname ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.passenger_fullname[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.seat_number } }, [_c("label", { staticClass: "control-label" }, [_vm._v("N° Asiento")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.transport.seat_number, callback: function($$v) {
+    _vm.$set(_vm.transport, "seat_number", $$v);
+  }, expression: "transport.seat_number" } }), _vm.errors.seat_number ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.seat_number[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.passenger_manifest } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Manifiesto pasajeros")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.transport.passenger_manifest, callback: function($$v) {
+    _vm.$set(_vm.transport, "passenger_manifest", $$v);
+  }, expression: "transport.passenger_manifest" } }), _vm.errors.passenger_manifest ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.passenger_manifest[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.start_date } }, [_c("label", { staticClass: "control-label" }, [_vm._v("F. Inicio programado")]), _c("el-date-picker", { attrs: { "type": "date", "value-format": "yyyy-MM-dd", "clearable": false }, on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.transport.start_date, callback: function($$v) {
+    _vm.$set(_vm.transport, "start_date", $$v);
+  }, expression: "transport.start_date" } }), _vm.errors.start_date ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.start_date[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.start_time } }, [_c("label", { staticClass: "control-label" }, [_vm._v("H. Inicio programado")]), _c("el-time-picker", { attrs: { "value-format": "HH:mm:ss" }, model: { value: _vm.transport.start_time, callback: function($$v) {
+    _vm.$set(_vm.transport, "start_time", $$v);
+  }, expression: "transport.start_time" } }), _vm.errors.start_time ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.start_time[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.origin_district_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Ubigeo Origen")]), _c("el-cascader", { attrs: { "options": _vm.locations, "filterable": "" }, model: { value: _vm.transport.origin_district_id, callback: function($$v) {
+    _vm.$set(_vm.transport, "origin_district_id", $$v);
+  }, expression: "transport.origin_district_id" } }), _vm.errors.origin_district_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.origin_district_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.origin_address } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Dirección detallada de origen")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.transport.origin_address, callback: function($$v) {
+    _vm.$set(_vm.transport, "origin_address", $$v);
+  }, expression: "transport.origin_address" } }), _vm.errors.origin_address ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.origin_address[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.destinatation_district_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Ubigeo Destino")]), _c("el-cascader", { attrs: { "options": _vm.locations, "filterable": "" }, model: { value: _vm.transport.destinatation_district_id, callback: function($$v) {
+    _vm.$set(_vm.transport, "destinatation_district_id", $$v);
+  }, expression: "transport.destinatation_district_id" } }), _vm.errors.destinatation_district_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.destinatation_district_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.destinatation_address } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Dirección detallada de llegada")]), _c("el-input", { on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.transport.destinatation_address, callback: function($$v) {
+    _vm.$set(_vm.transport, "destinatation_address", $$v);
+  }, expression: "transport.destinatation_address" } }), _vm.errors.destinatation_address ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.destinatation_address[0]) } }) : _vm._e()], 1)])])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close(true);
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Guardar")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const DocumentTransportForm = __component__$1.exports;
+const detraction_vue_vue_type_style_index_0_lang = "";
+const _sfc_main = {
+  props: ["showDialog", "detraction", "total", "currencyTypeIdActive", "operationTypeId", "exchangeRateSale", "isUpdateDocument", "detractionDecimalQuantity", "configuration"],
+  data() {
+    return {
+      headers: headers_token,
+      resource: "documents",
+      dialogVisible: false,
+      load: false,
+      imageUrl: "",
+      form: {},
+      title: "Registrar datos de detracción",
+      cat_payment_method_types: [],
+      payment_method_type: null,
+      detraction_types: [],
+      locations: [],
+      all_detraction_types: [],
+      detraction_invoice_amount: 0,
+      loading_tables: false,
+      tables_promise: null
+    };
+  },
+  created() {
+    this.initForm();
+    this.$eventHub.$on("eventInitForm", () => {
+      this.initForm();
+    });
+  },
+  mounted() {
+  },
+  computed: {
+    ...mapState([
+      "config"
+    ])
+  },
+  methods: {
+    getDetractionRound() {
+      return 0;
+    },
+    async changeDetractionType() {
+      let detraction_type = _.find(this.detraction_types, (item) => String(item.id) === String(this.detraction.detraction_type_id));
+      if (detraction_type) {
+        const percentage = parseFloat(detraction_type.percentage) || 0;
+        const total = parseFloat(this.total) || 0;
+        const rate = parseFloat(this.exchangeRateSale) || 1;
+        const round = this.getDetractionRound();
+        const amount = this.currencyTypeIdActive == "PEN" ? _.round(total * (percentage / 100), round) : _.round(total * rate * (percentage / 100), round);
+        this.$set(this.detraction, "percentage", percentage);
+        this.$set(this.detraction, "amount", amount);
+      }
+    },
+    validateDetraction() {
+      let detraction = this.detraction;
+      if (!detraction.detraction_type_id)
+        return { success: false, message: "El campo bien o servicio sujeto a detracción es obligatorio" };
+      if (!this.payment_method_type)
+        return { success: false, message: "El campo método de pago - detracción es obligatorio" };
+      if (!detraction.bank_account)
+        return { success: false, message: "El campo cuenta bancaria es obligatorio" };
+      if (this.operationTypeId == "1004") {
+        if (detraction.detraction_type_id != "027")
+          return { success: false, message: "El campo Bienes y servicios sujetos a detracciones debe ser: Servicio de transporte de carga" };
+        if (!detraction.origin_location_id)
+          return { success: false, message: "El campo Ubigeo origen es obligatorio" };
+        if (!detraction.origin_address)
+          return { success: false, message: "El campo Dirección origen es obligatorio" };
+        if (!detraction.delivery_location_id)
+          return { success: false, message: "El campo Ubigeo destino es obligatorio" };
+        if (!detraction.delivery_address)
+          return { success: false, message: "El campo Dirección destino es obligatorio" };
+        if (!detraction.reference_value_service)
+          return { success: false, message: "El campo Valor referencial servicio de transporte es obligatorio" };
+        if (!detraction.reference_value_effective_load)
+          return { success: false, message: "El campo Valor referencia carga efectiva es obligatorio" };
+        if (!detraction.reference_value_payload)
+          return { success: false, message: "El campo Valor referencial carga útil es obligatorio" };
+        if (!detraction.trip_detail)
+          return { success: false, message: "El campo Detalle del viaje es obligatorio" };
+      } else {
+        if (detraction.detraction_type_id == "027")
+          return { success: false, message: "El campo Bienes y servicios sujetos a detracciones debe ser diferente de: Servicio de transporte de carga" };
+      }
+      return { success: true };
+    },
+    onSuccess(response, file, fileList) {
+      if (response.success) {
+        this.form.image = response.data.filename;
+        this.form.imageUrl = response.data.temp_image;
+        this.form.temp_path = response.data.temp_path;
+        this.detraction.image_pay_constancy = this.form;
+      } else {
+        this.$message.error(response.message);
+      }
+    },
+    // Catalogos al primer open; se reintenta si falla
+    ensureTables() {
+      if (!this.tables_promise) {
+        this.loading_tables = true;
+        this.tables_promise = this.$http.get(`/${this.resource}/detraction/tables`).then((response) => {
+          this.all_detraction_types = response.data.detraction_types;
+          this.cat_payment_method_types = response.data.cat_payment_method_types;
+          this.locations = response.data.locations;
+        }).catch((error) => {
+          this.tables_promise = null;
+          console.log(error);
+        }).finally(() => {
+          this.loading_tables = false;
+        });
+      }
+      return this.tables_promise;
+    },
+    async create() {
+      this.$message.warning("Sujeta a detracción");
+      await this.ensureTables();
+      await this.filterDetractionTypes();
+      await this.setDataUpdateDocument();
+    },
+    setDataUpdateDocument() {
+      if (this.isUpdateDocument) {
+        this.payment_method_type = this.detraction.payment_method_id;
+        if (!this.form.temp_path && this.detraction.image_pay_constancy) {
+          this.form.imageUrl = `/storage/uploads/image_detractions/${this.detraction.image_pay_constancy}`;
+        }
+      }
+    },
+    filterDetractionTypes() {
+      this.detraction_types = _.filter(this.all_detraction_types, { operation_type_id: this.operationTypeId });
+    },
+    initForm() {
+      this.form = {
+        image: null,
+        imageUrl: null,
+        temp_path: null
+      };
+      this.imageUrl = null;
+      this.payment_method_type = "001";
+    },
+    changePaymentMethod() {
+      this.detraction.payment_method_id = this.payment_method_type;
+    },
+    async clickCancel() {
+      await this.initForm();
+      this.$emit("addDocumentDetraction", {});
+      await this.$emit("update:showDialog", false);
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+    },
+    async submit() {
+      let val_detraction = await this.validateDetraction();
+      if (!val_detraction.success)
+        return this.$message.error(val_detraction.message);
+      this.detraction.payment_method_id = this.payment_method_type;
+      this.detraction.has_data_detraction = true;
+      await this.$emit("addDocumentDetraction", this.detraction);
+      await this.$emit("update:showDialog", false);
+    },
+    changeAmountDetraction() {
+      let round = this.getDetractionRound();
+      if (_.round(this.detraction.reference_value_service * (parseFloat(this.detraction.percentage) / 100), round) > this.detraction.amount) {
+        this.detraction_invoice_amount = this.detraction.amount;
+        this.detraction.amount = _.round(this.detraction.reference_value_service * (parseFloat(this.detraction.percentage) / 100), round);
+      } else {
+        this.detraction.amount = this.detraction_invoice_amount;
+      }
+    }
+  }
+};
+var _sfc_render = function render4() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { staticClass: "text-left", attrs: { "title": _vm.title, "visible": _vm.showDialog, "close-on-click-modal": false }, on: { "open": _vm.ensureTables, "opened": _vm.create, "close": _vm.close } }, [_vm.detraction ? _c("form", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading_tables, expression: "loading_tables" }], attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row mb-3" }, [_c("div", { staticClass: "col-lg-6 col-md-6" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Bienes y servicios sujetos a detracciones"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-select", { attrs: { "filterable": "" }, on: { "change": _vm.changeDetractionType }, model: { value: _vm.detraction.detraction_type_id, callback: function($$v) {
+    _vm.$set(_vm.detraction, "detraction_type_id", $$v);
+  }, expression: "detraction.detraction_type_id" } }, _vm._l(_vm.detraction_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": `${option.description} - ${option.percentage}%` } });
+  }), 1)], 1)]), _c("div", { staticClass: "col-lg-6 col-md-6" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Método pago - Detracción"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-select", { ref: "select_payment", attrs: { "filterable": "" }, on: { "change": _vm.changePaymentMethod }, model: { value: _vm.payment_method_type, callback: function($$v) {
+    _vm.payment_method_type = $$v;
+  }, expression: "payment_method_type" } }, _vm._l(_vm.cat_payment_method_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": `${option.description}` } });
+  }), 1)], 1)])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "short-div col-md-12" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("N° Cta Detracciones"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-input", { attrs: { "readonly": "" }, model: { value: _vm.detraction.bank_account, callback: function($$v) {
+    _vm.$set(_vm.detraction, "bank_account", $$v);
+  }, expression: "detraction.bank_account" } })], 1)]), _c("div", { staticClass: "short-div col-md-12" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("N° Constancia de pago - detracción")]), _c("el-input", { model: { value: _vm.detraction.pay_constancy, callback: function($$v) {
+    _vm.$set(_vm.detraction, "pay_constancy", $$v);
+  }, expression: "detraction.pay_constancy" } })], 1)]), _c("div", { staticClass: "short-div col-md-12" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Monto de la detracción "), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")]), _c("el-tooltip", { staticClass: "item", attrs: { "effect": "dark", "content": "Se calcula automaticamente en base al total del comprobante", "placement": "top" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("el-input", { attrs: { "readonly": "" }, model: { value: _vm.detraction.amount, callback: function($$v) {
+    _vm.$set(_vm.detraction, "amount", $$v);
+  }, expression: "detraction.amount" } })], 1)])])]), _c("div", { staticClass: "col-md-6" }, [_vm.configuration && _vm.configuration.enabled_guarantee_fund ? _c("div", { staticClass: "short-div col-md-12" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fondo de garantía ")]), _c("el-input", { model: { value: _vm.detraction.guarantee_fund, callback: function($$v) {
+    _vm.$set(_vm.detraction, "guarantee_fund", $$v);
+  }, expression: "detraction.guarantee_fund" } })], 1)]) : _vm._e(), _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Imagen constancia")]), _c("el-upload", { staticClass: "uploader", attrs: { "headers": _vm.headers, "action": `/documents/pay-constancy/upload`, "show-file-list": false, "on-success": _vm.onSuccess } }, [_vm.form.imageUrl ? _c("img", { staticClass: "avatar", attrs: { "src": _vm.form.imageUrl } }) : _c("i", { staticClass: "el-icon-plus uploader-icon" })])], 1)])]), _vm.operationTypeId == "1004" ? [_c("h6", [_vm._v("DETALLE - SERVICIOS DE TRANSPORTE DE CARGA")]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Ubigeo origen"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-cascader", { attrs: { "options": _vm.locations, "filterable": "" }, model: { value: _vm.detraction.origin_location_id, callback: function($$v) {
+    _vm.$set(_vm.detraction, "origin_location_id", $$v);
+  }, expression: "detraction.origin_location_id" } })], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Dirección origen"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-input", { model: { value: _vm.detraction.origin_address, callback: function($$v) {
+    _vm.$set(_vm.detraction, "origin_address", $$v);
+  }, expression: "detraction.origin_address" } })], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Ubigeo destino"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-cascader", { attrs: { "options": _vm.locations, "filterable": "" }, model: { value: _vm.detraction.delivery_location_id, callback: function($$v) {
+    _vm.$set(_vm.detraction, "delivery_location_id", $$v);
+  }, expression: "detraction.delivery_location_id" } })], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Dirección destino"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-input", { model: { value: _vm.detraction.delivery_address, callback: function($$v) {
+    _vm.$set(_vm.detraction, "delivery_address", $$v);
+  }, expression: "detraction.delivery_address" } })], 1)]), _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Valor referencial servicio de transporte"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-input-number", { attrs: { "precision": 2, "step": 1, "min": 0.01 }, on: { "change": _vm.changeAmountDetraction }, model: { value: _vm.detraction.reference_value_service, callback: function($$v) {
+    _vm.$set(_vm.detraction, "reference_value_service", $$v);
+  }, expression: "detraction.reference_value_service" } })], 1)]), _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Valor referencia carga efectiva"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-input-number", { attrs: { "precision": 2, "step": 1, "min": 0.01 }, model: { value: _vm.detraction.reference_value_effective_load, callback: function($$v) {
+    _vm.$set(_vm.detraction, "reference_value_effective_load", $$v);
+  }, expression: "detraction.reference_value_effective_load" } })], 1)]), _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Valor referencial carga útil"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-input-number", { attrs: { "precision": 2, "step": 1, "min": 0.01 }, model: { value: _vm.detraction.reference_value_payload, callback: function($$v) {
+    _vm.$set(_vm.detraction, "reference_value_payload", $$v);
+  }, expression: "detraction.reference_value_payload" } })], 1)]), _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Detalle del viaje"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]), _c("el-input", { attrs: { "type": "textarea" }, model: { value: _vm.detraction.trip_detail, callback: function($$v) {
+    _vm.$set(_vm.detraction, "trip_detail", $$v);
+  }, expression: "detraction.trip_detail" } })], 1)])])] : _vm._e()], 2)]) : _vm._e(), _vm.detraction ? _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickCancel();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid } }, [_vm._v("Guardar")])], 1) : _vm._e()]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const DocumentDetraction = __component__.exports;
+export {
+  DocumentHotelForm as D,
+  DocumentDetraction as a,
+  DocumentTransportForm as b
+};

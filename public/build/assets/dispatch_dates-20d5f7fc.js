@@ -1,1 +1,53 @@
-import{h as a}from"./index-9013fab9.js";let p=0,e=null;function o(s){!s||!s.timestamp||(p=s.timestamp*1e3-Date.now(),e=s.utc_offset===void 0?null:s.utc_offset)}const f=()=>{const s=a(Date.now()+p);return e===null?s:s.utcOffset(e)},n=()=>f().format("YYYY-MM-DD"),_=()=>f().format("HH:mm:ss");function d(s){const t=n();return s.date_of_issue=t,s.time_of_issue=_(),(!s.date_of_shipping||s.date_of_shipping<t)&&(s.date_of_shipping=t),t}function c(s,t){if(!t||s.date_of_issue!==t)return t;const i=n();return(s.date_of_shipping===t||!s.date_of_shipping||s.date_of_shipping<i)&&(s.date_of_shipping=i),s.date_of_issue=i,s.time_of_issue=_(),i}function u(s,t){const i=n();return s.time_of_issue=_(),t&&s.date_of_issue===t&&t!==i?(s.date_of_issue=i,(!s.date_of_shipping||s.date_of_shipping===t||s.date_of_shipping<i)&&(s.date_of_shipping=i),i):t}export{d as a,c as b,u as r,o as s};
+import { h as hooks } from "./index-9013fab9.js";
+let clockOffsetMs = 0;
+let serverUtcOffset = null;
+function syncServerClock(serverClock) {
+  if (!serverClock || !serverClock.timestamp)
+    return;
+  clockOffsetMs = serverClock.timestamp * 1e3 - Date.now();
+  serverUtcOffset = serverClock.utc_offset === void 0 ? null : serverClock.utc_offset;
+}
+const now = () => {
+  const m = hooks(Date.now() + clockOffsetMs);
+  return serverUtcOffset === null ? m : m.utcOffset(serverUtcOffset);
+};
+const todayDate = () => now().format("YYYY-MM-DD");
+const nowTime = () => now().format("HH:mm:ss");
+function setFreshDispatchDates(form) {
+  const today = todayDate();
+  form.date_of_issue = today;
+  form.time_of_issue = nowTime();
+  if (!form.date_of_shipping || form.date_of_shipping < today) {
+    form.date_of_shipping = today;
+  }
+  return today;
+}
+function resyncAutoDispatchDates(form, autoDate) {
+  if (!autoDate || form.date_of_issue !== autoDate)
+    return autoDate;
+  const today = todayDate();
+  if (form.date_of_shipping === autoDate || !form.date_of_shipping || form.date_of_shipping < today) {
+    form.date_of_shipping = today;
+  }
+  form.date_of_issue = today;
+  form.time_of_issue = nowTime();
+  return today;
+}
+function refreshStaleDispatchDates(form, autoDate) {
+  const today = todayDate();
+  form.time_of_issue = nowTime();
+  if (autoDate && form.date_of_issue === autoDate && autoDate !== today) {
+    form.date_of_issue = today;
+    if (!form.date_of_shipping || form.date_of_shipping === autoDate || form.date_of_shipping < today) {
+      form.date_of_shipping = today;
+    }
+    return today;
+  }
+  return autoDate;
+}
+export {
+  setFreshDispatchDates as a,
+  resyncAutoDispatchDates as b,
+  refreshStaleDispatchDates as r,
+  syncServerClock as s
+};

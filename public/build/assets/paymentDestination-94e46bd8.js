@@ -1,1 +1,25 @@
-function _(n,a,i=null){const t=Array.isArray(a)?a:[];if(!n||!t.length)return i;const d=r=>t.find(f=>String(f.id)===String(r));if(n.goes_to_cash_drawer===void 0)return i;if(n.goes_to_cash_drawer)return d("cash")?"cash":i;if(n.default_destination_id&&d(n.default_destination_id))return d(n.default_destination_id).id;if(i&&i!=="cash"&&d(i))return i;const s=t.find(r=>r.id!=="cash");return s?s.id:i}function o(n,a){return(Array.isArray(n)?n:[]).find(i=>String(i.id)===String(a))||null}export{_ as d,o as f};
+function destinationForMethod(method, destinations, current = null) {
+  const list = Array.isArray(destinations) ? destinations : [];
+  if (!method || !list.length)
+    return current;
+  const find = (id) => list.find((d) => String(d.id) === String(id));
+  if (method.goes_to_cash_drawer === void 0)
+    return current;
+  if (method.goes_to_cash_drawer) {
+    return find("cash") ? "cash" : current;
+  }
+  if (method.default_destination_id && find(method.default_destination_id)) {
+    return find(method.default_destination_id).id;
+  }
+  if (current && current !== "cash" && find(current))
+    return current;
+  const bank = list.find((d) => d.id !== "cash");
+  return bank ? bank.id : current;
+}
+function findMethod(methods, id) {
+  return (Array.isArray(methods) ? methods : []).find((m) => String(m.id) === String(id)) || null;
+}
+export {
+  destinationForMethod as d,
+  findMethod as f
+};

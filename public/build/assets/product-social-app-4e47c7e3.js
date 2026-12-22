@@ -1,1 +1,39 @@
-import{V as d}from"./vue.esm-79369350.js";import{T as u,F as i}from"./FrequentlyBoughtTogether-1a013893.js";import"./_plugin-vue2_normalizer-9c6b8b3d.js";function a(e,n,s={}){const t=document.querySelector(e);if(!t)return null;const o={...s};return t.dataset.itemId&&(o.itemId=parseInt(t.dataset.itemId,10)),(t.dataset.compact==="1"||t.dataset.compact==="true")&&(o.compact=!0),(t.dataset.fetchOnMount==="1"||t.dataset.fetchOnMount==="true")&&(o.fetchOnMount=!0),t.dataset.title&&(o.title=t.dataset.title),new d({el:t,render:r=>r(n,{props:o})})}document.addEventListener("DOMContentLoaded",()=>{const e=window.__socialProofBoot||{};a("#product-trust-badges",u,{badges:e.trustBadges||null,enabled:e.trustBadgesEnabled!==!1,compact:!1}),a("#product-frequently-bought",i,{itemId:e.itemId||null,limit:e.fbtLimit||8,showCount:!!e.showFbtCount})});
+import { V as Vue } from "./vue.esm-79369350.js";
+import { T as TrustBadges, F as FrequentlyBoughtTogether } from "./FrequentlyBoughtTogether-1a013893.js";
+import "./_plugin-vue2_normalizer-9c6b8b3d.js";
+function mountIfPresent(selector, component, props = {}) {
+  const el = document.querySelector(selector);
+  if (!el) {
+    return null;
+  }
+  const datasetProps = { ...props };
+  if (el.dataset.itemId) {
+    datasetProps.itemId = parseInt(el.dataset.itemId, 10);
+  }
+  if (el.dataset.compact === "1" || el.dataset.compact === "true") {
+    datasetProps.compact = true;
+  }
+  if (el.dataset.fetchOnMount === "1" || el.dataset.fetchOnMount === "true") {
+    datasetProps.fetchOnMount = true;
+  }
+  if (el.dataset.title) {
+    datasetProps.title = el.dataset.title;
+  }
+  return new Vue({
+    el,
+    render: (h) => h(component, { props: datasetProps })
+  });
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const boot = window.__socialProofBoot || {};
+  mountIfPresent("#product-trust-badges", TrustBadges, {
+    badges: boot.trustBadges || null,
+    enabled: boot.trustBadgesEnabled !== false,
+    compact: false
+  });
+  mountIfPresent("#product-frequently-bought", FrequentlyBoughtTogether, {
+    itemId: boot.itemId || null,
+    limit: boot.fbtLimit || 8,
+    showCount: !!boot.showFbtCount
+  });
+});

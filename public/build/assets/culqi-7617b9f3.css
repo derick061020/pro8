@@ -1,1 +1,67 @@
-.checkout-pay[data-v-642e8635]{width:100%}.checkout-pay__btn[data-v-642e8635]{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:14px 20px;border:none;border-radius:10px;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}.checkout-pay__btn[data-v-642e8635]:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 18px #0000002e}.checkout-pay__btn[data-v-642e8635]:active:not(:disabled){transform:translateY(0)}.checkout-pay__btn[data-v-642e8635]:disabled{opacity:.6;cursor:not-allowed}.checkout-pay__btn--culqi[data-v-642e8635]{background:linear-gradient(135deg,#00d1b2 0%,#009e94 100%);box-shadow:0 4px 12px #009e9440}.checkout-pay__label[data-v-642e8635]{display:flex;align-items:center;gap:8px}.checkout-pay__spinner[data-v-642e8635]{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:checkout-pay-spin-642e8635 .7s linear infinite}@keyframes checkout-pay-spin-642e8635{to{transform:rotate(360deg)}}.checkout-pay__amount[data-v-642e8635]{font-size:16px;font-weight:700;background:rgba(255,255,255,.2);padding:4px 12px;border-radius:6px;white-space:nowrap}.checkout-pay__notice[data-v-642e8635]{margin:10px 0 0;font-size:13px;line-height:1.45;text-align:left;color:#a8071a}
+
+.checkout-pay[data-v-642e8635] {
+    width: 100%;
+}
+.checkout-pay__btn[data-v-642e8635] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.checkout-pay__btn[data-v-642e8635]:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.checkout-pay__btn[data-v-642e8635]:active:not(:disabled) {
+    transform: translateY(0);
+}
+.checkout-pay__btn[data-v-642e8635]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.checkout-pay__btn--culqi[data-v-642e8635] {
+    background: linear-gradient(135deg, #00d1b2 0%, #009e94 100%);
+    box-shadow: 0 4px 12px rgba(0, 158, 148, 0.25);
+}
+.checkout-pay__label[data-v-642e8635] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.checkout-pay__spinner[data-v-642e8635] {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: checkout-pay-spin-642e8635 0.7s linear infinite;
+}
+@keyframes checkout-pay-spin-642e8635 {
+to { transform: rotate(360deg);
+}
+}
+.checkout-pay__amount[data-v-642e8635] {
+    font-size: 16px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 4px 12px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+.checkout-pay__notice[data-v-642e8635] {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+    color: #a8071a;
+}

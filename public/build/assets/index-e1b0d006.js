@@ -1,1 +1,48 @@
-import{a as i,m as s}from"./vuex-5d38ee4a.js";import{n as r}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./index-2203e924.js";const p="",o={props:["configuration"],mixins:[],components:{},computed:{...i(["config"])},data(){return{}},created(){this.loadConfiguration(),this.$store.commit("setConfiguration",this.configuration)},methods:{...s(["loadConfiguration"])}};var n=function(){var a=this,t=a._self._c;return t("div",[a._m(0),t("div",{staticClass:"col-6 col-md-4 mb-4"},[t("div",{staticClass:"card card-dashboard card-reports"},[t("div",{staticClass:"card-body"},[t("h6",{staticClass:"card-title"},[a._v("Informacion adicion para items "),t("el-tooltip",{staticClass:"item",attrs:{effect:"dark",content:"No ser\xE1n utilizados en calculo de SUNAT.",placement:"top-start"}},[t("i",{staticClass:"fa fa-info-circle"})])],1),t("ul",{staticClass:"card-report-links"},[t("li",[t("a",{attrs:{href:"./extra_info_items/item-size"}},[a._v("Tallas/Tama\xF1o")])]),t("li",[t("a",{attrs:{href:"./extra_info_items/colors"}},[a._v("Lista de colores")])]),t("li",[t("a",{attrs:{href:"./extra_info_items/item-units-per-package"}},[a._v("Lista de unidades por paquete")])]),t("li",[t("a",{attrs:{href:"./extra_info_items/item-units-business"}},[a._v("Lista de unidades de negocio")])]),t("li",[t("a",{attrs:{href:"./extra_info_items/item-status"}},[a._v("Lista de status")])]),t("li",[t("a",{attrs:{href:"./extra_info_items/item-package-measurements"}},[a._v("Lista de unidades de medida")])]),t("li",[t("a",{attrs:{href:"./extra_info_items/item-mold-cavities"}},[a._v("Lista de cavidades de molde")])]),t("li",[t("a",{attrs:{href:"./extra_info_items/item-mold-property"}},[a._v("Propiedades de molde")])]),t("li",[t("a",{attrs:{href:"./extra_info_items/item-prodcut-family"}},[a._v("Lista de familia de producto")])])])])])])])},d=[function(){var e=this,a=e._self._c;return a("div",{staticClass:"page-header pr-0"},[a("h2",[a("a",{attrs:{href:"/dashboard"}},[a("i",{staticClass:"fas fa-tachometer-alt"})])]),a("ol",{staticClass:"breadcrumbs"},[a("li",{staticClass:"active"},[a("span",[e._v("Lista de informacion adicional")])])]),a("div",{staticClass:"right-wrapper pull-right"})])}],c=r(o,n,d,!1,null,"7e135c99",null,null);const l=c.exports;export{l as default};
+import { a as mapState, m as mapActions } from "./vuex-5d38ee4a.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./index-2203e924.js";
+const index_vue_vue_type_style_index_0_scoped_7e135c99_lang = "";
+const _sfc_main = {
+  props: [
+    "configuration"
+  ],
+  mixins: [],
+  components: {},
+  computed: {
+    ...mapState([
+      "config"
+    ])
+  },
+  data() {
+    return {};
+  },
+  created() {
+    this.loadConfiguration();
+    this.$store.commit("setConfiguration", this.configuration);
+  },
+  methods: {
+    ...mapActions(["loadConfiguration"])
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_vm._m(0), _c("div", { staticClass: "col-6 col-md-4 mb-4" }, [_c("div", { staticClass: "card card-dashboard card-reports" }, [_c("div", { staticClass: "card-body" }, [_c("h6", { staticClass: "card-title" }, [_vm._v("Informacion adicion para items "), _c("el-tooltip", { staticClass: "item", attrs: { "effect": "dark", "content": "No serán utilizados en calculo de SUNAT.", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("ul", { staticClass: "card-report-links" }, [_c("li", [_c("a", { attrs: { "href": `./extra_info_items/item-size` } }, [_vm._v("Tallas/Tamaño")])]), _c("li", [_c("a", { attrs: { "href": `./extra_info_items/colors` } }, [_vm._v("Lista de colores")])]), _c("li", [_c("a", { attrs: { "href": `./extra_info_items/item-units-per-package` } }, [_vm._v("Lista de unidades por paquete")])]), _c("li", [_c("a", { attrs: { "href": `./extra_info_items/item-units-business` } }, [_vm._v("Lista de unidades de negocio")])]), _c("li", [_c("a", { attrs: { "href": `./extra_info_items/item-status` } }, [_vm._v("Lista de status")])]), _c("li", [_c("a", { attrs: { "href": `./extra_info_items/item-package-measurements` } }, [_vm._v("Lista de unidades de medida")])]), _c("li", [_c("a", { attrs: { "href": `./extra_info_items/item-mold-cavities` } }, [_vm._v("Lista de cavidades de molde")])]), _c("li", [_c("a", { attrs: { "href": `./extra_info_items/item-mold-property` } }, [_vm._v("Propiedades de molde")])]), _c("li", [_c("a", { attrs: { "href": `./extra_info_items/item-prodcut-family` } }, [_vm._v("Lista de familia de producto")])])])])])])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "page-header pr-0" }, [_c("h2", [_c("a", { attrs: { "href": "/dashboard" } }, [_c("i", { staticClass: "fas fa-tachometer-alt" })])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Lista de informacion adicional")])])]), _c("div", { staticClass: "right-wrapper pull-right" })]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "7e135c99",
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

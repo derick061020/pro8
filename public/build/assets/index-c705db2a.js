@@ -1,1 +1,103 @@
-import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const m="",l={data(){return{loading_submit:!1,resource:"ecommerce",errors:{},form:{},soap_sends:[],soap_types:[]}},async created(){await this.$http.get(`/${this.resource}/record`).then(s=>{if(s.data!==""){let t=s.data.data,e={show_description:1,show_stock:0,only_available_products:0,full_width_banner:0};t.preferences&&(e=typeof t.preferences=="string"?JSON.parse(t.preferences):t.preferences),this.form={id:t.id,color_ecommerce:t.color_ecommerce,show_description:parseInt(e.show_description)||0,show_stock:parseInt(e.show_stock)||0,only_available_products:parseInt(e.only_available_products)||0,full_width_banner:parseInt(e.full_width_banner)||0}}else this.initForm()})},methods:{initForm(){this.errors={},this.form={id:null,color_ecommerce:null,show_description:1,show_stock:0,only_available_products:0,full_width_banner:0}},submit(){this.loading_submit=!0,this.$http.post(`/${this.resource}/configuration_color`,this.form).then(s=>{s.data.success?this.$message.success(s.data.message):this.$message.error(s.data.message)}).catch(s=>{s.response.status===422?this.errors=s.response.data:console.log(s)}).then(()=>{this.loading_submit=!1})}}};var i=function(){var t=this,e=t._self._c;return e("div",{staticClass:"col-lg-6 col-md-12 0"},[e("div",{staticClass:"card card-config"},[t._m(0),e("div",{staticClass:"card-body"},[e("form",{attrs:{autocomplete:"off"},on:{submit:function(a){return a.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-12"},[e("div",{staticClass:"form-group form-modern",class:{"has-danger":t.errors.script_paypal}},[e("label",{staticClass:"control-label"},[t._v(" Color Principal de la Tienda ")]),e("el-color-picker",{staticClass:"col-12 px-0",attrs:{size:"medium"},model:{value:t.form.color_ecommerce,callback:function(a){t.$set(t.form,"color_ecommerce",a)},expression:"form.color_ecommerce"}})],1)]),e("div",{staticClass:"col-12 mt-3 mb-0"},[e("h5",{staticClass:"mb-3 text-muted"},[t._v("Preferencias del Banner Principal")]),e("div",{staticClass:"form-group form-modern mb-3"},[e("el-switch",{attrs:{"active-value":1,"inactive-value":0},model:{value:t.form.full_width_banner,callback:function(a){t.$set(t.form,"full_width_banner",a)},expression:"form.full_width_banner"}}),e("label",{staticClass:"ms-2 mb-0"},[t._v("Activar ancho completo del banner")]),e("small",{staticClass:"d-block text-muted ms-5",staticStyle:{padding:"0 !important","line-height":"1.5"}},[t._v("Las im\xE1genes del carrusel ocupar\xE1n el 100% del ancho de la pantalla. Asegures\xE9 que sus im\xE1genes tenga la proporci\xF3n 5:2 ")])],1)]),e("div",{staticClass:"col-12 my-3"},[e("h5",{staticClass:"mb-3 text-muted"},[t._v("Preferencias de Visualizaci\xF3n")]),e("div",{staticClass:"form-group form-modern mb-3"},[e("el-switch",{attrs:{"active-value":1,"inactive-value":0},model:{value:t.form.show_description,callback:function(a){t.$set(t.form,"show_description",a)},expression:"form.show_description"}}),e("label",{staticClass:"ms-2 mb-0"},[t._v("Mostrar descripci\xF3n del producto")]),e("small",{staticClass:"d-block text-muted ms-5",staticStyle:{padding:"0 !important","line-height":"1.5"}},[t._v("Muestra el nombre adicional o descripci\xF3n corta debajo del t\xEDtulo del producto")])],1),e("div",{staticClass:"form-group form-modern mb-3"},[e("el-switch",{attrs:{"active-value":1,"inactive-value":0},model:{value:t.form.show_stock,callback:function(a){t.$set(t.form,"show_stock",a)},expression:"form.show_stock"}}),e("label",{staticClass:"ms-2 mb-0"},[t._v("Mostrar stock disponible")]),e("small",{staticClass:"d-block text-muted ms-5",staticStyle:{padding:"0 !important","line-height":"1.5"}},[t._v("Muestra la cantidad disponible en inventario de cada producto")])],1),e("div",{staticClass:"form-group form-modern mb-3"},[e("el-switch",{attrs:{"active-value":1,"inactive-value":0},model:{value:t.form.only_available_products,callback:function(a){t.$set(t.form,"only_available_products",a)},expression:"form.only_available_products"}}),e("label",{staticClass:"ms-2 mb-0"},[t._v("Ocultar productos sin stock")]),e("small",{staticClass:"d-block text-muted ms-5",staticStyle:{padding:"0 !important","line-height":"1.5"}},[t._v("Los productos agotados no aparecer\xE1n en el cat\xE1logo de la tienda")])],1)])])]),e("div",{staticClass:"form-actions text-end pt-2"},[e("el-button",{attrs:{type:"primary","native-type":"submit",loading:t.loading_submit}},[t._v("Guardar")])],1)])])])])},r=[function(){var s=this,t=s._self._c;return t("div",{staticClass:"card-header bg-info"},[t("h3",{staticClass:"my-0"},[s._v("Configuraci\xF3n de Tienda Virtual y Restaurante")])])}],c=o(l,i,r,!1,null,null,null,null);const n=c.exports;export{n as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const index_vue_vue_type_style_index_0_lang = "";
+const _sfc_main = {
+  data() {
+    return {
+      loading_submit: false,
+      // headers: headers_token,
+      resource: "ecommerce",
+      errors: {},
+      form: {},
+      soap_sends: [],
+      soap_types: []
+    };
+  },
+  async created() {
+    await this.$http.get(`/${this.resource}/record`).then((response) => {
+      if (response.data !== "") {
+        let data = response.data.data;
+        let preferences = { show_description: 1, show_stock: 0, only_available_products: 0, full_width_banner: 0 };
+        if (data.preferences) {
+          const prefs = typeof data.preferences === "string" ? JSON.parse(data.preferences) : data.preferences;
+          preferences = prefs;
+        }
+        this.form = {
+          id: data.id,
+          color_ecommerce: data.color_ecommerce,
+          show_description: parseInt(preferences.show_description) || 0,
+          show_stock: parseInt(preferences.show_stock) || 0,
+          only_available_products: parseInt(preferences.only_available_products) || 0,
+          full_width_banner: parseInt(preferences.full_width_banner) || 0
+        };
+      } else {
+        this.initForm();
+      }
+    });
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        id: null,
+        color_ecommerce: null,
+        show_description: 1,
+        show_stock: 0,
+        only_available_products: 0,
+        full_width_banner: 0
+      };
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}/configuration_color`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "col-lg-6 col-md-12 0" }, [_c("div", { staticClass: "card card-config" }, [_vm._m(0), _c("div", { staticClass: "card-body" }, [_c("form", { attrs: { "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12" }, [_c("div", { staticClass: "form-group form-modern", class: { "has-danger": _vm.errors.script_paypal } }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Color Principal de la Tienda ")]), _c("el-color-picker", { staticClass: "col-12 px-0", attrs: { "size": "medium" }, model: { value: _vm.form.color_ecommerce, callback: function($$v) {
+    _vm.$set(_vm.form, "color_ecommerce", $$v);
+  }, expression: "form.color_ecommerce" } })], 1)]), _c("div", { staticClass: "col-12 mt-3 mb-0" }, [_c("h5", { staticClass: "mb-3 text-muted" }, [_vm._v("Preferencias del Banner Principal")]), _c("div", { staticClass: "form-group form-modern mb-3" }, [_c("el-switch", { attrs: { "active-value": 1, "inactive-value": 0 }, model: { value: _vm.form.full_width_banner, callback: function($$v) {
+    _vm.$set(_vm.form, "full_width_banner", $$v);
+  }, expression: "form.full_width_banner" } }), _c("label", { staticClass: "ms-2 mb-0" }, [_vm._v("Activar ancho completo del banner")]), _c("small", { staticClass: "d-block text-muted ms-5", staticStyle: { "padding": "0 !important", "line-height": "1.5" } }, [_vm._v("Las imágenes del carrusel ocuparán el 100% del ancho de la pantalla. Aseguresé que sus imágenes tenga la proporción 5:2 ")])], 1)]), _c("div", { staticClass: "col-12 my-3" }, [_c("h5", { staticClass: "mb-3 text-muted" }, [_vm._v("Preferencias de Visualización")]), _c("div", { staticClass: "form-group form-modern mb-3" }, [_c("el-switch", { attrs: { "active-value": 1, "inactive-value": 0 }, model: { value: _vm.form.show_description, callback: function($$v) {
+    _vm.$set(_vm.form, "show_description", $$v);
+  }, expression: "form.show_description" } }), _c("label", { staticClass: "ms-2 mb-0" }, [_vm._v("Mostrar descripción del producto")]), _c("small", { staticClass: "d-block text-muted ms-5", staticStyle: { "padding": "0 !important", "line-height": "1.5" } }, [_vm._v("Muestra el nombre adicional o descripción corta debajo del título del producto")])], 1), _c("div", { staticClass: "form-group form-modern mb-3" }, [_c("el-switch", { attrs: { "active-value": 1, "inactive-value": 0 }, model: { value: _vm.form.show_stock, callback: function($$v) {
+    _vm.$set(_vm.form, "show_stock", $$v);
+  }, expression: "form.show_stock" } }), _c("label", { staticClass: "ms-2 mb-0" }, [_vm._v("Mostrar stock disponible")]), _c("small", { staticClass: "d-block text-muted ms-5", staticStyle: { "padding": "0 !important", "line-height": "1.5" } }, [_vm._v("Muestra la cantidad disponible en inventario de cada producto")])], 1), _c("div", { staticClass: "form-group form-modern mb-3" }, [_c("el-switch", { attrs: { "active-value": 1, "inactive-value": 0 }, model: { value: _vm.form.only_available_products, callback: function($$v) {
+    _vm.$set(_vm.form, "only_available_products", $$v);
+  }, expression: "form.only_available_products" } }), _c("label", { staticClass: "ms-2 mb-0" }, [_vm._v("Ocultar productos sin stock")]), _c("small", { staticClass: "d-block text-muted ms-5", staticStyle: { "padding": "0 !important", "line-height": "1.5" } }, [_vm._v("Los productos agotados no aparecerán en el catálogo de la tienda")])], 1)])])]), _c("div", { staticClass: "form-actions text-end pt-2" }, [_c("el-button", { attrs: { "type": "primary", "native-type": "submit", "loading": _vm.loading_submit } }, [_vm._v("Guardar")])], 1)])])])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "card-header bg-info" }, [_c("h3", { staticClass: "my-0" }, [_vm._v("Configuración de Tienda Virtual y Restaurante")])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

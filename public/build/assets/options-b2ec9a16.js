@@ -1,1 +1,99 @@
-import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const i={props:["showDialog","recordId","showClose","isUpdate"],data(){return{titleDialog:null,loading:!1,resource:"purchase-quotations",errors:{},form:{},company:{},locked_emission:{},button_text:"Nuevo documento"}},async created(){this.initForm()},methods:{initForm(){this.errors={},this.form={external_id:null,identifier:null,external_id:null,date_of_issue:null,id:null}},async create(){await this.$http.get(`/${this.resource}/record/${this.recordId}`).then(e=>{this.form=e.data.data,this.titleDialog="Documento generado: "+this.form.identifier}),this.button_text=this.isUpdate?"Continuar":"Nuevo documento"},clickPrint(e){window.open(`/${this.resource}/print/${this.form.external_id}/${e}`,"_blank")},clickDownloadImage(){window.open(`${this.form.image_detraction}`,"_blank")},clickDownload(e){window.open(`${this.form.download_pdf}/${e}`,"_blank")},clickSendEmail(){this.loading=!0,this.$http.post(`/${this.resource}/email`,{customer_email:this.form.customer_email,id:this.form.id}).then(e=>{e.data.success?this.$message.success("El correo fue enviado satisfactoriamente"):this.$message.error("Error al enviar el correo")}).catch(e=>{e.response.status===422?this.errors=e.response.data.errors:this.$message.error(e.response.data.message)}).then(()=>{this.loading=!1})},clickFinalize(){location.href=`/${this.resource}`},clickNewDocument(){this.clickClose()},clickClose(){this.$emit("update:showDialog",!1),this.initForm()}}};var a=function(){var s=this,t=s._self._c;return t("el-dialog",{attrs:{visible:s.showDialog,width:"30%","close-on-click-modal":!1,"close-on-press-escape":!1,"show-close":!1,"append-to-body":""},on:{open:s.create}},[t("span",{attrs:{slot:"title"},slot:"title"},[t("div",{staticClass:"widget-summary widget-summary-xs d-flex align-items-center"},[t("div",{},[t("div",{staticClass:"summary-icon bg-success succes-check-container m-0"},[t("i",{staticClass:"fas fa-check"})])]),t("div",{staticClass:"widget-summary-col"},[t("div",[t("div",[t("span",{staticClass:"ml-2 el-dialog__title"},[s._v(s._s(s.titleDialog))])])])])])]),t("div",{staticClass:"row"},[t("div",{staticClass:"col-lg-12 col-md-12 col-sm-12 text-center font-weight-bold"},[t("el-alert",{attrs:{title:"Documento enviado a proveedores",type:"success","show-icon":""}})],1),t("span",{staticClass:"mt-2 col"},[s._v("Formatos disponibles para la descarga de la cotizaci\xF3n:")]),t("div",{staticClass:"col-lg-12 col-md-12 col-sm-12 text-center font-weight-bold mt-2"},[t("button",{staticClass:"btn btn-lg btn-info w-100",attrs:{type:"button"},on:{click:function(r){return s.clickPrint("a4")}}},[s._v(" Imprimir A4 ")])])]),t("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[s.showClose?[t("el-button",{staticClass:"second-buton",on:{click:s.clickClose}},[s._v("Cerrar")])]:[t("el-button",{staticClass:"list second-buton",on:{click:s.clickFinalize}},[s._v("Ir al listado")]),t("el-button",{attrs:{type:"primary"},on:{click:s.clickNewDocument}},[s._v(s._s(s.button_text))])]],2)])},l=[],n=o(i,a,l,!1,null,null,null,null);const c=n.exports;export{c as P};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  props: ["showDialog", "recordId", "showClose", "isUpdate"],
+  data() {
+    return {
+      titleDialog: null,
+      loading: false,
+      resource: "purchase-quotations",
+      errors: {},
+      form: {},
+      company: {},
+      locked_emission: {},
+      button_text: "Nuevo documento"
+    };
+  },
+  async created() {
+    this.initForm();
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        external_id: null,
+        identifier: null,
+        external_id: null,
+        date_of_issue: null,
+        id: null
+      };
+    },
+    async create() {
+      await this.$http.get(`/${this.resource}/record/${this.recordId}`).then((response) => {
+        this.form = response.data.data;
+        this.titleDialog = "Documento generado: " + this.form.identifier;
+      });
+      this.button_text = this.isUpdate ? "Continuar" : "Nuevo documento";
+    },
+    clickPrint(format) {
+      window.open(`/${this.resource}/print/${this.form.external_id}/${format}`, "_blank");
+    },
+    clickDownloadImage() {
+      window.open(`${this.form.image_detraction}`, "_blank");
+    },
+    clickDownload(format) {
+      window.open(`${this.form.download_pdf}/${format}`, "_blank");
+    },
+    clickSendEmail() {
+      this.loading = true;
+      this.$http.post(`/${this.resource}/email`, {
+        customer_email: this.form.customer_email,
+        id: this.form.id
+      }).then((response) => {
+        if (response.data.success) {
+          this.$message.success("El correo fue enviado satisfactoriamente");
+        } else {
+          this.$message.error("Error al enviar el correo");
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          this.$message.error(error.response.data.message);
+        }
+      }).then(() => {
+        this.loading = false;
+      });
+    },
+    clickFinalize() {
+      location.href = `/${this.resource}`;
+    },
+    clickNewDocument() {
+      this.clickClose();
+    },
+    clickClose() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "visible": _vm.showDialog, "width": "30%", "close-on-click-modal": false, "close-on-press-escape": false, "show-close": false, "append-to-body": "" }, on: { "open": _vm.create } }, [_c("span", { attrs: { "slot": "title" }, slot: "title" }, [_c("div", { staticClass: "widget-summary widget-summary-xs d-flex align-items-center" }, [_c("div", {}, [_c("div", { staticClass: "summary-icon bg-success succes-check-container m-0" }, [_c("i", { staticClass: "fas fa-check" })])]), _c("div", { staticClass: "widget-summary-col" }, [_c("div", [_c("div", [_c("span", { staticClass: "ml-2 el-dialog__title" }, [_vm._v(_vm._s(_vm.titleDialog))])])])])])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-lg-12 col-md-12 col-sm-12 text-center font-weight-bold" }, [_c("el-alert", { attrs: { "title": "Documento enviado a proveedores", "type": "success", "show-icon": "" } })], 1), _c("span", { staticClass: "mt-2 col" }, [_vm._v("Formatos disponibles para la descarga de la cotización:")]), _c("div", { staticClass: "col-lg-12 col-md-12 col-sm-12 text-center font-weight-bold mt-2" }, [_c("button", { staticClass: "btn btn-lg btn-info w-100", attrs: { "type": "button" }, on: { "click": function($event) {
+    return _vm.clickPrint("a4");
+  } } }, [_vm._v(" Imprimir A4 ")])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_vm.showClose ? [_c("el-button", { staticClass: "second-buton", on: { "click": _vm.clickClose } }, [_vm._v("Cerrar")])] : [_c("el-button", { staticClass: "list second-buton", on: { "click": _vm.clickFinalize } }, [_vm._v("Ir al listado")]), _c("el-button", { attrs: { "type": "primary" }, on: { "click": _vm.clickNewDocument } }, [_vm._v(_vm._s(_vm.button_text))])]], 2)]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const PurchaseQuotationOptions = __component__.exports;
+export {
+  PurchaseQuotationOptions as P
+};

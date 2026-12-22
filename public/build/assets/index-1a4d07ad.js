@@ -1,1 +1,77 @@
-import{n as a}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const o={data(){return{loading_submit:!1,resource:"offline-configurations",errors:{},form:{}}},async created(){await this.initForm(),await this.$http.get(`/${this.resource}/record`).then(e=>{e.data!==""&&(this.form=e.data.data)})},methods:{initForm(){this.errors={},this.form={is_client:!1,token_server:null,url_server:null}},submit(){this.loading_submit=!0,this.$http.post(`/${this.resource}`,this.form).then(e=>{e.data.success?this.$message.success(e.data.message):this.$message.error(e.data.message)}).catch(e=>{e.response.status===422?this.errors=e.response.data:console.log(e)}).then(()=>{this.loading_submit=!1})}}};var i=function(){var s=this,t=s._self._c;return t("div",[s._m(0),t("div",{staticClass:"card tab-content-default row-new"},[t("div",{staticClass:"card-body"},[t("form",{attrs:{autocomplete:"off"},on:{submit:function(r){return r.preventDefault(),s.submit.apply(null,arguments)}}},[t("div",{staticClass:"form-body"},[t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-12"},[t("label",{staticClass:"control-label"},[s._v("Activar modo offline")]),t("div",{staticClass:"form-group",class:{"has-danger":s.errors.is_client}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},model:{value:s.form.is_client,callback:function(r){s.$set(s.form,"is_client",r)},expression:"form.is_client"}}),s.errors.is_client?t("small",{staticClass:"form-control-feedback",domProps:{textContent:s._s(s.errors.is_client[0])}}):s._e()],1)])]),s.form.is_client?t("div",{staticClass:"row mt-4"},[t("div",{staticClass:"col-md-6"},[t("label",{staticClass:"control-label"},[s._v("URL Servidor")]),t("div",{staticClass:"form-group",class:{"has-danger":s.errors.url_server}},[t("el-input",{model:{value:s.form.url_server,callback:function(r){s.$set(s.form,"url_server",r)},expression:"form.url_server"}}),s.errors.url_server?t("small",{staticClass:"form-control-feedback",domProps:{textContent:s._s(s.errors.url_server[0])}}):s._e()],1)]),t("div",{staticClass:"col-md-6"},[t("label",{staticClass:"control-label"},[s._v("Token Servidor")]),t("div",{staticClass:"form-group",class:{"has-danger":s.errors.token_server}},[t("el-input",{model:{value:s.form.token_server,callback:function(r){s.$set(s.form,"token_server",r)},expression:"form.token_server"}}),s.errors.token_server?t("small",{staticClass:"form-control-feedback",domProps:{textContent:s._s(s.errors.token_server[0])}}):s._e()],1)])]):s._e(),t("div",{staticClass:"form-actions text-end pt-2"},[t("el-button",{attrs:{type:"primary","native-type":"submit",loading:s.loading_submit}},[s._v("Guardar")])],1)])])])])])},l=[function(){var e=this,s=e._self._c;return s("div",{staticClass:"page-header pr-0"},[s("h2",[s("a",{attrs:{href:"/dashboard"}},[s("i",{staticClass:"fas fa-tachometer-alt"})])]),s("ol",{staticClass:"breadcrumbs"},[s("li",{staticClass:"active"},[s("span",[e._v(" Modo offline ")])])])])}],n=a(o,i,l,!1,null,null,null,null);const c=n.exports;export{c as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  data() {
+    return {
+      loading_submit: false,
+      resource: "offline-configurations",
+      errors: {},
+      form: {}
+    };
+  },
+  async created() {
+    await this.initForm();
+    await this.$http.get(`/${this.resource}/record`).then((response) => {
+      if (response.data !== "")
+        this.form = response.data.data;
+    });
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        is_client: false,
+        token_server: null,
+        url_server: null
+      };
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_vm._m(0), _c("div", { staticClass: "card tab-content-default row-new" }, [_c("div", { staticClass: "card-body" }, [_c("form", { attrs: { "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Activar modo offline")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.is_client } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, model: { value: _vm.form.is_client, callback: function($$v) {
+    _vm.$set(_vm.form, "is_client", $$v);
+  }, expression: "form.is_client" } }), _vm.errors.is_client ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.is_client[0]) } }) : _vm._e()], 1)])]), _vm.form.is_client ? _c("div", { staticClass: "row mt-4" }, [_c("div", { staticClass: "col-md-6" }, [_c("label", { staticClass: "control-label" }, [_vm._v("URL Servidor")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.url_server } }, [_c("el-input", { model: { value: _vm.form.url_server, callback: function($$v) {
+    _vm.$set(_vm.form, "url_server", $$v);
+  }, expression: "form.url_server" } }), _vm.errors.url_server ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.url_server[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Token Servidor")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.token_server } }, [_c("el-input", { model: { value: _vm.form.token_server, callback: function($$v) {
+    _vm.$set(_vm.form, "token_server", $$v);
+  }, expression: "form.token_server" } }), _vm.errors.token_server ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.token_server[0]) } }) : _vm._e()], 1)])]) : _vm._e(), _c("div", { staticClass: "form-actions text-end pt-2" }, [_c("el-button", { attrs: { "type": "primary", "native-type": "submit", "loading": _vm.loading_submit } }, [_vm._v("Guardar")])], 1)])])])])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "page-header pr-0" }, [_c("h2", [_c("a", { attrs: { "href": "/dashboard" } }, [_c("i", { staticClass: "fas fa-tachometer-alt" })])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(" Modo offline ")])])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

@@ -1,1 +1,362 @@
-import{h as l}from"./index-9013fab9.js";import{q as o}from"./base-f17dfd72.js";import{a as c}from"./vuex-5d38ee4a.js";import{n}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import{V as d}from"./variation_chips-24466956.js";import{i as h}from"./item-variations-4a4d39d0.js";const m={props:{warehouseId:{default:null,required:!1}},data(){return{resource:"advanced-items-search",errors:{},item_id:null,loading_search:!1,all_items:[],items:[]}},created(){this.initData(),this.events()},methods:{events(){},async initData(a=null){const e=a?`warehouse_id=${a}`:"";await this.$http.get(`/${this.resource}?${e}`).then(t=>{this.all_items=t.data.items,this.initItems()})},changeItem(){this.setItem(this.item_id)},setItem(a){this.$emit("eventSetItemId",a)},cleanItemId(){this.item_id=null},async searchRemoteItems(a){if(a.length>2){this.loading_search=!0;let e=`search_value=${a}&warehouse_id=${this.warehouseId}`;await this.$http.get(`/${this.resource}?${e}`).then(t=>{this.items=t.data.items,this.items.length==0&&this.initItems()}).then(()=>{this.loading_search=!1})}else await this.initItems()},initItems(){this.items=this.all_items}}};var u=function(){var e=this,t=e._self._c;return t("div",[t("label",{staticClass:"control-label"},[e._v(" Producto "),t("el-tooltip",{staticClass:"item",attrs:{content:"Escribir al menos 3 caracteres para iniciar la b\xFAsqueda",effect:"dark",placement:"top-start"}},[t("i",{staticClass:"fa fa-info-circle"})])],1),t("el-select",{attrs:{loading:e.loading_search,"remote-method":e.searchRemoteItems,filterable:"",placeholder:"Buscar",remote:""},on:{change:e.changeItem},model:{value:e.item_id,callback:function(s){e.item_id=s},expression:"item_id"}},e._l(e.items,function(s){return t("el-option",{key:s.id,attrs:{label:s.full_description,value:s.id}})}),1),e.errors.item_id?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.item_id[0])}}):e._e()],1)},f=[],p=n(m,u,f,!1,null,null,null,null);const g=p.exports,v={mixins:[h],components:{AdvancedItemsSearch:g,VariationChips:d},props:{resource:String},data(){return{loading_submit:!1,columns:[],records:[],headers:headers_token,document_types:[],pagination:{},search:{},totals:{},establishment:null,warehouses:[],items:[],form:{},pickerOptionsDates:{disabledDate:a=>(a=l(a).format("YYYY-MM-DD"),this.form.date_start>a)},load_warehouses:!1,showLeftShadow:!1,showRightShadow:!1}},created(){this.initForm(),this.events()},computed:{...c(["config"]),isEnabledAdvancedRecordsSearch:function(){return _.isEmpty(this.config)?!1:this.config.enabled_advanced_records_search}},async mounted(){this.isEnabledAdvancedRecordsSearch?this.getFilters():(await this.$http.get(`/${this.resource}/filter`).then(a=>{this.warehouses=a.data.warehouses}),this.warehouses.length>0&&(_.find(this.warehouses,{id:"all"})?this.form.warehouse_id="all":this.form.warehouse_id=_.head(this.warehouses).id,await this.changeWarehouse())),this.$nextTick(()=>{const a=this.$refs.scrollContainer;a&&(a.addEventListener("scroll",this.checkScrollShadows),this.checkScrollShadows())})},methods:{async searchRemoteItems(a){if(a.length>2){this.loading_search=!0;const e={input:a};await this.$http.get("/items/search-items-kardex",{params:e}).then(t=>{this.items=t.data.items,this.items.length==0&&(this.items=[])})}},checkScrollShadows(){const a=this.$refs.scrollContainer;if(!a)return;const e=a.scrollLeft,t=a.scrollWidth-a.clientWidth-e;this.showLeftShadow=e>1,this.showRightShadow=t>1},changeWarehouseAdvancedSearch(){this.form.item_id=null,this.$refs.advanced_items_search.cleanItemId(),this.$refs.advanced_items_search.initData(this.form.warehouse_id)},async getFilters(){await this.$http.get(`/${this.resource}/filter`).then(a=>{this.warehouses=a.data.warehouses,this.setWarehouseId()}).then(()=>{this.load_warehouses=!0})},setWarehouseId(){if(this.warehouses.length>0){const a="all",e=_.find(this.warehouses,{id:a});this.form.warehouse_id=_.isEmpty(e)?_.head(this.warehouses).id:a}},async getCurrentWarehouse(){await this.$http.get("/general-get-current-warehouse").then(a=>{this.form.warehouse_id=a.data.id})},initForm(){this.form={warehouse_id:"all",item_id:null,date_start:null,date_end:null}},setItemId(a){this.form.item_id=a},changeItem(a){const e=this.items.find(t=>t.id===a);e&&e.variations_count>0&&(this.form.item_id=null,this.expanded_parent_ids.includes(e.id)||this.expanded_parent_ids.push(e.id),this.$nextTick(()=>{this.$refs.selectSearchNormal.visible=!0}))},events(){this.$eventHub.$on("reloadData",()=>{this.getRecords()})},async changeWarehouse(){this.items=[],this.form.item_id=null,await this.$http.get(`/${this.resource}/filter_by_warehouse/${this.form.warehouse_id}`).then(a=>{this.items=a.data.items})},changeDisabledDates(){this.form.date_end<this.form.date_start&&(this.form.date_end=this.form.date_start)},async clickDownload(a){if(!this.form.item_id)return this.$message.error("El producto es obligatorio");let e=o.stringify({...this.form});await this.$http.get(`/${this.resource}/${a}/?${e}`,{responseType:"blob"}).then(async t=>{if((t.headers["content-type"]||"").includes("application/json")){const i=JSON.parse(await t.data.text());this.$message.success(i.message)}else{const i=window.URL.createObjectURL(t.data);window.open(i,"_blank")}}).catch(async t=>{let s="Ocurri\xF3 un error al generar el reporte";if(t.response&&t.response.data&&typeof t.response.data.text=="function")try{s=JSON.parse(await t.response.data.text()).message||s}catch{}this.$message.error(s)})},customIndex(a){return this.pagination.per_page*(this.pagination.current_page-1)+a+1},async getRecordsByFilter(){if(!this.form.item_id)return this.$message.error("El producto es obligatorio");this.loading_submit=!0,await this.getRecords(),this.loading_submit=!1},async getRecords(){this.$eventHub.$emit("emitItemID",this.form.item_id),this.records=[],await this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then(a=>{this.records=a.data.data,console.log(a.data.data),this.pagination=a.data.meta,this.pagination.per_page=parseInt(a.data.meta.per_page),this.loading_submit=!1})},getQueryParameters(){return o.stringify({page:this.pagination.current_page,limit:this.limit,...this.form})}}};var w=function(){var e=this,t=e._self._c;return t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-12 col-lg-12 col-xl-12"},[t("div",{staticClass:"row mt-2 mx-1"},[e.isEnabledAdvancedRecordsSearch?[t("div",{staticClass:"col-md-6"},[t("label",{staticClass:"control-label"},[e._v("Almac\xE9n")]),t("el-select",{on:{change:e.changeWarehouseAdvancedSearch},model:{value:e.form.warehouse_id,callback:function(s){e.$set(e.form,"warehouse_id",s)},expression:"form.warehouse_id"}},e._l(e.warehouses,function(s){return t("el-option",{key:s.id,attrs:{value:s.id,label:s.name}})}),1)],1),e.load_warehouses?t("div",{staticClass:"col-md-6"},[t("advanced-items-search",{ref:"advanced_items_search",attrs:{"warehouse-id":e.form.warehouse_id},on:{eventSetItemId:e.setItemId}})],1):e._e()]:[t("div",{staticClass:"col-md-6 form-modern"},[t("label",{staticClass:"control-label"},[e._v("Almac\xE9n")]),t("el-select",{on:{change:e.changeWarehouse},model:{value:e.form.warehouse_id,callback:function(s){e.$set(e.form,"warehouse_id",s)},expression:"form.warehouse_id"}},e._l(e.warehouses,function(s){return t("el-option",{key:s.id,attrs:{value:s.id,label:s.name}})}),1)],1),t("div",{staticClass:"col-md-6 form-modern"},[t("label",{staticClass:"control-label"},[e._v("Producto")]),t("el-select",{ref:"selectSearchNormal",attrs:{filterable:"",remote:"",placeholder:"Ingresar nombre del producto","popper-class":"el-select-items","remote-method":e.searchRemoteItems,loading:e.loading},on:{change:e.changeItem},model:{value:e.form.item_id,callback:function(s){e.$set(e.form,"item_id",s)},expression:"form.item_id"}},[e._l(e.items,function(s){return[t("el-option",{key:s.id,attrs:{label:s.full_description,value:s.id}},[s.variations_count>0?t("div",{staticClass:"d-flex align-items-center justify-content-between",on:{click:function(i){return i.stopPropagation(),e.toggleExpandVariations(s)}}},[t("span",[e._v(" "+e._s(s.full_description)+" "),t("el-tag",{attrs:{type:"info"}},[e._v(e._s(s.variations_count)+" variaciones")])],1),t("span",{staticClass:"d-flex align-items-center"},[t("small",{staticClass:"me-2"},[e._v("Stock en variaciones: "+e._s(e.formatVariationStock(e.variationsTotalStock(s))))]),t("i",{class:e.expanded_parent_ids.includes(s.id)?"el-icon-arrow-up":"el-icon-arrow-down"})])]):e._e()]),s.variations_count>0&&e.expanded_parent_ids.includes(s.id)?[e._l(e.variationGroups(s),function(i){return[i.name?t("div",{key:"variation-group-"+s.id+"-"+i.key,staticClass:"variation-group-header"},[i.color?t("span",{staticClass:"variation-group-header__dot",style:{background:i.color}}):e._e(),t("span",{staticClass:"variation-group-header__name"},[e._v(e._s(i.name))]),t("small",[e._v(e._s(e.formatVariationStock(i.stock))+" en stock")])]):e._e(),e._l(i.variations,function(r){return t("el-option",{key:"variation-"+r.id,staticClass:"variation-child-option",attrs:{label:r.description,value:r.id}},[t("div",{staticClass:"d-flex align-items-center justify-content-between"},[t("span",{staticClass:"d-flex align-items-center"},[r.rest_attributes.length?t("variation-chips",{attrs:{attributes:r.rest_attributes}}):[e._v(e._s(r.variation_label||r.description))],t("small",{staticClass:"text-soft ms-2"},[e._v(e._s(r.internal_id)),r.barcode?[e._v(" \xB7 "+e._s(r.barcode))]:e._e()],2)],2),t("span",{staticClass:"text-end variation-child-option__price"},[e._v(" Stock: "+e._s(e.formatVariationStock(r.stock))+" ")])])])})]})]:e._e()]})],2)],1)],t("div",{staticClass:"col-md-3 form-modern"},[t("label",{staticClass:"control-label"},[e._v("Fecha inicio")]),t("el-date-picker",{attrs:{type:"date","value-format":"yyyy-MM-dd",format:"dd/MM/yyyy",clearable:!0},on:{change:e.changeDisabledDates},model:{value:e.form.date_start,callback:function(s){e.$set(e.form,"date_start",s)},expression:"form.date_start"}})],1),t("div",{staticClass:"col-md-3 form-modern"},[t("label",{staticClass:"control-label"},[e._v("Fecha t\xE9rmino")]),t("el-date-picker",{attrs:{type:"date","picker-options":e.pickerOptionsDates,"value-format":"yyyy-MM-dd",format:"dd/MM/yyyy",clearable:!0},model:{value:e.form.date_end,callback:function(s){e.$set(e.form,"date_end",s)},expression:"form.date_end"}})],1),t("div",{staticClass:"col-md-6",staticStyle:{"margin-top":"29px"}},[t("el-button",{attrs:{type:"primary",loading:e.loading_submit,icon:"el-icon-search"},on:{click:function(s){return s.preventDefault(),e.getRecordsByFilter.apply(null,arguments)}}},[e._v("Buscar ")]),e.records.length>0?[t("el-button",{staticClass:"me-2",attrs:{type:"danger",icon:"el-icon-tickets"},on:{click:function(s){return s.preventDefault(),e.clickDownload("pdf")}}},[e._v("Exportar PDF ")]),t("el-button",{attrs:{type:"success"},on:{click:function(s){return s.preventDefault(),e.clickDownload("excel")}}},[t("i",{staticClass:"fa fa-file-excel"}),e._v(" Exportar Excel ")]),e._m(0)]:e._e()],2)],2),t("div",{staticClass:"row mt-1 mb-4"})]),t("div",{staticClass:"col-md-12 position-relative"},[t("div",{directives:[{name:"show",rawName:"v-show",value:e.showLeftShadow,expression:"showLeftShadow"}],staticClass:"scroll-shadow shadow-left"}),t("div",{directives:[{name:"show",rawName:"v-show",value:e.showRightShadow,expression:"showRightShadow"}],staticClass:"scroll-shadow shadow-right"}),t("div",{ref:"scrollContainer",staticClass:"table-responsive"},[t("table",{staticClass:"table"},[t("thead",[e._t("heading")],2),t("tbody",[e._l(e.records,function(s,i){return e._t("default",null,{row:s,index:e.customIndex(i)})})],2)]),t("div",[t("el-pagination",{attrs:{layout:"total, prev, pager, next",total:e.pagination.total,"current-page":e.pagination.current_page,"page-size":e.pagination.per_page},on:{"current-change":e.getRecords,"update:currentPage":function(s){return e.$set(e.pagination,"current_page",s)},"update:current-page":function(s){return e.$set(e.pagination,"current_page",s)}}})],1)])])])},b=[function(){var a=this,e=a._self._c;return e("p",{staticClass:"text-danger"},[e("b",[a._v("NOTA:")]),a._v(" Las descarga de los reportes corresponden a su almac\xE9n asignado.")])}],y=n(v,w,b,!1,null,null,null,null);const $=y.exports;export{$ as D};
+import { h as hooks } from "./index-9013fab9.js";
+import { q as queryString } from "./base-f17dfd72.js";
+import { a as mapState } from "./vuex-5d38ee4a.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import { V as VariationChips } from "./variation_chips-24466956.js";
+import { i as itemVariations } from "./item-variations-4a4d39d0.js";
+const _sfc_main$1 = {
+  props: {
+    warehouseId: {
+      default: null,
+      required: false
+    }
+  },
+  data() {
+    return {
+      resource: "advanced-items-search",
+      errors: {},
+      item_id: null,
+      loading_search: false,
+      all_items: [],
+      items: []
+    };
+  },
+  created() {
+    this.initData();
+    this.events();
+  },
+  methods: {
+    events() {
+    },
+    async initData(warehouse_id = null) {
+      const parameters = warehouse_id ? `warehouse_id=${warehouse_id}` : "";
+      await this.$http.get(`/${this.resource}?${parameters}`).then((response) => {
+        this.all_items = response.data.items;
+        this.initItems();
+      });
+    },
+    changeItem() {
+      this.setItem(this.item_id);
+    },
+    setItem(item_id) {
+      this.$emit("eventSetItemId", item_id);
+    },
+    cleanItemId() {
+      this.item_id = null;
+    },
+    async searchRemoteItems(input) {
+      if (input.length > 2) {
+        this.loading_search = true;
+        let parameters = `search_value=${input}&warehouse_id=${this.warehouseId}`;
+        await this.$http.get(`/${this.resource}?${parameters}`).then((response) => {
+          this.items = response.data.items;
+          if (this.items.length == 0) {
+            this.initItems();
+          }
+        }).then(() => {
+          this.loading_search = false;
+        });
+      } else {
+        await this.initItems();
+      }
+    },
+    initItems() {
+      this.items = this.all_items;
+    }
+  }
+};
+var _sfc_render$1 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("label", { staticClass: "control-label" }, [_vm._v(" Producto "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Escribir al menos 3 caracteres para iniciar la búsqueda", "effect": "dark", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("el-select", { attrs: { "loading": _vm.loading_search, "remote-method": _vm.searchRemoteItems, "filterable": "", "placeholder": "Buscar", "remote": "" }, on: { "change": _vm.changeItem }, model: { value: _vm.item_id, callback: function($$v) {
+    _vm.item_id = $$v;
+  }, expression: "item_id" } }, _vm._l(_vm.items, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.full_description, "value": option.id } });
+  }), 1), _vm.errors.item_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.item_id[0]) } }) : _vm._e()], 1);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const AdvancedItemsSearch = __component__$1.exports;
+const _sfc_main = {
+  mixins: [itemVariations],
+  components: { AdvancedItemsSearch, VariationChips },
+  props: {
+    resource: String
+  },
+  data() {
+    return {
+      loading_submit: false,
+      columns: [],
+      records: [],
+      headers: headers_token,
+      document_types: [],
+      pagination: {},
+      search: {},
+      totals: {},
+      establishment: null,
+      warehouses: [],
+      items: [],
+      form: {},
+      pickerOptionsDates: {
+        disabledDate: (time) => {
+          time = hooks(time).format("YYYY-MM-DD");
+          return this.form.date_start > time;
+        }
+      },
+      load_warehouses: false,
+      showLeftShadow: false,
+      showRightShadow: false
+    };
+  },
+  created() {
+    this.initForm();
+    this.events();
+  },
+  computed: {
+    ...mapState([
+      "config"
+    ]),
+    isEnabledAdvancedRecordsSearch: function() {
+      return !_.isEmpty(this.config) ? this.config.enabled_advanced_records_search : false;
+    }
+  },
+  async mounted() {
+    if (!this.isEnabledAdvancedRecordsSearch) {
+      await this.$http.get(`/${this.resource}/filter`).then((response) => {
+        this.warehouses = response.data.warehouses;
+      });
+      if (this.warehouses.length > 0) {
+        const war = _.find(this.warehouses, { "id": "all" });
+        if (war) {
+          this.form.warehouse_id = "all";
+        } else {
+          this.form.warehouse_id = _.head(this.warehouses).id;
+        }
+        await this.changeWarehouse();
+      }
+    } else {
+      this.getFilters();
+    }
+    this.$nextTick(() => {
+      const el = this.$refs.scrollContainer;
+      if (el) {
+        el.addEventListener("scroll", this.checkScrollShadows);
+        this.checkScrollShadows();
+      }
+    });
+  },
+  methods: {
+    async searchRemoteItems(input) {
+      if (input.length > 2) {
+        this.loading_search = true;
+        const params = {
+          input
+        };
+        await this.$http.get(`/items/search-items-kardex`, { params }).then((response) => {
+          this.items = response.data.items;
+          if (this.items.length == 0) {
+            this.items = [];
+          }
+        });
+      }
+    },
+    checkScrollShadows() {
+      const el = this.$refs.scrollContainer;
+      if (!el)
+        return;
+      const scrollLeft = el.scrollLeft;
+      const scrollRight = el.scrollWidth - el.clientWidth - scrollLeft;
+      this.showLeftShadow = scrollLeft > 1;
+      this.showRightShadow = scrollRight > 1;
+    },
+    changeWarehouseAdvancedSearch() {
+      this.form.item_id = null;
+      this.$refs.advanced_items_search.cleanItemId();
+      this.$refs.advanced_items_search.initData(this.form.warehouse_id);
+    },
+    async getFilters() {
+      await this.$http.get(`/${this.resource}/filter`).then((response) => {
+        this.warehouses = response.data.warehouses;
+        this.setWarehouseId();
+      }).then(() => {
+        this.load_warehouses = true;
+      });
+    },
+    setWarehouseId() {
+      if (this.warehouses.length > 0) {
+        const all_filter_id = "all";
+        const warehouse = _.find(this.warehouses, { "id": all_filter_id });
+        this.form.warehouse_id = !_.isEmpty(warehouse) ? all_filter_id : _.head(this.warehouses).id;
+      }
+    },
+    async getCurrentWarehouse() {
+      await this.$http.get(`/general-get-current-warehouse`).then((response) => {
+        this.form.warehouse_id = response.data.id;
+      });
+    },
+    initForm() {
+      this.form = {
+        warehouse_id: "all",
+        item_id: null,
+        date_start: null,
+        date_end: null
+      };
+    },
+    setItemId(item_id) {
+      this.form.item_id = item_id;
+    },
+    changeItem(item_id) {
+      const item = this.items.find((row) => row.id === item_id);
+      if (item && item.variations_count > 0) {
+        this.form.item_id = null;
+        if (!this.expanded_parent_ids.includes(item.id)) {
+          this.expanded_parent_ids.push(item.id);
+        }
+        this.$nextTick(() => {
+          this.$refs.selectSearchNormal.visible = true;
+        });
+      }
+    },
+    events() {
+      this.$eventHub.$on("reloadData", () => {
+        this.getRecords();
+      });
+    },
+    async changeWarehouse() {
+      this.items = [];
+      this.form.item_id = null;
+      await this.$http.get(`/${this.resource}/filter_by_warehouse/${this.form.warehouse_id}`).then((response) => {
+        this.items = response.data.items;
+      });
+    },
+    changeDisabledDates() {
+      if (this.form.date_end < this.form.date_start) {
+        this.form.date_end = this.form.date_start;
+      }
+    },
+    async clickDownload(type) {
+      if (!this.form.item_id) {
+        return this.$message.error("El producto es obligatorio");
+      }
+      let query = queryString.stringify({
+        ...this.form
+      });
+      await this.$http.get(`/${this.resource}/${type}/?${query}`, { responseType: "blob" }).then(async (response) => {
+        const contentType = response.headers["content-type"] || "";
+        if (contentType.includes("application/json")) {
+          const json = JSON.parse(await response.data.text());
+          this.$message.success(json.message);
+        } else {
+          const blobUrl = window.URL.createObjectURL(response.data);
+          window.open(blobUrl, "_blank");
+        }
+      }).catch(async (error) => {
+        let message = "Ocurrió un error al generar el reporte";
+        if (error.response && error.response.data && typeof error.response.data.text === "function") {
+          try {
+            message = JSON.parse(await error.response.data.text()).message || message;
+          } catch (e) {
+          }
+        }
+        this.$message.error(message);
+      });
+    },
+    customIndex(index) {
+      return this.pagination.per_page * (this.pagination.current_page - 1) + index + 1;
+    },
+    async getRecordsByFilter() {
+      if (!this.form.item_id) {
+        return this.$message.error("El producto es obligatorio");
+      }
+      this.loading_submit = true;
+      await this.getRecords();
+      this.loading_submit = false;
+    },
+    async getRecords() {
+      this.$eventHub.$emit("emitItemID", this.form.item_id);
+      this.records = [];
+      await this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then((response) => {
+        this.records = response.data.data;
+        console.log(response.data.data);
+        this.pagination = response.data.meta;
+        this.pagination.per_page = parseInt(response.data.meta.per_page);
+        this.loading_submit = false;
+      });
+    },
+    getQueryParameters() {
+      return queryString.stringify({
+        page: this.pagination.current_page,
+        limit: this.limit,
+        ...this.form
+      });
+    }
+  }
+};
+var _sfc_render = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12 col-lg-12 col-xl-12" }, [_c("div", { staticClass: "row mt-2 mx-1" }, [_vm.isEnabledAdvancedRecordsSearch ? [_c("div", { staticClass: "col-md-6" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Almacén")]), _c("el-select", { on: { "change": _vm.changeWarehouseAdvancedSearch }, model: { value: _vm.form.warehouse_id, callback: function($$v) {
+    _vm.$set(_vm.form, "warehouse_id", $$v);
+  }, expression: "form.warehouse_id" } }, _vm._l(_vm.warehouses, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.name } });
+  }), 1)], 1), _vm.load_warehouses ? _c("div", { staticClass: "col-md-6" }, [_c("advanced-items-search", { ref: "advanced_items_search", attrs: { "warehouse-id": _vm.form.warehouse_id }, on: { "eventSetItemId": _vm.setItemId } })], 1) : _vm._e()] : [_c("div", { staticClass: "col-md-6 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Almacén")]), _c("el-select", { on: { "change": _vm.changeWarehouse }, model: { value: _vm.form.warehouse_id, callback: function($$v) {
+    _vm.$set(_vm.form, "warehouse_id", $$v);
+  }, expression: "form.warehouse_id" } }, _vm._l(_vm.warehouses, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.name } });
+  }), 1)], 1), _c("div", { staticClass: "col-md-6 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Producto")]), _c("el-select", { ref: "selectSearchNormal", attrs: { "filterable": "", "remote": "", "placeholder": "Ingresar nombre del producto", "popper-class": "el-select-items", "remote-method": _vm.searchRemoteItems, "loading": _vm.loading }, on: { "change": _vm.changeItem }, model: { value: _vm.form.item_id, callback: function($$v) {
+    _vm.$set(_vm.form, "item_id", $$v);
+  }, expression: "form.item_id" } }, [_vm._l(_vm.items, function(item) {
+    return [_c("el-option", { key: item.id, attrs: { "label": item.full_description, "value": item.id } }, [item.variations_count > 0 ? _c("div", { staticClass: "d-flex align-items-center justify-content-between", on: { "click": function($event) {
+      $event.stopPropagation();
+      return _vm.toggleExpandVariations(item);
+    } } }, [_c("span", [_vm._v(" " + _vm._s(item.full_description) + " "), _c("el-tag", { attrs: { "type": "info" } }, [_vm._v(_vm._s(item.variations_count) + " variaciones")])], 1), _c("span", { staticClass: "d-flex align-items-center" }, [_c("small", { staticClass: "me-2" }, [_vm._v("Stock en variaciones: " + _vm._s(_vm.formatVariationStock(_vm.variationsTotalStock(item))))]), _c("i", { class: _vm.expanded_parent_ids.includes(item.id) ? "el-icon-arrow-up" : "el-icon-arrow-down" })])]) : _vm._e()]), item.variations_count > 0 && _vm.expanded_parent_ids.includes(item.id) ? [_vm._l(_vm.variationGroups(item), function(group) {
+      return [group.name ? _c("div", { key: "variation-group-" + item.id + "-" + group.key, staticClass: "variation-group-header" }, [group.color ? _c("span", { staticClass: "variation-group-header__dot", style: { background: group.color } }) : _vm._e(), _c("span", { staticClass: "variation-group-header__name" }, [_vm._v(_vm._s(group.name))]), _c("small", [_vm._v(_vm._s(_vm.formatVariationStock(group.stock)) + " en stock")])]) : _vm._e(), _vm._l(group.variations, function(variation) {
+        return _c("el-option", { key: "variation-" + variation.id, staticClass: "variation-child-option", attrs: { "label": variation.description, "value": variation.id } }, [_c("div", { staticClass: "d-flex align-items-center justify-content-between" }, [_c("span", { staticClass: "d-flex align-items-center" }, [variation.rest_attributes.length ? _c("variation-chips", { attrs: { "attributes": variation.rest_attributes } }) : [_vm._v(_vm._s(variation.variation_label || variation.description))], _c("small", { staticClass: "text-soft ms-2" }, [_vm._v(_vm._s(variation.internal_id)), variation.barcode ? [_vm._v(" · " + _vm._s(variation.barcode))] : _vm._e()], 2)], 2), _c("span", { staticClass: "text-end variation-child-option__price" }, [_vm._v(" Stock: " + _vm._s(_vm.formatVariationStock(variation.stock)) + " ")])])]);
+      })];
+    })] : _vm._e()];
+  })], 2)], 1)], _c("div", { staticClass: "col-md-3 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha inicio")]), _c("el-date-picker", { attrs: { "type": "date", "value-format": "yyyy-MM-dd", "format": "dd/MM/yyyy", "clearable": true }, on: { "change": _vm.changeDisabledDates }, model: { value: _vm.form.date_start, callback: function($$v) {
+    _vm.$set(_vm.form, "date_start", $$v);
+  }, expression: "form.date_start" } })], 1), _c("div", { staticClass: "col-md-3 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha término")]), _c("el-date-picker", { attrs: { "type": "date", "picker-options": _vm.pickerOptionsDates, "value-format": "yyyy-MM-dd", "format": "dd/MM/yyyy", "clearable": true }, model: { value: _vm.form.date_end, callback: function($$v) {
+    _vm.$set(_vm.form, "date_end", $$v);
+  }, expression: "form.date_end" } })], 1), _c("div", { staticClass: "col-md-6", staticStyle: { "margin-top": "29px" } }, [_c("el-button", { attrs: { "type": "primary", "loading": _vm.loading_submit, "icon": "el-icon-search" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.getRecordsByFilter.apply(null, arguments);
+  } } }, [_vm._v("Buscar ")]), _vm.records.length > 0 ? [_c("el-button", { staticClass: "me-2", attrs: { "type": "danger", "icon": "el-icon-tickets" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickDownload("pdf");
+  } } }, [_vm._v("Exportar PDF ")]), _c("el-button", { attrs: { "type": "success" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickDownload("excel");
+  } } }, [_c("i", { staticClass: "fa fa-file-excel" }), _vm._v(" Exportar Excel ")]), _vm._m(0)] : _vm._e()], 2)], 2), _c("div", { staticClass: "row mt-1 mb-4" })]), _c("div", { staticClass: "col-md-12 position-relative" }, [_c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.showLeftShadow, expression: "showLeftShadow" }], staticClass: "scroll-shadow shadow-left" }), _c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.showRightShadow, expression: "showRightShadow" }], staticClass: "scroll-shadow shadow-right" }), _c("div", { ref: "scrollContainer", staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_c("thead", [_vm._t("heading")], 2), _c("tbody", [_vm._l(_vm.records, function(row, index) {
+    return _vm._t("default", null, { "row": row, "index": _vm.customIndex(index) });
+  })], 2)]), _c("div", [_c("el-pagination", { attrs: { "layout": "total, prev, pager, next", "total": _vm.pagination.total, "current-page": _vm.pagination.current_page, "page-size": _vm.pagination.per_page }, on: { "current-change": _vm.getRecords, "update:currentPage": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  }, "update:current-page": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  } } })], 1)])])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("p", { staticClass: "text-danger" }, [_c("b", [_vm._v("NOTA:")]), _vm._v(" Las descarga de los reportes corresponden a su almacén asignado.")]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const DataTable = __component__.exports;
+export {
+  DataTable as D
+};

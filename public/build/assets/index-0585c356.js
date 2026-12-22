@@ -1,1 +1,152 @@
-import{n as i}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import{D as n}from"./DataTable-c4d8a66f.js";import{d as l}from"./deletable-6ac5d5f2.js";import"./base-f17dfd72.js";import"./search-debounce-e1e33ec1.js";import"./vue-clipboard-4d1accef.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";import"./index-9013fab9.js";const c={props:["showDialog","recordId"],data(){return{loading_submit:!1,titleDialog:null,resource:"zones",errors:{},form:{}}},created(){this.initForm()},methods:{initForm(){this.errors={},this.form={id:null,name:null}},create(){this.titleDialog=this.recordId?"Editar Zona":"Nueva Zona",this.recordId&&this.$http.get(`/${this.resource}/record/${this.recordId}`).then(e=>{this.form=e.data})},submit(){this.loading_submit=!0,this.$http.post(`${this.resource}`,this.form).then(e=>{e.data.success?(this.$message.success(e.data.message),this.$eventHub.$emit("reloadData"),this.close()):this.$message.error(e.data.message)}).catch(e=>{e.response.status===422?this.errors=e.response.data:console.log(e.response)}).then(()=>{this.loading_submit=!1})},close(){this.$emit("update:showDialog",!1),this.initForm()}}};var d=function(){var t=this,s=t._self._c;return s("el-dialog",{attrs:{title:t.titleDialog,visible:t.showDialog},on:{close:t.close,open:t.create}},[s("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(a){return a.preventDefault(),t.submit.apply(null,arguments)}}},[s("div",{staticClass:"form-body"},[s("div",{staticClass:"row"},[s("div",{staticClass:"col-md-12"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.name}},[s("label",{staticClass:"control-label"},[t._v("Nombre")]),s("el-input",{model:{value:t.form.name,callback:function(a){t.$set(t.form,"name",a)},expression:"form.name"}}),t.errors.name?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.name[0])}}):t._e()],1)])])])]),s("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[s("el-button",{staticClass:"second-buton",on:{click:function(a){return a.preventDefault(),t.close()}}},[t._v("Cancelar")]),s("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Guardar")])],1)])},u=[],h=i(c,d,u,!1,null,null,null,null);const m=h.exports,f={mixins:[l],components:{DataTable:n,CategoryForm:m},data(){return{title:null,showDialog:!1,resource:"zones",recordId:null}},created(){this.title="Zonas"},methods:{clickCreate(e=null){this.recordId=e,this.showDialog=!0},clickDelete(e){this.destroy(`/${this.resource}/${e}`).then(()=>this.$eventHub.$emit("reloadData"))}}};var p=function(){var t=this,s=t._self._c;return s("div",[s("div",{staticClass:"page-header pr-0"},[t._m(0),s("ol",{staticClass:"breadcrumbs"},[s("li",{staticClass:"active"},[s("span",[t._v(t._s(t.title))])])]),s("div",{staticClass:"right-wrapper pull-right"},[s("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickCreate()}}},[s("i",{staticClass:"fa fa-plus-circle"}),t._v(" Nuevo")])])]),s("div",{staticClass:"card mb-0"},[s("div",{staticClass:"card-header bg-info"},[s("h3",{staticClass:"my-0"},[t._v("Listado de "+t._s(t.title))])]),s("div",{staticClass:"card-body"},[s("data-table",{attrs:{resource:t.resource},scopedSlots:t._u([{key:"default",fn:function({index:a,row:o}){return s("tr",{},[s("td",[t._v(t._s(a))]),s("td",[t._v(t._s(o.name))]),s("td",{staticClass:"text-end"},[s("button",{staticClass:"btn btn-xs btn-info btn-shad me-1",attrs:{type:"button"},on:{click:function(r){return r.preventDefault(),t.clickCreate(o.id)}}},[s("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[s("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),s("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),s("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"}}),s("path",{attrs:{d:"M16 5l3 3"}})])]),s("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{type:"button"},on:{click:function(r){return r.preventDefault(),t.clickDelete(o.id)}}},[s("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[s("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),s("path",{attrs:{d:"M4 7l16 0"}}),s("path",{attrs:{d:"M10 11l0 6"}}),s("path",{attrs:{d:"M14 11l0 6"}}),s("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),s("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}}])},[s("tr",{attrs:{slot:"heading"},slot:"heading"},[s("th",[t._v("#")]),s("th",[t._v("Nombre")]),s("th",{staticClass:"text-end"},[t._v("Acciones")])]),s("tr")])],1),s("category-form",{attrs:{showDialog:t.showDialog,recordId:t.recordId},on:{"update:showDialog":function(a){t.showDialog=a},"update:show-dialog":function(a){t.showDialog=a}}})],1)])},v=[function(){var e=this,t=e._self._c;return t("h2",[t("a",{attrs:{href:"/dashboard"}},[t("i",{staticClass:"fas fa-tachometer-alt"})])])}],_=i(f,p,v,!1,null,null,null,null);const b=_.exports;export{b as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import { D as DataTable } from "./DataTable-c4d8a66f.js";
+import { d as deletable } from "./deletable-6ac5d5f2.js";
+import "./base-f17dfd72.js";
+import "./search-debounce-e1e33ec1.js";
+import "./vue-clipboard-4d1accef.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+import "./index-9013fab9.js";
+const _sfc_main$1 = {
+  props: ["showDialog", "recordId"],
+  data() {
+    return {
+      loading_submit: false,
+      titleDialog: null,
+      resource: "zones",
+      errors: {},
+      form: {}
+    };
+  },
+  created() {
+    this.initForm();
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        id: null,
+        name: null
+      };
+    },
+    create() {
+      this.titleDialog = this.recordId ? "Editar Zona" : "Nueva Zona";
+      if (this.recordId) {
+        this.$http.get(`/${this.resource}/record/${this.recordId}`).then((response) => {
+          this.form = response.data;
+        });
+      }
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.$eventHub.$emit("reloadData");
+          this.close();
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error.response);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    }
+  }
+};
+var _sfc_render$1 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog }, on: { "close": _vm.close, "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.name } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombre")]), _c("el-input", { model: { value: _vm.form.name, callback: function($$v) {
+    _vm.$set(_vm.form, "name", $$v);
+  }, expression: "form.name" } }), _vm.errors.name ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.name[0]) } }) : _vm._e()], 1)])])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Guardar")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const CategoryForm = __component__$1.exports;
+const _sfc_main = {
+  mixins: [deletable],
+  components: { DataTable, CategoryForm },
+  data() {
+    return {
+      title: null,
+      showDialog: false,
+      resource: "zones",
+      recordId: null
+    };
+  },
+  created() {
+    this.title = "Zonas";
+  },
+  methods: {
+    clickCreate(recordId = null) {
+      this.recordId = recordId;
+      this.showDialog = true;
+    },
+    clickDelete(id) {
+      this.destroy(`/${this.resource}/${id}`).then(
+        () => this.$eventHub.$emit("reloadData")
+      );
+    }
+  }
+};
+var _sfc_render = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pr-0" }, [_vm._m(0), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(_vm._s(_vm.title))])])]), _c("div", { staticClass: "right-wrapper pull-right" }, [_c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickCreate();
+  } } }, [_c("i", { staticClass: "fa fa-plus-circle" }), _vm._v(" Nuevo")])])]), _c("div", { staticClass: "card mb-0" }, [_c("div", { staticClass: "card-header bg-info" }, [_c("h3", { staticClass: "my-0" }, [_vm._v("Listado de " + _vm._s(_vm.title))])]), _c("div", { staticClass: "card-body" }, [_c("data-table", { attrs: { "resource": _vm.resource }, scopedSlots: _vm._u([{ key: "default", fn: function({ index: index2, row }) {
+    return _c("tr", {}, [_c("td", [_vm._v(_vm._s(index2))]), _c("td", [_vm._v(_vm._s(row.name))]), _c("td", { staticClass: "text-end" }, [_c("button", { staticClass: "btn btn-xs btn-info btn-shad me-1", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCreate(row.id);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })])]), _c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDelete(row.id);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  } }]) }, [_c("tr", { attrs: { "slot": "heading" }, slot: "heading" }, [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Nombre")]), _c("th", { staticClass: "text-end" }, [_vm._v("Acciones")])]), _c("tr")])], 1), _c("category-form", { attrs: { "showDialog": _vm.showDialog, "recordId": _vm.recordId }, on: { "update:showDialog": function($event) {
+    _vm.showDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialog = $event;
+  } } })], 1)]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("h2", [_c("a", { attrs: { "href": "/dashboard" } }, [_c("i", { staticClass: "fas fa-tachometer-alt" })])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

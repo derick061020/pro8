@@ -1,1 +1,140 @@
-import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import{D as l}from"./DataTable-c4d8a66f.js";import"./base-f17dfd72.js";import"./search-debounce-e1e33ec1.js";import"./vue-clipboard-4d1accef.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";import"./index-9013fab9.js";const n={props:["showDialog","recordId"],data(){return{loading_submit:!1,titleDialog:null,resource:"warehouses",errors:{},form:{}}},created(){this.initForm()},methods:{initForm(){this.errors={},this.form={id:null,description:null}},create(){this.titleDialog=this.recordId?"Editar Almac\xE9n":"Nuevo Almac\xE9n",this.recordId&&this.$http.get(`/${this.resource}/record/${this.recordId}`).then(e=>{this.form=e.data.data})},submit(){this.loading_submit=!0,this.$http.post(`/${this.resource}`,this.form).then(e=>{e.data.success?(this.$message.success(e.data.message),this.$eventHub.$emit("reloadData"),this.close()):this.$message.error(e.data.message)}).catch(e=>{e.response.status===422?this.errors=e.response.data.errors:console.log(e)}).then(()=>{this.loading_submit=!1})},close(){this.$emit("update:showDialog",!1),this.initForm()}}};var c=function(){var t=this,s=t._self._c;return s("el-dialog",{attrs:{title:t.titleDialog,visible:t.showDialog},on:{close:t.close,open:t.create}},[s("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(a){return a.preventDefault(),t.submit.apply(null,arguments)}}},[s("div",{staticClass:"form-body"},[s("div",{staticClass:"row"},[s("div",{staticClass:"col-md-12"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.description}},[s("label",{staticClass:"control-label"},[t._v("Descripci\xF3n")]),s("el-input",{model:{value:t.form.description,callback:function(a){t.$set(t.form,"description",a)},expression:"form.description"}}),t.errors.description?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.description[0])}}):t._e()],1)])])])]),s("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[s("el-button",{staticClass:"second-buton",on:{click:function(a){return a.preventDefault(),t.close()}}},[t._v("Cancelar")]),s("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Aceptar")])],1)])},d=[],u=o(n,c,d,!1,null,null,null,null);const h=u.exports,m={props:["type"],components:{DataTable:l,WarehousesForm:h},data(){return{title:null,showDialog:!1,resource:"warehouses",recordId:null}},created(){this.title="Listado de almacenes"},methods:{clickCreate(e){this.recordId=e,this.showDialog=!0}}};var p=function(){var t=this,s=t._self._c;return s("div",[s("div",{staticClass:"page-header pr-0"},[t._m(0),s("ol",{staticClass:"breadcrumbs"},[s("li",{staticClass:"active"},[s("span",[t._v(t._s(t.title))])])]),s("div",{staticClass:"right-wrapper pull-right"})]),s("div",{staticClass:"card mb-0"},[s("div",{staticClass:"card-header bg-info"},[s("h3",{staticClass:"my-0"},[t._v(t._s(t.title))])]),s("div",{staticClass:"card-body"},[s("data-table",{attrs:{resource:t.resource},scopedSlots:t._u([{key:"default",fn:function({index:a,row:r}){return s("tr",{},[s("td",[t._v(t._s(a))]),s("td",[t._v(t._s(r.description))]),s("td",[t._v(t._s(r.establishment_description))]),s("td",{staticClass:"text-end"},[s("button",{staticClass:"btn btn-xs btn-info btn-shad",attrs:{type:"button"},on:{click:function(i){return i.preventDefault(),t.clickCreate(r.id)}}},[s("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[s("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),s("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),s("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"}}),s("path",{attrs:{d:"M16 5l3 3"}})])])])])}}])},[s("tr",{attrs:{slot:"heading"},slot:"heading"},[s("th",[t._v("#")]),s("th",[t._v("Descripci\xF3n")]),s("th",[t._v("Sucursal")]),s("th",{staticClass:"text-end"},[t._v("Acciones")])]),s("tr")])],1),s("warehouses-form",{attrs:{showDialog:t.showDialog,recordId:t.recordId},on:{"update:showDialog":function(a){t.showDialog=a},"update:show-dialog":function(a){t.showDialog=a}}})],1)])},f=[function(){var e=this,t=e._self._c;return t("h2",[t("a",{attrs:{href:"/dashboard"}},[t("i",{staticClass:"fas fa-tachometer-alt"})])])}],_=o(m,p,f,!1,null,null,null,null);const v=_.exports;export{v as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import { D as DataTable } from "./DataTable-c4d8a66f.js";
+import "./base-f17dfd72.js";
+import "./search-debounce-e1e33ec1.js";
+import "./vue-clipboard-4d1accef.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+import "./index-9013fab9.js";
+const _sfc_main$1 = {
+  props: ["showDialog", "recordId"],
+  data() {
+    return {
+      loading_submit: false,
+      titleDialog: null,
+      resource: "warehouses",
+      errors: {},
+      form: {}
+    };
+  },
+  created() {
+    this.initForm();
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        id: null,
+        description: null
+      };
+    },
+    create() {
+      this.titleDialog = this.recordId ? "Editar Almacén" : "Nuevo Almacén";
+      if (this.recordId) {
+        this.$http.get(`/${this.resource}/record/${this.recordId}`).then((response) => {
+          this.form = response.data.data;
+        });
+      }
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.$eventHub.$emit("reloadData");
+          this.close();
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    }
+  }
+};
+var _sfc_render$1 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog }, on: { "close": _vm.close, "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.description } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Descripción")]), _c("el-input", { model: { value: _vm.form.description, callback: function($$v) {
+    _vm.$set(_vm.form, "description", $$v);
+  }, expression: "form.description" } }), _vm.errors.description ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.description[0]) } }) : _vm._e()], 1)])])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Aceptar")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const WarehousesForm = __component__$1.exports;
+const _sfc_main = {
+  props: ["type"],
+  components: { DataTable, WarehousesForm },
+  data() {
+    return {
+      title: null,
+      showDialog: false,
+      resource: "warehouses",
+      recordId: null
+    };
+  },
+  created() {
+    this.title = "Listado de almacenes";
+  },
+  methods: {
+    clickCreate(recordId) {
+      this.recordId = recordId;
+      this.showDialog = true;
+    }
+  }
+};
+var _sfc_render = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pr-0" }, [_vm._m(0), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(_vm._s(_vm.title))])])]), _c("div", { staticClass: "right-wrapper pull-right" })]), _c("div", { staticClass: "card mb-0" }, [_c("div", { staticClass: "card-header bg-info" }, [_c("h3", { staticClass: "my-0" }, [_vm._v(_vm._s(_vm.title))])]), _c("div", { staticClass: "card-body" }, [_c("data-table", { attrs: { "resource": _vm.resource }, scopedSlots: _vm._u([{ key: "default", fn: function({ index: index2, row }) {
+    return _c("tr", {}, [_c("td", [_vm._v(_vm._s(index2))]), _c("td", [_vm._v(_vm._s(row.description))]), _c("td", [_vm._v(_vm._s(row.establishment_description))]), _c("td", { staticClass: "text-end" }, [_c("button", { staticClass: "btn btn-xs btn-info btn-shad", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCreate(row.id);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })])])])]);
+  } }]) }, [_c("tr", { attrs: { "slot": "heading" }, slot: "heading" }, [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Descripción")]), _c("th", [_vm._v("Sucursal")]), _c("th", { staticClass: "text-end" }, [_vm._v("Acciones")])]), _c("tr")])], 1), _c("warehouses-form", { attrs: { "showDialog": _vm.showDialog, "recordId": _vm.recordId }, on: { "update:showDialog": function($event) {
+    _vm.showDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialog = $event;
+  } } })], 1)]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("h2", [_c("a", { attrs: { "href": "/dashboard" } }, [_c("i", { staticClass: "fas fa-tachometer-alt" })])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

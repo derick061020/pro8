@@ -1,1 +1,39 @@
-import{V as s}from"./vue.esm-79369350.js";const t=s.observable({loaded:!1,soap_type_id:null,soap_send_id:null,send_document_to_pse:!1});let e=null;const r=t;function a(o={}){["soap_type_id","soap_send_id","send_document_to_pse"].forEach(n=>{Object.prototype.hasOwnProperty.call(o,n)&&(t[n]=n==="send_document_to_pse"?!!o[n]:o[n])}),t.loaded=!0}function c(o){return e||(e=o.get("/companies/record").then(n=>{const d=n.data&&n.data.data?n.data.data:{};a(d)}).catch(n=>{e=null,t.loaded=!0,console.error(n)})),e}function l(o=t.soap_send_id){return["02","04"].includes(String(o))}export{r as c,c as l,a as s,l as u};
+import { V as Vue } from "./vue.esm-79369350.js";
+const state = Vue.observable({
+  loaded: false,
+  soap_type_id: null,
+  soap_send_id: null,
+  send_document_to_pse: false
+});
+let loading = null;
+const companyEnvironment = state;
+function setCompanyEnvironment(values = {}) {
+  ["soap_type_id", "soap_send_id", "send_document_to_pse"].forEach((key) => {
+    if (Object.prototype.hasOwnProperty.call(values, key)) {
+      state[key] = key === "send_document_to_pse" ? Boolean(values[key]) : values[key];
+    }
+  });
+  state.loaded = true;
+}
+function loadCompanyEnvironment(http) {
+  if (!loading) {
+    loading = http.get("/companies/record").then((response) => {
+      const record = response.data && response.data.data ? response.data.data : {};
+      setCompanyEnvironment(record);
+    }).catch((error) => {
+      loading = null;
+      state.loaded = true;
+      console.error(error);
+    });
+  }
+  return loading;
+}
+function usesOse(send_id = state.soap_send_id) {
+  return ["02", "04"].includes(String(send_id));
+}
+export {
+  companyEnvironment as c,
+  loadCompanyEnvironment as l,
+  setCompanyEnvironment as s,
+  usesOse as u
+};

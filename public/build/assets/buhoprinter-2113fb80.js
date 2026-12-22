@@ -1,12 +1,494 @@
-const v="[a-fA-F\\d:]",f=t=>t&&t.includeBoundaries?`(?:(?<=\\s|^)(?=${v})|(?<=${v})(?=\\s|$))`:"",i="(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}",o="[a-fA-F\\d]{1,4}",w=`
+const word = "[a-fA-F\\d:]";
+const boundry = (options2) => options2 && options2.includeBoundaries ? `(?:(?<=\\s|^)(?=${word})|(?<=${word})(?=\\s|$))` : "";
+const v4 = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}";
+const v6segment = "[a-fA-F\\d]{1,4}";
+const v6 = `
 (?:
-(?:${o}:){7}(?:${o}|:)|                                    // 1:2:3:4:5:6:7::  1:2:3:4:5:6:7:8
-(?:${o}:){6}(?:${i}|:${o}|:)|                             // 1:2:3:4:5:6::    1:2:3:4:5:6::8   1:2:3:4:5:6::8  1:2:3:4:5:6::1.2.3.4
-(?:${o}:){5}(?::${i}|(?::${o}){1,2}|:)|                   // 1:2:3:4:5::      1:2:3:4:5::7:8   1:2:3:4:5::8    1:2:3:4:5::7:1.2.3.4
-(?:${o}:){4}(?:(?::${o}){0,1}:${i}|(?::${o}){1,3}|:)| // 1:2:3:4::        1:2:3:4::6:7:8   1:2:3:4::8      1:2:3:4::6:7:1.2.3.4
-(?:${o}:){3}(?:(?::${o}){0,2}:${i}|(?::${o}){1,4}|:)| // 1:2:3::          1:2:3::5:6:7:8   1:2:3::8        1:2:3::5:6:7:1.2.3.4
-(?:${o}:){2}(?:(?::${o}){0,3}:${i}|(?::${o}){1,5}|:)| // 1:2::            1:2::4:5:6:7:8   1:2::8          1:2::4:5:6:7:1.2.3.4
-(?:${o}:){1}(?:(?::${o}){0,4}:${i}|(?::${o}){1,6}|:)| // 1::              1::3:4:5:6:7:8   1::8            1::3:4:5:6:7:1.2.3.4
-(?::(?:(?::${o}){0,5}:${i}|(?::${o}){1,7}|:))             // ::2:3:4:5:6:7:8  ::2:3:4:5:6:7:8  ::8             ::1.2.3.4
+(?:${v6segment}:){7}(?:${v6segment}|:)|                                    // 1:2:3:4:5:6:7::  1:2:3:4:5:6:7:8
+(?:${v6segment}:){6}(?:${v4}|:${v6segment}|:)|                             // 1:2:3:4:5:6::    1:2:3:4:5:6::8   1:2:3:4:5:6::8  1:2:3:4:5:6::1.2.3.4
+(?:${v6segment}:){5}(?::${v4}|(?::${v6segment}){1,2}|:)|                   // 1:2:3:4:5::      1:2:3:4:5::7:8   1:2:3:4:5::8    1:2:3:4:5::7:1.2.3.4
+(?:${v6segment}:){4}(?:(?::${v6segment}){0,1}:${v4}|(?::${v6segment}){1,3}|:)| // 1:2:3:4::        1:2:3:4::6:7:8   1:2:3:4::8      1:2:3:4::6:7:1.2.3.4
+(?:${v6segment}:){3}(?:(?::${v6segment}){0,2}:${v4}|(?::${v6segment}){1,4}|:)| // 1:2:3::          1:2:3::5:6:7:8   1:2:3::8        1:2:3::5:6:7:1.2.3.4
+(?:${v6segment}:){2}(?:(?::${v6segment}){0,3}:${v4}|(?::${v6segment}){1,5}|:)| // 1:2::            1:2::4:5:6:7:8   1:2::8          1:2::4:5:6:7:1.2.3.4
+(?:${v6segment}:){1}(?:(?::${v6segment}){0,4}:${v4}|(?::${v6segment}){1,6}|:)| // 1::              1::3:4:5:6:7:8   1::8            1::3:4:5:6:7:1.2.3.4
+(?::(?:(?::${v6segment}){0,5}:${v4}|(?::${v6segment}){1,7}|:))             // ::2:3:4:5:6:7:8  ::2:3:4:5:6:7:8  ::8             ::1.2.3.4
 )(?:%[0-9a-zA-Z]{1,})?                                             // %eth0            %1
-`.replace(/\s*\/\/.*$/gm,"").replace(/\n/g,"").trim(),A=new RegExp(`(?:^${i}$)|(?:^${w}$)`),U=new RegExp(`^${i}$`),N=new RegExp(`^${w}$`),g=t=>t&&t.exact?A:new RegExp(`(?:${f(t)}${i}${f(t)})|(?:${f(t)}${w}${f(t)})`,"g");g.v4=t=>t&&t.exact?U:new RegExp(`${f(t)}${i}${f(t)}`,"g"),g.v6=t=>t&&t.exact?N:new RegExp(`${f(t)}${w}${f(t)}`,"g");function T(t){const n=(...e)=>t(...e);return Object.defineProperty(n,"name",{value:`functionTimeout(${t.name||"<anonymous>"})`,configurable:!0}),n}const{toString:k}=Object.prototype;function F(t){return k.call(t)==="[object RegExp]"}const x={global:"g",ignoreCase:"i",multiline:"m",dotAll:"s",sticky:"y",unicode:"u"};function q(t,n={}){if(!F(t))throw new TypeError("Expected a RegExp instance");const e=Object.keys(x).map(a=>(typeof n[a]=="boolean"?n[a]:t[a])?x[a]:"").join(""),r=new RegExp(n.source||t.source,e);return r.lastIndex=typeof n.lastIndex=="number"?n.lastIndex:t.lastIndex,r}function B(t,n,{timeout:e}={}){try{return T(()=>q(t).test(n),{timeout:e})()}catch(r){throw r}}const L=15,O=45,E={timeout:400};function S(t){return t.length>O?!1:B(g.v6({exact:!0}),t,E)}function D(t){return t.length>L?!1:B(g.v4({exact:!0}),t,E)}class z extends Error{constructor(n){super("Could not get the public IP address",n),this.name="IpNotFoundError"}}class I extends Error{constructor(){super("Request was cancelled"),this.name="CancelError"}get isCanceled(){return!0}}const H={timeout:5e3},M={v4:["https://ipv4.icanhazip.com/","https://api.ipify.org/"],v6:["https://ipv6.icanhazip.com/","https://api6.ipify.org/"]},J=(t,n,e)=>{const r=new XMLHttpRequest;let a;const s=new Promise((u,c)=>{a=c,r.addEventListener("error",c,{once:!0}),r.addEventListener("timeout",c,{once:!0}),r.addEventListener("load",()=>{const m=r.responseText.trim();if(!m||!(e==="v6"?S:D)(m)){c();return}u(m)},{once:!0}),r.open("GET",t),r.timeout=n.timeout,r.send()});return s.cancel=()=>{r.abort(),a(new I)},s},W=(t,n)=>{let e;const r=async function(){const a=[...M[t],...n.fallbackUrls??[]];let s;for(const u of a)try{return e=J(u,n,t),await e}catch(c){if(s=c,c instanceof I)throw c}throw new z({cause:s})}();return r.cancel=()=>{e.cancel()},r};function X(t){return W("v4",{...H,...t})}const C=[8181,8282,8383,8484];let b=null,l=!1,P=null,h=null,$=null;function d(){return`https://localhost:${b}`}async function G(t){const n=new AbortController,e=setTimeout(()=>n.abort(),1500);try{return(await fetch(`https://localhost:${t}/status`,{signal:n.signal})).ok}catch{return!1}finally{clearTimeout(e)}}async function Z(){if(h)return h;try{h=await X()}catch(t){console.warn("[BuhoPrinter] No se pudo obtener la IP p\xFAblica del cliente:",t),h=null}return h}function K(){return h}function Q(){return $||($=V().finally(()=>{$=null}),$)}async function V(){l=!1,b=null;for(const t of C)if(await G(t)){b=t,l=!0,await et();return}console.warn("[BuhoPrinter] No se encontr\xF3 agente en ning\xFAn puerto:",C)}function Y(){return l}function tt(){return l?d():null}async function et(){if(l)try{const e=(await(await fetch(`${d()}/printers`)).json()).find(r=>r.is_default);e&&(P=e.name)}catch(t){console.warn("[BuhoPrinter] No se pudo obtener la impresora por defecto:",t)}}function R(){return{printer:P}}async function nt(){if(!l)return[];try{return(await(await fetch(`${d()}/printers`)).json()).map(e=>typeof e=="object"?e.name:e)}catch(t){return p(t),[]}}async function rt(){if(!l)return[];try{return(await(await fetch(`${d()}/printers`)).json()).map(e=>typeof e=="object"?e:{name:e,is_default:!1})}catch(t){return p(t),[]}}async function _(t,n){const e=[];if(!l)return console.warn("[BuhoPrinter] No hay conexi\xF3n activa. Impresi\xF3n cancelada."),e;for(const r of n){if(r.format!=="base64"&&r.format!=="pdf"){console.warn("[BuhoPrinter] Formato no soportado, se omite:",r.format);continue}const a={printer:t?.printer??P,data:r.data,format:"pdf"},s=await fetch(`${d()}/print`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(a)});if(!s.ok){const c=await s.text();throw new Error(`[BuhoPrinter] Error en /print: ${s.status} \u2014 ${c}`)}const u=await s.json().catch(()=>null);u?.job_id&&e.push(u.job_id)}return e}async function ot(t){const n=d();for(let e=0;e<4;e++)try{const r=await fetch(`${n}/jobs/${encodeURIComponent(t)}?wait=25`);if(!r.ok)return{status:"unknown"};const a=await r.json();if(a.status!=="queued")return a}catch{return{status:"unknown"}}return{status:"queued"}}async function j(t,n=null){if(!t)return console.warn("[BuhoPrinter] buhoFetchAndPrint: URL vac\xEDa, se omite."),[];if(!l)return console.warn("[BuhoPrinter] No hay conexi\xF3n activa. Impresi\xF3n cancelada."),[];const e=await fetch(t,{credentials:"include"});if(!e.ok)throw new Error(`[BuhoPrinter] Error al descargar PDF: ${e.status} ${e.statusText}`);const r=await e.arrayBuffer(),a=new Uint8Array(r);let s="";const u=32768;for(let y=0;y<a.length;y+=u)s+=String.fromCharCode.apply(null,a.subarray(y,y+u));const c=btoa(s),m=n??R();return _(m,[{type:"pdf",format:"base64",data:c}])}function p(t){console.error("[BuhoPrinter]",t)}const at={data(){return{buhoActive:!1}},computed:{isBuhoActive(){return this.buhoActive}},methods:{async startConnectionBuho(){await Q(),this.buhoActive=Y()},getUpdatedConfig:R,async buhoPrint(t,n){try{this._notifyBuhoResult(await _(t,n))}catch(e){p(e)}},async printPdfFromUrl(t){try{this._notifyBuhoResult(await j(t,this.getUpdatedConfig()))}catch(n){p(n)}},async getBuhoPrinters(){return nt()},async getBuhoPrintersWithDefaults(){return rt()},getBuhoBaseUrl(){return tt()},async fetchClientPublicIp(){return Z()},getClientPublicIp(){return K()},async printDocument(t,n=null){if(this.isBuhoActive||await this.startConnectionBuho(),!this.isBuhoActive)return this.$message({message:"No se detect\xF3 BuhoPrinter en este equipo. No se pudo imprimir el comprobante.",type:"warning"}),!1;try{const e=localStorage.getItem("buho_direct_printer_name"),r=e?{printer:e}:n?{printer:n}:this.getUpdatedConfig();return this._notifyBuhoResult(await j(t,r)),!0}catch(e){return p(e),!1}},async _notifyBuhoResult(t){const e=(await Promise.all((t||[]).map(ot))).find(r=>r.status==="error");if(e){this.$message({message:`No se pudo imprimir: ${e.error||"error en la impresora"}`,type:"error",duration:1e4,showClose:!0});return}this.$notify({title:"",message:"Impresi\xF3n en proceso...",type:"success"})},displayError:p}};export{at as b};
+`.replace(/\s*\/\/.*$/gm, "").replace(/\n/g, "").trim();
+const v46Exact = new RegExp(`(?:^${v4}$)|(?:^${v6}$)`);
+const v4exact = new RegExp(`^${v4}$`);
+const v6exact = new RegExp(`^${v6}$`);
+const ipRegex = (options2) => options2 && options2.exact ? v46Exact : new RegExp(`(?:${boundry(options2)}${v4}${boundry(options2)})|(?:${boundry(options2)}${v6}${boundry(options2)})`, "g");
+ipRegex.v4 = (options2) => options2 && options2.exact ? v4exact : new RegExp(`${boundry(options2)}${v4}${boundry(options2)}`, "g");
+ipRegex.v6 = (options2) => options2 && options2.exact ? v6exact : new RegExp(`${boundry(options2)}${v6}${boundry(options2)}`, "g");
+function functionTimeout(function_) {
+  const wrappedFunction = (...arguments_) => function_(...arguments_);
+  Object.defineProperty(wrappedFunction, "name", {
+    value: `functionTimeout(${function_.name || "<anonymous>"})`,
+    configurable: true
+  });
+  return wrappedFunction;
+}
+const { toString } = Object.prototype;
+function isRegexp(value) {
+  return toString.call(value) === "[object RegExp]";
+}
+const flagMap = {
+  global: "g",
+  ignoreCase: "i",
+  multiline: "m",
+  dotAll: "s",
+  sticky: "y",
+  unicode: "u"
+};
+function clonedRegexp(regexp, options2 = {}) {
+  if (!isRegexp(regexp)) {
+    throw new TypeError("Expected a RegExp instance");
+  }
+  const flags = Object.keys(flagMap).map((flag) => (typeof options2[flag] === "boolean" ? options2[flag] : regexp[flag]) ? flagMap[flag] : "").join("");
+  const clonedRegexp2 = new RegExp(options2.source || regexp.source, flags);
+  clonedRegexp2.lastIndex = typeof options2.lastIndex === "number" ? options2.lastIndex : regexp.lastIndex;
+  return clonedRegexp2;
+}
+function isMatch(regex, string, { timeout } = {}) {
+  try {
+    return functionTimeout(() => clonedRegexp(regex).test(string), { timeout })();
+  } catch (error) {
+    throw error;
+  }
+}
+const maxIPv4Length = 15;
+const maxIPv6Length = 45;
+const options = {
+  timeout: 400
+};
+function isIPv6(string) {
+  if (string.length > maxIPv6Length) {
+    return false;
+  }
+  return isMatch(ipRegex.v6({ exact: true }), string, options);
+}
+function isIPv4(string) {
+  if (string.length > maxIPv4Length) {
+    return false;
+  }
+  return isMatch(ipRegex.v4({ exact: true }), string, options);
+}
+class IpNotFoundError extends Error {
+  constructor(options2) {
+    super("Could not get the public IP address", options2);
+    this.name = "IpNotFoundError";
+  }
+}
+class CancelError extends Error {
+  constructor() {
+    super("Request was cancelled");
+    this.name = "CancelError";
+  }
+  get isCanceled() {
+    return true;
+  }
+}
+const defaults = {
+  timeout: 5e3
+};
+const urls = {
+  v4: [
+    "https://ipv4.icanhazip.com/",
+    "https://api.ipify.org/"
+  ],
+  v6: [
+    "https://ipv6.icanhazip.com/",
+    "https://api6.ipify.org/"
+  ]
+};
+const sendXhr = (url, options2, version) => {
+  const xhr = new XMLHttpRequest();
+  let _reject;
+  const promise = new Promise((resolve, reject) => {
+    _reject = reject;
+    xhr.addEventListener("error", reject, { once: true });
+    xhr.addEventListener("timeout", reject, { once: true });
+    xhr.addEventListener("load", () => {
+      const ip = xhr.responseText.trim();
+      const method = version === "v6" ? isIPv6 : isIPv4;
+      if (!ip || !method(ip)) {
+        reject();
+        return;
+      }
+      resolve(ip);
+    }, { once: true });
+    xhr.open("GET", url);
+    xhr.timeout = options2.timeout;
+    xhr.send();
+  });
+  promise.cancel = () => {
+    xhr.abort();
+    _reject(new CancelError());
+  };
+  return promise;
+};
+const queryHttps = (version, options2) => {
+  let request;
+  const promise = async function() {
+    const urls_ = [
+      ...urls[version],
+      ...options2.fallbackUrls ?? []
+    ];
+    let lastError;
+    for (const url of urls_) {
+      try {
+        request = sendXhr(url, options2, version);
+        const ip = await request;
+        return ip;
+      } catch (error) {
+        lastError = error;
+        if (error instanceof CancelError) {
+          throw error;
+        }
+      }
+    }
+    throw new IpNotFoundError({ cause: lastError });
+  }();
+  promise.cancel = () => {
+    request.cancel();
+  };
+  return promise;
+};
+function publicIpv4(options2) {
+  return queryHttps("v4", { ...defaults, ...options2 });
+}
+const BUHO_PORTS = [8181, 8282, 8383, 8484];
+let _buhoPort = null;
+let _buhoActive = false;
+let _printerName = null;
+let _clientPublicIp = null;
+let _connectingPromise = null;
+function _baseUrl() {
+  return `https://localhost:${_buhoPort}`;
+}
+async function _pingPort(port) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    const res = await fetch(`https://localhost:${port}/status`, {
+      signal: controller.signal
+    });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function fetchClientPublicIp() {
+  if (_clientPublicIp)
+    return _clientPublicIp;
+  try {
+    _clientPublicIp = await publicIpv4();
+  } catch (err) {
+    console.warn("[BuhoPrinter] No se pudo obtener la IP pública del cliente:", err);
+    _clientPublicIp = null;
+  }
+  return _clientPublicIp;
+}
+function getClientPublicIp() {
+  return _clientPublicIp;
+}
+function startConnection() {
+  if (_connectingPromise)
+    return _connectingPromise;
+  _connectingPromise = _scanPorts().finally(() => {
+    _connectingPromise = null;
+  });
+  return _connectingPromise;
+}
+async function _scanPorts() {
+  _buhoActive = false;
+  _buhoPort = null;
+  for (const port of BUHO_PORTS) {
+    const alive = await _pingPort(port);
+    if (alive) {
+      _buhoPort = port;
+      _buhoActive = true;
+      await setDefaultPrinter();
+      return;
+    }
+  }
+  console.warn("[BuhoPrinter] No se encontró agente en ningún puerto:", BUHO_PORTS);
+}
+function isBuhoConnected() {
+  return _buhoActive;
+}
+function getBuhoBaseUrl() {
+  return _buhoActive ? _baseUrl() : null;
+}
+async function setDefaultPrinter() {
+  if (!_buhoActive)
+    return;
+  try {
+    const res = await fetch(`${_baseUrl()}/printers`);
+    const data = await res.json();
+    const def = data.find((p) => p.is_default);
+    if (def)
+      _printerName = def.name;
+  } catch (err) {
+    console.warn("[BuhoPrinter] No se pudo obtener la impresora por defecto:", err);
+  }
+}
+function getUpdatedConfig() {
+  return { printer: _printerName };
+}
+async function getBuhoPrinters() {
+  if (!_buhoActive)
+    return [];
+  try {
+    const res = await fetch(`${_baseUrl()}/printers`);
+    const data = await res.json();
+    return data.map((p) => typeof p === "object" ? p.name : p);
+  } catch (err) {
+    displayError(err);
+    return [];
+  }
+}
+async function getBuhoPrintersWithDefaults() {
+  if (!_buhoActive)
+    return [];
+  try {
+    const res = await fetch(`${_baseUrl()}/printers`);
+    const data = await res.json();
+    return data.map((p) => typeof p === "object" ? p : { name: p, is_default: false });
+  } catch (err) {
+    displayError(err);
+    return [];
+  }
+}
+async function buhoPrint(config, printData) {
+  const jobIds = [];
+  if (!_buhoActive) {
+    console.warn("[BuhoPrinter] No hay conexión activa. Impresión cancelada.");
+    return jobIds;
+  }
+  for (const item of printData) {
+    if (item.format !== "base64" && item.format !== "pdf") {
+      console.warn("[BuhoPrinter] Formato no soportado, se omite:", item.format);
+      continue;
+    }
+    const payload = {
+      printer: (config == null ? void 0 : config.printer) ?? _printerName,
+      data: item.data,
+      format: "pdf"
+    };
+    const res = await fetch(`${_baseUrl()}/print`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`[BuhoPrinter] Error en /print: ${res.status} — ${text}`);
+    }
+    const accepted = await res.json().catch(() => null);
+    if (accepted == null ? void 0 : accepted.job_id)
+      jobIds.push(accepted.job_id);
+  }
+  return jobIds;
+}
+async function waitBuhoJob(jobId) {
+  const base = _baseUrl();
+  for (let i = 0; i < 4; i++) {
+    try {
+      const res = await fetch(`${base}/jobs/${encodeURIComponent(jobId)}?wait=25`);
+      if (!res.ok)
+        return { status: "unknown" };
+      const job = await res.json();
+      if (job.status !== "queued")
+        return job;
+    } catch {
+      return { status: "unknown" };
+    }
+  }
+  return { status: "queued" };
+}
+async function buhoFetchAndPrint(url, config = null) {
+  if (!url) {
+    console.warn("[BuhoPrinter] buhoFetchAndPrint: URL vacía, se omite.");
+    return [];
+  }
+  if (!_buhoActive) {
+    console.warn("[BuhoPrinter] No hay conexión activa. Impresión cancelada.");
+    return [];
+  }
+  const res = await fetch(url, { credentials: "include" });
+  if (!res.ok) {
+    throw new Error(`[BuhoPrinter] Error al descargar PDF: ${res.status} ${res.statusText}`);
+  }
+  const arrayBuffer = await res.arrayBuffer();
+  const bytes = new Uint8Array(arrayBuffer);
+  let binary = "";
+  const chunkSize = 32768;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  const base64Data = btoa(binary);
+  const cfg = config ?? getUpdatedConfig();
+  return buhoPrint(cfg, [{ type: "pdf", format: "base64", data: base64Data }]);
+}
+function displayError(err) {
+  console.error("[BuhoPrinter]", err);
+}
+const buhoprinter = {
+  data() {
+    return {
+      // Estado reactivo de conexión — equivalente a qz.websocket.isActive()
+      buhoActive: false
+    };
+  },
+  computed: {
+    isBuhoActive() {
+      return this.buhoActive;
+    }
+  },
+  methods: {
+    /**
+     * Inicia la conexión con el agente BuhoPrinter y actualiza el estado reactivo.
+     * Reemplaza: startConnection() + qz.websocket.connect()
+     */
+    async startConnectionBuho() {
+      await startConnection();
+      this.buhoActive = isBuhoConnected();
+    },
+    /**
+     * Retorna la configuración de impresión activa (printer name).
+     * Mantiene el mismo contrato que getUpdatedConfig() global de qztray.
+     */
+    getUpdatedConfig,
+    /**
+     * Envía un trabajo de impresión PDF base64 a BuhoPrinter.
+     * Reemplaza: qz.print(config, printData)
+     *
+     * @param {object} config     - { printer: string }
+     * @param {Array}  printData  - array de items con { type, format, data }
+     */
+    async buhoPrint(config, printData) {
+      try {
+        this._notifyBuhoResult(await buhoPrint(config, printData));
+      } catch (err) {
+        displayError(err);
+      }
+    },
+    /**
+     * Descarga un PDF desde una URL y lo imprime directamente.
+     * Reemplaza: el patrón printPdfFromUrl + window.qz.print() de los componentes.
+     *
+     * @param {string} url - URL completa del PDF (usa credentials: 'include')
+     */
+    async printPdfFromUrl(url) {
+      try {
+        this._notifyBuhoResult(await buhoFetchAndPrint(url, this.getUpdatedConfig()));
+      } catch (err) {
+        displayError(err);
+      }
+    },
+    /**
+     * Retorna el listado de impresoras disponibles del sistema.
+     * Reemplaza: qz.printers.find()
+     *
+     * @returns {Promise<string[]>}
+     */
+    async getBuhoPrinters() {
+      return getBuhoPrinters();
+    },
+    /**
+     * Retorna el listado de impresoras con nombre e is_default.
+     * Usado para sincronizar con el backend preservando la impresora predeterminada.
+     *
+     * @returns {Promise<Array<{name: string, is_default: boolean}>>}
+     */
+    async getBuhoPrintersWithDefaults() {
+      return getBuhoPrintersWithDefaults();
+    },
+    /**
+     * Retorna la URL base del agente BuhoPrinter activo (ej: https://localhost:8181).
+     * Disponible tras llamar a startConnectionBuho().
+     *
+     * @returns {string|null}
+     */
+    getBuhoBaseUrl() {
+      return getBuhoBaseUrl();
+    },
+    /**
+     * Consulta la IP pública del cliente mediante el paquete public-ip.
+     * El resultado se cachea en módulo; llamadas subsiguientes retornan el valor almacenado.
+     *
+     * @returns {Promise<string|null>}
+     */
+    async fetchClientPublicIp() {
+      return fetchClientPublicIp();
+    },
+    /**
+     * Retorna la IP pública del cliente previamente obtenida.
+     * Retorna null si fetchClientPublicIp() aún no fue llamada o falló.
+     *
+     * @returns {string|null}
+     */
+    getClientPublicIp() {
+      return getClientPublicIp();
+    },
+    /**
+     * Imprime un documento PDF por el BuhoPrinter de este equipo. Sin BuhoPrinter
+     * no se imprime: se avisa en pantalla (ya no hay vía por el servidor).
+     *
+     * @param {string}      url         - URL completa del PDF
+     * @param {string|null} printerName - Nombre de la impresora destino (null = predeterminada)
+     * @returns {Promise<boolean>} true si el trabajo se envió a imprimir
+     */
+    async printDocument(url, printerName = null) {
+      if (!this.isBuhoActive) {
+        await this.startConnectionBuho();
+      }
+      if (!this.isBuhoActive) {
+        this.$message({ message: "No se detectó BuhoPrinter en este equipo. No se pudo imprimir el comprobante.", type: "warning" });
+        return false;
+      }
+      try {
+        const localPrinter = localStorage.getItem("buho_direct_printer_name");
+        const config = localPrinter ? { printer: localPrinter } : printerName ? { printer: printerName } : this.getUpdatedConfig();
+        this._notifyBuhoResult(await buhoFetchAndPrint(url, config));
+        return true;
+      } catch (err) {
+        displayError(err);
+        return false;
+      }
+    },
+    /**
+     * Avisa cómo terminó la impresión, sin detener a quien la mandó: se llama sin
+     * await y el aviso aparece cuando el agente informa el resultado.
+     * - Se imprimió (o el agente no informa resultados): 'Impresión en proceso...'
+     * - Falló: el motivo que da BuhoPrinter (sin papel, impresora apagada, etc.)
+     *
+     * @param {string[]} jobIds - job_id devueltos por buhoPrint / buhoFetchAndPrint
+     */
+    async _notifyBuhoResult(jobIds) {
+      const results = await Promise.all((jobIds || []).map(waitBuhoJob));
+      const failed = results.find((job) => job.status === "error");
+      if (failed) {
+        this.$message({
+          message: `No se pudo imprimir: ${failed.error || "error en la impresora"}`,
+          type: "error",
+          duration: 1e4,
+          showClose: true
+        });
+        return;
+      }
+      this.$notify({ title: "", message: "Impresión en proceso...", type: "success" });
+    },
+    /**
+     * Manejo de errores centralizado.
+     * Reemplaza: displayError() global de qztray.
+     */
+    displayError
+  }
+};
+export {
+  buhoprinter as b
+};

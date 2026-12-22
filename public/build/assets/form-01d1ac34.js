@@ -1,1 +1,87 @@
-import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const r={data(){return{loading_submit:!1,resource:"inventories/configuration",errors:{},form:{}}},async created(){await this.initForm(),await this.getRecord()},methods:{initForm(){this.errors={},this.form={id:null,stock_control:!1,inventory_review:!1,validate_stock_add_item:!1}},async getRecord(){await this.$http.get(`/${this.resource}/record`).then(a=>{a.data!==""&&(this.form=a.data.data)})},changeStockControl(){this.form.stock_control||(this.form.validate_stock_add_item=!1),this.submit()},submit(){this.loading_submit=!0,this.$http.post(`/${this.resource}`,this.form).then(a=>{a.data.success?this.$message.success(a.data.message):(this.$message.error(a.data.message),this.getRecord())}).catch(a=>{a.response.status===422?this.errors=a.response.data.errors:console.log(a)}).then(()=>{this.loading_submit=!1})}}};var i=function(){var t=this,e=t._self._c;return e("div",[t._m(0),e("div",{staticClass:"card tab-content tab-content-default row-new"},[e("div",{staticClass:"card-body invoice p-3"},[e("form",{attrs:{autocomplete:"off"}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-6"},[e("label",{staticClass:"control-label"},[t._v("Venta con restricci\xF3n de stock "),e("el-tooltip",{staticClass:"item",attrs:{content:"Valida el stock de los productos al finalizar la transacci\xF3n",effect:"dark",placement:"top-start"}},[e("i",{staticClass:"fa fa-info-circle"})])],1),e("div",{staticClass:"form-group",class:{"has-danger":t.errors.stock_control}},[e("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:t.changeStockControl},model:{value:t.form.stock_control,callback:function(s){t.$set(t.form,"stock_control",s)},expression:"form.stock_control"}}),t.errors.stock_control?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.stock_control[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("label",{staticClass:"control-label"},[t._v("Generar autom\xE1ticamente codigo interno del producto")]),e("div",{staticClass:"form-group",class:{"has-danger":t.errors.generate_internal_id}},[e("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:t.submit},model:{value:t.form.generate_internal_id,callback:function(s){t.$set(t.form,"generate_internal_id",s)},expression:"form.generate_internal_id"}}),t.errors.generate_internal_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.generate_internal_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6 mt-2"},[e("label",{staticClass:"control-label"},[t._v(" Revisi\xF3n de inventario "),e("el-tooltip",{staticClass:"item",attrs:{content:"Revisi\xF3n del inventario del sistema con el escaneado/registrado de forma manual - Disponible en m\xF3dulo Inventario",effect:"dark",placement:"top-start"}},[e("i",{staticClass:"fa fa-info-circle"})])],1),e("div",{staticClass:"form-group",class:{"has-danger":t.errors.inventory_review}},[e("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:t.submit},model:{value:t.form.inventory_review,callback:function(s){t.$set(t.form,"inventory_review",s)},expression:"form.inventory_review"}}),t.errors.inventory_review?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.inventory_review[0])}}):t._e()],1)]),t.form.stock_control?e("div",{staticClass:"col-md-6 mt-2"},[e("label",{staticClass:"control-label"},[t._v(" Validar stock al agregar producto "),e("el-tooltip",{staticClass:"item",attrs:{content:"Disponible en Nuevo CPE",effect:"dark",placement:"top-start"}},[e("i",{staticClass:"fa fa-info-circle"})])],1),e("div",{staticClass:"form-group",class:{"has-danger":t.errors.validate_stock_add_item}},[e("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:t.submit},model:{value:t.form.validate_stock_add_item,callback:function(s){t.$set(t.form,"validate_stock_add_item",s)},expression:"form.validate_stock_add_item"}}),t.errors.validate_stock_add_item?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.validate_stock_add_item[0])}}):t._e()],1)]):t._e()])])])])])])},c=[function(){var a=this,t=a._self._c;return t("div",{staticClass:"page-header pe-0"},[t("h2",[t("a",{attrs:{href:"/dashboard"}},[t("i",{staticClass:"fas fa-tachometer-alt"})])]),t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[a._v(" Configuraciones ")])])])])}],l=o(r,i,c,!1,null,null,null,null);const n=l.exports;export{n as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  data() {
+    return {
+      loading_submit: false,
+      resource: "inventories/configuration",
+      errors: {},
+      form: {}
+    };
+  },
+  async created() {
+    await this.initForm();
+    await this.getRecord();
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        id: null,
+        stock_control: false,
+        inventory_review: false,
+        validate_stock_add_item: false
+      };
+    },
+    async getRecord() {
+      await this.$http.get(`/${this.resource}/record`).then((response) => {
+        if (response.data !== "")
+          this.form = response.data.data;
+      });
+    },
+    changeStockControl() {
+      if (!this.form.stock_control) {
+        this.form.validate_stock_add_item = false;
+      }
+      this.submit();
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+        } else {
+          this.$message.error(response.data.message);
+          this.getRecord();
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_vm._m(0), _c("div", { staticClass: "card tab-content tab-content-default row-new" }, [_c("div", { staticClass: "card-body invoice p-3" }, [_c("form", { attrs: { "autocomplete": "off" } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Venta con restricción de stock "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Valida el stock de los productos al finalizar la transacción", "effect": "dark", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.stock_control } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.changeStockControl }, model: { value: _vm.form.stock_control, callback: function($$v) {
+    _vm.$set(_vm.form, "stock_control", $$v);
+  }, expression: "form.stock_control" } }), _vm.errors.stock_control ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.stock_control[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Generar automáticamente codigo interno del producto")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.generate_internal_id } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.generate_internal_id, callback: function($$v) {
+    _vm.$set(_vm.form, "generate_internal_id", $$v);
+  }, expression: "form.generate_internal_id" } }), _vm.errors.generate_internal_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.generate_internal_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6 mt-2" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Revisión de inventario "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Revisión del inventario del sistema con el escaneado/registrado de forma manual - Disponible en módulo Inventario", "effect": "dark", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.inventory_review } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.inventory_review, callback: function($$v) {
+    _vm.$set(_vm.form, "inventory_review", $$v);
+  }, expression: "form.inventory_review" } }), _vm.errors.inventory_review ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.inventory_review[0]) } }) : _vm._e()], 1)]), _vm.form.stock_control ? _c("div", { staticClass: "col-md-6 mt-2" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Validar stock al agregar producto "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Disponible en Nuevo CPE", "effect": "dark", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.validate_stock_add_item } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.validate_stock_add_item, callback: function($$v) {
+    _vm.$set(_vm.form, "validate_stock_add_item", $$v);
+  }, expression: "form.validate_stock_add_item" } }), _vm.errors.validate_stock_add_item ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.validate_stock_add_item[0]) } }) : _vm._e()], 1)]) : _vm._e()])])])])])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/dashboard" } }, [_c("i", { staticClass: "fas fa-tachometer-alt" })])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(" Configuraciones ")])])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const form = __component__.exports;
+export {
+  form as default
+};

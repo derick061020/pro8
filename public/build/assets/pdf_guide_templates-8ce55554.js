@@ -1,1 +1,99 @@
-import{n as r}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const o={props:["path_image"],data(){return{loading_submit:!1,resource:"configurations",errors:{},form:{},formatos:[],path:location,modalImage:!1,template:""}},async created(){await this.$http.get(`/${this.resource}/record`).then(s=>{s.data!==""&&(this.form=s.data.data)}),await this.$http.get(`/${this.resource}/getFormats`).then(s=>{s.data!==""&&(this.formatos=s.data.filter(t=>this.imageGuide(t.formats)))})},methods:{changeFormat(s){this.modalImage=!1,this.formatos={formats:s},this.$http.post(`/${this.resource}/changeFormat`,this.formatos).then(t=>{this.$message.success(t.data.message),location.reload()})},addSeeder(){this.$http.get(`/${this.resource}/addSeeder`).then(s=>{this.$message.success(s.data.message),location.reload()})},viewImage(s){this.template=s,this.modalImage=!0},imageGuide(s){let t=this.path.origin+"/templates/pdf/"+s+"/image_guide.png";var a=new XMLHttpRequest;return a.open("HEAD",t,!1),a.send(),console.log(a.status),a.status!=404}}};var n=function(){var t=this,a=t._self._c;return a("div",[a("div",{staticClass:"page-header pr-0"},[t._m(0),t._m(1),a("div",{staticClass:"right-wrapper pull-right"},[a("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",attrs:{type:"button"},on:{click:t.addSeeder}},[a("i",{staticClass:"el-icon-refresh"}),t._v(" Actualizar listado")])])]),a("div",{staticClass:"card"},[t._m(2),a("div",{staticClass:"card-body pt-0 pb-5"},[a("h3",[t._v("Plantilla actual: "),a("a",{staticClass:"text-secondary",attrs:{href:"#"+t.form.formats}},[t._v(t._s(t.form.formats))])]),a("div",{staticClass:"row"},t._l(t.formatos,function(e,d){return a("div",{staticClass:"col-md-3 my-2"},[a("el-card",{attrs:{"body-style":{padding:"0px"},id:e.formats}},[a("a",{on:{click:function(i){return t.viewImage(e.formats)}}},[a("img",{staticClass:"image",staticStyle:{width:"100%"},attrs:{src:t.path.origin+"/templates/pdf/"+e.formats+"/image_guide.png"}})]),a("div",{staticStyle:{padding:"14px"}},[a("span",{staticClass:"text-center"},[t._v(t._s(e.formats))]),a("div",{staticClass:"bottom clearfix text-right"},[a("el-radio",{attrs:{label:e.formats},on:{change:function(i){return t.changeFormat(e.formats)}},model:{value:t.form.formats,callback:function(i){t.$set(t.form,"formats",i)},expression:"form.formats"}},[t.form.formats==e.formats?a("span",[t._v("Activo")]):a("span",[t._v("Activar")])])],1)])])],1)}),0)])]),a("el-dialog",{attrs:{visible:t.modalImage,width:"60"},on:{"update:visible":function(e){t.modalImage=e}}},[a("span",[a("img",{staticClass:"image",staticStyle:{width:"100%"},attrs:{src:t.path.origin+"/templates/pdf/"+t.template+"/image_guide.png"}})]),a("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[a("el-button",{staticClass:"second-buton",on:{click:function(e){t.modalImage=!1}}},[t._v("Cerrar")]),a("el-button",{attrs:{type:"primary"},on:{click:function(e){return t.changeFormat(t.template)}}},[t._v("Activar")])],1)])],1)},l=[function(){var s=this,t=s._self._c;return t("h2",[t("a",{attrs:{href:"#"}},[t("i",{staticClass:"fas fa-cogs"})])])},function(){var s=this,t=s._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[s._v("Configuraci\xF3n")])]),t("li",[t("span",{staticClass:"text-muted"},[s._v("Plantilla PDF")])])])},function(){var s=this,t=s._self._c;return t("div",{staticClass:"card-header bg-info"},[t("h3",{staticClass:"my-0"},[s._v("Selecci\xF3n de plantilla de impresi\xF3n para gu\xEDas de remisi\xF3n")])])}],c=r(o,n,l,!1,null,null,null,null);const m=c.exports;export{m as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  props: ["path_image"],
+  data() {
+    return {
+      loading_submit: false,
+      resource: "configurations",
+      errors: {},
+      form: {},
+      formatos: [],
+      path: location,
+      modalImage: false,
+      template: ""
+    };
+  },
+  async created() {
+    await this.$http.get(`/${this.resource}/record`).then((response) => {
+      if (response.data !== "") {
+        this.form = response.data.data;
+      }
+    });
+    await this.$http.get(`/${this.resource}/getFormats`).then((response) => {
+      if (response.data !== "")
+        this.formatos = response.data.filter((r) => this.imageGuide(r.formats));
+    });
+  },
+  methods: {
+    changeFormat(value) {
+      this.modalImage = false;
+      this.formatos = {
+        formats: value
+      };
+      this.$http.post(`/${this.resource}/changeFormat`, this.formatos).then((response) => {
+        this.$message.success(response.data.message);
+        location.reload();
+      });
+    },
+    addSeeder() {
+      this.$http.get(`/${this.resource}/addSeeder`).then((response) => {
+        this.$message.success(response.data.message);
+        location.reload();
+      });
+    },
+    viewImage($value) {
+      this.template = $value;
+      this.modalImage = true;
+    },
+    imageGuide(folder) {
+      let url = this.path.origin + "/templates/pdf/" + folder + "/image_guide.png";
+      var http = new XMLHttpRequest();
+      http.open("HEAD", url, false);
+      http.send();
+      console.log(http.status);
+      return http.status != 404;
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pr-0" }, [_vm._m(0), _vm._m(1), _c("div", { staticClass: "right-wrapper pull-right" }, [_c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", attrs: { "type": "button" }, on: { "click": _vm.addSeeder } }, [_c("i", { staticClass: "el-icon-refresh" }), _vm._v(" Actualizar listado")])])]), _c("div", { staticClass: "card" }, [_vm._m(2), _c("div", { staticClass: "card-body pt-0 pb-5" }, [_c("h3", [_vm._v("Plantilla actual: "), _c("a", { staticClass: "text-secondary", attrs: { "href": "#" + _vm.form.formats } }, [_vm._v(_vm._s(_vm.form.formats))])]), _c("div", { staticClass: "row" }, _vm._l(_vm.formatos, function(o, index) {
+    return _c("div", { staticClass: "col-md-3 my-2" }, [_c("el-card", { attrs: { "body-style": { padding: "0px" }, "id": o.formats } }, [_c("a", { on: { "click": function($event) {
+      return _vm.viewImage(o.formats);
+    } } }, [_c("img", { staticClass: "image", staticStyle: { "width": "100%" }, attrs: { "src": _vm.path.origin + "/templates/pdf/" + o.formats + "/image_guide.png" } })]), _c("div", { staticStyle: { "padding": "14px" } }, [_c("span", { staticClass: "text-center" }, [_vm._v(_vm._s(o.formats))]), _c("div", { staticClass: "bottom clearfix text-right" }, [_c("el-radio", { attrs: { "label": o.formats }, on: { "change": function($event) {
+      return _vm.changeFormat(o.formats);
+    } }, model: { value: _vm.form.formats, callback: function($$v) {
+      _vm.$set(_vm.form, "formats", $$v);
+    }, expression: "form.formats" } }, [_vm.form.formats == o.formats ? _c("span", [_vm._v("Activo")]) : _c("span", [_vm._v("Activar")])])], 1)])])], 1);
+  }), 0)])]), _c("el-dialog", { attrs: { "visible": _vm.modalImage, "width": "60" }, on: { "update:visible": function($event) {
+    _vm.modalImage = $event;
+  } } }, [_c("span", [_c("img", { staticClass: "image", staticStyle: { "width": "100%" }, attrs: { "src": _vm.path.origin + "/templates/pdf/" + _vm.template + "/image_guide.png" } })]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    _vm.modalImage = false;
+  } } }, [_vm._v("Cerrar")]), _c("el-button", { attrs: { "type": "primary" }, on: { "click": function($event) {
+    return _vm.changeFormat(_vm.template);
+  } } }, [_vm._v("Activar")])], 1)])], 1);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("h2", [_c("a", { attrs: { "href": "#" } }, [_c("i", { staticClass: "fas fa-cogs" })])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Configuración")])]), _c("li", [_c("span", { staticClass: "text-muted" }, [_vm._v("Plantilla PDF")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "card-header bg-info" }, [_c("h3", { staticClass: "my-0" }, [_vm._v("Selección de plantilla de impresión para guías de remisión")])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const pdf_guide_templates = __component__.exports;
+export {
+  pdf_guide_templates as default
+};

@@ -1,1 +1,269 @@
-import"./bus-f892e227.js";import{n as r}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import{d as i}from"./deletable-6ac5d5f2.js";import"./vue.esm-79369350.js";const k="",n={props:["showDialog","recordId"],data(){return{account_types:[],headers:headers_token,loading_submit:!1,titleDialog:null,resource:"bank_accounts",errors:{},form:{},banks:[],currency_types:[],establishments:[],select_establishment_bank_account:!1}},async created(){this.initForm(),await this.$http.get(`/${this.resource}/tables`).then(a=>{this.banks=a.data.banks,this.account_types=a.data.account_types,this.currency_types=a.data.currency_types,this.establishments=a.data.establishments,this.select_establishment_bank_account=a.data.select_establishment_bank_account})},computed:{selectedType(){return this.account_types.find(a=>a.id===this.form.type)},hasBalance(){const a=this.selectedType;return a?a.has_balance!==!1:!0},initials(){const a=(this.form.description||"").trim().split(/\s+/);return a.length>1?(a[0][0]+a[1][0]).toUpperCase():(this.form.description||"").substring(0,2).toUpperCase()}},methods:{onLogoUploaded(a){a.success?(this.$set(this.form,"logo_url",a.logo_url),this.$message.success(a.message),this.$eventHub.$emit("reloadData")):this.$message.error("No se pudo subir el logotipo")},onTypeChange(){this.form.type!=="bank"&&(this.form.bank_id=null),this.form.type!=="bank"&&this.form.type!=="wallet"&&(this.form.show_in_documents=!1),this.hasBalance||(this.form.initial_balance=0);const a=this.selectedType;a&&(this.form.receives_income=a.receives_income,this.form.allows_payments=a.allows_payments)},initForm(){this.errors={},this.form={type:"bank",id:null,bank_id:null,description:null,number:null,currency_type_id:null,cci:null,initial_balance:0,show_in_documents:!1,establishment_id:null,select_establishment_bank_account:!1,receives_income:!0,allows_payments:!0}},async create(){this.titleDialog=this.recordId?"Editar Cuenta Bancaria":"Nueva Cuenta Bancaria",this.recordId?await this.$http.get(`/${this.resource}/record/${this.recordId}`).then(a=>{this.form=a.data.data}):this.setDefaultCurrency(),this.setData()},setDefaultCurrency(){this.currency_types.find(t=>t.id==="PEN")?this.form.currency_type_id="PEN":this.currency_types.length&&(this.form.currency_type_id=this.currency_types[0].id)},setData(){this.form.select_establishment_bank_account=this.select_establishment_bank_account},submit(){this.loading_submit=!0,this.$http.post(`/${this.resource}`,this.form).then(a=>{a.data.success?(this.$message.success(a.data.message),this.$eventHub.$emit("reloadData"),this.close()):this.$message.error(a.data.message)}).catch(a=>{a.response.status===422?this.errors=a.response.data:console.log(a)}).then(()=>{this.loading_submit=!1})},close(){this.$emit("update:showDialog",!1),this.initForm()}}};var c=function(){var t=this,s=t._self._c;return s("el-dialog",{attrs:{title:t.titleDialog,visible:t.showDialog},on:{close:t.close,open:t.create}},[s("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(e){return e.preventDefault(),t.submit.apply(null,arguments)}}},[s("div",{staticClass:"form-body"},[s("div",{staticClass:"row"},[s("div",{staticClass:"col-md-6"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.type}},[s("label",{staticClass:"control-label"},[t._v("Tipo de cuenta")]),s("el-select",{on:{change:t.onTypeChange},model:{value:t.form.type,callback:function(e){t.$set(t.form,"type",e)},expression:"form.type"}},t._l(t.account_types,function(e){return s("el-option",{key:e.id,attrs:{value:e.id,label:e.description}})}),1),t.errors.type?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.type[0])}}):t._e()],1)]),t.form.type==="bank"?s("div",{staticClass:"col-md-4"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.bank_id}},[s("label",{staticClass:"control-label"},[t._v("Banco")]),s("el-select",{model:{value:t.form.bank_id,callback:function(e){t.$set(t.form,"bank_id",e)},expression:"form.bank_id"}},t._l(t.banks,function(e){return s("el-option",{key:e.id,attrs:{value:e.id,label:e.description}})}),1),t.errors.bank_id?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.bank_id[0])}}):t._e()],1)]):t._e(),s("div",{staticClass:"col-md-8"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.description}},[s("label",{staticClass:"control-label"},[t._v("Descripci\xF3n")]),s("el-input",{model:{value:t.form.description,callback:function(e){t.$set(t.form,"description",e)},expression:"form.description"}}),t.errors.description?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.description[0])}}):t._e()],1)])]),s("div",{staticClass:"row"},[s("div",{staticClass:"col-md-8"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.number}},[s("label",{staticClass:"control-label"},[t._v("N\xFAmero")]),s("el-input",{model:{value:t.form.number,callback:function(e){t.$set(t.form,"number",e)},expression:"form.number"}}),t.errors.number?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.number[0])}}):t._e()],1)]),s("div",{staticClass:"col-md-4"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.currency_type_id}},[s("label",{staticClass:"control-label"},[t._v("Moneda")]),s("el-select",{model:{value:t.form.currency_type_id,callback:function(e){t.$set(t.form,"currency_type_id",e)},expression:"form.currency_type_id"}},t._l(t.currency_types,function(e){return s("el-option",{key:e.id,attrs:{value:e.id,label:e.description}})}),1),t.errors.currency_type_id?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.currency_type_id[0])}}):t._e()],1)]),s("div",{staticClass:"col-md-8"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.cci}},[s("label",{staticClass:"control-label"},[t._v("CCI")]),s("el-input",{model:{value:t.form.cci,callback:function(e){t.$set(t.form,"cci",e)},expression:"form.cci"}}),t.errors.cci?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.cci[0])}}):t._e()],1)]),t.hasBalance?s("div",{staticClass:"col-md-4"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.initial_balance}},[s("label",{staticClass:"control-label"},[t._v("Saldo inicial")]),s("el-input",{model:{value:t.form.initial_balance,callback:function(e){t.$set(t.form,"initial_balance",e)},expression:"form.initial_balance"}}),t.errors.initial_balance?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.initial_balance[0])}}):t._e()],1)]):t._e(),s("div",{staticClass:"col-md-12"},[s("div",{staticClass:"form-group"},[s("label",{staticClass:"control-label"},[t._v("\xBFPara qu\xE9 se usa?")]),s("div",{staticClass:"d-flex gap-4"},[s("el-checkbox",{model:{value:t.form.receives_income,callback:function(e){t.$set(t.form,"receives_income",e)},expression:"form.receives_income"}},[t._v("Recibe cobros")]),s("el-checkbox",{model:{value:t.form.allows_payments,callback:function(e){t.$set(t.form,"allows_payments",e)},expression:"form.allows_payments"}},[t._v("Permite pagos")])],1)])]),t.form.type==="bank"||t.form.type==="wallet"?s("div",{staticClass:"col-md-8 form-group mt-3"},[s("el-switch",{model:{value:t.form.show_in_documents,callback:function(e){t.$set(t.form,"show_in_documents",e)},expression:"form.show_in_documents"}}),s("label",{staticClass:"ms-2"},[t._v("Visualizar en el pdf al generar comprobantes")])],1):t._e(),t.establishments.length>1?s("div",{staticClass:"col-md-4"},[s("div",{staticClass:"form-group",class:{"has-danger":t.errors.establishment_id}},[s("label",{staticClass:"control-label"},[t._v("Sucursal")]),s("el-select",{attrs:{clearable:"",placeholder:"Todas las sucursales"},model:{value:t.form.establishment_id,callback:function(e){t.$set(t.form,"establishment_id",e)},expression:"form.establishment_id"}},t._l(t.establishments,function(e){return s("el-option",{key:e.id,attrs:{value:e.id,label:e.description}})}),1),t.errors.establishment_id?s("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.establishment_id[0])}}):t._e()],1)]):t._e(),t.recordId?s("div",{staticClass:"col-md-12"},[s("div",{staticClass:"form-group"},[s("label",{staticClass:"control-label"},[t._v("Logotipo")]),s("div",{staticClass:"d-flex align-items-center gap-3"},[t.form.logo_url?s("img",{staticClass:"destination-logo",attrs:{src:t.form.logo_url,alt:""}}):s("span",{staticClass:"destination-monogram"},[t._v(t._s(t.initials))]),s("el-upload",{attrs:{action:`/${t.resource}/logo/${t.recordId}`,headers:t.headers,"show-file-list":!1,"on-success":t.onLogoUploaded,accept:"image/*"}},[s("el-button",{attrs:{size:"small"}},[t._v("Subir logotipo")])],1)],1)])]):t._e()])])]),s("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[s("el-button",{staticClass:"second-buton",on:{click:function(e){return e.preventDefault(),t.close()}}},[t._v("Cancelar")]),s("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Guardar")])],1)])},d=[],m=r(n,c,d,!1,null,"e396af60",null,null);const u=m.exports,x="",_={mixins:[i],props:["typeUser"],components:{BankAccountsForm:u},data(){return{showDialog:!1,resource:"bank_accounts",recordId:null,records:[]}},created(){this.$eventHub.$on("reloadData",()=>{this.getData()}),this.getData()},methods:{getData(){this.$http.get(`/${this.resource}/records`).then(a=>{this.records=a.data.data})},clickCreate(a=null){this.recordId=a,this.showDialog=!0},clickDelete(a){this.destroy(`/${this.resource}/${a}`).then(()=>this.$eventHub.$emit("reloadData"))}}};var h=function(){var t=this,s=t._self._c;return s("div",[s("div",{staticClass:"page-header pe-0"},[t._m(0),t._m(1),s("div",{staticClass:"right-wrapper pull-right"},[s("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",attrs:{type:"button"},on:{click:function(e){return e.preventDefault(),t.clickCreate()}}},[s("i",{staticClass:"fa fa-plus-circle"}),t._v(" Nuevo")])])]),s("div",{staticClass:"card tab-content-default row-new"},[s("div",{staticClass:"card-body"},[s("div",{staticClass:"table-responsive"},[s("table",{staticClass:"table"},[t._m(2),s("tbody",t._l(t.records,function(e,o){return s("tr",[s("td",[t._v(t._s(o+1))]),s("td",[s("div",{staticClass:"d-flex align-items-center gap-2"},[e.logo_url?s("img",{staticClass:"destination-logo",attrs:{src:e.logo_url,alt:""}}):s("span",{staticClass:"destination-monogram",style:{backgroundColor:e.monogram_color}},[t._v(t._s(e.initials))]),s("span",[t._v(t._s(e.description))])])]),s("td",[t._v(t._s(e.type_label))]),s("td",[t._v(t._s(e.uses_label))]),s("td",[t._v(t._s(e.establishment_label))]),s("td",{staticClass:"text-muted"},[t._v(t._s(e.reconciles_with))]),s("td",{staticClass:"text-end"},[t._v(t._s(e.number))]),s("td",{staticClass:"text-end"},[s("button",{staticClass:"btn btn-xs btn-info btn-shad me-1",attrs:{type:"button"},on:{click:function(l){return l.preventDefault(),t.clickCreate(e.id)}}},[s("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[s("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),s("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),s("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"}}),s("path",{attrs:{d:"M16 5l3 3"}})])]),t.typeUser==="admin"?[s("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{type:"button"},on:{click:function(l){return l.preventDefault(),t.clickDelete(e.id)}}},[s("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[s("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),s("path",{attrs:{d:"M4 7l16 0"}}),s("path",{attrs:{d:"M10 11l0 6"}}),s("path",{attrs:{d:"M14 11l0 6"}}),s("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),s("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])]:t._e()],2)])}),0)])])]),s("bank-accounts-form",{attrs:{showDialog:t.showDialog,recordId:t.recordId},on:{"update:showDialog":function(e){t.showDialog=e},"update:show-dialog":function(e){t.showDialog=e}}})],1)])},f=[function(){var a=this,t=a._self._c;return t("h2",[t("a",{attrs:{href:"/dashboard"}},[t("i",{staticClass:"fas fa-tachometer-alt"})])])},function(){var a=this,t=a._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[a._v(" Destinos y or\xEDgenes de dinero ")])])])},function(){var a=this,t=a._self._c;return t("thead",[t("tr",[t("th",[a._v("#")]),t("th",[a._v("Descripci\xF3n")]),t("th",[a._v("Tipo")]),t("th",[a._v("Uso")]),t("th",[a._v("Sucursal")]),t("th",[a._v("D\xF3nde se cuadra")]),t("th",{staticClass:"text-end"},[a._v("N\xFAmero")]),t("th",{staticClass:"text-end"},[a._v("Acciones")])])])}],p=r(_,h,f,!1,null,"a656579f",null,null);const b=p.exports;export{b as default};
+import "./bus-f892e227.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import { d as deletable } from "./deletable-6ac5d5f2.js";
+import "./vue.esm-79369350.js";
+const form_vue_vue_type_style_index_0_scoped_e396af60_lang = "";
+const _sfc_main$1 = {
+  props: ["showDialog", "recordId"],
+  data() {
+    return {
+      account_types: [],
+      headers: headers_token,
+      loading_submit: false,
+      titleDialog: null,
+      resource: "bank_accounts",
+      errors: {},
+      form: {},
+      banks: [],
+      currency_types: [],
+      establishments: [],
+      select_establishment_bank_account: false
+    };
+  },
+  async created() {
+    this.initForm();
+    await this.$http.get(`/${this.resource}/tables`).then((response) => {
+      this.banks = response.data.banks;
+      this.account_types = response.data.account_types;
+      this.currency_types = response.data.currency_types;
+      this.establishments = response.data.establishments;
+      this.select_establishment_bank_account = response.data.select_establishment_bank_account;
+    });
+  },
+  computed: {
+    selectedType() {
+      return this.account_types.find((type) => type.id === this.form.type);
+    },
+    // La tarjeta de la empresa no guarda dinero propio: lo que hay ahi
+    // es lo consumido pendiente de liquidar, y se cuadra contra el
+    // estado de cuenta.
+    hasBalance() {
+      const type = this.selectedType;
+      return type ? type.has_balance !== false : true;
+    },
+    initials() {
+      const words = (this.form.description || "").trim().split(/\s+/);
+      return words.length > 1 ? (words[0][0] + words[1][0]).toUpperCase() : (this.form.description || "").substring(0, 2).toUpperCase();
+    }
+  },
+  methods: {
+    onLogoUploaded(response) {
+      if (response.success) {
+        this.$set(this.form, "logo_url", response.logo_url);
+        this.$message.success(response.message);
+        this.$eventHub.$emit("reloadData");
+      } else {
+        this.$message.error("No se pudo subir el logotipo");
+      }
+    },
+    onTypeChange() {
+      if (this.form.type !== "bank")
+        this.form.bank_id = null;
+      if (this.form.type !== "bank" && this.form.type !== "wallet") {
+        this.form.show_in_documents = false;
+      }
+      if (!this.hasBalance)
+        this.form.initial_balance = 0;
+      const type = this.selectedType;
+      if (type) {
+        this.form.receives_income = type.receives_income;
+        this.form.allows_payments = type.allows_payments;
+      }
+    },
+    initForm() {
+      this.errors = {};
+      this.form = {
+        type: "bank",
+        id: null,
+        bank_id: null,
+        description: null,
+        number: null,
+        currency_type_id: null,
+        cci: null,
+        initial_balance: 0,
+        show_in_documents: false,
+        establishment_id: null,
+        select_establishment_bank_account: false,
+        receives_income: true,
+        allows_payments: true
+      };
+    },
+    async create() {
+      this.titleDialog = this.recordId ? "Editar Cuenta Bancaria" : "Nueva Cuenta Bancaria";
+      if (this.recordId) {
+        await this.$http.get(`/${this.resource}/record/${this.recordId}`).then((response) => {
+          this.form = response.data.data;
+        });
+      } else {
+        this.setDefaultCurrency();
+      }
+      this.setData();
+    },
+    setDefaultCurrency() {
+      const soles = this.currency_types.find((c) => c.id === "PEN");
+      if (soles) {
+        this.form.currency_type_id = "PEN";
+      } else if (this.currency_types.length) {
+        this.form.currency_type_id = this.currency_types[0].id;
+      }
+    },
+    setData() {
+      this.form.select_establishment_bank_account = this.select_establishment_bank_account;
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.$eventHub.$emit("reloadData");
+          this.close();
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    }
+  }
+};
+var _sfc_render$1 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog }, on: { "close": _vm.close, "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.type } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Tipo de cuenta")]), _c("el-select", { on: { "change": _vm.onTypeChange }, model: { value: _vm.form.type, callback: function($$v) {
+    _vm.$set(_vm.form, "type", $$v);
+  }, expression: "form.type" } }, _vm._l(_vm.account_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.type ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.type[0]) } }) : _vm._e()], 1)]), _vm.form.type === "bank" ? _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.bank_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Banco")]), _c("el-select", { model: { value: _vm.form.bank_id, callback: function($$v) {
+    _vm.$set(_vm.form, "bank_id", $$v);
+  }, expression: "form.bank_id" } }, _vm._l(_vm.banks, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.bank_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.bank_id[0]) } }) : _vm._e()], 1)]) : _vm._e(), _c("div", { staticClass: "col-md-8" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.description } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Descripción")]), _c("el-input", { model: { value: _vm.form.description, callback: function($$v) {
+    _vm.$set(_vm.form, "description", $$v);
+  }, expression: "form.description" } }), _vm.errors.description ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.description[0]) } }) : _vm._e()], 1)])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-8" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.number } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Número")]), _c("el-input", { model: { value: _vm.form.number, callback: function($$v) {
+    _vm.$set(_vm.form, "number", $$v);
+  }, expression: "form.number" } }), _vm.errors.number ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.number[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.currency_type_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Moneda")]), _c("el-select", { model: { value: _vm.form.currency_type_id, callback: function($$v) {
+    _vm.$set(_vm.form, "currency_type_id", $$v);
+  }, expression: "form.currency_type_id" } }, _vm._l(_vm.currency_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.currency_type_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.currency_type_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-8" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.cci } }, [_c("label", { staticClass: "control-label" }, [_vm._v("CCI")]), _c("el-input", { model: { value: _vm.form.cci, callback: function($$v) {
+    _vm.$set(_vm.form, "cci", $$v);
+  }, expression: "form.cci" } }), _vm.errors.cci ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.cci[0]) } }) : _vm._e()], 1)]), _vm.hasBalance ? _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.initial_balance } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Saldo inicial")]), _c("el-input", { model: { value: _vm.form.initial_balance, callback: function($$v) {
+    _vm.$set(_vm.form, "initial_balance", $$v);
+  }, expression: "form.initial_balance" } }), _vm.errors.initial_balance ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.initial_balance[0]) } }) : _vm._e()], 1)]) : _vm._e(), _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("¿Para qué se usa?")]), _c("div", { staticClass: "d-flex gap-4" }, [_c("el-checkbox", { model: { value: _vm.form.receives_income, callback: function($$v) {
+    _vm.$set(_vm.form, "receives_income", $$v);
+  }, expression: "form.receives_income" } }, [_vm._v("Recibe cobros")]), _c("el-checkbox", { model: { value: _vm.form.allows_payments, callback: function($$v) {
+    _vm.$set(_vm.form, "allows_payments", $$v);
+  }, expression: "form.allows_payments" } }, [_vm._v("Permite pagos")])], 1)])]), _vm.form.type === "bank" || _vm.form.type === "wallet" ? _c("div", { staticClass: "col-md-8 form-group mt-3" }, [_c("el-switch", { model: { value: _vm.form.show_in_documents, callback: function($$v) {
+    _vm.$set(_vm.form, "show_in_documents", $$v);
+  }, expression: "form.show_in_documents" } }), _c("label", { staticClass: "ms-2" }, [_vm._v("Visualizar en el pdf al generar comprobantes")])], 1) : _vm._e(), _vm.establishments.length > 1 ? _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.establishment_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Sucursal")]), _c("el-select", { attrs: { "clearable": "", "placeholder": "Todas las sucursales" }, model: { value: _vm.form.establishment_id, callback: function($$v) {
+    _vm.$set(_vm.form, "establishment_id", $$v);
+  }, expression: "form.establishment_id" } }, _vm._l(_vm.establishments, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.establishment_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.establishment_id[0]) } }) : _vm._e()], 1)]) : _vm._e(), _vm.recordId ? _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Logotipo")]), _c("div", { staticClass: "d-flex align-items-center gap-3" }, [_vm.form.logo_url ? _c("img", { staticClass: "destination-logo", attrs: { "src": _vm.form.logo_url, "alt": "" } }) : _c("span", { staticClass: "destination-monogram" }, [_vm._v(_vm._s(_vm.initials))]), _c("el-upload", { attrs: { "action": `/${_vm.resource}/logo/${_vm.recordId}`, "headers": _vm.headers, "show-file-list": false, "on-success": _vm.onLogoUploaded, "accept": "image/*" } }, [_c("el-button", { attrs: { "size": "small" } }, [_vm._v("Subir logotipo")])], 1)], 1)])]) : _vm._e()])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Guardar")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  "e396af60",
+  null,
+  null
+);
+const BankAccountsForm = __component__$1.exports;
+const index_vue_vue_type_style_index_0_scoped_a656579f_lang = "";
+const _sfc_main = {
+  mixins: [deletable],
+  props: ["typeUser"],
+  components: { BankAccountsForm },
+  data() {
+    return {
+      showDialog: false,
+      resource: "bank_accounts",
+      recordId: null,
+      records: []
+    };
+  },
+  created() {
+    this.$eventHub.$on("reloadData", () => {
+      this.getData();
+    });
+    this.getData();
+  },
+  methods: {
+    getData() {
+      this.$http.get(`/${this.resource}/records`).then((response) => {
+        this.records = response.data.data;
+      });
+    },
+    clickCreate(recordId = null) {
+      this.recordId = recordId;
+      this.showDialog = true;
+    },
+    clickDelete(id) {
+      this.destroy(`/${this.resource}/${id}`).then(
+        () => this.$eventHub.$emit("reloadData")
+      );
+    }
+  }
+};
+var _sfc_render = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pe-0" }, [_vm._m(0), _vm._m(1), _c("div", { staticClass: "right-wrapper pull-right" }, [_c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickCreate();
+  } } }, [_c("i", { staticClass: "fa fa-plus-circle" }), _vm._v(" Nuevo")])])]), _c("div", { staticClass: "card tab-content-default row-new" }, [_c("div", { staticClass: "card-body" }, [_c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_vm._m(2), _c("tbody", _vm._l(_vm.records, function(row, index2) {
+    return _c("tr", [_c("td", [_vm._v(_vm._s(index2 + 1))]), _c("td", [_c("div", { staticClass: "d-flex align-items-center gap-2" }, [row.logo_url ? _c("img", { staticClass: "destination-logo", attrs: { "src": row.logo_url, "alt": "" } }) : _c("span", { staticClass: "destination-monogram", style: { backgroundColor: row.monogram_color } }, [_vm._v(_vm._s(row.initials))]), _c("span", [_vm._v(_vm._s(row.description))])])]), _c("td", [_vm._v(_vm._s(row.type_label))]), _c("td", [_vm._v(_vm._s(row.uses_label))]), _c("td", [_vm._v(_vm._s(row.establishment_label))]), _c("td", { staticClass: "text-muted" }, [_vm._v(_vm._s(row.reconciles_with))]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(row.number))]), _c("td", { staticClass: "text-end" }, [_c("button", { staticClass: "btn btn-xs btn-info btn-shad me-1", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCreate(row.id);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })])]), _vm.typeUser === "admin" ? [_c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDelete(row.id);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])] : _vm._e()], 2)]);
+  }), 0)])])]), _c("bank-accounts-form", { attrs: { "showDialog": _vm.showDialog, "recordId": _vm.recordId }, on: { "update:showDialog": function($event) {
+    _vm.showDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialog = $event;
+  } } })], 1)]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("h2", [_c("a", { attrs: { "href": "/dashboard" } }, [_c("i", { staticClass: "fas fa-tachometer-alt" })])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(" Destinos y orígenes de dinero ")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Descripción")]), _c("th", [_vm._v("Tipo")]), _c("th", [_vm._v("Uso")]), _c("th", [_vm._v("Sucursal")]), _c("th", [_vm._v("Dónde se cuadra")]), _c("th", { staticClass: "text-end" }, [_vm._v("Número")]), _c("th", { staticClass: "text-end" }, [_vm._v("Acciones")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "a656579f",
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

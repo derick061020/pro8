@@ -1,1 +1,255 @@
-import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const f="",h="",n={props:["path_image","typeUser","establishmentId","establishments"],data(){return{loading_submit:!1,resource:"configurations",errors:{},form:{},formatos:[],path:location,modalImage:!1,modalColumns:!1,template:{name:"",urls:{}},columns:{codigo:!0,descripcion:!0,cantidad:!0,unidad:!0,serie:!1,modelo:!1,marca:!1,lote:!1,fecha_vencimiento:!1,precio_unitario:!0,descuento:!0,total:!0,tipo_persona:!1,peso_total:!1,nro_producto:!0}}},async created(){try{await this.$http.all([this.$http.get(`/${this.resource}/templates/ticket/refresh`),this.$http.get(`/${this.resource}/addSeeder`)])}catch(a){console.error(a)}await this.getRecords(),this.selectCurrentEstablishment()},methods:{getRecords(){return this.$http.get(`/${this.resource}/templates/ticket/records`).then(a=>{a.data!==""&&(this.formatos=a.data.formats)})},selectCurrentEstablishment(){let a=null;this.establishmentId&&(a=_.find(this.establishments,{id:this.establishmentId})),!a&&this.establishments.length&&(a=this.establishments[0]),a&&(this.form={...this.form,establishment_id:a.id,current_format:a.template_ticket_pdf},a.template_ticket_pdf==="Plantilla_personalizable"&&this.loadColumnsConfigFromServer(a.id))},changeFormat(a){this.modalImage=!1,this.form={formats:a,establishment:this.form.establishment_id},this.$http.post(`/${this.resource}/templates/ticket/update`,this.form).then(t=>{this.$message.success(t.data.message),location.reload()})},changeEstablishment(){var a=this.form.establishment_id,t=_.filter(this.establishments,{id:a})[0];this.form.current_format=t.template_ticket_pdf,t.template_ticket_pdf==="Plantilla_personalizable"&&this.loadColumnsConfigFromServer(a)},refreshTickets(){this.$http.all([this.$http.get(`/${this.resource}/templates/ticket/refresh`),this.$http.get(`/${this.resource}/addSeeder`)]).then(this.$http.spread((...a)=>{this.$message.success(a[0].data.message),this.$message.success(a[1].data.message),location.reload()}))},viewImage(a){this.template=a,this.modalImage=!0},viewModalImage(a){this.template=this.formatos.filter(t=>t.name==a)[0],this.modalImage=!0},openColumnsDialog(a){this.template=a,this.loadColumnsConfigFromServer(this.form.establishment_id),this.modalColumns=!0},loadColumnsConfigFromServer(a){a&&this.$http.get(`/${this.resource}/getColumnsConfig`,{params:{establishment_id:a,format_type:"ticket"}}).then(t=>{t.data.success&&t.data.data&&(this.columns=t.data.data)}).catch(t=>{console.error("Error al cargar configuraci\xF3n:",t)})},saveColumnsConfig(){if(!this.form.establishment_id){this.$message.warning("Debe seleccionar un establecimiento primero");return}this.loading_submit=!0,this.$http.post(`/${this.resource}/saveColumnsConfig`,{establishment:this.form.establishment_id,columns:this.columns,format_type:"ticket"}).then(a=>{this.$message.success("Configuraci\xF3n de columnas guardada exitosamente"),this.modalColumns=!1}).catch(a=>{this.$message.error("Error al guardar la configuraci\xF3n"),console.error(a)}).finally(()=>{this.loading_submit=!1})}}};var c=function(){var t=this,e=t._self._c;return e("div",[e("div",{staticClass:"page-header pe-0"},[t._m(0),t._m(1),e("div",{staticClass:"right-wrapper pull-right"},[e("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",attrs:{type:"button"},on:{click:t.refreshTickets}},[e("i",{staticClass:"el-icon-refresh"}),t._v(" Actualizar listado ")])])]),e("div",{staticClass:"card tab-content-default row-new"},[e("div",{staticClass:"card-body pb-5"},[t._m(2),e("div",{staticClass:"row mx-0"},[e("div",{staticClass:"col-3 form-modern"},[e("label",{staticClass:"control-label"},[t._v("Sucursal")]),e("el-select",{on:{change:function(s){return t.changeEstablishment()}},model:{value:t.form.establishment_id,callback:function(s){t.$set(t.form,"establishment_id",s)},expression:"form.establishment_id"}},t._l(t.establishments,function(s){return e("el-option",{key:s.id,attrs:{label:s.description,value:s.id}})}),1)],1),e("div",{staticClass:"col-3 form-modern"},[e("label",{staticClass:"control-label"},[t._v("Plantilla actual")]),e("el-input",{attrs:{readonly:""},model:{value:t.form.current_format,callback:function(s){t.$set(t.form,"current_format",s)},expression:"form.current_format"}}),t.form.current_format?e("small",{staticStyle:{cursor:"pointer"}}):t._e()],1)]),t.form.establishment_id?e("div",{staticClass:"row justify-content-center"},t._l(t.formatos,function(s,i){return e("div",{key:s+i,staticClass:"pdf-template-content m-2 mt-4 my-2 col-sm-12 col-md-4 col-lg-3 col-xl-2"},[e("el-card",{staticClass:"el-card-template h-100",class:["pdf-template-border",{"active-border":t.form.current_format===s.name}],attrs:{id:s.id,"body-style":{padding:"0px"}}},[e("div",{staticStyle:{padding:"14px","border-bottom":"2px solid #f7f8fa"}},[e("span",{staticClass:"text-bold"},[t._v("Plantilla: ")]),e("span",{staticClass:"text-center"},[t._v(t._s(s.name))]),t.form.establishment_id?e("div",{staticClass:"w-100",staticStyle:{"margin-top":"auto !important",gap:"5px","align-items":"stretch"}},[s.name==="Plantilla_personalizable"?e("el-button",{staticClass:"btn btn-sm m-0 d-flex align-items-center justify-content-center w-100 mb-2",staticStyle:{flex:"0 0 42px","border-radius":"4px"},attrs:{type:"info"},on:{click:function(o){return o.stopPropagation(),t.openColumnsDialog(s)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-settings",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"}}),e("path",{attrs:{d:"M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"}})]),t._v(" Configurar ")]):t._e(),e("el-radio",{staticClass:"m-0 flex-grow-1",class:["radio-button",t.form.current_format===s.name?"active-button":""],staticStyle:{width:"auto"},attrs:{label:s.name},on:{change:function(o){return t.changeFormat(s.name)}},model:{value:t.form.current_format,callback:function(o){t.$set(t.form,"current_format",o)},expression:"form.current_format"}},[t.form.current_format==s.name?e("span",[t._v("Plantilla activa")]):e("span",[t._v("Activar plantilla")])])],1):t._e()]),e("i",{staticClass:"fas fa-search-plus icon-overlay",on:{click:function(o){return t.viewImage(s)}}}),e("a",{staticClass:"image-direccion",on:{click:function(o){return t.viewImage(s)}}},[e("img",{staticClass:"image",staticStyle:{width:"100%"},attrs:{src:t.path.origin+"/templates/pdf/"+s.name+"/ticket.png"}})])])],1)}),0):t._e()])]),e("el-dialog",{attrs:{visible:t.modalImage,width:"100"},on:{"update:visible":function(s){t.modalImage=s}}},[e("div",{staticClass:"d-flex align-items-center justify-content-start",staticStyle:{"margin-top":"-30px !important"}},[e("h4",{staticClass:"text-bold"},[t._v("Plantilla:")]),e("span",{staticClass:"text-center ms-2",staticStyle:{"font-size":"16px"}},[t._v(t._s(t.template.name))])]),e("span",[e("div",{staticClass:"block"},[e("el-carousel",{attrs:{arrow:"always",interval:1e4,height:"550px"}},[e("div",{staticClass:"img-scroll bg-light text-center",staticStyle:{overflow:"auto"}},[e("img",{staticClass:"image",staticStyle:{width:"50%",height:"auto"},attrs:{src:t.path.origin+"/templates/pdf/"+t.template.name+"/ticket.png"}})])])],1)]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(s){t.modalImage=!1}}},[t._v("Cerrar")]),t.form.establishment_id?e("el-button",{attrs:{type:"primary"},on:{click:function(s){return t.changeFormat(t.template.name)}}},[t._v("Activar")]):t._e()],1)]),e("el-dialog",{staticClass:"dialog-config",attrs:{title:"Configurar columnas del documento",visible:t.modalColumns},on:{"update:visible":function(s){t.modalColumns=s}}},[e("div",{staticClass:"columns-config"},[e("p",{staticClass:"mb-3"},[t._v("Selecciona las columnas que deseas mostrar en el documento:")]),e("div",{staticClass:"row"},[e("div",{staticClass:"col-12 col-md-6 mb-2"},[e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.codigo,callback:function(s){t.$set(t.columns,"codigo",s)},expression:"columns.codigo"}},[t._v("C\xF3digo")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.cantidad,callback:function(s){t.$set(t.columns,"cantidad",s)},expression:"columns.cantidad"}},[t._v("Cantidad")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.unidad,callback:function(s){t.$set(t.columns,"unidad",s)},expression:"columns.unidad"}},[t._v("Unidad")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.descripcion,callback:function(s){t.$set(t.columns,"descripcion",s)},expression:"columns.descripcion"}},[t._v("Descripci\xF3n")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.serie,callback:function(s){t.$set(t.columns,"serie",s)},expression:"columns.serie"}},[t._v("Serie")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.modelo,callback:function(s){t.$set(t.columns,"modelo",s)},expression:"columns.modelo"}},[t._v("Modelo")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.marca,callback:function(s){t.$set(t.columns,"marca",s)},expression:"columns.marca"}},[t._v("Marca")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.lote,callback:function(s){t.$set(t.columns,"lote",s)},expression:"columns.lote"}},[t._v("Lote")])],1)]),e("div",{staticClass:"col-12 col-md-6 mb-2"},[e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.fecha_vencimiento,callback:function(s){t.$set(t.columns,"fecha_vencimiento",s)},expression:"columns.fecha_vencimiento"}},[t._v("Fecha de venc.")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.precio_unitario,callback:function(s){t.$set(t.columns,"precio_unitario",s)},expression:"columns.precio_unitario"}},[t._v("Precio Unitario")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.descuento,callback:function(s){t.$set(t.columns,"descuento",s)},expression:"columns.descuento"}},[t._v("Descuento")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.total,callback:function(s){t.$set(t.columns,"total",s)},expression:"columns.total"}},[t._v("Total")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.tipo_persona,callback:function(s){t.$set(t.columns,"tipo_persona",s)},expression:"columns.tipo_persona"}},[t._v("Tipo de persona")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.peso_total,callback:function(s){t.$set(t.columns,"peso_total",s)},expression:"columns.peso_total"}},[t._v("Peso total")])],1),e("div",{staticClass:"column-item"},[e("el-checkbox",{model:{value:t.columns.nro_producto,callback:function(s){t.$set(t.columns,"nro_producto",s)},expression:"columns.nro_producto"}},[t._v("N\xB0 de productos")])],1)])])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(s){t.modalColumns=!1}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary",loading:t.loading_submit},on:{click:t.saveColumnsConfig}},[t._v("Guardar configuraci\xF3n")])],1)])],1)},r=[function(){var a=this,t=a._self._c;return t("h2",[t("a",{attrs:{href:"#"}},[t("i",{staticClass:"fas fa-cogs"})])])},function(){var a=this,t=a._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[a._v("Configuraci\xF3n")])]),t("li",[t("span",{staticClass:"text-muted"},[a._v("Plantilla Ticket PDF")])])])},function(){var a=this,t=a._self._c;return t("h5",[t("i",{staticClass:"fa fa-info-circle"}),a._v(" Seleccione un sucursal para ver su plantilla")])}],m=l(n,c,r,!1,null,"202f6bba",null,null);const u=m.exports;export{u as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const pdf_ticket_templates_vue_vue_type_style_index_0_scoped_202f6bba_lang = "";
+const pdf_ticket_templates_vue_vue_type_style_index_1_lang = "";
+const _sfc_main = {
+  props: [
+    "path_image",
+    "typeUser",
+    "establishmentId",
+    "establishments"
+  ],
+  data() {
+    return {
+      loading_submit: false,
+      resource: "configurations",
+      errors: {},
+      form: {},
+      formatos: [],
+      path: location,
+      modalImage: false,
+      modalColumns: false,
+      template: {
+        name: "",
+        urls: {}
+      },
+      columns: {
+        codigo: true,
+        descripcion: true,
+        cantidad: true,
+        unidad: true,
+        serie: false,
+        modelo: false,
+        marca: false,
+        lote: false,
+        fecha_vencimiento: false,
+        precio_unitario: true,
+        descuento: true,
+        total: true,
+        tipo_persona: false,
+        peso_total: false,
+        nro_producto: true
+      }
+    };
+  },
+  async created() {
+    try {
+      await this.$http.all([
+        this.$http.get(`/${this.resource}/templates/ticket/refresh`),
+        this.$http.get(`/${this.resource}/addSeeder`)
+      ]);
+    } catch (e) {
+      console.error(e);
+    }
+    await this.getRecords();
+    this.selectCurrentEstablishment();
+  },
+  methods: {
+    getRecords() {
+      return this.$http.get(`/${this.resource}/templates/ticket/records`).then((response) => {
+        if (response.data !== "")
+          this.formatos = response.data.formats;
+      });
+    },
+    selectCurrentEstablishment() {
+      let current = null;
+      if (this.establishmentId) {
+        current = _.find(this.establishments, { "id": this.establishmentId });
+      }
+      if (!current && this.establishments.length) {
+        current = this.establishments[0];
+      }
+      if (current) {
+        this.form = {
+          ...this.form,
+          establishment_id: current.id,
+          current_format: current.template_ticket_pdf
+        };
+        if (current.template_ticket_pdf === "Plantilla_personalizable") {
+          this.loadColumnsConfigFromServer(current.id);
+        }
+      }
+    },
+    changeFormat(value) {
+      this.modalImage = false;
+      this.form = {
+        formats: value,
+        establishment: this.form.establishment_id
+      };
+      this.$http.post(`/${this.resource}/templates/ticket/update`, this.form).then((response) => {
+        this.$message.success(response.data.message);
+        location.reload();
+      });
+    },
+    changeEstablishment() {
+      var establishment = this.form.establishment_id;
+      var selected = _.filter(this.establishments, { "id": establishment })[0];
+      this.form.current_format = selected.template_ticket_pdf;
+      if (selected.template_ticket_pdf === "Plantilla_personalizable") {
+        this.loadColumnsConfigFromServer(establishment);
+      }
+    },
+    refreshTickets() {
+      this.$http.all([
+        this.$http.get(`/${this.resource}/templates/ticket/refresh`),
+        this.$http.get(`/${this.resource}/addSeeder`)
+      ]).then(
+        this.$http.spread((...responses) => {
+          this.$message.success(responses[0].data.message);
+          this.$message.success(responses[1].data.message);
+          location.reload();
+        })
+      );
+    },
+    viewImage(template) {
+      this.template = template;
+      this.modalImage = true;
+    },
+    viewModalImage(name) {
+      this.template = this.formatos.filter((template) => template.name == name)[0];
+      this.modalImage = true;
+    },
+    openColumnsDialog(template) {
+      this.template = template;
+      this.loadColumnsConfigFromServer(this.form.establishment_id);
+      this.modalColumns = true;
+    },
+    loadColumnsConfigFromServer(establishmentId) {
+      if (!establishmentId)
+        return;
+      this.$http.get(`/${this.resource}/getColumnsConfig`, {
+        params: {
+          establishment_id: establishmentId,
+          format_type: "ticket"
+        }
+      }).then((response) => {
+        if (response.data.success && response.data.data) {
+          this.columns = response.data.data;
+        }
+      }).catch((error) => {
+        console.error("Error al cargar configuración:", error);
+      });
+    },
+    saveColumnsConfig() {
+      if (!this.form.establishment_id) {
+        this.$message.warning("Debe seleccionar un establecimiento primero");
+        return;
+      }
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}/saveColumnsConfig`, {
+        establishment: this.form.establishment_id,
+        columns: this.columns,
+        format_type: "ticket"
+      }).then((response) => {
+        this.$message.success("Configuración de columnas guardada exitosamente");
+        this.modalColumns = false;
+      }).catch((error) => {
+        this.$message.error("Error al guardar la configuración");
+        console.error(error);
+      }).finally(() => {
+        this.loading_submit = false;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pe-0" }, [_vm._m(0), _vm._m(1), _c("div", { staticClass: "right-wrapper pull-right" }, [_c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", attrs: { "type": "button" }, on: { "click": _vm.refreshTickets } }, [_c("i", { staticClass: "el-icon-refresh" }), _vm._v(" Actualizar listado ")])])]), _c("div", { staticClass: "card tab-content-default row-new" }, [_c("div", { staticClass: "card-body pb-5" }, [_vm._m(2), _c("div", { staticClass: "row mx-0" }, [_c("div", { staticClass: "col-3 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Sucursal")]), _c("el-select", { on: { "change": function($event) {
+    return _vm.changeEstablishment();
+  } }, model: { value: _vm.form.establishment_id, callback: function($$v) {
+    _vm.$set(_vm.form, "establishment_id", $$v);
+  }, expression: "form.establishment_id" } }, _vm._l(_vm.establishments, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } });
+  }), 1)], 1), _c("div", { staticClass: "col-3 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Plantilla actual")]), _c("el-input", { attrs: { "readonly": "" }, model: { value: _vm.form.current_format, callback: function($$v) {
+    _vm.$set(_vm.form, "current_format", $$v);
+  }, expression: "form.current_format" } }), _vm.form.current_format ? _c("small", { staticStyle: { "cursor": "pointer" } }) : _vm._e()], 1)]), _vm.form.establishment_id ? _c("div", { staticClass: "row justify-content-center" }, _vm._l(_vm.formatos, function(template, index) {
+    return _c("div", { key: template + index, staticClass: "pdf-template-content m-2 mt-4 my-2 col-sm-12 col-md-4 col-lg-3 col-xl-2" }, [_c("el-card", { staticClass: "el-card-template h-100", class: ["pdf-template-border", { "active-border": _vm.form.current_format === template.name }], attrs: { "id": template.id, "body-style": { padding: "0px" } } }, [_c("div", { staticStyle: { "padding": "14px", "border-bottom": "2px solid #f7f8fa" } }, [_c("span", { staticClass: "text-bold" }, [_vm._v("Plantilla: ")]), _c("span", { staticClass: "text-center" }, [_vm._v(_vm._s(template.name))]), _vm.form.establishment_id ? _c("div", { staticClass: "w-100", staticStyle: { "margin-top": "auto !important", "gap": "5px", "align-items": "stretch" } }, [template.name === "Plantilla_personalizable" ? _c("el-button", { staticClass: "btn btn-sm m-0 d-flex align-items-center justify-content-center w-100 mb-2", staticStyle: { "flex": "0 0 42px", "border-radius": "4px" }, attrs: { "type": "info" }, on: { "click": function($event) {
+      $event.stopPropagation();
+      return _vm.openColumnsDialog(template);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-settings", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" } }), _c("path", { attrs: { "d": "M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" } })]), _vm._v(" Configurar ")]) : _vm._e(), _c("el-radio", { staticClass: "m-0 flex-grow-1", class: [
+      "radio-button",
+      _vm.form.current_format === template.name ? "active-button" : ""
+    ], staticStyle: { "width": "auto" }, attrs: { "label": template.name }, on: { "change": function($event) {
+      return _vm.changeFormat(template.name);
+    } }, model: { value: _vm.form.current_format, callback: function($$v) {
+      _vm.$set(_vm.form, "current_format", $$v);
+    }, expression: "form.current_format" } }, [_vm.form.current_format == template.name ? _c("span", [_vm._v("Plantilla activa")]) : _c("span", [_vm._v("Activar plantilla")])])], 1) : _vm._e()]), _c("i", { staticClass: "fas fa-search-plus icon-overlay", on: { "click": function($event) {
+      return _vm.viewImage(template);
+    } } }), _c("a", { staticClass: "image-direccion", on: { "click": function($event) {
+      return _vm.viewImage(template);
+    } } }, [_c("img", { staticClass: "image", staticStyle: { "width": "100%" }, attrs: { "src": _vm.path.origin + "/templates/pdf/" + template.name + "/ticket.png" } })])])], 1);
+  }), 0) : _vm._e()])]), _c("el-dialog", { attrs: { "visible": _vm.modalImage, "width": "100" }, on: { "update:visible": function($event) {
+    _vm.modalImage = $event;
+  } } }, [_c("div", { staticClass: "d-flex align-items-center justify-content-start", staticStyle: { "margin-top": "-30px !important" } }, [_c("h4", { staticClass: "text-bold" }, [_vm._v("Plantilla:")]), _c("span", { staticClass: "text-center ms-2", staticStyle: { "font-size": "16px" } }, [_vm._v(_vm._s(_vm.template.name))])]), _c("span", [_c("div", { staticClass: "block" }, [_c("el-carousel", { attrs: { "arrow": "always", "interval": 1e4, "height": "550px" } }, [_c("div", { staticClass: "img-scroll bg-light text-center", staticStyle: { "overflow": "auto" } }, [_c("img", { staticClass: "image", staticStyle: { "width": "50%", "height": "auto" }, attrs: { "src": _vm.path.origin + "/templates/pdf/" + _vm.template.name + "/ticket.png" } })])])], 1)]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    _vm.modalImage = false;
+  } } }, [_vm._v("Cerrar")]), _vm.form.establishment_id ? _c("el-button", { attrs: { "type": "primary" }, on: { "click": function($event) {
+    return _vm.changeFormat(_vm.template.name);
+  } } }, [_vm._v("Activar")]) : _vm._e()], 1)]), _c("el-dialog", { staticClass: "dialog-config", attrs: { "title": "Configurar columnas del documento", "visible": _vm.modalColumns }, on: { "update:visible": function($event) {
+    _vm.modalColumns = $event;
+  } } }, [_c("div", { staticClass: "columns-config" }, [_c("p", { staticClass: "mb-3" }, [_vm._v("Selecciona las columnas que deseas mostrar en el documento:")]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12 col-md-6 mb-2" }, [_c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.codigo, callback: function($$v) {
+    _vm.$set(_vm.columns, "codigo", $$v);
+  }, expression: "columns.codigo" } }, [_vm._v("Código")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.cantidad, callback: function($$v) {
+    _vm.$set(_vm.columns, "cantidad", $$v);
+  }, expression: "columns.cantidad" } }, [_vm._v("Cantidad")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.unidad, callback: function($$v) {
+    _vm.$set(_vm.columns, "unidad", $$v);
+  }, expression: "columns.unidad" } }, [_vm._v("Unidad")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.descripcion, callback: function($$v) {
+    _vm.$set(_vm.columns, "descripcion", $$v);
+  }, expression: "columns.descripcion" } }, [_vm._v("Descripción")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.serie, callback: function($$v) {
+    _vm.$set(_vm.columns, "serie", $$v);
+  }, expression: "columns.serie" } }, [_vm._v("Serie")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.modelo, callback: function($$v) {
+    _vm.$set(_vm.columns, "modelo", $$v);
+  }, expression: "columns.modelo" } }, [_vm._v("Modelo")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.marca, callback: function($$v) {
+    _vm.$set(_vm.columns, "marca", $$v);
+  }, expression: "columns.marca" } }, [_vm._v("Marca")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.lote, callback: function($$v) {
+    _vm.$set(_vm.columns, "lote", $$v);
+  }, expression: "columns.lote" } }, [_vm._v("Lote")])], 1)]), _c("div", { staticClass: "col-12 col-md-6 mb-2" }, [_c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.fecha_vencimiento, callback: function($$v) {
+    _vm.$set(_vm.columns, "fecha_vencimiento", $$v);
+  }, expression: "columns.fecha_vencimiento" } }, [_vm._v("Fecha de venc.")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.precio_unitario, callback: function($$v) {
+    _vm.$set(_vm.columns, "precio_unitario", $$v);
+  }, expression: "columns.precio_unitario" } }, [_vm._v("Precio Unitario")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.descuento, callback: function($$v) {
+    _vm.$set(_vm.columns, "descuento", $$v);
+  }, expression: "columns.descuento" } }, [_vm._v("Descuento")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.total, callback: function($$v) {
+    _vm.$set(_vm.columns, "total", $$v);
+  }, expression: "columns.total" } }, [_vm._v("Total")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.tipo_persona, callback: function($$v) {
+    _vm.$set(_vm.columns, "tipo_persona", $$v);
+  }, expression: "columns.tipo_persona" } }, [_vm._v("Tipo de persona")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.peso_total, callback: function($$v) {
+    _vm.$set(_vm.columns, "peso_total", $$v);
+  }, expression: "columns.peso_total" } }, [_vm._v("Peso total")])], 1), _c("div", { staticClass: "column-item" }, [_c("el-checkbox", { model: { value: _vm.columns.nro_producto, callback: function($$v) {
+    _vm.$set(_vm.columns, "nro_producto", $$v);
+  }, expression: "columns.nro_producto" } }, [_vm._v("N° de productos")])], 1)])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    _vm.modalColumns = false;
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "loading": _vm.loading_submit }, on: { "click": _vm.saveColumnsConfig } }, [_vm._v("Guardar configuración")])], 1)])], 1);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("h2", [_c("a", { attrs: { "href": "#" } }, [_c("i", { staticClass: "fas fa-cogs" })])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Configuración")])]), _c("li", [_c("span", { staticClass: "text-muted" }, [_vm._v("Plantilla Ticket PDF")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("h5", [_c("i", { staticClass: "fa fa-info-circle" }), _vm._v(" Seleccione un sucursal para ver su plantilla")]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "202f6bba",
+  null,
+  null
+);
+const pdf_ticket_templates = __component__.exports;
+export {
+  pdf_ticket_templates as default
+};

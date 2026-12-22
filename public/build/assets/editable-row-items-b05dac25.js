@@ -1,1 +1,191 @@
-import{c as o}from"./check-permission-edit-prices-53f94279.js";const r={mixins:[o],computed:{showEditableItems(){return this.configuration&&this.configuration.change_values_preview_document}},methods:{hasRowAdvancedOption(t){const e=t.discounts&&Array.isArray(t.discounts)&&t.discounts.length>0,a=t.charges&&Array.isArray(t.charges)&&t.charges.length>0,i=t.item.has_isc;return e||a||i},setRowTotalsWithoutRounding(t,e){t.total_value_without_rounding=e.total_value,t.total_base_igv_without_rounding=e.total_base_igv,t.total_igv_without_rounding=e.total_igv,t.total_taxes_without_rounding=e.total_taxes,t.total_without_rounding=e.total},setRowValuesFreeAffectationIgv(t,e){t.affectation_igv_type&&t.affectation_igv_type.free&&(t.price_type_id="02",t.unit_value=0,t.total=0+e,t.total_without_rounding=0)},setRowCalculatedTotals(t,e){t.total_base_igv=_.round(e.total_base_igv,2),t.total_igv=_.round(e.total_igv,2),t.total_taxes=_.round(e.total_taxes,2),e.total_value&&(t.total_value=_.round(e.total_value,2)),e.total&&(t.total=_.round(e.total,2))},getRowCalculatedTotalIgv(t,e){let a=0;switch(t){case"10":a=e*this.percentage_igv;break;case"20":case"30":a=0;break}return a},getRowCalculatedUnitValue(t,e){let a=0;switch(t){case"10":a=parseFloat(e)/(1+this.percentage_igv);break;case"20":case"30":a=parseFloat(e);break}return a},getRowCalculatedUnitPrice(t,e){let a=0;switch(t){case"10":a=parseFloat(e)*(1+this.percentage_igv);break;case"20":case"30":a=parseFloat(e);break}return a},getRowTotalPlasticBagTaxes(t){let e=0;return t.input_has_plastic_bag_taxes&&(e=_.round(t.quantity*t.item.amount_plastic_bag_taxes,1),t.total_plastic_bag_taxes=e),e},startRowTotalsVariables(t,e){let a=e,i=a,l=a,s=this.getRowCalculatedTotalIgv(t.affectation_igv_type_id,l),c=this.getRowTotalPlasticBagTaxes(t),n=s+c,u=i+n;return{total_value:i,total_base_igv:l,total_igv:s,total_taxes:n,total:u,total_plastic_bag_taxes:c}},setDifferentUnitPrice(t){if(parseFloat(t.item.unit_price)!=t.unit_price){if(this.form.currency_type_id!==t.item.currency_type_id){t.item.currency_type_id==="PEN"&&this.form.currency_type_id==="USD"?t.item.unit_price=this.getFormatUnitPriceRow(t.unit_price*this.form.exchange_rate_sale,t):t.item.unit_price=this.getFormatUnitPriceRow(t.unit_price/this.form.exchange_rate_sale,t);return}t.item.unit_price=this.getFormatUnitPriceRow(t.unit_price,t)}},endRowCalculateTotal(t,e,a,i,l,s,c){t.item.has_editable_row_items=!0,this.setDifferentUnitPrice(t),this.setRowTotalsWithoutRounding(t,{total_value:e,total_base_igv:a,total_igv:i,total_taxes:l,total:s}),this.setRowValuesFreeAffectationIgv(t,c),this.calculateTotal()},recalculateRowTotals(t){const{total_value:e,total_base_igv:a,total_igv:i,total_taxes:l,total:s,total_plastic_bag_taxes:c}=this.startRowTotalsVariables(t,t.unit_value*t.quantity);this.setRowCalculatedTotals(t,{total_value:e,total_base_igv:a,total_igv:i,total_taxes:l,total:s}),this.endRowCalculateTotal(t,e,a,i,l,s,c)},changeRowTotal(t){let e=t.total;if(t.input_has_plastic_bag_taxes&&(e-=t.total_plastic_bag_taxes),t.unit_price=parseFloat(e)/parseFloat(t.quantity),t.unit_value=this.getFormatUnitPriceRow(this.getRowCalculatedUnitValue(t.affectation_igv_type_id,t.unit_price),t),t.item.purchase_unit_price>t.unit_price){let u=parseFloat(t.input_unit_price_value);return t.unit_price=u,this.changeRowUnitPrice(t),this.$message.error("El precio de compra no puede ser superior al precio de venta")}const{total_value:a,total_base_igv:i,total_igv:l,total_taxes:s,total:c,total_plastic_bag_taxes:n}=this.startRowTotalsVariables(t,t.unit_value*t.quantity);this.setRowCalculatedTotals(t,{total_value:a,total_base_igv:i,total_igv:l,total_taxes:s}),this.endRowCalculateTotal(t,a,i,l,s,c,n)},changeRowTotalValue(t){if(t.unit_value=this.getFormatUnitPriceRow(parseFloat(t.total_value)/parseFloat(t.quantity),t),t.unit_price=this.getRowCalculatedUnitPrice(t.affectation_igv_type_id,t.unit_value),t.item.purchase_unit_price>t.unit_price){let n=parseFloat(t.input_unit_price_value);return t.unit_price=n,this.changeRowUnitPrice(t),this.$message.error("El precio de compra no puede ser superior al precio de venta")}const{total_value:e,total_base_igv:a,total_igv:i,total_taxes:l,total:s,total_plastic_bag_taxes:c}=this.startRowTotalsVariables(t,t.total_value);this.setRowCalculatedTotals(t,{total_base_igv:a,total_igv:i,total_taxes:l,total:s}),this.endRowCalculateTotal(t,e,a,i,l,s,c)},changeRowUnitValue(t){if(t.unit_price=this.getRowCalculatedUnitPrice(t.affectation_igv_type_id,t.unit_value),t.item.purchase_unit_price>t.unit_price){let e=parseFloat(t.input_unit_price_value);return t.unit_price=e,this.changeRowUnitPrice(t),this.$message.error("El precio de compra no puede ser superior al precio de venta")}this.recalculateRowTotals(t)},changeRowUnitPrice(t){if(t.unit_value=this.getFormatUnitPriceRow(this.getRowCalculatedUnitValue(t.affectation_igv_type_id,t.unit_price),t),t.item.purchase_unit_price>t.unit_price){let e=parseFloat(t.input_unit_price_value);return t.unit_price=e,this.changeRowUnitPrice(t),this.$message.error("El precio de compra no puede ser superior al precio de venta")}this.recalculateRowTotals(t)},changeRowQuantity(t){this.recalculateRowTotals(t)}}};export{r as e};
+import { c as checkPermissionEditPrices } from "./check-permission-edit-prices-53f94279.js";
+const editableRowItems = {
+  mixins: [
+    checkPermissionEditPrices
+  ],
+  computed: {
+    showEditableItems() {
+      return this.configuration && this.configuration.change_values_preview_document;
+    }
+    // canEditRowPrices()
+    // {
+    //     return (this.typeUser === 'admin') ? true : this.configuration.allow_edit_unit_price_to_seller
+    // },
+  },
+  methods: {
+    hasRowAdvancedOption(row) {
+      const has_discounts = row.discounts && Array.isArray(row.discounts) && row.discounts.length > 0;
+      const has_charges = row.charges && Array.isArray(row.charges) && row.charges.length > 0;
+      const has_isc = row.item.has_isc;
+      return has_discounts || has_charges || has_isc;
+    },
+    setRowTotalsWithoutRounding(row, totals) {
+      row.total_value_without_rounding = totals.total_value;
+      row.total_base_igv_without_rounding = totals.total_base_igv;
+      row.total_igv_without_rounding = totals.total_igv;
+      row.total_taxes_without_rounding = totals.total_taxes;
+      row.total_without_rounding = totals.total;
+    },
+    setRowValuesFreeAffectationIgv(row, total_plastic_bag_taxes) {
+      if (row.affectation_igv_type && row.affectation_igv_type.free) {
+        row.price_type_id = "02";
+        row.unit_value = 0;
+        row.total = 0 + total_plastic_bag_taxes;
+        row.total_without_rounding = 0;
+      }
+    },
+    setRowCalculatedTotals(row, totals) {
+      row.total_base_igv = _.round(totals.total_base_igv, 2);
+      row.total_igv = _.round(totals.total_igv, 2);
+      row.total_taxes = _.round(totals.total_taxes, 2);
+      if (totals.total_value)
+        row.total_value = _.round(totals.total_value, 2);
+      if (totals.total)
+        row.total = _.round(totals.total, 2);
+    },
+    getRowCalculatedTotalIgv(affectation_igv_type_id, total_base_igv) {
+      let total_igv = 0;
+      switch (affectation_igv_type_id) {
+        case "10":
+          total_igv = total_base_igv * this.percentage_igv;
+          break;
+        case "20":
+        case "30":
+          total_igv = 0;
+          break;
+      }
+      return total_igv;
+    },
+    getRowCalculatedUnitValue(affectation_igv_type_id, unit_price) {
+      let unit_value = 0;
+      switch (affectation_igv_type_id) {
+        case "10":
+          unit_value = parseFloat(unit_price) / (1 + this.percentage_igv);
+          break;
+        case "20":
+        case "30":
+          unit_value = parseFloat(unit_price);
+          break;
+      }
+      return unit_value;
+    },
+    getRowCalculatedUnitPrice(affectation_igv_type_id, unit_value) {
+      let unit_price = 0;
+      switch (affectation_igv_type_id) {
+        case "10":
+          unit_price = parseFloat(unit_value) * (1 + this.percentage_igv);
+          break;
+        case "20":
+        case "30":
+          unit_price = parseFloat(unit_value);
+          break;
+      }
+      return unit_price;
+    },
+    getRowTotalPlasticBagTaxes(row) {
+      let total_plastic_bag_taxes = 0;
+      if (row.input_has_plastic_bag_taxes) {
+        total_plastic_bag_taxes = _.round(row.quantity * row.item.amount_plastic_bag_taxes, 1);
+        row.total_plastic_bag_taxes = total_plastic_bag_taxes;
+      }
+      return total_plastic_bag_taxes;
+    },
+    startRowTotalsVariables(row, input_total_value) {
+      let total_value_partial = input_total_value;
+      let total_value = total_value_partial;
+      let total_base_igv = total_value_partial;
+      let total_igv = this.getRowCalculatedTotalIgv(row.affectation_igv_type_id, total_base_igv);
+      let total_plastic_bag_taxes = this.getRowTotalPlasticBagTaxes(row);
+      let total_taxes = total_igv + total_plastic_bag_taxes;
+      let total = total_value + total_taxes;
+      return {
+        total_value,
+        total_base_igv,
+        total_igv,
+        total_taxes,
+        total,
+        total_plastic_bag_taxes
+      };
+    },
+    setDifferentUnitPrice(row) {
+      if (parseFloat(row.item.unit_price) != row.unit_price) {
+        if (this.form.currency_type_id !== row.item.currency_type_id) {
+          if (row.item.currency_type_id === "PEN" && this.form.currency_type_id === "USD") {
+            row.item.unit_price = this.getFormatUnitPriceRow(row.unit_price * this.form.exchange_rate_sale, row);
+          } else {
+            row.item.unit_price = this.getFormatUnitPriceRow(row.unit_price / this.form.exchange_rate_sale, row);
+          }
+          return;
+        }
+        row.item.unit_price = this.getFormatUnitPriceRow(row.unit_price, row);
+      }
+    },
+    endRowCalculateTotal(row, total_value, total_base_igv, total_igv, total_taxes, total, total_plastic_bag_taxes) {
+      row.item.has_editable_row_items = true;
+      this.setDifferentUnitPrice(row);
+      this.setRowTotalsWithoutRounding(row, { total_value, total_base_igv, total_igv, total_taxes, total });
+      this.setRowValuesFreeAffectationIgv(row, total_plastic_bag_taxes);
+      this.calculateTotal();
+    },
+    recalculateRowTotals(row) {
+      const { total_value, total_base_igv, total_igv, total_taxes, total, total_plastic_bag_taxes } = this.startRowTotalsVariables(row, row.unit_value * row.quantity);
+      this.setRowCalculatedTotals(row, { total_value, total_base_igv, total_igv, total_taxes, total });
+      this.endRowCalculateTotal(row, total_value, total_base_igv, total_igv, total_taxes, total, total_plastic_bag_taxes);
+    },
+    changeRowTotal(row) {
+      let input_total = row.total;
+      if (row.input_has_plastic_bag_taxes)
+        input_total -= row.total_plastic_bag_taxes;
+      row.unit_price = parseFloat(input_total) / parseFloat(row.quantity);
+      row.unit_value = this.getFormatUnitPriceRow(this.getRowCalculatedUnitValue(row.affectation_igv_type_id, row.unit_price), row);
+      if (row.item.purchase_unit_price > row.unit_price) {
+        let decimal_input_unit_price_value = parseFloat(row.input_unit_price_value);
+        row.unit_price = decimal_input_unit_price_value;
+        this.changeRowUnitPrice(row);
+        return this.$message.error("El precio de compra no puede ser superior al precio de venta");
+      }
+      const { total_value, total_base_igv, total_igv, total_taxes, total, total_plastic_bag_taxes } = this.startRowTotalsVariables(row, row.unit_value * row.quantity);
+      this.setRowCalculatedTotals(row, { total_value, total_base_igv, total_igv, total_taxes });
+      this.endRowCalculateTotal(row, total_value, total_base_igv, total_igv, total_taxes, total, total_plastic_bag_taxes);
+    },
+    changeRowTotalValue(row) {
+      row.unit_value = this.getFormatUnitPriceRow(parseFloat(row.total_value) / parseFloat(row.quantity), row);
+      row.unit_price = this.getRowCalculatedUnitPrice(row.affectation_igv_type_id, row.unit_value);
+      if (row.item.purchase_unit_price > row.unit_price) {
+        let decimal_input_unit_price_value = parseFloat(row.input_unit_price_value);
+        row.unit_price = decimal_input_unit_price_value;
+        this.changeRowUnitPrice(row);
+        return this.$message.error("El precio de compra no puede ser superior al precio de venta");
+      }
+      const { total_value, total_base_igv, total_igv, total_taxes, total, total_plastic_bag_taxes } = this.startRowTotalsVariables(row, row.total_value);
+      this.setRowCalculatedTotals(row, { total_base_igv, total_igv, total_taxes, total });
+      this.endRowCalculateTotal(row, total_value, total_base_igv, total_igv, total_taxes, total, total_plastic_bag_taxes);
+    },
+    changeRowUnitValue(row) {
+      row.unit_price = this.getRowCalculatedUnitPrice(row.affectation_igv_type_id, row.unit_value);
+      if (row.item.purchase_unit_price > row.unit_price) {
+        let decimal_input_unit_price_value = parseFloat(row.input_unit_price_value);
+        row.unit_price = decimal_input_unit_price_value;
+        this.changeRowUnitPrice(row);
+        return this.$message.error("El precio de compra no puede ser superior al precio de venta");
+      }
+      this.recalculateRowTotals(row);
+    },
+    changeRowUnitPrice(row) {
+      row.unit_value = this.getFormatUnitPriceRow(this.getRowCalculatedUnitValue(row.affectation_igv_type_id, row.unit_price), row);
+      if (row.item.purchase_unit_price > row.unit_price) {
+        let decimal_input_unit_price_value = parseFloat(row.input_unit_price_value);
+        row.unit_price = decimal_input_unit_price_value;
+        this.changeRowUnitPrice(row);
+        return this.$message.error("El precio de compra no puede ser superior al precio de venta");
+      }
+      this.recalculateRowTotals(row);
+    },
+    changeRowQuantity(row) {
+      this.recalculateRowTotals(row);
+    }
+  }
+};
+export {
+  editableRowItems as e
+};

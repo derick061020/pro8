@@ -1,1 +1,63 @@
-import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const n={props:{data_d:{required:!1,default:""},data_a:{required:!1,default:""},td:{required:!1,default:""}},data(){return{document_type:null,d:"",a:"",establishment2:null}},created(){}};var i=function(){var t=this,e=t._self._c;return e("div",{staticClass:"box"},[e("div",{staticClass:"box-body no-padding"},[e("div",{staticClass:"el-form-item col-xs-12"},[e("div",{staticClass:"el-form-item__content"},[e("el-date-picker",{attrs:{inline:!0,type:"date",name:"d",placeholder:"Inicio"},model:{value:t.d,callback:function(s){t.d=s},expression:"d"}})],1)]),e("div",{staticClass:"el-form-item col-xs-12"},[e("div",{staticClass:"el-form-item__content"},[e("el-date-picker",{attrs:{inline:!0,type:"date",name:"a",placeholder:"T\xE9rmino"},model:{value:t.a,callback:function(s){t.a=s},expression:"a"}})],1)]),t._m(0)])])},r=[function(){var a=this,t=a._self._c;return t("div",{staticClass:"el-form-item col-xs-12"},[t("div",{staticClass:"el-form-item__content"},[t("button",{staticClass:"btn btn-custom",attrs:{type:"submit"}},[t("i",{staticClass:"fa fa-search"}),a._v(" Buscar")])])])}],c=l(n,i,r,!1,null,null,null,null);const o=c.exports;export{o as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  props: {
+    /*'document_types': {
+         required: true
+     },
+     'establishments': {
+         required: true
+     },*/
+    "data_d": {
+      required: false,
+      default: ""
+    },
+    "data_a": {
+      required: false,
+      default: ""
+    },
+    "td": {
+      required: false,
+      default: ""
+    }
+    /*'establishment': {
+        required: false,
+        default: ''
+    },*/
+  },
+  data() {
+    return {
+      document_type: null,
+      d: "",
+      a: "",
+      establishment2: null
+    };
+  },
+  created() {
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "box" }, [_c("div", { staticClass: "box-body no-padding" }, [_c("div", { staticClass: "el-form-item col-xs-12" }, [_c("div", { staticClass: "el-form-item__content" }, [_c("el-date-picker", { attrs: { "inline": true, "type": "date", "name": "d", "placeholder": "Inicio" }, model: { value: _vm.d, callback: function($$v) {
+    _vm.d = $$v;
+  }, expression: "d" } })], 1)]), _c("div", { staticClass: "el-form-item col-xs-12" }, [_c("div", { staticClass: "el-form-item__content" }, [_c("el-date-picker", { attrs: { "inline": true, "type": "date", "name": "a", "placeholder": "Término" }, model: { value: _vm.a, callback: function($$v) {
+    _vm.a = $$v;
+  }, expression: "a" } })], 1)]), _vm._m(0)])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "el-form-item col-xs-12" }, [_c("div", { staticClass: "el-form-item__content" }, [_c("button", { staticClass: "btn btn-custom", attrs: { "type": "submit" } }, [_c("i", { staticClass: "fa fa-search" }), _vm._v(" Buscar")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const calendarquotations = __component__.exports;
+export {
+  calendarquotations as default
+};

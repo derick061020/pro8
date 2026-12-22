@@ -1,1 +1,229 @@
-import{s as n}from"./search-debounce-e1e33ec1.js";import{n as r}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import{q as o}from"./base-f17dfd72.js";import"./vue-clipboard-4d1accef.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";import"./index-9013fab9.js";const c={props:["showDialog","recordId"],data(){return{loading_submit:!1,titleDialog:null,resource:"item-lots",errors:{},form:{}}},created(){this.initForm()},methods:{initForm(){this.errors={},this.form={id:null,series:null}},create(){this.titleDialog=this.recordId?"Editar serie":"Nueva serie",this.recordId&&this.$http.get(`/${this.resource}/record/${this.recordId}`).then(s=>{this.form=s.data})},submit(){this.loading_submit=!0,this.$http.post(`${this.resource}`,this.form).then(s=>{s.data.success?(this.$message.success(s.data.message),this.$eventHub.$emit("reloadData"),this.close()):this.$message.error(s.data.message)}).catch(s=>{s.response.status===422?this.errors=s.response.data:console.log(s.response)}).then(()=>{this.loading_submit=!1})},close(){this.$emit("update:showDialog",!1),this.initForm()}}};var d=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:t.titleDialog,visible:t.showDialog},on:{close:t.close,open:t.create}},[e("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(a){return a.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-12"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.series}},[e("label",{staticClass:"control-label"},[t._v("Serie")]),e("el-input",{model:{value:t.form.series,callback:function(a){t.$set(t.form,"series",a)},expression:"form.series"}}),t.errors.series?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.series[0])}}):t._e()],1)])])])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(a){return a.preventDefault(),t.close()}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Guardar")])],1)])},h=[],u=r(c,d,h,!1,null,null,null,null);const p=u.exports,D="",m={mixins:[n],components:{ItemLotForm:p},data(){return{title:null,showDialog:!1,resource:"item-lots",recordId:null,search:{column:null,value:null},columns:[],records:[],pagination:{},isVisible:!1,loading_submit:!1,showLeftShadow:!1,showRightShadow:!1}},async mounted(){let s=_.split(this.resource,"/");await this.$http.get(`/${_.head(s)}/columns`).then(t=>{this.columns=t.data,this.search.column=_.head(Object.keys(this.columns))}),await this.getRecords(),this.$nextTick(()=>{const t=this.$refs.scrollContainer;t&&(t.addEventListener("scroll",this.checkScrollShadows),this.checkScrollShadows())})},created(){this.title="Series",this.$eventHub.$on("reloadData",()=>{this.getRecords()})},methods:{checkScrollShadows(){const s=this.$refs.scrollContainer;if(!s)return;const t=s.scrollLeft,e=s.scrollWidth-s.clientWidth-t;this.showLeftShadow=t>1,this.showRightShadow=e>1},toggleInformation(){this.isVisible=!this.isVisible},customIndex(s){return this.pagination.per_page*(this.pagination.current_page-1)+s+1},getRecords(){return this.loading_submit=!0,this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then(s=>{this.records=s.data.data,this.pagination=s.data.meta,this.pagination.per_page=parseInt(s.data.meta.per_page)}).catch(s=>{}).then(()=>{this.loading_submit=!1})},getQueryParameters(){return o.stringify({page:this.pagination.current_page,limit:this.limit,...this.search})},changeClearInput(){this.search.value="",this.getRecords()},clickExport(){let s=o.stringify({...this.search});window.open(`/${this.resource}/export?${s}`,"_blank")},clickCreate(s=null){this.recordId=s,this.showDialog=!0}}};var g=function(){var t=this,e=t._self._c;return e("div",[e("div",{staticClass:"page-header pe-0"},[e("h2",[e("a",{attrs:{href:"/item-lots"}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-category-2",staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M14 4h6v6h-6z"}}),e("path",{attrs:{d:"M4 14h6v6h-6z"}}),e("path",{attrs:{d:"M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"}}),e("path",{attrs:{d:"M7 7m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"}})])])]),e("ol",{staticClass:"breadcrumbs"},[e("li",{staticClass:"active"},[e("span",[t._v(t._s(t.title))])])]),e("div",{staticClass:"right-wrapper pull-right"},[e("button",{staticClass:"btn btn-success btn-sm mt-2 me-2",attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickExport()}}},[e("i",{staticClass:"fa fa-file-excel"}),t._v(" Exportar")])])]),e("div",{staticClass:"card tab-content-default row-new mb-0"},[e("div",{staticClass:"card-body"},[e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading_submit,expression:"loading_submit"}]},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-12 col-lg-12 col-xl-12 filter-container"},[e("div",{staticClass:"btn-filter-content"},[e("el-button",{staticClass:"btn-show-filter mb-2",class:{shift:t.isVisible},attrs:{type:"secondary"},on:{click:t.toggleInformation}},[t._v(" "+t._s(t.isVisible?"Ocultar filtros":"Mostrar filtros")+" ")])],1),t.isVisible?e("div",{staticClass:"row mx-0"},[e("div",{staticClass:"col-lg-4 col-md-4 col-sm-12 pb-2"},[e("div",{staticClass:"d-flex"},[e("div",{staticClass:"d-flex align-items-center",staticStyle:{width:"100px"}},[t._v(" Filtrar por: ")]),e("el-select",{attrs:{placeholder:"Seleccionar"},on:{change:t.changeClearInput},model:{value:t.search.column,callback:function(a){t.$set(t.search,"column",a)},expression:"search.column"}},t._l(t.columns,function(a,i){return e("el-option",{key:i,attrs:{value:i,label:a}})}),1)],1)]),e("div",{staticClass:"col-lg-3 col-md-4 col-sm-12 pb-2"},[t.search.column=="date"?[e("el-date-picker",{staticStyle:{width:"100%"},attrs:{type:"date",placeholder:"Buscar","value-format":"yyyy-MM-dd"},on:{change:t.getRecords},model:{value:t.search.value,callback:function(a){t.$set(t.search,"value",a)},expression:"search.value"}})]:[e("el-input",{staticStyle:{width:"100%"},attrs:{placeholder:"Buscar","prefix-icon":"el-icon-search"},on:{input:function(a){return t.searchDebounced("getRecords",a)}},model:{value:t.search.value,callback:function(a){t.$set(t.search,"value",a)},expression:"search.value"}})]],2)]):t._e()]),e("div",{staticClass:"col-md-12"},[e("div",{directives:[{name:"show",rawName:"v-show",value:t.showLeftShadow,expression:"showLeftShadow"}],staticClass:"scroll-shadow shadow-left"}),e("div",{directives:[{name:"show",rawName:"v-show",value:t.showRightShadow,expression:"showRightShadow"}],staticClass:"scroll-shadow shadow-right"}),e("div",{ref:"scrollContainer",staticClass:"table-responsive"},[e("table",{staticClass:"table"},[t._m(0),e("tbody",[t._l(t.records,function(a,i){return e("tr",{key:i},[e("td",[t._v(t._s(a.series))]),e("td",[t._v(t._s(a.item_description))]),e("td",[t._v(t._s(a.date))]),e("td",[t._v(t._s(a.state))]),e("td",[t._v(t._s(a.status))]),e("td",{staticClass:"text-end"},[a.has_sale?t._e():e("button",{staticClass:"btn btn-xs btn-info btn-shad",attrs:{type:"button",title:"Editar"},on:{click:function(l){return l.preventDefault(),t.clickCreate(a.id)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),e("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"}}),e("path",{attrs:{d:"M16 5l3 3"}})])])])])}),t.records.length===0?e("tr",[e("td",{staticStyle:{border:"none",padding:"0"},attrs:{colspan:"6"}},[e("empty-state",{attrs:{message:"No hay series registradas"}})],1)]):t._e()],2)]),t.records.length>0?e("div",[e("el-pagination",{attrs:{layout:"total, prev, pager, next",total:t.pagination.total,"current-page":t.pagination.current_page,"page-size":t.pagination.per_page},on:{"current-change":t.getRecords,"update:currentPage":function(a){return t.$set(t.pagination,"current_page",a)},"update:current-page":function(a){return t.$set(t.pagination,"current_page",a)}}})],1):t._e()])])])])]),e("item-lot-form",{attrs:{showDialog:t.showDialog,recordId:t.recordId},on:{"update:showDialog":function(a){t.showDialog=a},"update:show-dialog":function(a){t.showDialog=a}}})],1)])},f=[function(){var s=this,t=s._self._c;return t("thead",[t("tr",[t("th",[s._v("Serie")]),t("th",[s._v("Producto")]),t("th",[s._v("Fecha")]),t("th",[s._v("Estado")]),t("th",[s._v("Vendido")]),t("th",{staticClass:"text-end"},[s._v("Acciones")])])])}],v=r(m,g,f,!1,null,null,null,null);const b=v.exports;export{b as default};
+import { s as searchDebounce } from "./search-debounce-e1e33ec1.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import { q as queryString } from "./base-f17dfd72.js";
+import "./vue-clipboard-4d1accef.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+import "./index-9013fab9.js";
+const _sfc_main$1 = {
+  props: ["showDialog", "recordId"],
+  data() {
+    return {
+      loading_submit: false,
+      titleDialog: null,
+      resource: "item-lots",
+      errors: {},
+      form: {}
+    };
+  },
+  created() {
+    this.initForm();
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        id: null,
+        series: null
+      };
+    },
+    create() {
+      this.titleDialog = this.recordId ? "Editar serie" : "Nueva serie";
+      if (this.recordId) {
+        this.$http.get(`/${this.resource}/record/${this.recordId}`).then((response) => {
+          this.form = response.data;
+        });
+      }
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.$eventHub.$emit("reloadData");
+          this.close();
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error.response);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    }
+  }
+};
+var _sfc_render$1 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog }, on: { "close": _vm.close, "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.series } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Serie")]), _c("el-input", { model: { value: _vm.form.series, callback: function($$v) {
+    _vm.$set(_vm.form, "series", $$v);
+  }, expression: "form.series" } }), _vm.errors.series ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.series[0]) } }) : _vm._e()], 1)])])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Guardar")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const ItemLotForm = __component__$1.exports;
+const index_vue_vue_type_style_index_0_lang = "";
+const _sfc_main = {
+  mixins: [searchDebounce],
+  components: { ItemLotForm },
+  data() {
+    return {
+      title: null,
+      showDialog: false,
+      resource: "item-lots",
+      recordId: null,
+      search: {
+        column: null,
+        value: null
+      },
+      columns: [],
+      records: [],
+      pagination: {},
+      isVisible: false,
+      loading_submit: false,
+      showLeftShadow: false,
+      showRightShadow: false
+    };
+  },
+  async mounted() {
+    let column_resource = _.split(this.resource, "/");
+    await this.$http.get(`/${_.head(column_resource)}/columns`).then((response) => {
+      this.columns = response.data;
+      this.search.column = _.head(Object.keys(this.columns));
+    });
+    await this.getRecords();
+    this.$nextTick(() => {
+      const el = this.$refs.scrollContainer;
+      if (el) {
+        el.addEventListener("scroll", this.checkScrollShadows);
+        this.checkScrollShadows();
+      }
+    });
+  },
+  created() {
+    this.title = "Series";
+    this.$eventHub.$on("reloadData", () => {
+      this.getRecords();
+    });
+  },
+  methods: {
+    checkScrollShadows() {
+      const el = this.$refs.scrollContainer;
+      if (!el)
+        return;
+      const scrollLeft = el.scrollLeft;
+      const scrollRight = el.scrollWidth - el.clientWidth - scrollLeft;
+      this.showLeftShadow = scrollLeft > 1;
+      this.showRightShadow = scrollRight > 1;
+    },
+    toggleInformation() {
+      this.isVisible = !this.isVisible;
+    },
+    customIndex(index2) {
+      return this.pagination.per_page * (this.pagination.current_page - 1) + index2 + 1;
+    },
+    getRecords() {
+      this.loading_submit = true;
+      return this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then((response) => {
+        this.records = response.data.data;
+        this.pagination = response.data.meta;
+        this.pagination.per_page = parseInt(response.data.meta.per_page);
+      }).catch((error) => {
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    getQueryParameters() {
+      return queryString.stringify({
+        page: this.pagination.current_page,
+        limit: this.limit,
+        ...this.search
+      });
+    },
+    changeClearInput() {
+      this.search.value = "";
+      this.getRecords();
+    },
+    clickExport() {
+      let query = queryString.stringify({
+        ...this.search
+      });
+      window.open(`/${this.resource}/export?${query}`, "_blank");
+    },
+    clickCreate(recordId = null) {
+      this.recordId = recordId;
+      this.showDialog = true;
+    }
+  }
+};
+var _sfc_render = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/item-lots" } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-category-2", staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M14 4h6v6h-6z" } }), _c("path", { attrs: { "d": "M4 14h6v6h-6z" } }), _c("path", { attrs: { "d": "M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" } }), _c("path", { attrs: { "d": "M7 7m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" } })])])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(_vm._s(_vm.title))])])]), _c("div", { staticClass: "right-wrapper pull-right" }, [_c("button", { staticClass: "btn btn-success btn-sm mt-2 me-2", attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickExport();
+  } } }, [_c("i", { staticClass: "fa fa-file-excel" }), _vm._v(" Exportar")])])]), _c("div", { staticClass: "card tab-content-default row-new mb-0" }, [_c("div", { staticClass: "card-body" }, [_c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading_submit, expression: "loading_submit" }] }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12 col-lg-12 col-xl-12 filter-container" }, [_c("div", { staticClass: "btn-filter-content" }, [_c("el-button", { staticClass: "btn-show-filter mb-2", class: { shift: _vm.isVisible }, attrs: { "type": "secondary" }, on: { "click": _vm.toggleInformation } }, [_vm._v(" " + _vm._s(_vm.isVisible ? "Ocultar filtros" : "Mostrar filtros") + " ")])], 1), _vm.isVisible ? _c("div", { staticClass: "row mx-0" }, [_c("div", { staticClass: "col-lg-4 col-md-4 col-sm-12 pb-2" }, [_c("div", { staticClass: "d-flex" }, [_c("div", { staticClass: "d-flex align-items-center", staticStyle: { "width": "100px" } }, [_vm._v(" Filtrar por: ")]), _c("el-select", { attrs: { "placeholder": "Seleccionar" }, on: { "change": _vm.changeClearInput }, model: { value: _vm.search.column, callback: function($$v) {
+    _vm.$set(_vm.search, "column", $$v);
+  }, expression: "search.column" } }, _vm._l(_vm.columns, function(label, key) {
+    return _c("el-option", { key, attrs: { "value": key, "label": label } });
+  }), 1)], 1)]), _c("div", { staticClass: "col-lg-3 col-md-4 col-sm-12 pb-2" }, [_vm.search.column == "date" ? [_c("el-date-picker", { staticStyle: { "width": "100%" }, attrs: { "type": "date", "placeholder": "Buscar", "value-format": "yyyy-MM-dd" }, on: { "change": _vm.getRecords }, model: { value: _vm.search.value, callback: function($$v) {
+    _vm.$set(_vm.search, "value", $$v);
+  }, expression: "search.value" } })] : [_c("el-input", { staticStyle: { "width": "100%" }, attrs: { "placeholder": "Buscar", "prefix-icon": "el-icon-search" }, on: { "input": function($event) {
+    return _vm.searchDebounced("getRecords", $event);
+  } }, model: { value: _vm.search.value, callback: function($$v) {
+    _vm.$set(_vm.search, "value", $$v);
+  }, expression: "search.value" } })]], 2)]) : _vm._e()]), _c("div", { staticClass: "col-md-12" }, [_c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.showLeftShadow, expression: "showLeftShadow" }], staticClass: "scroll-shadow shadow-left" }), _c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.showRightShadow, expression: "showRightShadow" }], staticClass: "scroll-shadow shadow-right" }), _c("div", { ref: "scrollContainer", staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_vm._m(0), _c("tbody", [_vm._l(_vm.records, function(row, index2) {
+    return _c("tr", { key: index2 }, [_c("td", [_vm._v(_vm._s(row.series))]), _c("td", [_vm._v(_vm._s(row.item_description))]), _c("td", [_vm._v(_vm._s(row.date))]), _c("td", [_vm._v(_vm._s(row.state))]), _c("td", [_vm._v(_vm._s(row.status))]), _c("td", { staticClass: "text-end" }, [!row.has_sale ? _c("button", { staticClass: "btn btn-xs btn-info btn-shad", attrs: { "type": "button", "title": "Editar" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCreate(row.id);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })])]) : _vm._e()])]);
+  }), _vm.records.length === 0 ? _c("tr", [_c("td", { staticStyle: { "border": "none", "padding": "0" }, attrs: { "colspan": "6" } }, [_c("empty-state", { attrs: { "message": "No hay series registradas" } })], 1)]) : _vm._e()], 2)]), _vm.records.length > 0 ? _c("div", [_c("el-pagination", { attrs: { "layout": "total, prev, pager, next", "total": _vm.pagination.total, "current-page": _vm.pagination.current_page, "page-size": _vm.pagination.per_page }, on: { "current-change": _vm.getRecords, "update:currentPage": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  }, "update:current-page": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  } } })], 1) : _vm._e()])])])])]), _c("item-lot-form", { attrs: { "showDialog": _vm.showDialog, "recordId": _vm.recordId }, on: { "update:showDialog": function($event) {
+    _vm.showDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialog = $event;
+  } } })], 1)]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Serie")]), _c("th", [_vm._v("Producto")]), _c("th", [_vm._v("Fecha")]), _c("th", [_vm._v("Estado")]), _c("th", [_vm._v("Vendido")]), _c("th", { staticClass: "text-end" }, [_vm._v("Acciones")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

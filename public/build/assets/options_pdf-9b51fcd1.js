@@ -1,1 +1,88 @@
-import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const a={props:["showDialog","contractNewId","showClose"],data(){return{titleDialog:null,resource:"contracts",form:{},loading:!1}},created(){this.initForm()},methods:{initForm(){this.form={id:null,external_id:null,customer_email:null,customer_id:null}},create(){this.$http.get(`/${this.resource}/record/${this.contractNewId}`).then(e=>{this.form=e.data.data,this.titleDialog=`Contrato registrado: ${this.form.identifier}`})},clickClose(){this.$emit("update:showDialog",!1),this.initForm()},clickToPrint(e){window.open(`/${this.resource}/print/${this.form.external_id}/${e}`,"_blank")},clickDownload(e){window.open(`/${this.resource}/download/${this.form.external_id}/${e}`,"_blank")},clickSendEmail(){this.loading=!0,this.$http.post(`/${this.resource}/email`,{customer_id:this.form.customer_id,customer_email:this.form.customer_email,id:this.form.id}).then(e=>{e.data.success?this.$message.success("El correo fue enviado satisfactoriamente"):this.$message.error("Error al enviar el correo")}).catch(e=>{e.response.status===422?this.errors=e.response.data.errors:this.$message.error(e.response.data.message)}).then(()=>{this.loading=!1})}}};var l=function(){var s=this,t=s._self._c;return t("div",[t("el-dialog",{attrs:{visible:s.showDialog,"close-on-click-modal":!1,width:"30%"},on:{open:s.create,close:s.clickClose}},[t("span",{attrs:{slot:"title"},slot:"title"},[t("div",{staticClass:"widget-summary widget-summary-xs d-flex align-items-center"},[t("div",{},[t("div",{staticClass:"summary-icon bg-success succes-check-container m-0"},[t("i",{staticClass:"fas fa-check"})])]),t("div",{staticClass:"widget-summary-col"},[t("div",[t("div",[t("span",{staticClass:"ml-2 el-dialog__title"},[s._v(s._s(s.titleDialog))])])])])])]),t("span",[s._v("Formatos disponibles para la descarga del contrato:")]),t("div",{staticClass:"row print-buttons-container mt-2"},[t("div",{staticClass:"col text-center font-weight-bold"},[t("button",{staticClass:"btn btn-lg btn-info w-100",attrs:{type:"button"},on:{click:function(i){return s.clickToPrint("a4")}}},[s._v(" Imprimir A4 ")])]),t("div",{staticClass:"col text-center font-weight-bold"},[t("button",{staticClass:"btn btn-lg btn-info w-100",attrs:{type:"button"},on:{click:function(i){return s.clickDownload("a4")}}},[s._v(" Descargar A4 ")])])]),t("br"),t("div",{staticClass:"row mt-3"},[t("div",{staticClass:"col-md-12"},[t("el-input",{model:{value:s.form.customer_email,callback:function(i){s.$set(s.form,"customer_email",i)},expression:"form.customer_email"}},[t("el-button",{attrs:{slot:"append",icon:"el-icon-message",loading:s.loading},on:{click:s.clickSendEmail},slot:"append"},[s._v("Enviar")])],1)],1)]),t("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[t("el-button",{staticClass:"second-buton",on:{click:s.clickClose}},[s._v("Cerrar")])],1)])],1)},r=[],n=o(a,l,r,!1,null,null,null,null);const c=n.exports;export{c as C};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  props: ["showDialog", "contractNewId", "showClose"],
+  data() {
+    return {
+      titleDialog: null,
+      resource: "contracts",
+      form: {},
+      loading: false
+    };
+  },
+  created() {
+    this.initForm();
+  },
+  methods: {
+    initForm() {
+      this.form = {
+        id: null,
+        external_id: null,
+        customer_email: null,
+        customer_id: null
+      };
+    },
+    create() {
+      this.$http.get(`/${this.resource}/record/${this.contractNewId}`).then((response) => {
+        this.form = response.data.data;
+        this.titleDialog = `Contrato registrado: ${this.form.identifier}`;
+      });
+    },
+    clickClose() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    },
+    clickToPrint(format) {
+      window.open(`/${this.resource}/print/${this.form.external_id}/${format}`, "_blank");
+    },
+    clickDownload(format) {
+      window.open(`/${this.resource}/download/${this.form.external_id}/${format}`, "_blank");
+    },
+    clickSendEmail() {
+      this.loading = true;
+      this.$http.post(`/${this.resource}/email`, {
+        customer_id: this.form.customer_id,
+        customer_email: this.form.customer_email,
+        id: this.form.id
+      }).then((response) => {
+        if (response.data.success) {
+          this.$message.success("El correo fue enviado satisfactoriamente");
+        } else {
+          this.$message.error("Error al enviar el correo");
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          this.$message.error(error.response.data.message);
+        }
+      }).then(() => {
+        this.loading = false;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("el-dialog", { attrs: { "visible": _vm.showDialog, "close-on-click-modal": false, "width": "30%" }, on: { "open": _vm.create, "close": _vm.clickClose } }, [_c("span", { attrs: { "slot": "title" }, slot: "title" }, [_c("div", { staticClass: "widget-summary widget-summary-xs d-flex align-items-center" }, [_c("div", {}, [_c("div", { staticClass: "summary-icon bg-success succes-check-container m-0" }, [_c("i", { staticClass: "fas fa-check" })])]), _c("div", { staticClass: "widget-summary-col" }, [_c("div", [_c("div", [_c("span", { staticClass: "ml-2 el-dialog__title" }, [_vm._v(_vm._s(_vm.titleDialog))])])])])])]), _c("span", [_vm._v("Formatos disponibles para la descarga del contrato:")]), _c("div", { staticClass: "row print-buttons-container mt-2" }, [_c("div", { staticClass: "col text-center font-weight-bold" }, [_c("button", { staticClass: "btn btn-lg btn-info w-100", attrs: { "type": "button" }, on: { "click": function($event) {
+    return _vm.clickToPrint("a4");
+  } } }, [_vm._v(" Imprimir A4 ")])]), _c("div", { staticClass: "col text-center font-weight-bold" }, [_c("button", { staticClass: "btn btn-lg btn-info w-100", attrs: { "type": "button" }, on: { "click": function($event) {
+    return _vm.clickDownload("a4");
+  } } }, [_vm._v(" Descargar A4 ")])])]), _c("br"), _c("div", { staticClass: "row mt-3" }, [_c("div", { staticClass: "col-md-12" }, [_c("el-input", { model: { value: _vm.form.customer_email, callback: function($$v) {
+    _vm.$set(_vm.form, "customer_email", $$v);
+  }, expression: "form.customer_email" } }, [_c("el-button", { attrs: { "slot": "append", "icon": "el-icon-message", "loading": _vm.loading }, on: { "click": _vm.clickSendEmail }, slot: "append" }, [_vm._v("Enviar")])], 1)], 1)]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": _vm.clickClose } }, [_vm._v("Cerrar")])], 1)])], 1);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const ContractOptionsPdf = __component__.exports;
+export {
+  ContractOptionsPdf as C
+};

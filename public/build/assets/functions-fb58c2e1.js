@@ -1,1 +1,337 @@
-function U(t,i,n,s){let o=t.item.currency_type_id,r=parseFloat(t.item.unit_price),M=t.warehouse_id;o==="PEN"&&o!==i&&(r=r/n),i==="PEN"&&o!==i&&(r=r*n);let f=t.record_id?t.record_id:t.id?t.id:null,c=t.has_isc,a={item_id:t.item.id??t.item_id,item:t.item,currency_type_id:i,quantity:t.quantity,unit_value:0,affectation_igv_type_id:t.affectation_igv_type_id,affectation_igv_type:t.affectation_igv_type,total_base_igv:0,percentage_igv:s*100,total_igv:0,system_isc_type_id:c?t.system_isc_type_id:null,total_base_isc:0,percentage_isc:c?parseFloat(t.percentage_isc):0,total_isc:0,total_base_other_taxes:0,percentage_other_taxes:0,total_other_taxes:0,total_plastic_bag_taxes:0,total_taxes:0,price_type_id:"01",unit_price:r,input_unit_price_value:t.input_unit_price_value,total_value:0,total_discount:0,total_charge:0,total:0,attributes:t.attributes,charges:t.charges,discounts:t.discounts,warehouse_id:M,name_product_pdf:t.name_product_pdf,record_id:f,total_value_without_rounding:0,total_base_igv_without_rounding:0,total_igv_without_rounding:0,total_taxes_without_rounding:0,total_without_rounding:0,purchase_unit_price:t.item.purchase_unit_price,purchase_unit_value:t.item.purchase_unit_value,purchase_has_igv:t.item.has_igv,input_has_plastic_bag_taxes:t.has_plastic_bag_taxes,data_item_lot_group:H(t)},u=s*100,N=a.unit_price;a.affectation_igv_type_id==="10"&&(N=a.unit_price/(1+u/100)),a.unit_value=N;let b=N*a.quantity,d=0,K=0;a.discounts.length>0&&a.discounts.forEach((e,v)=>{if(console.log("discount calcualte total"),console.log(e),e.is_amount)if(e.discount_type&&e.discount_type.base||e.discount_type_id==="00")e.base=_.round(b,2),e.percentage=_.round(100*(parseFloat(e.amount)/parseFloat(e.base)),5),e.factor=_.round(e.percentage/100,5),e.amount_without_rounded?(e.amount=e.amount,d+=e.amount_without_rounded):(e.amount=D(e),d+=B(e));else{let y=a.unit_price*a.quantity;e.base=_.round(y,2),e.amount=D(e),e.percentage=_.round(100*(parseFloat(e.amount)/parseFloat(e.base)),2),e.factor=_.round(e.percentage/100,5)}else if(e.discount_type&&e.discount_type.base||e.discount_type_id==="00")e.percentage=parseFloat(e.percentage),e.factor=e.percentage/100,e.base=_.round(b,2),e.amount_without_rounded?(e.amount=e.amount,d+=e.amount_without_rounded):(e.amount=_.round(e.base*e.factor,2),d+=B(e));else{let y=a.unit_price*a.quantity;e.factor=_.round(e.percentage/100,5),e.amount=_.round(y*e.factor,2),e.base=_.round(y,2)}a.discounts.splice(v,e)});let I=0,E=0;a.charges.length>0&&a.charges.forEach((e,v)=>{e.percentage=parseFloat(e.percentage),e.factor=e.percentage/100,e.base=_.round(b,2),e.amount=_.round(e.base*e.factor,2),e.charge_type.base?I+=e.amount:E+=e.amount,a.charges.splice(v,e)});let R=0,P=0,q=d+K,T=I+E,p=b-q+T,m=b-d+R,l=0;a.affectation_igv_type_id==="10"&&(l=m*u/100),a.affectation_igv_type_id==="20"&&(l=0),a.affectation_igv_type_id==="30"&&(l=0);let h=0;t.has_plastic_bag_taxes&&(h=_.round(a.quantity*a.item.amount_plastic_bag_taxes,1),a.total_plastic_bag_taxes=h);let g=l+R+P+h,x=p+g;if(a.total_charge=_.round(T,6),a.total_discount=_.round(q,6),a.total_charge=_.round(T,6),a.total_value=_.round(p,6),a.total_base_igv=_.round(m,6),a.total_igv=_.round(l,6),a.total_taxes=_.round(g,6),a.total=_.round(x,6),c&&(a.total_base_isc=_.round(p,6),a.total_isc=_.round(p*(a.percentage_isc/100),6),m+=a.total_isc,a.total_base_igv=_.round(m,6),l=m*(u/100),a.total_igv=_.round(l,6),g=l+a.total_isc+h,a.total_taxes=_.round(g,6),x=p+g,a.total=_.round(x,6),a.unit_price=_.round(x/a.quantity,6)),a.discounts.length>0){let e=0,v=0;a.discounts.forEach(F=>{let L=F.amount_exact?F.amount_exact:F.amount;e+=F.discount_type_id=="01"?L:0,v+=F.discount_type_id=="00"?L:0}),a.unit_price=(p+g-e)/a.quantity;let y=e+v;a.total_discount=_.round(y,2)}return a.total_value_without_rounding=p,a.total_base_igv_without_rounding=m,a.total_igv_without_rounding=l,a.total_taxes_without_rounding=g,a.total_without_rounding=x,a.affectation_igv_type&&a.affectation_igv_type.free&&(a.price_type_id="02",a.unit_value=0,a.total=0+h,a.total_without_rounding=0),a}function B(t){const i=Number(t.amount_exact);return!Number.isNaN(i)&&i!==0?i:Number(t.amount)||0}function D(t){let i=0;return t.use_input_amount!==void 0&&t.use_input_amount===!0?i=_.round(t.amount,2):i=_.round(t.percentage,2),i}function C(t,i){if(i!==void 0&&i===!0&&t!==void 0&&t.name_product_pdf!==void 0&&t.name_product_pdf!==null){let n=t.name_product_pdf;if(n=n.substring(3),n=n.slice(0,-4),n.length>0)return n}return t.description}function G(t){let i=0;return t.discounts&&(i=_.sumBy(t.discounts,function(n){return n.discount_type_id=="01"?n.amount:0})),i}function A(t){return _.round(t,6)}function H(t){let i=null;return t.date_of_due&&t.lot_code&&(i={date_of_due:t.date_of_due,lot_code:t.lot_code,item_lot_group_id:t.item_lot_group_id}),i}const Q=["KGM","GRM","MGM","TNE","LBR","ONZ","LTR","MLT","GLL","GLI","MTQ","CMQ","MMQ","FTQ","MTR","CMT","MMT","KTM","FOT","INH","YRD","MTK","CMK","MMK","FTK","HUR","HT","SEC","KWH","MWH"],O=(t,i=0)=>{const n=String(t||"").toUpperCase();return Q.includes(n)?4:i},S=(t,i)=>{if(!t.item||!isNaN(parseFloat(t.item.unit_price)))return t;const n=parseFloat(t.unit_price);return isNaN(n)||(t.item.unit_price=n,t.item.currency_type_id=i),t},W=t=>t.filter(i=>!i.is_supply&&!Number.isFinite(parseFloat(i.unit_value))),Y=t=>{const i=parseFloat(t.total_taxed)||0,n=parseFloat(t.total_igv)||0;if(i<=0)return 0;const s=Array.isArray(t.items)?t.items:null,o=u=>parseFloat(u)||0,r=["11","12","13","14","15","16","21","31","32","33","34","35","36","37"],M=s!==null&&s.every(u=>u.affectation_igv_type_id==="10"||r.includes(u.affectation_igv_type_id))&&o(t.total_exonerated)===0&&o(t.total_unaffected)===0&&o(t.total_exportation)===0&&o(t.total_plastic_bag_taxes)===0&&o(t.total_charge)===0,f=o(t.total);if(M&&f>0)return _.round(f,2);let c=0;s!==null?s.filter(u=>u.affectation_igv_type_id==="10").forEach(u=>c+=parseFloat(u.total_isc)||0):c=parseFloat(t.total_isc)||0;const a=_.round(i+n+c,2);return f>0?Math.min(a,_.round(f,2)):a};export{A as F,W as a,G as b,U as c,O as d,S as f,Y as g,C as s};
+function calculateRowItem(row_old, currency_type_id_new, exchange_rate_sale, pigv) {
+  let currency_type_id_old = row_old.item.currency_type_id;
+  let unit_price = parseFloat(row_old.item.unit_price);
+  let warehouse_id = row_old.warehouse_id;
+  if (currency_type_id_old === "PEN" && currency_type_id_old !== currency_type_id_new) {
+    unit_price = unit_price / exchange_rate_sale;
+  }
+  if (currency_type_id_new === "PEN" && currency_type_id_old !== currency_type_id_new) {
+    unit_price = unit_price * exchange_rate_sale;
+  }
+  let record_id = row_old.record_id ? row_old.record_id : row_old.id ? row_old.id : null;
+  let has_isc = row_old.has_isc;
+  let row = {
+    item_id: row_old.item.id ?? row_old.item_id,
+    // filas de un cpe: el json item no trae id
+    // item_description: row_old.item.description,
+    item: row_old.item,
+    currency_type_id: currency_type_id_new,
+    quantity: row_old.quantity,
+    unit_value: 0,
+    affectation_igv_type_id: row_old.affectation_igv_type_id,
+    affectation_igv_type: row_old.affectation_igv_type,
+    total_base_igv: 0,
+    percentage_igv: pigv * 100,
+    total_igv: 0,
+    system_isc_type_id: has_isc ? row_old.system_isc_type_id : null,
+    // system_isc_type_id: null,
+    total_base_isc: 0,
+    percentage_isc: has_isc ? parseFloat(row_old.percentage_isc) : 0,
+    // percentage_isc: 0,
+    total_isc: 0,
+    total_base_other_taxes: 0,
+    percentage_other_taxes: 0,
+    total_other_taxes: 0,
+    total_plastic_bag_taxes: 0,
+    total_taxes: 0,
+    price_type_id: "01",
+    unit_price,
+    input_unit_price_value: row_old.input_unit_price_value,
+    total_value: 0,
+    total_discount: 0,
+    total_charge: 0,
+    total: 0,
+    attributes: row_old.attributes,
+    charges: row_old.charges,
+    discounts: row_old.discounts,
+    warehouse_id,
+    name_product_pdf: row_old.name_product_pdf,
+    record_id,
+    // fixed for update sale_note
+    //valores sin redondeo, se usa en los calculos (invoice) para mayor precision
+    total_value_without_rounding: 0,
+    total_base_igv_without_rounding: 0,
+    total_igv_without_rounding: 0,
+    total_taxes_without_rounding: 0,
+    total_without_rounding: 0,
+    //
+    purchase_unit_price: row_old.item.purchase_unit_price,
+    purchase_unit_value: row_old.item.purchase_unit_value,
+    purchase_has_igv: row_old.item.has_igv,
+    input_has_plastic_bag_taxes: row_old.has_plastic_bag_taxes,
+    data_item_lot_group: getDataItemLotGroup(row_old)
+  };
+  let percentage_igv = pigv * 100;
+  let unit_value = row.unit_price;
+  if (row.affectation_igv_type_id === "10") {
+    unit_value = row.unit_price / (1 + percentage_igv / 100);
+  }
+  row.unit_value = unit_value;
+  let total_value_partial = unit_value * row.quantity;
+  let discount_base = 0;
+  let discount_no_base = 0;
+  if (row.discounts.length > 0) {
+    row.discounts.forEach((discount, index) => {
+      console.log("discount calcualte total");
+      console.log(discount);
+      if (discount.is_amount) {
+        if (discount.discount_type && discount.discount_type.base || discount.discount_type_id === "00") {
+          discount.base = _.round(total_value_partial, 2);
+          discount.percentage = _.round(100 * (parseFloat(discount.amount) / parseFloat(discount.base)), 5);
+          discount.factor = _.round(discount.percentage / 100, 5);
+          if (discount.amount_without_rounded) {
+            discount.amount = discount.amount;
+            discount_base += discount.amount_without_rounded;
+          } else {
+            discount.amount = getAmountFromInputDiscount(discount);
+            discount_base += getDiscountBaseIncrement(discount);
+          }
+        } else {
+          let aux_total_line = row.unit_price * row.quantity;
+          discount.base = _.round(aux_total_line, 2);
+          discount.amount = getAmountFromInputDiscount(discount);
+          discount.percentage = _.round(100 * (parseFloat(discount.amount) / parseFloat(discount.base)), 2);
+          discount.factor = _.round(discount.percentage / 100, 5);
+        }
+      } else {
+        if (discount.discount_type && discount.discount_type.base || discount.discount_type_id === "00") {
+          discount.percentage = parseFloat(discount.percentage);
+          discount.factor = discount.percentage / 100;
+          discount.base = _.round(total_value_partial, 2);
+          if (discount.amount_without_rounded) {
+            discount.amount = discount.amount;
+            discount_base += discount.amount_without_rounded;
+          } else {
+            discount.amount = _.round(discount.base * discount.factor, 2);
+            discount_base += getDiscountBaseIncrement(discount);
+          }
+        } else {
+          let aux_total_line = row.unit_price * row.quantity;
+          discount.factor = _.round(discount.percentage / 100, 5);
+          discount.amount = _.round(aux_total_line * discount.factor, 2);
+          discount.base = _.round(aux_total_line, 2);
+        }
+      }
+      row.discounts.splice(index, discount);
+    });
+  }
+  let charge_base = 0;
+  let charge_no_base = 0;
+  if (row.charges.length > 0) {
+    row.charges.forEach((charge, index) => {
+      charge.percentage = parseFloat(charge.percentage);
+      charge.factor = charge.percentage / 100;
+      charge.base = _.round(total_value_partial, 2);
+      charge.amount = _.round(charge.base * charge.factor, 2);
+      if (charge.charge_type.base) {
+        charge_base += charge.amount;
+      } else {
+        charge_no_base += charge.amount;
+      }
+      row.charges.splice(index, charge);
+    });
+  }
+  let total_isc = 0;
+  let total_other_taxes = 0;
+  let total_discount = discount_base + discount_no_base;
+  let total_charge = charge_base + charge_no_base;
+  let total_value = total_value_partial - total_discount + total_charge;
+  let total_base_igv = total_value_partial - discount_base + total_isc;
+  let total_igv = 0;
+  if (row.affectation_igv_type_id === "10") {
+    total_igv = total_base_igv * percentage_igv / 100;
+  }
+  if (row.affectation_igv_type_id === "20") {
+    total_igv = 0;
+  }
+  if (row.affectation_igv_type_id === "30") {
+    total_igv = 0;
+  }
+  let total_plastic_bag_taxes = 0;
+  if (row_old.has_plastic_bag_taxes) {
+    total_plastic_bag_taxes = _.round(row.quantity * row.item.amount_plastic_bag_taxes, 1);
+    row.total_plastic_bag_taxes = total_plastic_bag_taxes;
+  }
+  let total_taxes = total_igv + total_isc + total_other_taxes + total_plastic_bag_taxes;
+  let total = total_value + total_taxes;
+  row.total_charge = _.round(total_charge, 6);
+  row.total_discount = _.round(total_discount, 6);
+  row.total_charge = _.round(total_charge, 6);
+  row.total_value = _.round(total_value, 6);
+  row.total_base_igv = _.round(total_base_igv, 6);
+  row.total_igv = _.round(total_igv, 6);
+  row.total_taxes = _.round(total_taxes, 6);
+  row.total = _.round(total, 6);
+  if (has_isc) {
+    row.total_base_isc = _.round(total_value, 6);
+    row.total_isc = _.round(total_value * (row.percentage_isc / 100), 6);
+    total_base_igv += row.total_isc;
+    row.total_base_igv = _.round(total_base_igv, 6);
+    total_igv = total_base_igv * (percentage_igv / 100);
+    row.total_igv = _.round(total_igv, 6);
+    total_taxes = total_igv + row.total_isc + total_plastic_bag_taxes;
+    row.total_taxes = _.round(total_taxes, 6);
+    total = total_value + total_taxes;
+    row.total = _.round(total, 6);
+    row.unit_price = _.round(total / row.quantity, 6);
+  }
+  if (row.discounts.length > 0) {
+    let sum_discount_no_base = 0;
+    let sum_discount_base = 0;
+    row.discounts.forEach((discount) => {
+      let amount = discount.amount_exact ? discount.amount_exact : discount.amount;
+      sum_discount_no_base += discount.discount_type_id == "01" ? amount : 0;
+      sum_discount_base += discount.discount_type_id == "00" ? amount : 0;
+    });
+    row.unit_price = (total_value + total_taxes - sum_discount_no_base) / row.quantity;
+    let total_discounts = sum_discount_no_base + sum_discount_base;
+    row.total_discount = _.round(total_discounts, 2);
+  }
+  row.total_value_without_rounding = total_value;
+  row.total_base_igv_without_rounding = total_base_igv;
+  row.total_igv_without_rounding = total_igv;
+  row.total_taxes_without_rounding = total_taxes;
+  row.total_without_rounding = total;
+  if (row.affectation_igv_type && row.affectation_igv_type.free) {
+    row.price_type_id = "02";
+    row.unit_value = 0;
+    row.total = 0 + total_plastic_bag_taxes;
+    row.total_without_rounding = 0;
+  }
+  return row;
+}
+function getDiscountBaseIncrement(discount) {
+  const exact = Number(discount.amount_exact);
+  if (!Number.isNaN(exact) && exact !== 0) {
+    return exact;
+  }
+  return Number(discount.amount) || 0;
+}
+function getAmountFromInputDiscount(discount) {
+  let value = 0;
+  if (discount.use_input_amount !== void 0 && discount.use_input_amount === true) {
+    value = _.round(discount.amount, 2);
+  } else {
+    value = _.round(discount.percentage, 2);
+  }
+  return value;
+}
+function showNamePdfOfDescription(item, show_pdf_name) {
+  if (show_pdf_name !== void 0 && show_pdf_name === true && item !== void 0 && item.name_product_pdf !== void 0 && item.name_product_pdf !== null) {
+    let temn = item.name_product_pdf;
+    temn = temn.substring(3);
+    temn = temn.slice(0, -4);
+    if (temn.length > 0) {
+      return temn;
+    }
+  }
+  return item.description;
+}
+function sumAmountDiscountsNoBaseByItem(row) {
+  let sum_discount_no_base = 0;
+  if (row.discounts) {
+    sum_discount_no_base = _.sumBy(row.discounts, function(discount) {
+      return discount.discount_type_id == "01" ? discount.amount : 0;
+    });
+  }
+  return sum_discount_no_base;
+}
+function FormatUnitPriceRow(unit_price) {
+  return _.round(unit_price, 6);
+}
+function getDataItemLotGroup(row_old) {
+  let data = null;
+  if (row_old.date_of_due && row_old.lot_code) {
+    data = {
+      date_of_due: row_old.date_of_due,
+      lot_code: row_old.lot_code,
+      item_lot_group_id: row_old.item_lot_group_id
+    };
+  }
+  return data;
+}
+const DECIMAL_UNIT_TYPES = [
+  // Peso
+  "KGM",
+  "GRM",
+  "MGM",
+  "TNE",
+  "LBR",
+  "ONZ",
+  // Volumen
+  "LTR",
+  "MLT",
+  "GLL",
+  "GLI",
+  "MTQ",
+  "CMQ",
+  "MMQ",
+  "FTQ",
+  // Longitud
+  "MTR",
+  "CMT",
+  "MMT",
+  "KTM",
+  "FOT",
+  "INH",
+  "YRD",
+  // Superficie
+  "MTK",
+  "CMK",
+  "MMK",
+  "FTK",
+  // Tiempo y energía
+  "HUR",
+  "HT",
+  "SEC",
+  "KWH",
+  "MWH"
+];
+const getQuantityPrecisionByUnitType = (unit_type_id, fallback = 0) => {
+  const unit_type = String(unit_type_id || "").toUpperCase();
+  return DECIMAL_UNIT_TYPES.includes(unit_type) ? 4 : fallback;
+};
+const fillMissingItemUnitPrice = (row, currency_type_id) => {
+  if (!row.item || !isNaN(parseFloat(row.item.unit_price)))
+    return row;
+  const unit_price = parseFloat(row.unit_price);
+  if (!isNaN(unit_price)) {
+    row.item.unit_price = unit_price;
+    row.item.currency_type_id = currency_type_id;
+  }
+  return row;
+};
+const getRowsWithInvalidUnitValue = (rows) => {
+  return rows.filter((row) => !row.is_supply && !Number.isFinite(parseFloat(row.unit_value)));
+};
+const getRetentionBase = (form) => {
+  const total_taxed = parseFloat(form.total_taxed) || 0;
+  const total_igv = parseFloat(form.total_igv) || 0;
+  if (total_taxed <= 0)
+    return 0;
+  const items = Array.isArray(form.items) ? form.items : null;
+  const amount = (value) => parseFloat(value) || 0;
+  const free_codes = ["11", "12", "13", "14", "15", "16", "21", "31", "32", "33", "34", "35", "36", "37"];
+  const only_taxed = items !== null && items.every((row) => row.affectation_igv_type_id === "10" || free_codes.includes(row.affectation_igv_type_id)) && amount(form.total_exonerated) === 0 && amount(form.total_unaffected) === 0 && amount(form.total_exportation) === 0 && amount(form.total_plastic_bag_taxes) === 0 && amount(form.total_charge) === 0;
+  const total = amount(form.total);
+  if (only_taxed && total > 0)
+    return _.round(total, 2);
+  let total_isc = 0;
+  if (items !== null) {
+    items.filter((row) => row.affectation_igv_type_id === "10").forEach((row) => total_isc += parseFloat(row.total_isc) || 0);
+  } else {
+    total_isc = parseFloat(form.total_isc) || 0;
+  }
+  const base = _.round(total_taxed + total_igv + total_isc, 2);
+  return total > 0 ? Math.min(base, _.round(total, 2)) : base;
+};
+export {
+  FormatUnitPriceRow as F,
+  getRowsWithInvalidUnitValue as a,
+  sumAmountDiscountsNoBaseByItem as b,
+  calculateRowItem as c,
+  getQuantityPrecisionByUnitType as d,
+  fillMissingItemUnitPrice as f,
+  getRetentionBase as g,
+  showNamePdfOfDescription as s
+};

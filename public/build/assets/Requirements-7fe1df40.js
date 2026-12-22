@@ -1,1 +1,217 @@
-import{n as i}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const n={props:{visible:{type:Boolean,required:!0,default:!1},requirement:{type:Object,required:!1,default:{}}},data(){return{form:{},title:"",errors:{},loading:!1,basePath:"/documentary-procedure/requirements"}},methods:{onUpdate(){this.loading=!0;let s={...this.form,id:this.requirement.id};this.$http.put(`${this.basePath}/update`,s).then(t=>{this.$message({message:t.data.message,type:"success"}),this.$emit("onUpdateItem",t.data.data),this.onClose()}).finally(()=>{this.loading=!1,this.errors={}}).catch(t=>{this.axiosError(t)})},onStore(){this.loading=!0,this.$http.post(`${this.basePath}/store`,this.form).then(s=>{this.$message({message:s.data.message,type:"success"}),this.$emit("onAddItem",s.data.data),this.onClose()}).finally(()=>{this.loading=!1,this.errors={}}).catch(s=>{this.axiosError(s)})},onSubmit(){this.requirement?this.onUpdate():this.onStore()},onClose(){this.$emit("update:visible",!1)},onCreate(){this.requirement?(this.form=this.requirement,this.title="Editar requerimiento"):(this.title="Crear requerimiento",this.form={})}}};var o=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:t.title,visible:t.visible,width:"400px"},on:{close:t.onClose,open:t.onCreate}},[e("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(a){return a.preventDefault(),t.onSubmit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label",attrs:{for:"name"}},[t._v("Nombre del requerimiento")]),e("el-input",{class:{"is-invalid":t.errors.name},attrs:{id:"name",type:"text"},model:{value:t.form.name,callback:function(a){t.$set(t.form,"name",a)},expression:"form.name"}}),t.errors.name?e("div",{staticClass:"invalid-feedback"},[t._v(" "+t._s(t.errors.name[0])+" ")]):t._e()],1)])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:t.onClose}},[t._v("Cancelar")]),e("el-button",{attrs:{disabled:t.loading,loading:t.loading,"native-type":"submit",form:"dialog-form-"+t._uid,type:"primary"}},[t._v("Guardar ")])],1)])},l=[],d=i(n,o,l,!1,null,null,null,null);const c=d.exports,u={props:["requirements"],components:{ModalAddEdit:c},data(){return{items:[],requirement:null,openModalAddEdit:!1,loading:!1,filter:{name:""},basePath:"/documentary-procedure/requirements"}},mounted(){this.items=this.requirements},methods:{onFilter(){this.loading=!0;const s=this.filter;this.$http.post(this.basePath,{params:s}).then(t=>{this.items=t.data.data}).finally(()=>{this.loading=!1})},onDelete(s){this.$confirm(`\xBFest\xE1s seguro de eliminar al elemento ${s.name}?`,"Atenci\xF3n",{confirmButtonText:"Si, continuar",cancelButtonText:"No, cerrar",type:"warning"}).then(()=>{this.$http.delete(`${this.basePath}/${s.id}/delete`).then(t=>{this.$message({type:"success",message:t.data.message}),this.items=this.items.filter(e=>e.id!==s.id)}).catch(t=>{this.axiosError(t)})}).catch()},onEdit(s){this.requirement={...s},this.openModalAddEdit=!0},onUpdateItem(s){this.items=this.items.map(t=>t.id===s.id?s:t)},onAddItem(s){this.items.unshift(s)},onCreate(){this.requirement=null,this.openModalAddEdit=!0}}};var m=function(){var t=this,e=t._self._c;return e("div",[e("div",{staticClass:"page-header pe-0"},[e("h2",[e("a",{attrs:{href:"/documentary-procedure/requirements"}},[e("svg",{staticClass:"feather feather-folder",staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{d:"M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"}})])])]),t._m(0),e("div",{staticClass:"right-wrapper pull-right"},[e("div",{staticClass:"btn-group flex-wrap"},[e("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",attrs:{type:"button"},on:{click:t.onCreate}},[e("i",{staticClass:"fa fa-plus-circle"}),t._v(" Nuevo ")])])])]),e("div",{staticClass:"card tab-content-default row-new mb-0"},[e("div",{staticClass:"card-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-12 col-md-2 mb-3"},[e("form",{staticClass:"form-group",on:{submit:function(a){return a.preventDefault(),t.onFilter.apply(null,arguments)}}},[e("div",{staticClass:"input-group mb-3"},[e("input",{directives:[{name:"model",rawName:"v-model",value:t.filter.name,expression:"filter.name"}],staticClass:"form-control form-control-default",attrs:{placeholder:"Filtrar por nombre",type:"text"},domProps:{value:t.filter.name},on:{input:function(a){a.target.composing||t.$set(t.filter,"name",a.target.value)}}}),t._m(1)])])])]),e("div",{staticClass:"table-responsive"},[e("table",{staticClass:"table"},[t._m(2),e("tbody",t._l(t.items,function(a,v){return e("tr",{key:a.id},[e("td",[t._v(t._s(a.name))]),e("td",{staticClass:"text-end"},[e("button",{staticClass:"btn btn-xs btn-info me-1 btn-shad",attrs:{disabled:t.loading},on:{click:function(r){return t.onEdit(a)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),e("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"}}),e("path",{attrs:{d:"M16 5l3 3"}})])]),e("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{disabled:t.loading},on:{click:function(r){return t.onDelete(a)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}),0)])])])]),e("ModalAddEdit",{attrs:{requirement:t.requirement,visible:t.openModalAddEdit},on:{"update:visible":function(a){t.openModalAddEdit=a},onAddItem:t.onAddItem,onUpdateItem:t.onUpdateItem}})],1)},h=[function(){var s=this,t=s._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[s._v("REGISTRO DE REQUERIMIENTOS")])])])},function(){var s=this,t=s._self._c;return t("div",{staticClass:"input-group-append"},[t("button",{staticClass:"btn btn-search-default btn-outline-secondary",staticStyle:{"border-color":"#ced4da"},attrs:{type:"submit"}},[t("i",{staticClass:"fa fa-search"})])])},function(){var s=this,t=s._self._c;return t("thead",[t("tr",[t("th",[s._v("Requerimiento")]),t("th")])])}],p=i(u,m,h,!1,null,null,null,null);const f=p.exports;export{f as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main$1 = {
+  props: {
+    visible: {
+      type: Boolean,
+      required: true,
+      default: false
+    },
+    requirement: {
+      type: Object,
+      required: false,
+      default: {}
+    }
+  },
+  data() {
+    return {
+      form: {},
+      title: "",
+      errors: {},
+      loading: false,
+      basePath: "/documentary-procedure/requirements"
+    };
+  },
+  methods: {
+    onUpdate() {
+      this.loading = true;
+      let param = {
+        ...this.form,
+        "id": this.requirement.id
+      };
+      this.$http.put(`${this.basePath}/update`, param).then((response) => {
+        this.$message({
+          message: response.data.message,
+          type: "success"
+        });
+        this.$emit("onUpdateItem", response.data.data);
+        this.onClose();
+      }).finally(() => {
+        this.loading = false;
+        this.errors = {};
+      }).catch((error) => {
+        this.axiosError(error);
+      });
+    },
+    onStore() {
+      this.loading = true;
+      this.$http.post(`${this.basePath}/store`, this.form).then((response) => {
+        this.$message({
+          message: response.data.message,
+          type: "success"
+        });
+        this.$emit("onAddItem", response.data.data);
+        this.onClose();
+      }).finally(() => {
+        this.loading = false;
+        this.errors = {};
+      }).catch((error) => {
+        this.axiosError(error);
+      });
+    },
+    onSubmit() {
+      if (this.requirement) {
+        this.onUpdate();
+      } else {
+        this.onStore();
+      }
+    },
+    onClose() {
+      this.$emit("update:visible", false);
+    },
+    onCreate() {
+      if (this.requirement) {
+        this.form = this.requirement;
+        this.title = "Editar requerimiento";
+      } else {
+        this.title = "Crear requerimiento";
+        this.form = {};
+      }
+    }
+  }
+};
+var _sfc_render$1 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.title, "visible": _vm.visible, "width": "400px" }, on: { "close": _vm.onClose, "open": _vm.onCreate } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.onSubmit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label", attrs: { "for": "name" } }, [_vm._v("Nombre del requerimiento")]), _c("el-input", { class: { "is-invalid": _vm.errors.name }, attrs: { "id": "name", "type": "text" }, model: { value: _vm.form.name, callback: function($$v) {
+    _vm.$set(_vm.form, "name", $$v);
+  }, expression: "form.name" } }), _vm.errors.name ? _c("div", { staticClass: "invalid-feedback" }, [_vm._v(" " + _vm._s(_vm.errors.name[0]) + " ")]) : _vm._e()], 1)])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": _vm.onClose } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "disabled": _vm.loading, "loading": _vm.loading, "native-type": "submit", "form": "dialog-form-" + _vm._uid, "type": "primary" } }, [_vm._v("Guardar ")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const ModalAddEdit = __component__$1.exports;
+const _sfc_main = {
+  props: ["requirements"],
+  components: {
+    ModalAddEdit
+  },
+  data() {
+    return {
+      items: [],
+      requirement: null,
+      openModalAddEdit: false,
+      loading: false,
+      filter: {
+        name: ""
+      },
+      basePath: "/documentary-procedure/requirements"
+    };
+  },
+  mounted() {
+    this.items = this.requirements;
+  },
+  methods: {
+    onFilter() {
+      this.loading = true;
+      const params = this.filter;
+      this.$http.post(this.basePath, { params }).then((response) => {
+        this.items = response.data.data;
+      }).finally(() => {
+        this.loading = false;
+      });
+    },
+    onDelete(item) {
+      this.$confirm(
+        `¿estás seguro de eliminar al elemento ${item.name}?`,
+        "Atención",
+        {
+          confirmButtonText: "Si, continuar",
+          cancelButtonText: "No, cerrar",
+          type: "warning"
+        }
+      ).then(() => {
+        this.$http.delete(`${this.basePath}/${item.id}/delete`).then((response) => {
+          this.$message({
+            type: "success",
+            message: response.data.message
+          });
+          this.items = this.items.filter((i) => i.id !== item.id);
+        }).catch((error) => {
+          this.axiosError(error);
+        });
+      }).catch();
+    },
+    onEdit(item) {
+      this.requirement = { ...item };
+      this.openModalAddEdit = true;
+    },
+    onUpdateItem(data) {
+      this.items = this.items.map((i) => {
+        if (i.id === data.id) {
+          return data;
+        }
+        return i;
+      });
+    },
+    onAddItem(data) {
+      this.items.unshift(data);
+    },
+    onCreate() {
+      this.requirement = null;
+      this.openModalAddEdit = true;
+    }
+  }
+};
+var _sfc_render = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/documentary-procedure/requirements" } }, [_c("svg", { staticClass: "feather feather-folder", staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "d": "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" } })])])]), _vm._m(0), _c("div", { staticClass: "right-wrapper pull-right" }, [_c("div", { staticClass: "btn-group flex-wrap" }, [_c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", attrs: { "type": "button" }, on: { "click": _vm.onCreate } }, [_c("i", { staticClass: "fa fa-plus-circle" }), _vm._v(" Nuevo ")])])])]), _c("div", { staticClass: "card tab-content-default row-new mb-0" }, [_c("div", { staticClass: "card-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12 col-md-2 mb-3" }, [_c("form", { staticClass: "form-group", on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.onFilter.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "input-group mb-3" }, [_c("input", { directives: [{ name: "model", rawName: "v-model", value: _vm.filter.name, expression: "filter.name" }], staticClass: "form-control form-control-default", attrs: { "placeholder": "Filtrar por nombre", "type": "text" }, domProps: { "value": _vm.filter.name }, on: { "input": function($event) {
+    if ($event.target.composing)
+      return;
+    _vm.$set(_vm.filter, "name", $event.target.value);
+  } } }), _vm._m(1)])])])]), _c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_vm._m(2), _c("tbody", _vm._l(_vm.items, function(item, index) {
+    return _c("tr", { key: item.id }, [_c("td", [_vm._v(_vm._s(item.name))]), _c("td", { staticClass: "text-end" }, [_c("button", { staticClass: "btn btn-xs btn-info me-1 btn-shad", attrs: { "disabled": _vm.loading }, on: { "click": function($event) {
+      return _vm.onEdit(item);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })])]), _c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "disabled": _vm.loading }, on: { "click": function($event) {
+      return _vm.onDelete(item);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  }), 0)])])])]), _c("ModalAddEdit", { attrs: { "requirement": _vm.requirement, "visible": _vm.openModalAddEdit }, on: { "update:visible": function($event) {
+    _vm.openModalAddEdit = $event;
+  }, "onAddItem": _vm.onAddItem, "onUpdateItem": _vm.onUpdateItem } })], 1);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("REGISTRO DE REQUERIMIENTOS")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "input-group-append" }, [_c("button", { staticClass: "btn btn-search-default btn-outline-secondary", staticStyle: { "border-color": "#ced4da" }, attrs: { "type": "submit" } }, [_c("i", { staticClass: "fa fa-search" })])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Requerimiento")]), _c("th")])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const Requirements = __component__.exports;
+export {
+  Requirements as default
+};

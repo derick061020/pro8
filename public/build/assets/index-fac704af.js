@@ -1,1 +1,56 @@
-import{D as n}from"./DataTable-c4d8a66f.js";import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./base-f17dfd72.js";import"./search-debounce-e1e33ec1.js";import"./vue-clipboard-4d1accef.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";import"./index-9013fab9.js";const o={components:{DataTable:n},data(){return{title:null,showDialog:!1,showDialogMove:!1,showDialogRemove:!1,resource:"moves",recordId:null,typeTransaction:null}},created(){this.title="Traslados"},methods:{clickRemove(){}}};var c=function(){var t=this,s=t._self._c;return s("div",[s("div",{staticClass:"page-header pr-0"},[t._m(0),s("ol",{staticClass:"breadcrumbs"},[s("li",{staticClass:"active"},[s("span",[t._v(t._s(t.title))])])]),s("div",{staticClass:"right-wrapper pull-right"})]),s("div",{staticClass:"card mb-0"},[s("div",{staticClass:"card-header bg-info"},[s("h3",{staticClass:"my-0"},[t._v("Listado de "+t._s(t.title))])]),s("div",{staticClass:"card-body"},[s("data-table",{attrs:{resource:t.resource},scopedSlots:t._u([{key:"default",fn:function({index:i,row:a}){return s("tr",{},[s("td",[t._v(t._s(i))]),s("td",[t._v(t._s(a.created_at))]),s("td",[t._v(t._s(a.item_description))]),s("td",[t._v(t._s(a.quantity))]),s("td",[t._v(t._s(a.warehouse))]),s("td",[t._v(t._s(a.warehouse_destination))]),s("td",{staticClass:"text-end"},[s("button",{staticClass:"btn btn-xs btn-warning btn-shad btn-shad-text",attrs:{type:"button"},on:{click:function(r){return r.preventDefault(),t.clickRemove(a.id)}}},[t._v("Remover")])])])}}])},[s("tr",{attrs:{slot:"heading"},slot:"heading"},[s("th",[t._v("#")]),s("th",[t._v("Fecha")]),s("th",[t._v("Producto")]),s("th",[t._v("Cantidad")]),s("th",[t._v("Almac\xE9n Inicial")]),s("th",[t._v("Almac\xE9n Destino")]),s("th",{staticClass:"text-end"},[t._v("Acciones")])]),s("tr")])],1)])])},d=[function(){var e=this,t=e._self._c;return t("h2",[t("a",{attrs:{href:"/dashboard"}},[t("i",{staticClass:"fas fa-tachometer-alt"})])])}],_=l(o,c,d,!1,null,null,null,null);const v=_.exports;export{v as default};
+import { D as DataTable } from "./DataTable-c4d8a66f.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./base-f17dfd72.js";
+import "./search-debounce-e1e33ec1.js";
+import "./vue-clipboard-4d1accef.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+import "./index-9013fab9.js";
+const _sfc_main = {
+  components: { DataTable },
+  data() {
+    return {
+      title: null,
+      showDialog: false,
+      showDialogMove: false,
+      showDialogRemove: false,
+      resource: "moves",
+      recordId: null,
+      typeTransaction: null
+    };
+  },
+  created() {
+    this.title = "Traslados";
+  },
+  methods: {
+    clickRemove() {
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pr-0" }, [_vm._m(0), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(_vm._s(_vm.title))])])]), _c("div", { staticClass: "right-wrapper pull-right" })]), _c("div", { staticClass: "card mb-0" }, [_c("div", { staticClass: "card-header bg-info" }, [_c("h3", { staticClass: "my-0" }, [_vm._v("Listado de " + _vm._s(_vm.title))])]), _c("div", { staticClass: "card-body" }, [_c("data-table", { attrs: { "resource": _vm.resource }, scopedSlots: _vm._u([{ key: "default", fn: function({ index: index2, row }) {
+    return _c("tr", {}, [_c("td", [_vm._v(_vm._s(index2))]), _c("td", [_vm._v(_vm._s(row.created_at))]), _c("td", [_vm._v(_vm._s(row.item_description))]), _c("td", [_vm._v(_vm._s(row.quantity))]), _c("td", [_vm._v(_vm._s(row.warehouse))]), _c("td", [_vm._v(_vm._s(row.warehouse_destination))]), _c("td", { staticClass: "text-end" }, [_c("button", { staticClass: "btn btn-xs btn-warning btn-shad btn-shad-text", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickRemove(row.id);
+    } } }, [_vm._v("Remover")])])]);
+  } }]) }, [_c("tr", { attrs: { "slot": "heading" }, slot: "heading" }, [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Fecha")]), _c("th", [_vm._v("Producto")]), _c("th", [_vm._v("Cantidad")]), _c("th", [_vm._v("Almacén Inicial")]), _c("th", [_vm._v("Almacén Destino")]), _c("th", { staticClass: "text-end" }, [_vm._v("Acciones")])]), _c("tr")])], 1)])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("h2", [_c("a", { attrs: { "href": "/dashboard" } }, [_c("i", { staticClass: "fas fa-tachometer-alt" })])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

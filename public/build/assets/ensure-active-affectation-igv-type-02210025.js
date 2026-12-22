@@ -1,1 +1,70 @@
-const o={data(){return{activating_affectation_igv_type:null}},methods:{getLoadedAffectationIgvTypes(){return Array.isArray(this.all_affectation_igv_types)&&this.all_affectation_igv_types.length?this.all_affectation_igv_types:Array.isArray(this.affectation_igv_types)?this.affectation_igv_types:[]},getOperationTypeExportation(){if(!Array.isArray(this.operation_types)||!this.operationTypeId)return null;const t=this.operation_types.find(e=>e.id===this.operationTypeId);return t?!!Number(t.exportation):null},hasInactiveAffectationIgvType(){const t=this.form?this.form.affectation_igv_type_id:null,e=this.getLoadedAffectationIgvTypes();return!t||!e.length||this.getOperationTypeExportation()?!1:!e.some(i=>i.id===t)},ensureActiveAffectationIgvType(){return this.hasInactiveAffectationIgvType()?(this.activating_affectation_igv_type||(this.activating_affectation_igv_type=this.activateAffectationIgvType(this.form.affectation_igv_type_id).finally(()=>{this.activating_affectation_igv_type=null})),this.activating_affectation_igv_type):Promise.resolve(!0)},async activateAffectationIgvType(t){try{const{data:e}=await this.$http.get(`/item-affectations-igv/active/${t}/1`);if(!e.success)throw new Error(e.message);if(!e.data)throw new Error("no se encontr\xF3 en el cat\xE1logo");return this.addAffectationIgvTypeToLists(e.data),this.$message.info(`Se activ\xF3 el tipo de afectaci\xF3n "${e.data.description}"`),!0}catch(e){return this.$message.error(`No se pudo activar el tipo de afectaci\xF3n ${t}: ${e.message}`),!1}},addAffectationIgvTypeToLists(t){const e=Array.isArray(this.all_affectation_igv_types)&&this.all_affectation_igv_types.length>0,i=this.getOperationTypeExportation(),s=i===null||!!Number(t.exportation)===i;e&&!this.all_affectation_igv_types.some(a=>a.id===t.id)&&this.all_affectation_igv_types.push(t),Array.isArray(this.affectation_igv_types)&&s&&!this.affectation_igv_types.some(a=>a.id===t.id)&&this.affectation_igv_types.push(t)}}};export{o as e};
+const ensureActiveAffectationIgvType = {
+  data() {
+    return {
+      activating_affectation_igv_type: null
+    };
+  },
+  methods: {
+    // all_affectation_igv_types solo cuando el diálogo la usa (algunos la declaran vacía)
+    getLoadedAffectationIgvTypes() {
+      if (Array.isArray(this.all_affectation_igv_types) && this.all_affectation_igv_types.length) {
+        return this.all_affectation_igv_types;
+      }
+      return Array.isArray(this.affectation_igv_types) ? this.affectation_igv_types : [];
+    },
+    getOperationTypeExportation() {
+      if (!Array.isArray(this.operation_types) || !this.operationTypeId)
+        return null;
+      const operation_type = this.operation_types.find((row) => row.id === this.operationTypeId);
+      return operation_type ? Boolean(Number(operation_type.exportation)) : null;
+    },
+    hasInactiveAffectationIgvType() {
+      const id = this.form ? this.form.affectation_igv_type_id : null;
+      const affectation_igv_types = this.getLoadedAffectationIgvTypes();
+      if (!id || !affectation_igv_types.length)
+        return false;
+      if (this.getOperationTypeExportation())
+        return false;
+      return !affectation_igv_types.some((row) => row.id === id);
+    },
+    ensureActiveAffectationIgvType() {
+      if (!this.hasInactiveAffectationIgvType())
+        return Promise.resolve(true);
+      if (!this.activating_affectation_igv_type) {
+        this.activating_affectation_igv_type = this.activateAffectationIgvType(this.form.affectation_igv_type_id).finally(() => {
+          this.activating_affectation_igv_type = null;
+        });
+      }
+      return this.activating_affectation_igv_type;
+    },
+    async activateAffectationIgvType(id) {
+      try {
+        const { data } = await this.$http.get(`/item-affectations-igv/active/${id}/1`);
+        if (!data.success)
+          throw new Error(data.message);
+        if (!data.data)
+          throw new Error("no se encontró en el catálogo");
+        this.addAffectationIgvTypeToLists(data.data);
+        this.$message.info(`Se activó el tipo de afectación "${data.data.description}"`);
+        return true;
+      } catch (error) {
+        this.$message.error(`No se pudo activar el tipo de afectación ${id}: ${error.message}`);
+        return false;
+      }
+    },
+    addAffectationIgvTypeToLists(affectation) {
+      const uses_all_list = Array.isArray(this.all_affectation_igv_types) && this.all_affectation_igv_types.length > 0;
+      const exportation = this.getOperationTypeExportation();
+      const matches_operation = exportation === null || Boolean(Number(affectation.exportation)) === exportation;
+      if (uses_all_list && !this.all_affectation_igv_types.some((row) => row.id === affectation.id)) {
+        this.all_affectation_igv_types.push(affectation);
+      }
+      if (Array.isArray(this.affectation_igv_types) && matches_operation && !this.affectation_igv_types.some((row) => row.id === affectation.id)) {
+        this.affectation_igv_types.push(affectation);
+      }
+    }
+  }
+};
+export {
+  ensureActiveAffectationIgvType as e
+};

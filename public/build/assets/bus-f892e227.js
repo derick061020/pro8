@@ -1,1 +1,2 @@
-import{V as e}from"./vue.esm-79369350.js";new e;
+import { V as Vue } from "./vue.esm-79369350.js";
+new Vue();

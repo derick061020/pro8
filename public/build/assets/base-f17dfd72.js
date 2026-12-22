@@ -1,1 +1,521 @@
-const g="%[a-f0-9]{2}",h=new RegExp("("+g+")|([^%]+?)","gi"),b=new RegExp("("+g+")+","gi");function l(r,e){try{return[decodeURIComponent(r.join(""))]}catch{}if(r.length===1)return r;e=e||1;const t=r.slice(0,e),n=r.slice(e);return Array.prototype.concat.call([],l(t),l(n))}function E(r){try{return decodeURIComponent(r)}catch{let e=r.match(h)||[];for(let t=1;t<e.length;t++)r=l(e,t).join(""),e=r.match(h)||[];return r}}function I(r){const e={"%FE%FF":"\uFFFD\uFFFD","%FF%FE":"\uFFFD\uFFFD"};let t=b.exec(r);for(;t;){try{e[t[0]]=decodeURIComponent(t[0])}catch{const f=E(t[0]);f!==t[0]&&(e[t[0]]=f)}t=b.exec(r)}e["%C2"]="\uFFFD";const n=Object.keys(e);for(const f of n)r=r.replace(new RegExp(f,"g"),e[f]);return r}function $(r){if(typeof r!="string")throw new TypeError("Expected `encodedURI` to be of type `string`, got `"+typeof r+"`");try{return decodeURIComponent(r)}catch{return I(r)}}function p(r,e){const t={};if(Array.isArray(e))for(const n of e){const f=Object.getOwnPropertyDescriptor(r,n);f?.enumerable&&Object.defineProperty(t,n,f)}else for(const n of Reflect.ownKeys(r)){const f=Object.getOwnPropertyDescriptor(r,n);if(f.enumerable){const a=r[n];e(n,a,r)&&Object.defineProperty(t,n,f)}}return t}function F(r,e){if(!(typeof r=="string"&&typeof e=="string"))throw new TypeError("Expected the arguments to be of type `string`");if(r===""||e==="")return[];const t=r.indexOf(e);return t===-1?[]:[r.slice(0,t),r.slice(t+e.length)]}const U=r=>r==null,L=r=>encodeURIComponent(r).replaceAll(/[!'()*]/g,e=>`%${e.charCodeAt(0).toString(16).toUpperCase()}`),u=Symbol("encodeFragmentIdentifier");function R(r){switch(r.arrayFormat){case"index":return e=>(t,n)=>{const f=t.length;return n===void 0||r.skipNull&&n===null||r.skipEmptyString&&n===""?t:n===null?[...t,[s(e,r),"[",f,"]"].join("")]:[...t,[s(e,r),"[",s(f,r),"]=",s(n,r)].join("")]};case"bracket":return e=>(t,n)=>n===void 0||r.skipNull&&n===null||r.skipEmptyString&&n===""?t:n===null?[...t,[s(e,r),"[]"].join("")]:[...t,[s(e,r),"[]=",s(n,r)].join("")];case"colon-list-separator":return e=>(t,n)=>n===void 0||r.skipNull&&n===null||r.skipEmptyString&&n===""?t:n===null?[...t,[s(e,r),":list="].join("")]:[...t,[s(e,r),":list=",s(n,r)].join("")];case"comma":case"separator":case"bracket-separator":{const e=r.arrayFormat==="bracket-separator"?"[]=":"=";return t=>(n,f)=>f===void 0||r.skipNull&&f===null||r.skipEmptyString&&f===""?n:(f=f===null?"":f,n.length===0?[[s(t,r),e,s(f,r)].join("")]:[[n,s(f,r)].join(r.arrayFormatSeparator)])}default:return e=>(t,n)=>n===void 0||r.skipNull&&n===null||r.skipEmptyString&&n===""?t:n===null?[...t,s(e,r)]:[...t,[s(e,r),"=",s(n,r)].join("")]}}function _(r){let e;switch(r.arrayFormat){case"index":return(t,n,f)=>{if(e=/\[(\d*)]$/.exec(t),t=t.replace(/\[\d*]$/,""),!e){f[t]=n;return}f[t]===void 0&&(f[t]={}),f[t][e[1]]=n};case"bracket":return(t,n,f)=>{if(e=/(\[])$/.exec(t),t=t.replace(/\[]$/,""),!e){f[t]=n;return}if(f[t]===void 0){f[t]=[n];return}f[t]=[...f[t],n]};case"colon-list-separator":return(t,n,f)=>{if(e=/(:list)$/.exec(t),t=t.replace(/:list$/,""),!e){f[t]=n;return}if(f[t]===void 0){f[t]=[n];return}f[t]=[...f[t],n]};case"comma":case"separator":return(t,n,f)=>{const a=typeof n=="string"&&n.includes(r.arrayFormatSeparator),c=typeof n=="string"&&!a&&o(n,r).includes(r.arrayFormatSeparator);n=c?o(n,r):n;const i=a||c?n.split(r.arrayFormatSeparator).map(d=>o(d,r)):n===null?n:o(n,r);f[t]=i};case"bracket-separator":return(t,n,f)=>{const a=/(\[])$/.test(t);if(t=t.replace(/\[]$/,""),!a){f[t]=n&&o(n,r);return}const c=n===null?[]:o(n,r).split(r.arrayFormatSeparator);if(f[t]===void 0){f[t]=c;return}f[t]=[...f[t],...c]};default:return(t,n,f)=>{if(f[t]===void 0){f[t]=n;return}f[t]=[...[f[t]].flat(),n]}}}function S(r){if(typeof r!="string"||r.length!==1)throw new TypeError("arrayFormatSeparator must be single character string")}function s(r,e){return e.encode?e.strict?L(r):encodeURIComponent(r):r}function o(r,e){return e.decode?$(r):r}function O(r){return Array.isArray(r)?r.sort():typeof r=="object"?O(Object.keys(r)).sort((e,t)=>Number(e)-Number(t)).map(e=>r[e]):r}function w(r){const e=r.indexOf("#");return e!==-1&&(r=r.slice(0,e)),r}function q(r){let e="";const t=r.indexOf("#");return t!==-1&&(e=r.slice(t)),e}function N(r,e,t){return t==="string"&&typeof r=="string"?r:typeof t=="function"&&typeof r=="string"?t(r):t==="boolean"&&r===null?!0:t==="boolean"&&r!==null&&(r.toLowerCase()==="true"||r.toLowerCase()==="false")?r.toLowerCase()==="true":t==="boolean"&&r!==null&&(r.toLowerCase()==="1"||r.toLowerCase()==="0")?r.toLowerCase()==="1":t==="string[]"&&e.arrayFormat!=="none"&&typeof r=="string"?[r]:t==="number[]"&&e.arrayFormat!=="none"&&!Number.isNaN(Number(r))&&typeof r=="string"&&r.trim()!==""?[Number(r)]:t==="number"&&!Number.isNaN(Number(r))&&typeof r=="string"&&r.trim()!==""?Number(r):e.parseBooleans&&r!==null&&(r.toLowerCase()==="true"||r.toLowerCase()==="false")?r.toLowerCase()==="true":e.parseNumbers&&!Number.isNaN(Number(r))&&typeof r=="string"&&r.trim()!==""?Number(r):r}function m(r){r=w(r);const e=r.indexOf("?");return e===-1?"":r.slice(e+1)}function y(r,e){e={decode:!0,sort:!0,arrayFormat:"none",arrayFormatSeparator:",",parseNumbers:!1,parseBooleans:!1,types:Object.create(null),...e},S(e.arrayFormatSeparator);const t=_(e),n=Object.create(null);if(typeof r!="string"||(r=r.trim().replace(/^[?#&]/,""),!r))return n;for(const f of r.split("&")){if(f==="")continue;const a=e.decode?f.replaceAll("+"," "):f;let[c,i]=F(a,"=");c===void 0&&(c=a),i=i===void 0?null:["comma","separator","bracket-separator"].includes(e.arrayFormat)?i:o(i,e),t(o(c,e),i,n)}for(const[f,a]of Object.entries(n))if(typeof a=="object"&&a!==null&&e.types[f]!=="string")for(const[c,i]of Object.entries(a)){const d=e.types[f]?e.types[f].replace("[]",""):void 0;a[c]=N(i,e,d)}else typeof a=="object"&&a!==null&&e.types[f]==="string"?n[f]=Object.values(a).join(e.arrayFormatSeparator):n[f]=N(a,e,e.types[f]);return e.sort===!1?n:(e.sort===!0?Object.keys(n).sort():Object.keys(n).sort(e.sort)).reduce((f,a)=>{const c=n[a];return f[a]=c&&typeof c=="object"&&!Array.isArray(c)?O(c):c,f},Object.create(null))}function j(r,e){if(!r)return"";e={encode:!0,strict:!0,arrayFormat:"none",arrayFormatSeparator:",",...e},S(e.arrayFormatSeparator);const t=c=>e.skipNull&&U(r[c])||e.skipEmptyString&&r[c]==="",n=R(e),f={};for(const[c,i]of Object.entries(r))t(c)||(f[c]=i);const a=Object.keys(f);return e.sort!==!1&&a.sort(e.sort),a.map(c=>{const i=r[c];return i===void 0?"":i===null?s(c,e):Array.isArray(i)?i.length===0&&e.arrayFormat==="bracket-separator"?s(c,e)+"[]":i.reduce(n(c),[]).join("&"):s(c,e)+"="+s(i,e)}).filter(c=>c.length>0).join("&")}function x(r,e){var t;e={decode:!0,...e};let[n,f]=F(r,"#");return n===void 0&&(n=r),{url:((t=n?.split("?"))==null?void 0:t[0])??"",query:y(m(r),e),...e&&e.parseFragmentIdentifier&&f?{fragmentIdentifier:o(f,e)}:{}}}function C(r,e){e={encode:!0,strict:!0,[u]:!0,...e};const t=w(r.url).split("?")[0]||"",n=m(r.url),f={...y(n,{sort:!1,...e}),...r.query};let a=j(f,e);a&&(a=`?${a}`);let c=q(r.url);if(typeof r.fragmentIdentifier=="string"){const i=new URL(t);i.hash=r.fragmentIdentifier,c=e[u]?i.hash:`#${r.fragmentIdentifier}`}return`${t}${a}${c}`}function A(r,e,t){t={parseFragmentIdentifier:!0,[u]:!1,...t};const{url:n,query:f,fragmentIdentifier:a}=x(r,t);return C({url:n,query:p(f,e),fragmentIdentifier:a},t)}function P(r,e,t){const n=Array.isArray(e)?f=>!e.includes(f):(f,a)=>!e(f,a);return A(r,n,t)}const V=Object.freeze(Object.defineProperty({__proto__:null,exclude:P,extract:m,parse:y,parseUrl:x,pick:A,stringify:j,stringifyUrl:C},Symbol.toStringTag,{value:"Module"}));export{V as q};
+const token = "%[a-f0-9]{2}";
+const singleMatcher = new RegExp("(" + token + ")|([^%]+?)", "gi");
+const multiMatcher = new RegExp("(" + token + ")+", "gi");
+function decodeComponents(components, split) {
+  try {
+    return [decodeURIComponent(components.join(""))];
+  } catch {
+  }
+  if (components.length === 1) {
+    return components;
+  }
+  split = split || 1;
+  const left = components.slice(0, split);
+  const right = components.slice(split);
+  return Array.prototype.concat.call([], decodeComponents(left), decodeComponents(right));
+}
+function decode$1(input) {
+  try {
+    return decodeURIComponent(input);
+  } catch {
+    let tokens = input.match(singleMatcher) || [];
+    for (let i = 1; i < tokens.length; i++) {
+      input = decodeComponents(tokens, i).join("");
+      tokens = input.match(singleMatcher) || [];
+    }
+    return input;
+  }
+}
+function customDecodeURIComponent(input) {
+  const replaceMap = {
+    "%FE%FF": "��",
+    "%FF%FE": "��"
+  };
+  let match = multiMatcher.exec(input);
+  while (match) {
+    try {
+      replaceMap[match[0]] = decodeURIComponent(match[0]);
+    } catch {
+      const result = decode$1(match[0]);
+      if (result !== match[0]) {
+        replaceMap[match[0]] = result;
+      }
+    }
+    match = multiMatcher.exec(input);
+  }
+  replaceMap["%C2"] = "�";
+  const entries = Object.keys(replaceMap);
+  for (const key of entries) {
+    input = input.replace(new RegExp(key, "g"), replaceMap[key]);
+  }
+  return input;
+}
+function decodeUriComponent(encodedURI) {
+  if (typeof encodedURI !== "string") {
+    throw new TypeError("Expected `encodedURI` to be of type `string`, got `" + typeof encodedURI + "`");
+  }
+  try {
+    return decodeURIComponent(encodedURI);
+  } catch {
+    return customDecodeURIComponent(encodedURI);
+  }
+}
+function includeKeys(object, predicate) {
+  const result = {};
+  if (Array.isArray(predicate)) {
+    for (const key of predicate) {
+      const descriptor = Object.getOwnPropertyDescriptor(object, key);
+      if (descriptor == null ? void 0 : descriptor.enumerable) {
+        Object.defineProperty(result, key, descriptor);
+      }
+    }
+  } else {
+    for (const key of Reflect.ownKeys(object)) {
+      const descriptor = Object.getOwnPropertyDescriptor(object, key);
+      if (descriptor.enumerable) {
+        const value = object[key];
+        if (predicate(key, value, object)) {
+          Object.defineProperty(result, key, descriptor);
+        }
+      }
+    }
+  }
+  return result;
+}
+function splitOnFirst(string, separator) {
+  if (!(typeof string === "string" && typeof separator === "string")) {
+    throw new TypeError("Expected the arguments to be of type `string`");
+  }
+  if (string === "" || separator === "") {
+    return [];
+  }
+  const separatorIndex = string.indexOf(separator);
+  if (separatorIndex === -1) {
+    return [];
+  }
+  return [
+    string.slice(0, separatorIndex),
+    string.slice(separatorIndex + separator.length)
+  ];
+}
+const isNullOrUndefined = (value) => value === null || value === void 0;
+const strictUriEncode = (string) => encodeURIComponent(string).replaceAll(/[!'()*]/g, (x) => `%${x.charCodeAt(0).toString(16).toUpperCase()}`);
+const encodeFragmentIdentifier = Symbol("encodeFragmentIdentifier");
+function encoderForArrayFormat(options) {
+  switch (options.arrayFormat) {
+    case "index": {
+      return (key) => (result, value) => {
+        const index = result.length;
+        if (value === void 0 || options.skipNull && value === null || options.skipEmptyString && value === "") {
+          return result;
+        }
+        if (value === null) {
+          return [
+            ...result,
+            [encode(key, options), "[", index, "]"].join("")
+          ];
+        }
+        return [
+          ...result,
+          [encode(key, options), "[", encode(index, options), "]=", encode(value, options)].join("")
+        ];
+      };
+    }
+    case "bracket": {
+      return (key) => (result, value) => {
+        if (value === void 0 || options.skipNull && value === null || options.skipEmptyString && value === "") {
+          return result;
+        }
+        if (value === null) {
+          return [
+            ...result,
+            [encode(key, options), "[]"].join("")
+          ];
+        }
+        return [
+          ...result,
+          [encode(key, options), "[]=", encode(value, options)].join("")
+        ];
+      };
+    }
+    case "colon-list-separator": {
+      return (key) => (result, value) => {
+        if (value === void 0 || options.skipNull && value === null || options.skipEmptyString && value === "") {
+          return result;
+        }
+        if (value === null) {
+          return [
+            ...result,
+            [encode(key, options), ":list="].join("")
+          ];
+        }
+        return [
+          ...result,
+          [encode(key, options), ":list=", encode(value, options)].join("")
+        ];
+      };
+    }
+    case "comma":
+    case "separator":
+    case "bracket-separator": {
+      const keyValueSeparator = options.arrayFormat === "bracket-separator" ? "[]=" : "=";
+      return (key) => (result, value) => {
+        if (value === void 0 || options.skipNull && value === null || options.skipEmptyString && value === "") {
+          return result;
+        }
+        value = value === null ? "" : value;
+        if (result.length === 0) {
+          return [[encode(key, options), keyValueSeparator, encode(value, options)].join("")];
+        }
+        return [[result, encode(value, options)].join(options.arrayFormatSeparator)];
+      };
+    }
+    default: {
+      return (key) => (result, value) => {
+        if (value === void 0 || options.skipNull && value === null || options.skipEmptyString && value === "") {
+          return result;
+        }
+        if (value === null) {
+          return [
+            ...result,
+            encode(key, options)
+          ];
+        }
+        return [
+          ...result,
+          [encode(key, options), "=", encode(value, options)].join("")
+        ];
+      };
+    }
+  }
+}
+function parserForArrayFormat(options) {
+  let result;
+  switch (options.arrayFormat) {
+    case "index": {
+      return (key, value, accumulator) => {
+        result = /\[(\d*)]$/.exec(key);
+        key = key.replace(/\[\d*]$/, "");
+        if (!result) {
+          accumulator[key] = value;
+          return;
+        }
+        if (accumulator[key] === void 0) {
+          accumulator[key] = {};
+        }
+        accumulator[key][result[1]] = value;
+      };
+    }
+    case "bracket": {
+      return (key, value, accumulator) => {
+        result = /(\[])$/.exec(key);
+        key = key.replace(/\[]$/, "");
+        if (!result) {
+          accumulator[key] = value;
+          return;
+        }
+        if (accumulator[key] === void 0) {
+          accumulator[key] = [value];
+          return;
+        }
+        accumulator[key] = [...accumulator[key], value];
+      };
+    }
+    case "colon-list-separator": {
+      return (key, value, accumulator) => {
+        result = /(:list)$/.exec(key);
+        key = key.replace(/:list$/, "");
+        if (!result) {
+          accumulator[key] = value;
+          return;
+        }
+        if (accumulator[key] === void 0) {
+          accumulator[key] = [value];
+          return;
+        }
+        accumulator[key] = [...accumulator[key], value];
+      };
+    }
+    case "comma":
+    case "separator": {
+      return (key, value, accumulator) => {
+        const isArray = typeof value === "string" && value.includes(options.arrayFormatSeparator);
+        const isEncodedArray = typeof value === "string" && !isArray && decode(value, options).includes(options.arrayFormatSeparator);
+        value = isEncodedArray ? decode(value, options) : value;
+        const newValue = isArray || isEncodedArray ? value.split(options.arrayFormatSeparator).map((item) => decode(item, options)) : value === null ? value : decode(value, options);
+        accumulator[key] = newValue;
+      };
+    }
+    case "bracket-separator": {
+      return (key, value, accumulator) => {
+        const isArray = /(\[])$/.test(key);
+        key = key.replace(/\[]$/, "");
+        if (!isArray) {
+          accumulator[key] = value ? decode(value, options) : value;
+          return;
+        }
+        const arrayValue = value === null ? [] : decode(value, options).split(options.arrayFormatSeparator);
+        if (accumulator[key] === void 0) {
+          accumulator[key] = arrayValue;
+          return;
+        }
+        accumulator[key] = [...accumulator[key], ...arrayValue];
+      };
+    }
+    default: {
+      return (key, value, accumulator) => {
+        if (accumulator[key] === void 0) {
+          accumulator[key] = value;
+          return;
+        }
+        accumulator[key] = [...[accumulator[key]].flat(), value];
+      };
+    }
+  }
+}
+function validateArrayFormatSeparator(value) {
+  if (typeof value !== "string" || value.length !== 1) {
+    throw new TypeError("arrayFormatSeparator must be single character string");
+  }
+}
+function encode(value, options) {
+  if (options.encode) {
+    return options.strict ? strictUriEncode(value) : encodeURIComponent(value);
+  }
+  return value;
+}
+function decode(value, options) {
+  if (options.decode) {
+    return decodeUriComponent(value);
+  }
+  return value;
+}
+function keysSorter(input) {
+  if (Array.isArray(input)) {
+    return input.sort();
+  }
+  if (typeof input === "object") {
+    return keysSorter(Object.keys(input)).sort((a, b) => Number(a) - Number(b)).map((key) => input[key]);
+  }
+  return input;
+}
+function removeHash(input) {
+  const hashStart = input.indexOf("#");
+  if (hashStart !== -1) {
+    input = input.slice(0, hashStart);
+  }
+  return input;
+}
+function getHash(url) {
+  let hash = "";
+  const hashStart = url.indexOf("#");
+  if (hashStart !== -1) {
+    hash = url.slice(hashStart);
+  }
+  return hash;
+}
+function parseValue(value, options, type) {
+  if (type === "string" && typeof value === "string") {
+    return value;
+  }
+  if (typeof type === "function" && typeof value === "string") {
+    return type(value);
+  }
+  if (type === "boolean" && value === null) {
+    return true;
+  }
+  if (type === "boolean" && value !== null && (value.toLowerCase() === "true" || value.toLowerCase() === "false")) {
+    return value.toLowerCase() === "true";
+  }
+  if (type === "boolean" && value !== null && (value.toLowerCase() === "1" || value.toLowerCase() === "0")) {
+    return value.toLowerCase() === "1";
+  }
+  if (type === "string[]" && options.arrayFormat !== "none" && typeof value === "string") {
+    return [value];
+  }
+  if (type === "number[]" && options.arrayFormat !== "none" && !Number.isNaN(Number(value)) && (typeof value === "string" && value.trim() !== "")) {
+    return [Number(value)];
+  }
+  if (type === "number" && !Number.isNaN(Number(value)) && (typeof value === "string" && value.trim() !== "")) {
+    return Number(value);
+  }
+  if (options.parseBooleans && value !== null && (value.toLowerCase() === "true" || value.toLowerCase() === "false")) {
+    return value.toLowerCase() === "true";
+  }
+  if (options.parseNumbers && !Number.isNaN(Number(value)) && (typeof value === "string" && value.trim() !== "")) {
+    return Number(value);
+  }
+  return value;
+}
+function extract(input) {
+  input = removeHash(input);
+  const queryStart = input.indexOf("?");
+  if (queryStart === -1) {
+    return "";
+  }
+  return input.slice(queryStart + 1);
+}
+function parse(query, options) {
+  options = {
+    decode: true,
+    sort: true,
+    arrayFormat: "none",
+    arrayFormatSeparator: ",",
+    parseNumbers: false,
+    parseBooleans: false,
+    types: /* @__PURE__ */ Object.create(null),
+    ...options
+  };
+  validateArrayFormatSeparator(options.arrayFormatSeparator);
+  const formatter = parserForArrayFormat(options);
+  const returnValue = /* @__PURE__ */ Object.create(null);
+  if (typeof query !== "string") {
+    return returnValue;
+  }
+  query = query.trim().replace(/^[?#&]/, "");
+  if (!query) {
+    return returnValue;
+  }
+  for (const parameter of query.split("&")) {
+    if (parameter === "") {
+      continue;
+    }
+    const parameter_ = options.decode ? parameter.replaceAll("+", " ") : parameter;
+    let [key, value] = splitOnFirst(parameter_, "=");
+    if (key === void 0) {
+      key = parameter_;
+    }
+    value = value === void 0 ? null : ["comma", "separator", "bracket-separator"].includes(options.arrayFormat) ? value : decode(value, options);
+    formatter(decode(key, options), value, returnValue);
+  }
+  for (const [key, value] of Object.entries(returnValue)) {
+    if (typeof value === "object" && value !== null && options.types[key] !== "string") {
+      for (const [key2, value2] of Object.entries(value)) {
+        const type = options.types[key] ? options.types[key].replace("[]", "") : void 0;
+        value[key2] = parseValue(value2, options, type);
+      }
+    } else if (typeof value === "object" && value !== null && options.types[key] === "string") {
+      returnValue[key] = Object.values(value).join(options.arrayFormatSeparator);
+    } else {
+      returnValue[key] = parseValue(value, options, options.types[key]);
+    }
+  }
+  if (options.sort === false) {
+    return returnValue;
+  }
+  return (options.sort === true ? Object.keys(returnValue).sort() : Object.keys(returnValue).sort(options.sort)).reduce((result, key) => {
+    const value = returnValue[key];
+    result[key] = Boolean(value) && typeof value === "object" && !Array.isArray(value) ? keysSorter(value) : value;
+    return result;
+  }, /* @__PURE__ */ Object.create(null));
+}
+function stringify(object, options) {
+  if (!object) {
+    return "";
+  }
+  options = {
+    encode: true,
+    strict: true,
+    arrayFormat: "none",
+    arrayFormatSeparator: ",",
+    ...options
+  };
+  validateArrayFormatSeparator(options.arrayFormatSeparator);
+  const shouldFilter = (key) => options.skipNull && isNullOrUndefined(object[key]) || options.skipEmptyString && object[key] === "";
+  const formatter = encoderForArrayFormat(options);
+  const objectCopy = {};
+  for (const [key, value] of Object.entries(object)) {
+    if (!shouldFilter(key)) {
+      objectCopy[key] = value;
+    }
+  }
+  const keys = Object.keys(objectCopy);
+  if (options.sort !== false) {
+    keys.sort(options.sort);
+  }
+  return keys.map((key) => {
+    const value = object[key];
+    if (value === void 0) {
+      return "";
+    }
+    if (value === null) {
+      return encode(key, options);
+    }
+    if (Array.isArray(value)) {
+      if (value.length === 0 && options.arrayFormat === "bracket-separator") {
+        return encode(key, options) + "[]";
+      }
+      return value.reduce(formatter(key), []).join("&");
+    }
+    return encode(key, options) + "=" + encode(value, options);
+  }).filter((x) => x.length > 0).join("&");
+}
+function parseUrl(url, options) {
+  var _a;
+  options = {
+    decode: true,
+    ...options
+  };
+  let [url_, hash] = splitOnFirst(url, "#");
+  if (url_ === void 0) {
+    url_ = url;
+  }
+  return {
+    url: ((_a = url_ == null ? void 0 : url_.split("?")) == null ? void 0 : _a[0]) ?? "",
+    query: parse(extract(url), options),
+    ...options && options.parseFragmentIdentifier && hash ? { fragmentIdentifier: decode(hash, options) } : {}
+  };
+}
+function stringifyUrl(object, options) {
+  options = {
+    encode: true,
+    strict: true,
+    [encodeFragmentIdentifier]: true,
+    ...options
+  };
+  const url = removeHash(object.url).split("?")[0] || "";
+  const queryFromUrl = extract(object.url);
+  const query = {
+    ...parse(queryFromUrl, { sort: false, ...options }),
+    ...object.query
+  };
+  let queryString2 = stringify(query, options);
+  queryString2 && (queryString2 = `?${queryString2}`);
+  let hash = getHash(object.url);
+  if (typeof object.fragmentIdentifier === "string") {
+    const urlObjectForFragmentEncode = new URL(url);
+    urlObjectForFragmentEncode.hash = object.fragmentIdentifier;
+    hash = options[encodeFragmentIdentifier] ? urlObjectForFragmentEncode.hash : `#${object.fragmentIdentifier}`;
+  }
+  return `${url}${queryString2}${hash}`;
+}
+function pick(input, filter, options) {
+  options = {
+    parseFragmentIdentifier: true,
+    [encodeFragmentIdentifier]: false,
+    ...options
+  };
+  const { url, query, fragmentIdentifier } = parseUrl(input, options);
+  return stringifyUrl({
+    url,
+    query: includeKeys(query, filter),
+    fragmentIdentifier
+  }, options);
+}
+function exclude(input, filter, options) {
+  const exclusionFilter = Array.isArray(filter) ? (key) => !filter.includes(key) : (key, value) => !filter(key, value);
+  return pick(input, exclusionFilter, options);
+}
+const queryString = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  exclude,
+  extract,
+  parse,
+  parseUrl,
+  pick,
+  stringify,
+  stringifyUrl
+}, Symbol.toStringTag, { value: "Module" }));
+export {
+  queryString as q
+};

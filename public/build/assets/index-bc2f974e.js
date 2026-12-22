@@ -1,1 +1,321 @@
-import"./index-9013fab9.js";import{q as l}from"./base-f17dfd72.js";import{n}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./index-2203e924.js";import"./vue.esm-79369350.js";const S="",r={props:{resource:String},data(){return{loading_submit:!1,columns:[],records:[],customers:[],document_types:[],state_types:[],pagination:{},errors:{},search:{},all_series:[],series:[],see_more:!1,showLeftShadow:!1,showRightShadow:!1}},computed:{},created(){this.initForm(),this.$eventHub.$on("reloadData",()=>{this.getRecords()})},async mounted(){await this.$http.get(`/${this.resource}/data_table`).then(s=>{this.document_types=s.data.document_types,this.all_series=s.data.series,this.search.document_type_id=this.document_types.length>0?this.document_types[0].id:null,this.changeDocumentType()}),this.$nextTick(()=>{const s=this.$refs.scrollContainer;s&&(s.addEventListener("scroll",this.checkScrollShadows),this.checkScrollShadows())})},methods:{checkScrollShadows(){const s=this.$refs.scrollContainer;if(!s)return;const t=s.scrollLeft,e=s.scrollWidth-s.clientWidth-t;this.showLeftShadow=t>1,this.showRightShadow=e>1},clickRegularizeDocuments(){this.$confirm("\xBFDesea actualizar el estado de los documentos con los ubicados en SUNAT?","Regularizar documentos",{confirmButtonText:"Regularizar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$eventHub.$emit("valueLoadingRegularize",!0),this.$http.post(`/${this.resource}/regularize`,this.search).then(s=>{s.data.success?(this.$eventHub.$emit("successRegularize",s.data),this.getRecordsByFilter()):this.$message.error(s.data.message)}).catch(s=>{s.response.status===500?this.$message.error("Error al intentar regularizar"):console.log(s.response.data.message)}).then(()=>{this.$eventHub.$emit("valueLoadingRegularize",!1)})}).catch(s=>{console.log(s)})},clickSeeMore(){this.see_more=!this.see_more},initForm(){this.search={document_type_id:null,series:null,start_number:null,end_number:null}},changeDocumentType(){this.filterSeries()},async filterSeries(){this.search.series=null,this.series=await _.filter(this.all_series,{document_type_id:this.search.document_type_id}),this.search.series=this.series.length>0?this.series[0].number:null},customIndex(s){return this.pagination.per_page*(this.pagination.current_page-1)+s+1},async getRecordsByFilter(){this.loading_submit=await!0,await this.getRecords(),this.loading_submit=await!1},getRecords(){return this.$eventHub.$emit("valueLoading",!0),this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then(s=>{if(s.data.hasOwnProperty("success")&&!s.data.success)return this.loading_submit=!1,this.$message.error(s.data.message);this.records=s.data.data,this.pagination=s.data.meta,this.pagination.per_page=parseInt(s.data.meta.per_page),this.loading_submit=!1}).catch(s=>{s.response.status===422?this.errors=s.response.data:console.log(s.response)}).then(()=>{this.loading_submit=!1,this.$eventHub.$emit("valueLoading",!1)})},getQueryParameters(){return l.stringify({page:this.pagination.current_page,limit:this.limit,...this.search})},changeClearInput(){this.search.value=""},cleanInputs(){this.initForm()}}};var o=function(){var t=this,e=t._self._c;return e("div",[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-12 col-lg-12 col-xl-12"},[e("div",{staticClass:"row mx-0"},[e("div",{staticClass:"col-lg-4 col-md-4"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.document_type_id}},[t._m(0),e("el-select",{attrs:{"popper-class":"el-select-document_type",filterable:""},on:{change:t.changeDocumentType},model:{value:t.search.document_type_id,callback:function(a){t.$set(t.search,"document_type_id",a)},expression:"search.document_type_id"}},t._l(t.document_types,function(a){return e("el-option",{key:a.id,attrs:{value:a.id,label:a.description}})}),1),t.errors.document_type_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.document_type_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-2 col-md-2"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.series}},[t._m(1),e("el-select",{attrs:{filterable:""},model:{value:t.search.series,callback:function(a){t.$set(t.search,"series",a)},expression:"search.series"}},t._l(t.series,function(a){return e("el-option",{key:a.number,attrs:{value:a.number,label:a.number}})}),1),t.errors.series?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.series[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-2 col-md-2"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.start_number}},[t._m(2),e("el-input",{attrs:{placeholder:"Ingresar"},on:{focus:function(a){return a.target.select()}},model:{value:t.search.start_number,callback:function(a){t.$set(t.search,"start_number",a)},expression:"search.start_number"}}),t.errors.start_number?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.start_number[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-2 col-md-2"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("N\xFAmero final")]),e("el-input",{attrs:{placeholder:"Ingresar"},on:{focus:function(a){return a.target.select()}},model:{value:t.search.end_number,callback:function(a){t.$set(t.search,"end_number",a)},expression:"search.end_number"}})],1)]),e("div",{staticClass:"col-12 d-flex mt-4"},[e("el-button",{staticClass:"me-2",attrs:{type:"primary",loading:t.loading_submit,icon:"el-icon-check"},on:{click:function(a){return a.preventDefault(),t.getRecordsByFilter.apply(null,arguments)}}},[t._v("Validar documentos")]),e("el-button",{staticClass:"me-2",attrs:{type:"info",icon:"el-icon-delete"},on:{click:function(a){return a.preventDefault(),t.cleanInputs.apply(null,arguments)}}},[t._v("Limpiar ")]),t.records.length>0?[e("el-button",{attrs:{type:"danger",icon:"el-icon-edit"},on:{click:function(a){return a.preventDefault(),t.clickRegularizeDocuments.apply(null,arguments)}}},[t._v("Regularizar documentos")])]:t._e()],2)]),e("div",{staticClass:"row mt-1 mb-3"})]),e("div",{staticClass:"col-md-12"},[e("div",{directives:[{name:"show",rawName:"v-show",value:t.showLeftShadow,expression:"showLeftShadow"}],staticClass:"scroll-shadow shadow-left"}),e("div",{directives:[{name:"show",rawName:"v-show",value:t.showRightShadow,expression:"showRightShadow"}],staticClass:"scroll-shadow shadow-right"}),e("div",{ref:"scrollContainer",staticClass:"table-responsive"},[e("table",{staticClass:"table"},[e("thead",[t._t("heading")],2),e("tbody",[t._l(t.records,function(a,i){return t._t("default",null,{row:a,index:t.customIndex(i)})})],2)]),e("div",[e("el-pagination",{attrs:{layout:"total, prev, pager, next",total:t.pagination.total,"current-page":t.pagination.current_page,"page-size":t.pagination.per_page},on:{"current-change":t.getRecords,"update:currentPage":function(a){return t.$set(t.pagination,"current_page",a)},"update:current-page":function(a){return t.$set(t.pagination,"current_page",a)}}})],1)])])])])},c=[function(){var s=this,t=s._self._c;return t("label",{staticClass:"control-label"},[s._v("Tipo comprobante"),t("span",{staticClass:"text-danger"},[s._v(" *")])])},function(){var s=this,t=s._self._c;return t("label",{staticClass:"control-label"},[s._v("Serie"),t("span",{staticClass:"text-danger"},[s._v(" *")])])},function(){var s=this,t=s._self._c;return t("label",{staticClass:"control-label"},[s._v("N\xFAmero inicial"),t("span",{staticClass:"text-danger"},[s._v(" *")])])}],d=n(r,o,c,!1,null,null,null,null);const u=d.exports,h={props:["showDialog","data"],data(){return{titleDialog:null,loading:!1,resource:"documents",form:{}}},created(){},mounted(){},methods:{create(){},clickClose(){this.$emit("update:showDialog",!1)}}};var m=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:t.titleDialog,visible:t.showDialog,width:"70%","close-on-click-modal":!1,"close-on-press-escape":!1,"show-close":!1,"append-to-body":""},on:{open:t.create}},[e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading,expression:"loading"}]},[e("div",{staticClass:"row mb-4"},[e("div",{staticClass:"col-md-12"},[void 0,e("el-alert",{attrs:{title:t.data.message,type:"success","show-icon":""}})],2)]),e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-12"},[e("div",{staticClass:"table-responsive"},[e("table",{staticClass:"table table-hover"},[e("thead",[e("tr",[e("th",[t._v("Comprobante")]),e("th",[t._v("Descripci\xF3n")]),e("th",{staticClass:"text-center"},[t._v("Estado sistema")]),e("th",{staticClass:"text-center"},[t._v("Estado Sunat")]),e("th",{staticClass:"text-center"},[t._v("\xBFEstado actualizado?")])])]),e("tbody",t._l(t.data.data,function(a,i){return e("tr",{key:i},[e("td",[t._v(t._s(a.number_full))]),e("td",[t._v(t._s(a.description))]),e("td",{staticClass:"text-center"},[t._v(t._s(a.initial_state))]),e("td",{staticClass:"text-center"},[t._v(t._s(a.final_state))]),e("td",{staticClass:"text-center"},[t._v(t._s(a.updated?"SI":"NO"))])])}),0)])])])])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:t.clickClose}},[t._v("Cerrar")])],1)])},p=[],g=n(h,m,p,!1,null,null,null,null);const v=g.exports,f={components:{DataTable:u,DocumentResults:v},data(){return{showDialogVoided:!1,showImportDialog:!1,resource:"reports/validate-documents",recordId:null,showDialogOptions:!1,showDialogPayments:!1,loading_submit:!1,loading_text:"Validando documentos electr\xF3nicos...",showDialogResults:!1,data:{}}},created(){this.events()},methods:{events(){this.$eventHub.$on("valueLoading",s=>{this.loading_text="Validando documentos electr\xF3nicos...",this.loading_submit=s}),this.$eventHub.$on("valueLoadingRegularize",s=>{this.loading_text="Regularizando documentos electr\xF3nicos...",this.loading_submit=s}),this.$eventHub.$on("successRegularize",s=>{this.openResult(s)})},openResult(s){this.data=s,this.showDialogResults=!0}}};var b=function(){var t=this,e=t._self._c;return e("div",[e("div",{staticClass:"page-header pe-0"},[e("h2",[e("a",{attrs:{href:"/list-reports"}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-file-analytics",staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M14 3v4a1 1 0 0 0 1 1h4"}}),e("path",{attrs:{d:"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"}}),e("path",{attrs:{d:"M9 17l0 -5"}}),e("path",{attrs:{d:"M12 17l0 -1"}}),e("path",{attrs:{d:"M15 17l0 -3"}})])])]),e("ol",{staticClass:"breadcrumbs"},[e("li",{staticClass:"active"},[e("span",[t._v("Validador de documentos "),e("el-tooltip",{staticClass:"item",attrs:{effect:"dark",content:"Los comprobantes se deben haber generado en entorno producci\xF3n",placement:"top-start"}},[e("i",{staticClass:"fa fa-info-circle"})])],1)])])]),e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading_submit,expression:"loading_submit"}],staticClass:"card mb-0 tab-content-default row-new",attrs:{"element-loading-text":t.loading_text}},[e("div",{staticClass:"card-body"},[e("data-table",{attrs:{resource:t.resource},scopedSlots:t._u([{key:"default",fn:function({index:a,row:i}){return e("tr",{},[e("td",[t._v(t._s(a))]),e("td",[t._v(t._s(i.soap_type_description))]),e("td",[t._v(t._s(i.number)),e("br"),e("small",{domProps:{textContent:t._s(i.document_type_description)}}),e("br"),i.affected_document?e("small",{domProps:{textContent:t._s(i.affected_document)}}):t._e()]),e("td",{staticClass:"text-center"},[t._v(t._s(i.date_of_issue))]),e("td",[t._v(t._s(i.customer_name)),e("br"),e("small",{domProps:{textContent:t._s(i.customer_number)}})]),e("td",{staticClass:"text-center"},[t._v(t._s(i.code))]),e("td",[e("span",{staticClass:"badge bg-secondary text-white",class:{"bg-danger":i.state_type_id==="11","bg-warning":i.state_type_id==="13","bg-secondary":i.state_type_id==="01","bg-info":i.state_type_id==="03","bg-success":i.state_type_id==="05","bg-secondary":i.state_type_id==="07","bg-dark":i.state_type_id==="09"}},[t._v(t._s(i.state_type_description))])]),e("td",[e("span",{staticClass:"badge bg-secondary text-white",class:{"bg-danger":i.sunat_state_type_id==="11","bg-warning":i.sunat_state_type_id==="13","bg-secondary":i.sunat_state_type_id==="01","bg-info":i.sunat_state_type_id==="03","bg-success":i.sunat_state_type_id==="05","bg-secondary":i.sunat_state_type_id==="07","bg-dark":i.sunat_state_type_id==="09"}},[t._v(" "+t._s(i.sunat_state_type_description)+" ")]),i.cdr_in_system!==null&&i.cdr_in_system!==void 0?[e("br"),i.cdr_in_system?e("small",{staticClass:"text-success"},[t._v("CDR aceptado en el sistema")]):e("small",{staticClass:"text-danger"},[t._v("Sin CDR aceptado en el sistema")])]:t._e()],2)])}}])},[e("tr",{attrs:{slot:"heading"},slot:"heading"},[e("th",[t._v("#")]),e("th",[t._v("Entorno")]),e("th",[t._v("Comprobante")]),e("th",{staticClass:"text-center"},[t._v("F. Emisi\xF3n")]),e("th",[t._v("Cliente")]),e("th",{staticClass:"text-center"},[t._v("C\xF3digo")]),e("th",[t._v("Estado sistema")]),e("th",[t._v("Estado Sunat")])]),e("tr")])],1),e("document-results",{attrs:{showDialog:t.showDialogResults,data:t.data},on:{"update:showDialog":function(a){t.showDialogResults=a},"update:show-dialog":function(a){t.showDialogResults=a}}})],1)])},y=[],C=n(f,b,y,!1,null,null,null,null);const x=C.exports;export{x as default};
+import "./index-9013fab9.js";
+import { q as queryString } from "./base-f17dfd72.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./index-2203e924.js";
+import "./vue.esm-79369350.js";
+const DataTableValidateDocuments_vue_vue_type_style_index_0_lang = "";
+const _sfc_main$2 = {
+  props: {
+    resource: String
+  },
+  data() {
+    return {
+      loading_submit: false,
+      columns: [],
+      records: [],
+      customers: [],
+      document_types: [],
+      state_types: [],
+      pagination: {},
+      errors: {},
+      search: {},
+      all_series: [],
+      series: [],
+      see_more: false,
+      showLeftShadow: false,
+      showRightShadow: false
+    };
+  },
+  computed: {},
+  created() {
+    this.initForm();
+    this.$eventHub.$on("reloadData", () => {
+      this.getRecords();
+    });
+  },
+  async mounted() {
+    await this.$http.get(`/${this.resource}/data_table`).then((response) => {
+      this.document_types = response.data.document_types;
+      this.all_series = response.data.series;
+      this.search.document_type_id = this.document_types.length > 0 ? this.document_types[0].id : null;
+      this.changeDocumentType();
+    });
+    this.$nextTick(() => {
+      const el = this.$refs.scrollContainer;
+      if (el) {
+        el.addEventListener("scroll", this.checkScrollShadows);
+        this.checkScrollShadows();
+      }
+    });
+  },
+  methods: {
+    checkScrollShadows() {
+      const el = this.$refs.scrollContainer;
+      if (!el)
+        return;
+      const scrollLeft = el.scrollLeft;
+      const scrollRight = el.scrollWidth - el.clientWidth - scrollLeft;
+      this.showLeftShadow = scrollLeft > 1;
+      this.showRightShadow = scrollRight > 1;
+    },
+    clickRegularizeDocuments() {
+      this.$confirm("¿Desea actualizar el estado de los documentos con los ubicados en SUNAT?", "Regularizar documentos", {
+        confirmButtonText: "Regularizar",
+        cancelButtonText: "Cancelar",
+        type: "warning"
+      }).then(() => {
+        this.$eventHub.$emit("valueLoadingRegularize", true);
+        this.$http.post(`/${this.resource}/regularize`, this.search).then((response) => {
+          if (response.data.success) {
+            this.$eventHub.$emit("successRegularize", response.data);
+            this.getRecordsByFilter();
+          } else {
+            this.$message.error(response.data.message);
+          }
+        }).catch((error) => {
+          if (error.response.status === 500) {
+            this.$message.error("Error al intentar regularizar");
+          } else {
+            console.log(error.response.data.message);
+          }
+        }).then(() => {
+          this.$eventHub.$emit("valueLoadingRegularize", false);
+        });
+      }).catch((error) => {
+        console.log(error);
+      });
+    },
+    clickSeeMore() {
+      this.see_more = this.see_more ? false : true;
+    },
+    initForm() {
+      this.search = {
+        document_type_id: null,
+        series: null,
+        start_number: null,
+        end_number: null
+      };
+    },
+    changeDocumentType() {
+      this.filterSeries();
+    },
+    async filterSeries() {
+      this.search.series = null;
+      this.series = await _.filter(this.all_series, { "document_type_id": this.search.document_type_id });
+      this.search.series = this.series.length > 0 ? this.series[0].number : null;
+    },
+    customIndex(index2) {
+      return this.pagination.per_page * (this.pagination.current_page - 1) + index2 + 1;
+    },
+    async getRecordsByFilter() {
+      this.loading_submit = await true;
+      await this.getRecords();
+      this.loading_submit = await false;
+    },
+    getRecords() {
+      this.$eventHub.$emit("valueLoading", true);
+      return this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then((response) => {
+        if (response.data.hasOwnProperty("success")) {
+          if (!response.data.success) {
+            this.loading_submit = false;
+            return this.$message.error(response.data.message);
+          }
+        }
+        this.records = response.data.data;
+        this.pagination = response.data.meta;
+        this.pagination.per_page = parseInt(response.data.meta.per_page);
+        this.loading_submit = false;
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error.response);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+        this.$eventHub.$emit("valueLoading", false);
+      });
+    },
+    getQueryParameters() {
+      return queryString.stringify({
+        page: this.pagination.current_page,
+        limit: this.limit,
+        ...this.search
+      });
+    },
+    changeClearInput() {
+      this.search.value = "";
+    },
+    cleanInputs() {
+      this.initForm();
+    }
+  }
+};
+var _sfc_render$2 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12 col-lg-12 col-xl-12" }, [_c("div", { staticClass: "row mx-0" }, [_c("div", { staticClass: "col-lg-4 col-md-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.document_type_id } }, [_vm._m(0), _c("el-select", { attrs: { "popper-class": "el-select-document_type", "filterable": "" }, on: { "change": _vm.changeDocumentType }, model: { value: _vm.search.document_type_id, callback: function($$v) {
+    _vm.$set(_vm.search, "document_type_id", $$v);
+  }, expression: "search.document_type_id" } }, _vm._l(_vm.document_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.document_type_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.document_type_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-2 col-md-2" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.series } }, [_vm._m(1), _c("el-select", { attrs: { "filterable": "" }, model: { value: _vm.search.series, callback: function($$v) {
+    _vm.$set(_vm.search, "series", $$v);
+  }, expression: "search.series" } }, _vm._l(_vm.series, function(option) {
+    return _c("el-option", { key: option.number, attrs: { "value": option.number, "label": option.number } });
+  }), 1), _vm.errors.series ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.series[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-2 col-md-2" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.start_number } }, [_vm._m(2), _c("el-input", { attrs: { "placeholder": "Ingresar" }, on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.search.start_number, callback: function($$v) {
+    _vm.$set(_vm.search, "start_number", $$v);
+  }, expression: "search.start_number" } }), _vm.errors.start_number ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.start_number[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-2 col-md-2" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Número final")]), _c("el-input", { attrs: { "placeholder": "Ingresar" }, on: { "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.search.end_number, callback: function($$v) {
+    _vm.$set(_vm.search, "end_number", $$v);
+  }, expression: "search.end_number" } })], 1)]), _c("div", { staticClass: "col-12 d-flex mt-4" }, [_c("el-button", { staticClass: "me-2", attrs: { "type": "primary", "loading": _vm.loading_submit, "icon": "el-icon-check" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.getRecordsByFilter.apply(null, arguments);
+  } } }, [_vm._v("Validar documentos")]), _c("el-button", { staticClass: "me-2", attrs: { "type": "info", "icon": "el-icon-delete" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.cleanInputs.apply(null, arguments);
+  } } }, [_vm._v("Limpiar ")]), _vm.records.length > 0 ? [_c("el-button", { attrs: { "type": "danger", "icon": "el-icon-edit" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickRegularizeDocuments.apply(null, arguments);
+  } } }, [_vm._v("Regularizar documentos")])] : _vm._e()], 2)]), _c("div", { staticClass: "row mt-1 mb-3" })]), _c("div", { staticClass: "col-md-12" }, [_c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.showLeftShadow, expression: "showLeftShadow" }], staticClass: "scroll-shadow shadow-left" }), _c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.showRightShadow, expression: "showRightShadow" }], staticClass: "scroll-shadow shadow-right" }), _c("div", { ref: "scrollContainer", staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_c("thead", [_vm._t("heading")], 2), _c("tbody", [_vm._l(_vm.records, function(row, index2) {
+    return _vm._t("default", null, { "row": row, "index": _vm.customIndex(index2) });
+  })], 2)]), _c("div", [_c("el-pagination", { attrs: { "layout": "total, prev, pager, next", "total": _vm.pagination.total, "current-page": _vm.pagination.current_page, "page-size": _vm.pagination.per_page }, on: { "current-change": _vm.getRecords, "update:currentPage": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  }, "update:current-page": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  } } })], 1)])])])]);
+};
+var _sfc_staticRenderFns$2 = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("label", { staticClass: "control-label" }, [_vm._v("Tipo comprobante"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("label", { staticClass: "control-label" }, [_vm._v("Serie"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("label", { staticClass: "control-label" }, [_vm._v("Número inicial"), _c("span", { staticClass: "text-danger" }, [_vm._v(" *")])]);
+}];
+var __component__$2 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$2,
+  _sfc_render$2,
+  _sfc_staticRenderFns$2,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const DataTable = __component__$2.exports;
+const _sfc_main$1 = {
+  props: ["showDialog", "data"],
+  data() {
+    return {
+      titleDialog: null,
+      loading: false,
+      resource: "documents",
+      form: {}
+    };
+  },
+  created() {
+  },
+  mounted() {
+  },
+  methods: {
+    create() {
+    },
+    clickClose() {
+      this.$emit("update:showDialog", false);
+    }
+  }
+};
+var _sfc_render$1 = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog, "width": "70%", "close-on-click-modal": false, "close-on-press-escape": false, "show-close": false, "append-to-body": "" }, on: { "open": _vm.create } }, [_c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }] }, [_c("div", { staticClass: "row mb-4" }, [_c("div", { staticClass: "col-md-12" }, [void 0, _c("el-alert", { attrs: { "title": _vm.data.message, "type": "success", "show-icon": "" } })], 2)]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table table-hover" }, [_c("thead", [_c("tr", [_c("th", [_vm._v("Comprobante")]), _c("th", [_vm._v("Descripción")]), _c("th", { staticClass: "text-center" }, [_vm._v("Estado sistema")]), _c("th", { staticClass: "text-center" }, [_vm._v("Estado Sunat")]), _c("th", { staticClass: "text-center" }, [_vm._v("¿Estado actualizado?")])])]), _c("tbody", _vm._l(_vm.data.data, function(row, index2) {
+    return _c("tr", { key: index2 }, [_c("td", [_vm._v(_vm._s(row.number_full))]), _c("td", [_vm._v(_vm._s(row.description))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(row.initial_state))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(row.final_state))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(row.updated ? "SI" : "NO"))])]);
+  }), 0)])])])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": _vm.clickClose } }, [_vm._v("Cerrar")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const DocumentResults = __component__$1.exports;
+const _sfc_main = {
+  components: { DataTable, DocumentResults },
+  data() {
+    return {
+      showDialogVoided: false,
+      showImportDialog: false,
+      resource: "reports/validate-documents",
+      recordId: null,
+      showDialogOptions: false,
+      showDialogPayments: false,
+      loading_submit: false,
+      loading_text: "Validando documentos electrónicos...",
+      showDialogResults: false,
+      data: {}
+    };
+  },
+  created() {
+    this.events();
+  },
+  methods: {
+    events() {
+      this.$eventHub.$on("valueLoading", (loading) => {
+        this.loading_text = "Validando documentos electrónicos...";
+        this.loading_submit = loading;
+      });
+      this.$eventHub.$on("valueLoadingRegularize", (loading) => {
+        this.loading_text = "Regularizando documentos electrónicos...";
+        this.loading_submit = loading;
+      });
+      this.$eventHub.$on("successRegularize", (data) => {
+        this.openResult(data);
+      });
+    },
+    openResult(data) {
+      this.data = data;
+      this.showDialogResults = true;
+    }
+  }
+};
+var _sfc_render = function render3() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/list-reports" } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-file-analytics", staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M14 3v4a1 1 0 0 0 1 1h4" } }), _c("path", { attrs: { "d": "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" } }), _c("path", { attrs: { "d": "M9 17l0 -5" } }), _c("path", { attrs: { "d": "M12 17l0 -1" } }), _c("path", { attrs: { "d": "M15 17l0 -3" } })])])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Validador de documentos "), _c("el-tooltip", { staticClass: "item", attrs: { "effect": "dark", "content": "Los comprobantes se deben haber generado en entorno producción", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1)])])]), _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading_submit, expression: "loading_submit" }], staticClass: "card mb-0 tab-content-default row-new", attrs: { "element-loading-text": _vm.loading_text } }, [_c("div", { staticClass: "card-body" }, [_c("data-table", { attrs: { "resource": _vm.resource }, scopedSlots: _vm._u([{ key: "default", fn: function({ index: index2, row }) {
+    return _c("tr", {}, [_c("td", [_vm._v(_vm._s(index2))]), _c("td", [_vm._v(_vm._s(row.soap_type_description))]), _c("td", [_vm._v(_vm._s(row.number)), _c("br"), _c("small", { domProps: { "textContent": _vm._s(row.document_type_description) } }), _c("br"), row.affected_document ? _c("small", { domProps: { "textContent": _vm._s(row.affected_document) } }) : _vm._e()]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(row.date_of_issue))]), _c("td", [_vm._v(_vm._s(row.customer_name)), _c("br"), _c("small", { domProps: { "textContent": _vm._s(row.customer_number) } })]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(row.code))]), _c("td", [_c("span", { staticClass: "badge bg-secondary text-white", class: { "bg-danger": row.state_type_id === "11", "bg-warning": row.state_type_id === "13", "bg-secondary": row.state_type_id === "01", "bg-info": row.state_type_id === "03", "bg-success": row.state_type_id === "05", "bg-secondary": row.state_type_id === "07", "bg-dark": row.state_type_id === "09" } }, [_vm._v(_vm._s(row.state_type_description))])]), _c("td", [_c("span", { staticClass: "badge bg-secondary text-white", class: {
+      "bg-danger": row.sunat_state_type_id === "11",
+      "bg-warning": row.sunat_state_type_id === "13",
+      "bg-secondary": row.sunat_state_type_id === "01",
+      "bg-info": row.sunat_state_type_id === "03",
+      "bg-success": row.sunat_state_type_id === "05",
+      "bg-secondary": row.sunat_state_type_id === "07",
+      "bg-dark": row.sunat_state_type_id === "09"
+    } }, [_vm._v(" " + _vm._s(row.sunat_state_type_description) + " ")]), row.cdr_in_system !== null && row.cdr_in_system !== void 0 ? [_c("br"), row.cdr_in_system ? _c("small", { staticClass: "text-success" }, [_vm._v("CDR aceptado en el sistema")]) : _c("small", { staticClass: "text-danger" }, [_vm._v("Sin CDR aceptado en el sistema")])] : _vm._e()], 2)]);
+  } }]) }, [_c("tr", { attrs: { "slot": "heading" }, slot: "heading" }, [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Entorno")]), _c("th", [_vm._v("Comprobante")]), _c("th", { staticClass: "text-center" }, [_vm._v("F. Emisión")]), _c("th", [_vm._v("Cliente")]), _c("th", { staticClass: "text-center" }, [_vm._v("Código")]), _c("th", [_vm._v("Estado sistema")]), _c("th", [_vm._v("Estado Sunat")])]), _c("tr")])], 1), _c("document-results", { attrs: { "showDialog": _vm.showDialogResults, "data": _vm.data }, on: { "update:showDialog": function($event) {
+    _vm.showDialogResults = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogResults = $event;
+  } } })], 1)]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

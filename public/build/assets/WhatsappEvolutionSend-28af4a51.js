@@ -1,1 +1,96 @@
-import{n as i}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const l={name:"WhatsappEvolutionSend",props:["colClass","wsPhone","wsFile","wsDocument","wsMessage","wsData"],data(){return{phone:this.wsPhone||"",loading:!1}},watch:{wsPhone(e){this.phone=e||""}},computed:{caption(){let e=String(this.wsMessage||"");return e=e.replace(/,?\s*puede\s+revisarl[oa]\s+en\s+el\s+siguiente\s+enlace:?\s*\S*/i,"").trim(),e=e.replace(/\s*https?:\/\/\S+/g,"").trim(),!e&&this.wsDocument&&(e=`Su comprobante ${this.wsDocument}`),e?`${e.replace(/[.,]$/,"")}. Le adjuntamos el PDF.`:""},filename(){return this.wsDocument?`${String(this.wsDocument).replace(/[^\w-]+/g,"_")}.pdf`:this.wsData&&this.wsData.filename_only?`${this.wsData.filename_only}.${this.wsData.extension_only||"pdf"}`:"comprobante.pdf"}},methods:{async send(){const e=String(this.phone||"").replace(/\D/g,"");if(!e)return this.$message.error("El n\xFAmero es obligatorio");this.loading=!0;try{let s=null;this.wsFile&&(s=await this.toBase64(this.wsFile));const{data:t}=await this.$http.post("/whatsapp-evolution/send",{number:e,message:this.caption,file:s,filename:this.filename,document_number:this.wsDocument||null});t.success?this.$message.success(t.message):this.$message.error(t.message)}catch{this.$message.error("No se pudo enviar por WhatsApp.")}finally{this.loading=!1}},async toBase64(e){const s=await fetch(e,{credentials:"same-origin"});if(!s.ok)throw new Error("pdf");const t=await s.blob();return await new Promise((n,o)=>{const a=new FileReader;a.onloadend=()=>n(String(a.result).split(",")[1]),a.onerror=o,a.readAsDataURL(t)})}}};var r=function(){var s=this,t=s._self._c;return t("div",{class:s.colClass||"col-12"},[t("el-input",{attrs:{placeholder:"Celular del cliente"},model:{value:s.phone,callback:function(n){s.phone=n},expression:"phone"}},[t("template",{slot:"prepend"},[s._v("+51")]),t("el-button",{attrs:{slot:"append",loading:s.loading},on:{click:s.send},slot:"append"},[s._v(" Enviar PDF "),t("i",{staticClass:"fab fa-whatsapp"})])],2),t("small",{staticClass:"text-muted d-block mt-1"},[s._v("Se env\xEDa el PDF adjunto desde el WhatsApp de la empresa.")])],1)},p=[],c=i(l,r,p,!1,null,null,null,null);const h=c.exports;export{h as W};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  name: "WhatsappEvolutionSend",
+  props: ["colClass", "wsPhone", "wsFile", "wsDocument", "wsMessage", "wsData"],
+  data() {
+    return {
+      phone: this.wsPhone || "",
+      loading: false
+    };
+  },
+  watch: {
+    wsPhone(value) {
+      this.phone = value || "";
+    }
+  },
+  computed: {
+    caption() {
+      let text = String(this.wsMessage || "");
+      text = text.replace(/,?\s*puede\s+revisarl[oa]\s+en\s+el\s+siguiente\s+enlace:?\s*\S*/i, "").trim();
+      text = text.replace(/\s*https?:\/\/\S+/g, "").trim();
+      if (!text && this.wsDocument)
+        text = `Su comprobante ${this.wsDocument}`;
+      return text ? `${text.replace(/[.,]$/, "")}. Le adjuntamos el PDF.` : "";
+    },
+    filename() {
+      if (this.wsDocument) {
+        return `${String(this.wsDocument).replace(/[^\w-]+/g, "_")}.pdf`;
+      }
+      if (this.wsData && this.wsData.filename_only) {
+        return `${this.wsData.filename_only}.${this.wsData.extension_only || "pdf"}`;
+      }
+      return "comprobante.pdf";
+    }
+  },
+  methods: {
+    async send() {
+      const phone = String(this.phone || "").replace(/\D/g, "");
+      if (!phone) {
+        return this.$message.error("El número es obligatorio");
+      }
+      this.loading = true;
+      try {
+        let file = null;
+        if (this.wsFile) {
+          file = await this.toBase64(this.wsFile);
+        }
+        const { data } = await this.$http.post("/whatsapp-evolution/send", {
+          number: phone,
+          message: this.caption,
+          file,
+          filename: this.filename,
+          // El texto lo arma el servidor con el mensaje de Configuración → WhatsApp
+          document_number: this.wsDocument || null
+        });
+        data.success ? this.$message.success(data.message) : this.$message.error(data.message);
+      } catch (e) {
+        this.$message.error("No se pudo enviar por WhatsApp.");
+      } finally {
+        this.loading = false;
+      }
+    },
+    async toBase64(url) {
+      const response = await fetch(url, { credentials: "same-origin" });
+      if (!response.ok)
+        throw new Error("pdf");
+      const blob = await response.blob();
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(String(reader.result).split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { class: _vm.colClass || "col-12" }, [_c("el-input", { attrs: { "placeholder": "Celular del cliente" }, model: { value: _vm.phone, callback: function($$v) {
+    _vm.phone = $$v;
+  }, expression: "phone" } }, [_c("template", { slot: "prepend" }, [_vm._v("+51")]), _c("el-button", { attrs: { "slot": "append", "loading": _vm.loading }, on: { "click": _vm.send }, slot: "append" }, [_vm._v(" Enviar PDF "), _c("i", { staticClass: "fab fa-whatsapp" })])], 2), _c("small", { staticClass: "text-muted d-block mt-1" }, [_vm._v("Se envía el PDF adjunto desde el WhatsApp de la empresa.")])], 1);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const WhatsappEvolutionSend = __component__.exports;
+export {
+  WhatsappEvolutionSend as W
+};

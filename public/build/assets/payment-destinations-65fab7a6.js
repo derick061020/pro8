@@ -1,1 +1,97 @@
-const d="cash",l={income:{method_use:"use_for_income",allowed_type:"allowed_destination_type",fixed_account:"default_destination_id",account_use:"receives_income"},expense:{method_use:"use_for_expense",allowed_type:"allowed_destination_type",fixed_account:"default_destination_id",account_use:"allows_payments"}};function f(e,n,t,r){const{allowed_type:s,account_use:i}=l[t],a=e||[];if(!n)return a;if(n.goes_to_cash_drawer)return a.filter(o=>o.id===d);const c=a.filter(o=>!(o.id===d||o[i]===!1||r&&o.currency_type_id&&o.currency_type_id!==r));return n[s]?c.filter(o=>o.type===n[s]):c}function p(e,n,t,r){const s=l[n].method_use;return(e||[]).filter(i=>i.is_payment_medium===!1||i.is_credit||!(i[s]!==void 0?i[s]!==!1:n==="income")?!1:!Array.isArray(t)||i.goes_to_cash_drawer?!0:f(t,i,n,r).length>0)}function u(e,n,t,r){const s=f(e,n,t,r),i=n&&n[l[t].fixed_account];if(i){const a=s.find(c=>c.id===i);if(a)return a.id}return s.length===1?s[0].id:null}function y(e,n,t,r,s){return!t||e===null||e===void 0||e===""?!0:f(n,t,r,s).some(i=>i.id===e)}function _(e,n){return!!(e&&e[l[n].fixed_account])}function x(e,n,t,r,s,i){return _(t,s)?u(n,t,s,i):r&&y(e,n,t,s,i)?e:u(n,t,s,i)}const g=(e,n,t)=>p(e,"income",n,t),w=(e,n,t)=>f(e,n,"income",t),A=(e,n,t)=>u(e,n,"income",t),F=e=>_(e,"income"),I=(e,n,t,r,s)=>x(e,n,t,r,"income",s),b=(e,n,t)=>p(e,"expense",n,t),M=(e,n,t)=>f(e,n,"expense",t),k=(e,n,t)=>u(e,n,"expense",t),C=e=>_(e,"expense"),D=(e,n,t,r,s)=>x(e,n,t,r,"expense",s);export{w as a,I as b,g as c,F as d,A as e,C as f,D as g,k as h,M as o,b as p};
+const CASH_DESTINATION_ID = "cash";
+const SIDES = {
+  income: {
+    method_use: "use_for_income",
+    allowed_type: "allowed_destination_type",
+    fixed_account: "default_destination_id",
+    account_use: "receives_income"
+  },
+  expense: {
+    method_use: "use_for_expense",
+    // La misma cuenta que al cobrar.
+    allowed_type: "allowed_destination_type",
+    fixed_account: "default_destination_id",
+    account_use: "allows_payments"
+  }
+};
+function accountsFor(accounts, method, side, currency) {
+  const { allowed_type, account_use } = SIDES[side];
+  const list = accounts || [];
+  if (!method)
+    return list;
+  if (method.goes_to_cash_drawer) {
+    return list.filter((account) => account.id === CASH_DESTINATION_ID);
+  }
+  const options = list.filter((account) => {
+    if (account.id === CASH_DESTINATION_ID)
+      return false;
+    if (account[account_use] === false)
+      return false;
+    if (currency && account.currency_type_id && account.currency_type_id !== currency)
+      return false;
+    return true;
+  });
+  return method[allowed_type] ? options.filter((account) => account.type === method[allowed_type]) : options;
+}
+function methodsFor(methods, side, accounts, currency) {
+  const key = SIDES[side].method_use;
+  return (methods || []).filter((method) => {
+    if (method.is_payment_medium === false || method.is_credit)
+      return false;
+    const enabled = method[key] !== void 0 ? method[key] !== false : side === "income";
+    if (!enabled)
+      return false;
+    if (!Array.isArray(accounts) || method.goes_to_cash_drawer)
+      return true;
+    return accountsFor(accounts, method, side, currency).length > 0;
+  });
+}
+function defaultAccountFor(accounts, method, side, currency) {
+  const options = accountsFor(accounts, method, side, currency);
+  const fixed = method && method[SIDES[side].fixed_account];
+  if (fixed) {
+    const preferred = options.find((account) => account.id === fixed);
+    if (preferred)
+      return preferred.id;
+  }
+  return options.length === 1 ? options[0].id : null;
+}
+function isValid(account_id, accounts, method, side, currency) {
+  if (!method || account_id === null || account_id === void 0 || account_id === "")
+    return true;
+  return accountsFor(accounts, method, side, currency).some((account) => account.id === account_id);
+}
+function isLocked(method, side) {
+  return !!(method && method[SIDES[side].fixed_account]);
+}
+function afterMethodChange(current_id, accounts, method, chosen_by_user, side, currency) {
+  if (isLocked(method, side)) {
+    return defaultAccountFor(accounts, method, side, currency);
+  }
+  if (chosen_by_user && isValid(current_id, accounts, method, side, currency)) {
+    return current_id;
+  }
+  return defaultAccountFor(accounts, method, side, currency);
+}
+const collectableMethods = (methods, accounts, currency) => methodsFor(methods, "income", accounts, currency);
+const destinationsFor = (destinations, method, currency) => accountsFor(destinations, method, "income", currency);
+const defaultDestinationFor = (destinations, method, currency) => defaultAccountFor(destinations, method, "income", currency);
+const destinationIsLocked = (method) => isLocked(method, "income");
+const destinationAfterMethodChange = (id, destinations, method, chosen, currency) => afterMethodChange(id, destinations, method, chosen, "income", currency);
+const payableMethods = (methods, accounts, currency) => methodsFor(methods, "expense", accounts, currency);
+const originsFor = (origins, method, currency) => accountsFor(origins, method, "expense", currency);
+const defaultOriginFor = (origins, method, currency) => defaultAccountFor(origins, method, "expense", currency);
+const originIsLocked = (method) => isLocked(method, "expense");
+const originAfterMethodChange = (id, origins, method, chosen, currency) => afterMethodChange(id, origins, method, chosen, "expense", currency);
+export {
+  destinationsFor as a,
+  destinationAfterMethodChange as b,
+  collectableMethods as c,
+  destinationIsLocked as d,
+  defaultDestinationFor as e,
+  originIsLocked as f,
+  originAfterMethodChange as g,
+  defaultOriginFor as h,
+  originsFor as o,
+  payableMethods as p
+};

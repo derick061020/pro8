@@ -1,1 +1,588 @@
-import{W as n}from"./WahaServerSwitcher-09ab25a0.js";import{n as i}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const h="",o=5e3,r={components:{WahaServerSwitcher:n},data(){return{form:{qr_api_enable_ws:!1,qr_api_use_bot_instance:!1,qr_api_pdf_format:"ticket",qr_api_instance:null,qr_api_instance_adopted:!1,qr_api_connected_phone:null,qr_api_profile_name:null,instance_token:null,qr_api_connection_state:"disconnected",qr_api_provider:"evolution",qr_api_waha_server_key:null,evolution_instance:null,evolution_instance_adopted:!1,evolution_connected_phone:null,evolution_provider:"evolution",evolution_waha_server_key:null,whatsapp_messages_used:0,whatsapp_messages_limit:null,whatsapp_messages_unlimited:!1},instanceName:"",qrImage:null,reconnecting:!1,lastState:null,loading:!1,loading_check:!1,loading_restart:!1,loading_renew:!1,loading_disconnect:!1,loading_link:!1,loading_waya:!1,tokenVisible:!1,linkMode:!1,linkInstanceName:"",linkCountryCode:"51",linkLocalNumber:"",linkToken:"",wayaMode:!1,wayaUrl:"",wayaToken:"",countryCodes:[{code:"51",flag:"\u{1F1F5}\u{1F1EA}",name:"Per\xFA"},{code:"57",flag:"\u{1F1E8}\u{1F1F4}",name:"Colombia"},{code:"52",flag:"\u{1F1F2}\u{1F1FD}",name:"M\xE9xico"},{code:"56",flag:"\u{1F1E8}\u{1F1F1}",name:"Chile"},{code:"593",flag:"\u{1F1EA}\u{1F1E8}",name:"Ecuador"},{code:"591",flag:"\u{1F1E7}\u{1F1F4}",name:"Bolivia"},{code:"54",flag:"\u{1F1E6}\u{1F1F7}",name:"Argentina"},{code:"58",flag:"\u{1F1FB}\u{1F1EA}",name:"Venezuela"},{code:"507",flag:"\u{1F1F5}\u{1F1E6}",name:"Panam\xE1"},{code:"595",flag:"\u{1F1F5}\u{1F1FE}",name:"Paraguay"},{code:"598",flag:"\u{1F1FA}\u{1F1FE}",name:"Uruguay"},{code:"506",flag:"\u{1F1E8}\u{1F1F7}",name:"Costa Rica"},{code:"1",flag:"\u{1F1E9}\u{1F1F4}",name:"Rep. Dominicana"},{code:"34",flag:"\u{1F1EA}\u{1F1F8}",name:"Espa\xF1a"}],pollTimer:null,resource:"qrapi"}},computed:{step(){return this.form.qr_api_instance?this.form.qr_api_connection_state==="open"?"connected":this.reconnecting?"qr":"disconnected":"input"},canStart(){return/^[A-Za-z0-9_\-]{3,40}$/.test(this.instanceName)},linkFullNumber(){return`${this.linkCountryCode}${this.linkLocalNumber}`},canLink(){return/^[A-Za-z0-9_\-]{3,40}$/.test(this.linkInstanceName)&&/^\d{6,13}$/.test(this.linkLocalNumber)&&this.linkToken.trim().length>0},canLinkWaya(){return this.wayaUrl.trim().length>0&&this.wayaToken.trim().length>0},instanceAdopted(){return this.form.qr_api_use_bot_instance?!!this.form.evolution_instance_adopted:!!this.form.qr_api_instance_adopted},isExternal(){return!this.form.qr_api_use_bot_instance&&["waya","qrpanel"].includes(this.form.qr_api_provider)},externalName(){return this.form.qr_api_provider==="qrpanel"?"el panel de QR Api":"Waya"},connectionLabel(){return this.isExternal?this.form.qr_api_provider==="qrpanel"?"Panel de QR Api":"Bandeja en Waya":"Instancia"},providerTag(){return{waha:{label:"WAHA",type:"warning"},waya:{label:"Waya",type:"success"},qrpanel:{label:"Panel QR Api",type:"success"}}[this.form.qr_api_provider]||{label:"Evolution",type:"info"}},adoptedOrigin(){return this.isExternal?this.externalName:"ChatBuho (no se elimina en Evolution)"},showWahaSwitcher(){return!this.form.qr_api_use_bot_instance&&this.form.qr_api_provider==="waha"&&(this.step==="connected"||this.step==="disconnected")},whatsappUsagePct(){if(this.form.whatsapp_messages_unlimited||!this.form.whatsapp_messages_limit)return 0;const a=this.form.whatsapp_messages_used/this.form.whatsapp_messages_limit*100;return Math.min(100,Math.round(a))},whatsappUsageColor(){const a=this.whatsappUsagePct;return a>=100?"#ef4444":a>=80?"#f59e0b":"#16a34a"}},created(){this.getConfig()},beforeDestroy(){this.stopPolling()},methods:{async copyToken(a){try{await navigator.clipboard.writeText(a),this.$message({message:"Token copiado",type:"success"})}catch{this.$message({message:"No se pudo copiar el token",type:"error"})}},async getConfig(){try{const{data:a}=await this.$http.get(`/${this.resource}/configuration`);this.form={...this.form,...a},this.lastState=a.qr_api_connection_state,(this.step==="connected"||this.isExternal&&this.step==="disconnected")&&(this.checkState(),this.startPolling(15e3))}catch{this.$message({message:"No se pudo cargar la configuraci\xF3n",type:"error"})}},async updateEnable(){try{await this.$http.post(`/${this.resource}/configuration/update`,{qr_api_enable_ws:this.form.qr_api_enable_ws,qr_api_use_bot_instance:this.form.qr_api_use_bot_instance,qr_api_pdf_format:this.form.qr_api_pdf_format}),this.$message({message:"Configuraci\xF3n actualizada",type:"success"})}catch{this.$message({message:"Error al guardar",type:"error"})}},async onToggleUseBot(a){if(a&&this.form.qr_api_instance){const e=this.form.qr_api_instance_adopted?`Tu n\xFAmero actual (${this.form.qr_api_instance}) se desvincular\xE1 de QrApi, pero seguir\xE1 conectado en ${this.adoptedOrigin}. \xBFContinuar?`:`Tu n\xFAmero actual (${this.form.qr_api_instance}) se desconectar\xE1 y se eliminar\xE1. Si quieres volver a usarlo, tendr\xE1s que escanear un QR nuevo. \xBFContinuar?`;try{await this.$confirm(e,"Usar el n\xFAmero del Bot",{confirmButtonText:"S\xED, continuar",cancelButtonText:"Cancelar",type:"warning"})}catch{return}}a&&!this.form.evolution_instance&&this.$message({message:"El bot no tiene un n\xFAmero conectado. Con\xE9ctalo primero desde su secci\xF3n.",type:"warning"}),this.form.qr_api_use_bot_instance=a,await this.updateEnable(),a&&(this.form.qr_api_instance=null,this.form.qr_api_instance_adopted=!1,this.form.qr_api_connected_phone=null,this.form.qr_api_profile_name=null,this.form.qr_api_connection_state="disconnected",this.lastState=null,this.qrImage=null,this.stopPolling())},async startConnection(){this.loading=!0;try{const{data:a}=await this.$http.post(`/${this.resource}/connect`,{instance_name:this.instanceName});a.success?(this.form.qr_api_instance=a.instance_name,this.form.qr_api_connection_state="connecting",this.form.qr_api_instance_adopted=!1,this.form.qr_api_provider=a.provider||"evolution",this.form.qr_api_waha_server_key=a.waha_server_key||null,this.reconnecting=!0,await this.$nextTick(),this.refreshQr(),this.startPolling()):this.$message({message:a.message||"No se pudo iniciar",type:"error"})}catch{this.$message({message:"Error al iniciar la conexi\xF3n",type:"error"})}finally{this.loading=!1}},async linkExisting(){this.loading_link=!0;try{const{data:a}=await this.$http.post(`/${this.resource}/link-existing`,{instance_name:this.linkInstanceName,phone_number:this.linkFullNumber,token:this.linkToken});a.success?(this.form.qr_api_instance=a.instance_name,this.form.qr_api_connection_state="open",this.form.qr_api_instance_adopted=!0,this.form.qr_api_use_bot_instance=!1,this.form.qr_api_provider="evolution",this.form.qr_api_waha_server_key=null,this.lastState="open",this.linkMode=!1,this.linkInstanceName="",this.linkLocalNumber="",this.linkToken="",this.$message({message:a.message,type:"success"}),await this.checkState(),this.startPolling(15e3)):this.$message({message:a.message||"No se pudo vincular la instancia",type:"error"})}catch{this.$message({message:"Error al vincular la instancia",type:"error"})}finally{this.loading_link=!1}},async linkWaya(){this.loading_waya=!0;try{const{data:a}=await this.$http.post(`/${this.resource}/link-waya`,{url:this.wayaUrl.trim(),token:this.wayaToken.trim()});a.success?(this.form.qr_api_instance=a.instance_name,this.form.qr_api_connection_state=a.state,this.form.qr_api_instance_adopted=!0,this.form.qr_api_use_bot_instance=!1,this.form.qr_api_provider=a.provider||"waya",this.form.qr_api_waha_server_key=null,this.form.qr_api_connected_phone=a.connected_phone||null,this.form.qr_api_profile_name=null,this.lastState=a.state,this.wayaMode=!1,this.wayaUrl="",this.wayaToken="",this.$message({message:a.message,type:a.connected?"success":"warning"}),await this.checkState(),this.startPolling(15e3)):this.$message({message:a.message||"No se pudo conectar",type:"error"})}catch{this.$message({message:"Error al conectar con URL y token",type:"error"})}finally{this.loading_waya=!1}},async refreshQr(a=4){this.loading=!0;try{for(let e=0;e<a;e++){const{data:t}=await this.$http.get(`/${this.resource}/qr`);if(t.success&&t.qr){this.qrImage=t.qr;return}e<a-1&&await new Promise(s=>setTimeout(s,1500))}this.$message({message:"No se obtuvo QR todav\xEDa. Vuelve a intentar en unos segundos.",type:"warning"})}catch{this.$message({message:"Error al refrescar QR",type:"error"})}finally{this.loading=!1}},startPolling(a){this.stopPolling(),this.pollTimer=setInterval(()=>this.checkState(),a||o)},stopPolling(){this.pollTimer&&(clearInterval(this.pollTimer),this.pollTimer=null)},setInstanceAdopted(a){this.form.qr_api_use_bot_instance?this.form.evolution_instance_adopted=a:this.form.qr_api_instance_adopted=a},async checkState(){try{const{data:a}=await this.$http.get(`/${this.resource}/state`);if(!a.success)return;this.lastState=a.state,a.connected_phone&&(this.form.qr_api_connected_phone=a.connected_phone),a.profile_name&&(this.form.qr_api_profile_name=a.profile_name),a.instance_adopted!==void 0&&this.setInstanceAdopted(a.instance_adopted),this.form.instance_token=a.instance_token||null,a.provider&&(this.form.qr_api_provider=a.provider),this.form.qr_api_waha_server_key=a.waha_server_key||null,a.connected&&this.form.qr_api_connection_state!=="open"?(this.form.qr_api_connection_state="open",this.reconnecting=!1,this.qrImage=null,this.stopPolling(),this.startPolling(15e3),this.$message({message:"WhatsApp conectado correctamente",type:"success"})):!a.connected&&this.form.qr_api_connection_state==="open"&&(this.form.qr_api_connection_state=a.state||"close")}catch{}},async checkStateManual(){this.loading_check=!0;try{const{data:a}=await this.$http.get(`/${this.resource}/state`);a.success?(this.lastState=a.state,a.connected_phone&&(this.form.qr_api_connected_phone=a.connected_phone),a.profile_name&&(this.form.qr_api_profile_name=a.profile_name),a.instance_adopted!==void 0&&this.setInstanceAdopted(a.instance_adopted),this.form.instance_token=a.instance_token||null,a.provider&&(this.form.qr_api_provider=a.provider),this.form.qr_api_waha_server_key=a.waha_server_key||null,this.isExternal&&(this.form.qr_api_connection_state=a.connected?"open":a.state||"close"),this.$message({message:a.connected?`Conectado (${a.state})`:`Estado: ${a.state}`,type:a.connected?"success":"warning"})):this.$message({message:a.message||"No se pudo consultar estado",type:"error"})}catch{this.$message({message:"Error al consultar estado",type:"error"})}finally{this.loading_check=!1}},async startReconnect(){this.reconnecting=!0,this.qrImage=null,await this.$nextTick(),await this.refreshQr(),this.startPolling()},cancelReconnect(){this.reconnecting=!1,this.qrImage=null,this.stopPolling()},async restart(){this.loading_restart=!0;try{const{data:a}=await this.$http.post(`/${this.resource}/restart`);this.$message({message:a.message||"Reinicio solicitado",type:a.success?"success":"warning"})}catch{this.$message({message:"Error al reiniciar",type:"error"})}finally{this.loading_restart=!1}},confirmRenew(){this.$confirm("Renovar la instancia elimina la actual y crea una nueva con el mismo nombre. Tendr\xE1s que escanear el QR. \xBFContinuar?","Renovar instancia",{confirmButtonText:"S\xED, renovar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>this.renew()).catch(()=>{})},async renew(){this.loading_renew=!0;try{const{data:a}=await this.$http.post(`/${this.resource}/renew`);a.success?(this.form.qr_api_connection_state="connecting",this.form.qr_api_instance_adopted=!1,this.qrImage=null,this.lastState="connecting",this.reconnecting=!0,this.$message({message:a.message,type:"success"}),await this.$nextTick(),this.refreshQr(),this.startPolling()):this.$message({message:a.message||"No se pudo renovar",type:"error"})}catch{this.$message({message:"Error al renovar",type:"error"})}finally{this.loading_renew=!1}},onServerSwitched(a){this.form.qr_api_waha_server_key=a,this.form.qr_api_connection_state="connecting",this.form.qr_api_instance_adopted=!1,this.form.qr_api_connected_phone=null,this.form.qr_api_profile_name=null,this.qrImage=null,this.lastState="connecting",this.reconnecting=!0,this.$nextTick(()=>{this.refreshQr(),this.startPolling()})},confirmDisconnect(){const a=this.instanceAdopted?`Esto desvincular\xE1 QrApi de esta instancia, pero seguir\xE1 conectada en ${this.adoptedOrigin}. \xBFContinuar?`:"Esto desconectar\xE1 el WhatsApp actual y eliminar\xE1 la instancia. Tendr\xE1s que escanear un nuevo QR. \xBFContinuar?",e=this.instanceAdopted?"Desvincular":"Conectar nuevo n\xFAmero";this.$confirm(a,e,{confirmButtonText:this.instanceAdopted?"S\xED, desvincular":"S\xED, desconectar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>this.disconnect()).catch(()=>{})},async disconnect(){this.loading_disconnect=!0;try{const{data:a}=await this.$http.post(`/${this.resource}/disconnect`);a.success?(this.form.qr_api_instance=null,this.form.qr_api_instance_adopted=!1,this.form.qr_api_connection_state="disconnected",this.form.qr_api_connected_phone=null,this.form.qr_api_profile_name=null,this.form.qr_api_provider="evolution",this.form.qr_api_waha_server_key=null,this.instanceName="",this.qrImage=null,this.lastState=null,this.linkMode=!1,this.linkInstanceName="",this.linkLocalNumber="",this.linkToken="",this.wayaMode=!1,this.wayaUrl="",this.wayaToken="",this.stopPolling(),this.$message({message:a.message,type:"success"})):this.$message({message:a.message||"No se pudo desconectar",type:"error"})}catch{this.$message({message:"Error al desconectar",type:"error"})}finally{this.loading_disconnect=!1}}}};var l=function(){var e=this,t=e._self._c;return t("div",{staticClass:"card card-config"},[e._m(0),t("div",{staticClass:"card-body"},[t("p",{staticClass:"text-muted"},[e._v(" Cuando QR Api est\xE1 activo, los comprobantes (boletas/facturas) se env\xEDan como PDF al cliente v\xEDa WhatsApp despu\xE9s de emitir. Es independiente del bot conversacional. ")]),t("div",{staticClass:"form-group"},[t("label",{staticClass:"control-label me-3"},[e._v("Habilitar QR Api")]),t("el-switch",{attrs:{"active-text":"S\xED","inactive-text":"No"},on:{change:e.updateEnable},model:{value:e.form.qr_api_enable_ws,callback:function(s){e.$set(e.form,"qr_api_enable_ws",s)},expression:"form.qr_api_enable_ws"}})],1),e.form.qr_api_enable_ws?t("div",[t("hr"),t("div",{staticClass:"form-group"},[t("label",{staticClass:"control-label me-3 d-block mb-2"},[e._v("Mensajes de WhatsApp \u2014 ciclo actual")]),e.form.whatsapp_messages_unlimited?t("div",{staticClass:"whatsapp-usage-text"},[e._m(1),t("small",{staticClass:"text-muted d-block"},[e._v("Mensajes ilimitados en tu plan")])]):t("div",{staticClass:"whatsapp-gauge-wrap"},[t("div",{staticClass:"whatsapp-gauge"},[t("svg",{attrs:{width:"84",height:"84",viewBox:"0 0 36 36"}},[t("circle",{attrs:{cx:"18",cy:"18",r:"15.9155",fill:"none",stroke:"#eef0f2","stroke-width":"3.5"}}),t("circle",{attrs:{cx:"18",cy:"18",r:"15.9155",fill:"none",stroke:e.whatsappUsageColor,"stroke-width":"3.5","stroke-linecap":"round","stroke-dasharray":`${e.whatsappUsagePct} ${100-e.whatsappUsagePct}`,transform:"rotate(-90 18 18)"}})])]),t("div",{staticClass:"whatsapp-usage-text"},[t("span",{staticClass:"whatsapp-usage-main",style:{color:e.whatsappUsageColor}},[e._v(" "+e._s(e.form.whatsapp_messages_used)+" / "+e._s(e.form.whatsapp_messages_limit)+" ")]),t("small",{staticClass:"text-muted d-block"},[e._v("mensajes enviados este ciclo")])])])]),t("div",{staticClass:"form-group"},[t("label",{staticClass:"control-label me-3"},[e._v("Formato del PDF enviado")]),t("el-radio-group",{staticClass:"pdf-format-group",on:{change:e.updateEnable},model:{value:e.form.qr_api_pdf_format,callback:function(s){e.$set(e.form,"qr_api_pdf_format",s)},expression:"form.qr_api_pdf_format"}},[t("el-radio-button",{attrs:{label:"ticket"}},[e._v("Ticket")]),t("el-radio-button",{attrs:{label:"a4"}},[e._v("A4")])],1)],1),t("div",{staticClass:"form-group"},[t("label",{staticClass:"control-label me-3"},[e._v("Usar el mismo n\xFAmero del bot")]),t("el-switch",{attrs:{value:e.form.qr_api_use_bot_instance,"active-text":"S\xED","inactive-text":"No"},on:{change:e.onToggleUseBot}}),e.form.qr_api_use_bot_instance?t("small",{staticClass:"text-muted d-block mt-2"},[e._v(" Se usar\xE1 la instancia "),t("strong",[e._v(e._s(e.form.evolution_instance||"(bot no conectado)"))]),e._v(" del bot. Aseg\xFArate de conectar el bot primero desde su secci\xF3n. ")]):t("small",{staticClass:"text-muted d-block mt-2"},[e._v(" Conecta un n\xFAmero distinto al del bot escaneando un nuevo QR m\xE1s abajo. ")])],1),e.form.qr_api_use_bot_instance?e._e():t("div",[e.step==="input"?t("div",[t("p",{staticClass:"text-muted"},[e._v(" Conecta un WhatsApp escaneando un c\xF3digo QR. Asigna un nombre \xFAnico para esta instancia. ")]),t("div",{staticClass:"form-group"},[t("label",{staticClass:"control-label"},[e._v("Nombre de la instancia")]),t("el-input",{attrs:{placeholder:"ej. pro8-qrapi, miempresa-pdf"},nativeOn:{keyup:function(s){return!s.type.indexOf("key")&&e._k(s.keyCode,"enter",13,s.key,"Enter")?null:e.startConnection.apply(null,arguments)}},model:{value:e.instanceName,callback:function(s){e.instanceName=s},expression:"instanceName"}}),t("small",{staticClass:"text-muted"},[e._v("3 a 40 caracteres. Sin espacios ni s\xEDmbolos especiales.")])],1),t("div",{staticClass:"text-end"},[t("el-button",{attrs:{type:"primary",size:"small",loading:e.loading,disabled:!e.canStart},on:{click:e.startConnection}},[e._v(" Conectar ")])],1),t("hr"),!e.linkMode&&!e.wayaMode?t("div",{staticClass:"text-center link-options"},[t("el-button",{attrs:{type:"text",size:"small"},on:{click:function(s){e.wayaMode=!0}}},[e._v(" \xBFTu WhatsApp ya est\xE1 conectado en Waya o en un panel de QR Api? Con\xE9ctalo con URL y token ")]),t("br"),t("el-button",{attrs:{type:"text",size:"small"},on:{click:function(s){e.linkMode=!0}}},[e._v(" \xBFYa tienes un canal conectado en ChatBuho? Vinc\xFAlalo aqu\xED ")])],1):e.wayaMode?t("div",[t("p",{staticClass:"text-muted small mb-1"},[e._v(" Usa un n\xFAmero que ya est\xE1 conectado, sin volver a escanear el QR. ")]),e._m(2),t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-12"},[t("label",{staticClass:"control-label"},[e._v("URL")]),t("el-input",{attrs:{placeholder:"URL del canal de Waya o direcci\xF3n de tu panel de QR Api"},model:{value:e.wayaUrl,callback:function(s){e.wayaUrl=s},expression:"wayaUrl"}})],1),t("div",{staticClass:"col-md-12 mt-3"},[t("label",{staticClass:"control-label"},[e._v("Token")]),t("el-input",{attrs:{"show-password":""},model:{value:e.wayaToken,callback:function(s){e.wayaToken=s},expression:"wayaToken"}}),t("small",{staticClass:"text-muted"},[e._v(" En Waya, el token pertenece a tu usuario: si lo regeneras ah\xED, vuelve a vincular la bandeja. ")])],1)]),t("div",{staticClass:"form-actions text-end mt-3"},[t("el-button",{staticClass:"second-buton me-2",attrs:{size:"small"},on:{click:function(s){e.wayaMode=!1}}},[e._v("Cancelar")]),t("el-button",{attrs:{size:"small",type:"primary",loading:e.loading_waya,disabled:!e.canLinkWaya},on:{click:e.linkWaya}},[e._v(" Conectar ")])],1)]):t("div",[t("p",{staticClass:"text-muted small"},[e._v(" Vincula un canal que ya est\xE1 conectado y escaneado en ChatBuho, sin volver a escanear el QR. ")]),t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-12"},[t("label",{staticClass:"control-label"},[e._v("Nombre de canal/instancia")]),t("el-input",{attrs:{placeholder:"ej. 51987654321"},model:{value:e.linkInstanceName,callback:function(s){e.linkInstanceName=s},expression:"linkInstanceName"}})],1),t("div",{staticClass:"col-md-12 mt-3"},[t("label",{staticClass:"control-label"},[e._v("N\xFAmero de WhatsApp conectado a ese canal")]),t("div",{staticClass:"d-flex phone-input-group"},[t("el-select",{staticClass:"phone-country-select",model:{value:e.linkCountryCode,callback:function(s){e.linkCountryCode=s},expression:"linkCountryCode"}},e._l(e.countryCodes,function(s){return t("el-option",{key:s.code,attrs:{value:s.code,label:`${s.flag} +${s.code}`}})}),1),t("el-input",{attrs:{placeholder:"987654321"},on:{input:function(s){e.linkLocalNumber=e.linkLocalNumber.replace(/\D/g,"")}},model:{value:e.linkLocalNumber,callback:function(s){e.linkLocalNumber=s},expression:"linkLocalNumber"}})],1)]),t("div",{staticClass:"col-md-12 mt-3"},[t("label",{staticClass:"control-label"},[e._v("Token de la instancia")]),t("el-input",{attrs:{placeholder:"ej. 26459C33-29BF-43F4-AE55-E02B23B74483","show-password":""},model:{value:e.linkToken,callback:function(s){e.linkToken=s},expression:"linkToken"}}),t("small",{staticClass:"text-muted"},[e._v(" C\xF3pialo desde el Evolution Manager de esa instancia (no es el n\xFAmero, es el c\xF3digo que aparece oculto debajo del nombre del canal). Es necesario para confirmar que administras esa instancia. ")])],1)]),t("div",{staticClass:"form-actions text-end mt-3"},[t("el-button",{staticClass:"second-buton me-2",attrs:{size:"small"},on:{click:function(s){e.linkMode=!1}}},[e._v("Cancelar")]),t("el-button",{attrs:{size:"small",type:"primary",loading:e.loading_link,disabled:!e.canLink},on:{click:e.linkExisting}},[e._v(" Conectar con ChatBuho ")])],1)])]):e.step==="disconnected"?t("div",[e.isExternal?t("el-alert",{staticClass:"mb-3",attrs:{type:"warning",closable:!1}},[t("span",{attrs:{slot:"title"},slot:"title"},[e._v("WhatsApp desconectado en "+e._s(e.externalName))]),e.form.qr_api_provider==="qrpanel"?[e._v(" El n\xFAmero de "),t("strong",[e._v(e._s(e.form.qr_api_instance))]),e._v(" sigue vinculado, pero figura en estado "),t("code",[e._v(e._s(e.lastState||"desconocido"))]),e._v(". Recon\xE9ctalo desde el panel: aqu\xED se actualizar\xE1 solo. ")]:[e._v(" La bandeja "),t("strong",[e._v(e._s(e.form.qr_api_instance))]),e._v(" sigue vinculada, pero su WhatsApp figura en estado "),t("code",[e._v(e._s(e.lastState||"desconocido"))]),e._v(". Reconecta el n\xFAmero desde Waya: aqu\xED se actualizar\xE1 solo. ")]],2):t("el-alert",{staticClass:"mb-3",attrs:{type:"warning",closable:!1}},[t("span",{attrs:{slot:"title"},slot:"title"},[e._v("Instancia desconectada de WhatsApp")]),e._v(" Tu instancia "),t("strong",[e._v(e._s(e.form.qr_api_instance))]),e._v(" est\xE1 en estado "),t("code",[e._v(e._s(e.lastState||"desconocido"))]),e._v(". ")]),t("div",{staticClass:"qr-action-row"},[t("el-button",{attrs:{size:"small",loading:e.loading_check,icon:"el-icon-view"},on:{click:e.checkStateManual}},[e._v(" Comprobar estado ")]),e.isExternal?e._e():t("el-button",{attrs:{size:"small",type:"primary",loading:e.loading,icon:"el-icon-link"},on:{click:e.startReconnect}},[e._v(" Reconectar instancia ")]),e.instanceAdopted?e._e():t("el-button",{attrs:{size:"small",type:"danger",plain:"",loading:e.loading_renew,icon:"el-icon-refresh-right"},on:{click:e.confirmRenew}},[e._v(" Renovar instancia ")]),t("el-button",{attrs:{size:"small",type:"warning",loading:e.loading_disconnect},on:{click:e.confirmDisconnect}},[e._v(" "+e._s(e.instanceAdopted?"Desvincular":"Conectar nuevo n\xFAmero")+" ")])],1),e.showWahaSwitcher?t("waha-server-switcher",{attrs:{provider:e.form.qr_api_provider,"current-server-key":e.form.qr_api_waha_server_key,"renew-url":"/qrapi/renew"},on:{switched:e.onServerSwitched}}):e._e()],1):e.step==="qr"?t("div",{staticClass:"text-center"},[e._m(3),e.qrImage?t("div",{staticClass:"my-3"},[t("img",{staticStyle:{"max-width":"320px",border:"1px solid #eee",padding:"8px",background:"white"},attrs:{src:e.qrImage,alt:"QR de WhatsApp"}})]):t("div",{staticClass:"my-3 py-4 text-muted"},[e._v("Generando c\xF3digo QR\u2026")]),t("p",{staticClass:"text-muted small"},[e._v(" Esperando escaneo\u2026 "),e.lastState?t("span",[e._v("("+e._s(e.lastState)+")")]):e._e()]),t("div",[t("el-button",{staticClass:"me-2",on:{click:e.cancelReconnect}},[e._v("Volver")]),t("el-button",{attrs:{loading:e.loading,icon:"el-icon-refresh"},on:{click:e.refreshQr}},[e._v(" Refrescar QR ")])],1)]):e.step==="connected"?t("div",[t("el-alert",{staticClass:"mb-3",attrs:{type:"success",closable:!1}},[t("span",{attrs:{slot:"title"},slot:"title"},[e._v("WhatsApp conectado correctamente")])]),t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-6 mb-2"},[t("small",{staticClass:"text-muted"},[e._v(e._s(e.connectionLabel))]),t("div",[e._v(" "+e._s(e.form.qr_api_instance||"\u2014")+" "),t("el-tag",{staticClass:"ms-1",attrs:{size:"mini",type:e.providerTag.type}},[e._v(" "+e._s(e.providerTag.label)+" ")])],1)]),t("div",{staticClass:"col-md-6 mb-2"},[t("small",{staticClass:"text-muted"},[e._v("Estado")]),t("div",[t("el-tag",{attrs:{type:e.lastState==="open"?"success":"warning",size:"medium"}},[e._v(" "+e._s(e.lastState||"desconocido")+" ")])],1)]),e.form.qr_api_provider==="waya"&&e.form.qr_api_connected_phone?t("div",{staticClass:"col-md-12 mb-2"},[t("small",{staticClass:"text-muted"},[e._v("N\xFAmero conectado en Waya")]),t("div",[e._v(" +"+e._s(e.form.qr_api_connected_phone)+" "),e.form.qr_api_profile_name?t("span",{staticClass:"text-muted"},[e._v("\xB7 "+e._s(e.form.qr_api_profile_name))]):e._e()])]):e._e(),e.form.instance_token?t("div",{staticClass:"col-md-12 mt-2"},[t("small",{staticClass:"text-muted d-block mb-1"},[e._v(" Token de la instancia \u2014 c\xF3pialo si quieres vincular esta misma instancia desde ChatBuho. ")]),t("div",{staticClass:"d-flex phone-input-group"},[t("el-input",{attrs:{value:e.form.instance_token,type:e.tokenVisible?"text":"password",readonly:""}},[t("template",{slot:"suffix"},[t("i",{staticClass:"el-icon-view",staticStyle:{cursor:"pointer",padding:"0 8px"},on:{click:function(s){e.tokenVisible=!e.tokenVisible}}})])],2),t("el-button",{attrs:{icon:"el-icon-document-copy"},on:{click:function(s){return e.copyToken(e.form.instance_token)}}})],1)]):e._e()]),t("div",{staticClass:"qr-action-row mt-3"},[t("el-button",{attrs:{size:"small",loading:e.loading_check,icon:"el-icon-view"},on:{click:e.checkStateManual}},[e._v(" Comprobar estado ")]),e.isExternal?e._e():t("el-button",{attrs:{size:"small",loading:e.loading_restart,icon:"el-icon-refresh"},on:{click:e.restart}},[e._v(" Reiniciar conexi\xF3n ")]),e.instanceAdopted?e._e():t("el-button",{attrs:{size:"small",type:"danger",plain:"",loading:e.loading_renew,icon:"el-icon-refresh-right"},on:{click:e.confirmRenew}},[e._v(" Renovar instancia ")]),t("el-button",{attrs:{size:"small",type:"warning",loading:e.loading_disconnect},on:{click:e.confirmDisconnect}},[e._v(" "+e._s(e.instanceAdopted?"Desvincular":"Conectar nuevo n\xFAmero")+" ")])],1),e.showWahaSwitcher?t("waha-server-switcher",{attrs:{provider:e.form.qr_api_provider,"current-server-key":e.form.qr_api_waha_server_key,"renew-url":"/qrapi/renew"},on:{switched:e.onServerSwitched}}):e._e()],1):e._e()])]):e._e()])])},c=[function(){var a=this,e=a._self._c;return e("div",{staticClass:"card-header bg-info"},[e("h3",{staticClass:"my-0"},[a._v("Env\xEDo de mensajes a trav\xE9s de QR Api")])])},function(){var a=this,e=a._self._c;return e("span",{staticClass:"whatsapp-usage-main text-success"},[e("i",{staticClass:"fas fa-infinity"})])},function(){var a=this,e=a._self._c;return e("ul",{staticClass:"text-muted small ps-3"},[e("li",[e("strong",[a._v("Waya:")]),a._v(" en Ajustes \u2192 Bandejas abre tu bandeja de WhatsApp y, en la pesta\xF1a "),e("strong",[a._v("Documentaci\xF3n")]),a._v(", copia la "),e("strong",[a._v("URL del canal")]),a._v(" y tu "),e("strong",[a._v("token de acceso")]),a._v(". ")]),e("li",[e("strong",[a._v("Panel de QR Api:")]),a._v(" la URL es la direcci\xF3n de tu panel. Para el token, en el panel haz clic en el n\xFAmero y copia el de la pesta\xF1a "),e("strong",[a._v("API Key")]),a._v(". ")])])},function(){var a=this,e=a._self._c;return e("p",{staticClass:"text-muted"},[a._v(" Escanea el c\xF3digo QR desde WhatsApp en tu tel\xE9fono: "),e("strong",[a._v("Configuraci\xF3n \u2192 Dispositivos vinculados \u2192 Vincular un dispositivo")]),a._v(". ")])}],_=i(r,l,c,!1,null,"f69bdea1",null,null);const d=_.exports;export{d as default};
+import { W as WahaServerSwitcher } from "./WahaServerSwitcher-09ab25a0.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const ConfigurationQrApi_vue_vue_type_style_index_0_scoped_f69bdea1_lang = "";
+const POLL_INTERVAL_MS = 5e3;
+const _sfc_main = {
+  components: { WahaServerSwitcher },
+  data() {
+    return {
+      form: {
+        qr_api_enable_ws: false,
+        qr_api_use_bot_instance: false,
+        qr_api_pdf_format: "ticket",
+        qr_api_instance: null,
+        qr_api_instance_adopted: false,
+        qr_api_connected_phone: null,
+        qr_api_profile_name: null,
+        instance_token: null,
+        qr_api_connection_state: "disconnected",
+        qr_api_provider: "evolution",
+        qr_api_waha_server_key: null,
+        evolution_instance: null,
+        evolution_instance_adopted: false,
+        evolution_connected_phone: null,
+        evolution_provider: "evolution",
+        evolution_waha_server_key: null,
+        whatsapp_messages_used: 0,
+        whatsapp_messages_limit: null,
+        whatsapp_messages_unlimited: false
+      },
+      instanceName: "",
+      qrImage: null,
+      reconnecting: false,
+      lastState: null,
+      loading: false,
+      loading_check: false,
+      loading_restart: false,
+      loading_renew: false,
+      loading_disconnect: false,
+      loading_link: false,
+      loading_waya: false,
+      tokenVisible: false,
+      linkMode: false,
+      linkInstanceName: "",
+      linkCountryCode: "51",
+      linkLocalNumber: "",
+      linkToken: "",
+      wayaMode: false,
+      wayaUrl: "",
+      wayaToken: "",
+      countryCodes: [
+        { code: "51", flag: "🇵🇪", name: "Perú" },
+        { code: "57", flag: "🇨🇴", name: "Colombia" },
+        { code: "52", flag: "🇲🇽", name: "México" },
+        { code: "56", flag: "🇨🇱", name: "Chile" },
+        { code: "593", flag: "🇪🇨", name: "Ecuador" },
+        { code: "591", flag: "🇧🇴", name: "Bolivia" },
+        { code: "54", flag: "🇦🇷", name: "Argentina" },
+        { code: "58", flag: "🇻🇪", name: "Venezuela" },
+        { code: "507", flag: "🇵🇦", name: "Panamá" },
+        { code: "595", flag: "🇵🇾", name: "Paraguay" },
+        { code: "598", flag: "🇺🇾", name: "Uruguay" },
+        { code: "506", flag: "🇨🇷", name: "Costa Rica" },
+        { code: "1", flag: "🇩🇴", name: "Rep. Dominicana" },
+        { code: "34", flag: "🇪🇸", name: "España" }
+      ],
+      pollTimer: null,
+      resource: "qrapi"
+    };
+  },
+  computed: {
+    step() {
+      if (!this.form.qr_api_instance)
+        return "input";
+      if (this.form.qr_api_connection_state === "open")
+        return "connected";
+      if (this.reconnecting)
+        return "qr";
+      return "disconnected";
+    },
+    canStart() {
+      return /^[A-Za-z0-9_\-]{3,40}$/.test(this.instanceName);
+    },
+    linkFullNumber() {
+      return `${this.linkCountryCode}${this.linkLocalNumber}`;
+    },
+    canLink() {
+      return /^[A-Za-z0-9_\-]{3,40}$/.test(this.linkInstanceName) && /^\d{6,13}$/.test(this.linkLocalNumber) && this.linkToken.trim().length > 0;
+    },
+    canLinkWaya() {
+      return this.wayaUrl.trim().length > 0 && this.wayaToken.trim().length > 0;
+    },
+    instanceAdopted() {
+      return this.form.qr_api_use_bot_instance ? !!this.form.evolution_instance_adopted : !!this.form.qr_api_instance_adopted;
+    },
+    // Conexión por URL + token a una bandeja de Waya o a un número de un
+    // panel de QR Api: el QR, la reconexión y el reinicio se manejan allá,
+    // aquí solo se consulta el estado y se envía.
+    isExternal() {
+      return !this.form.qr_api_use_bot_instance && ["waya", "qrpanel"].includes(this.form.qr_api_provider);
+    },
+    externalName() {
+      return this.form.qr_api_provider === "qrpanel" ? "el panel de QR Api" : "Waya";
+    },
+    connectionLabel() {
+      if (!this.isExternal)
+        return "Instancia";
+      return this.form.qr_api_provider === "qrpanel" ? "Panel de QR Api" : "Bandeja en Waya";
+    },
+    providerTag() {
+      const tags = {
+        waha: { label: "WAHA", type: "warning" },
+        waya: { label: "Waya", type: "success" },
+        qrpanel: { label: "Panel QR Api", type: "success" }
+      };
+      return tags[this.form.qr_api_provider] || { label: "Evolution", type: "info" };
+    },
+    // Dónde sigue viva una conexión adoptada después de desvincularla aquí.
+    adoptedOrigin() {
+      return this.isExternal ? this.externalName : "ChatBuho (no se elimina en Evolution)";
+    },
+    // Igual que en la pestaña del bot: la salvaguarda solo aplica a una
+    // conexión propia de QrApi en WAHA, no a una prestada del bot (esa
+    // vive en la pestaña del bot).
+    showWahaSwitcher() {
+      return !this.form.qr_api_use_bot_instance && this.form.qr_api_provider === "waha" && (this.step === "connected" || this.step === "disconnected");
+    },
+    whatsappUsagePct() {
+      if (this.form.whatsapp_messages_unlimited || !this.form.whatsapp_messages_limit)
+        return 0;
+      const pct = this.form.whatsapp_messages_used / this.form.whatsapp_messages_limit * 100;
+      return Math.min(100, Math.round(pct));
+    },
+    whatsappUsageColor() {
+      const pct = this.whatsappUsagePct;
+      if (pct >= 100)
+        return "#ef4444";
+      if (pct >= 80)
+        return "#f59e0b";
+      return "#16a34a";
+    }
+  },
+  created() {
+    this.getConfig();
+  },
+  beforeDestroy() {
+    this.stopPolling();
+  },
+  methods: {
+    async copyToken(token) {
+      try {
+        await navigator.clipboard.writeText(token);
+        this.$message({ message: "Token copiado", type: "success" });
+      } catch (e) {
+        this.$message({ message: "No se pudo copiar el token", type: "error" });
+      }
+    },
+    async getConfig() {
+      try {
+        const { data } = await this.$http.get(`/${this.resource}/configuration`);
+        this.form = { ...this.form, ...data };
+        this.lastState = data.qr_api_connection_state;
+        if (this.step === "connected" || this.isExternal && this.step === "disconnected") {
+          this.checkState();
+          this.startPolling(15e3);
+        }
+      } catch (e) {
+        this.$message({ message: "No se pudo cargar la configuración", type: "error" });
+      }
+    },
+    async updateEnable() {
+      try {
+        await this.$http.post(`/${this.resource}/configuration/update`, {
+          qr_api_enable_ws: this.form.qr_api_enable_ws,
+          qr_api_use_bot_instance: this.form.qr_api_use_bot_instance,
+          qr_api_pdf_format: this.form.qr_api_pdf_format
+        });
+        this.$message({ message: "Configuración actualizada", type: "success" });
+      } catch (e) {
+        this.$message({ message: "Error al guardar", type: "error" });
+      }
+    },
+    async onToggleUseBot(value) {
+      if (value && this.form.qr_api_instance) {
+        const message = this.form.qr_api_instance_adopted ? `Tu número actual (${this.form.qr_api_instance}) se desvinculará de QrApi, pero seguirá conectado en ${this.adoptedOrigin}. ¿Continuar?` : `Tu número actual (${this.form.qr_api_instance}) se desconectará y se eliminará. Si quieres volver a usarlo, tendrás que escanear un QR nuevo. ¿Continuar?`;
+        try {
+          await this.$confirm(
+            message,
+            "Usar el número del Bot",
+            { confirmButtonText: "Sí, continuar", cancelButtonText: "Cancelar", type: "warning" }
+          );
+        } catch {
+          return;
+        }
+      }
+      if (value && !this.form.evolution_instance) {
+        this.$message({
+          message: "El bot no tiene un número conectado. Conéctalo primero desde su sección.",
+          type: "warning"
+        });
+      }
+      this.form.qr_api_use_bot_instance = value;
+      await this.updateEnable();
+      if (value) {
+        this.form.qr_api_instance = null;
+        this.form.qr_api_instance_adopted = false;
+        this.form.qr_api_connected_phone = null;
+        this.form.qr_api_profile_name = null;
+        this.form.qr_api_connection_state = "disconnected";
+        this.lastState = null;
+        this.qrImage = null;
+        this.stopPolling();
+      }
+    },
+    async startConnection() {
+      this.loading = true;
+      try {
+        const { data } = await this.$http.post(`/${this.resource}/connect`, {
+          instance_name: this.instanceName
+        });
+        if (data.success) {
+          this.form.qr_api_instance = data.instance_name;
+          this.form.qr_api_connection_state = "connecting";
+          this.form.qr_api_instance_adopted = false;
+          this.form.qr_api_provider = data.provider || "evolution";
+          this.form.qr_api_waha_server_key = data.waha_server_key || null;
+          this.reconnecting = true;
+          await this.$nextTick();
+          this.refreshQr();
+          this.startPolling();
+        } else {
+          this.$message({ message: data.message || "No se pudo iniciar", type: "error" });
+        }
+      } catch (e) {
+        this.$message({ message: "Error al iniciar la conexión", type: "error" });
+      } finally {
+        this.loading = false;
+      }
+    },
+    async linkExisting() {
+      this.loading_link = true;
+      try {
+        const { data } = await this.$http.post(`/${this.resource}/link-existing`, {
+          instance_name: this.linkInstanceName,
+          phone_number: this.linkFullNumber,
+          token: this.linkToken
+        });
+        if (data.success) {
+          this.form.qr_api_instance = data.instance_name;
+          this.form.qr_api_connection_state = "open";
+          this.form.qr_api_instance_adopted = true;
+          this.form.qr_api_use_bot_instance = false;
+          this.form.qr_api_provider = "evolution";
+          this.form.qr_api_waha_server_key = null;
+          this.lastState = "open";
+          this.linkMode = false;
+          this.linkInstanceName = "";
+          this.linkLocalNumber = "";
+          this.linkToken = "";
+          this.$message({ message: data.message, type: "success" });
+          await this.checkState();
+          this.startPolling(15e3);
+        } else {
+          this.$message({ message: data.message || "No se pudo vincular la instancia", type: "error" });
+        }
+      } catch (e) {
+        this.$message({ message: "Error al vincular la instancia", type: "error" });
+      } finally {
+        this.loading_link = false;
+      }
+    },
+    async linkWaya() {
+      this.loading_waya = true;
+      try {
+        const { data } = await this.$http.post(`/${this.resource}/link-waya`, {
+          url: this.wayaUrl.trim(),
+          token: this.wayaToken.trim()
+        });
+        if (data.success) {
+          this.form.qr_api_instance = data.instance_name;
+          this.form.qr_api_connection_state = data.state;
+          this.form.qr_api_instance_adopted = true;
+          this.form.qr_api_use_bot_instance = false;
+          this.form.qr_api_provider = data.provider || "waya";
+          this.form.qr_api_waha_server_key = null;
+          this.form.qr_api_connected_phone = data.connected_phone || null;
+          this.form.qr_api_profile_name = null;
+          this.lastState = data.state;
+          this.wayaMode = false;
+          this.wayaUrl = "";
+          this.wayaToken = "";
+          this.$message({ message: data.message, type: data.connected ? "success" : "warning" });
+          await this.checkState();
+          this.startPolling(15e3);
+        } else {
+          this.$message({ message: data.message || "No se pudo conectar", type: "error" });
+        }
+      } catch (e) {
+        this.$message({ message: "Error al conectar con URL y token", type: "error" });
+      } finally {
+        this.loading_waya = false;
+      }
+    },
+    async refreshQr(attempts = 4) {
+      this.loading = true;
+      try {
+        for (let i = 0; i < attempts; i++) {
+          const { data } = await this.$http.get(`/${this.resource}/qr`);
+          if (data.success && data.qr) {
+            this.qrImage = data.qr;
+            return;
+          }
+          if (i < attempts - 1) {
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+        }
+        this.$message({ message: "No se obtuvo QR todavía. Vuelve a intentar en unos segundos.", type: "warning" });
+      } catch (e) {
+        this.$message({ message: "Error al refrescar QR", type: "error" });
+      } finally {
+        this.loading = false;
+      }
+    },
+    startPolling(interval) {
+      this.stopPolling();
+      this.pollTimer = setInterval(() => this.checkState(), interval || POLL_INTERVAL_MS);
+    },
+    stopPolling() {
+      if (this.pollTimer) {
+        clearInterval(this.pollTimer);
+        this.pollTimer = null;
+      }
+    },
+    setInstanceAdopted(value) {
+      if (this.form.qr_api_use_bot_instance) {
+        this.form.evolution_instance_adopted = value;
+      } else {
+        this.form.qr_api_instance_adopted = value;
+      }
+    },
+    async checkState() {
+      try {
+        const { data } = await this.$http.get(`/${this.resource}/state`);
+        if (!data.success)
+          return;
+        this.lastState = data.state;
+        if (data.connected_phone)
+          this.form.qr_api_connected_phone = data.connected_phone;
+        if (data.profile_name)
+          this.form.qr_api_profile_name = data.profile_name;
+        if (data.instance_adopted !== void 0)
+          this.setInstanceAdopted(data.instance_adopted);
+        this.form.instance_token = data.instance_token || null;
+        if (data.provider)
+          this.form.qr_api_provider = data.provider;
+        this.form.qr_api_waha_server_key = data.waha_server_key || null;
+        if (data.connected && this.form.qr_api_connection_state !== "open") {
+          this.form.qr_api_connection_state = "open";
+          this.reconnecting = false;
+          this.qrImage = null;
+          this.stopPolling();
+          this.startPolling(15e3);
+          this.$message({ message: "WhatsApp conectado correctamente", type: "success" });
+        } else if (!data.connected && this.form.qr_api_connection_state === "open") {
+          this.form.qr_api_connection_state = data.state || "close";
+        }
+      } catch (e) {
+      }
+    },
+    async checkStateManual() {
+      this.loading_check = true;
+      try {
+        const { data } = await this.$http.get(`/${this.resource}/state`);
+        if (data.success) {
+          this.lastState = data.state;
+          if (data.connected_phone)
+            this.form.qr_api_connected_phone = data.connected_phone;
+          if (data.profile_name)
+            this.form.qr_api_profile_name = data.profile_name;
+          if (data.instance_adopted !== void 0)
+            this.setInstanceAdopted(data.instance_adopted);
+          this.form.instance_token = data.instance_token || null;
+          if (data.provider)
+            this.form.qr_api_provider = data.provider;
+          this.form.qr_api_waha_server_key = data.waha_server_key || null;
+          if (this.isExternal) {
+            this.form.qr_api_connection_state = data.connected ? "open" : data.state || "close";
+          }
+          this.$message({
+            message: data.connected ? `Conectado (${data.state})` : `Estado: ${data.state}`,
+            type: data.connected ? "success" : "warning"
+          });
+        } else {
+          this.$message({ message: data.message || "No se pudo consultar estado", type: "error" });
+        }
+      } catch (e) {
+        this.$message({ message: "Error al consultar estado", type: "error" });
+      } finally {
+        this.loading_check = false;
+      }
+    },
+    async startReconnect() {
+      this.reconnecting = true;
+      this.qrImage = null;
+      await this.$nextTick();
+      await this.refreshQr();
+      this.startPolling();
+    },
+    cancelReconnect() {
+      this.reconnecting = false;
+      this.qrImage = null;
+      this.stopPolling();
+    },
+    async restart() {
+      this.loading_restart = true;
+      try {
+        const { data } = await this.$http.post(`/${this.resource}/restart`);
+        this.$message({
+          message: data.message || "Reinicio solicitado",
+          type: data.success ? "success" : "warning"
+        });
+      } catch (e) {
+        this.$message({ message: "Error al reiniciar", type: "error" });
+      } finally {
+        this.loading_restart = false;
+      }
+    },
+    confirmRenew() {
+      this.$confirm(
+        "Renovar la instancia elimina la actual y crea una nueva con el mismo nombre. Tendrás que escanear el QR. ¿Continuar?",
+        "Renovar instancia",
+        { confirmButtonText: "Sí, renovar", cancelButtonText: "Cancelar", type: "warning" }
+      ).then(() => this.renew()).catch(() => {
+      });
+    },
+    async renew() {
+      this.loading_renew = true;
+      try {
+        const { data } = await this.$http.post(`/${this.resource}/renew`);
+        if (data.success) {
+          this.form.qr_api_connection_state = "connecting";
+          this.form.qr_api_instance_adopted = false;
+          this.qrImage = null;
+          this.lastState = "connecting";
+          this.reconnecting = true;
+          this.$message({ message: data.message, type: "success" });
+          await this.$nextTick();
+          this.refreshQr();
+          this.startPolling();
+        } else {
+          this.$message({ message: data.message || "No se pudo renovar", type: "error" });
+        }
+      } catch (e) {
+        this.$message({ message: "Error al renovar", type: "error" });
+      } finally {
+        this.loading_renew = false;
+      }
+    },
+    // Igual que el éxito de renew(), pero disparado desde el switcher de
+    // servidor WAHA — la conexión se movió a otro servidor, hay que
+    // volver a escanear el QR.
+    onServerSwitched(newServerKey) {
+      this.form.qr_api_waha_server_key = newServerKey;
+      this.form.qr_api_connection_state = "connecting";
+      this.form.qr_api_instance_adopted = false;
+      this.form.qr_api_connected_phone = null;
+      this.form.qr_api_profile_name = null;
+      this.qrImage = null;
+      this.lastState = "connecting";
+      this.reconnecting = true;
+      this.$nextTick(() => {
+        this.refreshQr();
+        this.startPolling();
+      });
+    },
+    confirmDisconnect() {
+      const message = this.instanceAdopted ? `Esto desvinculará QrApi de esta instancia, pero seguirá conectada en ${this.adoptedOrigin}. ¿Continuar?` : "Esto desconectará el WhatsApp actual y eliminará la instancia. Tendrás que escanear un nuevo QR. ¿Continuar?";
+      const title = this.instanceAdopted ? "Desvincular" : "Conectar nuevo número";
+      this.$confirm(
+        message,
+        title,
+        { confirmButtonText: this.instanceAdopted ? "Sí, desvincular" : "Sí, desconectar", cancelButtonText: "Cancelar", type: "warning" }
+      ).then(() => this.disconnect()).catch(() => {
+      });
+    },
+    async disconnect() {
+      this.loading_disconnect = true;
+      try {
+        const { data } = await this.$http.post(`/${this.resource}/disconnect`);
+        if (data.success) {
+          this.form.qr_api_instance = null;
+          this.form.qr_api_instance_adopted = false;
+          this.form.qr_api_connection_state = "disconnected";
+          this.form.qr_api_connected_phone = null;
+          this.form.qr_api_profile_name = null;
+          this.form.qr_api_provider = "evolution";
+          this.form.qr_api_waha_server_key = null;
+          this.instanceName = "";
+          this.qrImage = null;
+          this.lastState = null;
+          this.linkMode = false;
+          this.linkInstanceName = "";
+          this.linkLocalNumber = "";
+          this.linkToken = "";
+          this.wayaMode = false;
+          this.wayaUrl = "";
+          this.wayaToken = "";
+          this.stopPolling();
+          this.$message({ message: data.message, type: "success" });
+        } else {
+          this.$message({ message: data.message || "No se pudo desconectar", type: "error" });
+        }
+      } catch (e) {
+        this.$message({ message: "Error al desconectar", type: "error" });
+      } finally {
+        this.loading_disconnect = false;
+      }
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "card card-config" }, [_vm._m(0), _c("div", { staticClass: "card-body" }, [_c("p", { staticClass: "text-muted" }, [_vm._v(" Cuando QR Api está activo, los comprobantes (boletas/facturas) se envían como PDF al cliente vía WhatsApp después de emitir. Es independiente del bot conversacional. ")]), _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label me-3" }, [_vm._v("Habilitar QR Api")]), _c("el-switch", { attrs: { "active-text": "Sí", "inactive-text": "No" }, on: { "change": _vm.updateEnable }, model: { value: _vm.form.qr_api_enable_ws, callback: function($$v) {
+    _vm.$set(_vm.form, "qr_api_enable_ws", $$v);
+  }, expression: "form.qr_api_enable_ws" } })], 1), _vm.form.qr_api_enable_ws ? _c("div", [_c("hr"), _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label me-3 d-block mb-2" }, [_vm._v("Mensajes de WhatsApp — ciclo actual")]), _vm.form.whatsapp_messages_unlimited ? _c("div", { staticClass: "whatsapp-usage-text" }, [_vm._m(1), _c("small", { staticClass: "text-muted d-block" }, [_vm._v("Mensajes ilimitados en tu plan")])]) : _c("div", { staticClass: "whatsapp-gauge-wrap" }, [_c("div", { staticClass: "whatsapp-gauge" }, [_c("svg", { attrs: { "width": "84", "height": "84", "viewBox": "0 0 36 36" } }, [_c("circle", { attrs: { "cx": "18", "cy": "18", "r": "15.9155", "fill": "none", "stroke": "#eef0f2", "stroke-width": "3.5" } }), _c("circle", { attrs: { "cx": "18", "cy": "18", "r": "15.9155", "fill": "none", "stroke": _vm.whatsappUsageColor, "stroke-width": "3.5", "stroke-linecap": "round", "stroke-dasharray": `${_vm.whatsappUsagePct} ${100 - _vm.whatsappUsagePct}`, "transform": "rotate(-90 18 18)" } })])]), _c("div", { staticClass: "whatsapp-usage-text" }, [_c("span", { staticClass: "whatsapp-usage-main", style: { color: _vm.whatsappUsageColor } }, [_vm._v(" " + _vm._s(_vm.form.whatsapp_messages_used) + " / " + _vm._s(_vm.form.whatsapp_messages_limit) + " ")]), _c("small", { staticClass: "text-muted d-block" }, [_vm._v("mensajes enviados este ciclo")])])])]), _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label me-3" }, [_vm._v("Formato del PDF enviado")]), _c("el-radio-group", { staticClass: "pdf-format-group", on: { "change": _vm.updateEnable }, model: { value: _vm.form.qr_api_pdf_format, callback: function($$v) {
+    _vm.$set(_vm.form, "qr_api_pdf_format", $$v);
+  }, expression: "form.qr_api_pdf_format" } }, [_c("el-radio-button", { attrs: { "label": "ticket" } }, [_vm._v("Ticket")]), _c("el-radio-button", { attrs: { "label": "a4" } }, [_vm._v("A4")])], 1)], 1), _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label me-3" }, [_vm._v("Usar el mismo número del bot")]), _c("el-switch", { attrs: { "value": _vm.form.qr_api_use_bot_instance, "active-text": "Sí", "inactive-text": "No" }, on: { "change": _vm.onToggleUseBot } }), _vm.form.qr_api_use_bot_instance ? _c("small", { staticClass: "text-muted d-block mt-2" }, [_vm._v(" Se usará la instancia "), _c("strong", [_vm._v(_vm._s(_vm.form.evolution_instance || "(bot no conectado)"))]), _vm._v(" del bot. Asegúrate de conectar el bot primero desde su sección. ")]) : _c("small", { staticClass: "text-muted d-block mt-2" }, [_vm._v(" Conecta un número distinto al del bot escaneando un nuevo QR más abajo. ")])], 1), !_vm.form.qr_api_use_bot_instance ? _c("div", [_vm.step === "input" ? _c("div", [_c("p", { staticClass: "text-muted" }, [_vm._v(" Conecta un WhatsApp escaneando un código QR. Asigna un nombre único para esta instancia. ")]), _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombre de la instancia")]), _c("el-input", { attrs: { "placeholder": "ej. pro8-qrapi, miempresa-pdf" }, nativeOn: { "keyup": function($event) {
+    if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter"))
+      return null;
+    return _vm.startConnection.apply(null, arguments);
+  } }, model: { value: _vm.instanceName, callback: function($$v) {
+    _vm.instanceName = $$v;
+  }, expression: "instanceName" } }), _c("small", { staticClass: "text-muted" }, [_vm._v("3 a 40 caracteres. Sin espacios ni símbolos especiales.")])], 1), _c("div", { staticClass: "text-end" }, [_c("el-button", { attrs: { "type": "primary", "size": "small", "loading": _vm.loading, "disabled": !_vm.canStart }, on: { "click": _vm.startConnection } }, [_vm._v(" Conectar ")])], 1), _c("hr"), !_vm.linkMode && !_vm.wayaMode ? _c("div", { staticClass: "text-center link-options" }, [_c("el-button", { attrs: { "type": "text", "size": "small" }, on: { "click": function($event) {
+    _vm.wayaMode = true;
+  } } }, [_vm._v(" ¿Tu WhatsApp ya está conectado en Waya o en un panel de QR Api? Conéctalo con URL y token ")]), _c("br"), _c("el-button", { attrs: { "type": "text", "size": "small" }, on: { "click": function($event) {
+    _vm.linkMode = true;
+  } } }, [_vm._v(" ¿Ya tienes un canal conectado en ChatBuho? Vincúlalo aquí ")])], 1) : _vm.wayaMode ? _c("div", [_c("p", { staticClass: "text-muted small mb-1" }, [_vm._v(" Usa un número que ya está conectado, sin volver a escanear el QR. ")]), _vm._m(2), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("label", { staticClass: "control-label" }, [_vm._v("URL")]), _c("el-input", { attrs: { "placeholder": "URL del canal de Waya o dirección de tu panel de QR Api" }, model: { value: _vm.wayaUrl, callback: function($$v) {
+    _vm.wayaUrl = $$v;
+  }, expression: "wayaUrl" } })], 1), _c("div", { staticClass: "col-md-12 mt-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Token")]), _c("el-input", { attrs: { "show-password": "" }, model: { value: _vm.wayaToken, callback: function($$v) {
+    _vm.wayaToken = $$v;
+  }, expression: "wayaToken" } }), _c("small", { staticClass: "text-muted" }, [_vm._v(" En Waya, el token pertenece a tu usuario: si lo regeneras ahí, vuelve a vincular la bandeja. ")])], 1)]), _c("div", { staticClass: "form-actions text-end mt-3" }, [_c("el-button", { staticClass: "second-buton me-2", attrs: { "size": "small" }, on: { "click": function($event) {
+    _vm.wayaMode = false;
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "size": "small", "type": "primary", "loading": _vm.loading_waya, "disabled": !_vm.canLinkWaya }, on: { "click": _vm.linkWaya } }, [_vm._v(" Conectar ")])], 1)]) : _c("div", [_c("p", { staticClass: "text-muted small" }, [_vm._v(" Vincula un canal que ya está conectado y escaneado en ChatBuho, sin volver a escanear el QR. ")]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombre de canal/instancia")]), _c("el-input", { attrs: { "placeholder": "ej. 51987654321" }, model: { value: _vm.linkInstanceName, callback: function($$v) {
+    _vm.linkInstanceName = $$v;
+  }, expression: "linkInstanceName" } })], 1), _c("div", { staticClass: "col-md-12 mt-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Número de WhatsApp conectado a ese canal")]), _c("div", { staticClass: "d-flex phone-input-group" }, [_c("el-select", { staticClass: "phone-country-select", model: { value: _vm.linkCountryCode, callback: function($$v) {
+    _vm.linkCountryCode = $$v;
+  }, expression: "linkCountryCode" } }, _vm._l(_vm.countryCodes, function(c) {
+    return _c("el-option", { key: c.code, attrs: { "value": c.code, "label": `${c.flag} +${c.code}` } });
+  }), 1), _c("el-input", { attrs: { "placeholder": "987654321" }, on: { "input": function($event) {
+    _vm.linkLocalNumber = _vm.linkLocalNumber.replace(/\D/g, "");
+  } }, model: { value: _vm.linkLocalNumber, callback: function($$v) {
+    _vm.linkLocalNumber = $$v;
+  }, expression: "linkLocalNumber" } })], 1)]), _c("div", { staticClass: "col-md-12 mt-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Token de la instancia")]), _c("el-input", { attrs: { "placeholder": "ej. 26459C33-29BF-43F4-AE55-E02B23B74483", "show-password": "" }, model: { value: _vm.linkToken, callback: function($$v) {
+    _vm.linkToken = $$v;
+  }, expression: "linkToken" } }), _c("small", { staticClass: "text-muted" }, [_vm._v(" Cópialo desde el Evolution Manager de esa instancia (no es el número, es el código que aparece oculto debajo del nombre del canal). Es necesario para confirmar que administras esa instancia. ")])], 1)]), _c("div", { staticClass: "form-actions text-end mt-3" }, [_c("el-button", { staticClass: "second-buton me-2", attrs: { "size": "small" }, on: { "click": function($event) {
+    _vm.linkMode = false;
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "size": "small", "type": "primary", "loading": _vm.loading_link, "disabled": !_vm.canLink }, on: { "click": _vm.linkExisting } }, [_vm._v(" Conectar con ChatBuho ")])], 1)])]) : _vm.step === "disconnected" ? _c("div", [_vm.isExternal ? _c("el-alert", { staticClass: "mb-3", attrs: { "type": "warning", "closable": false } }, [_c("span", { attrs: { "slot": "title" }, slot: "title" }, [_vm._v("WhatsApp desconectado en " + _vm._s(_vm.externalName))]), _vm.form.qr_api_provider === "qrpanel" ? [_vm._v(" El número de "), _c("strong", [_vm._v(_vm._s(_vm.form.qr_api_instance))]), _vm._v(" sigue vinculado, pero figura en estado "), _c("code", [_vm._v(_vm._s(_vm.lastState || "desconocido"))]), _vm._v(". Reconéctalo desde el panel: aquí se actualizará solo. ")] : [_vm._v(" La bandeja "), _c("strong", [_vm._v(_vm._s(_vm.form.qr_api_instance))]), _vm._v(" sigue vinculada, pero su WhatsApp figura en estado "), _c("code", [_vm._v(_vm._s(_vm.lastState || "desconocido"))]), _vm._v(". Reconecta el número desde Waya: aquí se actualizará solo. ")]], 2) : _c("el-alert", { staticClass: "mb-3", attrs: { "type": "warning", "closable": false } }, [_c("span", { attrs: { "slot": "title" }, slot: "title" }, [_vm._v("Instancia desconectada de WhatsApp")]), _vm._v(" Tu instancia "), _c("strong", [_vm._v(_vm._s(_vm.form.qr_api_instance))]), _vm._v(" está en estado "), _c("code", [_vm._v(_vm._s(_vm.lastState || "desconocido"))]), _vm._v(". ")]), _c("div", { staticClass: "qr-action-row" }, [_c("el-button", { attrs: { "size": "small", "loading": _vm.loading_check, "icon": "el-icon-view" }, on: { "click": _vm.checkStateManual } }, [_vm._v(" Comprobar estado ")]), !_vm.isExternal ? _c("el-button", { attrs: { "size": "small", "type": "primary", "loading": _vm.loading, "icon": "el-icon-link" }, on: { "click": _vm.startReconnect } }, [_vm._v(" Reconectar instancia ")]) : _vm._e(), !_vm.instanceAdopted ? _c("el-button", { attrs: { "size": "small", "type": "danger", "plain": "", "loading": _vm.loading_renew, "icon": "el-icon-refresh-right" }, on: { "click": _vm.confirmRenew } }, [_vm._v(" Renovar instancia ")]) : _vm._e(), _c("el-button", { attrs: { "size": "small", "type": "warning", "loading": _vm.loading_disconnect }, on: { "click": _vm.confirmDisconnect } }, [_vm._v(" " + _vm._s(_vm.instanceAdopted ? "Desvincular" : "Conectar nuevo número") + " ")])], 1), _vm.showWahaSwitcher ? _c("waha-server-switcher", { attrs: { "provider": _vm.form.qr_api_provider, "current-server-key": _vm.form.qr_api_waha_server_key, "renew-url": "/qrapi/renew" }, on: { "switched": _vm.onServerSwitched } }) : _vm._e()], 1) : _vm.step === "qr" ? _c("div", { staticClass: "text-center" }, [_vm._m(3), _vm.qrImage ? _c("div", { staticClass: "my-3" }, [_c("img", { staticStyle: { "max-width": "320px", "border": "1px solid #eee", "padding": "8px", "background": "white" }, attrs: { "src": _vm.qrImage, "alt": "QR de WhatsApp" } })]) : _c("div", { staticClass: "my-3 py-4 text-muted" }, [_vm._v("Generando código QR…")]), _c("p", { staticClass: "text-muted small" }, [_vm._v(" Esperando escaneo… "), _vm.lastState ? _c("span", [_vm._v("(" + _vm._s(_vm.lastState) + ")")]) : _vm._e()]), _c("div", [_c("el-button", { staticClass: "me-2", on: { "click": _vm.cancelReconnect } }, [_vm._v("Volver")]), _c("el-button", { attrs: { "loading": _vm.loading, "icon": "el-icon-refresh" }, on: { "click": _vm.refreshQr } }, [_vm._v(" Refrescar QR ")])], 1)]) : _vm.step === "connected" ? _c("div", [_c("el-alert", { staticClass: "mb-3", attrs: { "type": "success", "closable": false } }, [_c("span", { attrs: { "slot": "title" }, slot: "title" }, [_vm._v("WhatsApp conectado correctamente")])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6 mb-2" }, [_c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(_vm.connectionLabel))]), _c("div", [_vm._v(" " + _vm._s(_vm.form.qr_api_instance || "—") + " "), _c("el-tag", { staticClass: "ms-1", attrs: { "size": "mini", "type": _vm.providerTag.type } }, [_vm._v(" " + _vm._s(_vm.providerTag.label) + " ")])], 1)]), _c("div", { staticClass: "col-md-6 mb-2" }, [_c("small", { staticClass: "text-muted" }, [_vm._v("Estado")]), _c("div", [_c("el-tag", { attrs: { "type": _vm.lastState === "open" ? "success" : "warning", "size": "medium" } }, [_vm._v(" " + _vm._s(_vm.lastState || "desconocido") + " ")])], 1)]), _vm.form.qr_api_provider === "waya" && _vm.form.qr_api_connected_phone ? _c("div", { staticClass: "col-md-12 mb-2" }, [_c("small", { staticClass: "text-muted" }, [_vm._v("Número conectado en Waya")]), _c("div", [_vm._v(" +" + _vm._s(_vm.form.qr_api_connected_phone) + " "), _vm.form.qr_api_profile_name ? _c("span", { staticClass: "text-muted" }, [_vm._v("· " + _vm._s(_vm.form.qr_api_profile_name))]) : _vm._e()])]) : _vm._e(), _vm.form.instance_token ? _c("div", { staticClass: "col-md-12 mt-2" }, [_c("small", { staticClass: "text-muted d-block mb-1" }, [_vm._v(" Token de la instancia — cópialo si quieres vincular esta misma instancia desde ChatBuho. ")]), _c("div", { staticClass: "d-flex phone-input-group" }, [_c("el-input", { attrs: { "value": _vm.form.instance_token, "type": _vm.tokenVisible ? "text" : "password", "readonly": "" } }, [_c("template", { slot: "suffix" }, [_c("i", { staticClass: "el-icon-view", staticStyle: { "cursor": "pointer", "padding": "0 8px" }, on: { "click": function($event) {
+    _vm.tokenVisible = !_vm.tokenVisible;
+  } } })])], 2), _c("el-button", { attrs: { "icon": "el-icon-document-copy" }, on: { "click": function($event) {
+    return _vm.copyToken(_vm.form.instance_token);
+  } } })], 1)]) : _vm._e()]), _c("div", { staticClass: "qr-action-row mt-3" }, [_c("el-button", { attrs: { "size": "small", "loading": _vm.loading_check, "icon": "el-icon-view" }, on: { "click": _vm.checkStateManual } }, [_vm._v(" Comprobar estado ")]), !_vm.isExternal ? _c("el-button", { attrs: { "size": "small", "loading": _vm.loading_restart, "icon": "el-icon-refresh" }, on: { "click": _vm.restart } }, [_vm._v(" Reiniciar conexión ")]) : _vm._e(), !_vm.instanceAdopted ? _c("el-button", { attrs: { "size": "small", "type": "danger", "plain": "", "loading": _vm.loading_renew, "icon": "el-icon-refresh-right" }, on: { "click": _vm.confirmRenew } }, [_vm._v(" Renovar instancia ")]) : _vm._e(), _c("el-button", { attrs: { "size": "small", "type": "warning", "loading": _vm.loading_disconnect }, on: { "click": _vm.confirmDisconnect } }, [_vm._v(" " + _vm._s(_vm.instanceAdopted ? "Desvincular" : "Conectar nuevo número") + " ")])], 1), _vm.showWahaSwitcher ? _c("waha-server-switcher", { attrs: { "provider": _vm.form.qr_api_provider, "current-server-key": _vm.form.qr_api_waha_server_key, "renew-url": "/qrapi/renew" }, on: { "switched": _vm.onServerSwitched } }) : _vm._e()], 1) : _vm._e()]) : _vm._e()]) : _vm._e()])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "card-header bg-info" }, [_c("h3", { staticClass: "my-0" }, [_vm._v("Envío de mensajes a través de QR Api")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("span", { staticClass: "whatsapp-usage-main text-success" }, [_c("i", { staticClass: "fas fa-infinity" })]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ul", { staticClass: "text-muted small ps-3" }, [_c("li", [_c("strong", [_vm._v("Waya:")]), _vm._v(" en Ajustes → Bandejas abre tu bandeja de WhatsApp y, en la pestaña "), _c("strong", [_vm._v("Documentación")]), _vm._v(", copia la "), _c("strong", [_vm._v("URL del canal")]), _vm._v(" y tu "), _c("strong", [_vm._v("token de acceso")]), _vm._v(". ")]), _c("li", [_c("strong", [_vm._v("Panel de QR Api:")]), _vm._v(" la URL es la dirección de tu panel. Para el token, en el panel haz clic en el número y copia el de la pestaña "), _c("strong", [_vm._v("API Key")]), _vm._v(". ")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("p", { staticClass: "text-muted" }, [_vm._v(" Escanea el código QR desde WhatsApp en tu teléfono: "), _c("strong", [_vm._v("Configuración → Dispositivos vinculados → Vincular un dispositivo")]), _vm._v(". ")]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "f69bdea1",
+  null,
+  null
+);
+const ConfigurationQrApi = __component__.exports;
+export {
+  ConfigurationQrApi as default
+};

@@ -1,1 +1,10 @@
-function d(t,r){const e=t||[],n=r?r.currency_type_id:null;return n&&e.some(u=>u.id===n)?n:e.length>0?e[0].id:null}export{d};
+function defaultCurrencyTypeId(currencyTypes, config) {
+  const list = currencyTypes || [];
+  const configured = config ? config.currency_type_id : null;
+  if (configured && list.some((c) => c.id === configured))
+    return configured;
+  return list.length > 0 ? list[0].id : null;
+}
+export {
+  defaultCurrencyTypeId as d
+};

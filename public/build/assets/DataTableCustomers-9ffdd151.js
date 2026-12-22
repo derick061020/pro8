@@ -1,1 +1,248 @@
-import{h as o}from"./index-9013fab9.js";import{q as r}from"./base-f17dfd72.js";import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const u="",n={props:["resource","customerId"],data(){return{isVisible:!1,loading_submit:!1,persons:[],all_persons:[],loading_search:!1,columns:[],records:[],headers:headers_token,document_types:[],pagination:{},search:{},totals:{},establishment:null,establishments:[],form:{},pickerOptionsDates:{disabledDate:s=>(s=o(s).format("YYYY-MM-DD"),this.form.date_start>s)},pickerOptionsMonths:{disabledDate:s=>(s=o(s).format("YYYY-MM"),this.form.month_start>s)},showLeftShadow:!1,showRightShadow:!1}},computed:{},watch:{customerId:function(s,t){this.onLoadCustomer()}},created(){this.initForm(),this.initTotals(),this.$eventHub.$on("reloadData",()=>{this.getRecords()}),this.customerId!==void 0&&this.onLoadCustomer()},async mounted(){await this.$http.get(`/${this.resource}/filter`).then(s=>{this.establishments=s.data.establishments,this.all_persons=s.data.persons,this.document_types=s.data.document_types}),await this.filterPersons(),this.form.type_person="customers",this.$nextTick(()=>{const s=this.$refs.scrollContainer;s&&(s.addEventListener("scroll",this.checkScrollShadows),this.checkScrollShadows())})},methods:{checkScrollShadows(){const s=this.$refs.scrollContainer;if(!s)return;const t=s.scrollLeft,e=s.scrollWidth-s.clientWidth-t;this.showLeftShadow=t>1,this.showRightShadow=e>1},toggleInformation(){this.isVisible=!this.isVisible},onLoadCustomer(){this.initForm(),this.form.person_id=this.customerId,this.getRecordsByFilter()},changePersons(){},searchRemotePersons(s){if(s.length>0){this.loading_search=!0;let t=`input=${s}`;this.form.type_person="customers",this.$http.get(`/reports/data-table/persons/${this.form.type_person}?${t}`).then(e=>{this.persons=e.data.persons,this.loading_search=!1,this.persons.length==0&&this.filterPersons()})}else this.filterPersons()},filterPersons(){this.persons=this.all_persons},clickDownload(s){let t=r.stringify({...this.form});window.open(`/${this.resource}/${s}/?${t}`,"_blank")},initForm(){this.form={establishment_id:null,person_id:null,type_person:null,document_type_id:null,period:"month",date_start:o().format("YYYY-MM-DD"),date_end:o().format("YYYY-MM-DD"),month_start:o().format("YYYY-MM"),month_end:o().format("YYYY-MM")}},initTotals(){this.totals={acum_total_taxed:0,acum_total_igv:0,acum_total:0,acum_total_exonerated:0,acum_total_unaffected:0,acum_total_free:0,acum_total_taxed_usd:0,acum_total_igv_usd:0,acum_total_usd:0}},customIndex(s){return this.pagination.per_page*(this.pagination.current_page-1)+s+1},async getRecordsByFilter(){if(!this.form.person_id)return this.$message.error("Debe seleccionar un cliente");this.loading_submit=await!0,await this.getRecords(),this.loading_submit=await!1},getRecords(){return this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then(s=>{this.records=s.data.data,this.pagination=s.data.meta,this.pagination.per_page=parseInt(s.data.meta.per_page),this.loading_submit=!1,this.resource=="reports/sales"&&this.getTotals(s.data.data)})},getQueryParameters(){return r.stringify({page:this.pagination.current_page,limit:this.limit,...this.form})},changeDisabledDates(){this.form.date_end<this.form.date_start&&(this.form.date_end=this.form.date_start)},changeDisabledMonths(){this.form.month_end<this.form.month_start&&(this.form.month_end=this.form.month_start)},changePeriod(){this.form.period==="month"&&(this.form.month_start=o().format("YYYY-MM"),this.form.month_end=o().format("YYYY-MM")),this.form.period==="between_months"&&(this.form.month_start=o().startOf("year").format("YYYY-MM"),this.form.month_end=o().endOf("year").format("YYYY-MM")),this.form.period==="date"&&(this.form.date_start=o().format("YYYY-MM-DD"),this.form.date_end=o().format("YYYY-MM-DD")),this.form.period==="between_dates"&&(this.form.date_start=o().startOf("month").format("YYYY-MM-DD"),this.form.date_end=o().endOf("month").format("YYYY-MM-DD"))}}};var c=function(){var t=this,e=t._self._c;return e("div",[e("div",{staticClass:"btn-filter-content"},[e("el-button",{staticClass:"btn-show-filter",class:{shift:t.isVisible},attrs:{type:"secondary"},on:{click:t.toggleInformation}},[t._v(" "+t._s(t.isVisible?"Ocultar filtros":"Mostrar filtros")+" ")])],1),e("div",{staticClass:"row"},[t.isVisible?e("div",{staticClass:"col-md-12 col-lg-12 col-xl-12"},[e("div",{staticClass:"row mt-2"},[e("div",{staticClass:"col-lg-6 col-md-6"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Cliente")]),e("el-select",{attrs:{filterable:"",remote:"","popper-class":"el-select-customers",clearable:"",placeholder:"Nombre o n\xFAmero de documento","remote-method":t.searchRemotePersons,loading:t.loading_search},on:{change:t.changePersons},model:{value:t.form.person_id,callback:function(a){t.$set(t.form,"person_id",a)},expression:"form.person_id"}},t._l(t.persons,function(a){return e("el-option",{key:a.id,attrs:{value:a.id,label:a.description}})}),1)],1)]),e("div",{staticClass:"col-md-3 form-modern"},[e("label",{staticClass:"control-label"},[t._v("Periodo")]),e("el-select",{on:{change:t.changePeriod},model:{value:t.form.period,callback:function(a){t.$set(t.form,"period",a)},expression:"form.period"}},[e("el-option",{key:"month",attrs:{value:"month",label:"Por mes"}}),e("el-option",{key:"between_months",attrs:{value:"between_months",label:"Entre meses"}}),e("el-option",{key:"date",attrs:{value:"date",label:"Por fecha"}}),e("el-option",{key:"between_dates",attrs:{value:"between_dates",label:"Entre fechas"}})],1)],1),t.form.period==="month"||t.form.period==="between_months"?[e("div",{staticClass:"col-md-3 form-modern"},[e("label",{staticClass:"control-label"},[t._v("Mes de")]),e("el-date-picker",{attrs:{type:"month","value-format":"yyyy-MM",format:"MM/yyyy",clearable:!1},on:{change:t.changeDisabledMonths},model:{value:t.form.month_start,callback:function(a){t.$set(t.form,"month_start",a)},expression:"form.month_start"}})],1)]:t._e(),t.form.period==="between_months"?[e("div",{staticClass:"col-md-3"},[e("label",{staticClass:"control-label"},[t._v("Mes al")]),e("el-date-picker",{attrs:{type:"month","picker-options":t.pickerOptionsMonths,"value-format":"yyyy-MM",format:"MM/yyyy",clearable:!1},model:{value:t.form.month_end,callback:function(a){t.$set(t.form,"month_end",a)},expression:"form.month_end"}})],1)]:t._e(),t.form.period==="date"||t.form.period==="between_dates"?[e("div",{staticClass:"col-md-3"},[e("label",{staticClass:"control-label"},[t._v("Fecha del")]),e("el-date-picker",{attrs:{type:"date","value-format":"yyyy-MM-dd",format:"dd/MM/yyyy",clearable:!1},on:{change:t.changeDisabledDates},model:{value:t.form.date_start,callback:function(a){t.$set(t.form,"date_start",a)},expression:"form.date_start"}})],1)]:t._e(),t.form.period==="between_dates"?[e("div",{staticClass:"col-md-3"},[e("label",{staticClass:"control-label"},[t._v("Fecha al")]),e("el-date-picker",{attrs:{type:"date","picker-options":t.pickerOptionsDates,"value-format":"yyyy-MM-dd",format:"dd/MM/yyyy",clearable:!1},model:{value:t.form.date_end,callback:function(a){t.$set(t.form,"date_end",a)},expression:"form.date_end"}})],1)]:t._e(),e("div",{staticClass:"col-lg-7 col-md-7 col-md-7 col-sm-12",staticStyle:{"margin-top":"29px"}},[e("el-button",{staticClass:"me-2",attrs:{type:"primary",loading:t.loading_submit,icon:"el-icon-search"},on:{click:function(a){return a.preventDefault(),t.getRecordsByFilter.apply(null,arguments)}}},[t._v("Buscar")]),t.records.length>0?[e("el-button",{attrs:{type:"success"},on:{click:function(a){return a.preventDefault(),t.clickDownload("excel")}}},[e("i",{staticClass:"fa fa-file-excel"}),t._v(" Exportar Excel")])]:t._e()],2)],2),e("div",{staticClass:"row mt-1 mb-4"})]):t._e(),e("div",{staticClass:"col-md-12"},[e("div",{directives:[{name:"show",rawName:"v-show",value:t.showLeftShadow,expression:"showLeftShadow"}],staticClass:"scroll-shadow shadow-left"}),e("div",{directives:[{name:"show",rawName:"v-show",value:t.showRightShadow,expression:"showRightShadow"}],staticClass:"scroll-shadow shadow-right"}),e("div",{ref:"scrollContainer",staticClass:"table-responsive"},[e("table",{staticClass:"table"},[e("thead",[t._t("heading")],2),e("tbody",[t._l(t.records,function(a,i){return t._t("default",null,{row:a,index:t.customIndex(i)})})],2)]),e("div",[e("el-pagination",{attrs:{layout:"total, prev, pager, next",total:t.pagination.total,"current-page":t.pagination.current_page,"page-size":t.pagination.per_page},on:{"current-change":t.getRecords,"update:currentPage":function(a){return t.$set(t.pagination,"current_page",a)},"update:current-page":function(a){return t.$set(t.pagination,"current_page",a)}}})],1)])])])])},d=[],m=l(n,c,d,!1,null,null,null,null);const h=m.exports;export{h as D};
+import { h as hooks } from "./index-9013fab9.js";
+import { q as queryString } from "./base-f17dfd72.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const DataTableCustomers_vue_vue_type_style_index_0_lang = "";
+const _sfc_main = {
+  props: [
+    "resource",
+    "customerId"
+  ],
+  data() {
+    return {
+      isVisible: false,
+      loading_submit: false,
+      persons: [],
+      all_persons: [],
+      loading_search: false,
+      columns: [],
+      records: [],
+      headers: headers_token,
+      document_types: [],
+      pagination: {},
+      search: {},
+      totals: {},
+      establishment: null,
+      establishments: [],
+      form: {},
+      pickerOptionsDates: {
+        disabledDate: (time) => {
+          time = hooks(time).format("YYYY-MM-DD");
+          return this.form.date_start > time;
+        }
+      },
+      pickerOptionsMonths: {
+        disabledDate: (time) => {
+          time = hooks(time).format("YYYY-MM");
+          return this.form.month_start > time;
+        }
+      },
+      showLeftShadow: false,
+      showRightShadow: false
+    };
+  },
+  computed: {},
+  watch: {
+    customerId: function(newVal, oldVal) {
+      this.onLoadCustomer();
+    }
+  },
+  created() {
+    this.initForm();
+    this.initTotals();
+    this.$eventHub.$on("reloadData", () => {
+      this.getRecords();
+    });
+    if (this.customerId !== void 0) {
+      this.onLoadCustomer();
+    }
+  },
+  async mounted() {
+    await this.$http.get(`/${this.resource}/filter`).then((response) => {
+      this.establishments = response.data.establishments;
+      this.all_persons = response.data.persons;
+      this.document_types = response.data.document_types;
+    });
+    await this.filterPersons();
+    this.form.type_person = "customers";
+    this.$nextTick(() => {
+      const el = this.$refs.scrollContainer;
+      if (el) {
+        el.addEventListener("scroll", this.checkScrollShadows);
+        this.checkScrollShadows();
+      }
+    });
+  },
+  methods: {
+    checkScrollShadows() {
+      const el = this.$refs.scrollContainer;
+      if (!el)
+        return;
+      const scrollLeft = el.scrollLeft;
+      const scrollRight = el.scrollWidth - el.clientWidth - scrollLeft;
+      this.showLeftShadow = scrollLeft > 1;
+      this.showRightShadow = scrollRight > 1;
+    },
+    toggleInformation() {
+      this.isVisible = !this.isVisible;
+    },
+    onLoadCustomer() {
+      this.initForm();
+      this.form.person_id = this.customerId;
+      this.getRecordsByFilter();
+    },
+    changePersons() {
+    },
+    searchRemotePersons(input) {
+      if (input.length > 0) {
+        this.loading_search = true;
+        let parameters = `input=${input}`;
+        this.form.type_person = "customers";
+        this.$http.get(`/reports/data-table/persons/${this.form.type_person}?${parameters}`).then((response) => {
+          this.persons = response.data.persons;
+          this.loading_search = false;
+          if (this.persons.length == 0) {
+            this.filterPersons();
+          }
+        });
+      } else {
+        this.filterPersons();
+      }
+    },
+    filterPersons() {
+      this.persons = this.all_persons;
+    },
+    clickDownload(type) {
+      let query = queryString.stringify({
+        ...this.form
+      });
+      window.open(`/${this.resource}/${type}/?${query}`, "_blank");
+    },
+    initForm() {
+      this.form = {
+        establishment_id: null,
+        person_id: null,
+        type_person: null,
+        document_type_id: null,
+        period: "month",
+        date_start: hooks().format("YYYY-MM-DD"),
+        date_end: hooks().format("YYYY-MM-DD"),
+        month_start: hooks().format("YYYY-MM"),
+        month_end: hooks().format("YYYY-MM")
+      };
+    },
+    initTotals() {
+      this.totals = {
+        acum_total_taxed: 0,
+        acum_total_igv: 0,
+        acum_total: 0,
+        acum_total_exonerated: 0,
+        acum_total_unaffected: 0,
+        acum_total_free: 0,
+        acum_total_taxed_usd: 0,
+        acum_total_igv_usd: 0,
+        acum_total_usd: 0
+      };
+    },
+    customIndex(index) {
+      return this.pagination.per_page * (this.pagination.current_page - 1) + index + 1;
+    },
+    async getRecordsByFilter() {
+      if (!this.form.person_id) {
+        return this.$message.error("Debe seleccionar un cliente");
+      }
+      this.loading_submit = await true;
+      await this.getRecords();
+      this.loading_submit = await false;
+    },
+    getRecords() {
+      return this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then((response) => {
+        this.records = response.data.data;
+        this.pagination = response.data.meta;
+        this.pagination.per_page = parseInt(response.data.meta.per_page);
+        this.loading_submit = false;
+        if (this.resource == "reports/sales")
+          this.getTotals(response.data.data);
+      });
+    },
+    getQueryParameters() {
+      return queryString.stringify({
+        page: this.pagination.current_page,
+        limit: this.limit,
+        ...this.form
+      });
+    },
+    changeDisabledDates() {
+      if (this.form.date_end < this.form.date_start) {
+        this.form.date_end = this.form.date_start;
+      }
+    },
+    changeDisabledMonths() {
+      if (this.form.month_end < this.form.month_start) {
+        this.form.month_end = this.form.month_start;
+      }
+    },
+    changePeriod() {
+      if (this.form.period === "month") {
+        this.form.month_start = hooks().format("YYYY-MM");
+        this.form.month_end = hooks().format("YYYY-MM");
+      }
+      if (this.form.period === "between_months") {
+        this.form.month_start = hooks().startOf("year").format("YYYY-MM");
+        this.form.month_end = hooks().endOf("year").format("YYYY-MM");
+      }
+      if (this.form.period === "date") {
+        this.form.date_start = hooks().format("YYYY-MM-DD");
+        this.form.date_end = hooks().format("YYYY-MM-DD");
+      }
+      if (this.form.period === "between_dates") {
+        this.form.date_start = hooks().startOf("month").format("YYYY-MM-DD");
+        this.form.date_end = hooks().endOf("month").format("YYYY-MM-DD");
+      }
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "btn-filter-content" }, [_c("el-button", { staticClass: "btn-show-filter", class: { shift: _vm.isVisible }, attrs: { "type": "secondary" }, on: { "click": _vm.toggleInformation } }, [_vm._v(" " + _vm._s(_vm.isVisible ? "Ocultar filtros" : "Mostrar filtros") + " ")])], 1), _c("div", { staticClass: "row" }, [_vm.isVisible ? _c("div", { staticClass: "col-md-12 col-lg-12 col-xl-12" }, [_c("div", { staticClass: "row mt-2" }, [_c("div", { staticClass: "col-lg-6 col-md-6" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Cliente")]), _c("el-select", { attrs: { "filterable": "", "remote": "", "popper-class": "el-select-customers", "clearable": "", "placeholder": "Nombre o número de documento", "remote-method": _vm.searchRemotePersons, "loading": _vm.loading_search }, on: { "change": _vm.changePersons }, model: { value: _vm.form.person_id, callback: function($$v) {
+    _vm.$set(_vm.form, "person_id", $$v);
+  }, expression: "form.person_id" } }, _vm._l(_vm.persons, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1)], 1)]), _c("div", { staticClass: "col-md-3 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Periodo")]), _c("el-select", { on: { "change": _vm.changePeriod }, model: { value: _vm.form.period, callback: function($$v) {
+    _vm.$set(_vm.form, "period", $$v);
+  }, expression: "form.period" } }, [_c("el-option", { key: "month", attrs: { "value": "month", "label": "Por mes" } }), _c("el-option", { key: "between_months", attrs: { "value": "between_months", "label": "Entre meses" } }), _c("el-option", { key: "date", attrs: { "value": "date", "label": "Por fecha" } }), _c("el-option", { key: "between_dates", attrs: { "value": "between_dates", "label": "Entre fechas" } })], 1)], 1), _vm.form.period === "month" || _vm.form.period === "between_months" ? [_c("div", { staticClass: "col-md-3 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Mes de")]), _c("el-date-picker", { attrs: { "type": "month", "value-format": "yyyy-MM", "format": "MM/yyyy", "clearable": false }, on: { "change": _vm.changeDisabledMonths }, model: { value: _vm.form.month_start, callback: function($$v) {
+    _vm.$set(_vm.form, "month_start", $$v);
+  }, expression: "form.month_start" } })], 1)] : _vm._e(), _vm.form.period === "between_months" ? [_c("div", { staticClass: "col-md-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Mes al")]), _c("el-date-picker", { attrs: { "type": "month", "picker-options": _vm.pickerOptionsMonths, "value-format": "yyyy-MM", "format": "MM/yyyy", "clearable": false }, model: { value: _vm.form.month_end, callback: function($$v) {
+    _vm.$set(_vm.form, "month_end", $$v);
+  }, expression: "form.month_end" } })], 1)] : _vm._e(), _vm.form.period === "date" || _vm.form.period === "between_dates" ? [_c("div", { staticClass: "col-md-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha del")]), _c("el-date-picker", { attrs: { "type": "date", "value-format": "yyyy-MM-dd", "format": "dd/MM/yyyy", "clearable": false }, on: { "change": _vm.changeDisabledDates }, model: { value: _vm.form.date_start, callback: function($$v) {
+    _vm.$set(_vm.form, "date_start", $$v);
+  }, expression: "form.date_start" } })], 1)] : _vm._e(), _vm.form.period === "between_dates" ? [_c("div", { staticClass: "col-md-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha al")]), _c("el-date-picker", { attrs: { "type": "date", "picker-options": _vm.pickerOptionsDates, "value-format": "yyyy-MM-dd", "format": "dd/MM/yyyy", "clearable": false }, model: { value: _vm.form.date_end, callback: function($$v) {
+    _vm.$set(_vm.form, "date_end", $$v);
+  }, expression: "form.date_end" } })], 1)] : _vm._e(), _c("div", { staticClass: "col-lg-7 col-md-7 col-md-7 col-sm-12", staticStyle: { "margin-top": "29px" } }, [_c("el-button", { staticClass: "me-2", attrs: { "type": "primary", "loading": _vm.loading_submit, "icon": "el-icon-search" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.getRecordsByFilter.apply(null, arguments);
+  } } }, [_vm._v("Buscar")]), _vm.records.length > 0 ? [_c("el-button", { attrs: { "type": "success" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickDownload("excel");
+  } } }, [_c("i", { staticClass: "fa fa-file-excel" }), _vm._v(" Exportar Excel")])] : _vm._e()], 2)], 2), _c("div", { staticClass: "row mt-1 mb-4" })]) : _vm._e(), _c("div", { staticClass: "col-md-12" }, [_c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.showLeftShadow, expression: "showLeftShadow" }], staticClass: "scroll-shadow shadow-left" }), _c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.showRightShadow, expression: "showRightShadow" }], staticClass: "scroll-shadow shadow-right" }), _c("div", { ref: "scrollContainer", staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_c("thead", [_vm._t("heading")], 2), _c("tbody", [_vm._l(_vm.records, function(row, index) {
+    return _vm._t("default", null, { "row": row, "index": _vm.customIndex(index) });
+  })], 2)]), _c("div", [_c("el-pagination", { attrs: { "layout": "total, prev, pager, next", "total": _vm.pagination.total, "current-page": _vm.pagination.current_page, "page-size": _vm.pagination.per_page }, on: { "current-change": _vm.getRecords, "update:currentPage": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  }, "update:current-page": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  } } })], 1)])])])]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const DataTable = __component__.exports;
+export {
+  DataTable as D
+};

@@ -1,1 +1,93 @@
-import{a as o,d as a,t as i,g as r,r as l,h as c}from"./functions-36dc29db.js";import{n as u}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const v="",d={name:"PointsDiscountPanel",mixins:[o],props:{form:{type:Object,required:!0},configuration:{type:Object,default:()=>({})},balance:{type:Number,default:0},allowRedeem:{type:Boolean,default:!0},currencySymbol:{type:String,default:"S/"},showBalance:{type:Boolean,default:!0},showEarned:{type:Boolean,default:!0}},data(){return{global_points:0}},computed:{enabled(){return!!(this.configuration&&this.configuration.enabled_point_system)},canRedeem(){return this.allowRedeem&&a(this.configuration)},redeemed(){return i(this.form.items)},balanceLabel(){return _.round(Number(this.balance||0),2)},hasEligibleRows(){return(this.form.items||[]).some(r)},maxPoints(){return this.maxRedeemablePoints(this.balance,this.configuration)},discount(){return _.round(_.sumBy(this.form.items||[],l),2)},earned(){const s=this.form.currency_type_id==="PEN"?1:Number(this.form.exchange_rate_sale)||1;return c(Number(this.form.total||0)*s,this.configuration)},warning(){if(this.redeemed<=0)return null;const s=this.validatePointsDiscount(this.balance,this.configuration);return s.success?null:s.message}},watch:{redeemed:{immediate:!0,handler(){this.syncFromRows()}}},methods:{syncFromRows(){this.global_points=this.redeemed},changeGlobal(s){const e=Math.max(0,Math.min(Math.floor(Number(s||0)),this.maxPoints));this.$emit("change",this.distributeGlobalPoints(e,this.configuration))}}};var m=function(){var e=this,t=e._self._c;return e.enabled?t("div",{staticClass:"points-discount"},[e.showBalance?t("p",{staticClass:"points-discount__row"},[e._v(" Puntos disponibles: "),t("b",[e._v(e._s(e.balanceLabel))])]):e._e(),e.canRedeem?[t("div",{staticClass:"points-discount__row"},[t("span",[e._v(" Canjear puntos "),t("small",{staticClass:"text-muted"},[e._v("(m\xE1x. "+e._s(e.maxPoints)+")")])]),t("el-input-number",{attrs:{disabled:e.maxPoints<=0,max:e.maxPoints,min:0,precision:0,step:1,"controls-position":"right",size:"mini"},on:{change:e.changeGlobal},model:{value:e.global_points,callback:function(n){e.global_points=n},expression:"global_points"}})],1),e.hasEligibleRows?e._e():t("small",{staticClass:"text-muted d-block"},[e._v(" Ning\xFAn producto de la venta permite descuento por puntos ")]),e.discount>0?t("p",{staticClass:"points-discount__row text-success"},[e._v(" Descuento por puntos: "),t("b",[e._v(e._s(e.currencySymbol)+" "+e._s(e.discount.toFixed(2)))])]):e._e(),e.warning?t("small",{staticClass:"text-danger d-block"},[e._v(e._s(e.warning))]):e._e()]:e.allowRedeem?t("small",{staticClass:"text-muted d-block"},[e._v(" Canje de puntos deshabilitado: configure cu\xE1ntos soles equivalen los puntos en Configuraci\xF3n \u2192 Sistema por puntos \u2192 Descuento por puntos ")]):t("small",{staticClass:"text-muted d-block"},[e._v(" Seleccione un cliente identificado para canjear puntos ")]),e.showEarned?t("p",{staticClass:"points-discount__row"},[e._v(" Puntos que ganar\xE1: "),t("b",[e._v(e._s(e.earned))])]):e._e()],2):e._e()},p=[],h=u(d,m,p,!1,null,"e303acfe",null,null);const b=h.exports;export{b as P};
+import { a as pointsDiscountFunctions, d as pointsDiscountEnabled, t as totalRedeemedPoints, g as isPointsEligibleRow, r as rowPointsDiscount, h as earnedPoints } from "./functions-36dc29db.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const PointsDiscountPanel_vue_vue_type_style_index_0_scoped_e303acfe_lang = "";
+const _sfc_main = {
+  name: "PointsDiscountPanel",
+  mixins: [pointsDiscountFunctions],
+  props: {
+    form: { type: Object, required: true },
+    configuration: { type: Object, default: () => ({}) },
+    balance: { type: Number, default: 0 },
+    allowRedeem: { type: Boolean, default: true },
+    currencySymbol: { type: String, default: "S/" },
+    showBalance: { type: Boolean, default: true },
+    showEarned: { type: Boolean, default: true }
+  },
+  data() {
+    return {
+      global_points: 0
+    };
+  },
+  computed: {
+    enabled() {
+      return !!(this.configuration && this.configuration.enabled_point_system);
+    },
+    canRedeem() {
+      return this.allowRedeem && pointsDiscountEnabled(this.configuration);
+    },
+    redeemed() {
+      return totalRedeemedPoints(this.form.items);
+    },
+    balanceLabel() {
+      return _.round(Number(this.balance || 0), 2);
+    },
+    hasEligibleRows() {
+      return (this.form.items || []).some(isPointsEligibleRow);
+    },
+    maxPoints() {
+      return this.maxRedeemablePoints(this.balance, this.configuration);
+    },
+    discount() {
+      return _.round(_.sumBy(this.form.items || [], rowPointsDiscount), 2);
+    },
+    earned() {
+      const rate = this.form.currency_type_id === "PEN" ? 1 : Number(this.form.exchange_rate_sale) || 1;
+      return earnedPoints(Number(this.form.total || 0) * rate, this.configuration);
+    },
+    warning() {
+      if (this.redeemed <= 0)
+        return null;
+      const result = this.validatePointsDiscount(this.balance, this.configuration);
+      return result.success ? null : result.message;
+    }
+  },
+  watch: {
+    // si la venta cambia por fuera (fila eliminada, cliente nuevo) el panel refleja las filas
+    redeemed: {
+      immediate: true,
+      handler() {
+        this.syncFromRows();
+      }
+    }
+  },
+  methods: {
+    syncFromRows() {
+      this.global_points = this.redeemed;
+    },
+    changeGlobal(value) {
+      const points = Math.max(0, Math.min(Math.floor(Number(value || 0)), this.maxPoints));
+      this.$emit("change", this.distributeGlobalPoints(points, this.configuration));
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _vm.enabled ? _c("div", { staticClass: "points-discount" }, [_vm.showBalance ? _c("p", { staticClass: "points-discount__row" }, [_vm._v(" Puntos disponibles: "), _c("b", [_vm._v(_vm._s(_vm.balanceLabel))])]) : _vm._e(), _vm.canRedeem ? [_c("div", { staticClass: "points-discount__row" }, [_c("span", [_vm._v(" Canjear puntos "), _c("small", { staticClass: "text-muted" }, [_vm._v("(máx. " + _vm._s(_vm.maxPoints) + ")")])]), _c("el-input-number", { attrs: { "disabled": _vm.maxPoints <= 0, "max": _vm.maxPoints, "min": 0, "precision": 0, "step": 1, "controls-position": "right", "size": "mini" }, on: { "change": _vm.changeGlobal }, model: { value: _vm.global_points, callback: function($$v) {
+    _vm.global_points = $$v;
+  }, expression: "global_points" } })], 1), !_vm.hasEligibleRows ? _c("small", { staticClass: "text-muted d-block" }, [_vm._v(" Ningún producto de la venta permite descuento por puntos ")]) : _vm._e(), _vm.discount > 0 ? _c("p", { staticClass: "points-discount__row text-success" }, [_vm._v(" Descuento por puntos: "), _c("b", [_vm._v(_vm._s(_vm.currencySymbol) + " " + _vm._s(_vm.discount.toFixed(2)))])]) : _vm._e(), _vm.warning ? _c("small", { staticClass: "text-danger d-block" }, [_vm._v(_vm._s(_vm.warning))]) : _vm._e()] : !_vm.allowRedeem ? _c("small", { staticClass: "text-muted d-block" }, [_vm._v(" Seleccione un cliente identificado para canjear puntos ")]) : _c("small", { staticClass: "text-muted d-block" }, [_vm._v(" Canje de puntos deshabilitado: configure cuántos soles equivalen los puntos en Configuración → Sistema por puntos → Descuento por puntos ")]), _vm.showEarned ? _c("p", { staticClass: "points-discount__row" }, [_vm._v(" Puntos que ganará: "), _c("b", [_vm._v(_vm._s(_vm.earned))])]) : _vm._e()], 2) : _vm._e();
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "e303acfe",
+  null,
+  null
+);
+const PointsDiscountPanel = __component__.exports;
+export {
+  PointsDiscountPanel as P
+};

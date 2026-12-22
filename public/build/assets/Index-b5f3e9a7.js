@@ -1,1 +1,147 @@
-import{m as r,a as i}from"./vue-clipboard-4d1accef.js";import{h as s}from"./index-9013fab9.js";import{q as n}from"./base-f17dfd72.js";import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";const d={props:{configuration:{}},components:{},computed:{...r(["config"])},data(){return{items:[],total:0,loading:!1,form:{period:"month",user_type:null,user_id:[]},pickerOptionsDates:{disabledDate:o=>(o=s(o).format("YYYY-MM-DD"),this.form.date_start>o)},pickerOptionsMonths:{disabledDate:o=>(o=s(o).format("YYYY-MM"),this.form.month_start>o)},basePath:"/documentary-procedure/stadistic"}},created(){this.$store.commit("setConfiguration",this.configuration),this.loadConfiguration()},mounted(){},methods:{...i(["loadWorkers","loadConfiguration","loadStatusDocumentary"]),onFilter(){this.loading=!0,this.items=[],this.total=0,this.$http.post(this.basePath,this.form).then(o=>{this.items=o.data.statistic,this.total=o.data.total}).finally(()=>{this.loading=!1})},changePeriod(){this.form.period==="month"&&(this.form.month_start=s().format("YYYY-MM"),this.form.month_end=s().format("YYYY-MM")),this.form.period==="between_months"&&(this.form.month_start=s().startOf("year").format("YYYY-MM"),this.form.month_end=s().endOf("year").format("YYYY-MM")),this.form.period==="date"&&(this.form.date_start=s().format("YYYY-MM-DD"),this.form.date_end=s().format("YYYY-MM-DD")),this.form.period==="between_dates"&&(this.form.date_start=s().startOf("month").format("YYYY-MM-DD"),this.form.date_end=s().endOf("month").format("YYYY-MM-DD"))},changeDisabledDates(){this.form.date_end<this.form.date_start&&(this.form.date_end=this.form.date_start)},changeDisabledMonths(){this.form.month_end<this.form.month_start&&(this.form.month_end=this.form.month_start)},clickDownload(o){let t=n.stringify({...this.form});delete t.user_id,delete t.document_type_id,window.open(`${this.basePath}/${o}/?${t}&user_id=${JSON.stringify(this.form.user_id)}`,"_blank")}}};var m=function(){var t=this,e=t._self._c;return e("div",[e("div",{staticClass:"page-header pe-0"},[e("h2",[e("a",{attrs:{href:"/documentary-procedure/stadistic"}},[e("svg",{staticClass:"feather feather-folder",staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{d:"M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"}})])])]),t._m(0),t._m(1)]),e("div",{staticClass:"card tab-content-default row-new mb-0"},[e("div",{staticClass:"card-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-3 form-modern"},[e("label",{staticClass:"control-label"},[t._v("Periodo")]),e("el-select",{on:{change:t.changePeriod},model:{value:t.form.period,callback:function(a){t.$set(t.form,"period",a)},expression:"form.period"}},[e("el-option",{key:"month",attrs:{label:"Por mes",value:"month"}}),e("el-option",{key:"between_months",attrs:{label:"Entre meses",value:"between_months"}}),e("el-option",{key:"date",attrs:{label:"Por fecha",value:"date"}}),e("el-option",{key:"between_dates",attrs:{label:"Entre fechas",value:"between_dates"}})],1)],1),t.form.period==="month"||t.form.period==="between_months"?[e("div",{staticClass:"col-md-3 form-modern"},[e("label",{staticClass:"control-label"},[t._v("Mes de")]),e("el-date-picker",{attrs:{clearable:!1,format:"MM/yyyy",type:"month","value-format":"yyyy-MM"},on:{change:t.changeDisabledMonths},model:{value:t.form.month_start,callback:function(a){t.$set(t.form,"month_start",a)},expression:"form.month_start"}})],1)]:t._e(),t.form.period==="between_months"?[e("div",{staticClass:"col-md-3"},[e("label",{staticClass:"control-label"},[t._v("Mes al")]),e("el-date-picker",{attrs:{clearable:!1,"picker-options":t.pickerOptionsMonths,format:"MM/yyyy",type:"month","value-format":"yyyy-MM"},model:{value:t.form.month_end,callback:function(a){t.$set(t.form,"month_end",a)},expression:"form.month_end"}})],1)]:t._e(),t.form.period==="date"||t.form.period==="between_dates"?[e("div",{staticClass:"col-md-3"},[e("label",{staticClass:"control-label"},[t._v("Fecha del")]),e("el-date-picker",{attrs:{clearable:!1,format:"dd/MM/yyyy",type:"date","value-format":"yyyy-MM-dd"},on:{change:t.changeDisabledDates},model:{value:t.form.date_start,callback:function(a){t.$set(t.form,"date_start",a)},expression:"form.date_start"}})],1)]:t._e(),t.form.period==="between_dates"?[e("div",{staticClass:"col-md-3"},[e("label",{staticClass:"control-label"},[t._v("Fecha al")]),e("el-date-picker",{attrs:{clearable:!1,"picker-options":t.pickerOptionsDates,format:"dd/MM/yyyy",type:"date","value-format":"yyyy-MM-dd"},model:{value:t.form.date_end,callback:function(a){t.$set(t.form,"date_end",a)},expression:"form.date_end"}})],1)]:t._e(),e("div",{staticClass:"col-12 mt-3",staticStyle:{"margin-top":"29px"}},[e("el-button",{staticClass:"me-2",attrs:{loading:t.loading,icon:"el-icon-search",type:"primary"},on:{click:function(a){return a.preventDefault(),t.onFilter.apply(null,arguments)}}},[t._v(" Buscar ")]),t.total>0?e("el-button",{attrs:{icon:"el-icon-tickets",type:"danger"},on:{click:function(a){return a.preventDefault(),t.clickDownload("pdf")}}},[t._v(" Exportar PDF ")]):t._e()],1)],2),e("div",{staticClass:"table-responsive"},[e("table",{staticClass:"table"},[e("tbody",[e("tr",t._l(t.items,function(a,_){return e("td",[e("table",{staticClass:"table"},[e("thead",[e("tr",[e("th",[t._v(t._s(a.month))])])]),e("tr",[e("td",[t._v("Total: "+t._s(a.total))])]),e("tr",[e("td",[t._v("Completados: "+t._s(a.complete))])]),e("tr",[e("td",[t._v("En Proceso: "+t._s(a.process))])]),e("tr",[e("td",[t._v("Porcentaje tramitado: "+t._s(t._f("toDecimals")(a.complete*100/a.total))+" ")])])])])}),0)])])])])])])},c=[function(){var o=this,t=o._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[o._v(" Estad\xEDsticas de Tr\xE1mites ")])])])},function(){var o=this,t=o._self._c;return t("div",{staticClass:"right-wrapper pull-right"},[t("div",{staticClass:"btn-group flex-wrap"})])}],f=l(d,m,c,!1,null,null,null,null);const h=f.exports;export{h as default};
+import { m as mapState, a as mapActions } from "./vue-clipboard-4d1accef.js";
+import { h as hooks } from "./index-9013fab9.js";
+import { q as queryString } from "./base-f17dfd72.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+const _sfc_main = {
+  props: {
+    configuration: {}
+  },
+  components: {
+    // ModalAddEdit,
+  },
+  computed: {
+    ...mapState([
+      "config"
+    ])
+  },
+  data() {
+    return {
+      items: [],
+      total: 0,
+      loading: false,
+      form: {
+        period: "month",
+        user_type: null,
+        user_id: []
+      },
+      pickerOptionsDates: {
+        disabledDate: (time) => {
+          time = hooks(time).format("YYYY-MM-DD");
+          return this.form.date_start > time;
+        }
+      },
+      pickerOptionsMonths: {
+        disabledDate: (time) => {
+          time = hooks(time).format("YYYY-MM");
+          return this.form.month_start > time;
+        }
+      },
+      basePath: "/documentary-procedure/stadistic"
+    };
+  },
+  created() {
+    this.$store.commit("setConfiguration", this.configuration);
+    this.loadConfiguration();
+  },
+  mounted() {
+  },
+  methods: {
+    ...mapActions([
+      "loadWorkers",
+      "loadConfiguration",
+      "loadStatusDocumentary"
+    ]),
+    onFilter() {
+      this.loading = true;
+      this.items = [];
+      this.total = 0;
+      this.$http.post(this.basePath, this.form).then((response) => {
+        this.items = response.data.statistic;
+        this.total = response.data.total;
+      }).finally(() => {
+        this.loading = false;
+      });
+    },
+    changePeriod() {
+      if (this.form.period === "month") {
+        this.form.month_start = hooks().format("YYYY-MM");
+        this.form.month_end = hooks().format("YYYY-MM");
+      }
+      if (this.form.period === "between_months") {
+        this.form.month_start = hooks().startOf("year").format("YYYY-MM");
+        this.form.month_end = hooks().endOf("year").format("YYYY-MM");
+      }
+      if (this.form.period === "date") {
+        this.form.date_start = hooks().format("YYYY-MM-DD");
+        this.form.date_end = hooks().format("YYYY-MM-DD");
+      }
+      if (this.form.period === "between_dates") {
+        this.form.date_start = hooks().startOf("month").format("YYYY-MM-DD");
+        this.form.date_end = hooks().endOf("month").format("YYYY-MM-DD");
+      }
+    },
+    changeDisabledDates() {
+      if (this.form.date_end < this.form.date_start) {
+        this.form.date_end = this.form.date_start;
+      }
+    },
+    changeDisabledMonths() {
+      if (this.form.month_end < this.form.month_start) {
+        this.form.month_end = this.form.month_start;
+      }
+    },
+    clickDownload(type) {
+      let query = queryString.stringify({
+        ...this.form
+      });
+      delete query.user_id;
+      delete query.document_type_id;
+      window.open(`${this.basePath}/${type}/?${query}&user_id=${JSON.stringify(this.form.user_id)}`, "_blank");
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/documentary-procedure/stadistic" } }, [_c("svg", { staticClass: "feather feather-folder", staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "d": "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" } })])])]), _vm._m(0), _vm._m(1)]), _c("div", { staticClass: "card tab-content-default row-new mb-0" }, [_c("div", { staticClass: "card-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-3 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Periodo")]), _c("el-select", { on: { "change": _vm.changePeriod }, model: { value: _vm.form.period, callback: function($$v) {
+    _vm.$set(_vm.form, "period", $$v);
+  }, expression: "form.period" } }, [_c("el-option", { key: "month", attrs: { "label": "Por mes", "value": "month" } }), _c("el-option", { key: "between_months", attrs: { "label": "Entre meses", "value": "between_months" } }), _c("el-option", { key: "date", attrs: { "label": "Por fecha", "value": "date" } }), _c("el-option", { key: "between_dates", attrs: { "label": "Entre fechas", "value": "between_dates" } })], 1)], 1), _vm.form.period === "month" || _vm.form.period === "between_months" ? [_c("div", { staticClass: "col-md-3 form-modern" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Mes de")]), _c("el-date-picker", { attrs: { "clearable": false, "format": "MM/yyyy", "type": "month", "value-format": "yyyy-MM" }, on: { "change": _vm.changeDisabledMonths }, model: { value: _vm.form.month_start, callback: function($$v) {
+    _vm.$set(_vm.form, "month_start", $$v);
+  }, expression: "form.month_start" } })], 1)] : _vm._e(), _vm.form.period === "between_months" ? [_c("div", { staticClass: "col-md-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Mes al")]), _c("el-date-picker", { attrs: { "clearable": false, "picker-options": _vm.pickerOptionsMonths, "format": "MM/yyyy", "type": "month", "value-format": "yyyy-MM" }, model: { value: _vm.form.month_end, callback: function($$v) {
+    _vm.$set(_vm.form, "month_end", $$v);
+  }, expression: "form.month_end" } })], 1)] : _vm._e(), _vm.form.period === "date" || _vm.form.period === "between_dates" ? [_c("div", { staticClass: "col-md-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha del")]), _c("el-date-picker", { attrs: { "clearable": false, "format": "dd/MM/yyyy", "type": "date", "value-format": "yyyy-MM-dd" }, on: { "change": _vm.changeDisabledDates }, model: { value: _vm.form.date_start, callback: function($$v) {
+    _vm.$set(_vm.form, "date_start", $$v);
+  }, expression: "form.date_start" } })], 1)] : _vm._e(), _vm.form.period === "between_dates" ? [_c("div", { staticClass: "col-md-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha al")]), _c("el-date-picker", { attrs: { "clearable": false, "picker-options": _vm.pickerOptionsDates, "format": "dd/MM/yyyy", "type": "date", "value-format": "yyyy-MM-dd" }, model: { value: _vm.form.date_end, callback: function($$v) {
+    _vm.$set(_vm.form, "date_end", $$v);
+  }, expression: "form.date_end" } })], 1)] : _vm._e(), _c("div", { staticClass: "col-12 mt-3", staticStyle: { "margin-top": "29px" } }, [_c("el-button", { staticClass: "me-2", attrs: { "loading": _vm.loading, "icon": "el-icon-search", "type": "primary" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.onFilter.apply(null, arguments);
+  } } }, [_vm._v(" Buscar ")]), _vm.total > 0 ? _c("el-button", { attrs: { "icon": "el-icon-tickets", "type": "danger" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickDownload("pdf");
+  } } }, [_vm._v(" Exportar PDF ")]) : _vm._e()], 1)], 2), _c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_c("tbody", [_c("tr", _vm._l(_vm.items, function(item, index) {
+    return _c("td", [_c("table", { staticClass: "table" }, [_c("thead", [_c("tr", [_c("th", [_vm._v(_vm._s(item.month))])])]), _c("tr", [_c("td", [_vm._v("Total: " + _vm._s(item.total))])]), _c("tr", [_c("td", [_vm._v("Completados: " + _vm._s(item.complete))])]), _c("tr", [_c("td", [_vm._v("En Proceso: " + _vm._s(item.process))])]), _c("tr", [_c("td", [_vm._v("Porcentaje tramitado: " + _vm._s(_vm._f("toDecimals")(item.complete * 100 / item.total)) + " ")])])])]);
+  }), 0)])])])])])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(" Estadísticas de Trámites ")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "right-wrapper pull-right" }, [_c("div", { staticClass: "btn-group flex-wrap" })]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const Index = __component__.exports;
+export {
+  Index as default
+};

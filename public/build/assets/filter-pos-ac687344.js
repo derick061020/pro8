@@ -1,1 +1,184 @@
-import{D as r}from"./Datatable-51cfc2a9.js";import{d as i}from"./deletable-6ac5d5f2.js";import{C as c,a as l}from"./options-34a23dd0.js";import{n as d}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./search-debounce-e1e33ec1.js";import"./vue-clipboard-4d1accef.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";import"./index-9013fab9.js";import"./base-f17dfd72.js";const p={mixins:[i],components:{DataTable:r,CashForm:c,CashOptions:l},props:["typeUser"],data(){return{showDialog:!1,showDialogOptions:!1,open_cash:!0,resource:"restaurant/cash",recordId:null,cash:null}},async created(){},methods:{clickOptions(a){this.showDialogOptions=!0,this.recordId=a},clickDownloadReport(a,t,e=80){t=="ticket"?window.open(`/cash/report-${t}/${a}/${e}`,"_blank"):window.open(`/cash/report-${t}/${a}`,"_blank")},clickDownload(a){window.open(`/${this.resource}/report/${a}`,"_blank")},clickDownloadIncomeSummary(a){window.open(`/cash/report/income-summary/${a}`,"_blank")},clickCreate(a=null){this.recordId=a,this.showDialog=!0},clickCloseCash(a){this.recordId=a;const t=this.$createElement;this.$msgbox({title:"Cerrar caja chica POS",type:"warning",message:t("p",null,[t("p",{style:"text-align: justify; font-size:15px"},"\xBFEst\xE1 seguro de cerrar la caja?")]),showCancelButton:!0,confirmButtonText:"Cerrar",cancelButtonText:"Cancelar",beforeClose:(e,o,s)=>{e==="confirm"?this.createRegister(o,s):s()}}).then(e=>{}).catch(e=>{})},createRegister(a,t){a.confirmButtonLoading=!0,a.confirmButtonText="Cerrando caja...",this.$http.get(`/${this.resource}/close/${this.recordId}`).then(e=>{e.data.success?(this.$eventHub.$emit("reloadData"),this.open_cash=!0,this.$message.success(e.data.message)):console.log(e)}).catch(e=>{console.log(e)}).then(()=>{a.confirmButtonLoading=!1,a.confirmButtonText="Iniciar prueba",t()})},clickOpenPos(){window.open("/pos")},clickDelete(a){this.destroy(`/${this.resource}/${a}`).then(()=>this.$eventHub.$emit("reloadData"))},clickDownloadGeneral(){window.open(`/${this.resource}/report`,"_blank")},clickDownloadProducts(a,t){if(t=="excel"){window.open(`/${this.resource}/report/products-excel/${a}`,"_blank");return}window.open(`/${this.resource}/report/products/${a}`,"_blank")}}};var u=function(){var t=this,e=t._self._c;return e("div",[e("div",{staticClass:"page-header pr-0"},[t._m(0),t._m(1),e("div",{staticClass:"right-wrapper pull-right"},[t.open_cash?[e("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",attrs:{type:"button"},on:{click:function(o){return o.preventDefault(),t.clickDownloadGeneral()}}},[e("i",{staticClass:"fas fa-shopping-cart"}),t._v(" Reporte general")])]:t._e()],2)]),e("div",{staticClass:"card mb-0"},[t._m(2),e("div",{staticClass:"card-body"},[e("data-table",{attrs:{resource:t.resource,reference:"pos"},scopedSlots:t._u([{key:"default",fn:function({index:o,row:s}){return e("tr",{},[e("td",[t._v(t._s(o))]),e("td",[t._v(t._s(s.user))]),e("td",{staticClass:"text-center"},[t._v(t._s(s.opening))]),e("td",{staticClass:"text-center"},[t._v(t._s(s.closed))]),e("td",[t._v(t._s(s.beginning_balance))]),e("td",[t._v(t._s(s.final_balance))]),e("td",[t._v(t._s(s.state_description))]),e("td",{staticClass:"text-center"},[e("div",{staticClass:"btn-group flex-wrap dropdown"},[e("button",{staticClass:"btn btn-xs btn-primary btn-shad btn-shad-text dropdown-toggle",attrs:{type:"button","data-bs-toggle":"dropdown","aria-expanded":"false"}},[t._v("Reporte "),e("span",{staticClass:"caret"})]),e("div",{staticClass:"dropdown-menu",staticStyle:{position:"absolute","will-change":"transform",top:"0px",left:"0px",transform:"translate3d(0px, 42px, 0px)"},attrs:{role:"menu","x-placement":"bottom-start"}},[e("a",{staticClass:"dropdown-item text-1",attrs:{href:"#"},on:{click:function(n){return n.preventDefault(),t.clickDownloadReport(s.id,"a4")}}},[t._v("PDF A4")]),e("a",{staticClass:"dropdown-item text-1",attrs:{href:"#"},on:{click:function(n){return n.preventDefault(),t.clickDownloadReport(s.id,"ticket")}}},[t._v("PDF Ticket")]),e("a",{staticClass:"dropdown-item text-1",attrs:{href:"#"},on:{click:function(n){return n.preventDefault(),t.clickDownloadReport(s.id,"ticket","58")}}},[t._v("PDF Ticket 58")]),e("a",{staticClass:"dropdown-item text-1",attrs:{href:"#"},on:{click:function(n){return n.preventDefault(),t.clickDownloadReport(s.id,"excel")}}},[t._v("Excel")])])]),e("div",{staticClass:"btn-group flex-wrap"},[e("button",{staticClass:"btn btn-xs btn-primary btn-shad btn-shad-text dropdown-toggle",attrs:{type:"button","data-toggle":"dropdown","aria-expanded":"false"}},[t._v("Reporte Productos "),e("span",{staticClass:"caret"})]),e("div",{staticClass:"dropdown-menu",staticStyle:{position:"absolute","will-change":"transform",top:"0px",left:"0px",transform:"translate3d(0px, 42px, 0px)"},attrs:{role:"menu","x-placement":"bottom-start"}},[e("a",{staticClass:"dropdown-item text-1",attrs:{href:"#"},on:{click:function(n){return n.preventDefault(),t.clickDownloadProducts(s.id,"pdf")}}},[t._v("PDF")]),e("a",{staticClass:"dropdown-item text-1",attrs:{href:"#"},on:{click:function(n){return n.preventDefault(),t.clickDownloadProducts(s.id,"excel")}}},[t._v("Excel")])])]),e("button",{staticClass:"btn btn-xs btn-success btn-shad btn-shad-text",attrs:{type:"button"},on:{click:function(n){return n.preventDefault(),t.clickDownloadIncomeSummary(s.id)}}},[t._v("R. Ingreso")]),s.state?[e("button",{staticClass:"btn btn-xs btn-warning btn-shad btn-shad-text me-1",attrs:{type:"button"},on:{click:function(n){return n.preventDefault(),t.clickCloseCash(s.id)}}},[t._v("Cerrar caja")]),t.typeUser==="admin"?e("button",{staticClass:"btn btn-xs btn-info btn-shad btn-shad-text me-1",attrs:{type:"button"},on:{click:function(n){return n.preventDefault(),t.clickCreate(s.id)}}},[t._v("Editar")]):t._e(),t.typeUser==="admin"?e("button",{staticClass:"btn btn-xs btn-danger btn-shad btn-shad-text me-1",attrs:{type:"button"},on:{click:function(n){return n.preventDefault(),t.clickDelete(s.id)}}},[t._v("Eliminar")]):t._e()]:t._e(),e("button",{staticClass:"btn btn-xs btn-info btn-shad btn-shad-text",attrs:{type:"button"},on:{click:function(n){return n.preventDefault(),t.clickOptions(s.id)}}},[t._v("C. Electr\xF3nico")])],2)])}}])},[e("tr",{attrs:{slot:"heading"},slot:"heading"},[e("th",[t._v("#")]),e("th",[t._v("Vendedor")]),e("th",{staticClass:"text-center"},[t._v("Apertura")]),e("th",{staticClass:"text-center"},[t._v("Cierre")]),e("th",[t._v("Saldo inicial")]),e("th",[t._v("Saldo final")]),e("th",[t._v("Estado")]),e("th",{staticClass:"text-center"},[t._v("Acciones")])]),e("tr")])],1)]),e("cash-form",{attrs:{showDialog:t.showDialog,typeUser:t.typeUser,recordId:t.recordId},on:{"update:showDialog":function(o){t.showDialog=o},"update:show-dialog":function(o){t.showDialog=o}}}),e("cash-options",{attrs:{showDialog:t.showDialogOptions,recordId:t.recordId},on:{"update:showDialog":function(o){t.showDialogOptions=o},"update:show-dialog":function(o){t.showDialogOptions=o}}})],1)},h=[function(){var a=this,t=a._self._c;return t("h2",[t("a",{attrs:{href:"/dashboard"}},[t("i",{staticClass:"fas fa-tachometer-alt"})])])},function(){var a=this,t=a._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[a._v("Cajas Restaurant")])])])},function(){var a=this,t=a._self._c;return t("div",{staticClass:"card-header bg-info"},[t("h3",{staticClass:"my-0"},[a._v("Listado de cajas")])])}],f=d(p,u,h,!1,null,null,null,null);const b=f.exports;export{b as default};
+import { D as DataTable } from "./Datatable-51cfc2a9.js";
+import { d as deletable } from "./deletable-6ac5d5f2.js";
+import { C as CashForm, a as CashOptions } from "./options-34a23dd0.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./search-debounce-e1e33ec1.js";
+import "./vue-clipboard-4d1accef.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+import "./index-9013fab9.js";
+import "./base-f17dfd72.js";
+const _sfc_main = {
+  mixins: [deletable],
+  components: { DataTable, CashForm, CashOptions },
+  props: ["typeUser"],
+  data() {
+    return {
+      showDialog: false,
+      showDialogOptions: false,
+      open_cash: true,
+      resource: "restaurant/cash",
+      recordId: null,
+      cash: null
+    };
+  },
+  async created() {
+  },
+  methods: {
+    clickOptions(recordId) {
+      this.showDialogOptions = true;
+      this.recordId = recordId;
+    },
+    clickDownloadReport(id, template, mm = 80) {
+      if (template == "ticket") {
+        window.open(`/cash/report-${template}/${id}/${mm}`, "_blank");
+      } else {
+        window.open(`/cash/report-${template}/${id}`, "_blank");
+      }
+    },
+    clickDownload(id) {
+      window.open(`/${this.resource}/report/${id}`, "_blank");
+    },
+    clickDownloadIncomeSummary(id) {
+      window.open(`/cash/report/income-summary/${id}`, "_blank");
+    },
+    clickCreate(recordId = null) {
+      this.recordId = recordId;
+      this.showDialog = true;
+    },
+    clickCloseCash(recordId) {
+      this.recordId = recordId;
+      const h = this.$createElement;
+      this.$msgbox({
+        title: "Cerrar caja chica POS",
+        type: "warning",
+        message: h("p", null, [
+          h("p", { style: "text-align: justify; font-size:15px" }, "¿Está seguro de cerrar la caja?")
+        ]),
+        showCancelButton: true,
+        confirmButtonText: "Cerrar",
+        cancelButtonText: "Cancelar",
+        beforeClose: (action, instance, done) => {
+          if (action === "confirm") {
+            this.createRegister(instance, done);
+          } else {
+            done();
+          }
+        }
+      }).then((action) => {
+      }).catch((action) => {
+      });
+    },
+    createRegister(instance, done) {
+      instance.confirmButtonLoading = true;
+      instance.confirmButtonText = "Cerrando caja...";
+      this.$http.get(`/${this.resource}/close/${this.recordId}`).then((response) => {
+        if (response.data.success) {
+          this.$eventHub.$emit("reloadData");
+          this.open_cash = true;
+          this.$message.success(response.data.message);
+        } else {
+          console.log(response);
+        }
+      }).catch((error) => {
+        console.log(error);
+      }).then(() => {
+        instance.confirmButtonLoading = false;
+        instance.confirmButtonText = "Iniciar prueba";
+        done();
+      });
+    },
+    clickOpenPos() {
+      window.open("/pos");
+    },
+    clickDelete(id) {
+      this.destroy(`/${this.resource}/${id}`).then(
+        () => this.$eventHub.$emit("reloadData")
+      );
+    },
+    clickDownloadGeneral() {
+      window.open(`/${this.resource}/report`, "_blank");
+    },
+    clickDownloadProducts(id, type) {
+      if (type == "excel") {
+        window.open(`/${this.resource}/report/products-excel/${id}`, "_blank");
+        return;
+      }
+      window.open(`/${this.resource}/report/products/${id}`, "_blank");
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pr-0" }, [_vm._m(0), _vm._m(1), _c("div", { staticClass: "right-wrapper pull-right" }, [_vm.open_cash ? [_c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickDownloadGeneral();
+  } } }, [_c("i", { staticClass: "fas fa-shopping-cart" }), _vm._v(" Reporte general")])] : _vm._e()], 2)]), _c("div", { staticClass: "card mb-0" }, [_vm._m(2), _c("div", { staticClass: "card-body" }, [_c("data-table", { attrs: { "resource": _vm.resource, "reference": "pos" }, scopedSlots: _vm._u([{ key: "default", fn: function({ index, row }) {
+    return _c("tr", {}, [_c("td", [_vm._v(_vm._s(index))]), _c("td", [_vm._v(_vm._s(row.user))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(row.opening))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(row.closed))]), _c("td", [_vm._v(_vm._s(row.beginning_balance))]), _c("td", [_vm._v(_vm._s(row.final_balance))]), _c("td", [_vm._v(_vm._s(row.state_description))]), _c("td", { staticClass: "text-center" }, [_c("div", { staticClass: "btn-group flex-wrap dropdown" }, [_c("button", { staticClass: "btn btn-xs btn-primary btn-shad btn-shad-text dropdown-toggle", attrs: { "type": "button", "data-bs-toggle": "dropdown", "aria-expanded": "false" } }, [_vm._v("Reporte "), _c("span", { staticClass: "caret" })]), _c("div", { staticClass: "dropdown-menu", staticStyle: { "position": "absolute", "will-change": "transform", "top": "0px", "left": "0px", "transform": "translate3d(0px, 42px, 0px)" }, attrs: { "role": "menu", "x-placement": "bottom-start" } }, [_c("a", { staticClass: "dropdown-item text-1", attrs: { "href": "#" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDownloadReport(row.id, "a4");
+    } } }, [_vm._v("PDF A4")]), _c("a", { staticClass: "dropdown-item text-1", attrs: { "href": "#" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDownloadReport(row.id, "ticket");
+    } } }, [_vm._v("PDF Ticket")]), _c("a", { staticClass: "dropdown-item text-1", attrs: { "href": "#" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDownloadReport(row.id, "ticket", "58");
+    } } }, [_vm._v("PDF Ticket 58")]), _c("a", { staticClass: "dropdown-item text-1", attrs: { "href": "#" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDownloadReport(row.id, "excel");
+    } } }, [_vm._v("Excel")])])]), _c("div", { staticClass: "btn-group flex-wrap" }, [_c("button", { staticClass: "btn btn-xs btn-primary btn-shad btn-shad-text dropdown-toggle", attrs: { "type": "button", "data-toggle": "dropdown", "aria-expanded": "false" } }, [_vm._v("Reporte Productos "), _c("span", { staticClass: "caret" })]), _c("div", { staticClass: "dropdown-menu", staticStyle: { "position": "absolute", "will-change": "transform", "top": "0px", "left": "0px", "transform": "translate3d(0px, 42px, 0px)" }, attrs: { "role": "menu", "x-placement": "bottom-start" } }, [_c("a", { staticClass: "dropdown-item text-1", attrs: { "href": "#" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDownloadProducts(row.id, "pdf");
+    } } }, [_vm._v("PDF")]), _c("a", { staticClass: "dropdown-item text-1", attrs: { "href": "#" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDownloadProducts(row.id, "excel");
+    } } }, [_vm._v("Excel")])])]), _c("button", { staticClass: "btn btn-xs btn-success btn-shad btn-shad-text", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDownloadIncomeSummary(row.id);
+    } } }, [_vm._v("R. Ingreso")]), row.state ? [_c("button", { staticClass: "btn btn-xs btn-warning btn-shad btn-shad-text me-1", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCloseCash(row.id);
+    } } }, [_vm._v("Cerrar caja")]), _vm.typeUser === "admin" ? _c("button", { staticClass: "btn btn-xs btn-info btn-shad btn-shad-text me-1", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCreate(row.id);
+    } } }, [_vm._v("Editar")]) : _vm._e(), _vm.typeUser === "admin" ? _c("button", { staticClass: "btn btn-xs btn-danger btn-shad btn-shad-text me-1", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDelete(row.id);
+    } } }, [_vm._v("Eliminar")]) : _vm._e()] : _vm._e(), _c("button", { staticClass: "btn btn-xs btn-info btn-shad btn-shad-text", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickOptions(row.id);
+    } } }, [_vm._v("C. Electrónico")])], 2)]);
+  } }]) }, [_c("tr", { attrs: { "slot": "heading" }, slot: "heading" }, [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Vendedor")]), _c("th", { staticClass: "text-center" }, [_vm._v("Apertura")]), _c("th", { staticClass: "text-center" }, [_vm._v("Cierre")]), _c("th", [_vm._v("Saldo inicial")]), _c("th", [_vm._v("Saldo final")]), _c("th", [_vm._v("Estado")]), _c("th", { staticClass: "text-center" }, [_vm._v("Acciones")])]), _c("tr")])], 1)]), _c("cash-form", { attrs: { "showDialog": _vm.showDialog, "typeUser": _vm.typeUser, "recordId": _vm.recordId }, on: { "update:showDialog": function($event) {
+    _vm.showDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialog = $event;
+  } } }), _c("cash-options", { attrs: { "showDialog": _vm.showDialogOptions, "recordId": _vm.recordId }, on: { "update:showDialog": function($event) {
+    _vm.showDialogOptions = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogOptions = $event;
+  } } })], 1);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("h2", [_c("a", { attrs: { "href": "/dashboard" } }, [_c("i", { staticClass: "fas fa-tachometer-alt" })])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Cajas Restaurant")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "card-header bg-info" }, [_c("h3", { staticClass: "my-0" }, [_vm._v("Listado de cajas")])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const filterPos = __component__.exports;
+export {
+  filterPos as default
+};

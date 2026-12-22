@@ -1,2 +1,1509 @@
-import{s as w}from"./search-debounce-e1e33ec1.js";import{n as r}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import{c as y}from"./column-visibility-8b525c63.js";import"./vue-clipboard-4d1accef.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";import"./index-9013fab9.js";const gt="",ft="",k={props:{showDialog:{type:Boolean,default:!1}},data(){return{statuses:[],activePanel:null,newDescription:"",storing:!1,saving:null,users:[],draggedId:null,originalStatuses:null,dropped:!1,colorPalette:["#909399","#409EFF","#67C23A","#F56C6C","#E6A23C","#8B5CF6","#10B981","#EF4444","#EC4899"]}},computed:{activeUsers(){return this.users.filter(a=>a.active)}},methods:{getRecords(){this.$http.get("/statusClaim/records").then(a=>{this.statuses=a.data.map(t=>this.normalize(t)),this.activePanel=null}),this.$http.get("/users/records").then(a=>{this.users=a.data.data})},normalize(a){const t=["is_initial","is_final","action_send_email"],e={...a};return t.forEach(s=>{e[s]=!!e[s]}),e},store(){if(!this.newDescription.trim())return this.$message.error("Ingrese un nombre para el estado");this.storing=!0,this.$http.post("/statusClaim/store",{description:this.newDescription}).then(a=>{a.data.success&&(this.$message.success(a.data.message),this.newDescription="",this.getRecords())}).finally(()=>{this.storing=!1})},update(a){if(!a.description.trim())return this.$message.error("Ingrese un nombre para el estado");this.saving=a.id;const t={description:a.description,color:a.color,is_initial:a.is_initial,is_final:a.is_final,action_send_email:a.action_send_email,assigned_user_id:a.is_initial?a.assigned_user_id:null};this.$http.put(`/statusClaim/update/${a.id}`,t).then(e=>{e.data.success&&(this.$message.success(e.data.message),this.activePanel=null,this.getRecords())}).finally(()=>{this.saving=null})},onSetInitial(a){a.is_initial&&(this.statuses.forEach(t=>{t.id!==a.id&&(t.is_initial=!1)}),a.is_final=!1)},onSetFinal(a){a.is_final&&(this.statuses.forEach(t=>{t.id!==a.id&&(t.is_final=!1)}),a.is_initial=!1)},destroy(a){this.$confirm(`\xBFDesea eliminar el estado "${a.description}"?`,"Eliminar estado",{confirmButtonText:"Eliminar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.delete(`/statusClaim/destroy/${a.id}`).then(t=>{t.data.success?(this.$message.success(t.data.message),this.getRecords()):this.$message.error(t.data.message)})}).catch(()=>{})},onDragStart(a,t){const e=this.statuses[a].id;this.originalStatuses=[...this.statuses],this.dropped=!1,t.dataTransfer.effectAllowed="move",t.dataTransfer.setData("text/plain",String(a));const s=t.target.closest(".sc-drag-wrapper");s&&t.dataTransfer.setDragImage(s,20,20),requestAnimationFrame(()=>{this.draggedId=e})},onDragOver(a){if(this.draggedId===null)return;const t=this.statuses.findIndex(l=>l.id===this.draggedId);if(t===-1||t===a)return;const e=[...this.statuses],[s]=e.splice(t,1);e.splice(a,0,s),this.statuses=e},onDrop(){this.draggedId!==null&&(this.dropped=!0,this.draggedId=null,this.originalStatuses=null,this.persistOrder())},onDragEnd(){!this.dropped&&this.originalStatuses&&(this.statuses=[...this.originalStatuses]),this.draggedId=null,this.originalStatuses=null,this.dropped=!1},persistOrder(){const a=this.statuses.map((t,e)=>({id:t.id,sort_order:e}));this.$http.post("/statusClaim/reorder",{order:a}).then(t=>{t.data.success||(this.$message.error("Error al guardar el orden"),this.getRecords())}).catch(()=>{this.$message.error("Error al guardar el orden"),this.getRecords()})},close(){this.activePanel=null,this.$emit("update:showDialog",!1),this.$eventHub.$emit("statusClaimsUpdated")}}};var x=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:"Estados del libro de reclamaciones",visible:t.showDialog,width:"680px"},on:{"update:visible":function(s){t.showDialog=s},open:t.getRecords,close:t.close}},[e("p",{staticClass:"sc-subtitle"},[t._v(" El orden define el flujo mostrado al reclamante ")]),e("el-collapse",{staticClass:"sc-collapse",attrs:{accordion:""},model:{value:t.activePanel,callback:function(s){t.activePanel=s},expression:"activePanel"}},t._l(t.statuses,function(s,l){return e("div",{key:s.id,staticClass:"sc-drag-wrapper",class:{"sc-dragging-ghost":s.id===t.draggedId},on:{dragover:function(i){return i.preventDefault(),t.onDragOver(l)},drop:function(i){return i.preventDefault(),t.onDrop()},dragend:t.onDragEnd}},[e("el-collapse-item",{staticClass:"sc-collapse-item",attrs:{name:String(s.id)}},[e("template",{slot:"title"},[e("div",{staticClass:"sc-item-header"},[e("span",{staticClass:"sc-drag-handle",attrs:{draggable:"true"},on:{dragstart:function(i){return t.onDragStart(l,i)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-grip-vertical",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"22",height:"22",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"}}),e("path",{attrs:{d:"M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"}}),e("path",{attrs:{d:"M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"}}),e("path",{attrs:{d:"M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"}}),e("path",{attrs:{d:"M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"}}),e("path",{attrs:{d:"M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"}})])]),e("span",{staticClass:"sc-color-dot",style:{background:s.color||"#909399"}}),e("span",{staticClass:"sc-item-name"},[t._v(t._s(s.description))]),e("span",{staticClass:"sc-chips"},[s.action_send_email?e("el-tag",{staticClass:"sc-chip",attrs:{size:"mini",color:"#8B5CF6"}},[t._v("Notificar cliente")]):t._e(),s.is_initial?e("el-tag",{staticClass:"sc-chip sc-chip--gray",attrs:{size:"mini",type:"info"}},[t._v(" Inicial ")]):t._e(),s.is_final?e("el-tag",{staticClass:"sc-chip sc-chip--gray",attrs:{size:"mini",type:"danger"}},[t._v(" Final ")]):t._e()],1)])]),e("div",{staticClass:"sc-form px-3"},[e("div",{staticClass:"sc-field"},[e("label",[t._v("Nombre del estado")]),e("el-input",{attrs:{size:"small"},model:{value:s.description,callback:function(i){t.$set(s,"description",i)},expression:"status.description"}})],1),e("div",{staticClass:"row"},[e("div",{staticClass:"sc-field col-6"},[e("label",[t._v("Color del estado")]),e("div",{staticClass:"sc-color-palette"},t._l(t.colorPalette,function(i){return e("span",{key:i,staticClass:"sc-palette-dot",class:{"sc-palette-dot--active":s.color===i},style:{background:i},on:{click:function(o){s.color=i}}})}),0)]),s.is_initial?e("div",{staticClass:"sc-field col-6"},[e("label",[t._v("Responsable por defecto")]),e("el-select",{attrs:{placeholder:"Seleccionar usuario",size:"small"},model:{value:s.assigned_user_id,callback:function(i){t.$set(s,"assigned_user_id",i)},expression:"status.assigned_user_id"}},t._l(t.activeUsers,function(i){return e("el-option",{key:i.id,attrs:{label:i.name,value:i.id}})}),1)],1):t._e()]),e("div",{staticClass:"sc-field"},[e("label",{staticClass:"sc-actions-label"},[t._v("ACCIONES AUTOM\xC1TICAS DEL SISTEMA")]),e("div",{staticClass:"sc-actions-grid"},[e("div",{staticClass:"sc-action-item"},[e("el-checkbox",{model:{value:s.action_send_email,callback:function(i){t.$set(s,"action_send_email",i)},expression:"status.action_send_email"}},[e("span",{staticClass:"sc-action-name"},[t._v("Notificar al cliente")])]),e("span",{staticClass:"sc-action-desc"},[t._v("Env\xEDa email al reclamante al entrar en este estado")])],1)])]),e("div",{staticClass:"sc-field sc-field--flags"},[e("el-checkbox",{on:{change:function(i){return t.onSetInitial(s)}},model:{value:s.is_initial,callback:function(i){t.$set(s,"is_initial",i)},expression:"status.is_initial"}},[t._v(" Usar como estado inicial (apertura) ")]),e("el-checkbox",{on:{change:function(i){return t.onSetFinal(s)}},model:{value:s.is_final,callback:function(i){t.$set(s,"is_final",i)},expression:"status.is_final"}},[t._v(" Usar como estado final (cierre) ")])],1),e("div",{staticClass:"sc-panel-actions"},[e("el-button",{attrs:{type:"danger",size:"mini",plain:""},on:{click:function(i){return t.destroy(s)}}},[e("i",{staticClass:"el-icon-delete"}),t._v(" Eliminar ")]),e("el-button",{attrs:{type:"primary",size:"small",loading:t.saving===s.id},on:{click:function(i){return t.update(s)}}},[t._v(" Listo ")])],1)])],2)],1)}),0),e("div",{staticClass:"sc-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-input",{staticStyle:{width:"300px"},attrs:{placeholder:"Nombre del nuevo estado...",size:"small"},nativeOn:{keyup:function(s){return!s.type.indexOf("key")&&t._k(s.keyCode,"enter",13,s.key,"Enter")?null:t.store.apply(null,arguments)}},model:{value:t.newDescription,callback:function(s){t.newDescription=s},expression:"newDescription"}}),e("el-button",{attrs:{type:"primary",size:"small",loading:t.storing},on:{click:t.store}},[e("i",{staticClass:"el-icon-plus"}),t._v(" Nuevo estado ")])],1)],1)},$=[],M=r(k,x,$,!1,null,"4ca3ba58",null,null);const S=M.exports,bt="",D={props:{showDialog:{type:Boolean,default:!1}},data(){return{establishments:[],channels:[],syncedNames:[],loading:!1,syncing:!1,storing:!1,newName:"",newDescription:""}},computed:{estByName(){const a={};return this.establishments.forEach(t=>{a[t.description.toLowerCase()]=t}),a}},methods:{loadEstablishments(){this.loading=!0,Promise.all([this.$http.get("/establishments/records"),this.$http.get("/claimChannels/records")]).then(([a,t])=>{this.establishments=a.data.data??a.data,this.channels=t.data??[],this.syncedNames=this.channels.map(e=>e.name.toLowerCase())}).finally(()=>{this.loading=!1})},isSynced(a){return this.syncedNames.includes(a.description.toLowerCase())},channelContactInfo(a){const t=this.estByName[a.name.toLowerCase()];if(!t)return null;const e=[t.address,t.telephone,t.email].filter(Boolean);return e.length?e.join(" \xB7 "):null},store(){if(!this.newName.trim())return this.$message.error("Ingrese un nombre para el canal");this.storing=!0,this.$http.post("/claimChannels/store",{name:this.newName,description:this.newDescription}).then(a=>{a.data.success&&(this.$message.success(a.data.message),this.newName="",this.newDescription="",this.refreshChannels())}).finally(()=>{this.storing=!1})},destroy(a){this.$confirm(`\xBFDesea eliminar el canal "${a.name}"?`,"Eliminar canal",{confirmButtonText:"Eliminar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.delete(`/claimChannels/destroy/${a.id}`).then(t=>{t.data.success?(this.$message.success(t.data.message),this.refreshChannels()):this.$message.error(t.data.message)})}).catch(()=>{})},syncChannels(){this.syncing=!0,this.$http.post("/claimChannels/sync").then(a=>{a.data.success&&(this.$message.success(a.data.message),this.refreshChannels())}).catch(()=>{this.$message.error("Error al sincronizar los canales")}).finally(()=>{this.syncing=!1})},refreshChannels(){this.$http.get("/claimChannels/records").then(a=>{this.channels=a.data??[],this.syncedNames=this.channels.map(t=>t.name.toLowerCase())})},close(){this.$emit("update:showDialog",!1)}}};var R=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:"Canales de atenci\xF3n",visible:t.showDialog,width:"600px"},on:{"update:visible":function(s){t.showDialog=s},open:t.loadEstablishments,close:t.close}},[e("el-alert",{staticClass:"ch-info-alert",attrs:{title:"Los canales de atenci\xF3n se generan a partir de los establecimientos del sistema.",type:"info",closable:!1,"show-icon":""}}),e("div",{staticClass:"ch-section-header d-flex justify-content-between align-items-center"},[e("h5",{staticClass:"fw-bold"},[t._v("Sucursales del sistema")]),e("el-button",{staticClass:"btn btn-sm",attrs:{type:"primary",plain:"",loading:t.syncing},on:{click:t.syncChannels}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-refresh",staticStyle:{"margin-top":"-2px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"}}),e("path",{attrs:{d:"M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"}})]),t._v(" Sincronizar sucursales ")])],1),e("div",{staticClass:"table-responsive ch-table"},[e("table",{staticClass:"table table-sm"},[e("thead",[e("tr",[e("th",{staticClass:"text-center",staticStyle:{width:"45px"}},[t._v("#")]),e("th",{staticStyle:{width:"80px"}},[t._v("C\xF3digo")]),e("th",[t._v("Establecimiento")]),e("th",{staticClass:"text-center",staticStyle:{width:"115px"}},[t._v("Sincronizado")])])]),e("tbody",[t.loading?e("tr",[e("td",{staticClass:"text-center py-3",attrs:{colspan:"4"}},[e("i",{staticClass:"el-icon-loading"}),t._v(" Cargando... ")])]):t.establishments.length===0?e("tr",[e("td",{staticClass:"text-center py-3 text-muted",attrs:{colspan:"4"}},[t._v("Sin registros")])]):t._l(t.establishments,function(s,l){return e("tr",{key:s.id},[e("td",{staticClass:"text-center"},[t._v(t._s(l+1))]),e("td",[t._v(t._s(s.code))]),e("td",[t._v(t._s(s.description))]),e("td",{staticClass:"text-center"},[t.isSynced(s)?e("span",{staticClass:"badge bg-success-lt"},[e("i",{staticClass:"el-icon-check"}),t._v(" Activo ")]):e("span",{staticClass:"ch-pending"},[t._v("\u2014")])])])})],2)])]),e("div",{staticClass:"ch-section-header mt-2"},[e("h5",{staticClass:"fw-bold"},[t._v("Canales registrados")]),e("el-tag",{attrs:{type:"info",size:"mini",effect:"plain"}},[t._v(t._s(t.channels.length))])],1),e("div",{staticClass:"table-responsive ch-table"},[e("table",{staticClass:"table table-sm"},[e("thead",[e("tr",[e("th",{staticStyle:{width:"160px"}},[t._v("Canal")]),e("th",[t._v("Descripci\xF3n")]),e("th",{staticClass:"text-end",staticStyle:{width:"60px"}})])]),e("tbody",[t.channels.length===0?e("tr",[e("td",{staticClass:"text-center py-3 text-muted",attrs:{colspan:"3"}},[t._v("Sin canales registrados")])]):t._l(t.channels,function(s){return e("tr",{key:s.id},[e("td",[t._v(t._s(s.name))]),e("td",[t.channelContactInfo(s)?e("span",{staticClass:"text-muted"},[t._v(t._s(t.channelContactInfo(s)))]):s.description?e("span",{staticClass:"text-muted"},[t._v(t._s(s.description))]):e("span",{staticClass:"ch-pending"},[t._v("\u2014")])]),e("td",{staticClass:"text-end"},[e("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{type:"button"},on:{click:function(l){return t.destroy(s)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])})],2)])]),e("div",{staticClass:"ch-section-header"},[e("h5",{staticClass:"fw-bold"},[t._v("Agregar canal manualmente")])]),e("div",{staticClass:"row mx-0"},[e("div",{staticClass:"col-md-5"},[e("label",{staticClass:"control-label"},[t._v("Nombre "),e("span",{staticClass:"text-danger"},[t._v("*")])]),e("el-input",{attrs:{placeholder:"Nombre del canal",size:"small"},nativeOn:{keyup:function(s){return!s.type.indexOf("key")&&t._k(s.keyCode,"enter",13,s.key,"Enter")?null:t.store.apply(null,arguments)}},model:{value:t.newName,callback:function(s){t.newName=s},expression:"newName"}})],1),e("div",{staticClass:"col-md-7"},[e("label",{staticClass:"control-label"},[t._v("Descripci\xF3n (opcional)")]),e("el-input",{attrs:{placeholder:"Descripci\xF3n del canal",size:"small"},nativeOn:{keyup:function(s){return!s.type.indexOf("key")&&t._k(s.keyCode,"enter",13,s.key,"Enter")?null:t.store.apply(null,arguments)}},model:{value:t.newDescription,callback:function(s){t.newDescription=s},expression:"newDescription"}})],1)]),e("el-button",{staticClass:"mt-2 ms-auto me-1 btn btn-sm",attrs:{type:"primary",loading:t.storing},on:{click:t.store}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-plus",staticStyle:{"margin-top":"-2px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M12 5l0 14"}}),e("path",{attrs:{d:"M5 12l14 0"}})]),t._v(" Agregar ")]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",attrs:{size:"small"},on:{click:t.close}},[t._v("Cerrar")])],1)],1)},z=[],U=r(D,R,z,!1,null,"8f714f3c",null,null);const F=U.exports,Ct="",E={props:{showDialog:{type:Boolean,default:!1},claimId:{type:Number,default:null},statusClaims:{type:Array,default:()=>[]}},data(){return{record:null,loading:!1,saving:!1,users:[],collapsed:{reclamante:!1,bien:!1,detalle:!1,gestion:!1,archivos:!1},form:{status_claim_id:null,assigned_user_id:null,resolution:""}}},computed:{dialogTitle(){return this.record?`Detalle \u2014 ${this.record.code}`:"Detalle de Reclamaci\xF3n"},selectedStatusIsFinal(){if(!this.form.status_claim_id||!this.statusClaims)return!1;const a=this.statusClaims.find(t=>t.id===this.form.status_claim_id);return a?!!a.is_final:!1},maxResponseAttachmentsReached(){return this.record&&this.record.response_attachments&&this.record.response_attachments.length>=5},activeUsers(){return this.users.filter(a=>a.active)}},watch:{claimId(a){a&&this.showDialog&&this.loadDetail(a)},showDialog(a){a&&this.claimId&&(this.loadDetail(this.claimId),this.loadUsers()),a||(this.record=null,this.resetForm())}},methods:{loadDetail(a){this.loading=!0,this.$http.get(`/claims/${a}`).then(t=>{this.record=t.data,this.form.status_claim_id=t.data.status_claim_id||null,this.form.assigned_user_id=t.data.assigned_user_id||null,this.form.resolution=t.data.resolution||""}).finally(()=>{this.loading=!1})},loadUsers(){this.users.length>0||this.$http.get("/users/records").then(a=>{this.users=a.data.data||a.data||[]})},saveUpdate(){if(this.selectedStatusIsFinal&&!this.form.resolution.trim()){this.$message.error("La resoluci\xF3n es obligatoria para cerrar el reclamo");return}this.saving=!0;const a=new FormData;this.form.status_claim_id&&a.append("status_claim_id",this.form.status_claim_id),this.form.resolution&&a.append("resolution",this.form.resolution),this.form.assigned_user_id!==null&&this.form.assigned_user_id!==void 0&&a.append("assigned_user_id",this.form.assigned_user_id),(this.$refs.uploadRef?this.$refs.uploadRef.uploadFiles:[]).forEach((e,s)=>{e.raw&&a.append(`response_attachments[${s}]`,e.raw)}),this.$http.post(`/claims/${this.record.id}/update`,a,{headers:{"Content-Type":"multipart/form-data"}}).then(e=>{this.$message.success("Reclamo actualizado correctamente"),this.$refs.uploadRef&&this.$refs.uploadRef.clearFiles(),this.loadDetail(this.record.id),this.$emit("updated")}).catch(e=>{const s=e.response&&e.response.data&&e.response.data.message?e.response.data.message:"Error al actualizar el reclamo";this.$message.error(s)}).finally(()=>{this.saving=!1})},handleFileChange(a,t){if(a.raw&&a.raw.size>33554432){this.$message.error(`"${a.name}" supera el tama\xF1o m\xE1ximo de 32 MB`);const s=t.findIndex(l=>l.uid===a.uid);s!==-1&&t.splice(s,1)}},handleFileRemove(){},fileUrl(a){return a?(a.startsWith("http://")||a.startsWith("https://")||a.startsWith("/"),a):""},fileName(a){return a?a.split("/").pop():""},hasEstablishmentData(a){if(!a)return!1;const t=this.buildEstablishmentAddress(a),e=a.telephone&&a.telephone!=="-",s=a.email&&a.email!=="-";return!!(t||e||s)},buildEstablishmentAddress(a){return a?[a.address&&a.address!=="-"?a.address:null,a.district_id&&a.district_id!=="-"&&a.district?a.district.description:null,a.province_id&&a.province_id!=="-"&&a.province?a.province.description:null,a.department_id&&a.department_id!=="-"&&a.department?a.department.description:null].filter(Boolean).join(", "):""},resetForm(){this.form.status_claim_id=null,this.form.assigned_user_id=null,this.form.resolution="",this.$nextTick(()=>{this.$refs.uploadRef&&this.$refs.uploadRef.clearFiles()})},close(){this.record=null,this.resetForm(),this.$emit("update:showDialog",!1)}}};var I=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:t.dialogTitle,visible:t.showDialog,width:"760px"},on:{"update:visible":function(s){t.showDialog=s},close:t.close}},[t.record?e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading,expression:"loading"}]},[t.record.public_code?e("div",{staticClass:"cd-public-code-bar"},[e("i",{staticClass:"el-icon-key"}),t._v(" C\xF3digo p\xFAblico: "),e("strong",[t._v(t._s(t.record.public_code))]),e("span",{staticClass:"cd-public-code-hint"},[t._v("El reclamante puede usar este c\xF3digo para consultar el estado de su reclamo.")])]):t._e(),e("div",{staticClass:"cd-section"},[e("div",{staticClass:"cd-section-title",on:{click:function(s){t.collapsed.reclamante=!t.collapsed.reclamante}}},[e("span",[e("svg",{staticClass:"cd-section-icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"}}),e("path",{attrs:{d:"M12 10m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"}}),e("path",{attrs:{d:"M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855"}})]),t._v(" Datos del reclamante ")]),e("svg",{staticClass:"cd-chevron",class:{"cd-chevron--up":!t.collapsed.reclamante},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M6 9l6 6l6 -6"}})])]),e("el-row",{directives:[{name:"show",rawName:"v-show",value:!t.collapsed.reclamante,expression:"!collapsed.reclamante"}],attrs:{gutter:16}},[e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Tipo de documento")]),e("span",[t._v(t._s(t.record.identity_document_type_label||t.record.identity_document_type||"\u2014"))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("N\xB0 de documento")]),e("span",[t._v(t._s(t.record.identity_document_number||"\u2014"))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Nombre completo")]),e("span",[t._v(t._s(t.record.name))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Email")]),e("span",[t._v(t._s(t.record.email||"\u2014"))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Tel\xE9fono")]),e("span",[t._v(t._s(t.record.phone||"\u2014"))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Distrito")]),e("span",[t._v(t._s(t.record.district_name||"\u2014"))])])]),e("el-col",{attrs:{span:24}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Direcci\xF3n")]),e("span",[t._v(t._s(t.record.address||"\u2014"))])])]),t.record.is_minor?[e("el-col",{attrs:{span:24}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Menor de edad \xB7 Datos del "+t._s((t.record.guardian_type_label||"representante").toLowerCase()))]),e("span",[t._v(t._s(t.record.guardian_name||"\u2014"))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Tipo de documento")]),e("span",[t._v(t._s(t.record.guardian_identity_document_type_label||"\u2014"))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("N\xB0 de documento")]),e("span",[t._v(t._s(t.record.guardian_document_number||"\u2014"))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Email")]),e("span",[t._v(t._s(t.record.guardian_email||"\u2014"))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Tel\xE9fono")]),e("span",[t._v(t._s(t.record.guardian_phone||"\u2014"))])])]),e("el-col",{attrs:{span:24}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Domicilio")]),e("span",[t._v(t._s(t.record.guardian_address||"\u2014"))])])])]:t._e()],2)],1),e("div",{staticClass:"cd-section"},[e("div",{staticClass:"cd-section-title",on:{click:function(s){t.collapsed.bien=!t.collapsed.bien}}},[e("span",[e("svg",{staticClass:"cd-section-icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9l8 -4.5"}}),e("path",{attrs:{d:"M12 12l8 -4.5"}}),e("path",{attrs:{d:"M12 12v9"}}),e("path",{attrs:{d:"M12 12l-8 -4.5"}})]),t._v(" Bien contratado ")]),e("svg",{staticClass:"cd-chevron",class:{"cd-chevron--up":!t.collapsed.bien},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M6 9l6 6l6 -6"}})])]),e("el-row",{directives:[{name:"show",rawName:"v-show",value:!t.collapsed.bien,expression:"!collapsed.bien"}],attrs:{gutter:16}},[e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Tipo de bien")]),e("span",[t._v(t._s(t.record.asset_type==="producto"?"Producto":"Servicio"))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Fecha de contrataci\xF3n")]),e("span",[t._v(t._s(t.record.asset_date||"\u2014"))])])]),e("el-col",{attrs:{span:24}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Descripci\xF3n del bien")]),e("span",[t._v(t._s(t.record.asset_description))])])]),t.record.has_receipt?[e("el-col",{attrs:{span:8}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Monto reclamado")]),e("span",[t._v(t._s(t.record.receipt_currency)+" "+t._s(t.record.receipt_amount))])])]),e("el-col",{attrs:{span:8}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("N\xB0 de comprobante")]),e("span",[t.record.receipt_document_type_label?[t._v(t._s(t.record.receipt_document_type_label))]:t._e(),t._v(" "+t._s(t.record.receipt_series)+"-"+t._s(t.record.receipt_number)+" ")],2)])])]:t._e()],2)],1),e("div",{staticClass:"cd-section"},[e("div",{staticClass:"cd-section-title",on:{click:function(s){t.collapsed.detalle=!t.collapsed.detalle}}},[e("span",[e("svg",{staticClass:"cd-section-icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M14 3v4a1 1 0 0 0 1 1h4"}}),e("path",{attrs:{d:"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"}}),e("path",{attrs:{d:"M9 17h6"}}),e("path",{attrs:{d:"M9 13h6"}})]),t._v(" Detalle del reclamo ")]),e("svg",{staticClass:"cd-chevron",class:{"cd-chevron--up":!t.collapsed.detalle},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M6 9l6 6l6 -6"}})])]),e("el-row",{directives:[{name:"show",rawName:"v-show",value:!t.collapsed.detalle,expression:"!collapsed.detalle"}],attrs:{gutter:16}},[e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Tipo")]),e("el-tag",{attrs:{type:t.record.claim_type==="reclamo"?"danger":"warning",size:"small"}},[t._v(" "+t._s(t.record.claim_type==="reclamo"?"Reclamo":"Queja")+" ")])],1)]),e("el-col",{attrs:{span:12}},[t.record.channel_establishment&&t.hasEstablishmentData(t.record.channel_establishment)?e("div",{staticClass:"cd-field"},[e("label",[t._v("Datos de la sucursal")]),e("div",{staticClass:"cd-establishment-info"},[t.buildEstablishmentAddress(t.record.channel_establishment)?e("span",{staticClass:"cd-establishment-line"},[t._v(" "+t._s(t.buildEstablishmentAddress(t.record.channel_establishment))+" ")]):t._e(),t.record.channel_establishment.telephone&&t.record.channel_establishment.telephone!=="-"||t.record.channel_establishment.email&&t.record.channel_establishment.email!=="-"?e("small",{staticStyle:{"margin-top":"-8px"}},[t.record.channel_establishment.telephone&&t.record.channel_establishment.telephone!=="-"?[t._v(t._s(t.record.channel_establishment.telephone))]:t._e(),t.record.channel_establishment.telephone&&t.record.channel_establishment.telephone!=="-"&&t.record.channel_establishment.email&&t.record.channel_establishment.email!=="-"?[t._v(" \xB7 ")]:t._e(),t.record.channel_establishment.email&&t.record.channel_establishment.email!=="-"?[t._v(t._s(t.record.channel_establishment.email))]:t._e()],2):t._e()])]):t.record.channel_description?e("div",{staticClass:"cd-field"},[e("label",[t._v("Descripci\xF3n del canal")]),e("div",[e("span",[t._v(t._s(t.record.channel_description))])])]):t._e()]),e("el-col",{attrs:{span:t.record.channel_establishment&&t.hasEstablishmentData(t.record.channel_establishment)||t.record.channel_description?24:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Canal de atenci\xF3n")]),e("span",[t._v(t._s(t.record.channel||"\u2014"))])])]),e("el-col",{attrs:{span:24}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Detalle")]),e("div",{staticClass:"cd-text-block"},[t._v(t._s(t.record.detail))])])]),e("el-col",{attrs:{span:24}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Pedido/resultado esperado")]),e("div",{staticClass:"cd-text-block"},[t._v(t._s(t.record.expected_result||"\u2014"))])])]),t.record.attachments&&t.record.attachments.length?e("el-col",{attrs:{span:24}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Archivos adjuntos del reclamante")]),e("div",{staticClass:"cd-attachments-list"},t._l(t.record.attachments,function(s,l){return e("a",{key:"att-"+l,staticClass:"cd-attachment-item",attrs:{href:t.fileUrl(s),target:"_blank"}},[e("i",{staticClass:"el-icon-paperclip"}),t._v(" "+t._s(t.fileName(s))+" ")])}),0)])]):t._e(),e("el-col",{attrs:{span:24}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Constancia PDF")]),t.record.pdf_url?e("a",{staticClass:"cd-attachment-item",attrs:{href:t.record.pdf_url,target:"_blank"}},[e("i",{staticClass:"el-icon-document"}),t._v(" Descargar constancia PDF ")]):e("el-button",{attrs:{size:"mini",icon:"el-icon-document",disabled:""}},[t._v(" PDF a\xFAn no generado ")])],1)])],1)],1),e("div",{staticClass:"cd-section"},[e("div",{staticClass:"cd-section-title",on:{click:function(s){t.collapsed.gestion=!t.collapsed.gestion}}},[e("span",[e("svg",{staticClass:"cd-section-icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),e("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"}}),e("path",{attrs:{d:"M16 5l3 3"}})]),t._v(" Gesti\xF3n del reclamo ")]),e("svg",{staticClass:"cd-chevron",class:{"cd-chevron--up":!t.collapsed.gestion},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M6 9l6 6l6 -6"}})])]),e("el-row",{directives:[{name:"show",rawName:"v-show",value:!t.collapsed.gestion,expression:"!collapsed.gestion"}],attrs:{gutter:16}},[e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Estado")]),e("el-select",{staticStyle:{width:"100%"},attrs:{size:"small",placeholder:"Seleccionar estado",disabled:t.saving},model:{value:t.form.status_claim_id,callback:function(s){t.$set(t.form,"status_claim_id",s)},expression:"form.status_claim_id"}},t._l(t.statusClaims,function(s){return e("el-option",{key:s.id,attrs:{label:s.description,value:s.id}})}),1)],1)]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Responsable")]),e("el-select",{staticStyle:{width:"100%"},attrs:{size:"small",placeholder:"Asignar responsable",disabled:t.saving,clearable:""},model:{value:t.form.assigned_user_id,callback:function(s){t.$set(t.form,"assigned_user_id",s)},expression:"form.assigned_user_id"}},t._l(t.activeUsers,function(s){return e("el-option",{key:s.id,attrs:{label:s.name,value:s.id}})}),1)],1)]),e("el-col",{attrs:{span:24}},[e("div",{staticClass:"cd-field"},[e("label",[t._v(" Resoluci\xF3n / Notas de respuesta "),t.selectedStatusIsFinal?e("span",{staticClass:"cd-required"},[t._v("*")]):t._e()]),e("el-input",{attrs:{type:"textarea",rows:3,placeholder:"Resoluci\xF3n adoptada o notas internas...",disabled:t.saving},model:{value:t.form.resolution,callback:function(s){t.$set(t.form,"resolution",s)},expression:"form.resolution"}})],1)]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Fecha de registro")]),e("span",[t._v(t._s(t.record.date_formatted))])])]),e("el-col",{attrs:{span:12}},[e("div",{staticClass:"cd-field"},[e("label",[t._v("Fecha l\xEDmite (15 d\xEDas h\xE1biles)")]),e("span",[t._v(" "+t._s(t.record.due_date_formatted||"\u2014")+" "),t.record.is_overdue?e("span",{staticClass:"text-danger"},[t._v(" (vencido hace "+t._s(t.record.overdue_days)+" "+t._s(t.record.overdue_days===1?"d\xEDa":"d\xEDas")+") ")]):t._e()])])])],1)],1),e("div",{staticClass:"cd-section"},[e("div",{staticClass:"cd-section-title",on:{click:function(s){t.collapsed.archivos=!t.collapsed.archivos}}},[e("span",[e("svg",{staticClass:"cd-section-icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5 -6.5a3 3 0 0 0 -6 -6l-6.5 6.5a4.5 4.5 0 0 0 9 9l6.5 -6.5"}})]),t._v(" Archivos de respuesta ")]),e("svg",{staticClass:"cd-chevron",class:{"cd-chevron--up":!t.collapsed.archivos},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M6 9l6 6l6 -6"}})])]),e("div",{directives:[{name:"show",rawName:"v-show",value:!t.collapsed.archivos,expression:"!collapsed.archivos"}]},[t.record.response_attachments&&t.record.response_attachments.length?e("div",{staticClass:"cd-attachments-list mb-2"},t._l(t.record.response_attachments,function(s,l){return e("a",{key:"resp-"+l,staticClass:"cd-attachment-item",attrs:{href:t.fileUrl(s),target:"_blank"}},[e("i",{staticClass:"el-icon-paperclip"}),t._v(" "+t._s(t.fileName(s))+" ")])}),0):e("p",{staticClass:"cd-none-label"},[t._v("Sin archivos de respuesta adjuntos.")]),e("el-upload",{ref:"uploadRef",attrs:{action:"#","auto-upload":!1,"on-change":t.handleFileChange,"on-remove":t.handleFileRemove,limit:5,"on-exceed":()=>t.$message.warning("M\xE1ximo 5 archivos permitidos"),multiple:"",accept:".pdf,.png,.jpg,.jpeg,.mp4",disabled:t.saving||t.maxResponseAttachmentsReached}},[e("el-button",{attrs:{size:"small",icon:"el-icon-upload2",disabled:t.saving||t.maxResponseAttachmentsReached}},[t._v(" Adjuntar archivos de respuesta ")]),e("div",{staticClass:"el-upload__tip",attrs:{slot:"tip"},slot:"tip"},[t._v(" PDF, PNG, JPG, MP4 \xB7 m\xE1x. 32 MB por archivo \xB7 m\xE1x. 5 archivos ")])],1)],1)])]):t.loading?e("div",{staticClass:"cd-loading-placeholder"},[t._v(" Cargando detalle... ")]):t._e(),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",attrs:{size:"small",disabled:t.saving},on:{click:t.close}},[t._v("Cerrar")]),t.record?e("el-button",{attrs:{size:"small",type:"primary",loading:t.saving},on:{click:t.saveUpdate}},[t._v(" Guardar cambios ")]):t._e()],1)])},B=[],N=r(E,I,B,!1,null,"e86852a5",null,null);const j=N.exports,wt="",A={name:"ClaimsDataTable",data(){return{users:[]}},props:{records:{type:Array,default:()=>[]},statusClaims:{type:Array,default:()=>[]},loading:{type:Boolean,default:!1},pagination:{type:Object,default:()=>({total:0,per_page:20,current_page:1})},visibleColumns:{type:Array,default:()=>[]},highlightRows:{type:Boolean,default:!1}},computed:{visibleColspan(){return this.visibleColumns.length},activeUsers(){return this.users.filter(a=>a.active)}},methods:{getStatusColor(a){const t=this.statusClaims.find(e=>e.id===a);return t&&t.color?t.color:"#909399"},getRowHighlight(a){const t=this.getStatusColor(a.status_claim_id);let e=200,s=200,l=200;const i=t.replace("#","");return i.length===6?(e=parseInt(i.slice(0,2),16),s=parseInt(i.slice(2,4),16),l=parseInt(i.slice(4,6),16)):i.length===3&&(e=parseInt(i[0]+i[0],16),s=parseInt(i[1]+i[1],16),l=parseInt(i[2]+i[2],16)),{backgroundColor:`rgba(${e}, ${s}, ${l}, 0.15)`}},onPageChange(a){this.$emit("page-change",a)},formatDate(a){return a?moment?moment(a).format("DD/MM/YYYY"):a.slice(0,10):""},onAssign(a,t){this.$emit("assign-change",a,t)}},mounted(){this.$http.get("/users/records").then(a=>{this.users=a.data.data||[]}).catch(()=>{this.users=[]})}};var T=function(){var t=this,e=t._self._c;return e("div",{staticClass:"table-responsive mt-3"},[e("table",{staticClass:"table table-claims"},[e("thead",[e("tr",[t._l(t.visibleColumns,function(s){return[s.key==="code"?e("th",{key:s.key,staticClass:"text-start"},[t._v("C\xF3digo")]):t._e(),s.key==="customer"?e("th",{key:s.key,staticClass:"text-start"},[t._v("Cliente")]):t._e(),s.key==="tipo"?e("th",{key:s.key,staticClass:"text-start"},[t._v("Tipo")]):t._e(),s.key==="fecha"?e("th",{key:s.key,staticClass:"text-start"},[t._v("Fecha")]):t._e(),s.key==="vencimiento"?e("th",{key:s.key,staticClass:"text-start"},[t._v("Vencimiento")]):t._e(),s.key==="comprobante"?e("th",{key:s.key,staticClass:"text-start"},[t._v("Comprobante")]):t._e(),s.key==="monto"?e("th",{key:s.key,staticClass:"text-start"},[t._v("Monto")]):t._e(),s.key==="canal"?e("th",{key:s.key,staticClass:"text-start"},[t._v("Canal")]):t._e(),s.key==="estado"?e("th",{key:s.key,staticClass:"text-start"},[t._v("Estado")]):t._e(),s.key==="responsable"?e("th",{key:s.key,staticClass:"text-start"},[t._v("Responsable")]):t._e(),s.key==="options"?e("th",{key:s.key,staticClass:"text-end"},[t._v("Opciones")]):t._e()]})],2)]),e("tbody",[t.loading?e("tr",[e("td",{staticClass:"text-center py-4",attrs:{colspan:t.visibleColspan}},[e("i",{staticClass:"el-icon-loading"}),t._v(" Cargando... ")])]):t.records.length===0?e("tr",[e("td",{staticClass:"text-center py-4 text-muted",attrs:{colspan:t.visibleColspan}},[t._v(" No se encontraron registros ")])]):t._l(t.records,function(s){return e("tr",{key:s.id,style:t.highlightRows?t.getRowHighlight(s):{}},[t._l(t.visibleColumns,function(l){return[l.key==="code"?e("td",{key:l.key},[e("div",{staticClass:"cb-code"},[t._v(t._s(s.code))]),e("small",{staticClass:"text-muted"},[t._v(t._s(s.public_code))])]):t._e(),l.key==="customer"?e("td",{key:l.key},[e("div",{staticClass:"cb-customer-name"},[t._v(t._s(s.name))]),e("small",{staticClass:"text-muted"},[t._v(" "+t._s(s.identity_document_type_label)+" "+t._s(s.identity_document_number)+" ")])]):t._e(),l.key==="tipo"?e("td",{key:l.key,staticClass:"text-start"},[e("span",{staticClass:"badge",class:s.claim_type==="reclamo"?"bg-danger":"bg-warning",staticStyle:{"text-transform":"capitalize"}},[t._v(" "+t._s(s.claim_type)+" ")])]):t._e(),l.key==="fecha"?e("td",{key:l.key,staticClass:"text-start"},[t._v(" "+t._s(t.formatDate(s.created_at))+" ")]):t._e(),l.key==="vencimiento"?e("td",{key:l.key,staticClass:"text-start",staticStyle:{"white-space":"nowrap"}},[s.is_closed&&s.days_to_resolve!==null?e("span",{staticClass:"text-success"},[t._v(" Resuelto en "+t._s(s.days_to_resolve)+" "+t._s(s.days_to_resolve===1?"d\xEDa":"d\xEDas")+" ")]):!s.is_closed&&s.is_overdue?e("span",{staticClass:"text-danger fw-bold"},[t._v(" Vencido hace "+t._s(s.overdue_days)+" "+t._s(s.overdue_days===1?"d\xEDa":"d\xEDas")+" ")]):!s.is_closed&&s.remaining_business_days!==null?e("span",{staticClass:"text-danger"},[s.remaining_business_days===0?[t._v("Vence hoy")]:[t._v(t._s(s.remaining_business_days)+" "+t._s(s.remaining_business_days===1?"d\xEDa":"d\xEDas"))]],2):e("span",{staticClass:"text-muted"},[t._v("\u2014")])]):t._e(),l.key==="comprobante"?e("td",{key:l.key,staticClass:"text-start"},[s.receipt_series?e("span",[t._v(" "+t._s(s.receipt_series)+"-"+t._s(s.receipt_number)+" ")]):e("span",{staticClass:"text-muted"},[t._v("\u2014")])]):t._e(),l.key==="monto"?e("td",{key:l.key,staticClass:"text-start"},[s.has_receipt?e("span",[t._v(" "+t._s(s.receipt_currency)+" "+t._s(s.receipt_amount)+" ")]):e("span",{staticClass:"text-muted"},[t._v("\u2014")])]):t._e(),l.key==="canal"?e("td",{key:l.key,staticClass:"text-start"},[s.channel?e("span",[t._v(t._s(s.channel))]):e("span",{staticClass:"text-muted"},[t._v("\u2014")])]):t._e(),l.key==="estado"?e("td",{key:l.key,staticClass:"text-start"},[e("div",{staticStyle:{display:"flex","align-items":"center",gap:"6px"}},[e("span",{staticStyle:{display:"inline-block",width:"8px",height:"8px","border-radius":"50%"},style:{background:t.getStatusColor(s.status_claim_id),flexShrink:0}}),e("el-select",{class:{"select-white":t.highlightRows},staticStyle:{width:"100%","min-width":"150px"},attrs:{value:s.status_claim_id,size:"mini"},on:{change:i=>t.$emit("status-change",s,i)}},t._l(t.statusClaims,function(i){return e("el-option",{key:i.id,attrs:{label:i.description,value:i.id}},[e("span",{style:{color:i.color||"#909399"}},[t._v("\u25CF ")]),t._v(" "+t._s(i.description)+" ")])}),1)],1)]):t._e(),l.key==="responsable"?e("td",{key:l.key,staticClass:"text-start"},[e("el-select",{class:{"select-white":t.highlightRows},staticStyle:{width:"100%","min-width":"150px"},attrs:{size:"mini"},on:{change:i=>t.onAssign(s,i)},model:{value:s.assigned_user_id,callback:function(i){t.$set(s,"assigned_user_id",i)},expression:"row.assigned_user_id"}},t._l(t.activeUsers,function(i){return e("el-option",{key:i.id,attrs:{label:i.name,value:i.id}})}),1)],1):t._e(),l.key==="options"?e("td",{key:l.key,staticClass:"text-end"},[e("button",{staticClass:"btn btn-xs btn-primary btn-shad btn-shad-text",attrs:{type:"button",title:"Abrir detalle del reclamo"},on:{click:function(i){return t.$emit("view",s)}}},[e("svg",{staticStyle:{"vertical-align":"-2px","margin-right":"3px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"13",height:"13",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M14 3v4a1 1 0 0 0 1 1h4"}}),e("path",{attrs:{d:"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"}}),e("path",{attrs:{d:"M9 17h6"}}),e("path",{attrs:{d:"M9 13h6"}}),e("path",{attrs:{d:"M9 9h1"}})]),t._v(" Abrir ")])]):t._e()]})],2)})],2)]),e("div",{staticClass:"cb-pagination"},[e("el-pagination",{attrs:{layout:"total, prev, pager, next",total:t.pagination.total,"current-page":t.pagination.current_page,"page-size":t.pagination.per_page},on:{"current-change":t.onPageChange}})],1)])},H=[],P=r(A,T,H,!1,null,"5b869fe3",null,null);const L=P.exports,yt="",kt="",O={name:"ClaimStatusChangeDialog",props:{visible:{type:Boolean,default:!1},mode:{type:String,default:"resolution",validator:a=>["resolution","reopen"].includes(a)},loading:{type:Boolean,default:!1}},data(){return{resolution:""}},computed:{internalVisible:{get(){return this.visible},set(a){this.$emit("update:visible",a)}},dialogTitle(){return this.mode==="resolution"?"Registrar resoluci\xF3n final":"Advertencia"},confirmLabel(){return this.mode==="resolution"?"Confirmar y cerrar":"S\xED, reabrir"}},watch:{visible(a){a||(this.resolution="",this.$nextTick(()=>{this.$refs.uploadRef&&this.$refs.uploadRef.clearFiles()}))}},methods:{confirm(){const a=this.$refs.uploadRef?this.$refs.uploadRef.uploadFiles:[];this.$emit("confirm",{resolution:this.resolution,files:a})},cancel(){this.$emit("update:visible",!1),this.$emit("cancel")},handleFileChange(a,t){if(a.raw&&a.raw.size>33554432){this.$message.error(`"${a.name}" supera el tama\xF1o m\xE1ximo de 32 MB`);const s=t.findIndex(l=>l.uid===a.uid);s!==-1&&t.splice(s,1)}},handleFileRemove(){}}};var V=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{title:t.dialogTitle,visible:t.internalVisible,width:t.mode==="resolution"?"520px":"420px","close-on-click-modal":!1,"append-to-body":""},on:{"update:visible":function(s){t.internalVisible=s},close:function(s){return t.$emit("cancel")}}},[t.mode==="resolution"?[e("p",{staticClass:"csd-hint"},[t._v(" Este estado cierra el reclamo. Ingrese la resoluci\xF3n o respuesta al reclamante. ")]),e("el-input",{attrs:{type:"textarea",rows:6,placeholder:"Resoluci\xF3n adoptada o respuesta al reclamante..."},model:{value:t.resolution,callback:function(s){t.resolution=s},expression:"resolution"}}),e("div",{staticClass:"csd-upload-section"},[e("p",{staticClass:"csd-hint"},[t._v("Adjuntar archivos de respuesta (opcional)")]),e("el-upload",{ref:"uploadRef",attrs:{action:"#","auto-upload":!1,"on-change":t.handleFileChange,"on-remove":t.handleFileRemove,limit:5,"on-exceed":()=>t.$message.warning("M\xE1ximo 5 archivos permitidos"),multiple:"",accept:".pdf,.png,.jpg,.jpeg,.mp4"}},[e("el-button",{attrs:{size:"small",icon:"el-icon-upload2"}},[t._v("Adjuntar archivos")]),e("div",{staticClass:"el-upload__tip",attrs:{slot:"tip"},slot:"tip"},[t._v("PDF, PNG, JPG, MP4 \xB7 m\xE1x. 32 MB por archivo")])],1)],1)]:t._e(),t.mode==="reopen"?[e("el-alert",{attrs:{title:"El reclamo ya fue cerrado. \xBFDesea reabrirlo cambiando el estado?",type:"warning",closable:!1,"show-icon":""}})]:t._e(),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",attrs:{size:"small"},on:{click:t.cancel}},[t._v("Cancelar")]),e("el-button",{attrs:{size:"small",type:t.mode==="reopen"?"warning":"primary",loading:t.loading},on:{click:t.confirm}},[t._v(" "+t._s(t.confirmLabel)+" ")])],1)],2)},q=[],W=r(O,V,q,!1,null,"36fd6087",null,null);const Q=W.exports,xt="",G={name:"ClaimEmbedModal",props:{visible:{type:Boolean,default:!1}},data(){return{activeName:"first",widgetUrl:"",embedCode:"",primaryColor:"#18181b",showCompany:!0,useCustomUrl:!1,customUrl:"",savingUrl:!1,showQrModal:!1}},computed:{activeWidgetUrl(){return this.useCustomUrl&&this.customUrl.trim()?this.customUrl.trim():this.widgetUrl},qrImageUrl(){return`https://api.qrserver.com/v1/create-qr-code/?size=260x260&ecc=M&data=${encodeURIComponent(this.activeWidgetUrl)}`}},methods:{hexToOklch(a){const t=parseInt(a.slice(1,3),16)/255,e=parseInt(a.slice(3,5),16)/255,s=parseInt(a.slice(5,7),16)/255,l=C=>C<=.04045?C/12.92:((C+.055)/1.055)**2.4,i=l(t),o=l(e),n=l(s),p=.4122214708*i+.5363325363*o+.0514459929*n,m=.2119034982*i+.6806995451*o+.1073969566*n,u=.0883024619*i+.2817188376*o+.6299787005*n,c=Math.cbrt(p),_=Math.cbrt(m),v=Math.cbrt(u),b=.2104542553*c+.793617785*_-.0040720468*v,g=1.9779984951*c-2.428592205*_+.4505937099*v,d=.0259040371*c+.7827717662*_-.808675766*v,f=Math.sqrt(g*g+d*d);let h=Math.atan2(d,g)*180/Math.PI;return h<0&&(h+=360),{l:+b.toFixed(4),c:+f.toFixed(4),h:+h.toFixed(2)}},oklchToHex(a,t,e){const s=e*Math.PI/180,l=t*Math.cos(s),i=t*Math.sin(s),o=a+.3963377774*l+.2158037573*i,n=a-.1055613458*l-.0638541728*i,p=a-.0894841775*l-1.291485548*i,m=o**3,u=n**3,c=p**3,_=4.0767416621*m-3.3077115913*u+.2309699292*c,v=-1.2684380046*m+2.6097574011*u-.3413193965*c,b=-.0041960863*m-.7034186147*u+1.707614701*c,g=f=>{const h=Math.max(0,Math.min(1,f));return h<=.0031308?12.92*h:1.055*h**(1/2.4)-.055},d=f=>Math.round(g(f)*255).toString(16).padStart(2,"0");return`#${d(_)}${d(v)}${d(b)}`},async onOpen(){try{const{data:a}=await this.$http.get("/claims/widget-settings");this.customUrl=a.widget_custom_url||"",this.useCustomUrl=!!a.widget_custom_url_active,a.primary_color&&/^#[0-9A-Fa-f]{6}$/.test(a.primary_color)&&(this.primaryColor=a.primary_color),a.show_company!==void 0&&(this.showCompany=!!a.show_company)}catch{this.customUrl="",this.useCustomUrl=!1;const a=localStorage.getItem("claims_widget_primary_oklch");if(a)try{const{l:e,c:s,h:l}=JSON.parse(a);this.primaryColor=this.oklchToHex(e,s,l)}catch{}else{const e=localStorage.getItem("claims_widget_primary_color");e&&/^#[0-9A-Fa-f]{6}$/.test(e)&&(this.primaryColor=e)}const t=localStorage.getItem("claims_widget_show_company");t!==null&&(this.showCompany=t!=="false")}this.buildCode()},async saveWidgetSettings(){var a,t,e,s,l,i;this.savingUrl=!0;try{await this.$http.put("/claims/widget-settings",{widget_custom_url:this.customUrl.trim()||null,widget_custom_url_active:this.useCustomUrl}),this.$message.success("URL personalizada guardada"),this.buildCode()}catch(o){const n=((t=(a=o?.response)==null?void 0:a.data)==null?void 0:t.message)||((i=(l=(s=(e=o?.response)==null?void 0:e.data)==null?void 0:s.errors)==null?void 0:l.widget_custom_url)==null?void 0:i[0])||"No se pudo guardar la configuraci\xF3n";this.$message.error(n)}finally{this.savingUrl=!1}},async onShowCompanyChange(){this.buildCode();try{await this.$http.put("/claims/widget-settings",{show_company:this.showCompany})}catch{this.$message.error("No se pudo guardar la configuraci\xF3n")}},async onColorChange(){const a=this.hexToOklch(this.primaryColor);localStorage.setItem("claims_widget_primary_oklch",JSON.stringify(a)),localStorage.setItem("claims_widget_primary_color",this.primaryColor),this.buildCode();try{await this.$http.put("/claims/widget-settings",{primary_color:this.primaryColor})}catch{this.$message.error("No se pudo guardar el color")}},buildCode(){const a=window.location.origin,t=`${a}/claims/embed.js`,e=this.primaryColor==="#18181b";let s="";if(!e){const{l:o,c:n,h:p}=this.hexToOklch(this.primaryColor);s=` data-color-l="${o}" data-color-c="${n}" data-color-h="${p}"`}this.showCompany,this.widgetUrl=`${a}/claims/widget`;const l=this.showCompany?"":' data-show-company="false"',i=this.useCustomUrl&&this.customUrl.trim()?` data-url="${this.customUrl.trim()}"`:"";this.embedCode=["<!-- Libro de Reclamaciones \u2014 Copie y pegue para mostrar el formulario -->",`<script src="${t}"${s}${l}${i}><\/script>`].join(`
-`),localStorage.setItem("claims_widget_show_company",String(this.showCompany))},async onCustomUrlToggle(){this.buildCode();try{await this.$http.put("/claims/widget-settings",{widget_custom_url_active:this.useCustomUrl}),this.$message.success(this.useCustomUrl?"URL personalizada activada":"URL personalizada desactivada")}catch{this.$message.error("No se pudo guardar el cambio"),this.useCustomUrl=!this.useCustomUrl}},openWidgetUrl(){window.open(this.activeWidgetUrl,"_blank")},downloadAvisoPdf(){window.open("/claims/complaints-book-notice","_blank")},copyWidgetUrl(){const a=this.activeWidgetUrl;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(a).then(()=>{this.$message.success("URL copiada al portapapeles")}).catch(()=>this.$message.error("No se pudo copiar"));else{const t=document.createElement("textarea");t.value=a,t.style.position="fixed",t.style.opacity="0",document.body.appendChild(t),t.select();try{document.execCommand("copy"),this.$message.success("URL copiada al portapapeles")}catch{this.$message.error("No se pudo copiar")}document.body.removeChild(t)}},async resetColor(){this.primaryColor="#18181b",localStorage.removeItem("claims_widget_primary_color"),localStorage.removeItem("claims_widget_primary_oklch"),this.buildCode();try{await this.$http.put("/claims/widget-settings",{primary_color:"#18181b"})}catch{this.$message.error("No se pudo restablecer el color")}},copyCode(){navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(this.embedCode).then(()=>{this.$message.success("C\xF3digo copiado al portapapeles")}).catch(()=>{this.fallbackCopy()}):this.fallbackCopy()},downloadQr(){const a=document.createElement("a");a.href=this.qrImageUrl,a.download="qr-libro-reclamaciones.png",a.target="_blank",a.click()},fallbackCopy(){const a=document.createElement("textarea");a.value=this.embedCode,a.style.position="fixed",a.style.opacity="0",document.body.appendChild(a),a.select();try{document.execCommand("copy"),this.$message.success("C\xF3digo copiado al portapapeles")}catch{this.$message.error("No se pudo copiar autom\xE1ticamente. Seleccione el c\xF3digo manualmente.")}document.body.removeChild(a)}}};var Y=function(){var t=this,e=t._self._c;return e("div",[e("el-dialog",{attrs:{title:"C\xF3digo de integraci\xF3n \u2014 Libro de Reclamaciones",visible:t.visible,width:"640px","close-on-click-modal":!1},on:{"update:visible":function(s){t.visible=s},open:t.onOpen,close:function(s){return t.$emit("update:visible",!1)}}},[e("div",{staticClass:"cem-body"},[e("div",{staticClass:"cem-section"},[e("div",{staticClass:"cem-section-header"},[e("i",{staticClass:"el-icon-magic-stick cem-section-icon"}),e("span",{staticClass:"cem-section-title"},[t._v("Personalizaci\xF3n")])]),e("div",{staticClass:"cem-section-body"},[e("div",{staticClass:"cem-option-row"},[e("span",{staticClass:"cem-option-label"},[t._v("Color primario")]),e("div",{staticClass:"cem-option-control"},[e("input",{directives:[{name:"model",rawName:"v-model",value:t.primaryColor,expression:"primaryColor"}],staticClass:"cem-color-input",attrs:{type:"color"},domProps:{value:t.primaryColor},on:{change:t.onColorChange,input:function(s){s.target.composing||(t.primaryColor=s.target.value)}}}),e("span",{staticClass:"cem-color-hint"},[t._v(t._s(t.primaryColor))]),e("el-button",{staticClass:"cem-reset-color",attrs:{size:"mini",type:"text"},on:{click:t.resetColor}},[t._v(" Restablecer ")])],1)]),e("div",{staticClass:"cem-option-row cem-option-row--last"},[e("span",{staticClass:"cem-option-label"},[t._v("Datos de la empresa")]),e("div",{staticClass:"cem-option-control"},[e("el-switch",{attrs:{"active-color":"#18181b"},on:{change:t.onShowCompanyChange},model:{value:t.showCompany,callback:function(s){t.showCompany=s},expression:"showCompany"}}),e("span",{staticClass:"cem-color-hint"},[t._v(" "+t._s(t.showCompany?"Logo, raz\xF3n social y RUC visibles":"Se mostrar\xE1 el \xEDcono del libro")+" ")])],1)])])]),[e("form",{attrs:{autocomplete:"off"}},[e("el-tabs",{staticClass:"rounded",attrs:{type:"border-card"},model:{value:t.activeName,callback:function(s){t.activeName=s},expression:"activeName"}},[e("el-tab-pane",{staticClass:"mb-3",attrs:{name:"first"}},[e("span",{attrs:{slot:"label"},slot:"label"},[t._v("URL p\xFAblica del libro")]),e("div",{staticClass:"row"},[e("div",{staticClass:"cem-url-row"},[e("span",{staticClass:"cem-url-label"},[t._v("Enlace p\xFAblico")]),e("div",{staticClass:"d-flex flex-column align-items-start"},[e("span",{staticClass:"cem-url-text"},[t._v(t._s(t.activeWidgetUrl))]),e("div",{staticClass:"d-flex align-items-center justify-content-start gap-2 mt-2 w-100"},[e("button",{staticClass:"btn btn-sm btn-outline-primary",attrs:{type:"button"},on:{click:t.copyWidgetUrl}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-copy",staticStyle:{"margin-top":"-2px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"}}),e("path",{attrs:{d:"M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"}})]),t._v(" Copiar ")]),e("button",{staticClass:"btn btn-sm btn-outline-info",attrs:{type:"button"},on:{click:t.openWidgetUrl}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-external-link",staticStyle:{"margin-top":"-2px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6"}}),e("path",{attrs:{d:"M11 13l9 -9"}}),e("path",{attrs:{d:"M15 4h5v5"}})]),t._v(" Abrir ")])])])])])]),e("el-tab-pane",{staticClass:"mb-3",attrs:{name:"second"}},[e("span",{attrs:{slot:"label"},slot:"label"},[t._v("C\xF3digo de integraci\xF3n")]),e("div",{staticClass:"row"},[e("div",{staticClass:"cem-section-body"},[e("p",{staticClass:"cem-description"},[t._v(" Copia y pega el siguiente tag "),e("code",[t._v("<script>")]),t._v(" en tu sitio web externo. El formulario de reclamos se insertar\xE1 autom\xE1ticamente en esa posici\xF3n. ")]),e("div",{staticClass:"cem-code-block"},[e("pre",{ref:"codeBlock",staticClass:"cem-pre"},[t._v(t._s(t.embedCode))]),e("el-button",{staticClass:"cem-copy-btn btn btn-sm",attrs:{size:"mini",type:"primary",icon:"el-icon-document-copy"},on:{click:t.copyCode}},[t._v("Copiar")])],1)])])]),e("el-tab-pane",{staticClass:"mb-3",attrs:{name:"third"}},[e("span",{attrs:{slot:"label"},slot:"label"},[t._v("Aviso")]),e("div",{staticClass:"row"},[e("div",[e("div",{staticClass:"d-flex align-items-center justify-content-start gap-2 mt-2"},[e("button",{staticClass:"btn btn-sm btn-outline-success",attrs:{type:"button"},on:{click:t.downloadAvisoPdf}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-file-text",staticStyle:{"margin-top":"-2px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M14 3v4a1 1 0 0 0 1 1h4"}}),e("path",{attrs:{d:"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"}}),e("path",{attrs:{d:"M9 9l1 0"}}),e("path",{attrs:{d:"M9 13l6 0"}}),e("path",{attrs:{d:"M9 17l6 0"}})]),t._v(" Imprimir aviso ")]),e("button",{staticClass:"btn btn-sm btn-outline-info",attrs:{type:"button"},on:{click:function(s){t.showQrModal=!0}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-qrcode",staticStyle:{"margin-top":"-2px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"}}),e("path",{attrs:{d:"M7 17l0 .01"}}),e("path",{attrs:{d:"M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"}}),e("path",{attrs:{d:"M7 7l0 .01"}}),e("path",{attrs:{d:"M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"}}),e("path",{attrs:{d:"M17 7l0 .01"}}),e("path",{attrs:{d:"M14 14l3 0"}}),e("path",{attrs:{d:"M20 14l0 .01"}}),e("path",{attrs:{d:"M14 14l0 3"}}),e("path",{attrs:{d:"M14 20l3 0"}}),e("path",{attrs:{d:"M17 17l3 0"}}),e("path",{attrs:{d:"M20 17l0 3"}})]),t._v(" Ver QR ")])]),e("div",{staticClass:"cem-option-row cem-option-row--last",staticStyle:{"margin-top":"10px"}},[e("div",[e("span",{staticClass:"cem-option-label"},[t._v("Usar URL personalizada")]),e("p",{staticClass:"cem-url-hint"},[t._v("Si tu sitio web est\xE1 en otro dominio, indica su URL para que el widget cargue correctamente.")])]),e("el-switch",{attrs:{"active-color":"#18181b"},on:{change:t.onCustomUrlToggle},model:{value:t.useCustomUrl,callback:function(s){t.useCustomUrl=s},expression:"useCustomUrl"}})],1),t.useCustomUrl?e("div",{staticClass:"cem-custom-url-input"},[e("el-input",{attrs:{size:"small",placeholder:"https://miempresa.com","prefix-icon":"el-icon-link",clearable:""},on:{input:t.buildCode},model:{value:t.customUrl,callback:function(s){t.customUrl=s},expression:"customUrl"}}),e("div",{staticClass:"cem-save-row"},[e("el-button",{attrs:{size:"mini",type:"primary",loading:t.savingUrl},on:{click:t.saveWidgetSettings}},[t._v("Guardar")])],1)],1):t._e()])])])],1)],1)]],2),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",attrs:{size:"small"},on:{click:function(s){return t.$emit("update:visible",!1)}}},[t._v("Cerrar")])],1)]),e("el-dialog",{attrs:{title:"C\xF3digo QR \u2014 Libro de Reclamaciones",visible:t.showQrModal,width:"380px","append-to-body":"","close-on-click-modal":!0},on:{"update:visible":function(s){t.showQrModal=s}}},[e("div",{staticClass:"qr-modal-body"},[e("img",{staticClass:"qr-image",attrs:{src:t.qrImageUrl,alt:"C\xF3digo QR"}}),e("p",{staticClass:"qr-url-hint"},[t._v(t._s(t.activeWidgetUrl))])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",attrs:{size:"small"},on:{click:function(s){t.showQrModal=!1}}},[t._v("Cerrar")]),e("el-button",{attrs:{size:"small",type:"primary"},on:{click:t.downloadQr}},[t._v("Descargar")])],1)])],1)},J=[],K=r(G,Y,J,!1,null,"58a9aef4",null,null);const X=K.exports,$t="",Z={name:"ClaimsMetrics",data(){return{metrics:null}},mounted(){this.$http.get("/claims/metrics").then(a=>{this.metrics=a.data}).catch(()=>{})},methods:{reload(){this.$http.get("/claims/metrics").then(a=>{this.metrics=a.data}).catch(()=>{})}}};var tt=function(){var t=this,e=t._self._c;return t.metrics?e("div",{staticClass:"cbm-wrap"},[e("div",{staticClass:"cbm-primary-grid"},[e("div",{staticClass:"cbm-card"},[e("div",{staticClass:"cbm-card__icon cbm-card__icon--neutral"},[e("svg",{attrs:{xmlns:"http://www.w3.org/2000/svg",width:"22",height:"22",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.75","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12"}}),e("path",{attrs:{d:"M19 16h-12a2 2 0 0 0 -2 2"}}),e("path",{attrs:{d:"M9 8h6"}})])]),e("div",{staticClass:"cbm-card__body"},[e("span",{staticClass:"cbm-card__value"},[t._v(t._s(t.metrics.total))]),e("span",{staticClass:"cbm-card__label"},[t._v("Total registros")])])]),e("div",{staticClass:"cbm-card"},[e("div",{staticClass:"cbm-card__icon cbm-card__icon--warning"},[e("svg",{attrs:{xmlns:"http://www.w3.org/2000/svg",width:"22",height:"22",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.75","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("circle",{attrs:{cx:"12",cy:"12",r:"9"}}),e("polyline",{attrs:{points:"12 7 12 12 15 15"}})])]),e("div",{staticClass:"cbm-card__body"},[e("span",{staticClass:"cbm-card__value cbm-card__value--warning"},[t._v(t._s(t.metrics.open))]),e("span",{staticClass:"cbm-card__label"},[t._v("En proceso")])])]),e("div",{staticClass:"cbm-card"},[e("div",{staticClass:"cbm-card__icon cbm-card__icon--success"},[e("svg",{attrs:{xmlns:"http://www.w3.org/2000/svg",width:"22",height:"22",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.75","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("circle",{attrs:{cx:"12",cy:"12",r:"9"}}),e("path",{attrs:{d:"M9 12l2 2l4 -4"}})])]),e("div",{staticClass:"cbm-card__body"},[e("span",{staticClass:"cbm-card__value cbm-card__value--success"},[t._v(t._s(t.metrics.closed))]),e("span",{staticClass:"cbm-card__label"},[t._v("Resueltos")])])]),e("div",{staticClass:"cbm-card"},[e("div",{staticClass:"cbm-card__icon cbm-card__icon--danger"},[e("svg",{attrs:{xmlns:"http://www.w3.org/2000/svg",width:"22",height:"22",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.75","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M12 9v4"}}),e("path",{attrs:{d:"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"}}),e("path",{attrs:{d:"M12 16h.01"}})])]),e("div",{staticClass:"cbm-card__body"},[e("span",{staticClass:"cbm-card__value cbm-card__value--danger"},[t._v(t._s(t.metrics.overdue))]),e("span",{staticClass:"cbm-card__label"},[t._v("Vencidos")])])]),e("div",{staticClass:"cbm-card cbm-card--highlight"},[e("div",{staticClass:"cbm-card__icon cbm-card__icon--success"},[e("svg",{attrs:{xmlns:"http://www.w3.org/2000/svg",width:"22",height:"22",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.75","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("circle",{attrs:{cx:"17",cy:"17",r:"3"}}),e("circle",{attrs:{cx:"7",cy:"7",r:"3"}}),e("path",{attrs:{d:"M10 7l8.5 8.5"}}),e("path",{attrs:{d:"M7 10v7.5a2.5 2.5 0 0 0 2.5 2.5h1.5"}})])]),e("div",{staticClass:"cbm-card__body"},[e("span",{staticClass:"cbm-card__value cbm-card__value--success"},[t._v(t._s(t.metrics.resolution_rate)+"%")]),e("span",{staticClass:"cbm-card__label"},[t._v("Tasa de resoluci\xF3n")]),e("div",{staticClass:"cbm-progress"},[e("div",{staticClass:"cbm-progress__bar",style:{width:t.metrics.resolution_rate+"%"}})])])])]),e("div",{staticClass:"cbm-secondary-grid"},[e("div",{staticClass:"cbm-stat"},[e("svg",{staticClass:"cbm-stat__icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"14",height:"14",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"}}),e("path",{attrs:{d:"M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"}}),e("path",{attrs:{d:"M9 12l2 2l4 -4"}})]),e("span",{staticClass:"cbm-stat__label"},[t._v("Reclamos")]),e("span",{staticClass:"cbm-stat__value"},[t._v(t._s(t.metrics.reclamos))])]),e("div",{staticClass:"cbm-stat"},[e("svg",{staticClass:"cbm-stat__icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"14",height:"14",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"}}),e("path",{attrs:{d:"M12 8v4"}}),e("path",{attrs:{d:"M12 16v.01"}})]),e("span",{staticClass:"cbm-stat__label"},[t._v("Quejas")]),e("span",{staticClass:"cbm-stat__value"},[t._v(t._s(t.metrics.quejas))])]),e("div",{staticClass:"cbm-stat"},[e("svg",{staticClass:"cbm-stat__icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"14",height:"14",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("polyline",{attrs:{points:"12 7 12 12 15 15"}}),e("circle",{attrs:{cx:"12",cy:"12",r:"9"}})]),e("span",{staticClass:"cbm-stat__label"},[t._v("Tiempo promedio de resoluci\xF3n")]),e("span",{staticClass:"cbm-stat__value"},[t._v(t._s(t.metrics.avg_resolution_days!==null?t.metrics.avg_resolution_days+" d\xEDas":"\u2014"))])]),e("div",{staticClass:"cbm-stat"},[e("svg",{staticClass:"cbm-stat__icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"14",height:"14",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("rect",{attrs:{x:"3",y:"12",width:"6",height:"8",rx:"1"}}),e("rect",{attrs:{x:"9",y:"8",width:"6",height:"12",rx:"1"}}),e("rect",{attrs:{x:"15",y:"4",width:"6",height:"16",rx:"1"}})]),e("span",{staticClass:"cbm-stat__label"},[t._v("Pendientes abiertos")]),e("span",{staticClass:"cbm-stat__value"},[t._v(t._s(t.metrics.open))])]),e("div",{staticClass:"cbm-stat"},[e("svg",{staticClass:"cbm-stat__icon",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"14",height:"14",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),e("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"}}),e("path",{attrs:{d:"M16 5l3 3"}})]),e("span",{staticClass:"cbm-stat__label"},[t._v("Atendidos vs. registrados")]),e("span",{staticClass:"cbm-stat__value"},[t._v(t._s(t.metrics.closed)+"/"+t._s(t.metrics.total))])])])]):t._e()},et=[],st=r(Z,tt,et,!1,null,"9be3f719",null,null);const at=st.exports,Mt="",it=()=>({code:{title:"C\xF3digo",visible:!0,order:0},customer:{title:"Cliente",visible:!0,order:1},tipo:{title:"Tipo",visible:!0,order:2},fecha:{title:"Fecha",visible:!0,order:3},vencimiento:{title:"Vencimiento",visible:!0,order:4},comprobante:{title:"Comprobante",visible:!0,order:5},monto:{title:"Monto",visible:!1,order:6},canal:{title:"Canal",visible:!0,order:7},estado:{title:"Estado",visible:!0,order:8},responsable:{title:"Responsable",visible:!0,order:9},options:{title:"Opciones",visible:!0,order:10}}),lt={mixins:[w,y("claims_index",{prop:"tableColumns",legacyKey:"claims_table_columns"})],components:{StatusClaimModal:S,ClaimChannelsModal:F,ClaimDetailModal:j,ClaimsDataTable:L,ClaimStatusChangeDialog:Q,ClaimEmbedModal:X,ClaimsMetrics:at},props:{applyFilter:{type:Boolean,default:!0,required:!1}},computed:{visibleColumns(){return this.orderedColumns.filter(a=>a.visible)}},data(){return{loading:!1,records:[],showFilters:["filters"],filters:{code:"",search:"",dateRange:[],status_claim_id:"",claim_type:"",channel:""},pagination:{total:0,per_page:20,current_page:1},tables:{status_claims:[],claim_channels:[]},tableColumns:it(),showStatusModal:!1,showChannelsModal:!1,showDetailModal:!1,showEmbedModal:!1,selectedClaimId:null,showClosed:!0,highlightRows:!1,pendingStatusChange:null,showStatusChangeDialog:!1,statusChangeMode:"resolution",savingStatus:!1,isVisible:!1}},created(){this.loadColumnVisibility(),this.loadTables(),this.loadRecords(),this.$eventHub.$on("statusClaimsUpdated",()=>{this.loadTables()})},beforeDestroy(){this.$eventHub.$off("statusClaimsUpdated")},methods:{toggleInformation(){this.isVisible=!this.isVisible},onFilterChange(){this.pagination.current_page=1,this.loadRecords()},loadTables(){this.$http.get("/claims/tables").then(a=>{this.tables.status_claims=a.data.status_claims,this.tables.claim_channels=a.data.claim_channels})},loadRecords(){this.loading=!0;const a=this.buildParams();this.$http.get("/claims/records",{params:a}).then(t=>{this.records=t.data.data,this.pagination.total=t.data.meta.total,this.pagination.per_page=t.data.meta.per_page,this.pagination.current_page=t.data.meta.current_page}).finally(()=>{this.loading=!1})},toggleShowClosed(){this.showClosed=!this.showClosed,this.pagination.current_page=1,this.loadRecords()},buildParams(){const a={page:this.pagination.current_page};return a.show_closed=this.showClosed?1:0,this.filters.code&&(a.code=this.filters.code),this.filters.search&&(a.search=this.filters.search),this.filters.status_claim_id&&(a.status_claim_id=this.filters.status_claim_id),this.filters.claim_type&&(a.claim_type=this.filters.claim_type),this.filters.channel&&(a.channel=this.filters.channel),this.filters.dateRange&&this.filters.dateRange.length===2&&(a.date_from=this.filters.dateRange[0],a.date_to=this.filters.dateRange[1]),a},onPageChange(a){this.pagination.current_page=a,this.loadRecords()},viewDetail(a){this.selectedClaimId=a.id,this.showDetailModal=!0},onStatusChange(a,t){const e=a.status_claim_id,s=this.tables.status_claims.find(l=>l.id===t);if(s){if(this.pendingStatusChange={row:a,newStatusId:t,oldStatusId:e},a.is_closed){this.statusChangeMode="reopen",this.showStatusChangeDialog=!0;return}if(s.is_final){this.statusChangeMode="resolution",this.showStatusChangeDialog=!0;return}this.saveStatusChange(a,t,null)}},cancelStatusChange(){this.pendingStatusChange&&(this.pendingStatusChange.row.status_claim_id=this.pendingStatusChange.oldStatusId),this.pendingStatusChange=null,this.showStatusChangeDialog=!1},confirmStatusChange({resolution:a,files:t}){if(!this.pendingStatusChange)return;const{row:e,newStatusId:s}=this.pendingStatusChange;if(this.statusChangeMode==="resolution"&&(!a||!a.trim())){this.$message.error("Ingrese la resoluci\xF3n para cerrar el reclamo");return}this.saveStatusChange(e,s,a||null,t||[]),this.showStatusChangeDialog=!1},saveStatusChange(a,t,e,s=[]){this.savingStatus=!0;const l=new FormData;l.append("status_claim_id",t),e&&l.append("resolution",e),s.forEach((i,o)=>{i.raw&&l.append(`response_attachments[${o}]`,i.raw)}),this.$http.post(`/claims/${a.id}/update`,l).then(i=>{if(i.data.success){this.$message.success(i.data.message),a.status_claim_id=t;const o=this.tables.status_claims.find(n=>n.id===t);a.is_closed=!!(o&&o.is_final)}}).catch(()=>{this.$message.error("Error al actualizar el estado"),this.loadRecords()}).finally(()=>{this.savingStatus=!1,this.pendingStatusChange=null,this.loadRecords(),this.$refs.metrics&&this.$refs.metrics.reload()})},onDetailUpdated(){this.loadRecords(),this.$refs.metrics&&this.$refs.metrics.reload()},onAssignChange(a,t){this.$http.put(`/claims/${a.id}/assign`,{assigned_user_id:t}).then(e=>{e.data&&e.data.success?(this.$message.success(e.data.message||"Responsable asignado correctamente"),a.assigned_user_id=t):this.$message.error(e.data&&e.data.message||"Error al asignar responsable")}).catch(()=>{this.$message.error("Error al asignar responsable"),this.loadRecords()}).finally(()=>{this.loadRecords()})},formatDate(a){return a?moment?moment(a).format("DD/MM/YYYY"):a.slice(0,10):""}}};var ot=function(){var t=this,e=t._self._c;return e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading,expression:"loading"}]},[e("div",{staticClass:"page-header pe-0"},[e("h2",[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-book-2",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12"}}),e("path",{attrs:{d:"M19 16h-12a2 2 0 0 0 -2 2"}}),e("path",{attrs:{d:"M9 8h6"}})])]),t._m(0),e("div",{staticClass:"right-wrapper pull-right d-flex gap-2 h-100 py-2 me-4"},[e("el-button",{staticClass:"btn btn-custom btn-sm",attrs:{title:"Gestionar estados"},on:{click:function(s){t.showStatusModal=!0}}},[e("svg",{attrs:{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065z"}}),e("path",{attrs:{d:"M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0"}})]),t._v(" Gestionar estados ")]),e("el-button",{staticClass:"btn btn-custom btn-sm",attrs:{title:"Canales de atenci\xF3n"},on:{click:function(s){t.showChannelsModal=!0}}},[e("i",{staticClass:"el-icon-connection"}),t._v(" Canales ")]),e("el-button",{staticClass:"btn btn-custom btn-sm",attrs:{title:"C\xF3digo de integraci\xF3n (embed)"},on:{click:function(s){t.showEmbedModal=!0}}},[e("i",{staticClass:"el-icon-share"}),t._v(" Integrar en mi web ")])],1)]),e("claims-metrics",{ref:"metrics"}),e("div",{staticClass:"card tab-content-default row-new mb-0"},[e("div",{staticClass:"card-body"},[e("div",{staticClass:"btn-filter-content",staticStyle:{display:"flex","align-items":"center","justify-content":"space-between"}},[e("el-button",{staticClass:"btn-show-filter mb-3",class:{shift:t.isVisible},attrs:{type:"secondary"},on:{click:t.toggleInformation}},[t._v(" "+t._s(t.isVisible?"Ocultar filtros":"Mostrar filtros")+" ")]),e("el-button",{staticClass:"mb-3 ms-auto me-2",attrs:{type:t.highlightRows?"primary":"secondary"},on:{click:function(s){t.highlightRows=!t.highlightRows}}},[e("i",{class:(t.highlightRows,"el-icon-magic-stick")}),t._v(" "+t._s(t.highlightRows?"Quitar resaltado":"Resaltar filas")+" ")]),e("el-dropdown",{staticClass:"mb-3",attrs:{"hide-on-click":!1}},[e("el-button",{attrs:{type:"secondary"}},[t._v(" Mostrar columnas "),e("i",{staticClass:"el-icon-arrow-down el-icon--right"})]),e("el-dropdown-menu",{attrs:{slot:"dropdown"},slot:"dropdown"},t._l(t.orderedColumns,function(s){return e("el-dropdown-item",{key:s.key},[e("el-checkbox",{on:{change:t.saveColumnVisibility},model:{value:t.tableColumns[s.key].visible,callback:function(l){t.$set(t.tableColumns[s.key],"visible",l)},expression:"tableColumns[col.key].visible"}},[t._v(" "+t._s(s.title)+" ")])],1)}),1)],1)],1),t.applyFilter&&t.isVisible?e("div",{staticClass:"row mx-0 g-2"},[e("div",{staticClass:"col-lg-2 col-md-3 col-sm-6 col-12"},[e("el-input",{attrs:{placeholder:"C\xF3digo",size:"small",clearable:""},on:{input:function(s){return t.searchDebounced("onFilterChange",s)},clear:t.onFilterChange,focus:function(s){return s.target.select()}},model:{value:t.filters.code,callback:function(s){t.$set(t.filters,"code",s)},expression:"filters.code"}})],1),e("div",{staticClass:"col-lg-4 col-md-5 col-sm-6 col-12"},[e("el-input",{attrs:{placeholder:"Nombre o N\xB0 documento",size:"small",clearable:""},on:{input:function(s){return t.searchDebounced("onFilterChange",s)},clear:t.onFilterChange,focus:function(s){return s.target.select()}},model:{value:t.filters.search,callback:function(s){t.$set(t.filters,"search",s)},expression:"filters.search"}})],1),e("div",{staticClass:"col-lg-6 col-md-4 col-sm-12 col-12"},[e("el-date-picker",{staticStyle:{width:"100%"},attrs:{type:"daterange","start-placeholder":"Fecha inicio","end-placeholder":"Fecha fin","value-format":"yyyy-MM-dd",size:"small"},on:{change:t.onFilterChange,focus:function(s){return s.target.select()}},model:{value:t.filters.dateRange,callback:function(s){t.$set(t.filters,"dateRange",s)},expression:"filters.dateRange"}})],1),e("div",{staticClass:"col-lg-3 col-md-4 col-sm-12 col-12"},[e("el-select",{staticStyle:{width:"100%"},attrs:{placeholder:"Estado",size:"small",clearable:""},on:{change:t.onFilterChange},model:{value:t.filters.status_claim_id,callback:function(s){t.$set(t.filters,"status_claim_id",s)},expression:"filters.status_claim_id"}},t._l(t.tables.status_claims,function(s){return e("el-option",{key:s.id,attrs:{label:s.description,value:s.id}})}),1)],1),e("div",{staticClass:"col-lg-3 col-md-4 col-sm-6 col-12"},[e("el-select",{staticStyle:{width:"100%"},attrs:{placeholder:"Tipo",size:"small",clearable:""},on:{change:t.onFilterChange},model:{value:t.filters.claim_type,callback:function(s){t.$set(t.filters,"claim_type",s)},expression:"filters.claim_type"}},[e("el-option",{attrs:{value:"queja",label:"Queja"}}),e("el-option",{attrs:{value:"reclamo",label:"Reclamo"}})],1)],1),e("div",{staticClass:"col-lg-3 col-md-4 col-sm-6 col-12"},[e("el-select",{staticStyle:{width:"100%"},attrs:{placeholder:"Canal",size:"small",clearable:""},on:{change:t.onFilterChange},model:{value:t.filters.channel,callback:function(s){t.$set(t.filters,"channel",s)},expression:"filters.channel"}},t._l(t.tables.claim_channels,function(s){return e("el-option",{key:s.id,attrs:{label:s.name,value:s.name}})}),1)],1),e("div",{staticClass:"col-lg-3 col-md-4 col-sm-6 col-12"},[e("el-select",{staticStyle:{width:"100%"},attrs:{placeholder:"Registros",size:"small"},on:{change:t.onFilterChange},model:{value:t.showClosed,callback:function(s){t.showClosed=s},expression:"showClosed"}},[e("el-option",{attrs:{value:!1,label:"Ocultar cerrados"}}),e("el-option",{attrs:{value:!0,label:"Mostrar cerrados"}})],1)],1)]):t._e(),e("claims-data-table",{attrs:{records:t.records,"status-claims":t.tables.status_claims,loading:t.loading,pagination:t.pagination,"visible-columns":t.visibleColumns,"highlight-rows":t.highlightRows},on:{"status-change":t.onStatusChange,"assign-change":t.onAssignChange,view:t.viewDetail,"page-change":t.onPageChange}})],1)]),e("claim-status-change-dialog",{attrs:{visible:t.showStatusChangeDialog,mode:t.statusChangeMode,loading:t.savingStatus},on:{"update:visible":function(s){t.showStatusChangeDialog=s},confirm:t.confirmStatusChange,cancel:t.cancelStatusChange}}),e("status-claim-modal",{attrs:{showDialog:t.showStatusModal},on:{"update:showDialog":function(s){t.showStatusModal=s},"update:show-dialog":function(s){t.showStatusModal=s}}}),e("claim-channels-modal",{attrs:{showDialog:t.showChannelsModal},on:{"update:showDialog":function(s){t.showChannelsModal=s},"update:show-dialog":function(s){t.showChannelsModal=s}}}),e("claim-detail-modal",{attrs:{showDialog:t.showDetailModal,claimId:t.selectedClaimId,"status-claims":t.tables.status_claims},on:{"update:showDialog":function(s){t.showDetailModal=s},"update:show-dialog":function(s){t.showDetailModal=s},updated:t.onDetailUpdated}}),e("claim-embed-modal",{attrs:{visible:t.showEmbedModal},on:{"update:visible":function(s){t.showEmbedModal=s}}})],1)},nt=[function(){var a=this,t=a._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[a._v("Libro de Reclamaciones")])])])}],rt=r(lt,ot,nt,!1,null,"c0650062",null,null);const ct=rt.exports;export{ct as default};
+import { s as searchDebounce } from "./search-debounce-e1e33ec1.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import { c as columnVisibility } from "./column-visibility-8b525c63.js";
+import "./vue-clipboard-4d1accef.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+import "./index-9013fab9.js";
+const status_claim_modal_vue_vue_type_style_index_0_scoped_4ca3ba58_lang = "";
+const status_claim_modal_vue_vue_type_style_index_1_lang = "";
+const _sfc_main$7 = {
+  props: {
+    showDialog: {
+      type: Boolean,
+      default: false
+    }
+  },
+  data() {
+    return {
+      statuses: [],
+      activePanel: null,
+      newDescription: "",
+      storing: false,
+      saving: null,
+      users: [],
+      draggedId: null,
+      originalStatuses: null,
+      dropped: false,
+      // Paleta de colores predefinidos
+      colorPalette: [
+        "#909399",
+        "#409EFF",
+        "#67C23A",
+        "#F56C6C",
+        "#E6A23C",
+        "#8B5CF6",
+        "#10B981",
+        "#EF4444",
+        "#EC4899"
+      ]
+    };
+  },
+  computed: {
+    activeUsers() {
+      return this.users.filter((u) => u.active);
+    }
+  },
+  methods: {
+    getRecords() {
+      this.$http.get("/statusClaim/records").then((response) => {
+        this.statuses = response.data.map((s) => this.normalize(s));
+        this.activePanel = null;
+      });
+      this.$http.get("/users/records").then((response) => {
+        this.users = response.data.data;
+      });
+    },
+    // Normaliza valores 0/1 del backend a boolean
+    normalize(status) {
+      const booleans = ["is_initial", "is_final", "action_send_email"];
+      const s = { ...status };
+      booleans.forEach((k) => {
+        s[k] = Boolean(s[k]);
+      });
+      return s;
+    },
+    store() {
+      if (!this.newDescription.trim())
+        return this.$message.error("Ingrese un nombre para el estado");
+      this.storing = true;
+      this.$http.post("/statusClaim/store", { description: this.newDescription }).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.newDescription = "";
+          this.getRecords();
+        }
+      }).finally(() => {
+        this.storing = false;
+      });
+    },
+    update(status) {
+      if (!status.description.trim())
+        return this.$message.error("Ingrese un nombre para el estado");
+      this.saving = status.id;
+      const payload = {
+        description: status.description,
+        color: status.color,
+        is_initial: status.is_initial,
+        is_final: status.is_final,
+        action_send_email: status.action_send_email,
+        assigned_user_id: status.is_initial ? status.assigned_user_id : null
+      };
+      this.$http.put(`/statusClaim/update/${status.id}`, payload).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.activePanel = null;
+          this.getRecords();
+        }
+      }).finally(() => {
+        this.saving = null;
+      });
+    },
+    // Marca un estado como inicial y quita el flag en los demás localmente
+    onSetInitial(status) {
+      if (status.is_initial) {
+        this.statuses.forEach((s) => {
+          if (s.id !== status.id)
+            s.is_initial = false;
+        });
+        status.is_final = false;
+      }
+    },
+    // Marca un estado como final y quita el flag en los demás localmente
+    onSetFinal(status) {
+      if (status.is_final) {
+        this.statuses.forEach((s) => {
+          if (s.id !== status.id)
+            s.is_final = false;
+        });
+        status.is_initial = false;
+      }
+    },
+    destroy(status) {
+      this.$confirm(
+        `¿Desea eliminar el estado "${status.description}"?`,
+        "Eliminar estado",
+        { confirmButtonText: "Eliminar", cancelButtonText: "Cancelar", type: "warning" }
+      ).then(() => {
+        this.$http.delete(`/statusClaim/destroy/${status.id}`).then((response) => {
+          if (response.data.success) {
+            this.$message.success(response.data.message);
+            this.getRecords();
+          } else {
+            this.$message.error(response.data.message);
+          }
+        });
+      }).catch(() => {
+      });
+    },
+    onDragStart(index2, event) {
+      const id = this.statuses[index2].id;
+      this.originalStatuses = [...this.statuses];
+      this.dropped = false;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(index2));
+      const wrapper = event.target.closest(".sc-drag-wrapper");
+      if (wrapper)
+        event.dataTransfer.setDragImage(wrapper, 20, 20);
+      requestAnimationFrame(() => {
+        this.draggedId = id;
+      });
+    },
+    onDragOver(index2) {
+      if (this.draggedId === null)
+        return;
+      const currentIndex = this.statuses.findIndex((s) => s.id === this.draggedId);
+      if (currentIndex === -1 || currentIndex === index2)
+        return;
+      const list = [...this.statuses];
+      const [moved] = list.splice(currentIndex, 1);
+      list.splice(index2, 0, moved);
+      this.statuses = list;
+    },
+    onDrop() {
+      if (this.draggedId === null)
+        return;
+      this.dropped = true;
+      this.draggedId = null;
+      this.originalStatuses = null;
+      this.persistOrder();
+    },
+    onDragEnd() {
+      if (!this.dropped && this.originalStatuses) {
+        this.statuses = [...this.originalStatuses];
+      }
+      this.draggedId = null;
+      this.originalStatuses = null;
+      this.dropped = false;
+    },
+    // Persiste el nuevo sort_order en el backend
+    persistOrder() {
+      const order = this.statuses.map((s, i) => ({ id: s.id, sort_order: i }));
+      this.$http.post("/statusClaim/reorder", { order }).then((response) => {
+        if (!response.data.success) {
+          this.$message.error("Error al guardar el orden");
+          this.getRecords();
+        }
+      }).catch(() => {
+        this.$message.error("Error al guardar el orden");
+        this.getRecords();
+      });
+    },
+    close() {
+      this.activePanel = null;
+      this.$emit("update:showDialog", false);
+      this.$eventHub.$emit("statusClaimsUpdated");
+    }
+  }
+};
+var _sfc_render$7 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": "Estados del libro de reclamaciones", "visible": _vm.showDialog, "width": "680px" }, on: { "update:visible": function($event) {
+    _vm.showDialog = $event;
+  }, "open": _vm.getRecords, "close": _vm.close } }, [_c("p", { staticClass: "sc-subtitle" }, [_vm._v(" El orden define el flujo mostrado al reclamante ")]), _c("el-collapse", { staticClass: "sc-collapse", attrs: { "accordion": "" }, model: { value: _vm.activePanel, callback: function($$v) {
+    _vm.activePanel = $$v;
+  }, expression: "activePanel" } }, _vm._l(_vm.statuses, function(status, index2) {
+    return _c("div", { key: status.id, staticClass: "sc-drag-wrapper", class: { "sc-dragging-ghost": status.id === _vm.draggedId }, on: { "dragover": function($event) {
+      $event.preventDefault();
+      return _vm.onDragOver(index2);
+    }, "drop": function($event) {
+      $event.preventDefault();
+      return _vm.onDrop();
+    }, "dragend": _vm.onDragEnd } }, [_c("el-collapse-item", { staticClass: "sc-collapse-item", attrs: { "name": String(status.id) } }, [_c("template", { slot: "title" }, [_c("div", { staticClass: "sc-item-header" }, [_c("span", { staticClass: "sc-drag-handle", attrs: { "draggable": "true" }, on: { "dragstart": function($event) {
+      return _vm.onDragStart(index2, $event);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-grip-vertical", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "22", "height": "22", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" } }), _c("path", { attrs: { "d": "M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" } }), _c("path", { attrs: { "d": "M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" } }), _c("path", { attrs: { "d": "M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" } }), _c("path", { attrs: { "d": "M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" } }), _c("path", { attrs: { "d": "M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" } })])]), _c("span", { staticClass: "sc-color-dot", style: { background: status.color || "#909399" } }), _c("span", { staticClass: "sc-item-name" }, [_vm._v(_vm._s(status.description))]), _c("span", { staticClass: "sc-chips" }, [status.action_send_email ? _c("el-tag", { staticClass: "sc-chip", attrs: { "size": "mini", "color": "#8B5CF6" } }, [_vm._v("Notificar cliente")]) : _vm._e(), status.is_initial ? _c("el-tag", { staticClass: "sc-chip sc-chip--gray", attrs: { "size": "mini", "type": "info" } }, [_vm._v(" Inicial ")]) : _vm._e(), status.is_final ? _c("el-tag", { staticClass: "sc-chip sc-chip--gray", attrs: { "size": "mini", "type": "danger" } }, [_vm._v(" Final ")]) : _vm._e()], 1)])]), _c("div", { staticClass: "sc-form px-3" }, [_c("div", { staticClass: "sc-field" }, [_c("label", [_vm._v("Nombre del estado")]), _c("el-input", { attrs: { "size": "small" }, model: { value: status.description, callback: function($$v) {
+      _vm.$set(status, "description", $$v);
+    }, expression: "status.description" } })], 1), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "sc-field col-6" }, [_c("label", [_vm._v("Color del estado")]), _c("div", { staticClass: "sc-color-palette" }, _vm._l(_vm.colorPalette, function(c) {
+      return _c("span", { key: c, staticClass: "sc-palette-dot", class: { "sc-palette-dot--active": status.color === c }, style: { background: c }, on: { "click": function($event) {
+        status.color = c;
+      } } });
+    }), 0)]), status.is_initial ? _c("div", { staticClass: "sc-field col-6" }, [_c("label", [_vm._v("Responsable por defecto")]), _c("el-select", { attrs: { "placeholder": "Seleccionar usuario", "size": "small" }, model: { value: status.assigned_user_id, callback: function($$v) {
+      _vm.$set(status, "assigned_user_id", $$v);
+    }, expression: "status.assigned_user_id" } }, _vm._l(_vm.activeUsers, function(user) {
+      return _c("el-option", { key: user.id, attrs: { "label": user.name, "value": user.id } });
+    }), 1)], 1) : _vm._e()]), _c("div", { staticClass: "sc-field" }, [_c("label", { staticClass: "sc-actions-label" }, [_vm._v("ACCIONES AUTOMÁTICAS DEL SISTEMA")]), _c("div", { staticClass: "sc-actions-grid" }, [_c("div", { staticClass: "sc-action-item" }, [_c("el-checkbox", { model: { value: status.action_send_email, callback: function($$v) {
+      _vm.$set(status, "action_send_email", $$v);
+    }, expression: "status.action_send_email" } }, [_c("span", { staticClass: "sc-action-name" }, [_vm._v("Notificar al cliente")])]), _c("span", { staticClass: "sc-action-desc" }, [_vm._v("Envía email al reclamante al entrar en este estado")])], 1)])]), _c("div", { staticClass: "sc-field sc-field--flags" }, [_c("el-checkbox", { on: { "change": function($event) {
+      return _vm.onSetInitial(status);
+    } }, model: { value: status.is_initial, callback: function($$v) {
+      _vm.$set(status, "is_initial", $$v);
+    }, expression: "status.is_initial" } }, [_vm._v(" Usar como estado inicial (apertura) ")]), _c("el-checkbox", { on: { "change": function($event) {
+      return _vm.onSetFinal(status);
+    } }, model: { value: status.is_final, callback: function($$v) {
+      _vm.$set(status, "is_final", $$v);
+    }, expression: "status.is_final" } }, [_vm._v(" Usar como estado final (cierre) ")])], 1), _c("div", { staticClass: "sc-panel-actions" }, [_c("el-button", { attrs: { "type": "danger", "size": "mini", "plain": "" }, on: { "click": function($event) {
+      return _vm.destroy(status);
+    } } }, [_c("i", { staticClass: "el-icon-delete" }), _vm._v(" Eliminar ")]), _c("el-button", { attrs: { "type": "primary", "size": "small", "loading": _vm.saving === status.id }, on: { "click": function($event) {
+      return _vm.update(status);
+    } } }, [_vm._v(" Listo ")])], 1)])], 2)], 1);
+  }), 0), _c("div", { staticClass: "sc-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-input", { staticStyle: { "width": "300px" }, attrs: { "placeholder": "Nombre del nuevo estado...", "size": "small" }, nativeOn: { "keyup": function($event) {
+    if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter"))
+      return null;
+    return _vm.store.apply(null, arguments);
+  } }, model: { value: _vm.newDescription, callback: function($$v) {
+    _vm.newDescription = $$v;
+  }, expression: "newDescription" } }), _c("el-button", { attrs: { "type": "primary", "size": "small", "loading": _vm.storing }, on: { "click": _vm.store } }, [_c("i", { staticClass: "el-icon-plus" }), _vm._v(" Nuevo estado ")])], 1)], 1);
+};
+var _sfc_staticRenderFns$7 = [];
+var __component__$7 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$7,
+  _sfc_render$7,
+  _sfc_staticRenderFns$7,
+  false,
+  null,
+  "4ca3ba58",
+  null,
+  null
+);
+const StatusClaimModal = __component__$7.exports;
+const claim_channels_modal_vue_vue_type_style_index_0_scoped_8f714f3c_lang = "";
+const _sfc_main$6 = {
+  props: {
+    showDialog: {
+      type: Boolean,
+      default: false
+    }
+  },
+  data() {
+    return {
+      // Establecimientos cargados desde /establishments/records
+      establishments: [],
+      // Canales ya registrados en claim_channels
+      channels: [],
+      // Nombres en minúsculas para comparación rápida de sincronización
+      syncedNames: [],
+      loading: false,
+      syncing: false,
+      storing: false,
+      newName: "",
+      newDescription: ""
+    };
+  },
+  computed: {
+    estByName() {
+      const map = {};
+      this.establishments.forEach((e) => {
+        map[e.description.toLowerCase()] = e;
+      });
+      return map;
+    }
+  },
+  methods: {
+    // Carga establecimientos y canales registrados al abrir el modal
+    loadEstablishments() {
+      this.loading = true;
+      Promise.all([
+        this.$http.get("/establishments/records"),
+        this.$http.get("/claimChannels/records")
+      ]).then(([estResp, chanResp]) => {
+        this.establishments = estResp.data.data ?? estResp.data;
+        this.channels = chanResp.data ?? [];
+        this.syncedNames = this.channels.map((c) => c.name.toLowerCase());
+      }).finally(() => {
+        this.loading = false;
+      });
+    },
+    // Comprueba si un establecimiento ya está registrado como canal
+    isSynced(establishment) {
+      return this.syncedNames.includes(establishment.description.toLowerCase());
+    },
+    channelContactInfo(channel) {
+      const est = this.estByName[channel.name.toLowerCase()];
+      if (!est)
+        return null;
+      const parts = [est.address, est.telephone, est.email].filter(Boolean);
+      return parts.length ? parts.join(" · ") : null;
+    },
+    // Agrega un canal extra manualmente
+    store() {
+      if (!this.newName.trim())
+        return this.$message.error("Ingrese un nombre para el canal");
+      this.storing = true;
+      this.$http.post("/claimChannels/store", { name: this.newName, description: this.newDescription }).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.newName = "";
+          this.newDescription = "";
+          this.refreshChannels();
+        }
+      }).finally(() => {
+        this.storing = false;
+      });
+    },
+    // Elimina un canal registrado
+    destroy(channel) {
+      this.$confirm(
+        `¿Desea eliminar el canal "${channel.name}"?`,
+        "Eliminar canal",
+        { confirmButtonText: "Eliminar", cancelButtonText: "Cancelar", type: "warning" }
+      ).then(() => {
+        this.$http.delete(`/claimChannels/destroy/${channel.id}`).then((response) => {
+          if (response.data.success) {
+            this.$message.success(response.data.message);
+            this.refreshChannels();
+          } else {
+            this.$message.error(response.data.message);
+          }
+        });
+      }).catch(() => {
+      });
+    },
+    // Llama al backend para sincronizar los establecimientos como canales
+    syncChannels() {
+      this.syncing = true;
+      this.$http.post("/claimChannels/sync").then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.refreshChannels();
+        }
+      }).catch(() => {
+        this.$message.error("Error al sincronizar los canales");
+      }).finally(() => {
+        this.syncing = false;
+      });
+    },
+    // Refresca la lista de canales y actualiza el índice de sincronizados
+    refreshChannels() {
+      this.$http.get("/claimChannels/records").then((res) => {
+        this.channels = res.data ?? [];
+        this.syncedNames = this.channels.map((c) => c.name.toLowerCase());
+      });
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+    }
+  }
+};
+var _sfc_render$6 = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": "Canales de atención", "visible": _vm.showDialog, "width": "600px" }, on: { "update:visible": function($event) {
+    _vm.showDialog = $event;
+  }, "open": _vm.loadEstablishments, "close": _vm.close } }, [_c("el-alert", { staticClass: "ch-info-alert", attrs: { "title": "Los canales de atención se generan a partir de los establecimientos del sistema.", "type": "info", "closable": false, "show-icon": "" } }), _c("div", { staticClass: "ch-section-header d-flex justify-content-between align-items-center" }, [_c("h5", { staticClass: "fw-bold" }, [_vm._v("Sucursales del sistema")]), _c("el-button", { staticClass: "btn btn-sm", attrs: { "type": "primary", "plain": "", "loading": _vm.syncing }, on: { "click": _vm.syncChannels } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-refresh", staticStyle: { "margin-top": "-2px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" } }), _c("path", { attrs: { "d": "M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" } })]), _vm._v(" Sincronizar sucursales ")])], 1), _c("div", { staticClass: "table-responsive ch-table" }, [_c("table", { staticClass: "table table-sm" }, [_c("thead", [_c("tr", [_c("th", { staticClass: "text-center", staticStyle: { "width": "45px" } }, [_vm._v("#")]), _c("th", { staticStyle: { "width": "80px" } }, [_vm._v("Código")]), _c("th", [_vm._v("Establecimiento")]), _c("th", { staticClass: "text-center", staticStyle: { "width": "115px" } }, [_vm._v("Sincronizado")])])]), _c("tbody", [_vm.loading ? _c("tr", [_c("td", { staticClass: "text-center py-3", attrs: { "colspan": "4" } }, [_c("i", { staticClass: "el-icon-loading" }), _vm._v(" Cargando... ")])]) : _vm.establishments.length === 0 ? _c("tr", [_c("td", { staticClass: "text-center py-3 text-muted", attrs: { "colspan": "4" } }, [_vm._v("Sin registros")])]) : _vm._l(_vm.establishments, function(row, index2) {
+    return _c("tr", { key: row.id }, [_c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(index2 + 1))]), _c("td", [_vm._v(_vm._s(row.code))]), _c("td", [_vm._v(_vm._s(row.description))]), _c("td", { staticClass: "text-center" }, [_vm.isSynced(row) ? _c("span", { staticClass: "badge bg-success-lt" }, [_c("i", { staticClass: "el-icon-check" }), _vm._v(" Activo ")]) : _c("span", { staticClass: "ch-pending" }, [_vm._v("—")])])]);
+  })], 2)])]), _c("div", { staticClass: "ch-section-header mt-2" }, [_c("h5", { staticClass: "fw-bold" }, [_vm._v("Canales registrados")]), _c("el-tag", { attrs: { "type": "info", "size": "mini", "effect": "plain" } }, [_vm._v(_vm._s(_vm.channels.length))])], 1), _c("div", { staticClass: "table-responsive ch-table" }, [_c("table", { staticClass: "table table-sm" }, [_c("thead", [_c("tr", [_c("th", { staticStyle: { "width": "160px" } }, [_vm._v("Canal")]), _c("th", [_vm._v("Descripción")]), _c("th", { staticClass: "text-end", staticStyle: { "width": "60px" } })])]), _c("tbody", [_vm.channels.length === 0 ? _c("tr", [_c("td", { staticClass: "text-center py-3 text-muted", attrs: { "colspan": "3" } }, [_vm._v("Sin canales registrados")])]) : _vm._l(_vm.channels, function(row) {
+    return _c("tr", { key: row.id }, [_c("td", [_vm._v(_vm._s(row.name))]), _c("td", [_vm.channelContactInfo(row) ? _c("span", { staticClass: "text-muted" }, [_vm._v(_vm._s(_vm.channelContactInfo(row)))]) : row.description ? _c("span", { staticClass: "text-muted" }, [_vm._v(_vm._s(row.description))]) : _c("span", { staticClass: "ch-pending" }, [_vm._v("—")])]), _c("td", { staticClass: "text-end" }, [_c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "type": "button" }, on: { "click": function($event) {
+      return _vm.destroy(row);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  })], 2)])]), _c("div", { staticClass: "ch-section-header" }, [_c("h5", { staticClass: "fw-bold" }, [_vm._v("Agregar canal manualmente")])]), _c("div", { staticClass: "row mx-0" }, [_c("div", { staticClass: "col-md-5" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombre "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _c("el-input", { attrs: { "placeholder": "Nombre del canal", "size": "small" }, nativeOn: { "keyup": function($event) {
+    if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter"))
+      return null;
+    return _vm.store.apply(null, arguments);
+  } }, model: { value: _vm.newName, callback: function($$v) {
+    _vm.newName = $$v;
+  }, expression: "newName" } })], 1), _c("div", { staticClass: "col-md-7" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Descripción (opcional)")]), _c("el-input", { attrs: { "placeholder": "Descripción del canal", "size": "small" }, nativeOn: { "keyup": function($event) {
+    if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter"))
+      return null;
+    return _vm.store.apply(null, arguments);
+  } }, model: { value: _vm.newDescription, callback: function($$v) {
+    _vm.newDescription = $$v;
+  }, expression: "newDescription" } })], 1)]), _c("el-button", { staticClass: "mt-2 ms-auto me-1 btn btn-sm", attrs: { "type": "primary", "loading": _vm.storing }, on: { "click": _vm.store } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-plus", staticStyle: { "margin-top": "-2px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M12 5l0 14" } }), _c("path", { attrs: { "d": "M5 12l14 0" } })]), _vm._v(" Agregar ")]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", attrs: { "size": "small" }, on: { "click": _vm.close } }, [_vm._v("Cerrar")])], 1)], 1);
+};
+var _sfc_staticRenderFns$6 = [];
+var __component__$6 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$6,
+  _sfc_render$6,
+  _sfc_staticRenderFns$6,
+  false,
+  null,
+  "8f714f3c",
+  null,
+  null
+);
+const ClaimChannelsModal = __component__$6.exports;
+const claim_detail_modal_vue_vue_type_style_index_0_scoped_e86852a5_lang = "";
+const _sfc_main$5 = {
+  props: {
+    showDialog: {
+      type: Boolean,
+      default: false
+    },
+    claimId: {
+      type: Number,
+      default: null
+    },
+    // Lista de estados disponibles (pasada desde el componente padre)
+    statusClaims: {
+      type: Array,
+      default: () => []
+    }
+  },
+  data() {
+    return {
+      record: null,
+      loading: false,
+      saving: false,
+      users: [],
+      // Estado colapsado de cada sección
+      collapsed: {
+        reclamante: false,
+        bien: false,
+        detalle: false,
+        gestion: false,
+        archivos: false
+      },
+      // Formulario de gestión editable
+      form: {
+        status_claim_id: null,
+        assigned_user_id: null,
+        resolution: ""
+      }
+    };
+  },
+  computed: {
+    dialogTitle() {
+      if (!this.record)
+        return "Detalle de Reclamación";
+      return `Detalle — ${this.record.code}`;
+    },
+    // Indica si el estado seleccionado en el formulario es un estado final
+    selectedStatusIsFinal() {
+      if (!this.form.status_claim_id || !this.statusClaims)
+        return false;
+      const status = this.statusClaims.find((s) => s.id === this.form.status_claim_id);
+      return status ? !!status.is_final : false;
+    },
+    // Indica si ya hay 5 archivos de respuesta guardados (deshabilita uploader)
+    maxResponseAttachmentsReached() {
+      return this.record && this.record.response_attachments && this.record.response_attachments.length >= 5;
+    },
+    activeUsers() {
+      return this.users.filter((u) => u.active);
+    }
+  },
+  watch: {
+    claimId(val) {
+      if (val && this.showDialog) {
+        this.loadDetail(val);
+      }
+    },
+    showDialog(val) {
+      if (val && this.claimId) {
+        this.loadDetail(this.claimId);
+        this.loadUsers();
+      }
+      if (!val) {
+        this.record = null;
+        this.resetForm();
+      }
+    }
+  },
+  methods: {
+    loadDetail(id) {
+      this.loading = true;
+      this.$http.get(`/claims/${id}`).then((response) => {
+        this.record = response.data;
+        this.form.status_claim_id = response.data.status_claim_id || null;
+        this.form.assigned_user_id = response.data.assigned_user_id || null;
+        this.form.resolution = response.data.resolution || "";
+      }).finally(() => {
+        this.loading = false;
+      });
+    },
+    loadUsers() {
+      if (this.users.length > 0)
+        return;
+      this.$http.get("/users/records").then((response) => {
+        this.users = response.data.data || response.data || [];
+      });
+    },
+    // Guarda los cambios de gestión: estado, responsable, resolución y nuevos adjuntos
+    saveUpdate() {
+      if (this.selectedStatusIsFinal && !this.form.resolution.trim()) {
+        this.$message.error("La resolución es obligatoria para cerrar el reclamo");
+        return;
+      }
+      this.saving = true;
+      const fd = new FormData();
+      if (this.form.status_claim_id) {
+        fd.append("status_claim_id", this.form.status_claim_id);
+      }
+      if (this.form.resolution) {
+        fd.append("resolution", this.form.resolution);
+      }
+      if (this.form.assigned_user_id !== null && this.form.assigned_user_id !== void 0) {
+        fd.append("assigned_user_id", this.form.assigned_user_id);
+      }
+      const uploadFiles = this.$refs.uploadRef ? this.$refs.uploadRef.uploadFiles : [];
+      uploadFiles.forEach((f, i) => {
+        if (f.raw)
+          fd.append(`response_attachments[${i}]`, f.raw);
+      });
+      this.$http.post(`/claims/${this.record.id}/update`, fd, {
+        headers: { "Content-Type": "multipart/form-data" }
+      }).then((response) => {
+        this.$message.success("Reclamo actualizado correctamente");
+        this.$refs.uploadRef && this.$refs.uploadRef.clearFiles();
+        this.loadDetail(this.record.id);
+        this.$emit("updated");
+      }).catch((err) => {
+        const msg = err.response && err.response.data && err.response.data.message ? err.response.data.message : "Error al actualizar el reclamo";
+        this.$message.error(msg);
+      }).finally(() => {
+        this.saving = false;
+      });
+    },
+    // Valida el tamaño del archivo antes de agregarlo a la lista
+    handleFileChange(file, fileList) {
+      const maxSize = 32 * 1024 * 1024;
+      if (file.raw && file.raw.size > maxSize) {
+        this.$message.error(`"${file.name}" supera el tamaño máximo de 32 MB`);
+        const idx = fileList.findIndex((f) => f.uid === file.uid);
+        if (idx !== -1)
+          fileList.splice(idx, 1);
+      }
+    },
+    handleFileRemove() {
+    },
+    // Genera la URL pública de un archivo — el backend ya devuelve URLs públicas
+    fileUrl(path) {
+      if (!path)
+        return "";
+      if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("/"))
+        return path;
+      return path;
+    },
+    // Extrae el nombre del archivo desde su ruta
+    fileName(path) {
+      if (!path)
+        return "";
+      return path.split("/").pop();
+    },
+    // Verifica si el establecimiento tiene al menos un dato válido para mostrar
+    hasEstablishmentData(est) {
+      if (!est)
+        return false;
+      const addr = this.buildEstablishmentAddress(est);
+      const tel = est.telephone && est.telephone !== "-";
+      const mail = est.email && est.email !== "-";
+      return !!(addr || tel || mail);
+    },
+    // Construye la dirección legible del establecimiento (igual que en el PDF)
+    buildEstablishmentAddress(est) {
+      if (!est)
+        return "";
+      const parts = [
+        est.address && est.address !== "-" ? est.address : null,
+        est.district_id && est.district_id !== "-" && est.district ? est.district.description : null,
+        est.province_id && est.province_id !== "-" && est.province ? est.province.description : null,
+        est.department_id && est.department_id !== "-" && est.department ? est.department.description : null
+      ];
+      return parts.filter(Boolean).join(", ");
+    },
+    resetForm() {
+      this.form.status_claim_id = null;
+      this.form.assigned_user_id = null;
+      this.form.resolution = "";
+      this.$nextTick(() => {
+        this.$refs.uploadRef && this.$refs.uploadRef.clearFiles();
+      });
+    },
+    close() {
+      this.record = null;
+      this.resetForm();
+      this.$emit("update:showDialog", false);
+    }
+  }
+};
+var _sfc_render$5 = function render3() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.dialogTitle, "visible": _vm.showDialog, "width": "760px" }, on: { "update:visible": function($event) {
+    _vm.showDialog = $event;
+  }, "close": _vm.close } }, [_vm.record ? _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }] }, [_vm.record.public_code ? _c("div", { staticClass: "cd-public-code-bar" }, [_c("i", { staticClass: "el-icon-key" }), _vm._v(" Código público: "), _c("strong", [_vm._v(_vm._s(_vm.record.public_code))]), _c("span", { staticClass: "cd-public-code-hint" }, [_vm._v("El reclamante puede usar este código para consultar el estado de su reclamo.")])]) : _vm._e(), _c("div", { staticClass: "cd-section" }, [_c("div", { staticClass: "cd-section-title", on: { "click": function($event) {
+    _vm.collapsed.reclamante = !_vm.collapsed.reclamante;
+  } } }, [_c("span", [_c("svg", { staticClass: "cd-section-icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" } }), _c("path", { attrs: { "d": "M12 10m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" } }), _c("path", { attrs: { "d": "M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855" } })]), _vm._v(" Datos del reclamante ")]), _c("svg", { staticClass: "cd-chevron", class: { "cd-chevron--up": !_vm.collapsed.reclamante }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M6 9l6 6l6 -6" } })])]), _c("el-row", { directives: [{ name: "show", rawName: "v-show", value: !_vm.collapsed.reclamante, expression: "!collapsed.reclamante" }], attrs: { "gutter": 16 } }, [_c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Tipo de documento")]), _c("span", [_vm._v(_vm._s(_vm.record.identity_document_type_label || _vm.record.identity_document_type || "—"))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("N° de documento")]), _c("span", [_vm._v(_vm._s(_vm.record.identity_document_number || "—"))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Nombre completo")]), _c("span", [_vm._v(_vm._s(_vm.record.name))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Email")]), _c("span", [_vm._v(_vm._s(_vm.record.email || "—"))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Teléfono")]), _c("span", [_vm._v(_vm._s(_vm.record.phone || "—"))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Distrito")]), _c("span", [_vm._v(_vm._s(_vm.record.district_name || "—"))])])]), _c("el-col", { attrs: { "span": 24 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Dirección")]), _c("span", [_vm._v(_vm._s(_vm.record.address || "—"))])])]), _vm.record.is_minor ? [_c("el-col", { attrs: { "span": 24 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Menor de edad · Datos del " + _vm._s((_vm.record.guardian_type_label || "representante").toLowerCase()))]), _c("span", [_vm._v(_vm._s(_vm.record.guardian_name || "—"))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Tipo de documento")]), _c("span", [_vm._v(_vm._s(_vm.record.guardian_identity_document_type_label || "—"))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("N° de documento")]), _c("span", [_vm._v(_vm._s(_vm.record.guardian_document_number || "—"))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Email")]), _c("span", [_vm._v(_vm._s(_vm.record.guardian_email || "—"))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Teléfono")]), _c("span", [_vm._v(_vm._s(_vm.record.guardian_phone || "—"))])])]), _c("el-col", { attrs: { "span": 24 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Domicilio")]), _c("span", [_vm._v(_vm._s(_vm.record.guardian_address || "—"))])])])] : _vm._e()], 2)], 1), _c("div", { staticClass: "cd-section" }, [_c("div", { staticClass: "cd-section-title", on: { "click": function($event) {
+    _vm.collapsed.bien = !_vm.collapsed.bien;
+  } } }, [_c("span", [_c("svg", { staticClass: "cd-section-icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9l8 -4.5" } }), _c("path", { attrs: { "d": "M12 12l8 -4.5" } }), _c("path", { attrs: { "d": "M12 12v9" } }), _c("path", { attrs: { "d": "M12 12l-8 -4.5" } })]), _vm._v(" Bien contratado ")]), _c("svg", { staticClass: "cd-chevron", class: { "cd-chevron--up": !_vm.collapsed.bien }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M6 9l6 6l6 -6" } })])]), _c("el-row", { directives: [{ name: "show", rawName: "v-show", value: !_vm.collapsed.bien, expression: "!collapsed.bien" }], attrs: { "gutter": 16 } }, [_c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Tipo de bien")]), _c("span", [_vm._v(_vm._s(_vm.record.asset_type === "producto" ? "Producto" : "Servicio"))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Fecha de contratación")]), _c("span", [_vm._v(_vm._s(_vm.record.asset_date || "—"))])])]), _c("el-col", { attrs: { "span": 24 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Descripción del bien")]), _c("span", [_vm._v(_vm._s(_vm.record.asset_description))])])]), _vm.record.has_receipt ? [_c("el-col", { attrs: { "span": 8 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Monto reclamado")]), _c("span", [_vm._v(_vm._s(_vm.record.receipt_currency) + " " + _vm._s(_vm.record.receipt_amount))])])]), _c("el-col", { attrs: { "span": 8 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("N° de comprobante")]), _c("span", [_vm.record.receipt_document_type_label ? [_vm._v(_vm._s(_vm.record.receipt_document_type_label))] : _vm._e(), _vm._v(" " + _vm._s(_vm.record.receipt_series) + "-" + _vm._s(_vm.record.receipt_number) + " ")], 2)])])] : _vm._e()], 2)], 1), _c("div", { staticClass: "cd-section" }, [_c("div", { staticClass: "cd-section-title", on: { "click": function($event) {
+    _vm.collapsed.detalle = !_vm.collapsed.detalle;
+  } } }, [_c("span", [_c("svg", { staticClass: "cd-section-icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M14 3v4a1 1 0 0 0 1 1h4" } }), _c("path", { attrs: { "d": "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" } }), _c("path", { attrs: { "d": "M9 17h6" } }), _c("path", { attrs: { "d": "M9 13h6" } })]), _vm._v(" Detalle del reclamo ")]), _c("svg", { staticClass: "cd-chevron", class: { "cd-chevron--up": !_vm.collapsed.detalle }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M6 9l6 6l6 -6" } })])]), _c("el-row", { directives: [{ name: "show", rawName: "v-show", value: !_vm.collapsed.detalle, expression: "!collapsed.detalle" }], attrs: { "gutter": 16 } }, [_c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Tipo")]), _c("el-tag", { attrs: { "type": _vm.record.claim_type === "reclamo" ? "danger" : "warning", "size": "small" } }, [_vm._v(" " + _vm._s(_vm.record.claim_type === "reclamo" ? "Reclamo" : "Queja") + " ")])], 1)]), _c("el-col", { attrs: { "span": 12 } }, [_vm.record.channel_establishment && _vm.hasEstablishmentData(_vm.record.channel_establishment) ? _c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Datos de la sucursal")]), _c("div", { staticClass: "cd-establishment-info" }, [_vm.buildEstablishmentAddress(_vm.record.channel_establishment) ? _c("span", { staticClass: "cd-establishment-line" }, [_vm._v(" " + _vm._s(_vm.buildEstablishmentAddress(_vm.record.channel_establishment)) + " ")]) : _vm._e(), _vm.record.channel_establishment.telephone && _vm.record.channel_establishment.telephone !== "-" || _vm.record.channel_establishment.email && _vm.record.channel_establishment.email !== "-" ? _c("small", { staticStyle: { "margin-top": "-8px" } }, [_vm.record.channel_establishment.telephone && _vm.record.channel_establishment.telephone !== "-" ? [_vm._v(_vm._s(_vm.record.channel_establishment.telephone))] : _vm._e(), _vm.record.channel_establishment.telephone && _vm.record.channel_establishment.telephone !== "-" && _vm.record.channel_establishment.email && _vm.record.channel_establishment.email !== "-" ? [_vm._v(" · ")] : _vm._e(), _vm.record.channel_establishment.email && _vm.record.channel_establishment.email !== "-" ? [_vm._v(_vm._s(_vm.record.channel_establishment.email))] : _vm._e()], 2) : _vm._e()])]) : _vm.record.channel_description ? _c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Descripción del canal")]), _c("div", [_c("span", [_vm._v(_vm._s(_vm.record.channel_description))])])]) : _vm._e()]), _c("el-col", { attrs: { "span": _vm.record.channel_establishment && _vm.hasEstablishmentData(_vm.record.channel_establishment) || _vm.record.channel_description ? 24 : 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Canal de atención")]), _c("span", [_vm._v(_vm._s(_vm.record.channel || "—"))])])]), _c("el-col", { attrs: { "span": 24 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Detalle")]), _c("div", { staticClass: "cd-text-block" }, [_vm._v(_vm._s(_vm.record.detail))])])]), _c("el-col", { attrs: { "span": 24 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Pedido/resultado esperado")]), _c("div", { staticClass: "cd-text-block" }, [_vm._v(_vm._s(_vm.record.expected_result || "—"))])])]), _vm.record.attachments && _vm.record.attachments.length ? _c("el-col", { attrs: { "span": 24 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Archivos adjuntos del reclamante")]), _c("div", { staticClass: "cd-attachments-list" }, _vm._l(_vm.record.attachments, function(path, idx) {
+    return _c("a", { key: "att-" + idx, staticClass: "cd-attachment-item", attrs: { "href": _vm.fileUrl(path), "target": "_blank" } }, [_c("i", { staticClass: "el-icon-paperclip" }), _vm._v(" " + _vm._s(_vm.fileName(path)) + " ")]);
+  }), 0)])]) : _vm._e(), _c("el-col", { attrs: { "span": 24 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Constancia PDF")]), _vm.record.pdf_url ? _c("a", { staticClass: "cd-attachment-item", attrs: { "href": _vm.record.pdf_url, "target": "_blank" } }, [_c("i", { staticClass: "el-icon-document" }), _vm._v(" Descargar constancia PDF ")]) : _c("el-button", { attrs: { "size": "mini", "icon": "el-icon-document", "disabled": "" } }, [_vm._v(" PDF aún no generado ")])], 1)])], 1)], 1), _c("div", { staticClass: "cd-section" }, [_c("div", { staticClass: "cd-section-title", on: { "click": function($event) {
+    _vm.collapsed.gestion = !_vm.collapsed.gestion;
+  } } }, [_c("span", [_c("svg", { staticClass: "cd-section-icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })]), _vm._v(" Gestión del reclamo ")]), _c("svg", { staticClass: "cd-chevron", class: { "cd-chevron--up": !_vm.collapsed.gestion }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M6 9l6 6l6 -6" } })])]), _c("el-row", { directives: [{ name: "show", rawName: "v-show", value: !_vm.collapsed.gestion, expression: "!collapsed.gestion" }], attrs: { "gutter": 16 } }, [_c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Estado")]), _c("el-select", { staticStyle: { "width": "100%" }, attrs: { "size": "small", "placeholder": "Seleccionar estado", "disabled": _vm.saving }, model: { value: _vm.form.status_claim_id, callback: function($$v) {
+    _vm.$set(_vm.form, "status_claim_id", $$v);
+  }, expression: "form.status_claim_id" } }, _vm._l(_vm.statusClaims, function(s) {
+    return _c("el-option", { key: s.id, attrs: { "label": s.description, "value": s.id } });
+  }), 1)], 1)]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Responsable")]), _c("el-select", { staticStyle: { "width": "100%" }, attrs: { "size": "small", "placeholder": "Asignar responsable", "disabled": _vm.saving, "clearable": "" }, model: { value: _vm.form.assigned_user_id, callback: function($$v) {
+    _vm.$set(_vm.form, "assigned_user_id", $$v);
+  }, expression: "form.assigned_user_id" } }, _vm._l(_vm.activeUsers, function(u) {
+    return _c("el-option", { key: u.id, attrs: { "label": u.name, "value": u.id } });
+  }), 1)], 1)]), _c("el-col", { attrs: { "span": 24 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v(" Resolución / Notas de respuesta "), _vm.selectedStatusIsFinal ? _c("span", { staticClass: "cd-required" }, [_vm._v("*")]) : _vm._e()]), _c("el-input", { attrs: { "type": "textarea", "rows": 3, "placeholder": "Resolución adoptada o notas internas...", "disabled": _vm.saving }, model: { value: _vm.form.resolution, callback: function($$v) {
+    _vm.$set(_vm.form, "resolution", $$v);
+  }, expression: "form.resolution" } })], 1)]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Fecha de registro")]), _c("span", [_vm._v(_vm._s(_vm.record.date_formatted))])])]), _c("el-col", { attrs: { "span": 12 } }, [_c("div", { staticClass: "cd-field" }, [_c("label", [_vm._v("Fecha límite (15 días hábiles)")]), _c("span", [_vm._v(" " + _vm._s(_vm.record.due_date_formatted || "—") + " "), _vm.record.is_overdue ? _c("span", { staticClass: "text-danger" }, [_vm._v(" (vencido hace " + _vm._s(_vm.record.overdue_days) + " " + _vm._s(_vm.record.overdue_days === 1 ? "día" : "días") + ") ")]) : _vm._e()])])])], 1)], 1), _c("div", { staticClass: "cd-section" }, [_c("div", { staticClass: "cd-section-title", on: { "click": function($event) {
+    _vm.collapsed.archivos = !_vm.collapsed.archivos;
+  } } }, [_c("span", [_c("svg", { staticClass: "cd-section-icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5 -6.5a3 3 0 0 0 -6 -6l-6.5 6.5a4.5 4.5 0 0 0 9 9l6.5 -6.5" } })]), _vm._v(" Archivos de respuesta ")]), _c("svg", { staticClass: "cd-chevron", class: { "cd-chevron--up": !_vm.collapsed.archivos }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M6 9l6 6l6 -6" } })])]), _c("div", { directives: [{ name: "show", rawName: "v-show", value: !_vm.collapsed.archivos, expression: "!collapsed.archivos" }] }, [_vm.record.response_attachments && _vm.record.response_attachments.length ? _c("div", { staticClass: "cd-attachments-list mb-2" }, _vm._l(_vm.record.response_attachments, function(path, idx) {
+    return _c("a", { key: "resp-" + idx, staticClass: "cd-attachment-item", attrs: { "href": _vm.fileUrl(path), "target": "_blank" } }, [_c("i", { staticClass: "el-icon-paperclip" }), _vm._v(" " + _vm._s(_vm.fileName(path)) + " ")]);
+  }), 0) : _c("p", { staticClass: "cd-none-label" }, [_vm._v("Sin archivos de respuesta adjuntos.")]), _c("el-upload", { ref: "uploadRef", attrs: { "action": "#", "auto-upload": false, "on-change": _vm.handleFileChange, "on-remove": _vm.handleFileRemove, "limit": 5, "on-exceed": () => _vm.$message.warning("Máximo 5 archivos permitidos"), "multiple": "", "accept": ".pdf,.png,.jpg,.jpeg,.mp4", "disabled": _vm.saving || _vm.maxResponseAttachmentsReached } }, [_c("el-button", { attrs: { "size": "small", "icon": "el-icon-upload2", "disabled": _vm.saving || _vm.maxResponseAttachmentsReached } }, [_vm._v(" Adjuntar archivos de respuesta ")]), _c("div", { staticClass: "el-upload__tip", attrs: { "slot": "tip" }, slot: "tip" }, [_vm._v(" PDF, PNG, JPG, MP4 · máx. 32 MB por archivo · máx. 5 archivos ")])], 1)], 1)])]) : _vm.loading ? _c("div", { staticClass: "cd-loading-placeholder" }, [_vm._v(" Cargando detalle... ")]) : _vm._e(), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", attrs: { "size": "small", "disabled": _vm.saving }, on: { "click": _vm.close } }, [_vm._v("Cerrar")]), _vm.record ? _c("el-button", { attrs: { "size": "small", "type": "primary", "loading": _vm.saving }, on: { "click": _vm.saveUpdate } }, [_vm._v(" Guardar cambios ")]) : _vm._e()], 1)]);
+};
+var _sfc_staticRenderFns$5 = [];
+var __component__$5 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$5,
+  _sfc_render$5,
+  _sfc_staticRenderFns$5,
+  false,
+  null,
+  "e86852a5",
+  null,
+  null
+);
+const ClaimDetailModal = __component__$5.exports;
+const ClaimsDataTable_vue_vue_type_style_index_0_scoped_5b869fe3_lang = "";
+const _sfc_main$4 = {
+  name: "ClaimsDataTable",
+  data() {
+    return {
+      users: []
+    };
+  },
+  props: {
+    records: {
+      type: Array,
+      default: () => []
+    },
+    statusClaims: {
+      type: Array,
+      default: () => []
+    },
+    loading: {
+      type: Boolean,
+      default: false
+    },
+    pagination: {
+      type: Object,
+      default: () => ({ total: 0, per_page: 20, current_page: 1 })
+    },
+    visibleColumns: {
+      type: Array,
+      default: () => []
+    },
+    highlightRows: {
+      type: Boolean,
+      default: false
+    }
+  },
+  computed: {
+    visibleColspan() {
+      return this.visibleColumns.length;
+    },
+    activeUsers() {
+      return this.users.filter((u) => u.active);
+    }
+  },
+  methods: {
+    getStatusColor(statusId) {
+      const s = this.statusClaims.find((s2) => s2.id === statusId);
+      return s && s.color ? s.color : "#909399";
+    },
+    getRowHighlight(row) {
+      const hex = this.getStatusColor(row.status_claim_id);
+      let r = 200, g = 200, b = 200;
+      const clean = hex.replace("#", "");
+      if (clean.length === 6) {
+        r = parseInt(clean.slice(0, 2), 16);
+        g = parseInt(clean.slice(2, 4), 16);
+        b = parseInt(clean.slice(4, 6), 16);
+      } else if (clean.length === 3) {
+        r = parseInt(clean[0] + clean[0], 16);
+        g = parseInt(clean[1] + clean[1], 16);
+        b = parseInt(clean[2] + clean[2], 16);
+      }
+      return { backgroundColor: `rgba(${r}, ${g}, ${b}, 0.15)` };
+    },
+    onPageChange(page) {
+      this.$emit("page-change", page);
+    },
+    formatDate(dateStr) {
+      if (!dateStr)
+        return "";
+      return moment ? moment(dateStr).format("DD/MM/YYYY") : dateStr.slice(0, 10);
+    },
+    onAssign(row, userId) {
+      this.$emit("assign-change", row, userId);
+    }
+  },
+  mounted() {
+    this.$http.get("/users/records").then((response) => {
+      this.users = response.data.data || [];
+    }).catch(() => {
+      this.users = [];
+    });
+  }
+};
+var _sfc_render$4 = function render4() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "table-responsive mt-3" }, [_c("table", { staticClass: "table table-claims" }, [_c("thead", [_c("tr", [_vm._l(_vm.visibleColumns, function(col) {
+    return [col.key === "code" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Código")]) : _vm._e(), col.key === "customer" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Cliente")]) : _vm._e(), col.key === "tipo" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Tipo")]) : _vm._e(), col.key === "fecha" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Fecha")]) : _vm._e(), col.key === "vencimiento" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Vencimiento")]) : _vm._e(), col.key === "comprobante" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Comprobante")]) : _vm._e(), col.key === "monto" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Monto")]) : _vm._e(), col.key === "canal" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Canal")]) : _vm._e(), col.key === "estado" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Estado")]) : _vm._e(), col.key === "responsable" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Responsable")]) : _vm._e(), col.key === "options" ? _c("th", { key: col.key, staticClass: "text-end" }, [_vm._v("Opciones")]) : _vm._e()];
+  })], 2)]), _c("tbody", [_vm.loading ? _c("tr", [_c("td", { staticClass: "text-center py-4", attrs: { "colspan": _vm.visibleColspan } }, [_c("i", { staticClass: "el-icon-loading" }), _vm._v(" Cargando... ")])]) : _vm.records.length === 0 ? _c("tr", [_c("td", { staticClass: "text-center py-4 text-muted", attrs: { "colspan": _vm.visibleColspan } }, [_vm._v(" No se encontraron registros ")])]) : _vm._l(_vm.records, function(row) {
+    return _c("tr", { key: row.id, style: _vm.highlightRows ? _vm.getRowHighlight(row) : {} }, [_vm._l(_vm.visibleColumns, function(col) {
+      return [col.key === "code" ? _c("td", { key: col.key }, [_c("div", { staticClass: "cb-code" }, [_vm._v(_vm._s(row.code))]), _c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(row.public_code))])]) : _vm._e(), col.key === "customer" ? _c("td", { key: col.key }, [_c("div", { staticClass: "cb-customer-name" }, [_vm._v(_vm._s(row.name))]), _c("small", { staticClass: "text-muted" }, [_vm._v(" " + _vm._s(row.identity_document_type_label) + " " + _vm._s(row.identity_document_number) + " ")])]) : _vm._e(), col.key === "tipo" ? _c("td", { key: col.key, staticClass: "text-start" }, [_c("span", { staticClass: "badge", class: row.claim_type === "reclamo" ? "bg-danger" : "bg-warning", staticStyle: { "text-transform": "capitalize" } }, [_vm._v(" " + _vm._s(row.claim_type) + " ")])]) : _vm._e(), col.key === "fecha" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(" " + _vm._s(_vm.formatDate(row.created_at)) + " ")]) : _vm._e(), col.key === "vencimiento" ? _c("td", { key: col.key, staticClass: "text-start", staticStyle: { "white-space": "nowrap" } }, [row.is_closed && row.days_to_resolve !== null ? _c("span", { staticClass: "text-success" }, [_vm._v(" Resuelto en " + _vm._s(row.days_to_resolve) + " " + _vm._s(row.days_to_resolve === 1 ? "día" : "días") + " ")]) : !row.is_closed && row.is_overdue ? _c("span", { staticClass: "text-danger fw-bold" }, [_vm._v(" Vencido hace " + _vm._s(row.overdue_days) + " " + _vm._s(row.overdue_days === 1 ? "día" : "días") + " ")]) : !row.is_closed && row.remaining_business_days !== null ? _c("span", { staticClass: "text-danger" }, [row.remaining_business_days === 0 ? [_vm._v("Vence hoy")] : [_vm._v(_vm._s(row.remaining_business_days) + " " + _vm._s(row.remaining_business_days === 1 ? "día" : "días"))]], 2) : _c("span", { staticClass: "text-muted" }, [_vm._v("—")])]) : _vm._e(), col.key === "comprobante" ? _c("td", { key: col.key, staticClass: "text-start" }, [row.receipt_series ? _c("span", [_vm._v(" " + _vm._s(row.receipt_series) + "-" + _vm._s(row.receipt_number) + " ")]) : _c("span", { staticClass: "text-muted" }, [_vm._v("—")])]) : _vm._e(), col.key === "monto" ? _c("td", { key: col.key, staticClass: "text-start" }, [row.has_receipt ? _c("span", [_vm._v(" " + _vm._s(row.receipt_currency) + " " + _vm._s(row.receipt_amount) + " ")]) : _c("span", { staticClass: "text-muted" }, [_vm._v("—")])]) : _vm._e(), col.key === "canal" ? _c("td", { key: col.key, staticClass: "text-start" }, [row.channel ? _c("span", [_vm._v(_vm._s(row.channel))]) : _c("span", { staticClass: "text-muted" }, [_vm._v("—")])]) : _vm._e(), col.key === "estado" ? _c("td", { key: col.key, staticClass: "text-start" }, [_c("div", { staticStyle: { "display": "flex", "align-items": "center", "gap": "6px" } }, [_c("span", { staticStyle: { "display": "inline-block", "width": "8px", "height": "8px", "border-radius": "50%" }, style: { background: _vm.getStatusColor(row.status_claim_id), flexShrink: 0 } }), _c("el-select", { class: { "select-white": _vm.highlightRows }, staticStyle: { "width": "100%", "min-width": "150px" }, attrs: { "value": row.status_claim_id, "size": "mini" }, on: { "change": (newVal) => _vm.$emit("status-change", row, newVal) } }, _vm._l(_vm.statusClaims, function(s) {
+        return _c("el-option", { key: s.id, attrs: { "label": s.description, "value": s.id } }, [_c("span", { style: { color: s.color || "#909399" } }, [_vm._v("● ")]), _vm._v(" " + _vm._s(s.description) + " ")]);
+      }), 1)], 1)]) : _vm._e(), col.key === "responsable" ? _c("td", { key: col.key, staticClass: "text-start" }, [_c("el-select", { class: { "select-white": _vm.highlightRows }, staticStyle: { "width": "100%", "min-width": "150px" }, attrs: { "size": "mini" }, on: { "change": (newVal) => _vm.onAssign(row, newVal) }, model: { value: row.assigned_user_id, callback: function($$v) {
+        _vm.$set(row, "assigned_user_id", $$v);
+      }, expression: "row.assigned_user_id" } }, _vm._l(_vm.activeUsers, function(user) {
+        return _c("el-option", { key: user.id, attrs: { "label": user.name, "value": user.id } });
+      }), 1)], 1) : _vm._e(), col.key === "options" ? _c("td", { key: col.key, staticClass: "text-end" }, [_c("button", { staticClass: "btn btn-xs btn-primary btn-shad btn-shad-text", attrs: { "type": "button", "title": "Abrir detalle del reclamo" }, on: { "click": function($event) {
+        return _vm.$emit("view", row);
+      } } }, [_c("svg", { staticStyle: { "vertical-align": "-2px", "margin-right": "3px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "13", "height": "13", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M14 3v4a1 1 0 0 0 1 1h4" } }), _c("path", { attrs: { "d": "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" } }), _c("path", { attrs: { "d": "M9 17h6" } }), _c("path", { attrs: { "d": "M9 13h6" } }), _c("path", { attrs: { "d": "M9 9h1" } })]), _vm._v(" Abrir ")])]) : _vm._e()];
+    })], 2);
+  })], 2)]), _c("div", { staticClass: "cb-pagination" }, [_c("el-pagination", { attrs: { "layout": "total, prev, pager, next", "total": _vm.pagination.total, "current-page": _vm.pagination.current_page, "page-size": _vm.pagination.per_page }, on: { "current-change": _vm.onPageChange } })], 1)]);
+};
+var _sfc_staticRenderFns$4 = [];
+var __component__$4 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$4,
+  _sfc_render$4,
+  _sfc_staticRenderFns$4,
+  false,
+  null,
+  "5b869fe3",
+  null,
+  null
+);
+const ClaimsDataTable = __component__$4.exports;
+const ClaimStatusChangeDialog_vue_vue_type_style_index_0_lang = "";
+const ClaimStatusChangeDialog_vue_vue_type_style_index_1_scoped_36fd6087_lang = "";
+const _sfc_main$3 = {
+  name: "ClaimStatusChangeDialog",
+  props: {
+    // Controla la visibilidad del dialog (.sync)
+    visible: {
+      type: Boolean,
+      default: false
+    },
+    // 'resolution' = cerrado con texto obligatorio | 'reopen' = advertencia de reapertura
+    mode: {
+      type: String,
+      default: "resolution",
+      validator: (v) => ["resolution", "reopen"].includes(v)
+    },
+    // Estado de carga del botón confirmar
+    loading: {
+      type: Boolean,
+      default: false
+    }
+  },
+  data() {
+    return {
+      resolution: ""
+    };
+  },
+  computed: {
+    internalVisible: {
+      get() {
+        return this.visible;
+      },
+      set(val) {
+        this.$emit("update:visible", val);
+      }
+    },
+    dialogTitle() {
+      return this.mode === "resolution" ? "Registrar resolución final" : "Advertencia";
+    },
+    confirmLabel() {
+      return this.mode === "resolution" ? "Confirmar y cerrar" : "Sí, reabrir";
+    }
+  },
+  watch: {
+    // Limpiar campos al cerrar el dialog
+    visible(val) {
+      if (!val) {
+        this.resolution = "";
+        this.$nextTick(() => {
+          this.$refs.uploadRef && this.$refs.uploadRef.clearFiles();
+        });
+      }
+    }
+  },
+  methods: {
+    confirm() {
+      const files = this.$refs.uploadRef ? this.$refs.uploadRef.uploadFiles : [];
+      this.$emit("confirm", { resolution: this.resolution, files });
+    },
+    cancel() {
+      this.$emit("update:visible", false);
+      this.$emit("cancel");
+    },
+    // Valida tamaño máximo al agregar un archivo
+    handleFileChange(file, fileList) {
+      const maxSize = 32 * 1024 * 1024;
+      if (file.raw && file.raw.size > maxSize) {
+        this.$message.error(`"${file.name}" supera el tamaño máximo de 32 MB`);
+        const idx = fileList.findIndex((f) => f.uid === file.uid);
+        if (idx !== -1)
+          fileList.splice(idx, 1);
+      }
+    },
+    handleFileRemove() {
+    }
+  }
+};
+var _sfc_render$3 = function render5() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.dialogTitle, "visible": _vm.internalVisible, "width": _vm.mode === "resolution" ? "520px" : "420px", "close-on-click-modal": false, "append-to-body": "" }, on: { "update:visible": function($event) {
+    _vm.internalVisible = $event;
+  }, "close": function($event) {
+    return _vm.$emit("cancel");
+  } } }, [_vm.mode === "resolution" ? [_c("p", { staticClass: "csd-hint" }, [_vm._v(" Este estado cierra el reclamo. Ingrese la resolución o respuesta al reclamante. ")]), _c("el-input", { attrs: { "type": "textarea", "rows": 6, "placeholder": "Resolución adoptada o respuesta al reclamante..." }, model: { value: _vm.resolution, callback: function($$v) {
+    _vm.resolution = $$v;
+  }, expression: "resolution" } }), _c("div", { staticClass: "csd-upload-section" }, [_c("p", { staticClass: "csd-hint" }, [_vm._v("Adjuntar archivos de respuesta (opcional)")]), _c("el-upload", { ref: "uploadRef", attrs: { "action": "#", "auto-upload": false, "on-change": _vm.handleFileChange, "on-remove": _vm.handleFileRemove, "limit": 5, "on-exceed": () => _vm.$message.warning("Máximo 5 archivos permitidos"), "multiple": "", "accept": ".pdf,.png,.jpg,.jpeg,.mp4" } }, [_c("el-button", { attrs: { "size": "small", "icon": "el-icon-upload2" } }, [_vm._v("Adjuntar archivos")]), _c("div", { staticClass: "el-upload__tip", attrs: { "slot": "tip" }, slot: "tip" }, [_vm._v("PDF, PNG, JPG, MP4 · máx. 32 MB por archivo")])], 1)], 1)] : _vm._e(), _vm.mode === "reopen" ? [_c("el-alert", { attrs: { "title": "El reclamo ya fue cerrado. ¿Desea reabrirlo cambiando el estado?", "type": "warning", "closable": false, "show-icon": "" } })] : _vm._e(), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", attrs: { "size": "small" }, on: { "click": _vm.cancel } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "size": "small", "type": _vm.mode === "reopen" ? "warning" : "primary", "loading": _vm.loading }, on: { "click": _vm.confirm } }, [_vm._v(" " + _vm._s(_vm.confirmLabel) + " ")])], 1)], 2);
+};
+var _sfc_staticRenderFns$3 = [];
+var __component__$3 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$3,
+  _sfc_render$3,
+  _sfc_staticRenderFns$3,
+  false,
+  null,
+  "36fd6087",
+  null,
+  null
+);
+const ClaimStatusChangeDialog = __component__$3.exports;
+const ClaimEmbedModal_vue_vue_type_style_index_0_scoped_58a9aef4_lang = "";
+const _sfc_main$2 = {
+  name: "ClaimEmbedModal",
+  props: {
+    visible: {
+      type: Boolean,
+      default: false
+    }
+  },
+  data() {
+    return {
+      activeName: "first",
+      widgetUrl: "",
+      embedCode: "",
+      primaryColor: "#18181b",
+      showCompany: true,
+      useCustomUrl: false,
+      customUrl: "",
+      savingUrl: false,
+      showQrModal: false
+    };
+  },
+  computed: {
+    activeWidgetUrl() {
+      return this.useCustomUrl && this.customUrl.trim() ? this.customUrl.trim() : this.widgetUrl;
+    },
+    qrImageUrl() {
+      const url = encodeURIComponent(this.activeWidgetUrl);
+      return `https://api.qrserver.com/v1/create-qr-code/?size=260x260&ecc=M&data=${url}`;
+    }
+  },
+  methods: {
+    hexToOklch(hex) {
+      const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+      const toLinear = (c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      const lr = toLinear(r), lg = toLinear(g), lb = toLinear(b);
+      const l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
+      const m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
+      const s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
+      const l_ = Math.cbrt(l), m_ = Math.cbrt(m), s_ = Math.cbrt(s);
+      const L = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
+      const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
+      const bv = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
+      const C = Math.sqrt(a * a + bv * bv);
+      let H = Math.atan2(bv, a) * 180 / Math.PI;
+      if (H < 0)
+        H += 360;
+      return { l: +L.toFixed(4), c: +C.toFixed(4), h: +H.toFixed(2) };
+    },
+    oklchToHex(l, c, h) {
+      const hRad = h * Math.PI / 180;
+      const a = c * Math.cos(hRad), bv = c * Math.sin(hRad);
+      const l_ = l + 0.3963377774 * a + 0.2158037573 * bv;
+      const m_ = l - 0.1055613458 * a - 0.0638541728 * bv;
+      const s_ = l - 0.0894841775 * a - 1.291485548 * bv;
+      const lv = l_ ** 3, mv = m_ ** 3, sv = s_ ** 3;
+      const r = 4.0767416621 * lv - 3.3077115913 * mv + 0.2309699292 * sv;
+      const g = -1.2684380046 * lv + 2.6097574011 * mv - 0.3413193965 * sv;
+      const b = -0.0041960863 * lv - 0.7034186147 * mv + 1.707614701 * sv;
+      const toSrgb = (v) => {
+        const cl = Math.max(0, Math.min(1, v));
+        return cl <= 31308e-7 ? 12.92 * cl : 1.055 * cl ** (1 / 2.4) - 0.055;
+      };
+      const toHex = (v) => Math.round(toSrgb(v) * 255).toString(16).padStart(2, "0");
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    },
+    async onOpen() {
+      try {
+        const { data } = await this.$http.get("/claims/widget-settings");
+        this.customUrl = data.widget_custom_url || "";
+        this.useCustomUrl = !!data.widget_custom_url_active;
+        if (data.primary_color && /^#[0-9A-Fa-f]{6}$/.test(data.primary_color)) {
+          this.primaryColor = data.primary_color;
+        }
+        if (data.show_company !== void 0) {
+          this.showCompany = !!data.show_company;
+        }
+      } catch {
+        this.customUrl = "";
+        this.useCustomUrl = false;
+        const savedOklch = localStorage.getItem("claims_widget_primary_oklch");
+        if (savedOklch) {
+          try {
+            const { l, c, h } = JSON.parse(savedOklch);
+            this.primaryColor = this.oklchToHex(l, c, h);
+          } catch {
+          }
+        } else {
+          const saved = localStorage.getItem("claims_widget_primary_color");
+          if (saved && /^#[0-9A-Fa-f]{6}$/.test(saved))
+            this.primaryColor = saved;
+        }
+        const savedCompany = localStorage.getItem("claims_widget_show_company");
+        if (savedCompany !== null)
+          this.showCompany = savedCompany !== "false";
+      }
+      this.buildCode();
+    },
+    async saveWidgetSettings() {
+      var _a, _b, _c, _d, _e, _f;
+      this.savingUrl = true;
+      try {
+        await this.$http.put("/claims/widget-settings", {
+          widget_custom_url: this.customUrl.trim() || null,
+          widget_custom_url_active: this.useCustomUrl
+        });
+        this.$message.success("URL personalizada guardada");
+        this.buildCode();
+      } catch (e) {
+        const msg = ((_b = (_a = e == null ? void 0 : e.response) == null ? void 0 : _a.data) == null ? void 0 : _b.message) || ((_f = (_e = (_d = (_c = e == null ? void 0 : e.response) == null ? void 0 : _c.data) == null ? void 0 : _d.errors) == null ? void 0 : _e.widget_custom_url) == null ? void 0 : _f[0]) || "No se pudo guardar la configuración";
+        this.$message.error(msg);
+      } finally {
+        this.savingUrl = false;
+      }
+    },
+    async onShowCompanyChange() {
+      this.buildCode();
+      try {
+        await this.$http.put("/claims/widget-settings", { show_company: this.showCompany });
+      } catch {
+        this.$message.error("No se pudo guardar la configuración");
+      }
+    },
+    async onColorChange() {
+      const oklch = this.hexToOklch(this.primaryColor);
+      localStorage.setItem("claims_widget_primary_oklch", JSON.stringify(oklch));
+      localStorage.setItem("claims_widget_primary_color", this.primaryColor);
+      this.buildCode();
+      try {
+        await this.$http.put("/claims/widget-settings", { primary_color: this.primaryColor });
+      } catch {
+        this.$message.error("No se pudo guardar el color");
+      }
+    },
+    buildCode() {
+      const origin = window.location.origin;
+      const scriptUrl = `${origin}/claims/embed.js`;
+      const isDefault = this.primaryColor === "#18181b";
+      let colorAttrs = "";
+      if (!isDefault) {
+        const { l, c, h } = this.hexToOklch(this.primaryColor);
+        colorAttrs = ` data-color-l="${l}" data-color-c="${c}" data-color-h="${h}"`;
+      }
+      if (!this.showCompany)
+        ;
+      this.widgetUrl = `${origin}/claims/widget`;
+      const companyAttr = this.showCompany ? "" : ` data-show-company="false"`;
+      const urlAttr = this.useCustomUrl && this.customUrl.trim() ? ` data-url="${this.customUrl.trim()}"` : "";
+      this.embedCode = [
+        `<!-- Libro de Reclamaciones — Copie y pegue para mostrar el formulario -->`,
+        `<script src="${scriptUrl}"${colorAttrs}${companyAttr}${urlAttr}><\/script>`
+      ].join("\n");
+      localStorage.setItem("claims_widget_show_company", String(this.showCompany));
+    },
+    async onCustomUrlToggle() {
+      this.buildCode();
+      try {
+        await this.$http.put("/claims/widget-settings", {
+          widget_custom_url_active: this.useCustomUrl
+        });
+        this.$message.success(this.useCustomUrl ? "URL personalizada activada" : "URL personalizada desactivada");
+      } catch {
+        this.$message.error("No se pudo guardar el cambio");
+        this.useCustomUrl = !this.useCustomUrl;
+      }
+    },
+    openWidgetUrl() {
+      window.open(this.activeWidgetUrl, "_blank");
+    },
+    downloadAvisoPdf() {
+      window.open("/claims/complaints-book-notice", "_blank");
+    },
+    copyWidgetUrl() {
+      const url = this.activeWidgetUrl;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url).then(() => {
+          this.$message.success("URL copiada al portapapeles");
+        }).catch(() => this.$message.error("No se pudo copiar"));
+      } else {
+        const el = document.createElement("textarea");
+        el.value = url;
+        el.style.position = "fixed";
+        el.style.opacity = "0";
+        document.body.appendChild(el);
+        el.select();
+        try {
+          document.execCommand("copy");
+          this.$message.success("URL copiada al portapapeles");
+        } catch {
+          this.$message.error("No se pudo copiar");
+        }
+        document.body.removeChild(el);
+      }
+    },
+    async resetColor() {
+      this.primaryColor = "#18181b";
+      localStorage.removeItem("claims_widget_primary_color");
+      localStorage.removeItem("claims_widget_primary_oklch");
+      this.buildCode();
+      try {
+        await this.$http.put("/claims/widget-settings", { primary_color: "#18181b" });
+      } catch {
+        this.$message.error("No se pudo restablecer el color");
+      }
+    },
+    // Copia el código al portapapeles del usuario
+    copyCode() {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(this.embedCode).then(() => {
+          this.$message.success("Código copiado al portapapeles");
+        }).catch(() => {
+          this.fallbackCopy();
+        });
+      } else {
+        this.fallbackCopy();
+      }
+    },
+    downloadQr() {
+      const a = document.createElement("a");
+      a.href = this.qrImageUrl;
+      a.download = "qr-libro-reclamaciones.png";
+      a.target = "_blank";
+      a.click();
+    },
+    // Fallback para entornos sin Clipboard API
+    fallbackCopy() {
+      const el = document.createElement("textarea");
+      el.value = this.embedCode;
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.select();
+      try {
+        document.execCommand("copy");
+        this.$message.success("Código copiado al portapapeles");
+      } catch {
+        this.$message.error("No se pudo copiar automáticamente. Seleccione el código manualmente.");
+      }
+      document.body.removeChild(el);
+    }
+  }
+};
+var _sfc_render$2 = function render6() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("el-dialog", { attrs: { "title": "Código de integración — Libro de Reclamaciones", "visible": _vm.visible, "width": "640px", "close-on-click-modal": false }, on: { "update:visible": function($event) {
+    _vm.visible = $event;
+  }, "open": _vm.onOpen, "close": function($event) {
+    return _vm.$emit("update:visible", false);
+  } } }, [_c("div", { staticClass: "cem-body" }, [_c("div", { staticClass: "cem-section" }, [_c("div", { staticClass: "cem-section-header" }, [_c("i", { staticClass: "el-icon-magic-stick cem-section-icon" }), _c("span", { staticClass: "cem-section-title" }, [_vm._v("Personalización")])]), _c("div", { staticClass: "cem-section-body" }, [_c("div", { staticClass: "cem-option-row" }, [_c("span", { staticClass: "cem-option-label" }, [_vm._v("Color primario")]), _c("div", { staticClass: "cem-option-control" }, [_c("input", { directives: [{ name: "model", rawName: "v-model", value: _vm.primaryColor, expression: "primaryColor" }], staticClass: "cem-color-input", attrs: { "type": "color" }, domProps: { "value": _vm.primaryColor }, on: { "change": _vm.onColorChange, "input": function($event) {
+    if ($event.target.composing)
+      return;
+    _vm.primaryColor = $event.target.value;
+  } } }), _c("span", { staticClass: "cem-color-hint" }, [_vm._v(_vm._s(_vm.primaryColor))]), _c("el-button", { staticClass: "cem-reset-color", attrs: { "size": "mini", "type": "text" }, on: { "click": _vm.resetColor } }, [_vm._v(" Restablecer ")])], 1)]), _c("div", { staticClass: "cem-option-row cem-option-row--last" }, [_c("span", { staticClass: "cem-option-label" }, [_vm._v("Datos de la empresa")]), _c("div", { staticClass: "cem-option-control" }, [_c("el-switch", { attrs: { "active-color": "#18181b" }, on: { "change": _vm.onShowCompanyChange }, model: { value: _vm.showCompany, callback: function($$v) {
+    _vm.showCompany = $$v;
+  }, expression: "showCompany" } }), _c("span", { staticClass: "cem-color-hint" }, [_vm._v(" " + _vm._s(_vm.showCompany ? "Logo, razón social y RUC visibles" : "Se mostrará el ícono del libro") + " ")])], 1)])])]), [_c("form", { attrs: { "autocomplete": "off" } }, [_c("el-tabs", { staticClass: "rounded", attrs: { "type": "border-card" }, model: { value: _vm.activeName, callback: function($$v) {
+    _vm.activeName = $$v;
+  }, expression: "activeName" } }, [_c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "first" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("URL pública del libro")]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "cem-url-row" }, [_c("span", { staticClass: "cem-url-label" }, [_vm._v("Enlace público")]), _c("div", { staticClass: "d-flex flex-column align-items-start" }, [_c("span", { staticClass: "cem-url-text" }, [_vm._v(_vm._s(_vm.activeWidgetUrl))]), _c("div", { staticClass: "d-flex align-items-center justify-content-start gap-2 mt-2 w-100" }, [_c("button", { staticClass: "btn btn-sm btn-outline-primary", attrs: { "type": "button" }, on: { "click": _vm.copyWidgetUrl } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-copy", staticStyle: { "margin-top": "-2px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" } }), _c("path", { attrs: { "d": "M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" } })]), _vm._v(" Copiar ")]), _c("button", { staticClass: "btn btn-sm btn-outline-info", attrs: { "type": "button" }, on: { "click": _vm.openWidgetUrl } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-external-link", staticStyle: { "margin-top": "-2px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6" } }), _c("path", { attrs: { "d": "M11 13l9 -9" } }), _c("path", { attrs: { "d": "M15 4h5v5" } })]), _vm._v(" Abrir ")])])])])])]), _c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "second" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Código de integración")]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "cem-section-body" }, [_c("p", { staticClass: "cem-description" }, [_vm._v(" Copia y pega el siguiente tag "), _c("code", [_vm._v("<script>")]), _vm._v(" en tu sitio web externo. El formulario de reclamos se insertará automáticamente en esa posición. ")]), _c("div", { staticClass: "cem-code-block" }, [_c("pre", { ref: "codeBlock", staticClass: "cem-pre" }, [_vm._v(_vm._s(_vm.embedCode))]), _c("el-button", { staticClass: "cem-copy-btn btn btn-sm", attrs: { "size": "mini", "type": "primary", "icon": "el-icon-document-copy" }, on: { "click": _vm.copyCode } }, [_vm._v("Copiar")])], 1)])])]), _c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "third" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Aviso")]), _c("div", { staticClass: "row" }, [_c("div", [_c("div", { staticClass: "d-flex align-items-center justify-content-start gap-2 mt-2" }, [_c("button", { staticClass: "btn btn-sm btn-outline-success", attrs: { "type": "button" }, on: { "click": _vm.downloadAvisoPdf } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-file-text", staticStyle: { "margin-top": "-2px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M14 3v4a1 1 0 0 0 1 1h4" } }), _c("path", { attrs: { "d": "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" } }), _c("path", { attrs: { "d": "M9 9l1 0" } }), _c("path", { attrs: { "d": "M9 13l6 0" } }), _c("path", { attrs: { "d": "M9 17l6 0" } })]), _vm._v(" Imprimir aviso ")]), _c("button", { staticClass: "btn btn-sm btn-outline-info", attrs: { "type": "button" }, on: { "click": function($event) {
+    _vm.showQrModal = true;
+  } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-qrcode", staticStyle: { "margin-top": "-2px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" } }), _c("path", { attrs: { "d": "M7 17l0 .01" } }), _c("path", { attrs: { "d": "M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" } }), _c("path", { attrs: { "d": "M7 7l0 .01" } }), _c("path", { attrs: { "d": "M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" } }), _c("path", { attrs: { "d": "M17 7l0 .01" } }), _c("path", { attrs: { "d": "M14 14l3 0" } }), _c("path", { attrs: { "d": "M20 14l0 .01" } }), _c("path", { attrs: { "d": "M14 14l0 3" } }), _c("path", { attrs: { "d": "M14 20l3 0" } }), _c("path", { attrs: { "d": "M17 17l3 0" } }), _c("path", { attrs: { "d": "M20 17l0 3" } })]), _vm._v(" Ver QR ")])]), _c("div", { staticClass: "cem-option-row cem-option-row--last", staticStyle: { "margin-top": "10px" } }, [_c("div", [_c("span", { staticClass: "cem-option-label" }, [_vm._v("Usar URL personalizada")]), _c("p", { staticClass: "cem-url-hint" }, [_vm._v("Si tu sitio web está en otro dominio, indica su URL para que el widget cargue correctamente.")])]), _c("el-switch", { attrs: { "active-color": "#18181b" }, on: { "change": _vm.onCustomUrlToggle }, model: { value: _vm.useCustomUrl, callback: function($$v) {
+    _vm.useCustomUrl = $$v;
+  }, expression: "useCustomUrl" } })], 1), _vm.useCustomUrl ? _c("div", { staticClass: "cem-custom-url-input" }, [_c("el-input", { attrs: { "size": "small", "placeholder": "https://miempresa.com", "prefix-icon": "el-icon-link", "clearable": "" }, on: { "input": _vm.buildCode }, model: { value: _vm.customUrl, callback: function($$v) {
+    _vm.customUrl = $$v;
+  }, expression: "customUrl" } }), _c("div", { staticClass: "cem-save-row" }, [_c("el-button", { attrs: { "size": "mini", "type": "primary", "loading": _vm.savingUrl }, on: { "click": _vm.saveWidgetSettings } }, [_vm._v("Guardar")])], 1)], 1) : _vm._e()])])])], 1)], 1)]], 2), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", attrs: { "size": "small" }, on: { "click": function($event) {
+    return _vm.$emit("update:visible", false);
+  } } }, [_vm._v("Cerrar")])], 1)]), _c("el-dialog", { attrs: { "title": "Código QR — Libro de Reclamaciones", "visible": _vm.showQrModal, "width": "380px", "append-to-body": "", "close-on-click-modal": true }, on: { "update:visible": function($event) {
+    _vm.showQrModal = $event;
+  } } }, [_c("div", { staticClass: "qr-modal-body" }, [_c("img", { staticClass: "qr-image", attrs: { "src": _vm.qrImageUrl, "alt": "Código QR" } }), _c("p", { staticClass: "qr-url-hint" }, [_vm._v(_vm._s(_vm.activeWidgetUrl))])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", attrs: { "size": "small" }, on: { "click": function($event) {
+    _vm.showQrModal = false;
+  } } }, [_vm._v("Cerrar")]), _c("el-button", { attrs: { "size": "small", "type": "primary" }, on: { "click": _vm.downloadQr } }, [_vm._v("Descargar")])], 1)])], 1);
+};
+var _sfc_staticRenderFns$2 = [];
+var __component__$2 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$2,
+  _sfc_render$2,
+  _sfc_staticRenderFns$2,
+  false,
+  null,
+  "58a9aef4",
+  null,
+  null
+);
+const ClaimEmbedModal = __component__$2.exports;
+const ClaimsMetrics_vue_vue_type_style_index_0_scoped_9be3f719_lang = "";
+const _sfc_main$1 = {
+  name: "ClaimsMetrics",
+  data() {
+    return {
+      metrics: null
+    };
+  },
+  mounted() {
+    this.$http.get("/claims/metrics").then((response) => {
+      this.metrics = response.data;
+    }).catch(() => {
+    });
+  },
+  methods: {
+    reload() {
+      this.$http.get("/claims/metrics").then((response) => {
+        this.metrics = response.data;
+      }).catch(() => {
+      });
+    }
+  }
+};
+var _sfc_render$1 = function render7() {
+  var _vm = this, _c = _vm._self._c;
+  return _vm.metrics ? _c("div", { staticClass: "cbm-wrap" }, [_c("div", { staticClass: "cbm-primary-grid" }, [_c("div", { staticClass: "cbm-card" }, [_c("div", { staticClass: "cbm-card__icon cbm-card__icon--neutral" }, [_c("svg", { attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "22", "height": "22", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12" } }), _c("path", { attrs: { "d": "M19 16h-12a2 2 0 0 0 -2 2" } }), _c("path", { attrs: { "d": "M9 8h6" } })])]), _c("div", { staticClass: "cbm-card__body" }, [_c("span", { staticClass: "cbm-card__value" }, [_vm._v(_vm._s(_vm.metrics.total))]), _c("span", { staticClass: "cbm-card__label" }, [_vm._v("Total registros")])])]), _c("div", { staticClass: "cbm-card" }, [_c("div", { staticClass: "cbm-card__icon cbm-card__icon--warning" }, [_c("svg", { attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "22", "height": "22", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("circle", { attrs: { "cx": "12", "cy": "12", "r": "9" } }), _c("polyline", { attrs: { "points": "12 7 12 12 15 15" } })])]), _c("div", { staticClass: "cbm-card__body" }, [_c("span", { staticClass: "cbm-card__value cbm-card__value--warning" }, [_vm._v(_vm._s(_vm.metrics.open))]), _c("span", { staticClass: "cbm-card__label" }, [_vm._v("En proceso")])])]), _c("div", { staticClass: "cbm-card" }, [_c("div", { staticClass: "cbm-card__icon cbm-card__icon--success" }, [_c("svg", { attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "22", "height": "22", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("circle", { attrs: { "cx": "12", "cy": "12", "r": "9" } }), _c("path", { attrs: { "d": "M9 12l2 2l4 -4" } })])]), _c("div", { staticClass: "cbm-card__body" }, [_c("span", { staticClass: "cbm-card__value cbm-card__value--success" }, [_vm._v(_vm._s(_vm.metrics.closed))]), _c("span", { staticClass: "cbm-card__label" }, [_vm._v("Resueltos")])])]), _c("div", { staticClass: "cbm-card" }, [_c("div", { staticClass: "cbm-card__icon cbm-card__icon--danger" }, [_c("svg", { attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "22", "height": "22", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M12 9v4" } }), _c("path", { attrs: { "d": "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" } }), _c("path", { attrs: { "d": "M12 16h.01" } })])]), _c("div", { staticClass: "cbm-card__body" }, [_c("span", { staticClass: "cbm-card__value cbm-card__value--danger" }, [_vm._v(_vm._s(_vm.metrics.overdue))]), _c("span", { staticClass: "cbm-card__label" }, [_vm._v("Vencidos")])])]), _c("div", { staticClass: "cbm-card cbm-card--highlight" }, [_c("div", { staticClass: "cbm-card__icon cbm-card__icon--success" }, [_c("svg", { attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "22", "height": "22", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("circle", { attrs: { "cx": "17", "cy": "17", "r": "3" } }), _c("circle", { attrs: { "cx": "7", "cy": "7", "r": "3" } }), _c("path", { attrs: { "d": "M10 7l8.5 8.5" } }), _c("path", { attrs: { "d": "M7 10v7.5a2.5 2.5 0 0 0 2.5 2.5h1.5" } })])]), _c("div", { staticClass: "cbm-card__body" }, [_c("span", { staticClass: "cbm-card__value cbm-card__value--success" }, [_vm._v(_vm._s(_vm.metrics.resolution_rate) + "%")]), _c("span", { staticClass: "cbm-card__label" }, [_vm._v("Tasa de resolución")]), _c("div", { staticClass: "cbm-progress" }, [_c("div", { staticClass: "cbm-progress__bar", style: { width: _vm.metrics.resolution_rate + "%" } })])])])]), _c("div", { staticClass: "cbm-secondary-grid" }, [_c("div", { staticClass: "cbm-stat" }, [_c("svg", { staticClass: "cbm-stat__icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "14", "height": "14", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" } }), _c("path", { attrs: { "d": "M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" } }), _c("path", { attrs: { "d": "M9 12l2 2l4 -4" } })]), _c("span", { staticClass: "cbm-stat__label" }, [_vm._v("Reclamos")]), _c("span", { staticClass: "cbm-stat__value" }, [_vm._v(_vm._s(_vm.metrics.reclamos))])]), _c("div", { staticClass: "cbm-stat" }, [_c("svg", { staticClass: "cbm-stat__icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "14", "height": "14", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" } }), _c("path", { attrs: { "d": "M12 8v4" } }), _c("path", { attrs: { "d": "M12 16v.01" } })]), _c("span", { staticClass: "cbm-stat__label" }, [_vm._v("Quejas")]), _c("span", { staticClass: "cbm-stat__value" }, [_vm._v(_vm._s(_vm.metrics.quejas))])]), _c("div", { staticClass: "cbm-stat" }, [_c("svg", { staticClass: "cbm-stat__icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "14", "height": "14", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("polyline", { attrs: { "points": "12 7 12 12 15 15" } }), _c("circle", { attrs: { "cx": "12", "cy": "12", "r": "9" } })]), _c("span", { staticClass: "cbm-stat__label" }, [_vm._v("Tiempo promedio de resolución")]), _c("span", { staticClass: "cbm-stat__value" }, [_vm._v(_vm._s(_vm.metrics.avg_resolution_days !== null ? _vm.metrics.avg_resolution_days + " días" : "—"))])]), _c("div", { staticClass: "cbm-stat" }, [_c("svg", { staticClass: "cbm-stat__icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "14", "height": "14", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("rect", { attrs: { "x": "3", "y": "12", "width": "6", "height": "8", "rx": "1" } }), _c("rect", { attrs: { "x": "9", "y": "8", "width": "6", "height": "12", "rx": "1" } }), _c("rect", { attrs: { "x": "15", "y": "4", "width": "6", "height": "16", "rx": "1" } })]), _c("span", { staticClass: "cbm-stat__label" }, [_vm._v("Pendientes abiertos")]), _c("span", { staticClass: "cbm-stat__value" }, [_vm._v(_vm._s(_vm.metrics.open))])]), _c("div", { staticClass: "cbm-stat" }, [_c("svg", { staticClass: "cbm-stat__icon", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "14", "height": "14", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })]), _c("span", { staticClass: "cbm-stat__label" }, [_vm._v("Atendidos vs. registrados")]), _c("span", { staticClass: "cbm-stat__value" }, [_vm._v(_vm._s(_vm.metrics.closed) + "/" + _vm._s(_vm.metrics.total))])])])]) : _vm._e();
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  "9be3f719",
+  null,
+  null
+);
+const ClaimsMetrics = __component__$1.exports;
+const index_vue_vue_type_style_index_0_scoped_c0650062_lang = "";
+const defaultTableColumns = () => ({
+  code: { title: "Código", visible: true, order: 0 },
+  customer: { title: "Cliente", visible: true, order: 1 },
+  tipo: { title: "Tipo", visible: true, order: 2 },
+  fecha: { title: "Fecha", visible: true, order: 3 },
+  vencimiento: { title: "Vencimiento", visible: true, order: 4 },
+  comprobante: { title: "Comprobante", visible: true, order: 5 },
+  monto: { title: "Monto", visible: false, order: 6 },
+  canal: { title: "Canal", visible: true, order: 7 },
+  estado: { title: "Estado", visible: true, order: 8 },
+  responsable: { title: "Responsable", visible: true, order: 9 },
+  options: { title: "Opciones", visible: true, order: 10 }
+});
+const _sfc_main = {
+  mixins: [searchDebounce, columnVisibility("claims_index", { prop: "tableColumns", legacyKey: "claims_table_columns" })],
+  components: {
+    StatusClaimModal,
+    ClaimChannelsModal,
+    ClaimDetailModal,
+    ClaimsDataTable,
+    ClaimStatusChangeDialog,
+    ClaimEmbedModal,
+    ClaimsMetrics
+  },
+  props: {
+    applyFilter: {
+      type: Boolean,
+      default: true,
+      required: false
+    }
+  },
+  computed: {
+    visibleColumns() {
+      return this.orderedColumns.filter((col) => col.visible);
+    }
+  },
+  data() {
+    return {
+      loading: false,
+      records: [],
+      showFilters: ["filters"],
+      // Filtros del listado
+      filters: {
+        code: "",
+        search: "",
+        // Sin rango por defecto: las tarjetas cuentan todo el histórico y la lista también
+        dateRange: [],
+        status_claim_id: "",
+        claim_type: "",
+        channel: ""
+      },
+      // Paginación
+      pagination: {
+        total: 0,
+        per_page: 20,
+        current_page: 1
+      },
+      // Tablas auxiliares
+      tables: {
+        status_claims: [],
+        claim_channels: []
+      },
+      // Columnas visibles de la tabla
+      tableColumns: defaultTableColumns(),
+      // Control de modales
+      showStatusModal: false,
+      showChannelsModal: false,
+      showDetailModal: false,
+      showEmbedModal: false,
+      selectedClaimId: null,
+      showClosed: true,
+      // los cerrados se listan por defecto (614080f80); "Ocultar cerrados" envía show_closed=0
+      highlightRows: false,
+      // Cambio de estado
+      pendingStatusChange: null,
+      // { row, newStatusId, oldStatusId }
+      showStatusChangeDialog: false,
+      // dialog unificado resolución/reapertura
+      statusChangeMode: "resolution",
+      // 'resolution' | 'reopen'
+      savingStatus: false,
+      isVisible: false
+    };
+  },
+  created() {
+    this.loadColumnVisibility();
+    this.loadTables();
+    this.loadRecords();
+    this.$eventHub.$on("statusClaimsUpdated", () => {
+      this.loadTables();
+    });
+  },
+  beforeDestroy() {
+    this.$eventHub.$off("statusClaimsUpdated");
+  },
+  methods: {
+    // ── Carga de datos ────────────────────────────────────────────
+    toggleInformation() {
+      this.isVisible = !this.isVisible;
+    },
+    onFilterChange() {
+      this.pagination.current_page = 1;
+      this.loadRecords();
+    },
+    loadTables() {
+      this.$http.get("/claims/tables").then((response) => {
+        this.tables.status_claims = response.data.status_claims;
+        this.tables.claim_channels = response.data.claim_channels;
+      });
+    },
+    loadRecords() {
+      this.loading = true;
+      const params = this.buildParams();
+      this.$http.get("/claims/records", { params }).then((response) => {
+        this.records = response.data.data;
+        this.pagination.total = response.data.meta.total;
+        this.pagination.per_page = response.data.meta.per_page;
+        this.pagination.current_page = response.data.meta.current_page;
+      }).finally(() => {
+        this.loading = false;
+      });
+    },
+    toggleShowClosed() {
+      this.showClosed = !this.showClosed;
+      this.pagination.current_page = 1;
+      this.loadRecords();
+    },
+    buildParams() {
+      const p = { page: this.pagination.current_page };
+      p.show_closed = this.showClosed ? 1 : 0;
+      if (this.filters.code)
+        p.code = this.filters.code;
+      if (this.filters.search)
+        p.search = this.filters.search;
+      if (this.filters.status_claim_id)
+        p.status_claim_id = this.filters.status_claim_id;
+      if (this.filters.claim_type)
+        p.claim_type = this.filters.claim_type;
+      if (this.filters.channel)
+        p.channel = this.filters.channel;
+      if (this.filters.dateRange && this.filters.dateRange.length === 2) {
+        p.date_from = this.filters.dateRange[0];
+        p.date_to = this.filters.dateRange[1];
+      }
+      return p;
+    },
+    // ── Paginación ────────────────────────────────────────────────
+    onPageChange(page) {
+      this.pagination.current_page = page;
+      this.loadRecords();
+    },
+    // ── Detalle ───────────────────────────────────────────────────
+    viewDetail(row) {
+      this.selectedClaimId = row.id;
+      this.showDetailModal = true;
+    },
+    // ── Cambio de estado ──────────────────────────────────────────
+    onStatusChange(row, newStatusId) {
+      const oldStatusId = row.status_claim_id;
+      const newStatus = this.tables.status_claims.find((s) => s.id === newStatusId);
+      if (!newStatus)
+        return;
+      this.pendingStatusChange = { row, newStatusId, oldStatusId };
+      if (row.is_closed) {
+        this.statusChangeMode = "reopen";
+        this.showStatusChangeDialog = true;
+        return;
+      }
+      if (newStatus.is_final) {
+        this.statusChangeMode = "resolution";
+        this.showStatusChangeDialog = true;
+        return;
+      }
+      this.saveStatusChange(row, newStatusId, null);
+    },
+    cancelStatusChange() {
+      if (this.pendingStatusChange) {
+        this.pendingStatusChange.row.status_claim_id = this.pendingStatusChange.oldStatusId;
+      }
+      this.pendingStatusChange = null;
+      this.showStatusChangeDialog = false;
+    },
+    confirmStatusChange({ resolution, files }) {
+      if (!this.pendingStatusChange)
+        return;
+      const { row, newStatusId } = this.pendingStatusChange;
+      if (this.statusChangeMode === "resolution" && (!resolution || !resolution.trim())) {
+        this.$message.error("Ingrese la resolución para cerrar el reclamo");
+        return;
+      }
+      this.saveStatusChange(row, newStatusId, resolution || null, files || []);
+      this.showStatusChangeDialog = false;
+    },
+    saveStatusChange(row, statusId, resolution, files = []) {
+      this.savingStatus = true;
+      const fd = new FormData();
+      fd.append("status_claim_id", statusId);
+      if (resolution)
+        fd.append("resolution", resolution);
+      files.forEach((f, i) => {
+        if (f.raw)
+          fd.append(`response_attachments[${i}]`, f.raw);
+      });
+      this.$http.post(`/claims/${row.id}/update`, fd).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          row.status_claim_id = statusId;
+          const newStatus = this.tables.status_claims.find((s) => s.id === statusId);
+          row.is_closed = !!(newStatus && newStatus.is_final);
+        }
+      }).catch(() => {
+        this.$message.error("Error al actualizar el estado");
+        this.loadRecords();
+      }).finally(() => {
+        this.savingStatus = false;
+        this.pendingStatusChange = null;
+        this.loadRecords();
+        this.$refs.metrics && this.$refs.metrics.reload();
+      });
+    },
+    // Al guardar desde el detalle cambian el listado y las métricas (resueltos, pendientes…)
+    onDetailUpdated() {
+      this.loadRecords();
+      this.$refs.metrics && this.$refs.metrics.reload();
+    },
+    // Maneja el cambio de responsable desde la tabla (emitted by ClaimsDataTable)
+    onAssignChange(row, userId) {
+      this.$http.put(`/claims/${row.id}/assign`, { assigned_user_id: userId }).then((response) => {
+        if (response.data && response.data.success) {
+          this.$message.success(response.data.message || "Responsable asignado correctamente");
+          row.assigned_user_id = userId;
+        } else {
+          this.$message.error(response.data && response.data.message || "Error al asignar responsable");
+        }
+      }).catch(() => {
+        this.$message.error("Error al asignar responsable");
+        this.loadRecords();
+      }).finally(() => {
+        this.loadRecords();
+      });
+    },
+    // ── Helpers ───────────────────────────────────────────────────
+    formatDate(dateStr) {
+      if (!dateStr)
+        return "";
+      const d = moment ? moment(dateStr).format("DD/MM/YYYY") : dateStr.slice(0, 10);
+      return d;
+    }
+  }
+};
+var _sfc_render = function render8() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }] }, [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-book-2", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12" } }), _c("path", { attrs: { "d": "M19 16h-12a2 2 0 0 0 -2 2" } }), _c("path", { attrs: { "d": "M9 8h6" } })])]), _vm._m(0), _c("div", { staticClass: "right-wrapper pull-right d-flex gap-2 h-100 py-2 me-4" }, [_c("el-button", { staticClass: "btn btn-custom btn-sm", attrs: { "title": "Gestionar estados" }, on: { "click": function($event) {
+    _vm.showStatusModal = true;
+  } } }, [_c("svg", { attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065z" } }), _c("path", { attrs: { "d": "M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0" } })]), _vm._v(" Gestionar estados ")]), _c("el-button", { staticClass: "btn btn-custom btn-sm", attrs: { "title": "Canales de atención" }, on: { "click": function($event) {
+    _vm.showChannelsModal = true;
+  } } }, [_c("i", { staticClass: "el-icon-connection" }), _vm._v(" Canales ")]), _c("el-button", { staticClass: "btn btn-custom btn-sm", attrs: { "title": "Código de integración (embed)" }, on: { "click": function($event) {
+    _vm.showEmbedModal = true;
+  } } }, [_c("i", { staticClass: "el-icon-share" }), _vm._v(" Integrar en mi web ")])], 1)]), _c("claims-metrics", { ref: "metrics" }), _c("div", { staticClass: "card tab-content-default row-new mb-0" }, [_c("div", { staticClass: "card-body" }, [_c("div", { staticClass: "btn-filter-content", staticStyle: { "display": "flex", "align-items": "center", "justify-content": "space-between" } }, [_c("el-button", { staticClass: "btn-show-filter mb-3", class: { shift: _vm.isVisible }, attrs: { "type": "secondary" }, on: { "click": _vm.toggleInformation } }, [_vm._v(" " + _vm._s(_vm.isVisible ? "Ocultar filtros" : "Mostrar filtros") + " ")]), _c("el-button", { staticClass: "mb-3 ms-auto me-2", attrs: { "type": _vm.highlightRows ? "primary" : "secondary" }, on: { "click": function($event) {
+    _vm.highlightRows = !_vm.highlightRows;
+  } } }, [_c("i", { class: _vm.highlightRows ? "el-icon-magic-stick" : "el-icon-magic-stick" }), _vm._v(" " + _vm._s(_vm.highlightRows ? "Quitar resaltado" : "Resaltar filas") + " ")]), _c("el-dropdown", { staticClass: "mb-3", attrs: { "hide-on-click": false } }, [_c("el-button", { attrs: { "type": "secondary" } }, [_vm._v(" Mostrar columnas "), _c("i", { staticClass: "el-icon-arrow-down el-icon--right" })]), _c("el-dropdown-menu", { attrs: { "slot": "dropdown" }, slot: "dropdown" }, _vm._l(_vm.orderedColumns, function(col) {
+    return _c("el-dropdown-item", { key: col.key }, [_c("el-checkbox", { on: { "change": _vm.saveColumnVisibility }, model: { value: _vm.tableColumns[col.key].visible, callback: function($$v) {
+      _vm.$set(_vm.tableColumns[col.key], "visible", $$v);
+    }, expression: "tableColumns[col.key].visible" } }, [_vm._v(" " + _vm._s(col.title) + " ")])], 1);
+  }), 1)], 1)], 1), _vm.applyFilter && _vm.isVisible ? _c("div", { staticClass: "row mx-0 g-2" }, [_c("div", { staticClass: "col-lg-2 col-md-3 col-sm-6 col-12" }, [_c("el-input", { attrs: { "placeholder": "Código", "size": "small", "clearable": "" }, on: { "input": function($event) {
+    return _vm.searchDebounced("onFilterChange", $event);
+  }, "clear": _vm.onFilterChange, "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.filters.code, callback: function($$v) {
+    _vm.$set(_vm.filters, "code", $$v);
+  }, expression: "filters.code" } })], 1), _c("div", { staticClass: "col-lg-4 col-md-5 col-sm-6 col-12" }, [_c("el-input", { attrs: { "placeholder": "Nombre o N° documento", "size": "small", "clearable": "" }, on: { "input": function($event) {
+    return _vm.searchDebounced("onFilterChange", $event);
+  }, "clear": _vm.onFilterChange, "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.filters.search, callback: function($$v) {
+    _vm.$set(_vm.filters, "search", $$v);
+  }, expression: "filters.search" } })], 1), _c("div", { staticClass: "col-lg-6 col-md-4 col-sm-12 col-12" }, [_c("el-date-picker", { staticStyle: { "width": "100%" }, attrs: { "type": "daterange", "start-placeholder": "Fecha inicio", "end-placeholder": "Fecha fin", "value-format": "yyyy-MM-dd", "size": "small" }, on: { "change": _vm.onFilterChange, "focus": function($event) {
+    return $event.target.select();
+  } }, model: { value: _vm.filters.dateRange, callback: function($$v) {
+    _vm.$set(_vm.filters, "dateRange", $$v);
+  }, expression: "filters.dateRange" } })], 1), _c("div", { staticClass: "col-lg-3 col-md-4 col-sm-12 col-12" }, [_c("el-select", { staticStyle: { "width": "100%" }, attrs: { "placeholder": "Estado", "size": "small", "clearable": "" }, on: { "change": _vm.onFilterChange }, model: { value: _vm.filters.status_claim_id, callback: function($$v) {
+    _vm.$set(_vm.filters, "status_claim_id", $$v);
+  }, expression: "filters.status_claim_id" } }, _vm._l(_vm.tables.status_claims, function(s) {
+    return _c("el-option", { key: s.id, attrs: { "label": s.description, "value": s.id } });
+  }), 1)], 1), _c("div", { staticClass: "col-lg-3 col-md-4 col-sm-6 col-12" }, [_c("el-select", { staticStyle: { "width": "100%" }, attrs: { "placeholder": "Tipo", "size": "small", "clearable": "" }, on: { "change": _vm.onFilterChange }, model: { value: _vm.filters.claim_type, callback: function($$v) {
+    _vm.$set(_vm.filters, "claim_type", $$v);
+  }, expression: "filters.claim_type" } }, [_c("el-option", { attrs: { "value": "queja", "label": "Queja" } }), _c("el-option", { attrs: { "value": "reclamo", "label": "Reclamo" } })], 1)], 1), _c("div", { staticClass: "col-lg-3 col-md-4 col-sm-6 col-12" }, [_c("el-select", { staticStyle: { "width": "100%" }, attrs: { "placeholder": "Canal", "size": "small", "clearable": "" }, on: { "change": _vm.onFilterChange }, model: { value: _vm.filters.channel, callback: function($$v) {
+    _vm.$set(_vm.filters, "channel", $$v);
+  }, expression: "filters.channel" } }, _vm._l(_vm.tables.claim_channels, function(c) {
+    return _c("el-option", { key: c.id, attrs: { "label": c.name, "value": c.name } });
+  }), 1)], 1), _c("div", { staticClass: "col-lg-3 col-md-4 col-sm-6 col-12" }, [_c("el-select", { staticStyle: { "width": "100%" }, attrs: { "placeholder": "Registros", "size": "small" }, on: { "change": _vm.onFilterChange }, model: { value: _vm.showClosed, callback: function($$v) {
+    _vm.showClosed = $$v;
+  }, expression: "showClosed" } }, [_c("el-option", { attrs: { "value": false, "label": "Ocultar cerrados" } }), _c("el-option", { attrs: { "value": true, "label": "Mostrar cerrados" } })], 1)], 1)]) : _vm._e(), _c("claims-data-table", { attrs: { "records": _vm.records, "status-claims": _vm.tables.status_claims, "loading": _vm.loading, "pagination": _vm.pagination, "visible-columns": _vm.visibleColumns, "highlight-rows": _vm.highlightRows }, on: { "status-change": _vm.onStatusChange, "assign-change": _vm.onAssignChange, "view": _vm.viewDetail, "page-change": _vm.onPageChange } })], 1)]), _c("claim-status-change-dialog", { attrs: { "visible": _vm.showStatusChangeDialog, "mode": _vm.statusChangeMode, "loading": _vm.savingStatus }, on: { "update:visible": function($event) {
+    _vm.showStatusChangeDialog = $event;
+  }, "confirm": _vm.confirmStatusChange, "cancel": _vm.cancelStatusChange } }), _c("status-claim-modal", { attrs: { "showDialog": _vm.showStatusModal }, on: { "update:showDialog": function($event) {
+    _vm.showStatusModal = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showStatusModal = $event;
+  } } }), _c("claim-channels-modal", { attrs: { "showDialog": _vm.showChannelsModal }, on: { "update:showDialog": function($event) {
+    _vm.showChannelsModal = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showChannelsModal = $event;
+  } } }), _c("claim-detail-modal", { attrs: { "showDialog": _vm.showDetailModal, "claimId": _vm.selectedClaimId, "status-claims": _vm.tables.status_claims }, on: { "update:showDialog": function($event) {
+    _vm.showDetailModal = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDetailModal = $event;
+  }, "updated": _vm.onDetailUpdated } }), _c("claim-embed-modal", { attrs: { "visible": _vm.showEmbedModal }, on: { "update:visible": function($event) {
+    _vm.showEmbedModal = $event;
+  } } })], 1);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Libro de Reclamaciones")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "c0650062",
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

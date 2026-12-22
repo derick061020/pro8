@@ -1,1 +1,111 @@
-function u(e){return!e||!e.item?!1:!!(e.item.lots_enabled||e.item.has_lot||e.lots_enabled)}function a(e){return!!(e==null||e===""||e===!1||Array.isArray(e)&&e.length===0)}function s(e){if(!e)return null;if(!a(e.IdLoteSelected))return e.IdLoteSelected;const t=e.item||{};if(!a(t.IdLoteSelected))return t.IdLoteSelected;const r=t.lots_group;if(Array.isArray(r)&&r.length>0){const i=r.filter(n=>parseFloat(n.compromise_quantity||0)>0).map(n=>({id:n.id,code:n.code,compromise_quantity:n.compromise_quantity,date_of_due:n.date_of_due}));if(i.length>0)return i}return null}function l(e){if(!e)return e;const t=s(e);return a(t)||(e.IdLoteSelected=t,e.item&&typeof e.item=="object"&&(e.item.IdLoteSelected=t)),e}function d(e){return Array.isArray(e)?e.reduce((t,r)=>{const i=parseFloat(r&&(r.compromise_quantity!==void 0?r.compromise_quantity:r.compromiseQuantity)||0);return t+(isNaN(i)?0:i)},0):null}function o(e){if(!u(e))return{valid:!0};const t=e.item&&(e.item.description||e.item.name)||"sin nombre",r=Math.round(parseFloat(e.quantity||0)*1e4)/1e4,i=s(e);return a(i)?{valid:!1,message:`El producto [${t}] requiere asignaci\xF3n de lotes v\xE1lida. Por favor, corr\xEDgelo antes de continuar.`}:Array.isArray(i)?Math.round(d(i)*1e4)/1e4!==r?{valid:!1,message:`El producto [${t}] requiere asignaci\xF3n de lotes v\xE1lida. Por favor, corr\xEDgelo antes de continuar.`}:{valid:!0}:{valid:!0}}function c(e){if(!Array.isArray(e))return{valid:!0};for(let t=0;t<e.length;t++){const r=o(e[t]);if(!r.valid)return{...r,index:t}}return{valid:!0}}function f(e){return u(e)?!o(e).valid:!1}export{s as a,l as h,u as i,f as r,c as v};
+function itemRequiresLot(row) {
+  if (!row || !row.item)
+    return false;
+  return !!(row.item.lots_enabled || row.item.has_lot || row.lots_enabled);
+}
+function isEmptyLotSelection(idLoteSelected) {
+  if (idLoteSelected === null || idLoteSelected === void 0 || idLoteSelected === "" || idLoteSelected === false) {
+    return true;
+  }
+  if (Array.isArray(idLoteSelected) && idLoteSelected.length === 0) {
+    return true;
+  }
+  return false;
+}
+function resolveIdLoteSelected(row) {
+  if (!row)
+    return null;
+  if (!isEmptyLotSelection(row.IdLoteSelected)) {
+    return row.IdLoteSelected;
+  }
+  const item = row.item || {};
+  if (!isEmptyLotSelection(item.IdLoteSelected)) {
+    return item.IdLoteSelected;
+  }
+  const lotsGroup = item.lots_group;
+  if (Array.isArray(lotsGroup) && lotsGroup.length > 0) {
+    const selected = lotsGroup.filter((lot) => parseFloat(lot.compromise_quantity || 0) > 0).map((lot) => ({
+      id: lot.id,
+      code: lot.code,
+      compromise_quantity: lot.compromise_quantity,
+      date_of_due: lot.date_of_due
+    }));
+    if (selected.length > 0) {
+      return selected;
+    }
+  }
+  return null;
+}
+function hydrateItemLots(row) {
+  if (!row)
+    return row;
+  const resolved = resolveIdLoteSelected(row);
+  if (isEmptyLotSelection(resolved)) {
+    return row;
+  }
+  row.IdLoteSelected = resolved;
+  if (row.item && typeof row.item === "object") {
+    row.item.IdLoteSelected = resolved;
+  }
+  return row;
+}
+function sumLotCompromiseQuantity(idLoteSelected) {
+  if (!Array.isArray(idLoteSelected)) {
+    return null;
+  }
+  return idLoteSelected.reduce((accum, lot) => {
+    const qty = parseFloat(
+      lot && (lot.compromise_quantity !== void 0 ? lot.compromise_quantity : lot.compromiseQuantity) || 0
+    );
+    return accum + (isNaN(qty) ? 0 : qty);
+  }, 0);
+}
+function validateItemLots(row) {
+  if (!itemRequiresLot(row)) {
+    return { valid: true };
+  }
+  const description = row.item && (row.item.description || row.item.name) || "sin nombre";
+  const quantity = Math.round(parseFloat(row.quantity || 0) * 1e4) / 1e4;
+  const idLoteSelected = resolveIdLoteSelected(row);
+  if (isEmptyLotSelection(idLoteSelected)) {
+    return {
+      valid: false,
+      message: `El producto [${description}] requiere asignación de lotes válida. Por favor, corrígelo antes de continuar.`
+    };
+  }
+  if (!Array.isArray(idLoteSelected)) {
+    return { valid: true };
+  }
+  const sum = Math.round(sumLotCompromiseQuantity(idLoteSelected) * 1e4) / 1e4;
+  if (sum !== quantity) {
+    return {
+      valid: false,
+      message: `El producto [${description}] requiere asignación de lotes válida. Por favor, corrígelo antes de continuar.`
+    };
+  }
+  return { valid: true };
+}
+function validateItemsLots(items) {
+  if (!Array.isArray(items)) {
+    return { valid: true };
+  }
+  for (let i = 0; i < items.length; i++) {
+    const result = validateItemLots(items[i]);
+    if (!result.valid) {
+      return { ...result, index: i };
+    }
+  }
+  return { valid: true };
+}
+function rowNeedsLotAssignment(row) {
+  if (!itemRequiresLot(row))
+    return false;
+  return !validateItemLots(row).valid;
+}
+export {
+  resolveIdLoteSelected as a,
+  hydrateItemLots as h,
+  itemRequiresLot as i,
+  rowNeedsLotAssignment as r,
+  validateItemsLots as v
+};

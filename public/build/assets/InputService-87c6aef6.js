@@ -1,1 +1,219 @@
-import{n as s}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const h="",a={name:"ApiPeruDevInputService",props:{identity_document_type_id:{required:!1,type:String,default:null},service_type:{required:!1,type:String,default:null},search_license:{required:!1,type:Boolean,default:!1},value:{required:!1,default:""}},data(){return{loading:!1,resource_base:"service",resource:null,maxLength:20,buttonText:null,service_config:{ruc:{maxLength:11,buttonText:"SUNAT"},dni:{maxLength:8,buttonText:"RENIEC"},ce:{maxLength:12,buttonText:"CE"},placa:{maxLength:8,buttonText:"SUNARP"},licencia:{maxLength:9,buttonText:"MTC"}},identity_types:{1:"dni",6:"ruc"},current_type:null}},computed:{isIdentityType(){return["dni","ruc","ce"].includes(this.current_type)},shouldSearchLicense(){return this.search_license&&this.current_type==="dni"}},created(){this.changeIdentityDocumentTypeId()},mounted(){this.$eventHub.$on("enableClickSearch",()=>{this.isIdentityType&&this.clickSearch()})},watch:{identity_document_type_id(){this.changeIdentityDocumentTypeId()},service_type(){this.changeIdentityDocumentTypeId()}},methods:{changeIdentityDocumentTypeId(){this.buttonText=null,this.resource=null,this.maxLength=20;const n=this.service_type||this.identity_types[this.identity_document_type_id]||null;this.current_type=n,n&&this.service_config[n]&&(this.maxLength=this.service_config[n].maxLength,this.buttonText=this.service_config[n].buttonText,this.resource=this.resource_base+"/"+n)},handleInput(n){this.$emit("input",n)},searchLicenseByNumber(n){return this.$http.get(`/${this.resource_base}/licencia/${encodeURIComponent(n)}`).then(t=>{const i=t.data;return i.success?i.data:(console.log(i.message),null)}).catch(t=>(console.log(t.response),null))},clickSearch(){if(!this.resource)return;const n=this.value===null||this.value===void 0?"":String(this.value).trim();if(!n.length)return this.$message.error("Ingrese un n\xFAmero para realizar la consulta");this.loading=!0,this.$http.get(`/${this.resource}/${encodeURIComponent(n)}`).then(t=>{let i=t.data;if(i.success){let e=i.data;if(!this.isIdentityType){this.$emit("search",e);return}if(e.nombre_o_razon_social=null,e.nombre_completo=null,e.direccion_completa=null,e.condicion=null,e.estado=null,e.ubigeo=[],e.ubigeo[0]=null,e.ubigeo[1]=null,e.ubigeo[2]=null,e.name!==void 0&&(e.nombre_completo=e.name,e.nombre_o_razon_social=e.name),e.trade_name!==void 0&&e.trade_name!==null&&e.trade_name!=""&&(e.nombre_o_razon_social=e.trade_name),e.address!==void 0&&(e.direccion_completa=e.address,e.direccion=e.address),e.condition!==void 0&&(e.condicion=e.condition),e.state!==void 0&&(e.estado=e.state),e.department_id!==void 0&&(e.ubigeo[0]=e.department_id),e.district_id!==void 0&&(e.ubigeo[2]=e.district_id),e.province_id!==void 0&&(e.ubigeo[1]=e.province_id),this.shouldSearchLicense)return this.searchLicenseByNumber(n).then(r=>{r&&(e.license=r.license,e.license_data=r),this.$emit("search",e)});this.$emit("search",e)}else this.$message.error(i.message)}).catch(t=>{console.log(t.response)}).finally(()=>{this.loading=!1})}}};var o=function(){var t=this,i=t._self._c;return i("el-input",{attrs:{value:t.value,maxlength:t.maxLength,"show-word-limit":""},on:{input:function(e){return t.handleInput(e)},focus:function(e){return e.target.select()}}},[t.buttonText?[i("el-button",{staticClass:"btn-sunat-reniec",attrs:{slot:"append",type:"primary",loading:t.loading,icon:"el-icon-search"},on:{click:function(e){return e.preventDefault(),t.clickSearch.apply(null,arguments)}},slot:"append"},[t._v(t._s(t.buttonText)+" ")])]:t._e()],2)},c=[],u=s(a,o,c,!1,null,"eea717db",null,null);const l=u.exports;export{l as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const InputService_vue_vue_type_style_index_0_scoped_eea717db_lang = "";
+const _sfc_main = {
+  name: "ApiPeruDevInputService",
+  props: {
+    // Tipo de documento de identidad. Resuelve el servicio a consultar
+    // para personas (1 = DNI, 6 = RUC, 4 = CE).
+    identity_document_type_id: {
+      required: false,
+      type: String,
+      default: null
+    },
+    // Fuerza el servicio a consultar, sin pasar por el tipo de documento.
+    // Util para consultas que no son de identidad: 'placa', 'licencia'.
+    service_type: {
+      required: false,
+      type: String,
+      default: null
+    },
+    // Consulta ademas la licencia de conducir junto con el DNI. El MTC
+    // resuelve la licencia a partir del numero de documento, no a
+    // partir del numero de licencia, por eso se engancha aqui.
+    search_license: {
+      required: false,
+      type: Boolean,
+      default: false
+    },
+    // Sin restriccion de tipo: varios formularios inicializan el campo
+    // en null y Vue avisaria por cada uno.
+    value: {
+      required: false,
+      default: ""
+    }
+  },
+  data() {
+    return {
+      loading: false,
+      resource_base: "service",
+      resource: null,
+      maxLength: 20,
+      buttonText: null,
+      service_config: {
+        ruc: { maxLength: 11, buttonText: "SUNAT" },
+        dni: { maxLength: 8, buttonText: "RENIEC" },
+        ce: { maxLength: 12, buttonText: "CE" },
+        placa: { maxLength: 8, buttonText: "SUNARP" },
+        licencia: { maxLength: 9, buttonText: "MTC" }
+      },
+      // El CE ('4') queda fuera a proposito: se mantiene el
+      // comportamiento actual del formulario de personas. Se puede
+      // consultar pasando service_type="ce".
+      identity_types: {
+        "1": "dni",
+        "6": "ruc"
+      },
+      current_type: null
+    };
+  },
+  computed: {
+    // Los tipos de identidad devuelven datos de persona y se emiten
+    // normalizados. El resto (placa, licencia) se emite tal cual.
+    isIdentityType() {
+      return ["dni", "ruc", "ce"].includes(this.current_type);
+    },
+    // La licencia solo se puede resolver desde un DNI.
+    shouldSearchLicense() {
+      return this.search_license && this.current_type === "dni";
+    }
+  },
+  created() {
+    this.changeIdentityDocumentTypeId();
+  },
+  mounted() {
+    this.$eventHub.$on("enableClickSearch", () => {
+      if (!this.isIdentityType)
+        return;
+      this.clickSearch();
+    });
+  },
+  watch: {
+    identity_document_type_id() {
+      this.changeIdentityDocumentTypeId();
+    },
+    service_type() {
+      this.changeIdentityDocumentTypeId();
+    }
+  },
+  methods: {
+    changeIdentityDocumentTypeId() {
+      this.buttonText = null;
+      this.resource = null;
+      this.maxLength = 20;
+      const type = this.service_type || this.identity_types[this.identity_document_type_id] || null;
+      this.current_type = type;
+      if (type && this.service_config[type]) {
+        this.maxLength = this.service_config[type].maxLength;
+        this.buttonText = this.service_config[type].buttonText;
+        this.resource = this.resource_base + "/" + type;
+      }
+    },
+    handleInput(value) {
+      this.$emit("input", value);
+    },
+    // Consulta la licencia con el numero de documento ya validado. Es
+    // una consulta complementaria: si falla, la busqueda principal
+    // igual devuelve sus datos.
+    searchLicenseByNumber(number) {
+      return this.$http.get(`/${this.resource_base}/licencia/${encodeURIComponent(number)}`).then((response) => {
+        const res = response.data;
+        if (!res.success) {
+          console.log(res.message);
+          return null;
+        }
+        return res.data;
+      }).catch((error) => {
+        console.log(error.response);
+        return null;
+      });
+    },
+    clickSearch() {
+      if (!this.resource)
+        return;
+      const number = this.value === null || this.value === void 0 ? "" : String(this.value).trim();
+      if (!number.length) {
+        return this.$message.error("Ingrese un número para realizar la consulta");
+      }
+      this.loading = true;
+      this.$http.get(`/${this.resource}/${encodeURIComponent(number)}`).then((response) => {
+        let res = response.data;
+        if (res.success) {
+          let data_return = res.data;
+          if (!this.isIdentityType) {
+            this.$emit("search", data_return);
+            return;
+          }
+          data_return.nombre_o_razon_social = null;
+          data_return.nombre_completo = null;
+          data_return.direccion_completa = null;
+          data_return.condicion = null;
+          data_return.estado = null;
+          data_return.ubigeo = [];
+          data_return.ubigeo[0] = null;
+          data_return.ubigeo[1] = null;
+          data_return.ubigeo[2] = null;
+          if (data_return.name !== void 0) {
+            data_return.nombre_completo = data_return.name;
+            data_return.nombre_o_razon_social = data_return.name;
+          }
+          if (data_return.trade_name !== void 0 && data_return.trade_name !== null) {
+            if (data_return.trade_name != "") {
+              data_return.nombre_o_razon_social = data_return.trade_name;
+            }
+          }
+          if (data_return.address !== void 0) {
+            data_return.direccion_completa = data_return.address;
+            data_return.direccion = data_return.address;
+          }
+          if (data_return.condition !== void 0) {
+            data_return.condicion = data_return.condition;
+          }
+          if (data_return.state !== void 0) {
+            data_return.estado = data_return.state;
+          }
+          if (data_return.department_id !== void 0) {
+            data_return.ubigeo[0] = data_return.department_id;
+          }
+          if (data_return.district_id !== void 0) {
+            data_return.ubigeo[2] = data_return.district_id;
+          }
+          if (data_return.province_id !== void 0) {
+            data_return.ubigeo[1] = data_return.province_id;
+          }
+          if (this.shouldSearchLicense) {
+            return this.searchLicenseByNumber(number).then((license) => {
+              if (license) {
+                data_return.license = license.license;
+                data_return.license_data = license;
+              }
+              this.$emit("search", data_return);
+            });
+          }
+          this.$emit("search", data_return);
+        } else {
+          this.$message.error(res.message);
+        }
+      }).catch((error) => {
+        console.log(error.response);
+      }).finally(() => {
+        this.loading = false;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-input", { attrs: { "value": _vm.value, "maxlength": _vm.maxLength, "show-word-limit": "" }, on: { "input": function($event) {
+    return _vm.handleInput($event);
+  }, "focus": function($event) {
+    return $event.target.select();
+  } } }, [_vm.buttonText ? [_c("el-button", { staticClass: "btn-sunat-reniec", attrs: { "slot": "append", "type": "primary", "loading": _vm.loading, "icon": "el-icon-search" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickSearch.apply(null, arguments);
+  } }, slot: "append" }, [_vm._v(_vm._s(_vm.buttonText) + " ")])] : _vm._e()], 2);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "eea717db",
+  null,
+  null
+);
+const InputService = __component__.exports;
+export {
+  InputService as default
+};

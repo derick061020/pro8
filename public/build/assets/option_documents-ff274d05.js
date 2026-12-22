@@ -1,1 +1,653 @@
-import{a as d}from"./payment-destinations-2d4c05f4.js";import{D as r}from"./options-bb00b78f.js";import{h as o}from"./index-9013fab9.js";import{L as c}from"./ListRestrictItems-0e8ceac4.js";import{b as m}from"./functions-36dc29db.js";import{h as l,v as u}from"./lotValidation-ac8eb332.js";import{n as p}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const h={components:{DocumentOptions:r,ListRestrictItems:c},mixins:[m,d],props:["show","recordId","showClose","showGenerate"],computed:{paymentsBalance(){const s=_.round(_.sumBy(this.document.payments||[],t=>parseFloat(t.payment)||0),2);return{paid:s,diff:_.round((parseFloat(this.document.total)||0)-s,2)}}},data(){return{sellers:[],titleDialog:null,loading:!1,resource:"sale-notes",resource_documents:"documents",errors:{},dateValid:!1,form:{},document:{},document_types:[],all_document_types:[],all_series:[],series:[],generate:!1,loading_submit:!1,showDialogDocumentOptions:!1,documentNewId:null,flag_generate:!0,dispatches:[],generate_dispatch:!1,dispatch_id:null,payment_destinations:[],payment_method_types:[],payment_condition_id:"01",fee:[],configuration:{},global_discount_types:[],load_list_document_items:!1,disabledDateOfIssue:{disabledDate:s=>!1}}},created(){this.initForm(),this.initDocument(),this.validateDateOfIssue()},methods:{ensureItemsLotsForSubmit(){Array.isArray(this.document.items)&&this.document.items.forEach((s,t)=>{if(!s)return;l(s);const e=s.IdLoteSelected;if(e==null||e==="")return;const a=Array.isArray(e)?e.map(n=>({id:n.id,code:n.code,compromise_quantity:Number(n.compromise_quantity)||0,date_of_due:n.date_of_due||null})):e;this.$set(s,"IdLoteSelected",a),s.item&&this.$set(s.item,"IdLoteSelected",a),this.$set(this.document.items,t,s)})},firstLotValidationError(s){if(!s||typeof s!="object")return null;const t=Object.keys(s),a=t.find(i=>i.includes("IdLoteSelected"))||t[0];if(!a)return null;const n=s[a];return Array.isArray(n)?n[0]:String(n)},changeDatePaymentCondition(s){const t=_.maxBy(this.document.fee,"date");t&&(this.document.date_of_due=t.date)},changePaymentCondition(){this.document.fee=[],this.document.payments=[],this.document.payment_condition_id==="01"&&(this.document.payments=this.form.sale_note.payments,(this.document.payments===void 0||this.document.payments.length<1)&&this.clickAddPayment()),this.document.payment_condition_id==="02"&&(this.document.fee=this.getFeesData(this.form.sale_note),(this.document.fee===void 0||this.document.fee.length<1)&&this.clickAddFee())},validateDateOfIssue(){let s=o().subtract(this.configuration.shipping_time_days,"days"),t=o(this.document.date_of_issue);t.isBefore(s)&&this.document.document_type_id==="01"?this.dateValidError():t.isBefore(s)&&this.configuration.restrict_receipt_date?this.dateValidError():this.dateValid=!0},dateValidError(){this.$message.error(`No puede seleccionar una fecha menor a ${this.configuration.shipping_time_days} d\xEDa(s).`),this.dateValid=!1},async changeDateOfIssue(){this.validateDateOfIssue()},clickRemoveFee(s){if(this.document.fee.length<=1){this.$message.warning("Debe quedar al menos una cuota");return}this.document.fee.splice(s,1),this.calculateFee()},clickAddFee(){this.document.fee===void 0&&(this.document.fee=[]),this.document.fee.push({id:null,date:o().format("YYYY-MM-DD"),currency_type_id:this.document.currency_type_id,amount:0}),this.calculateFee()},calculateFee(){let s=this.document.fee.length,t=this.document.total,e=0,a=_.round(t/s,2);_.forEach(this.document.fee,n=>{e+=a,t-e<0&&(a=_.round(t-e+a,2)),n.amount=a})},clickCancel(s){if(this.document.payments.length<=1){this.$message.warning("Debe quedar al menos un pago");return}this.document.payments.splice(s,1)},clickAddPayment(){const s=this.collectable_payment_methods,t=s.find(e=>e.goes_to_cash_drawer);this.document.payments.push(this.initPaymentDestination({id:null,document_id:null,date_of_payment:o().format("YYYY-MM-DD"),payment_method_type_id:t?t.id:s.length?s[0].id:"01",payment_destination_id:null,reference:null,payment:0}))},initForm(){this.generate=!!this.showGenerate,this.errors={},this.form={id:null,external_id:null,identifier:null,number_full:null,date_of_issue:o().format("YYYY-MM-DD"),seller_id:null,sale_note:null},this.generate_dispatch=!1},initDocument(){this.document={document_type_id:null,series_id:null,establishment_id:null,number:"#",date_of_issue:null,time_of_issue:null,customer_id:null,currency_type_id:null,purchase_order:null,exchange_rate_sale:0,total_prepayment:0,total_charge:0,total_discount:0,total_exportation:0,total_free:0,total_taxed:0,total_unaffected:0,total_exonerated:0,total_igv:0,total_base_isc:0,total_isc:0,total_base_other_taxes:0,total_other_taxes:0,total_taxes:0,total_value:0,subtotal:0,total_igv_free:0,total:0,operation_type_id:null,date_of_due:null,items:[],charges:[],discounts:[],attributes:[],guides:[],additional_information:null,actions:{format_pdf:"a4"},quotation_id:null,sale_note_id:null,payments:[],seller_id:null,fee:[],hotel:{}}},resetDocument(){this.generate=!!this.showGenerate,this.flag_generate=!0,this.initDocument(),this.document.document_type_id=this.document_types.length>0?this.document_types[0].id:null,this.changeDocumentType(),this.load_list_document_items=!1},validatePaymentDestination(){let s=0,t="";return this.document.payments.forEach(e=>{e.payment_destination_id==null&&(s++,t="El destino del pago es obligatorio")}),{error_by_item:s,message:t}},validatePaymentDate(){let s=0,t="";return this.document.fee.forEach(e=>{var a=o(this.document.date_of_issue).format("YYYY-MM-DD"),n=o(e.date).format("YYYY-MM-DD");a>=n&&(s++,t="Verificar fechas de pago, no pueden ser anteriores o igual a la fecha de emisi\xF3n")}),{error_by_item:s,message:t}},async submit(){const s=this.fnValidateRestrictSaleItemsCpe(this.document);if(!s.success)return this.$message.error(s.message);if(this.document.items.length===0)return this.$message.error("No tiene productos agregados.");this.ensureItemsLotsForSubmit();const t=u(this.document.items);if(!t.valid)return this.$message.error(t.message);if(this.generate_dispatch&&!this.dispatch_id)return this.$message.error("Debe seleccionar una gu\xEDa base");let e=await this.validatePaymentDestination();if(e.error_by_item>0)return this.$message.error(e.message);let a=this.validatePaymentDate();if(a.error_by_item>0)return this.$message.error(a.message);this.loading_submit=!0,this.document.exchange_rate_sale=1,this.ensureItemsLotsForSubmit(),await this.$http.post(`/${this.resource_documents}`,this.document).then(async n=>{n.data.success?(this.documentNewId=n.data.data.id,this.configuration.send_auto&&this.document.document_type_id==="01"?await this.sendDocument(this.documentNewId):this.configuration.ticket_single_shipment&&this.document.document_type_id==="03"&&await this.sendDocument(this.documentNewId),this.showDialogDocumentOptions=!0,this.$http.get(`/${this.resource}/changed/${this.form.id}`).then(()=>{this.$eventHub.$emit("reloadData")}),this.resetDocument(),this.$emit("hasGeneratedDocument"),this.$emit("update:show",!1)):this.$message.error(n.data.message)}).catch(n=>{if(n.response&&n.response.status===422){this.errors=n.response.data;const i=this.firstLotValidationError(n.response.data);i&&this.$message.error(i)}else this.$message.error(n.response&&n.response.data&&n.response.data.message||"Ocurri\xF3 un error al generar el comprobante")}).then(()=>{this.loading_submit=!1,$.each($(".v-modal"),function(n,i){$(i).css("z-index",$(i).css("z-index")-5)})})},async sendDocument(s){try{return await this.$http.get(`/documents/send/${s}`)}catch(t){console.error(t);const e="Ya se gener\xF3 el comprobante, pero no se obtuvo respuesta del env\xEDo a SUNAT. Revise su estado en el listado y, de ser necesario, reenv\xEDelo.";return this.$message.warning(e),{data:{success:!1,message:e,response:{sent:!1}}}}},validatePaymentDates(){var s=_.filter(this.document.payments,t=>!0);return s},getPaymentsData(s){let t=s.payments;if(this.form.payments!==void 0&&Array.isArray(this.form.payments)){let e=[];this.form.payments.forEach(a=>{const n={...a};_.some(this.payment_destinations,{id:a.payment_destination_id})||(n.payment_destination_id=null),e.push(n)}),t=e}return t},getFeesData(s){return(s&&Array.isArray(s.fee)?s.fee:[]).map(e=>{const a=e.date&&o(e.date).isValid()?o(e.date).format("YYYY-MM-DD"):o().format("YYYY-MM-DD");return{id:null,document_id:null,payment_method_type_id:e.payment_method_type_id||null,date:a,currency_type_id:e.currency_type_id||this.document.currency_type_id,amount:_.round(parseFloat(e.amount)||0,2)}})},assignDocument(){let s=this.form.sale_note;this.document.establishment_id=s.establishment_id,this.document.date_of_issue=o().format("YYYY-MM-DD"),this.document.date_of_due=s.due_date||o().format("YYYY-MM-DD"),this.document.time_of_issue=o().format("HH:mm:ss"),this.document.customer_id=s.customer_id,this.document.currency_type_id=s.currency_type_id,this.document.purchase_order=null,this.document.exchange_rate_sale=s.exchange_rate_sale,this.document.total_prepayment=s.total_prepayment,this.document.total_charge=s.total_charge,this.document.total_discount=s.total_discount,this.document.total_exportation=s.total_exportation,this.document.total_free=s.total_free,this.document.total_taxed=s.total_taxed,this.document.total_unaffected=s.total_unaffected,this.document.total_exonerated=s.total_exonerated,this.document.total_igv=s.total_igv,this.document.total_igv_free=s.total_igv_free,this.document.total_base_isc=s.total_base_isc,this.document.total_isc=s.total_isc,this.document.total_base_other_taxes=s.total_base_other_taxes,this.document.total_other_taxes=s.total_other_taxes,this.document.total_taxes=s.total_taxes,this.document.total_value=_.round(parseFloat(s.total_taxed||0)+parseFloat(s.total_exonerated||0)+parseFloat(s.total_unaffected||0)+parseFloat(s.total_exportation||0),2),this.document.subtotal=s.subtotal,this.document.total=s.total,this.document.operation_type_id="0101",this.document.items=s.items,this.document.purchase_order=s.purchase_order||"",this.document.additional_information=s.observation||"",this.document.charges=s.charges,this.document.discounts=s.discounts,this.document.attributes=[],this.document.guides=s.guides,this.document.actions={format_pdf:"a4"},this.document.sale_note_id=this.form.id,this.document.payments=this.getPaymentsData(s),this.document.seller_id=s.seller_id,this.document.user_id=s.user_id,this.document.fee=this.getFeesData(s),this.document.payment_condition_id=s.payment_condition_id,(this.document.payment_condition_id===void 0||this.document.payments.length>0)&&(this.document.payment_condition_id="01"),Array.isArray(this.document.items)&&this.document.items.forEach(t=>l(t)),this.assignPlateNumberToItems(s)},async assignPlateNumberToItems(s){s.plate_number&&await this.document.items.forEach(t=>{_.isEmpty(t.attributes)&&(t.attributes=[],_.find(t.attributes,{attribute_type_id:"7000"})||t.attributes.push({attribute_type_id:"7000",description:"Gastos Art. 37 Renta:  N\xFAmero de Placa",value:s.plate_number,start_date:null,end_date:null,duration:null}))})},async create(){await this.$http.get(`/${this.resource}/option/tables`).then(s=>{this.all_document_types=s.data.document_types_invoice,this.all_series=s.data.series,this.payment_destinations=s.data.payment_destinations,this.payment_method_types=s.data.payment_method_types,this.sellers=s.data.sellers,this.configuration=s.data.configuration,this.global_discount_types=s.data.global_discount_types,this.updateDatePickerOptions()}),await this.$http.get(`/${this.resource}/record/${this.recordId}`).then(s=>{this.form=s.data.data,this.validateIdentityDocumentType(),this.assignDocument(),this.load_list_document_items=!0,this.titleDialog="Nota de venta registrada: "+this.form.number_full}),await this.$http.get(`/${this.resource}/dispatches`).then(s=>{this.dispatches=s.data})},changeDocumentType(){this.filterSeries()},async validateIdentityDocumentType(){["0","1"].includes(this.form.sale_note.customer.identity_document_type_id)?this.document_types=_.filter(this.all_document_types,{id:"03"}):this.document_types=this.all_document_types,this.document.document_type_id=this.document_types.length>0?this.document_types[0].id:null,await this.changeDocumentType()},filterSeries(){this.document.series_id=null,this.series=_.filter(this.all_series,{document_type_id:this.document.document_type_id}),this.document.series_id=this.series.length>0?this.series[0].id:null},clickFinalize(){location.href=`/${this.resource}`},clickNewQuotation(){this.clickClose()},clickClose(){this.$emit("update:show",!1),this.initForm(),this.resetDocument()},clickToPrint(){window.open(`/downloads/saleNote/sale_note/${this.form.external_id}`,"_blank")},updateDatePickerOptions(){if(this.configuration&&this.configuration.shipping_time_days){const s=o().subtract(this.configuration.shipping_time_days,"days"),t=o().add(this.configuration.shipping_time_days,"days");this.disabledDateOfIssue={disabledDate:e=>e.getTime()<s.startOf("day").valueOf()||e.getTime()>t.endOf("day").valueOf()}}}}};var f=function(){var t=this,e=t._self._c;return e("div",[e("el-dialog",{attrs:{title:t.titleDialog,visible:t.show,width:"50%","close-on-click-modal":!1,"close-on-press-escape":!1,"show-close":!1},on:{open:t.create}},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-lg-8"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.document_type_id}},[e("label",{staticClass:"control-label"},[t._v("Tipo comprobante")]),e("el-select",{staticClass:"border-left rounded-left border-info",attrs:{"popper-class":"el-select-document_type",dusk:"document_type_id"},on:{change:t.changeDocumentType},model:{value:t.document.document_type_id,callback:function(a){t.$set(t.document,"document_type_id",a)},expression:"document.document_type_id"}},t._l(t.document_types,function(a){return e("el-option",{key:a.id,attrs:{value:a.id,label:a.description}})}),1),t.errors.document_type_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.document_type_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-4"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.series_id}},[e("label",{staticClass:"control-label"},[t._v("Serie")]),e("el-select",{model:{value:t.document.series_id,callback:function(a){t.$set(t.document,"series_id",a)},expression:"document.series_id"}},t._l(t.series,function(a){return e("el-option",{key:a.id,attrs:{value:a.id,label:a.number}})}),1),t.errors.series_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.series_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-12"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Observaciones")]),e("el-input",{attrs:{type:"textarea",autosize:""},model:{value:t.document.additional_information,callback:function(a){t.$set(t.document,"additional_information",a)},expression:"document.additional_information"}})],1)]),e("div",{staticClass:"col-lg-4 col-md-4"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.seller_id}},[e("label",{staticClass:"control-label"},[t._v("Vendedor")]),e("el-select",{attrs:{clearable:""},model:{value:t.document.seller_id,callback:function(a){t.$set(t.document,"seller_id",a)},expression:"document.seller_id"}},t._l(t.sellers,function(a){return e("el-option",{key:a.id,attrs:{label:a.name,value:a.id}},[t._v(t._s(a.name)+" ")])}),1)],1)]),e("div",{staticClass:"col-lg-4"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.payment_condition_id}},[e("label",{staticClass:"control-label"},[t._v("Condici\xF3n de pago")]),e("el-select",{attrs:{"popper-class":"el-select-document_type",dusk:"document_type_id"},on:{change:t.changePaymentCondition},model:{value:t.document.payment_condition_id,callback:function(a){t.$set(t.document,"payment_condition_id",a)},expression:"document.payment_condition_id"}},[e("el-option",{attrs:{value:"02",label:"Cr\xE9dito"}}),e("el-option",{attrs:{value:"01",label:"Contado"}})],1),t.errors.date_of_due?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.date_of_due[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-4"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.date_of_issue}},[e("label",{staticClass:"control-label"},[t._v("Fecha de emisi\xF3n")]),e("el-date-picker",{attrs:{type:"date","value-format":"yyyy-MM-dd",clearable:!1,"picker-options":t.disabledDateOfIssue},on:{change:t.changeDateOfIssue},model:{value:t.document.date_of_issue,callback:function(a){t.$set(t.document,"date_of_issue",a)},expression:"document.date_of_issue"}}),t.errors.date_of_issue?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.date_of_issue[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-4"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.date_of_issue}},[e("label",{staticClass:"control-label"},[t._v("Fecha de vencimiento")]),e("el-date-picker",{attrs:{type:"date","value-format":"yyyy-MM-dd",clearable:!1},model:{value:t.document.date_of_due,callback:function(a){t.$set(t.document,"date_of_due",a)},expression:"document.date_of_due"}}),t.errors.date_of_due?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.date_of_due[0])}}):t._e()],1)]),e("br"),e("div",{staticClass:"col-lg-8 mt-3"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.dipatch_id}},[e("el-checkbox",{model:{value:t.generate_dispatch,callback:function(a){t.generate_dispatch=a},expression:"generate_dispatch"}},[t._v("Generar Gu\xEDa Remisi\xF3n")]),t.generate_dispatch?e("el-select",{staticClass:"border-left rounded-left border-info",attrs:{"popper-class":"el-select-document_type",filterable:""},model:{value:t.dispatch_id,callback:function(a){t.dispatch_id=a},expression:"dispatch_id"}},t._l(t.dispatches,function(a){return e("el-option",{key:a.id,attrs:{value:a.id,label:a.number_full}})}),1):t._e(),t.errors.dipatch_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.dipatch_id[0])}}):t._e()],1)]),e("div",{staticClass:"col-lg-12 mt-2"},[e("div",{staticClass:"checkout-panel__payment"},[e("div",{staticClass:"table-overflow-x-auto px-1"},[t.document.payment_condition_id==="02"?e("div",{staticClass:"payment-lines"},[t.document.fee.length>0?e("div",{staticClass:"payment-lines__head"},[e("span",{staticClass:"payment-lines__cell"},[t._v("Fecha")]),e("span",{staticClass:"payment-lines__cell payment-lines__cell--amount"},[t._v("Monto")]),e("span",{staticClass:"payment-lines__cell payment-lines__cell--action"})]):t._e(),t._l(t.document.fee,function(a,n){return e("div",{key:n,staticClass:"payment-lines__row"},[e("div",{staticClass:"payment-lines__cell",attrs:{"data-label":"Fecha"}},[e("el-date-picker",{attrs:{clearable:!1,format:"dd/MM/yyyy",type:"date","value-format":"yyyy-MM-dd"},on:{change:function(i){return t.changeDatePaymentCondition(n)}},model:{value:a.date,callback:function(i){t.$set(a,"date",i)},expression:"row.date"}})],1),e("div",{staticClass:"payment-lines__cell payment-lines__cell--amount",attrs:{"data-label":"Monto"}},[e("el-input",{model:{value:a.amount,callback:function(i){t.$set(a,"amount",i)},expression:"row.amount"}})],1),e("div",{staticClass:"payment-lines__cell payment-lines__cell--action"},[e("button",{staticClass:"btn btn-xs btn-danger btn-shad payment-lines__remove",class:{"payment-lines__remove--hidden":t.document.fee.length<=1},attrs:{type:"button",title:"Eliminar cuota"},on:{click:function(i){return i.preventDefault(),t.clickRemoveFee(n)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}),e("div",{staticClass:"payment-lines__footer"},[e("button",{staticClass:"btn btn-sm btn-link text-decoration-none px-0",attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickAddFee.apply(null,arguments)}}},[e("i",{staticClass:"fa fa-plus"}),t._v(" Agregar cuota ")])])],2):t._e(),t.document.payment_condition_id!="02"?e("div",{staticClass:"payment-lines"},[t.document.payments.length>0?e("div",{staticClass:"payment-lines__head"},[e("span",{staticClass:"payment-lines__cell"},[t._v("M\xE9todo de pago")]),e("span",{staticClass:"payment-lines__cell"},[t._v("Destino")]),e("span",{staticClass:"payment-lines__cell"},[t._v("Referencia")]),e("span",{staticClass:"payment-lines__cell payment-lines__cell--amount"},[t._v("Monto")]),e("span",{staticClass:"payment-lines__cell payment-lines__cell--action"})]):t._e(),t._l(t.document.payments,function(a,n){return e("div",{key:n,staticClass:"payment-lines__row"},[e("div",{staticClass:"payment-lines__cell",attrs:{"data-label":"M\xE9todo de pago"}},[e("el-select",{on:{change:function(i){return t.onPaymentMethodChange(a)}},model:{value:a.payment_method_type_id,callback:function(i){t.$set(a,"payment_method_type_id",i)},expression:"row.payment_method_type_id"}},[t.paymentMethodOf(a)?e("span",{staticClass:"payment-lines__prefix",attrs:{slot:"prefix"},slot:"prefix"},[t.paymentMethodOf(a).logo_url?e("img",{staticClass:"pm-badge__logo",attrs:{src:t.paymentMethodOf(a).logo_url,alt:""}}):e("span",{staticClass:"pm-badge__monogram",style:{backgroundColor:t.paymentMethodOf(a).monogram_color}},[t._v(t._s(t.paymentMethodOf(a).initials))])]):t._e(),t._l(t.collectable_payment_methods,function(i){return e("el-option",{key:i.id,attrs:{value:i.id,label:i.description}},[e("span",{staticClass:"pm-badge"},[i.logo_url?e("img",{staticClass:"pm-badge__logo",attrs:{src:i.logo_url,alt:""}}):e("span",{staticClass:"pm-badge__monogram",style:{backgroundColor:i.monogram_color}},[t._v(t._s(i.initials))]),e("span",[t._v(t._s(i.description))])])])})],2)],1),e("div",{staticClass:"payment-lines__cell",attrs:{"data-label":"Destino"}},[e("el-select",{attrs:{filterable:"",disabled:a.payment_destination_disabled||t.destinationLockedForRow(a)},on:{change:function(i){return t.onPaymentDestinationChange(a)}},model:{value:a.payment_destination_id,callback:function(i){t.$set(a,"payment_destination_id",i)},expression:"row.payment_destination_id"}},t._l(t.destinationsForRow(a),function(i){return e("el-option",{key:i.id,attrs:{value:i.id,label:i.description}})}),1)],1),e("div",{staticClass:"payment-lines__cell",attrs:{"data-label":"Referencia"}},[e("el-input",{attrs:{placeholder:"Opcional"},model:{value:a.reference,callback:function(i){t.$set(a,"reference",i)},expression:"row.reference"}})],1),e("div",{staticClass:"payment-lines__cell payment-lines__cell--amount",attrs:{"data-label":"Monto"}},[e("el-input",{model:{value:a.payment,callback:function(i){t.$set(a,"payment",i)},expression:"row.payment"}})],1),e("div",{staticClass:"payment-lines__cell payment-lines__cell--action"},[e("button",{staticClass:"btn btn-xs btn-danger btn-shad payment-lines__remove",class:{"payment-lines__remove--hidden":t.document.payments.length<=1},attrs:{type:"button",title:"Eliminar pago"},on:{click:function(i){return i.preventDefault(),t.clickCancel(n)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}),e("div",{staticClass:"payment-lines__footer"},[e("button",{staticClass:"btn btn-sm btn-link text-decoration-none px-0",attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickAddPayment.apply(null,arguments)}}},[e("i",{staticClass:"fa fa-plus"}),t._v(" Agregar pago ")]),t.document.payments.length>0?e("span",{staticClass:"payment-lines__balance"},[t._v(" Pagado "),e("strong",[t._v(t._s(t.document.currency_type_id)+" "+t._s(t.paymentsBalance.paid.toFixed(2)))]),t.paymentsBalance.diff>0?e("span",{staticClass:"text-danger"},[t._v(" \xB7 Falta "+t._s(t.document.currency_type_id)+" "+t._s(t.paymentsBalance.diff.toFixed(2))+" ")]):t.paymentsBalance.diff<0?e("span",{staticClass:"text-warning"},[t._v(" \xB7 Excede "+t._s(t.document.currency_type_id)+" "+t._s(Math.abs(t.paymentsBalance.diff).toFixed(2))+" ")]):t._e()]):t._e()])],2):t._e()])])]),t.fnApplyRestrictSaleItemsCpe?[t.load_list_document_items?e("list-restrict-items",{staticClass:"mt-3",attrs:{form:t.document,configuration:t.configuration,globalDiscountTypes:t.global_discount_types}}):t._e()]:t._e()],2),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:t.clickClose}},[t._v("Cerrar")]),t.flag_generate?e("el-button",{attrs:{type:"primary",disabled:!t.dateValid,loading:t.loading_submit},on:{click:t.submit}},[t._v("Generar")]):t._e()],1),e("document-options",{attrs:{showDialog:t.showDialogDocumentOptions,recordId:t.documentNewId,generatDispatch:t.generate_dispatch,dispatchId:t.dispatch_id,isContingency:!1,showClose:!0},on:{"update:showDialog":function(a){t.showDialogDocumentOptions=a},"update:show-dialog":function(a){t.showDialogDocumentOptions=a}}}),e("div",{directives:[{name:"show",rawName:"v-show",value:t.document.total>0,expression:"document.total > 0"}],staticClass:"col-lg-12"},[e("div",{staticClass:"form-group pull-right"},[e("label",{staticClass:"control-label"},[t._v(" Total ")]),t._v(" "),e("br"),e("label",{staticClass:"control-label"},[t._v(t._s(t.document.currency_type_id)+" "+t._s(t.document.total))])]),e("br")])],1)],1)},y=[],g=p(h,f,y,!1,null,null,null,null);const b=g.exports;export{b as S};
+import { a as paymentDestinations } from "./payment-destinations-2d4c05f4.js";
+import { D as DocumentOptions } from "./options-bb00b78f.js";
+import { h as hooks } from "./index-9013fab9.js";
+import { L as ListRestrictItems } from "./ListRestrictItems-0e8ceac4.js";
+import { b as fnRestrictSaleItemsCpe } from "./functions-36dc29db.js";
+import { h as hydrateItemLots, v as validateItemsLots } from "./lotValidation-ac8eb332.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  components: { DocumentOptions, ListRestrictItems },
+  mixins: [
+    fnRestrictSaleItemsCpe,
+    paymentDestinations
+  ],
+  props: [
+    "show",
+    "recordId",
+    "showClose",
+    "showGenerate"
+  ],
+  computed: {
+    paymentsBalance() {
+      const paid = _.round(_.sumBy(this.document.payments || [], (row) => parseFloat(row.payment) || 0), 2);
+      return {
+        paid,
+        diff: _.round((parseFloat(this.document.total) || 0) - paid, 2)
+      };
+    }
+  },
+  data() {
+    return {
+      sellers: [],
+      titleDialog: null,
+      loading: false,
+      resource: "sale-notes",
+      resource_documents: "documents",
+      errors: {},
+      dateValid: false,
+      form: {},
+      document: {},
+      document_types: [],
+      all_document_types: [],
+      all_series: [],
+      series: [],
+      generate: false,
+      loading_submit: false,
+      showDialogDocumentOptions: false,
+      documentNewId: null,
+      flag_generate: true,
+      dispatches: [],
+      generate_dispatch: false,
+      dispatch_id: null,
+      payment_destinations: [],
+      payment_method_types: [],
+      payment_condition_id: "01",
+      fee: [],
+      configuration: {},
+      global_discount_types: [],
+      load_list_document_items: false,
+      disabledDateOfIssue: {
+        disabledDate: (time) => {
+          return false;
+        }
+      }
+    };
+  },
+  created() {
+    this.initForm();
+    this.initDocument();
+    this.validateDateOfIssue();
+  },
+  methods: {
+    /**
+     * Regenera IdLoteSelected en cada ítem (fila + item),
+     * igual que invoice_generate.ensureItemsLotsForSubmit().
+     */
+    ensureItemsLotsForSubmit() {
+      if (!Array.isArray(this.document.items))
+        return;
+      this.document.items.forEach((row, index) => {
+        if (!row)
+          return;
+        hydrateItemLots(row);
+        const resolved = row.IdLoteSelected;
+        if (resolved === null || resolved === void 0 || resolved === "") {
+          return;
+        }
+        const normalized = Array.isArray(resolved) ? resolved.map((lot) => ({
+          id: lot.id,
+          code: lot.code,
+          compromise_quantity: Number(lot.compromise_quantity) || 0,
+          date_of_due: lot.date_of_due || null
+        })) : resolved;
+        this.$set(row, "IdLoteSelected", normalized);
+        if (row.item) {
+          this.$set(row.item, "IdLoteSelected", normalized);
+        }
+        this.$set(this.document.items, index, row);
+      });
+    },
+    firstLotValidationError(errors) {
+      if (!errors || typeof errors !== "object")
+        return null;
+      const keys = Object.keys(errors);
+      const preferred = keys.find((key2) => key2.includes("IdLoteSelected"));
+      const key = preferred || keys[0];
+      if (!key)
+        return null;
+      const messages = errors[key];
+      return Array.isArray(messages) ? messages[0] : String(messages);
+    },
+    changeDatePaymentCondition(index) {
+      const max_date = _.maxBy(this.document.fee, "date");
+      if (max_date)
+        this.document.date_of_due = max_date.date;
+    },
+    changePaymentCondition() {
+      this.document.fee = [];
+      this.document.payments = [];
+      if (this.document.payment_condition_id === "01") {
+        this.document.payments = this.form.sale_note.payments;
+        if (this.document.payments === void 0 || this.document.payments.length < 1) {
+          this.clickAddPayment();
+        }
+      }
+      if (this.document.payment_condition_id === "02") {
+        this.document.fee = this.getFeesData(this.form.sale_note);
+        if (this.document.fee === void 0 || this.document.fee.length < 1) {
+          this.clickAddFee();
+        }
+      }
+    },
+    validateDateOfIssue() {
+      let minDate = hooks().subtract(
+        this.configuration.shipping_time_days,
+        "days"
+      );
+      let now = hooks(this.document.date_of_issue);
+      if (now.isBefore(minDate) && this.document.document_type_id === "01") {
+        this.dateValidError();
+      } else if (now.isBefore(minDate) && this.configuration.restrict_receipt_date) {
+        this.dateValidError();
+      } else {
+        this.dateValid = true;
+      }
+    },
+    dateValidError() {
+      this.$message.error(
+        `No puede seleccionar una fecha menor a ${this.configuration.shipping_time_days} día(s).`
+      );
+      this.dateValid = false;
+    },
+    async changeDateOfIssue() {
+      this.validateDateOfIssue();
+    },
+    clickRemoveFee(index) {
+      if (this.document.fee.length <= 1) {
+        this.$message.warning("Debe quedar al menos una cuota");
+        return;
+      }
+      this.document.fee.splice(index, 1);
+      this.calculateFee();
+    },
+    clickAddFee() {
+      if (this.document.fee === void 0)
+        this.document.fee = [];
+      this.document.fee.push({
+        id: null,
+        date: hooks().format("YYYY-MM-DD"),
+        currency_type_id: this.document.currency_type_id,
+        amount: 0
+      });
+      this.calculateFee();
+    },
+    calculateFee() {
+      let fee_count = this.document.fee.length;
+      let total = this.document.total;
+      let accumulated = 0;
+      let amount = _.round(total / fee_count, 2);
+      _.forEach(this.document.fee, (row) => {
+        accumulated += amount;
+        if (total - accumulated < 0) {
+          amount = _.round(total - accumulated + amount, 2);
+        }
+        row.amount = amount;
+      });
+    },
+    clickCancel(index) {
+      if (this.document.payments.length <= 1) {
+        this.$message.warning("Debe quedar al menos un pago");
+        return;
+      }
+      this.document.payments.splice(index, 1);
+    },
+    clickAddPayment() {
+      const methods = this.collectable_payment_methods;
+      const cash = methods.find((method) => method.goes_to_cash_drawer);
+      this.document.payments.push(this.initPaymentDestination({
+        id: null,
+        document_id: null,
+        date_of_payment: hooks().format("YYYY-MM-DD"),
+        payment_method_type_id: cash ? cash.id : methods.length ? methods[0].id : "01",
+        payment_destination_id: null,
+        reference: null,
+        payment: 0
+      }));
+    },
+    initForm() {
+      this.generate = this.showGenerate ? true : false;
+      this.errors = {};
+      this.form = {
+        id: null,
+        external_id: null,
+        identifier: null,
+        number_full: null,
+        date_of_issue: hooks().format("YYYY-MM-DD"),
+        seller_id: null,
+        sale_note: null
+      };
+      this.generate_dispatch = false;
+    },
+    initDocument() {
+      this.document = {
+        document_type_id: null,
+        series_id: null,
+        establishment_id: null,
+        number: "#",
+        date_of_issue: null,
+        time_of_issue: null,
+        customer_id: null,
+        currency_type_id: null,
+        purchase_order: null,
+        exchange_rate_sale: 0,
+        total_prepayment: 0,
+        total_charge: 0,
+        total_discount: 0,
+        total_exportation: 0,
+        total_free: 0,
+        total_taxed: 0,
+        total_unaffected: 0,
+        total_exonerated: 0,
+        total_igv: 0,
+        total_base_isc: 0,
+        total_isc: 0,
+        total_base_other_taxes: 0,
+        total_other_taxes: 0,
+        total_taxes: 0,
+        total_value: 0,
+        subtotal: 0,
+        total_igv_free: 0,
+        total: 0,
+        operation_type_id: null,
+        date_of_due: null,
+        items: [],
+        charges: [],
+        discounts: [],
+        attributes: [],
+        guides: [],
+        additional_information: null,
+        actions: {
+          format_pdf: "a4"
+        },
+        quotation_id: null,
+        sale_note_id: null,
+        payments: [],
+        seller_id: null,
+        fee: [],
+        hotel: {}
+      };
+    },
+    resetDocument() {
+      this.generate = this.showGenerate ? true : false;
+      this.flag_generate = true;
+      this.initDocument();
+      this.document.document_type_id = this.document_types.length > 0 ? this.document_types[0].id : null;
+      this.changeDocumentType();
+      this.load_list_document_items = false;
+    },
+    validatePaymentDestination() {
+      let error_by_item = 0;
+      let message = "";
+      this.document.payments.forEach((item) => {
+        if (item.payment_destination_id == null) {
+          error_by_item++;
+          message = "El destino del pago es obligatorio";
+        }
+      });
+      return {
+        error_by_item,
+        message
+      };
+    },
+    validatePaymentDate() {
+      let error_by_item = 0;
+      let message = "";
+      this.document.fee.forEach((item) => {
+        var date_issue = hooks(this.document.date_of_issue).format("YYYY-MM-DD");
+        var date_payment = hooks(item.date).format("YYYY-MM-DD");
+        if (date_issue >= date_payment) {
+          error_by_item++;
+          message = "Verificar fechas de pago, no pueden ser anteriores o igual a la fecha de emisión";
+        }
+      });
+      return {
+        error_by_item,
+        message
+      };
+    },
+    async submit() {
+      const validate_restrict_sale_items_cpe = this.fnValidateRestrictSaleItemsCpe(this.document);
+      if (!validate_restrict_sale_items_cpe.success)
+        return this.$message.error(validate_restrict_sale_items_cpe.message);
+      if (this.document.items.length === 0)
+        return this.$message.error("No tiene productos agregados.");
+      this.ensureItemsLotsForSubmit();
+      const lotsValidation = validateItemsLots(this.document.items);
+      if (!lotsValidation.valid) {
+        return this.$message.error(lotsValidation.message);
+      }
+      if (this.generate_dispatch) {
+        if (!this.dispatch_id) {
+          return this.$message.error("Debe seleccionar una guía base");
+        }
+      }
+      let validate_payment_destination = await this.validatePaymentDestination();
+      if (validate_payment_destination.error_by_item > 0) {
+        return this.$message.error(validate_payment_destination.message);
+      }
+      let validate_payment_date = this.validatePaymentDate();
+      if (validate_payment_date.error_by_item > 0) {
+        return this.$message.error(validate_payment_date.message);
+      }
+      this.loading_submit = true;
+      this.document.exchange_rate_sale = 1;
+      this.ensureItemsLotsForSubmit();
+      await this.$http.post(`/${this.resource_documents}`, this.document).then(async (response) => {
+        if (response.data.success) {
+          this.documentNewId = response.data.data.id;
+          if (this.configuration.send_auto && this.document.document_type_id === "01") {
+            await this.sendDocument(this.documentNewId);
+          } else if (this.configuration.ticket_single_shipment && this.document.document_type_id === "03") {
+            await this.sendDocument(this.documentNewId);
+          }
+          this.showDialogDocumentOptions = true;
+          this.$http.get(`/${this.resource}/changed/${this.form.id}`).then(() => {
+            this.$eventHub.$emit("reloadData");
+          });
+          this.resetDocument();
+          this.$emit("hasGeneratedDocument");
+          this.$emit("update:show", false);
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response && error.response.status === 422) {
+          this.errors = error.response.data;
+          const lotError = this.firstLotValidationError(error.response.data);
+          if (lotError) {
+            this.$message.error(lotError);
+          }
+        } else {
+          this.$message.error(error.response && error.response.data && error.response.data.message || "Ocurrió un error al generar el comprobante");
+        }
+      }).then(() => {
+        this.loading_submit = false;
+        $.each($(".v-modal"), function(a, b) {
+          $(b).css("z-index", $(b).css("z-index") - 5);
+        });
+      });
+    },
+    // El comprobante ya está registrado: si el envío falla (504, red, etc.) no se debe
+    // interrumpir el flujo de éxito, o el usuario cree que no se emitió y lo vuelve a generar.
+    async sendDocument(id) {
+      try {
+        return await this.$http.get(`/documents/send/${id}`);
+      } catch (error) {
+        console.error(error);
+        const message = "Ya se generó el comprobante, pero no se obtuvo respuesta del envío a SUNAT. Revise su estado en el listado y, de ser necesario, reenvíelo.";
+        this.$message.warning(message);
+        return {
+          data: {
+            success: false,
+            message,
+            response: { sent: false }
+          }
+        };
+      }
+    },
+    validatePaymentDates() {
+      var valid = _.filter(this.document.payments, (item) => {
+        return true;
+      });
+      return valid;
+    },
+    getPaymentsData(q) {
+      let sale_note_payments = q.payments;
+      if (this.form.payments !== void 0 && Array.isArray(this.form.payments)) {
+        let new_payments = [];
+        this.form.payments.forEach((row) => {
+          const payment = { ...row };
+          if (!_.some(this.payment_destinations, { id: row.payment_destination_id })) {
+            payment.payment_destination_id = null;
+          }
+          new_payments.push(payment);
+        });
+        sale_note_payments = new_payments;
+      }
+      return sale_note_payments;
+    },
+    getFeesData(q) {
+      const fees = q && Array.isArray(q.fee) ? q.fee : [];
+      return fees.map((row) => {
+        const date = row.date && hooks(row.date).isValid() ? hooks(row.date).format("YYYY-MM-DD") : hooks().format("YYYY-MM-DD");
+        return {
+          id: null,
+          document_id: null,
+          payment_method_type_id: row.payment_method_type_id || null,
+          date,
+          currency_type_id: row.currency_type_id || this.document.currency_type_id,
+          amount: _.round(parseFloat(row.amount) || 0, 2)
+        };
+      });
+    },
+    assignDocument() {
+      let q = this.form.sale_note;
+      this.document.establishment_id = q.establishment_id;
+      this.document.date_of_issue = hooks().format("YYYY-MM-DD");
+      this.document.date_of_due = q.due_date || hooks().format("YYYY-MM-DD");
+      this.document.time_of_issue = hooks().format("HH:mm:ss");
+      this.document.customer_id = q.customer_id;
+      this.document.currency_type_id = q.currency_type_id;
+      this.document.purchase_order = null;
+      this.document.exchange_rate_sale = q.exchange_rate_sale;
+      this.document.total_prepayment = q.total_prepayment;
+      this.document.total_charge = q.total_charge;
+      this.document.total_discount = q.total_discount;
+      this.document.total_exportation = q.total_exportation;
+      this.document.total_free = q.total_free;
+      this.document.total_taxed = q.total_taxed;
+      this.document.total_unaffected = q.total_unaffected;
+      this.document.total_exonerated = q.total_exonerated;
+      this.document.total_igv = q.total_igv;
+      this.document.total_igv_free = q.total_igv_free;
+      this.document.total_base_isc = q.total_base_isc;
+      this.document.total_isc = q.total_isc;
+      this.document.total_base_other_taxes = q.total_base_other_taxes;
+      this.document.total_other_taxes = q.total_other_taxes;
+      this.document.total_taxes = q.total_taxes;
+      this.document.total_value = _.round(
+        parseFloat(q.total_taxed || 0) + parseFloat(q.total_exonerated || 0) + parseFloat(q.total_unaffected || 0) + parseFloat(q.total_exportation || 0),
+        2
+      );
+      this.document.subtotal = q.subtotal;
+      this.document.total = q.total;
+      this.document.operation_type_id = "0101";
+      this.document.items = q.items;
+      this.document.purchase_order = q.purchase_order || "";
+      this.document.additional_information = q.observation || "";
+      this.document.charges = q.charges;
+      this.document.discounts = q.discounts;
+      this.document.attributes = [];
+      this.document.guides = q.guides;
+      this.document.actions = {
+        format_pdf: "a4"
+      };
+      this.document.sale_note_id = this.form.id;
+      this.document.payments = this.getPaymentsData(q);
+      this.document.seller_id = q.seller_id;
+      this.document.user_id = q.user_id;
+      this.document.fee = this.getFeesData(q);
+      this.document.payment_condition_id = q.payment_condition_id;
+      if (this.document.payment_condition_id === void 0 || this.document.payments.length > 0) {
+        this.document.payment_condition_id = "01";
+      }
+      if (Array.isArray(this.document.items)) {
+        this.document.items.forEach((row) => hydrateItemLots(row));
+      }
+      this.assignPlateNumberToItems(q);
+    },
+    async assignPlateNumberToItems(sale_note) {
+      if (sale_note.plate_number) {
+        await this.document.items.forEach((item) => {
+          let empty_attributes = _.isEmpty(item.attributes);
+          if (empty_attributes) {
+            item.attributes = [];
+            let attribute = _.find(item.attributes, { "attribute_type_id": "7000" });
+            if (!attribute) {
+              item.attributes.push({
+                attribute_type_id: "7000",
+                description: "Gastos Art. 37 Renta:  Número de Placa",
+                value: sale_note.plate_number,
+                start_date: null,
+                end_date: null,
+                duration: null
+              });
+            }
+          }
+        });
+      }
+    },
+    async create() {
+      await this.$http.get(`/${this.resource}/option/tables`).then((response) => {
+        this.all_document_types = response.data.document_types_invoice;
+        this.all_series = response.data.series;
+        this.payment_destinations = response.data.payment_destinations;
+        this.payment_method_types = response.data.payment_method_types;
+        this.sellers = response.data.sellers;
+        this.configuration = response.data.configuration;
+        this.global_discount_types = response.data.global_discount_types;
+        this.updateDatePickerOptions();
+      });
+      await this.$http.get(`/${this.resource}/record/${this.recordId}`).then((response) => {
+        this.form = response.data.data;
+        this.validateIdentityDocumentType();
+        this.assignDocument();
+        this.load_list_document_items = true;
+        this.titleDialog = "Nota de venta registrada: " + this.form.number_full;
+      });
+      await this.$http.get(`/${this.resource}/dispatches`).then((response) => {
+        this.dispatches = response.data;
+      });
+    },
+    changeDocumentType() {
+      this.filterSeries();
+    },
+    async validateIdentityDocumentType() {
+      let identity_document_types = ["0", "1"];
+      if (identity_document_types.includes(this.form.sale_note.customer.identity_document_type_id)) {
+        this.document_types = _.filter(this.all_document_types, { "id": "03" });
+      } else {
+        this.document_types = this.all_document_types;
+      }
+      this.document.document_type_id = this.document_types.length > 0 ? this.document_types[0].id : null;
+      await this.changeDocumentType();
+    },
+    filterSeries() {
+      this.document.series_id = null;
+      this.series = _.filter(this.all_series, { "document_type_id": this.document.document_type_id });
+      this.document.series_id = this.series.length > 0 ? this.series[0].id : null;
+    },
+    clickFinalize() {
+      location.href = `/${this.resource}`;
+    },
+    clickNewQuotation() {
+      this.clickClose();
+    },
+    clickClose() {
+      this.$emit("update:show", false);
+      this.initForm();
+      this.resetDocument();
+    },
+    clickToPrint() {
+      window.open(`/downloads/saleNote/sale_note/${this.form.external_id}`, "_blank");
+    },
+    updateDatePickerOptions() {
+      if (this.configuration && this.configuration.shipping_time_days) {
+        const minDate = hooks().subtract(this.configuration.shipping_time_days, "days");
+        const maxDate = hooks().add(this.configuration.shipping_time_days, "days");
+        this.disabledDateOfIssue = {
+          disabledDate: (time) => {
+            return time.getTime() < minDate.startOf("day").valueOf() || time.getTime() > maxDate.endOf("day").valueOf();
+          }
+        };
+      }
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.show, "width": "50%", "close-on-click-modal": false, "close-on-press-escape": false, "show-close": false }, on: { "open": _vm.create } }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-lg-8" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.document_type_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Tipo comprobante")]), _c("el-select", { staticClass: "border-left rounded-left border-info", attrs: { "popper-class": "el-select-document_type", "dusk": "document_type_id" }, on: { "change": _vm.changeDocumentType }, model: { value: _vm.document.document_type_id, callback: function($$v) {
+    _vm.$set(_vm.document, "document_type_id", $$v);
+  }, expression: "document.document_type_id" } }, _vm._l(_vm.document_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.document_type_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.document_type_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.series_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Serie")]), _c("el-select", { model: { value: _vm.document.series_id, callback: function($$v) {
+    _vm.$set(_vm.document, "series_id", $$v);
+  }, expression: "document.series_id" } }, _vm._l(_vm.series, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.number } });
+  }), 1), _vm.errors.series_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.series_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-12" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Observaciones")]), _c("el-input", { attrs: { "type": "textarea", "autosize": "" }, model: { value: _vm.document.additional_information, callback: function($$v) {
+    _vm.$set(_vm.document, "additional_information", $$v);
+  }, expression: "document.additional_information" } })], 1)]), _c("div", { staticClass: "col-lg-4 col-md-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.seller_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Vendedor")]), _c("el-select", { attrs: { "clearable": "" }, model: { value: _vm.document.seller_id, callback: function($$v) {
+    _vm.$set(_vm.document, "seller_id", $$v);
+  }, expression: "document.seller_id" } }, _vm._l(_vm.sellers, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.name, "value": option.id } }, [_vm._v(_vm._s(option.name) + " ")]);
+  }), 1)], 1)]), _c("div", { staticClass: "col-lg-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.payment_condition_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Condición de pago")]), _c("el-select", { attrs: { "popper-class": "el-select-document_type", "dusk": "document_type_id" }, on: { "change": _vm.changePaymentCondition }, model: { value: _vm.document.payment_condition_id, callback: function($$v) {
+    _vm.$set(_vm.document, "payment_condition_id", $$v);
+  }, expression: "document.payment_condition_id" } }, [_c("el-option", { attrs: { "value": "02", "label": "Crédito" } }), _c("el-option", { attrs: { "value": "01", "label": "Contado" } })], 1), _vm.errors.date_of_due ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.date_of_due[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.date_of_issue } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha de emisión")]), _c("el-date-picker", { attrs: { "type": "date", "value-format": "yyyy-MM-dd", "clearable": false, "picker-options": _vm.disabledDateOfIssue }, on: { "change": _vm.changeDateOfIssue }, model: { value: _vm.document.date_of_issue, callback: function($$v) {
+    _vm.$set(_vm.document, "date_of_issue", $$v);
+  }, expression: "document.date_of_issue" } }), _vm.errors.date_of_issue ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.date_of_issue[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.date_of_issue } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha de vencimiento")]), _c("el-date-picker", { attrs: { "type": "date", "value-format": "yyyy-MM-dd", "clearable": false }, model: { value: _vm.document.date_of_due, callback: function($$v) {
+    _vm.$set(_vm.document, "date_of_due", $$v);
+  }, expression: "document.date_of_due" } }), _vm.errors.date_of_due ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.date_of_due[0]) } }) : _vm._e()], 1)]), _c("br"), _c("div", { staticClass: "col-lg-8 mt-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.dipatch_id } }, [_c("el-checkbox", { model: { value: _vm.generate_dispatch, callback: function($$v) {
+    _vm.generate_dispatch = $$v;
+  }, expression: "generate_dispatch" } }, [_vm._v("Generar Guía Remisión")]), _vm.generate_dispatch ? _c("el-select", { staticClass: "border-left rounded-left border-info", attrs: { "popper-class": "el-select-document_type", "filterable": "" }, model: { value: _vm.dispatch_id, callback: function($$v) {
+    _vm.dispatch_id = $$v;
+  }, expression: "dispatch_id" } }, _vm._l(_vm.dispatches, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.number_full } });
+  }), 1) : _vm._e(), _vm.errors.dipatch_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.dipatch_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-lg-12 mt-2" }, [_c("div", { staticClass: "checkout-panel__payment" }, [_c("div", { staticClass: "table-overflow-x-auto px-1" }, [_vm.document.payment_condition_id === "02" ? _c("div", { staticClass: "payment-lines" }, [_vm.document.fee.length > 0 ? _c("div", { staticClass: "payment-lines__head" }, [_c("span", { staticClass: "payment-lines__cell" }, [_vm._v("Fecha")]), _c("span", { staticClass: "payment-lines__cell payment-lines__cell--amount" }, [_vm._v("Monto")]), _c("span", { staticClass: "payment-lines__cell payment-lines__cell--action" })]) : _vm._e(), _vm._l(_vm.document.fee, function(row, index) {
+    return _c("div", { key: index, staticClass: "payment-lines__row" }, [_c("div", { staticClass: "payment-lines__cell", attrs: { "data-label": "Fecha" } }, [_c("el-date-picker", { attrs: { "clearable": false, "format": "dd/MM/yyyy", "type": "date", "value-format": "yyyy-MM-dd" }, on: { "change": function($event) {
+      return _vm.changeDatePaymentCondition(index);
+    } }, model: { value: row.date, callback: function($$v) {
+      _vm.$set(row, "date", $$v);
+    }, expression: "row.date" } })], 1), _c("div", { staticClass: "payment-lines__cell payment-lines__cell--amount", attrs: { "data-label": "Monto" } }, [_c("el-input", { model: { value: row.amount, callback: function($$v) {
+      _vm.$set(row, "amount", $$v);
+    }, expression: "row.amount" } })], 1), _c("div", { staticClass: "payment-lines__cell payment-lines__cell--action" }, [_c("button", { staticClass: "btn btn-xs btn-danger btn-shad payment-lines__remove", class: { "payment-lines__remove--hidden": _vm.document.fee.length <= 1 }, attrs: { "type": "button", "title": "Eliminar cuota" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickRemoveFee(index);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  }), _c("div", { staticClass: "payment-lines__footer" }, [_c("button", { staticClass: "btn btn-sm btn-link text-decoration-none px-0", attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddFee.apply(null, arguments);
+  } } }, [_c("i", { staticClass: "fa fa-plus" }), _vm._v(" Agregar cuota ")])])], 2) : _vm._e(), _vm.document.payment_condition_id != "02" ? _c("div", { staticClass: "payment-lines" }, [_vm.document.payments.length > 0 ? _c("div", { staticClass: "payment-lines__head" }, [_c("span", { staticClass: "payment-lines__cell" }, [_vm._v("Método de pago")]), _c("span", { staticClass: "payment-lines__cell" }, [_vm._v("Destino")]), _c("span", { staticClass: "payment-lines__cell" }, [_vm._v("Referencia")]), _c("span", { staticClass: "payment-lines__cell payment-lines__cell--amount" }, [_vm._v("Monto")]), _c("span", { staticClass: "payment-lines__cell payment-lines__cell--action" })]) : _vm._e(), _vm._l(_vm.document.payments, function(row, index) {
+    return _c("div", { key: index, staticClass: "payment-lines__row" }, [_c("div", { staticClass: "payment-lines__cell", attrs: { "data-label": "Método de pago" } }, [_c("el-select", { on: { "change": function($event) {
+      return _vm.onPaymentMethodChange(row);
+    } }, model: { value: row.payment_method_type_id, callback: function($$v) {
+      _vm.$set(row, "payment_method_type_id", $$v);
+    }, expression: "row.payment_method_type_id" } }, [_vm.paymentMethodOf(row) ? _c("span", { staticClass: "payment-lines__prefix", attrs: { "slot": "prefix" }, slot: "prefix" }, [_vm.paymentMethodOf(row).logo_url ? _c("img", { staticClass: "pm-badge__logo", attrs: { "src": _vm.paymentMethodOf(row).logo_url, "alt": "" } }) : _c("span", { staticClass: "pm-badge__monogram", style: { backgroundColor: _vm.paymentMethodOf(row).monogram_color } }, [_vm._v(_vm._s(_vm.paymentMethodOf(row).initials))])]) : _vm._e(), _vm._l(_vm.collectable_payment_methods, function(option) {
+      return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } }, [_c("span", { staticClass: "pm-badge" }, [option.logo_url ? _c("img", { staticClass: "pm-badge__logo", attrs: { "src": option.logo_url, "alt": "" } }) : _c("span", { staticClass: "pm-badge__monogram", style: { backgroundColor: option.monogram_color } }, [_vm._v(_vm._s(option.initials))]), _c("span", [_vm._v(_vm._s(option.description))])])]);
+    })], 2)], 1), _c("div", { staticClass: "payment-lines__cell", attrs: { "data-label": "Destino" } }, [_c("el-select", { attrs: { "filterable": "", "disabled": row.payment_destination_disabled || _vm.destinationLockedForRow(row) }, on: { "change": function($event) {
+      return _vm.onPaymentDestinationChange(row);
+    } }, model: { value: row.payment_destination_id, callback: function($$v) {
+      _vm.$set(row, "payment_destination_id", $$v);
+    }, expression: "row.payment_destination_id" } }, _vm._l(_vm.destinationsForRow(row), function(option) {
+      return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+    }), 1)], 1), _c("div", { staticClass: "payment-lines__cell", attrs: { "data-label": "Referencia" } }, [_c("el-input", { attrs: { "placeholder": "Opcional" }, model: { value: row.reference, callback: function($$v) {
+      _vm.$set(row, "reference", $$v);
+    }, expression: "row.reference" } })], 1), _c("div", { staticClass: "payment-lines__cell payment-lines__cell--amount", attrs: { "data-label": "Monto" } }, [_c("el-input", { model: { value: row.payment, callback: function($$v) {
+      _vm.$set(row, "payment", $$v);
+    }, expression: "row.payment" } })], 1), _c("div", { staticClass: "payment-lines__cell payment-lines__cell--action" }, [_c("button", { staticClass: "btn btn-xs btn-danger btn-shad payment-lines__remove", class: { "payment-lines__remove--hidden": _vm.document.payments.length <= 1 }, attrs: { "type": "button", "title": "Eliminar pago" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCancel(index);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  }), _c("div", { staticClass: "payment-lines__footer" }, [_c("button", { staticClass: "btn btn-sm btn-link text-decoration-none px-0", attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddPayment.apply(null, arguments);
+  } } }, [_c("i", { staticClass: "fa fa-plus" }), _vm._v(" Agregar pago ")]), _vm.document.payments.length > 0 ? _c("span", { staticClass: "payment-lines__balance" }, [_vm._v(" Pagado "), _c("strong", [_vm._v(_vm._s(_vm.document.currency_type_id) + " " + _vm._s(_vm.paymentsBalance.paid.toFixed(2)))]), _vm.paymentsBalance.diff > 0 ? _c("span", { staticClass: "text-danger" }, [_vm._v(" · Falta " + _vm._s(_vm.document.currency_type_id) + " " + _vm._s(_vm.paymentsBalance.diff.toFixed(2)) + " ")]) : _vm.paymentsBalance.diff < 0 ? _c("span", { staticClass: "text-warning" }, [_vm._v(" · Excede " + _vm._s(_vm.document.currency_type_id) + " " + _vm._s(Math.abs(_vm.paymentsBalance.diff).toFixed(2)) + " ")]) : _vm._e()]) : _vm._e()])], 2) : _vm._e()])])]), _vm.fnApplyRestrictSaleItemsCpe ? [_vm.load_list_document_items ? _c("list-restrict-items", { staticClass: "mt-3", attrs: { "form": _vm.document, "configuration": _vm.configuration, "globalDiscountTypes": _vm.global_discount_types } }) : _vm._e()] : _vm._e()], 2), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": _vm.clickClose } }, [_vm._v("Cerrar")]), _vm.flag_generate ? _c("el-button", { attrs: { "type": "primary", "disabled": !_vm.dateValid, "loading": _vm.loading_submit }, on: { "click": _vm.submit } }, [_vm._v("Generar")]) : _vm._e()], 1), _c("document-options", { attrs: { "showDialog": _vm.showDialogDocumentOptions, "recordId": _vm.documentNewId, "generatDispatch": _vm.generate_dispatch, "dispatchId": _vm.dispatch_id, "isContingency": false, "showClose": true }, on: { "update:showDialog": function($event) {
+    _vm.showDialogDocumentOptions = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogDocumentOptions = $event;
+  } } }), _c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.document.total > 0, expression: "document.total > 0" }], staticClass: "col-lg-12" }, [_c("div", { staticClass: "form-group pull-right" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Total ")]), _vm._v(" "), _c("br"), _c("label", { staticClass: "control-label" }, [_vm._v(_vm._s(_vm.document.currency_type_id) + " " + _vm._s(_vm.document.total))])]), _c("br")])], 1)], 1);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const SaleNoteGenerate = __component__.exports;
+export {
+  SaleNoteGenerate as S
+};

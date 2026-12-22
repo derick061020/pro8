@@ -1,23 +1,1778 @@
-import{I as A}from"./form-defc7ac1.js";import{i as E}from"./item-document-currency-38dcbf8d.js";import{V as q}from"./variation_chips-24466956.js";import{S as M}from"./lots_group-db589e36.js";import N from"./HelpTooltip-47132c88.js";import{c as R}from"./functions-fb58c2e1.js";import{W as F}from"./select_warehouses-5522afb0.js";import{S as L}from"./lots-ad045c92.js";import{V as U,C as B}from"./vue-ckeditor5-5219b520.js";import{a as O,m as V}from"./vuex-5d38ee4a.js";import{I as z,a as Q}from"./modal_item-12272887.js";import{K as W}from"./index-bb6ed83d.js";import{H}from"./sales-9ec21d94.js";import{c as j}from"./check-permission-edit-prices-53f94279.js";import{e as K}from"./ensure-active-affectation-igv-type-02210025.js";import{i as G}from"./item-variations-4a4d39d0.js";import{n as Y}from"./name-product-pdf-editor-fa03afc7.js";import{W as J}from"./WeightedAverageCost-6b1c8f56.js";import{n as X}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const g=["3005","3059","4002","4003","4006","4048","4062","4064","7005"],v=["4004","4063"],b=["4005"],Z={"0202":["4000","4001","4002","4003","4004","4005","4007","4008","4009"]};function I(s){return Z[String(s)]||[]}function C(s){return s=String(s),g.includes(s)||v.includes(s)?"date":b.includes(s)?"number":"text"}function tt(s){const t=String(s.attribute_type_id),e=s.value===""?null:s.value;return s.start_date=g.includes(t)?e:null,s.end_date=v.includes(t)?e:null,s.duration=b.includes(t)?e:null,s}function et(s){const t=C(s.attribute_type_id),e=s.value!==null&&s.value!==void 0&&String(s.value).trim()!==""?s.value:t==="date"?s.start_date||s.end_date:t==="number"?s.duration:null;return e==null||String(e).trim()===""?!1:t==="number"?Number(e)>0:t==="date"?/^\d{4}-\d{2}-\d{2}$/.test(String(e)):!0}function w(s,t){const e=I(s);if(!e.length)return[];const i=Array.isArray(t)?t:[];return e.filter(r=>{const a=i.find(n=>String(n.attribute_type_id)===r);return!a||!et(a)})}function it(s,t){if(!I(s).length)return{valid:!0,message:null};const e=[];return(t||[]).forEach((i,r)=>{const a=w(s,i.attributes);if(a.length){const n=i.item&&i.item.description||`L\xEDnea ${r+1}`;e.push(`${n}: ${a.join(", ")}`)}}),e.length?{valid:!1,message:`El tipo de operaci\xF3n ${s} exige atributos en cada producto (edite el producto y complete "Atributos"). Faltan \u2192 ${e.join(" | ")}`}:{valid:!0,message:null}}const $t="",x="document_item_search_item_by_barcode",st={name:"DocumentPartialItem",props:["recordItem","showDialog","operationTypeId","currencyTypeIdActive","exchangeRateSale","typeUser","isEditItemNote","configuration","documentTypeId","noteCreditOrDebitTypeId","displayDiscount","customerId","currencyTypes","isFromInvoice","percentageIgv","isCreditNoteAndType03","isUpdateDocument","permissionEditItemPrices","selectedOptionPrice","documentId","isCreditNote","presetItemId","onlyVariousItem"],components:{ItemForm:A,VariationChips:q,WarehousesDetail:F,Keypress:W,LotsGroup:M,SelectLotsForm:L,"vue-ckeditor":U.component,HistorySalesForm:H,WeightedAverageCost:J,HelpTooltip:N},mixins:[E,j,K,G,Y],data(){return{selected_price_id:null,showDiscounts:!0,extra_temp:void 0,can_add_new_product:!1,loading_search:!1,titleAction:"",is_client:!1,titleDialog:"",resource:"documents",showDialogNewItem:!1,has_list_prices:!1,errors:{},form:{},all_items:[],items:[],operation_types:[],all_affectation_igv_types:[],aux_items:[],affectation_igv_types:[],system_isc_types:[],discount_types:[],charge_types:[],attribute_types:[],operation_required_attributes:{},activating_required_attributes:!1,use_price:1,change_affectation_igv_type_id:!1,activePanel:0,total_item:0,item_unit_types:[],item_unit_type:{},showWarehousesDetail:!1,warehousesDetail:[],showListStock:!1,search_item_by_barcode:!1,isUpdateWarehouseId:null,showDialogLots:!1,showDialogSelectLots:!1,lots:[],editors:{classic:B},value1:"hello",readonly_total:0,itemLastPrice:null,value_item_last_price:0,search_item_by_barcode_presentation:!1,showDialogHistorySales:!1,history_item_id:null,loading_dialog:!1,loading_tables:!1,tables_promise:null,validate_stock_add_item:!1,input_search_by_serie:"",various_item:!1,various_item_barcode:"VARIOUS_ITEM",itemSearchTerm:"",createProductOptionValue:"__create_product__",namePdfEditorKey:0}},watch:{showDialog(s){s&&(this.itemSearchTerm="")}},created(){this.loadConfiguration(),this.$store.commit("setConfiguration",this.configuration),this.initForm(),this.$eventHub.$on("reloadDataItems",s=>{this.tables_promise&&(this.reloadDataItems(s),this.itemSearchTerm="")}),this.$eventHub.$on("establishmentChanged",()=>{this.tables_promise&&(this.tables_promise=null,this.ensureTables())}),this.displayDiscount!==void 0&&(this.displayDiscount==!0?this.showDiscounts=!0:this.showDiscounts=!1)},mounted(){try{const s=localStorage.getItem(x);s!==null&&(this.search_item_by_barcode=JSON.parse(s)===!0)}catch{}this.$eventHub.$on("selectWarehouseId",s=>{this.form.warehouse_id=s}),this.canCreateProduct()},computed:{requiredAttributes(){return(this.operation_required_attributes||{})[this.operationTypeId]||[]},inactiveRequiredAttributes(){return this.requiredAttributes.filter(s=>!s.active)},...O(["colors","CatItemUnitsPerPackage","CatItemMoldProperty","CatItemUnitBusiness","CatItemStatus","CatItemPackageMeasurement","CatItemMoldCavity","CatItemProductFamily","CatItemSize","extra_colors","extra_CatItemUnitsPerPackage","extra_CatItemMoldProperty","extra_CatItemSize","extra_CatItemUnitBusiness","extra_CatItemStatus","extra_CatItemPackageMeasurement","extra_CatItemMoldCavity","extra_CatItemProductFamily","deb","config"]),createProductOptionLabel(){return this.itemSearchTerm?`Crear producto "${this.itemSearchTerm}"`:"Crear producto"},canShowExtraData:function(){return this.config&&this.config.show_extra_info_to_item!==void 0?this.config.show_extra_info_to_item:!1},showLots(){return!!(this.form.item_id&&this.form.item.lots_enabled)},showSeries(){return!!(this.form.item_id&&this.form.item.series_enabled)},documentItem(){return this.recordItem!==void 0&&this.recordItem!==null&&this.recordItem.id!==void 0&&this.recordItem.id!==0?(this.form.document_item_id=this.recordItem.id,this.recordItem.id):this.form.document_item_id},edit_unit_price(){return this.typeUser==="admin"?!0:this.typeUser==="seller"?this.config.allow_edit_unit_price_to_seller:!1},applyChangeCurrencyItem(){return this.configuration?this.configuration.change_currency_item:!1},enabledSearchFactoryCodeItems(){return this.configuration&&this.configuration.search_factory_code_items?1:0},isNoteErrorDescription(){return this.isCreditNoteAndType03!==void 0?this.isCreditNoteAndType03:!1},hasPresetItem(){return!!this.presetItemId},isOpenFromInvoice(){return this.isFromInvoice!==void 0&&this.isFromInvoice?this.isFromInvoice:!1},showSpecialData(){return this.recordItem==null||this.recordItem==null||!_.isEmpty(this.recordItem)&&this.isOpenFromInvoice},applyRestrictSaleItemsCpe(){return this.configuration?this.configuration.restrict_sale_items_cpe:!1},isRestrictedForSale(){return this.applyRestrictSaleItemsCpe&&this.isOpenFromInvoice&&this.form.item!=null&&this.form.item.restrict_sale_cpe},hasSelectedItem(){return this.form.item_id&&!_.isEmpty(this.form.item)},canAddDescriptionToDocumentItem(){return this.configuration?this.configuration.add_description_to_document_item:!1},isWeightUnitKgm(){return this.form&&this.form.item&&String(this.form.item.unit_type_id||"").toUpperCase()==="KGM"},quantityStep(){return this.isWeightUnitKgm?.01:1},configShowLastPriceSale(){return _.has(this.configuration,"show_last_price_sale")?this.configuration.show_last_price_sale:!1}},methods:{async addItemQuickSale(s,t){await this.ensureTables();const e=_.find(this.operation_types,{id:t});if(!e)throw new Error("No se pudo cargar el tipo de operaci\xF3n del documento, intente dentro de unos segundos.");this.form.item_id=s.id,this.items=[{...s}],this.affectation_igv_types=_.filter(this.all_affectation_igv_types,{exportation:e.exportation}),await this.changeItem(),await this.generalSleep(500);const i=await this.clickAddItem();if(i==null||i==null)return i;throw new Error("No se pudo agregar el producto.")},...V(["loadConfiguration","clearExtraInfoItem"]),hasAttributes(){return this.form.item!==void 0&&this.form.item.attributes!==void 0&&this.form.item.attributes!==null&&this.form.item.attributes.length>0},ItemSlotTooltipView(s){return z(s)},ItemOptionDescriptionView(s){return Q(s)},ensureTables(){return this.tables_promise||(this.loading_tables=!0,this.tables_promise=this.getTables().catch(s=>{this.tables_promise=null,console.log(s)}).finally(()=>{this.loading_tables=!1})),this.tables_promise},getTables(){return this.$http.get(`/${this.resource}/item/tables`).then(s=>{let t=s.data;this.all_items=t.items,this.operation_types=t.operation_types,this.all_affectation_igv_types=t.affectation_igv_types,this.system_isc_types=t.system_isc_types,this.discount_types=t.discount_types,this.charge_types=t.charge_types,this.attribute_types=t.attribute_types,this.operation_required_attributes=t.operation_required_attributes||{},this.is_client=t.is_client,this.validate_stock_add_item=t.validate_stock_add_item,this.canShowExtraData&&(this.$store.commit("setColors",t.colors),this.$store.commit("setCatItemUnitsPerPackage",t.CatItemUnitsPerPackage),this.$store.commit("setCatItemStatus",t.CatItemStatus),this.$store.commit("setCatItemMoldCavity",t.CatItemMoldCavity),this.$store.commit("setCatItemMoldProperty",t.CatItemMoldProperty),this.$store.commit("setCatItemUnitBusiness",t.CatItemUnitBusiness),this.$store.commit("setCatItemPackageMeasurement",t.CatItemPackageMeasurement),this.$store.commit("setCatItemProductFamily",t.CatItemPackageMeasurement),this.$store.commit("setCatItemSize",t.CatItemSize)),this.$store.commit("setConfiguration",t.configuration),this.filterItems()})},canCreateProduct(){return this.typeUser==="admin"?this.can_add_new_product=!0:this.typeUser==="seller"&&this.config!==void 0&&this.config.seller_can_create_product!==void 0&&(this.can_add_new_product=this.config.seller_can_create_product),this.can_add_new_product},normalizeDecimal(s){if(s==null||s==="")return s;const t=String(s).replace(",","."),e=Number.parseFloat(t);return Number.isNaN(e)?s:e},onQuantityChange(s){this.form.quantity=this.normalizeDecimal(s),this.calculateTotal()},validateQuantity(){this.form.quantity||this.setMinQuantity(),isNaN(Number(this.form.quantity))&&this.setMinQuantity(),typeof parseFloat(this.form.quantity)!="number"&&this.setMinQuantity(),this.form.quantity<=this.getMinQuantity()&&this.setMinQuantity(),this.calculateTotal()},changeValidateQuantity(s){this.calculateTotal()},getMinQuantity(){return .01},setMinQuantity(){this.form.quantity=this.getMinQuantity()},clickDecrease(){if(this.form.quantity=parseInt(this.form.quantity-1),this.form.quantity<=this.getMinQuantity()){this.setMinQuantity();return}this.calculateTotal()},clickIncrease(){this.form.quantity=parseInt(this.form.quantity)+1,this.calculateTotal()},async searchRemoteItems(s){if(this.itemSearchTerm=s,s.length>2){this.loading_search=!0;const t={input:s,search_by_barcode:this.search_item_by_barcode?1:0,search_item_by_barcode_presentation:this.search_item_by_barcode_presentation?1:0,search_factory_code_items:this.enabledSearchFactoryCodeItems};await this.$http.get(`/${this.resource}/search-items/`,{params:t}).then(e=>{this.items=e.data.items,this.enabledSearchItemsBarcode(s),this.enabledSearchItemBySeries(s),this.items.length==0&&(this.filterItems(),this.items=[])}).catch(()=>{this.$message.error("No se pudo completar la b\xFAsqueda de productos")}).then(()=>{this.loading_search=!1})}else await this.filterItems()},filterItems(){this.items=this.all_items},enabledSearchItemsBarcode(s){if(this.search_item_by_barcode)if(this.$refs.selectBarcode&&(this.$refs.selectBarcode.$data.selectedLabel=""),this.search_item_by_barcode_presentation){if(this.items.length==1){const t=_.find(this.items[0].item_unit_types,{barcode:s});_.isEmpty(t)||(this.form.item_id=this.items[0].id,this.$refs.selectBarcode.blur(),this.changeItem(),this.selectedPrice(t))}}else this.items.length==1&&(this.form.item_id=this.items[0].id,this.$refs.selectBarcode&&this.$refs.selectBarcode.blur(),this.changeItem())},async enabledSearchItemBySeries(s){this.config.search_item_by_series&&this.items.length==1&&this.items[0].lots.length>0&&this.items[0].name!==s&&this.items[0].description!==s&&this.items[0].internal_id!==s&&(this.form.item_id=this.items[0].id,this.changeItem(),this.lots=await this.form.item.lots.map(t=>{t.has_sale=!0}),this.showDialogSelectLots=!0,this.$refs.selectSearchNormal.$data.selectedLabel=""),this.config.search_item_by_series&&this.items.length==0&&this.$notify({title:"Serie no ubicada",message:"",type:"warning",duration:1200})},filterMethod(s){let t=_.find(this.items,{internal_id:s});t&&(this.form.item_id=t.id,this.changeItem())},clickWarehouseDetail(){if(!this.form.item_id)return this.$message.error("Seleccione un item");let s=_.find(this.items,{id:this.form.item_id});this.warehousesDetail=s.warehouses,this.showWarehousesDetail=!0},initForm(){this.errors={},this.readonly_total=0,this.form={item_id:null,item:{},affectation_igv_type_id:null,affectation_igv_type:{},has_isc:!1,system_isc_type_id:null,percentage_isc:0,suggested_price:0,quantity:1,unit_price:0,unit_price_value:0,input_unit_price:0,input_unit_price_value:0,charges:[],discounts:[],attributes:[],has_igv:null,is_set:!1,item_unit_types:[],has_plastic_bag_taxes:!1,series_enabled:!1,warehouse_id:null,lots_group:[],IdLoteSelected:null,document_item_id:null,name_product_pdf:""},this.activePanel=0,this.total_item=0,this.item_unit_type={},this.lots=[],this.has_list_prices=!1},async create(){this.extra_temp=void 0,this.titleDialog=this.recordItem?" Editar Producto o Servicio":" Agregar Producto o Servicio",this.titleAction=this.recordItem?" Editar":" Agregar",await this.ensureTables();let s=await _.find(this.operation_types,{id:this.operationTypeId});if(this.affectation_igv_types=await _.filter(this.all_affectation_igv_types,{exportation:s.exportation}),this.recordItem)this.recordItem.item!==void 0&&this.recordItem.item.extra!==void 0&&(this.extra_temp=this.recordItem.item.extra),await this.reloadDataItems(this.recordItem.item_id),this.form.item_id=await this.recordItem.item_id,await this.changeItem(),this.recordItem.item.barcode===this.various_item_barcode?(this.various_item=!0,this.form.item.description=this.recordItem.item.description):this.various_item=!1,this.form.quantity=this.normalizeDecimal(this.recordItem.quantity),this.form.unit_price_value=this.recordItem.input_unit_price_value,this.form.has_plastic_bag_taxes=this.recordItem.total_plastic_bag_taxes>0,this.form.warehouse_id=this.recordItem.warehouse_id,this.isUpdateWarehouseId=this.recordItem.warehouse_id,this.isOpenFromInvoice&&(this.form.attributes=[...this.recordItem.attributes||[]],this.ensureRequiredAttributeRows(),this.form.discounts=this.prepareDiscountsForEdit(this.recordItem.discounts),this.form.charges=this.recordItem.charges),this.isEditItemNote?(this.form.item.currency_type_id=this.currencyTypeIdActive,this.form.item.currency_type_symbol=this.currencyTypeIdActive=="PEN"?"S/":"$",this.form.item.lots=this.recordItem.item.lots||[],this.documentTypeId=="07"&&this.noteCreditOrDebitTypeId=="07"&&(this.form.document_item_id=this.recordItem.id?this.recordItem.id:this.recordItem.document_item_id,await this.regularizeLots()),this.lots=this.form.item.lots):(this.form.item.lots=this.recordItem.item.lots,this.lots=this.recordItem.item.lots),this.setPresentationEditItem(),this.recordItem.item.name_product_pdf&&(this.form.name_product_pdf=this.recordItem.item.name_product_pdf,this.applyNamePdfEditor()),this.recordItem.item.change_free_affectation_igv?(this.form.affectation_igv_type_id="15",this.form.item.change_free_affectation_igv=!0):this.recordItem.item.original_affectation_igv_type_id&&(this.form.affectation_igv_type_id=this.recordItem.item.original_affectation_igv_type_id),this.calculateQuantity(),this.recordItem.item.exchanged_for_points&&(this.form.item.exchanged_for_points=this.recordItem.item.exchanged_for_points);else if(this.isUpdateWarehouseId=null,this.hasPresetItem)this.various_item=!1,await this.reloadDataItems(this.presetItemId);else if(this.various_item)await this.setFocusSelectItem();else if(this.onlyVariousItem){if(this.various_item=!0,await this.setVariousItem(),this.various_item)return;await this.$nextTick()}if(this.hasPresetItem){this.$nextTick(()=>{this.$refs.inputUnitPrice&&this.$refs.inputUnitPrice.focus()});return}this.$refs.selectSearchNormal.$el.getElementsByTagName("input")[0].focus()},setPresentationEditItem(){_.isEmpty(this.recordItem.item.presentation)||(this.selectedPrice(this.recordItem.item.presentation),this.getSelectedClass(this.recordItem.item.presentation))},async regularizeLots(){this.form.document_item_id&&this.form.item.lots.length>0&&await this.$http.get(`/${this.resource}/regularize-lots/${this.form.document_item_id}`).then(s=>{const t=s.data.map(e=>e.id);this.form.item.lots=this.form.item.lots.filter(e=>t.some(i=>i==e.id))}).catch(s=>{}).then(()=>{})},prepareDiscountsForEdit(s){const t=s?Object.values(s):[],e=1+this.percentageIgv;return t.map(i=>{const r=Object.assign({},i);if((r.discount_type?!!r.discount_type.base:r.discount_type_id==="00")&&r.is_amount){const n=r.amount_without_rounded?parseFloat(r.amount_without_rounded):parseFloat(r.amount);r.amount=_.round(n*e,2)}return r})},clickAddDiscount(){this.form.discounts.push({discount_type_id:"00",discount_type:_.find(this.discount_types,{id:"00"})||null,description:null,percentage:0,factor:0,amount:0,base:0,amount_exact:0,is_amount:!1,use_input_amount:!0})},clickRemoveDiscount(s){this.form.discounts.splice(s,1)},changeDiscountType(s){let t=this.form.discounts[s].discount_type_id;this.form.discounts[s].discount_type=_.find(this.discount_types,{id:t})},changeIsDiscountAmount(s){this.form.discounts[s].amount=0,this.form.discounts[s].percentage=0},clickAddCharge(){this.form.charges.push({charge_type_id:null,charge_type:null,description:null,percentage:0,factor:0,amount:0,base:0})},clickRemoveCharge(s){this.form.charges.splice(s,1)},changeChargeType(s){let t=this.form.charges[s].charge_type_id;this.form.charges[s].charge_type=_.find(this.charge_types,{id:t})},clickAddAttribute(){this.form.attributes.push({attribute_type_id:null,description:null,value:null,start_date:null,end_date:null,duration:null})},clickRemoveAttribute(s){this.form.attributes.splice(s,1)},changeAttributeType(s){let t=this.form.attributes[s].attribute_type_id,e=_.find(this.attribute_types,{id:t});this.form.attributes[s].description=e.description,this.inputAttribute(s)},attributeInput(s){return C(s)},inputAttribute(s){tt(this.form.attributes[s])},ensureRequiredAttributeRows(){this.requiredAttributes.length&&(Array.isArray(this.form.attributes)||(this.form.attributes=[]),this.requiredAttributes.forEach(s=>{this.form.attributes.some(e=>String(e.attribute_type_id)===s.id)||this.form.attributes.push({attribute_type_id:s.id,description:s.description,value:null,start_date:null,end_date:null,duration:null})}),this.activePanel="1")},validateRequiredAttributes(){if(!this.requiredAttributes.length)return null;if(this.inactiveRequiredAttributes.length)return`Active los atributos ${this.inactiveRequiredAttributes.map(e=>e.id).join(", ")} para el tipo de operaci\xF3n ${this.operationTypeId}.`;const s=w(this.operationTypeId,this.form.attributes),t=this.requiredAttributes.filter(e=>s.includes(e.id));return t.length?`Complete los atributos obligatorios: ${t.map(e=>`${e.id} ${e.description}`).join("; ")}`:null},async activateRequiredAttributes(){this.activating_required_attributes=!0;try{const s=await this.$http.post(`/${this.resource}/item/required-attributes/activate`,{operation_type_id:this.operationTypeId});if(!s.data.success)return this.$message.error(s.data.message);this.attribute_types=s.data.attribute_types,this.operation_required_attributes=s.data.operation_required_attributes||{},this.ensureRequiredAttributeRows(),this.$message.success(s.data.message)}catch{this.$message.error("No se pudieron activar los atributos.")}finally{this.activating_required_attributes=!1}},close(){this.initForm(),this.$emit("update:showDialog",!1)},async changeItem(){if(this.form.item_id===this.createProductOptionValue){this.form.item_id=null,this.openNewItemDialog();return}this.item_unit_type={},this.form.item_unit_type_id=null;const s=_.find(this.items,{id:this.form.item_id});if(s&&!this.expandParentItem(s)){if(this.clearExtraInfoItem(),this.clearExtraInfoItem(),this.form.item=_.find(this.items,{id:this.form.item_id}),this.form.item=this.setExtraFieldOfitem(this.form.item),this.recordItem||(this.form.item=this.itemInDocumentCurrency(this.form.item)),this.form.item_unit_types=this.form.item.item_unit_types,this.form.unit_price_value=this.form.item.sale_unit_price,this.selectedOptionPrice!==1&&this.form.item_unit_types.length){let t=null;if(typeof this.selectedOptionPrice=="string"&&(this.selectedOptionPrice.startsWith("price_label_")?t=parseInt(this.selectedOptionPrice.replace("price_label_","")):this.selectedOptionPrice.startsWith("price")&&(t=parseInt(this.selectedOptionPrice.replace("price","")))),t){let e=this.form.item_unit_types[0];if(e.prices&&Array.isArray(e.prices)){const i=e.prices.find(r=>r.price_label_id===t);i&&Number(i.price)>0&&this.selectedPrice(e,i)}}}if(this.lots=this.form.item.lots,this.form.has_igv=this.form.item.has_igv,this.form.has_plastic_bag_taxes=this.form.item.has_plastic_bag_taxes,this.form.affectation_igv_type_id=this.form.item.sale_affectation_igv_type_id,this.ensureActiveAffectationIgvType(),this.form.quantity=1,this.cleanTotalItem(),this.showListStock=!0,this.readonly_total=this.form.unit_price_value,this.form.has_isc=this.form.item.has_isc,this.form.percentage_isc=this.form.item.percentage_isc,this.form.system_isc_type_id=this.form.item.system_isc_type_id,this.form.attributes=[],this.hasAttributes()){const t=this;this.form.item.attributes.forEach(e=>{t.form.attributes.push({attribute_type_id:e.attribute_type_id,description:e.description,value:e.value,start_date:e.start_date,end_date:e.end_date,duration:e.duration})})}this.ensureRequiredAttributeRows(),this.form.lots_group=this.form.item.lots_group,this.setExtraElements(this.form.item),this.syncNameProductPdf(),this.getLastPriceItem()}},addDescriptionToDocumentItem(){if(this.canAddDescriptionToDocumentItem){const s=this.form.item.description?`<p>${this.escapePdfText(this.form.item.description)}</p>`:"",t=this.form.item.name?`<p>${this.escapePdfText(this.form.item.name)}</p>`:"";this.form.name_product_pdf=`${s}${t}`}},escapePdfText(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")},focusTotalItem(s){!s&&this.form.item.calculate_quantity&&(this.$refs.total_item.$el.getElementsByTagName("input")[0].focus(),this.total_item=this.form.unit_price_value)},calculateQuantity(){this.form.item.calculate_quantity&&(this.form.quantity=_.round(this.total_item/this.form.unit_price_value,4)),this.calculateTotal()},calculateTotal(){this.readonly_total=_.round(this.form.quantity*this.form.unit_price_value,4)},cleanTotalItem(){this.total_item=null},async validateCurrentStock(){this.loading_dialog=!0;const s={item_id:this.form.item_id,quantity:this.form.quantity,warehouse_id:this.form.warehouse_id,presentation:this.item_unit_type},t=await this.$http.post("/validate-current-item-stock",s);return this.loading_dialog=!1,t.data},applyValidateStock(){return this.validate_stock_add_item&&this.isFromInvoice!==void 0&&this.isFromInvoice&&this.isUpdateDocument!==void 0&&!this.isUpdateDocument},async clickAddItem(){if(this.commitNameProductPdf(),this.isRestrictedForSale)return this.$message.error("No puede agregar el producto, est\xE1 restringido para venta.");if(this.applyValidateStock()){const o=await this.validateCurrentStock();if(!o.success)return this.$message.error(o.message)}if(!this.form.item.description||!this.form.item.description.trim().length)return this.$message.error("La descripci\xF3n es requerida");const s=this.validateRequiredAttributes();if(s)return this.activePanel="1",this.$message.error(s);if(this.isNoteErrorDescription){if(parseFloat(this.form.unit_price_value)<0)return this.$message.error("El Precio Unitario debe ser mayor o igual 0")}else if(parseFloat(this.form.unit_price_value)<=0)return this.$message.error("El Precio Unitario debe ser mayor a 0");if(this.validateQuantity(),this.form.item.lots_enabled&&!this.form.IdLoteSelected)return this.$message.error("Debe seleccionar lote.");let t=this.form.item.extra;if(this.validateTotalItem().total_item)return;if(!await this.ensureActiveAffectationIgvType())return!1;let e=this.form.affectation_igv_type_id,i=this.form.unit_price_value;if(this.form.has_igv===!1&&(e==="20"||e==="21"||e==="40"||(i=this.form.unit_price_value*(1+this.percentageIgv))),this.configuration&&this.configuration.condition_sale_purchase_price_to_item){let o=parseFloat(this.form.item.purchase_unit_price);if(o>parseFloat(i))return this.$message.error(`El precio de venta (${parseFloat(i).toFixed(2)}) es menor que el precio de compra (${o.toFixed(2)})`)}this.form.input_unit_price_value=this.form.unit_price_value,this.form.unit_price=i,this.form.item.unit_price=i;const r=this.form.item.item_unit_types,a=_.isEmpty(this.item_unit_type)||!Array.isArray(r)||r.some(o=>String(o.id)===String(this.item_unit_type.id));this.form.item={...this.form.item,presentation:a?this.item_unit_type:{}},(await _.find(this.operation_types,{id:this.operationTypeId})).exportation?(this.form.affectation_igv_type=_.find(this.affectation_igv_types,{id:"40"}),this.form.affectation_igv_type_id=this.form.affectation_igv_type.id):this.form.affectation_igv_type=_.find(this.affectation_igv_types,{id:e});let k=this.form.IdLoteSelected,P=this.form.document_item_id;const u=1+this.percentageIgv,f=parseFloat(this.form.quantity),D=(e==="10"?i/u:i)*f,$=i*f,y=this.form.item.currency_type_id||this.currencyTypeIdActive;let h=1;y!==this.currencyTypeIdActive&&this.exchangeRateSale&&(h=y==="PEN"?1/this.exchangeRateSale:this.exchangeRateSale),this.form.discounts.forEach(o=>{const d=o.discount_type.base,c=(d?D:$)*h;if(o.is_amount){const l=(parseFloat(o.amount)||0)*h,m=c>0?l/c:0;o.base=_.round(c,2);let p=d?l/u:l;o.amount=Number(p.toFixed(2)),o.amount_without_rounded=d?l/u:l,o.factor=_.round(m,5),o.percentage=_.round(m*100,5)}else{const l=parseFloat(o.percentage)||0,m=l/100;let p=Number((d?c*m:o.amount*h/u).toFixed(2));o.base=_.round(c,2),o.factor=_.round(m,5),o.percentage=l,o.amount=p,o.amount_without_rounded=d?c*m:o.amount/u}}),this.row=R(this.form,this.currencyTypeIdActive,this.exchangeRateSale,this.percentageIgv),this.row.item.name_product_pdf=this.row.name_product_pdf||"",this.recordItem&&(this.row.indexi=this.recordItem.indexi);let T=await _.filter(this.row.item.lots,{has_sale:!0});if(await _.filter(this.row.item.lots,{has_sale:!1}),this.form.item.series_enabled&&T.length!=this.form.quantity)return this.$message.error("La cantidad de series seleccionadas son diferentes a la cantidad a vender");this.initForm(),this.row.item.extra=t,this.recordItem&&(this.row.indexi=this.recordItem.indexi),this.row.IdLoteSelected=k,this.row.document_item_id=P,this.row.various_item=this.various_item,this.showMessageDetraction(),this.$emit("add",this.row),this.search_item_by_barcode&&this.cleanItems(),this.recordItem||this.hasPresetItem?this.close():this.setFocusSelectItem()},showMessageDetraction(){(this.currencyTypeIdActive==="PEN"?this.row.total:this.row.total*this.exchangeRateSale)>=700&&this.row.item.subject_to_detraction&&this.$message.warning("El producto/servicio vendido est\xE1 sujeto a detracci\xF3n")},cleanItems(){this.items=[],this.$refs.selectBarcode.$el.getElementsByTagName("input")[0].focus()},validateTotalItem(){return this.errors={},this.form.item.calculate_quantity&&this.total_item<.01&&this.$set(this.errors,"total_item",["total venta item debe ser mayor a 0.01"]),this.errors},async reloadDataItems(s){s?await this.$http.get(`/${this.resource}/search/item/${s}`).then(t=>{this.items=t.data.items,this.form.item_id=s,this.changeItem()}):await this.$http.get(`/${this.resource}/table/items`).then(t=>{this.items=t.data,this.form.item_id=s})},changePresentation(){let s=0;switch(this.item_unit_type=_.find(this.form.item.item_unit_types,{id:this.form.item_unit_type_id}),this.item_unit_type.price_default){case 1:s=this.item_unit_type.price1;break;case 2:s=this.item_unit_type.price2;break;case 3:s=this.item_unit_type.price3;break}this.form.unit_price_value=s,this.form.item.unit_type_id=this.item_unit_type.unit_type_id,this.$set(this.form.item,"unit_type_label",this.item_unit_type.unit_type_label||this.item_unit_type.unit_type_id)},getSelectedClass(s){return this.isSelectedPrice(s)?"btn-success":"btn-secondary"},isSelectedPrice(s){return _.isEmpty(this.item_unit_type)?!1:this.item_unit_type.id===s.id},selectedPrice(s,t=null){if(this.isSelectedPrice(s)&&!t)this.form.item_unit_type_id=null,this.item_unit_type={},this.form.unit_price=this.form.item.sale_unit_price,this.form.unit_price_value=this.form.item.sale_unit_price,this.form.item.unit_type_id=this.form.item.original_unit_type_id,this.$set(this.form.item,"unit_type_label",this.form.item.original_unit_type_label||this.form.item.original_unit_type_id),this.selected_price_id=null;else{let e=0;if(t)e=t.price,this.selected_price_id=t.id;else{switch(s.price_default){case 1:e=s.price1;break;case 2:e=s.price2;break;case 3:e=s.price3;break}this.selected_price_id=null}this.form.item_unit_type_id=s.id,this.item_unit_type=s,this.form.unit_price=e,this.form.unit_price_value=e,this.form.item.unit_type_id=s.unit_type_id,this.$set(this.form.item,"unit_type_label",s.unit_type_label||s.unit_type_id)}this.calculateQuantity()},isSelectedUnitPrice(s,t){return String(this.form.item_unit_type_id)===String(s.id)&&String(this.selected_price_id)===String(t.id)},addRowLotGroup(s){this.form.IdLoteSelected=s},clickLotGroup(){this.showDialogLots=!0},async clickSelectLots(){this.showDialogSelectLots=!0},addRowSelectLot(s){this.lots=s},focusSelectItem(){this.$refs.selectSearchNormal.$el.getElementsByTagName("input")[0].focus()},async setFocusSelectItem(){this.various_item?(await this.setVariousItem(),this.$refs.inputItemDescription.$el.getElementsByTagName("input")[0].focus()):this.$refs.selectSearchNormal&&this.$refs.selectSearchNormal.$el.getElementsByTagName("input")[0].focus()},setExtraFieldOfitem(s){return this.canShowExtraData&&(s.extra===void 0&&(s.extra={}),s.extra.colors===void 0&&(s.extra.colors=null),s.extra.CatItemUnitsPerPackage===void 0&&(s.extra.CatItemUnitsPerPackage=null),s.extra.CatItemMoldProperty===void 0&&(s.extra.CatItemMoldProperty=null),s.extra.CatItemUnitBusiness===void 0&&(s.extra.CatItemUnitBusiness=null),s.extra.CatItemStatus===void 0&&(s.extra.CatItemStatus=null),s.extra.CatItemPackageMeasurement===void 0&&(s.extra.CatItemPackageMeasurement=null),s.extra.CatItemMoldCavity===void 0&&(s.extra.CatItemMoldCavity=null),s.extra.CatItemProductFamily===void 0&&(s.extra.CatItemProductFamily=null),s.extra.CatItemSize===void 0&&(s.extra.CatItemSize=null),this.extra_temp!==void 0&&(s.extra=this.extra_temp)),s},setExtraElements(s){if(this.clearExtraInfoItem(),this.canShowExtraData){let t=[];this.colors.find(e=>{for(var i=0,r=s.colors.length;i<r;i++)s.colors[i]===e.id&&t.push(e)}),this.$store.commit("setExtraColors",t),t=[],this.CatItemUnitsPerPackage.find(e=>{for(var i=0,r=s.CatItemUnitsPerPackage.length;i<r;i++)s.CatItemUnitsPerPackage[i]===e.id&&t.push(e)}),this.$store.commit("setExtraCatItemUnitsPerPackage",t),t=[],this.CatItemMoldProperty.find(e=>{for(var i=0,r=s.CatItemMoldProperty.length;i<r;i++)s.CatItemMoldProperty[i]===e.id&&t.push(e)}),this.$store.commit("setExtraCatItemMoldProperty",t),t=[],this.CatItemUnitBusiness.find(e=>{for(var i=0,r=s.CatItemUnitBusiness.length;i<r;i++)s.CatItemUnitBusiness[i]===e.id&&t.push(e)}),this.$store.commit("setExtraCatItemUnitBusiness",t),t=[],this.CatItemStatus.find(e=>{for(var i=0,r=s.CatItemStatus.length;i<r;i++)s.CatItemStatus[i]===e.id&&t.push(e)}),this.$store.commit("setExtraCatItemStatus",t),t=[],this.CatItemPackageMeasurement.find(e=>{for(var i=0,r=s.CatItemPackageMeasurement.length;i<r;i++)s.CatItemPackageMeasurement[i]===e.id&&t.push(e)}),this.$store.commit("setExtraCatItemPackageMeasurement",t),t=[],this.CatItemMoldCavity.find(e=>{for(var i=0,r=s.CatItemMoldCavity.length;i<r;i++)s.CatItemMoldCavity[i]===e.id&&t.push(e)}),this.$store.commit("setExtraCatItemMoldCavity",t),t=[],this.CatItemProductFamily.find(e=>{for(var i=0,r=s.CatItemProductFamily.length;i<r;i++)s.CatItemProductFamily[i]===e.id&&t.push(e)}),this.$store.commit("setExtraCatItemProductFamily",t),t=[],this.CatItemSize.find(e=>{for(var i=0,r=s.CatItemSize.length;i<r;i++)s.CatItemSize[i]===e.id&&t.push(e)}),this.$store.commit("setExtraCatItemSize",t),t=[],this.CatItemMoldProperty.find(e=>{for(var i=0,r=s.CatItemMoldProperty.length;i<r;i++)s.CatItemMoldProperty[i]===e.id&&t.push(e)}),this.$store.commit("setExtraCatItemMoldProperty",t),this.extra_temp!==void 0&&(this.form.item.extra=this.extra_temp)}},checkKey(s){if(s.event.code==="Escape"){if(this.showDialogNewItem||!this.showDialog)return;this.close()}},async getLastPriceItem(){if(this.itemLastPrice=null,this.value_item_last_price=0,(_.has(this.configuration,"show_last_price_sale")?this.configuration.show_last_price_sale:!1)&&this.customerId&&this.form.item_id){const t={type_document:"CPE",customer_id:this.customerId,item_id:this.form.item_id};await this.$http.get("/items/last-sale",{params:t}).then(e=>{if(e.data.unit_price){const i=this.lastSalePriceText(e.data.unit_price,e.data.currency_type_id);this.itemLastPrice=`\xDAltimo precio de venta: ${i}`,this.value_item_last_price=i}})}},clickHistorySales(){if(!this.form.item_id)return this.$message.error("Seleccione un item");let s=_.find(this.items,{id:this.form.item_id});this.history_item_id=s.id,this.showDialogHistorySales=!0},saveSearchByBarcodeSetting(){try{localStorage.setItem(x,JSON.stringify(this.search_item_by_barcode))}catch{}},async setVariousItem(){if(this.various_item){let s=this.search_item_by_barcode;if(this.search_item_by_barcode=!0,await this.searchRemoteItems(this.various_item_barcode),this.search_item_by_barcode=s,this.form.item==null||this.form.item.barcode!==this.various_item_barcode)this.$notify({title:"Producto Manual",message:`Debe registrar un producto con c\xF3digo de barras ${this.various_item_barcode}`,type:"error",duration:1200}),this.various_item=!1;else{this.form.item.description="",this.$refs.inputItemDescription.$el.getElementsByTagName("input")[0].focus();return}}this.initForm(),this.filterItems()},openNewItemDialog(){this.namePdfToken=(this.namePdfToken||0)+1,clearTimeout(this._namePdfTimer),this.namePdfLock=!1,this.showDialogNewItem=!0}}};var at=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{"append-to-body":!0,"close-on-click-modal":!1,title:t.titleDialog,visible:t.showDialog,top:"7vh"},on:{close:t.close,open:t.create}},[e("Keypress",{attrs:{"key-event":"keyup"},on:{success:t.checkKey}}),e("form",{directives:[{name:"loading",rawName:"v-loading",value:t.loading_dialog||t.loading_tables,expression:"loading_dialog || loading_tables"}],attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(i){return i.preventDefault(),t.clickAddItem.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-12"},[e("el-checkbox",{attrs:{disabled:t.recordItem!=null||t.hasPresetItem||t.onlyVariousItem},on:{change:t.setVariousItem},model:{value:t.various_item,callback:function(i){t.various_item=i},expression:"various_item"}},[t._v("Producto manual ")])],1),e("div",{staticClass:"product-model position-relative",class:{"col-md-7 col-lg-7 col-xl-7":t.affectation_igv_types.length>1,"col-12":t.affectation_igv_types.length<=1}},[t.various_item?[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Descripci\xF3n del Producto/Servicio")]),e("el-input",{ref:"inputItemDescription",attrs:{maxlength:"500"},model:{value:t.form.item.description,callback:function(i){t.$set(t.form.item,"description",i)},expression:"form.item.description"}})],1)]:[e("div",{directives:[{name:"show",rawName:"v-show",value:t.hasSelectedItem,expression:"hasSelectedItem"}],staticClass:"tooltips-container item-actions-tooltip",staticStyle:{top:"46px"}},[e("el-tooltip",{staticClass:"item",attrs:{slot:"append",disabled:t.recordItem!=null,content:"Ver Stock del Producto",effect:"dark",placement:"bottom"},slot:"append"},[e("el-button",{staticClass:"d-flex align-items-center",attrs:{disabled:t.isEditItemNote},on:{click:function(i){return i.preventDefault(),t.clickWarehouseDetail()}}},[e("i",{staticClass:"fa fa-search"})])],1),e("el-tooltip",{staticClass:"item",attrs:{slot:"append",disabled:t.recordItem!=null,content:"Historial de ventas",effect:"dark",placement:"bottom"},slot:"append"},[e("el-button",{staticClass:"d-flex align-items-center",attrs:{disabled:t.isEditItemNote},on:{click:function(i){return i.preventDefault(),t.clickHistorySales()}}},[e("i",{staticClass:"fa fa-list"})])],1)],1),e("div",{staticClass:"form-group more-width-input",class:{"has-danger":t.errors.item_id},attrs:{id:"custom-select"}},[e("label",{staticClass:"control-label d-flex align-items-center"},[t._v(" Producto/Servicio "),t.can_add_new_product?e("span",{staticClass:"btn-add-new-product",on:{click:function(i){return i.preventDefault(),t.openNewItemDialog.apply(null,arguments)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-plus",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M12 5l0 14"}}),e("path",{attrs:{d:"M5 12l14 0"}})])]):t._e()]),t.search_item_by_barcode?[e("el-input",{staticClass:"input-search-product",attrs:{id:"custom-input"}},[e("el-select",{ref:"selectBarcode",attrs:{slot:"prepend",id:"select-width",disabled:t.recordItem!=null||t.hasPresetItem,loading:t.loading_search,"remote-method":t.searchRemoteItems,filterable:"",placeholder:"Buscar","popper-class":"el-select-items",remote:"","value-key":"id"},on:{change:t.changeItem},slot:"prepend",model:{value:t.form.item_id,callback:function(i){t.$set(t.form,"item_id",i)},expression:"form.item_id"}},[t._l(t.items,function(i){return e("el-option",{key:i.id,attrs:{label:i.full_description,value:i.id}})}),t.itemSearchTerm?e("el-option",{key:"create-product-option-barcode",staticClass:"new-option",attrs:{created:"",label:t.createProductOptionLabel,value:t.createProductOptionValue}},[e("span",[t._v(t._s(t.createProductOptionLabel))])]):t._e()],2),e("el-tooltip",{staticClass:"item",attrs:{slot:"append",disabled:t.recordItem!=null,content:"Ver Stock del Producto",effect:"dark",placement:"bottom"},slot:"append"},[e("el-button",{attrs:{disabled:t.isEditItemNote},on:{click:function(i){return i.preventDefault(),t.clickWarehouseDetail()}}},[e("i",{staticClass:"fa fa-search"})])],1)],1)]:[e("el-input",{staticClass:"input-search-product",attrs:{id:"custom-input"}},[e("el-select",{ref:"selectSearchNormal",attrs:{slot:"prepend",id:"select-width",disabled:t.recordItem!=null||t.hasPresetItem,loading:t.loading_search,"remote-method":t.searchRemoteItems,filterable:"",placeholder:"Buscar","popper-class":"el-select-items",remote:"",tabindex:"1"},on:{change:t.changeItem,focus:t.focusSelectItem,"visible-change":t.focusTotalItem},slot:"prepend",model:{value:t.form.item_id,callback:function(i){t.$set(t.form,"item_id",i)},expression:"form.item_id"}},[t.itemSearchTerm?e("el-option",{key:"create-product-option",staticClass:"new-option",attrs:{created:"",label:t.createProductOptionLabel,value:t.createProductOptionValue}},[e("span",[t._v(t._s(t.createProductOptionLabel))])]):t._e(),t._l(t.items,function(i){return[e("el-tooltip",{key:i.id,attrs:{disabled:i.variations_count>0,placement:"left"}},[e("div",{attrs:{slot:"content"},domProps:{innerHTML:t._s(t.ItemSlotTooltipView(i))},slot:"content"}),e("el-option",{attrs:{label:t.ItemOptionDescriptionView(i),value:i.id}},[i.variations_count>0?e("div",{staticClass:"d-flex align-items-center justify-content-between",on:{click:function(r){return r.stopPropagation(),t.toggleExpandVariations(i)}}},[e("span",[t._v(" "+t._s(t.ItemOptionDescriptionView(i))+" "),e("el-tag",{attrs:{type:"info"}},[t._v(t._s(i.variations_count)+" variaciones")])],1),e("span",{staticClass:"d-flex align-items-center"},[e("small",{staticClass:"me-2",class:t.variationsTotalStock(i)>0?"text-success":"text-danger"},[t._v(" Stock en variaciones: "+t._s(t.variationsTotalStock(i))+" ")]),e("i",{class:t.expanded_parent_ids.includes(i.id)?"el-icon-arrow-up":"el-icon-arrow-down"})])]):t._e()])],1),i.variations_count>0&&t.expanded_parent_ids.includes(i.id)?[t._l(t.variationGroups(i),function(r){return[r.name?e("div",{key:"variation-group-"+i.id+"-"+r.key,staticClass:"variation-group-header"},[r.color?e("span",{staticClass:"variation-group-header__dot",style:{background:r.color}}):t._e(),e("span",{staticClass:"variation-group-header__name"},[t._v(t._s(r.name))]),e("small",{staticClass:"text-muted"},[t._v(t._s(t.formatVariationStock(r.stock))+" en stock")])]):t._e(),t._l(r.variations,function(a){return e("el-option",{key:"variation-"+a.id,staticClass:"variation-child-option",attrs:{label:a.description,value:a.id}},[e("div",{staticClass:"d-flex align-items-center justify-content-between",on:{click:function(n){return n.stopPropagation(),t.selectVariation(a)}}},[e("span",{staticClass:"d-flex align-items-center"},[a.rest_attributes.length?e("variation-chips",{attrs:{attributes:a.rest_attributes}}):[t._v(t._s(a.variation_label||a.description))],e("small",{staticClass:"text-muted ms-2"},[t._v(t._s(a.internal_id)),a.barcode?[t._v(" \xB7 "+t._s(a.barcode))]:t._e()],2)],2),e("span",{staticClass:"text-end",staticStyle:{"line-height":"1.3"}},[t._v(" "+t._s(i.currency_type_symbol)+" "+t._s(a.sale_unit_price)+" "),e("small",{staticClass:"d-block",class:t.variationStockClass(a)},[a.stock>0?[t._v(t._s(t.formatVariationStock(a.stock))+" disponibles")]:[t._v("Sin stock")]],2)])])])})]})]:t._e()]}),e("template",{slot:"empty"},[t.loading_search?e("p",{staticClass:"el-select-dropdown__empty"},[t._v(" Cargando... ")]):e("p",{staticClass:"el-select-dropdown__empty"},[t._v(" No se encontraron resultados ")]),!t.loading_search||t.itemSearchTerm?e("div",{staticClass:"el-select-dropdown__item new-option",on:{click:function(i){return i.stopPropagation(),t.openNewItemDialog.apply(null,arguments)}}},[e("span",[t._v(t._s(t.itemSearchTerm?`Crear producto "${t.itemSearchTerm}"`:"Crear producto"))])]):t._e()])],2)],1)],t.hasSelectedItem?[t.isRestrictedForSale?e("span",{staticClass:"text-danger mt-1 mb-2 d-block"},[t._v("Restringido para venta")]):t._e()]:t._e(),t.is_client?t._e():[e("el-checkbox",{attrs:{disabled:t.recordItem!=null},on:{change:t.saveSearchByBarcodeSetting},model:{value:t.search_item_by_barcode,callback:function(i){t.search_item_by_barcode=i},expression:"search_item_by_barcode"}},[t._v("Buscar por c\xF3digo de barras ")]),e("br"),t.search_item_by_barcode?[e("el-checkbox",{model:{value:t.search_item_by_barcode_presentation,callback:function(i){t.search_item_by_barcode_presentation=i},expression:`
-                                            search_item_by_barcode_presentation
-                                        `}},[t._v("Por presentaci\xF3n ")]),e("br")]:t._e()],e("el-checkbox",{attrs:{disabled:t.isEditItemNote},model:{value:t.form.has_plastic_bag_taxes,callback:function(i){t.$set(t.form,"has_plastic_bag_taxes",i)},expression:"form.has_plastic_bag_taxes"}},[t._v("Impuesto a la Bolsa Pl\xE1stica ")]),t.errors.item_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.item_id[0])}}):t._e()],2)]],2),t.affectation_igv_types.length>1?e("div",{staticClass:"col-md-5"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.affectation_igv_type_id}},[e("label",{staticClass:"control-label"},[t._v("Afectaci\xF3n Igv")]),e("el-select",{attrs:{disabled:!t.change_affectation_igv_type_id,filterable:""},model:{value:t.form.affectation_igv_type_id,callback:function(i){t.$set(t.form,"affectation_igv_type_id",i)},expression:"form.affectation_igv_type_id"}},t._l(t.affectation_igv_types,function(i){return e("el-option",{key:i.id,attrs:{label:i.description,value:i.id}})}),1),e("el-checkbox",{attrs:{disabled:t.recordItem!=null||t.hasPresetItem},model:{value:t.change_affectation_igv_type_id,callback:function(i){t.change_affectation_igv_type_id=i},expression:"change_affectation_igv_type_id"}},[t._v(" Editar ")]),t.errors.affectation_igv_type_id?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.affectation_igv_type_id[0])}}):t._e()],1)]):t._e(),e("div",{staticClass:"col-4"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.quantity}},[e("label",{staticClass:"control-label"},[t._v("Cantidad")]),e("el-input-number",{ref:"inputQuantity",attrs:{disabled:t.form.item.calculate_quantity,min:t.getMinQuantity(),step:t.quantityStep},on:{change:t.onQuantityChange},model:{value:t.form.quantity,callback:function(i){t.$set(t.form,"quantity",i)},expression:"form.quantity"}}),t.errors.quantity?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.quantity[0])}}):t._e()],1)]),e("div",{staticClass:"col-4"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.unit_price_value}},[e("label",{staticClass:"control-label"},[t._v(" Precio Unitario "),t.itemLastPrice?e("el-tooltip",{staticClass:"item",attrs:{content:t.itemLastPrice,effect:"dark",placement:"top-start"}},[e("i",{staticClass:"fa fa-info-circle"})]):t._e()],1),t.applyChangeCurrencyItem&&t.isFromInvoice?[e("div",{staticClass:"position-relative el-select-currency-container"},[t.form.item.currency_type_symbol?[e("el-select",{staticClass:"el-select-currency",attrs:{slot:"prepend"},slot:"prepend",model:{value:t.form.item.currency_type_id,callback:function(i){t.$set(t.form.item,"currency_type_id",i)},expression:`
-                                        form.item.currency_type_id
-                                    `}},t._l(t.currencyTypes,function(i){return e("el-option",{key:i.id,attrs:{label:i.symbol,value:i.id}})}),1)]:t._e(),t.form.item?[e("el-input",{ref:"inputUnitPrice",staticClass:"currency-container input-with-select",attrs:{decimal:"",tabindex:"3",disabled:!t.hasPermissionEditItemPrices(t.permissionEditItemPrices)},on:{input:t.calculateQuantity},model:{value:t.form.unit_price_value,callback:function(i){t.$set(t.form,"unit_price_value",i)},expression:"form.unit_price_value"}})]:t._e()],2)]:[e("el-input",{ref:"inputUnitPrice",staticClass:"currency-container",attrs:{decimal:"",tabindex:"3",disabled:!t.hasPermissionEditItemPrices(t.permissionEditItemPrices)},on:{input:t.calculateQuantity},model:{value:t.form.unit_price_value,callback:function(i){t.$set(t.form,"unit_price_value",i)},expression:"form.unit_price_value"}},[t.form.item.currency_type_symbol?e("template",{slot:"prepend"},[t._v(" "+t._s(t.form.item.currency_type_symbol)+" ")]):t._e()],2)],t.errors.unit_price_value?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.unit_price[0])}}):t._e()],2)]),e("div",{staticClass:"col-4"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Total")]),e("el-input",{attrs:{readonly:""},on:{input:t.calculateTotal},model:{value:t.readonly_total,callback:function(i){t.readonly_total=i},expression:"readonly_total"}})],1)]),t.showLots?e("div",{staticClass:"col-6 col-sm-4",staticStyle:{"padding-top":"1%"}},[e("a",{staticClass:"text-center font-weight-bold text-info",attrs:{href:"#"},on:{click:function(i){return i.preventDefault(),t.clickLotGroup.apply(null,arguments)}}},[t._v("[\u2714 Seleccionar lote]")])]):t._e(),t.showSeries?e("div",{staticClass:"col-6 col-sm-4",staticStyle:{"padding-top":"1%"}},[e("a",{staticClass:"text-center font-weight-bold text-info",attrs:{href:"#"},on:{click:function(i){return i.preventDefault(),t.clickSelectLots.apply(null,arguments)}}},[t._v("[\u2714 Seleccionar series]")])]):t._e(),e("div",{directives:[{name:"show",rawName:"v-show",value:t.form.item.calculate_quantity,expression:"form.item.calculate_quantity"}],staticClass:"col-md-3 col-sm-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.total_item}},[e("label",{staticClass:"control-label"},[t._v("Total venta producto")]),e("el-input",{ref:"total_item",attrs:{min:.01},on:{input:t.calculateQuantity},model:{value:t.total_item,callback:function(i){t.total_item=i},expression:"total_item"}},[t.form.item.currency_type_symbol?e("template",{slot:"prepend"},[t._v(" "+t._s(t.form.item.currency_type_symbol)+" ")]):t._e()],2),t.errors.total_item?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.total_item[0])}}):t._e()],1)]),t.configShowLastPriceSale?[t.form.item_id?e("div",{staticClass:"col-md-4"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v(" \xDAltimo precio de venta "),e("el-tooltip",{staticClass:"item",attrs:{effect:"dark",content:"El \xFAltimo precio mostrado corresponde al historial del cliente.",placement:"top-start"}},[e("i",{staticClass:"fa fa-info-circle"})])],1),e("el-input",{staticClass:"input-locked",attrs:{value:t.value_item_last_price,"suffix-icon":"el-icon-lock",disabled:""}})],1)]):t._e(),t.form.item?e("div",{staticClass:"col-md-4"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Costo unitario")]),e("el-input",{staticClass:"input-locked",attrs:{value:t.form.item.purchase_unit_price,"suffix-icon":"el-icon-lock",disabled:""}})],1)]):t._e(),t.form.item_id?e("div",{staticClass:"col-md-4"},[e("weighted-average-cost",{attrs:{"item-id":t.form.item_id}})],1):t._e()]:t._e(),t.config.edit_name_product?e("div",{staticClass:"col-md-12 col-sm-12 mt-2"},[e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t.canAddDescriptionToDocumentItem?[t._v(" Reemplazar nombre ")]:[t._v(" Nombre producto en PDF ")]],2),t.showDialog&&!t.showDialogNewItem?e("vue-ckeditor",{ref:"namePdfEditor",attrs:{value:t.form.name_product_pdf,editors:t.editors,type:"classic"},on:{input:t.onNameProductPdfInput,ready:t.onNamePdfEditorReady},nativeOn:{keydown:function(i){return t.onNamePdfUserEdit.apply(null,arguments)},mousedown:function(i){return t.onNamePdfUserEdit.apply(null,arguments)},focusin:function(i){return t.onNamePdfUserEdit.apply(null,arguments)},focusout:function(i){return t.onNamePdfUserBlur.apply(null,arguments)}}}):t._e()],1)]):t._e(),t.canShowExtraData?[e("tenant-item-aditional-info-selector",{attrs:{errors:t.errors,form:t.form}})]:t._e(),t.is_client?t._e():[t.form.item_unit_types.length>0?e("div",{staticClass:"col-md-12"},[e("div",{staticClass:"table-responsive",staticStyle:{margin:"3px"}},[e("h5",{staticClass:"separator-title"},[t._v(" Lista de Precios "),e("el-tooltip",{staticClass:"item",attrs:{content:"Aplica para realizar compra/venta en presentacion de diferentes precios y/o cantidades",effect:"dark",placement:"top"}},[e("i",{staticClass:"fa fa-info-circle"})])],1),e("table",{staticClass:"table"},[e("thead",{staticClass:"bg-light"},[e("tr",[e("th",{staticClass:"text-center"},[t._v("Unidad")]),e("th",{staticClass:"text-center"},[t._v(" Descripci\xF3n ")]),e("th",{staticClass:"text-center"},[t._v("Factor")]),e("th",{staticClass:"text-center"},[t._v("Precios")])])]),e("tbody",t._l(t.form.item_unit_types,function(i,r){return e("tr",{key:r},[e("td",{staticClass:"text-center align-middle"},[t._v(" "+t._s(i.unit_type_label||i.unit_type_id)+" ")]),e("td",{staticClass:"text-center align-middle"},[t._v(" "+t._s(i.description)+" ")]),e("td",{staticClass:"text-center align-middle"},[t._v(" "+t._s(i.quantity_unit)+" ")]),e("td",{staticClass:"text-center align-middle"},[i.prices&&i.prices.length?e("div",{staticClass:"d-flex justify-content-center flex-wrap gap-1"},t._l(i.prices,function(a){return e("el-button",{directives:[{name:"show",rawName:"v-show",value:a.is_active,expression:"p.is_active"}],key:a.id,attrs:{size:"small",type:t.isSelectedUnitPrice(i,a)?"primary":"default"},on:{click:function(n){return n.preventDefault(),t.selectedPrice(i,a)}}},[t._v(t._s(a.label)+" - "+t._s(a.price))])}),1):e("div",{staticClass:"text-muted"},[e("small",[t._v("Sin precios configurados")])])])])}),0)])])]):t._e(),t.requiredAttributes.length?e("div",{staticClass:"col-md-12 mt-2"},[e("el-alert",{attrs:{type:t.inactiveRequiredAttributes.length?"error":"warning",closable:!1,"show-icon":"",title:`El tipo de operaci\xF3n ${t.operationTypeId} exige atributos en cada producto (SUNAT)`}},[e("div",[t._v(' Complete en "Atributos": '+t._s(t.requiredAttributes.map(i=>i.id).join(", "))+". ")]),t.inactiveRequiredAttributes.length?e("div",{staticClass:"mt-1"},[t._v(" Desactivados en el cat\xE1logo: "+t._s(t.inactiveRequiredAttributes.map(i=>`${i.id} ${i.description}`).join("; "))+". "),e("el-button",{staticClass:"ml-2",attrs:{size:"mini",type:"primary",loading:t.activating_required_attributes},on:{click:function(i){return i.preventDefault(),t.activateRequiredAttributes.apply(null,arguments)}}},[t._v("Activar atributos")])],1):t._e()])],1):t._e(),t.showDiscounts||t.requiredAttributes.length?e("div",{staticClass:"col-md-12 mt-2"},[e("el-collapse",{model:{value:t.activePanel,callback:function(i){t.activePanel=i},expression:"activePanel"}},[t.showSpecialData?e("el-collapse-item",{attrs:{name:"1",title:"+ Agregar Descuentos/Cargos/Atributos especiales"}},[t.isCreditNote?t._e():[t.discount_types.length>0?e("div",[e("label",{staticClass:"control-label"},[t._v(" Descuentos "),e("a",{attrs:{href:"#"},on:{click:function(i){return i.preventDefault(),t.clickAddDiscount.apply(null,arguments)}}},[t._v("[+ Agregar]")])]),e("div",{staticClass:"table-overflow-x-auto"},[e("table",{staticClass:"table"},[e("thead",[e("tr",[e("th",{staticStyle:{"min-width":"145px"}},[t._v("Tipo")]),e("th",{staticStyle:{"min-width":"155px"}},[t._v("Descripci\xF3n")]),e("th",{staticStyle:{"min-width":"145px"}},[t._v("Porcentaje")]),e("th",{staticStyle:{"min-width":"48px"}})])]),e("tbody",t._l(t.form.discounts,function(i,r){return e("tr",{key:r},[e("td",[e("el-select",{on:{change:function(a){return t.changeDiscountType(r)}},model:{value:i.discount_type_id,callback:function(a){t.$set(i,"discount_type_id",a)},expression:`
-                                                                row.discount_type_id
-                                                            `}},t._l(t.discount_types,function(a){return e("el-option",{key:a.id,attrs:{label:a.description,value:a.id}})}),1)],1),e("td",[e("el-input",{model:{value:i.description,callback:function(a){t.$set(i,"description",a)},expression:`
-                                                                row.description
-                                                            `}})],1),e("td",[i.is_amount?[e("el-input",{model:{value:i.amount,callback:function(a){t.$set(i,"amount",a)},expression:`
-                                                                    row.amount
-                                                                `}})]:[e("el-input",{model:{value:i.percentage,callback:function(a){t.$set(i,"percentage",a)},expression:`
-                                                                    row.percentage
-                                                                `}})],e("br"),e("el-checkbox",{staticClass:"ml-1",on:{change:function(a){return t.changeIsDiscountAmount(r)}},model:{value:i.is_amount,callback:function(a){t.$set(i,"is_amount",a)},expression:`
-                                                                row.is_amount
-                                                            `}},[t._v("Ingresar monto fijo ")])],2),e("td",[e("button",{staticClass:"btn btn-transparent btn-trash",attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickRemoveDiscount(r)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash text-danger",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"20",height:"20",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}),0)])])]):t._e()],t.charge_types.length>0?e("div",[e("label",{staticClass:"control-label"},[t._v(" Cargos "),e("a",{attrs:{href:"#"},on:{click:function(i){return i.preventDefault(),t.clickAddCharge.apply(null,arguments)}}},[t._v("[+ Agregar]")])]),e("div",{staticClass:"table-overflow-x-auto"},[e("table",{staticClass:"table"},[e("thead",[e("tr",[e("th",{staticStyle:{"min-width":"145px"}},[t._v("Tipo")]),e("th",{staticStyle:{"min-width":"155px"}},[t._v("Descripci\xF3n")]),e("th",{staticStyle:{"min-width":"145px"}},[t._v("Porcentaje")]),e("th",{staticStyle:{"min-width":"48px"}})])]),e("tbody",t._l(t.form.charges,function(i,r){return e("tr",{key:r},[e("td",[e("el-select",{on:{change:function(a){return t.changeChargeType(r)}},model:{value:i.charge_type_id,callback:function(a){t.$set(i,"charge_type_id",a)},expression:`
-                                                                row.charge_type_id
-                                                            `}},t._l(t.charge_types,function(a){return e("el-option",{key:a.id,attrs:{label:a.description,value:a.id}})}),1)],1),e("td",[e("el-input",{model:{value:i.description,callback:function(a){t.$set(i,"description",a)},expression:`
-                                                                row.description
-                                                            `}})],1),e("td",[e("el-input",{model:{value:i.percentage,callback:function(a){t.$set(i,"percentage",a)},expression:`
-                                                                row.percentage
-                                                            `}})],1),e("td",[e("button",{staticClass:"btn btn-transparent btn-trash",attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickRemoveCharge(r)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash text-danger",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"20",height:"20",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}),0)])])]):t._e(),t.attribute_types.length>0?e("div",[e("label",{staticClass:"control-label"},[t._v(" Atributos "),e("a",{attrs:{href:"#"},on:{click:function(i){return i.preventDefault(),t.clickAddAttribute.apply(null,arguments)}}},[t._v("[+ Agregar]")])]),e("div",{staticClass:"table-overflow-x-auto"},[e("table",{staticClass:"table"},[e("thead",[e("tr",[e("th",{staticStyle:{"min-width":"145px"}},[t._v("Tipo")]),e("th",{staticStyle:{"min-width":"155px"}},[t._v("Descripci\xF3n")]),e("th",{staticStyle:{"min-width":"48px"}})])]),e("tbody",t._l(t.form.attributes,function(i,r){return e("tr",{key:r},[e("td",[e("el-select",{attrs:{filterable:""},on:{change:function(a){return t.changeAttributeType(r)}},model:{value:i.attribute_type_id,callback:function(a){t.$set(i,"attribute_type_id",a)},expression:`
-                                                                row.attribute_type_id
-                                                            `}},t._l(t.attribute_types,function(a){return e("el-option",{key:a.id,attrs:{label:a.description,value:a.id}})}),1)],1),e("td",[t.attributeInput(i.attribute_type_id)==="date"?e("el-date-picker",{staticStyle:{width:"100%"},attrs:{type:"date",format:"dd/MM/yyyy","value-format":"yyyy-MM-dd"},on:{change:function(a){return t.inputAttribute(r)}},model:{value:i.value,callback:function(a){t.$set(i,"value",a)},expression:"row.value"}}):t.attributeInput(i.attribute_type_id)==="number"?e("el-input-number",{staticStyle:{width:"100%"},attrs:{min:1,precision:0,"controls-position":"right"},on:{change:function(a){return t.inputAttribute(r)}},model:{value:i.value,callback:function(a){t.$set(i,"value",a)},expression:"row.value"}}):e("el-input",{on:{input:function(a){return t.inputAttribute(r)}},model:{value:i.value,callback:function(a){t.$set(i,"value",a)},expression:"row.value"}})],1),e("td",{staticClass:"text-start",staticStyle:{width:"5.7% !important"}},[e("button",{staticClass:"btn btn-transparent btn-trash",attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickRemoveAttribute(r)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash text-danger",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"20",height:"20",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}),0)])])]):t._e()],2):t._e()],1)],1):t._e()]],2)])]),e("item-form",{attrs:{external:!0,showDialog:t.showDialogNewItem,input_item:t.itemSearchTerm},on:{"update:showDialog":function(i){t.showDialogNewItem=i},"update:show-dialog":function(i){t.showDialogNewItem=i}}}),e("warehouses-detail",{attrs:{isUpdateWarehouseId:t.isUpdateWarehouseId,showDialog:t.showWarehousesDetail,warehouses:t.warehousesDetail},on:{"update:showDialog":function(i){t.showWarehousesDetail=i},"update:show-dialog":function(i){t.showWarehousesDetail=i}}}),e("history-sales-form",{attrs:{showDialog:t.showDialogHistorySales,item_id:t.history_item_id,customer_id:this.customerId,type:!0},on:{"update:showDialog":function(i){t.showDialogHistorySales=i},"update:show-dialog":function(i){t.showDialogHistorySales=i}}}),e("lots-group",{attrs:{"lots-group":t.form.lots_group,itemId:t.form.item_id,quantity:t.form.quantity,showDialog:t.showDialogLots},on:{"update:showDialog":function(i){t.showDialogLots=i},"update:show-dialog":function(i){t.showDialogLots=i},addRowLotGroup:t.addRowLotGroup}}),e("select-lots-form",{attrs:{showDialog:t.showDialogSelectLots,documentItemId:t.documentItem,itemId:t.form.item_id,lots:t.lots,quantity:t.form.quantity,inputSearch:t.input_search_by_serie,documentId:t.documentId},on:{"update:showDialog":function(i){t.showDialogSelectLots=i},"update:show-dialog":function(i){t.showDialogSelectLots=i},addRowSelectLot:t.addRowSelectLot}}),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(i){return i.preventDefault(),t.close()}}},[t._v("Cerrar")]),t.form.item_id?e("el-button",{staticClass:"add",attrs:{"native-type":"submit",form:"dialog-form-"+t._uid,type:"primary"}},[t._v(" "+t._s(t.titleAction)+" ")]):t._e()],1)],1)},rt=[],ot=X(st,at,rt,!1,null,null,null,null);const S=ot.exports,nt=Object.freeze(Object.defineProperty({__proto__:null,default:S},Symbol.toStringTag,{value:"Module"}));export{S as D,nt as i,it as v};
+import { I as ItemsForm } from "./form-defc7ac1.js";
+import { i as itemDocumentCurrency } from "./item-document-currency-38dcbf8d.js";
+import { V as VariationChips } from "./variation_chips-24466956.js";
+import { S as SelectLotsGroup } from "./lots_group-db589e36.js";
+import HelpTooltip from "./HelpTooltip-47132c88.js";
+import { c as calculateRowItem } from "./functions-fb58c2e1.js";
+import { W as WarehousesDetail } from "./select_warehouses-5522afb0.js";
+import { S as SelectLotsForm } from "./lots-ad045c92.js";
+import { V as VueCkeditor, C as ClassicEditor } from "./vue-ckeditor5-5219b520.js";
+import { a as mapState, m as mapActions } from "./vuex-5d38ee4a.js";
+import { I as ItemSlotTooltip, a as ItemOptionDescription } from "./modal_item-12272887.js";
+import { K as Keypress } from "./index-bb6ed83d.js";
+import { H as HistorySalesForm } from "./sales-9ec21d94.js";
+import { c as checkPermissionEditPrices } from "./check-permission-edit-prices-53f94279.js";
+import { e as ensureActiveAffectationIgvType } from "./ensure-active-affectation-igv-type-02210025.js";
+import { i as itemVariations } from "./item-variations-4a4d39d0.js";
+import { n as nameProductPdfEditor } from "./name-product-pdf-editor-fa03afc7.js";
+import { W as WeightedAverageCost } from "./WeightedAverageCost-6b1c8f56.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const ATTRIBUTE_START_DATE_CODES = ["3005", "3059", "4002", "4003", "4006", "4048", "4062", "4064", "7005"];
+const ATTRIBUTE_END_DATE_CODES = ["4004", "4063"];
+const ATTRIBUTE_DURATION_CODES = ["4005"];
+const REQUIRED_ATTRIBUTES_BY_OPERATION = {
+  "0202": ["4000", "4001", "4002", "4003", "4004", "4005", "4007", "4008", "4009"]
+};
+function requiredAttributeCodes(operation_type_id) {
+  return REQUIRED_ATTRIBUTES_BY_OPERATION[String(operation_type_id)] || [];
+}
+function attributeInputType(code) {
+  code = String(code);
+  if (ATTRIBUTE_START_DATE_CODES.includes(code) || ATTRIBUTE_END_DATE_CODES.includes(code))
+    return "date";
+  if (ATTRIBUTE_DURATION_CODES.includes(code))
+    return "number";
+  return "text";
+}
+function syncAttributeDates(row) {
+  const code = String(row.attribute_type_id);
+  const value = row.value === "" ? null : row.value;
+  row.start_date = ATTRIBUTE_START_DATE_CODES.includes(code) ? value : null;
+  row.end_date = ATTRIBUTE_END_DATE_CODES.includes(code) ? value : null;
+  row.duration = ATTRIBUTE_DURATION_CODES.includes(code) ? value : null;
+  return row;
+}
+function hasValue(row) {
+  const type = attributeInputType(row.attribute_type_id);
+  const value = row.value !== null && row.value !== void 0 && String(row.value).trim() !== "" ? row.value : type === "date" ? row.start_date || row.end_date : type === "number" ? row.duration : null;
+  if (value === null || value === void 0 || String(value).trim() === "")
+    return false;
+  if (type === "number")
+    return Number(value) > 0;
+  if (type === "date")
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(value));
+  return true;
+}
+function missingRequiredAttributes(operation_type_id, attributes) {
+  const required = requiredAttributeCodes(operation_type_id);
+  if (!required.length)
+    return [];
+  const rows = Array.isArray(attributes) ? attributes : [];
+  return required.filter((code) => {
+    const row = rows.find((attribute) => String(attribute.attribute_type_id) === code);
+    return !row || !hasValue(row);
+  });
+}
+function validateItemsRequiredAttributes(operation_type_id, items) {
+  if (!requiredAttributeCodes(operation_type_id).length)
+    return { valid: true, message: null };
+  const errors = [];
+  (items || []).forEach((row, index) => {
+    const missing = missingRequiredAttributes(operation_type_id, row.attributes);
+    if (missing.length) {
+      const description = row.item && row.item.description || `Línea ${index + 1}`;
+      errors.push(`${description}: ${missing.join(", ")}`);
+    }
+  });
+  if (!errors.length)
+    return { valid: true, message: null };
+  return {
+    valid: false,
+    message: `El tipo de operación ${operation_type_id} exige atributos en cada producto (edite el producto y complete "Atributos"). Faltan → ${errors.join(" | ")}`
+  };
+}
+const item_vue_vue_type_style_index_0_lang = "";
+const SEARCH_BY_BARCODE_KEY = "document_item_search_item_by_barcode";
+const _sfc_main = {
+  name: "DocumentPartialItem",
+  props: [
+    "recordItem",
+    "showDialog",
+    "operationTypeId",
+    "currencyTypeIdActive",
+    "exchangeRateSale",
+    "typeUser",
+    "isEditItemNote",
+    "configuration",
+    "documentTypeId",
+    "noteCreditOrDebitTypeId",
+    "displayDiscount",
+    "customerId",
+    "currencyTypes",
+    "isFromInvoice",
+    "percentageIgv",
+    "isCreditNoteAndType03",
+    "isUpdateDocument",
+    "permissionEditItemPrices",
+    "selectedOptionPrice",
+    "documentId",
+    "isCreditNote",
+    "presetItemId",
+    // solo "Producto manual" (notas de comprobantes de otro sistema)
+    "onlyVariousItem"
+  ],
+  components: {
+    ItemForm: ItemsForm,
+    VariationChips,
+    WarehousesDetail,
+    Keypress,
+    LotsGroup: SelectLotsGroup,
+    SelectLotsForm,
+    "vue-ckeditor": VueCkeditor.component,
+    HistorySalesForm,
+    WeightedAverageCost,
+    HelpTooltip
+  },
+  mixins: [itemDocumentCurrency, checkPermissionEditPrices, ensureActiveAffectationIgvType, itemVariations, nameProductPdfEditor],
+  data() {
+    return {
+      selected_price_id: null,
+      showDiscounts: true,
+      extra_temp: void 0,
+      can_add_new_product: false,
+      loading_search: false,
+      titleAction: "",
+      is_client: false,
+      titleDialog: "",
+      resource: "documents",
+      showDialogNewItem: false,
+      has_list_prices: false,
+      errors: {},
+      form: {},
+      all_items: [],
+      items: [],
+      operation_types: [],
+      all_affectation_igv_types: [],
+      aux_items: [],
+      affectation_igv_types: [],
+      system_isc_types: [],
+      discount_types: [],
+      charge_types: [],
+      attribute_types: [],
+      operation_required_attributes: {},
+      activating_required_attributes: false,
+      use_price: 1,
+      change_affectation_igv_type_id: false,
+      activePanel: 0,
+      total_item: 0,
+      item_unit_types: [],
+      item_unit_type: {},
+      showWarehousesDetail: false,
+      warehousesDetail: [],
+      showListStock: false,
+      search_item_by_barcode: false,
+      isUpdateWarehouseId: null,
+      showDialogLots: false,
+      showDialogSelectLots: false,
+      lots: [],
+      editors: {
+        classic: ClassicEditor
+      },
+      value1: "hello",
+      readonly_total: 0,
+      itemLastPrice: null,
+      value_item_last_price: 0,
+      search_item_by_barcode_presentation: false,
+      showDialogHistorySales: false,
+      history_item_id: null,
+      loading_dialog: false,
+      loading_tables: false,
+      tables_promise: null,
+      validate_stock_add_item: false,
+      //item_unit_type: {}
+      input_search_by_serie: "",
+      various_item: false,
+      various_item_barcode: "VARIOUS_ITEM",
+      itemSearchTerm: "",
+      createProductOptionValue: "__create_product__",
+      namePdfEditorKey: 0
+    };
+  },
+  watch: {
+    showDialog(newVal) {
+      if (newVal) {
+        this.itemSearchTerm = "";
+      }
+    }
+  },
+  created() {
+    this.loadConfiguration();
+    this.$store.commit("setConfiguration", this.configuration);
+    this.initForm();
+    this.$eventHub.$on("reloadDataItems", (item_id) => {
+      if (!this.tables_promise)
+        return;
+      this.reloadDataItems(item_id);
+      this.itemSearchTerm = "";
+    });
+    this.$eventHub.$on("establishmentChanged", () => {
+      if (!this.tables_promise)
+        return;
+      this.tables_promise = null;
+      this.ensureTables();
+    });
+    if (this.displayDiscount !== void 0) {
+      if (this.displayDiscount == true) {
+        this.showDiscounts = true;
+      } else {
+        this.showDiscounts = false;
+      }
+    }
+  },
+  mounted() {
+    try {
+      const stored = localStorage.getItem(SEARCH_BY_BARCODE_KEY);
+      if (stored !== null) {
+        this.search_item_by_barcode = JSON.parse(stored) === true;
+      }
+    } catch (e) {
+    }
+    this.$eventHub.$on("selectWarehouseId", (warehouse_id) => {
+      this.form.warehouse_id = warehouse_id;
+    });
+    this.canCreateProduct();
+  },
+  computed: {
+    requiredAttributes() {
+      return (this.operation_required_attributes || {})[this.operationTypeId] || [];
+    },
+    inactiveRequiredAttributes() {
+      return this.requiredAttributes.filter((row) => !row.active);
+    },
+    ...mapState([
+      "colors",
+      "CatItemUnitsPerPackage",
+      "CatItemMoldProperty",
+      "CatItemUnitBusiness",
+      "CatItemStatus",
+      "CatItemPackageMeasurement",
+      "CatItemMoldCavity",
+      "CatItemProductFamily",
+      "CatItemSize",
+      "extra_colors",
+      "extra_CatItemUnitsPerPackage",
+      "extra_CatItemMoldProperty",
+      "extra_CatItemSize",
+      "extra_CatItemUnitBusiness",
+      "extra_CatItemStatus",
+      "extra_CatItemPackageMeasurement",
+      "extra_CatItemMoldCavity",
+      "extra_CatItemProductFamily",
+      "deb",
+      "config"
+    ]),
+    createProductOptionLabel() {
+      if (!this.itemSearchTerm) {
+        return "Crear producto";
+      }
+      return `Crear producto "${this.itemSearchTerm}"`;
+    },
+    canShowExtraData: function() {
+      if (this.config && this.config.show_extra_info_to_item !== void 0) {
+        return this.config.show_extra_info_to_item;
+      }
+      return false;
+    },
+    showLots() {
+      if (this.form.item_id && this.form.item.lots_enabled) {
+        return true;
+      }
+      return false;
+    },
+    showSeries() {
+      if (this.form.item_id && this.form.item.series_enabled) {
+        return true;
+      }
+      return false;
+    },
+    documentItem() {
+      if (this.recordItem !== void 0 && this.recordItem !== null && this.recordItem.id !== void 0 && this.recordItem.id !== 0) {
+        this.form.document_item_id = this.recordItem.id;
+        return this.recordItem.id;
+      }
+      return this.form.document_item_id;
+    },
+    edit_unit_price() {
+      if (this.typeUser === "admin") {
+        return true;
+      }
+      if (this.typeUser === "seller") {
+        return this.config.allow_edit_unit_price_to_seller;
+      }
+      return false;
+    },
+    applyChangeCurrencyItem() {
+      if (this.configuration)
+        return this.configuration.change_currency_item;
+      return false;
+    },
+    enabledSearchFactoryCodeItems() {
+      if (this.configuration)
+        return this.configuration.search_factory_code_items ? 1 : 0;
+      return 0;
+    },
+    isNoteErrorDescription() {
+      if (this.isCreditNoteAndType03 !== void 0)
+        return this.isCreditNoteAndType03;
+      return false;
+    },
+    /**
+     * El ítem viene impuesto por el documento (ej. penalidad en la ND motivo 13),
+     * por lo que no se permite cambiarlo ni alterar su afectación.
+     */
+    hasPresetItem() {
+      return !!this.presetItemId;
+    },
+    isOpenFromInvoice() {
+      if (this.isFromInvoice !== void 0 && this.isFromInvoice)
+        return this.isFromInvoice;
+      return false;
+    },
+    showSpecialData() {
+      return this.recordItem == null || this.recordItem == void 0 || !_.isEmpty(this.recordItem) && this.isOpenFromInvoice;
+    },
+    applyRestrictSaleItemsCpe() {
+      if (this.configuration)
+        return this.configuration.restrict_sale_items_cpe;
+      return false;
+    },
+    isRestrictedForSale() {
+      return this.applyRestrictSaleItemsCpe && this.isOpenFromInvoice && (this.form.item != void 0 && this.form.item.restrict_sale_cpe);
+    },
+    hasSelectedItem() {
+      return this.form.item_id && !_.isEmpty(this.form.item);
+    },
+    canAddDescriptionToDocumentItem() {
+      if (this.configuration)
+        return this.configuration.add_description_to_document_item;
+      return false;
+    },
+    isWeightUnitKgm() {
+      return this.form && this.form.item && String(this.form.item.unit_type_id || "").toUpperCase() === "KGM";
+    },
+    quantityStep() {
+      return this.isWeightUnitKgm ? 0.01 : 1;
+    },
+    configShowLastPriceSale() {
+      return _.has(this.configuration, "show_last_price_sale") ? this.configuration.show_last_price_sale : false;
+    }
+  },
+  methods: {
+    async addItemQuickSale(item2, operation_type_id) {
+      await this.ensureTables();
+      const operation_type = _.find(this.operation_types, {
+        id: operation_type_id
+      });
+      if (!operation_type)
+        throw new Error(
+          "No se pudo cargar el tipo de operación del documento, intente dentro de unos segundos."
+        );
+      this.form.item_id = item2.id;
+      this.items = [{ ...item2 }];
+      this.affectation_igv_types = _.filter(
+        this.all_affectation_igv_types,
+        { exportation: operation_type.exportation }
+      );
+      await this.changeItem();
+      await this.generalSleep(500);
+      const add_item = await this.clickAddItem();
+      if (add_item == null || add_item == void 0)
+        return add_item;
+      throw new Error("No se pudo agregar el producto.");
+    },
+    ...mapActions(["loadConfiguration", "clearExtraInfoItem"]),
+    hasAttributes() {
+      if (this.form.item !== void 0 && this.form.item.attributes !== void 0 && this.form.item.attributes !== null && this.form.item.attributes.length > 0) {
+        return true;
+      }
+      return false;
+    },
+    ItemSlotTooltipView(item2) {
+      return ItemSlotTooltip(item2);
+    },
+    ItemOptionDescriptionView(item2) {
+      return ItemOptionDescription(item2);
+    },
+    // Catalogos al primer open (o primer uso por $refs); se reintenta si falla
+    ensureTables() {
+      if (!this.tables_promise) {
+        this.loading_tables = true;
+        this.tables_promise = this.getTables().catch((error) => {
+          this.tables_promise = null;
+          console.log(error);
+        }).finally(() => {
+          this.loading_tables = false;
+        });
+      }
+      return this.tables_promise;
+    },
+    getTables() {
+      return this.$http.get(`/${this.resource}/item/tables`).then((response) => {
+        let data = response.data;
+        this.all_items = data.items;
+        this.operation_types = data.operation_types;
+        this.all_affectation_igv_types = data.affectation_igv_types;
+        this.system_isc_types = data.system_isc_types;
+        this.discount_types = data.discount_types;
+        this.charge_types = data.charge_types;
+        this.attribute_types = data.attribute_types;
+        this.operation_required_attributes = data.operation_required_attributes || {};
+        this.is_client = data.is_client;
+        this.validate_stock_add_item = data.validate_stock_add_item;
+        if (this.canShowExtraData) {
+          this.$store.commit("setColors", data.colors);
+          this.$store.commit(
+            "setCatItemUnitsPerPackage",
+            data.CatItemUnitsPerPackage
+          );
+          this.$store.commit("setCatItemStatus", data.CatItemStatus);
+          this.$store.commit(
+            "setCatItemMoldCavity",
+            data.CatItemMoldCavity
+          );
+          this.$store.commit(
+            "setCatItemMoldProperty",
+            data.CatItemMoldProperty
+          );
+          this.$store.commit(
+            "setCatItemUnitBusiness",
+            data.CatItemUnitBusiness
+          );
+          this.$store.commit(
+            "setCatItemPackageMeasurement",
+            data.CatItemPackageMeasurement
+          );
+          this.$store.commit(
+            "setCatItemProductFamily",
+            data.CatItemPackageMeasurement
+          );
+          this.$store.commit("setCatItemSize", data.CatItemSize);
+        }
+        this.$store.commit("setConfiguration", data.configuration);
+        this.filterItems();
+      });
+    },
+    canCreateProduct() {
+      if (this.typeUser === "admin") {
+        this.can_add_new_product = true;
+      } else if (this.typeUser === "seller") {
+        if (this.config !== void 0 && this.config.seller_can_create_product !== void 0) {
+          this.can_add_new_product = this.config.seller_can_create_product;
+        }
+      }
+      return this.can_add_new_product;
+    },
+    normalizeDecimal(value) {
+      if (value === null || value === void 0 || value === "") {
+        return value;
+      }
+      const normalized = String(value).replace(",", ".");
+      const parsed = Number.parseFloat(normalized);
+      return Number.isNaN(parsed) ? value : parsed;
+    },
+    onQuantityChange(value) {
+      this.form.quantity = this.normalizeDecimal(value);
+      this.calculateTotal();
+    },
+    validateQuantity() {
+      if (!this.form.quantity) {
+        this.setMinQuantity();
+      }
+      if (isNaN(Number(this.form.quantity))) {
+        this.setMinQuantity();
+      }
+      if (typeof parseFloat(this.form.quantity) !== "number") {
+        this.setMinQuantity();
+      }
+      if (this.form.quantity <= this.getMinQuantity()) {
+        this.setMinQuantity();
+      }
+      this.calculateTotal();
+    },
+    changeValidateQuantity(event) {
+      this.calculateTotal();
+    },
+    getMinQuantity() {
+      return 0.01;
+    },
+    setMinQuantity() {
+      this.form.quantity = this.getMinQuantity();
+    },
+    clickDecrease() {
+      this.form.quantity = parseInt(this.form.quantity - 1);
+      if (this.form.quantity <= this.getMinQuantity()) {
+        this.setMinQuantity();
+        return;
+      }
+      this.calculateTotal();
+    },
+    clickIncrease() {
+      this.form.quantity = parseInt(this.form.quantity) + 1;
+      this.calculateTotal();
+    },
+    async searchRemoteItems(input) {
+      this.itemSearchTerm = input;
+      if (input.length > 2) {
+        this.loading_search = true;
+        const params = {
+          input,
+          search_by_barcode: this.search_item_by_barcode ? 1 : 0,
+          search_item_by_barcode_presentation: this.search_item_by_barcode_presentation ? 1 : 0,
+          search_factory_code_items: this.enabledSearchFactoryCodeItems
+        };
+        await this.$http.get(`/${this.resource}/search-items/`, { params }).then((response) => {
+          this.items = response.data.items;
+          this.enabledSearchItemsBarcode(input);
+          this.enabledSearchItemBySeries(input);
+          if (this.items.length == 0) {
+            this.filterItems();
+            this.items = [];
+          }
+        }).catch(() => {
+          this.$message.error("No se pudo completar la búsqueda de productos");
+        }).then(() => {
+          this.loading_search = false;
+        });
+      } else {
+        await this.filterItems();
+      }
+    },
+    filterItems() {
+      this.items = this.all_items;
+    },
+    enabledSearchItemsBarcode(input) {
+      if (this.search_item_by_barcode) {
+        if (this.$refs.selectBarcode) {
+          this.$refs.selectBarcode.$data.selectedLabel = "";
+        }
+        if (this.search_item_by_barcode_presentation) {
+          if (this.items.length == 1) {
+            const item_unit_type = _.find(
+              this.items[0].item_unit_types,
+              { barcode: input }
+            );
+            if (!_.isEmpty(item_unit_type)) {
+              this.form.item_id = this.items[0].id;
+              this.$refs.selectBarcode.blur();
+              this.changeItem();
+              this.selectedPrice(item_unit_type);
+            }
+          }
+        } else {
+          if (this.items.length == 1) {
+            this.form.item_id = this.items[0].id;
+            if (this.$refs.selectBarcode) {
+              this.$refs.selectBarcode.blur();
+            }
+            this.changeItem();
+          }
+        }
+      }
+    },
+    async enabledSearchItemBySeries(input) {
+      if (this.config.search_item_by_series && this.items.length == 1) {
+        if (this.items[0].lots.length > 0 && this.items[0].name !== input && this.items[0].description !== input && this.items[0].internal_id !== input) {
+          this.form.item_id = this.items[0].id;
+          this.changeItem();
+          this.lots = await this.form.item.lots.map((lot) => {
+            lot.has_sale = true;
+          });
+          this.showDialogSelectLots = true;
+          this.$refs.selectSearchNormal.$data.selectedLabel = "";
+        }
+      }
+      if (this.config.search_item_by_series && this.items.length == 0) {
+        this.$notify({
+          title: "Serie no ubicada",
+          message: "",
+          type: "warning",
+          duration: 1200
+        });
+      }
+    },
+    filterMethod(query) {
+      let item2 = _.find(this.items, { internal_id: query });
+      if (item2) {
+        this.form.item_id = item2.id;
+        this.changeItem();
+      }
+    },
+    clickWarehouseDetail() {
+      if (!this.form.item_id) {
+        return this.$message.error("Seleccione un item");
+      }
+      let item2 = _.find(this.items, { id: this.form.item_id });
+      this.warehousesDetail = item2.warehouses;
+      this.showWarehousesDetail = true;
+    },
+    // filterItems(){
+    //     this.items = this.items.filter(item => item.warehouses.length >0)
+    // },
+    initForm() {
+      this.errors = {};
+      this.readonly_total = 0;
+      this.form = {
+        // category_id: [1],
+        // edit: false,
+        item_id: null,
+        item: {},
+        affectation_igv_type_id: null,
+        affectation_igv_type: {},
+        has_isc: false,
+        system_isc_type_id: null,
+        percentage_isc: 0,
+        suggested_price: 0,
+        quantity: 1,
+        unit_price: 0,
+        unit_price_value: 0,
+        input_unit_price: 0,
+        input_unit_price_value: 0,
+        charges: [],
+        discounts: [],
+        attributes: [],
+        has_igv: null,
+        is_set: false,
+        item_unit_types: [],
+        has_plastic_bag_taxes: false,
+        series_enabled: false,
+        warehouse_id: null,
+        lots_group: [],
+        IdLoteSelected: null,
+        document_item_id: null,
+        name_product_pdf: ""
+      };
+      this.activePanel = 0;
+      this.total_item = 0;
+      this.item_unit_type = {};
+      this.lots = [];
+      this.has_list_prices = false;
+    },
+    // initializeFields() {
+    //     this.form.affectation_igv_type_id = this.affectation_igv_types[0].id
+    // },
+    async create() {
+      this.extra_temp = void 0;
+      this.titleDialog = this.recordItem ? " Editar Producto o Servicio" : " Agregar Producto o Servicio";
+      this.titleAction = this.recordItem ? " Editar" : " Agregar";
+      await this.ensureTables();
+      let operation_type = await _.find(this.operation_types, {
+        id: this.operationTypeId
+      });
+      this.affectation_igv_types = await _.filter(
+        this.all_affectation_igv_types,
+        { exportation: operation_type.exportation }
+      );
+      if (this.recordItem) {
+        if (this.recordItem.item !== void 0 && this.recordItem.item.extra !== void 0) {
+          this.extra_temp = this.recordItem.item.extra;
+        }
+        await this.reloadDataItems(this.recordItem.item_id);
+        this.form.item_id = await this.recordItem.item_id;
+        await this.changeItem();
+        if (this.recordItem.item.barcode === this.various_item_barcode) {
+          this.various_item = true;
+          this.form.item.description = this.recordItem.item.description;
+        } else {
+          this.various_item = false;
+        }
+        this.form.quantity = this.normalizeDecimal(this.recordItem.quantity);
+        this.form.unit_price_value = this.recordItem.input_unit_price_value;
+        this.form.has_plastic_bag_taxes = this.recordItem.total_plastic_bag_taxes > 0 ? true : false;
+        this.form.warehouse_id = this.recordItem.warehouse_id;
+        this.isUpdateWarehouseId = this.recordItem.warehouse_id;
+        if (this.isOpenFromInvoice) {
+          this.form.attributes = [...this.recordItem.attributes || []];
+          this.ensureRequiredAttributeRows();
+          this.form.discounts = this.prepareDiscountsForEdit(
+            this.recordItem.discounts
+          );
+          this.form.charges = this.recordItem.charges;
+        }
+        if (this.isEditItemNote) {
+          this.form.item.currency_type_id = this.currencyTypeIdActive;
+          this.form.item.currency_type_symbol = this.currencyTypeIdActive == "PEN" ? "S/" : "$";
+          this.form.item.lots = this.recordItem.item.lots || [];
+          if (this.documentTypeId == "07" && this.noteCreditOrDebitTypeId == "07") {
+            this.form.document_item_id = this.recordItem.id ? this.recordItem.id : this.recordItem.document_item_id;
+            await this.regularizeLots();
+          }
+          this.lots = this.form.item.lots;
+        } else {
+          this.form.item.lots = this.recordItem.item.lots;
+          this.lots = this.recordItem.item.lots;
+        }
+        this.setPresentationEditItem();
+        if (this.recordItem.item.name_product_pdf) {
+          this.form.name_product_pdf = this.recordItem.item.name_product_pdf;
+          this.applyNamePdfEditor();
+        }
+        if (this.recordItem.item.change_free_affectation_igv) {
+          this.form.affectation_igv_type_id = "15";
+          this.form.item.change_free_affectation_igv = true;
+        } else {
+          if (this.recordItem.item.original_affectation_igv_type_id) {
+            this.form.affectation_igv_type_id = this.recordItem.item.original_affectation_igv_type_id;
+          }
+        }
+        this.calculateQuantity();
+        if (this.recordItem.item.exchanged_for_points)
+          this.form.item.exchanged_for_points = this.recordItem.item.exchanged_for_points;
+      } else {
+        this.isUpdateWarehouseId = null;
+        if (this.hasPresetItem) {
+          this.various_item = false;
+          await this.reloadDataItems(this.presetItemId);
+        } else if (this.various_item) {
+          await this.setFocusSelectItem();
+        } else if (this.onlyVariousItem) {
+          this.various_item = true;
+          await this.setVariousItem();
+          if (this.various_item)
+            return;
+          await this.$nextTick();
+        }
+      }
+      if (this.hasPresetItem) {
+        this.$nextTick(() => {
+          if (this.$refs.inputUnitPrice)
+            this.$refs.inputUnitPrice.focus();
+        });
+        return;
+      }
+      this.$refs.selectSearchNormal.$el.getElementsByTagName("input")[0].focus();
+    },
+    setPresentationEditItem() {
+      if (!_.isEmpty(this.recordItem.item.presentation)) {
+        this.selectedPrice(this.recordItem.item.presentation);
+        this.getSelectedClass(this.recordItem.item.presentation);
+      }
+    },
+    async regularizeLots() {
+      if (this.form.document_item_id && this.form.item.lots.length > 0) {
+        await this.$http.get(
+          `/${this.resource}/regularize-lots/${this.form.document_item_id}`
+        ).then((response) => {
+          const available_ids = response.data.map((it) => it.id);
+          this.form.item.lots = this.form.item.lots.filter((lot) => {
+            return available_ids.some((id) => id == lot.id);
+          });
+        }).catch((error) => {
+        }).then(() => {
+        });
+      }
+    },
+    /**
+     * El calculo guarda en `amount` el monto NETO de los descuentos que
+     * afectan la base imponible (monto tecleado / 1.18). El input del modal
+     * es ese mismo campo y al guardar se vuelve a leer como monto CON IGV,
+     * asi que hay que devolverlo a bruto al abrir. Sin esto el descuento se
+     * divide entre el IGV en cada edicion y se va achicando solo.
+     *
+     * Se trabaja sobre copias: mientras el modal esta abierto la fila
+     * original no se toca, y si se cancela no queda a medio editar.
+     */
+    prepareDiscountsForEdit(discounts) {
+      const list = discounts ? Object.values(discounts) : [];
+      const igv_factor = 1 + this.percentageIgv;
+      return list.map((discount) => {
+        const row = Object.assign({}, discount);
+        const affects_base = row.discount_type ? !!row.discount_type.base : row.discount_type_id === "00";
+        if (affects_base && row.is_amount) {
+          const net = row.amount_without_rounded ? parseFloat(row.amount_without_rounded) : parseFloat(row.amount);
+          row.amount = _.round(net * igv_factor, 2);
+        }
+        return row;
+      });
+    },
+    clickAddDiscount() {
+      this.form.discounts.push({
+        discount_type_id: "00",
+        discount_type: _.find(this.discount_types, { id: "00" }) || null,
+        description: null,
+        percentage: 0,
+        factor: 0,
+        amount: 0,
+        base: 0,
+        amount_exact: 0,
+        is_amount: false,
+        use_input_amount: true
+      });
+    },
+    clickRemoveDiscount(index) {
+      this.form.discounts.splice(index, 1);
+    },
+    changeDiscountType(index) {
+      let discount_type_id = this.form.discounts[index].discount_type_id;
+      this.form.discounts[index].discount_type = _.find(
+        this.discount_types,
+        { id: discount_type_id }
+      );
+    },
+    changeIsDiscountAmount(index) {
+      this.form.discounts[index].amount = 0;
+      this.form.discounts[index].percentage = 0;
+    },
+    clickAddCharge() {
+      this.form.charges.push({
+        charge_type_id: null,
+        charge_type: null,
+        description: null,
+        percentage: 0,
+        factor: 0,
+        amount: 0,
+        base: 0
+      });
+    },
+    clickRemoveCharge(index) {
+      this.form.charges.splice(index, 1);
+    },
+    changeChargeType(index) {
+      let charge_type_id = this.form.charges[index].charge_type_id;
+      this.form.charges[index].charge_type = _.find(this.charge_types, {
+        id: charge_type_id
+      });
+    },
+    clickAddAttribute() {
+      this.form.attributes.push({
+        attribute_type_id: null,
+        description: null,
+        value: null,
+        start_date: null,
+        end_date: null,
+        duration: null
+      });
+    },
+    clickRemoveAttribute(index) {
+      this.form.attributes.splice(index, 1);
+    },
+    changeAttributeType(index) {
+      let attribute_type_id = this.form.attributes[index].attribute_type_id;
+      let attribute_type = _.find(this.attribute_types, {
+        id: attribute_type_id
+      });
+      this.form.attributes[index].description = attribute_type.description;
+      this.inputAttribute(index);
+    },
+    // Mismos códigos que ItemAttributeInput (backend): la fecha va en StartDate/EndDate
+    // y los días en DurationMeasure; si no, SUNAT rechaza con 3065.
+    attributeInput(code) {
+      return attributeInputType(code);
+    },
+    inputAttribute(index) {
+      syncAttributeDates(this.form.attributes[index]);
+    },
+    // Con un tipo de operación que exige atributos (0202 hospedaje) se agregan
+    // las filas vacías para que el usuario solo complete los datos.
+    ensureRequiredAttributeRows() {
+      if (!this.requiredAttributes.length)
+        return;
+      if (!Array.isArray(this.form.attributes))
+        this.form.attributes = [];
+      this.requiredAttributes.forEach((required) => {
+        const exists = this.form.attributes.some((row) => String(row.attribute_type_id) === required.id);
+        if (exists)
+          return;
+        this.form.attributes.push({
+          attribute_type_id: required.id,
+          description: required.description,
+          value: null,
+          start_date: null,
+          end_date: null,
+          duration: null
+        });
+      });
+      this.activePanel = "1";
+    },
+    validateRequiredAttributes() {
+      if (!this.requiredAttributes.length)
+        return null;
+      if (this.inactiveRequiredAttributes.length) {
+        return `Active los atributos ${this.inactiveRequiredAttributes.map((row) => row.id).join(", ")} para el tipo de operación ${this.operationTypeId}.`;
+      }
+      const missing_codes = missingRequiredAttributes(this.operationTypeId, this.form.attributes);
+      const missing = this.requiredAttributes.filter((required) => missing_codes.includes(required.id));
+      if (!missing.length)
+        return null;
+      return `Complete los atributos obligatorios: ${missing.map((row) => `${row.id} ${row.description}`).join("; ")}`;
+    },
+    async activateRequiredAttributes() {
+      this.activating_required_attributes = true;
+      try {
+        const response = await this.$http.post(`/${this.resource}/item/required-attributes/activate`, {
+          operation_type_id: this.operationTypeId
+        });
+        if (!response.data.success) {
+          return this.$message.error(response.data.message);
+        }
+        this.attribute_types = response.data.attribute_types;
+        this.operation_required_attributes = response.data.operation_required_attributes || {};
+        this.ensureRequiredAttributeRows();
+        this.$message.success(response.data.message);
+      } catch (error) {
+        this.$message.error("No se pudieron activar los atributos.");
+      } finally {
+        this.activating_required_attributes = false;
+      }
+    },
+    close() {
+      this.initForm();
+      this.$emit("update:showDialog", false);
+    },
+    async changeItem() {
+      if (this.form.item_id === this.createProductOptionValue) {
+        this.form.item_id = null;
+        this.openNewItemDialog();
+        return;
+      }
+      this.item_unit_type = {};
+      this.form.item_unit_type_id = null;
+      const selected_item = _.find(this.items, { "id": this.form.item_id });
+      if (!selected_item) {
+        return;
+      }
+      if (this.expandParentItem(selected_item)) {
+        return;
+      }
+      this.clearExtraInfoItem();
+      this.clearExtraInfoItem();
+      this.form.item = _.find(this.items, { "id": this.form.item_id });
+      this.form.item = this.setExtraFieldOfitem(this.form.item);
+      if (!this.recordItem)
+        this.form.item = this.itemInDocumentCurrency(this.form.item);
+      this.form.item_unit_types = this.form.item.item_unit_types;
+      this.form.unit_price_value = this.form.item.sale_unit_price;
+      if (this.selectedOptionPrice !== 1 && this.form.item_unit_types.length) {
+        let price_label_id = null;
+        if (typeof this.selectedOptionPrice === "string") {
+          if (this.selectedOptionPrice.startsWith("price_label_")) {
+            price_label_id = parseInt(this.selectedOptionPrice.replace("price_label_", ""));
+          } else if (this.selectedOptionPrice.startsWith("price")) {
+            price_label_id = parseInt(this.selectedOptionPrice.replace("price", ""));
+          }
+        }
+        if (price_label_id) {
+          let first_list = this.form.item_unit_types[0];
+          if (first_list.prices && Array.isArray(first_list.prices)) {
+            const foundPrice = first_list.prices.find((p) => p.price_label_id === price_label_id);
+            if (foundPrice && Number(foundPrice.price) > 0) {
+              this.selectedPrice(first_list, foundPrice);
+            }
+          }
+        }
+      }
+      this.lots = this.form.item.lots;
+      this.form.has_igv = this.form.item.has_igv;
+      this.form.has_plastic_bag_taxes = this.form.item.has_plastic_bag_taxes;
+      this.form.affectation_igv_type_id = this.form.item.sale_affectation_igv_type_id;
+      this.ensureActiveAffectationIgvType();
+      this.form.quantity = 1;
+      this.cleanTotalItem();
+      this.showListStock = true;
+      this.readonly_total = this.form.unit_price_value;
+      this.form.has_isc = this.form.item.has_isc;
+      this.form.percentage_isc = this.form.item.percentage_isc;
+      this.form.system_isc_type_id = this.form.item.system_isc_type_id;
+      this.form.attributes = [];
+      if (this.hasAttributes()) {
+        const contex = this;
+        this.form.item.attributes.forEach((row) => {
+          contex.form.attributes.push({
+            attribute_type_id: row.attribute_type_id,
+            description: row.description,
+            value: row.value,
+            start_date: row.start_date,
+            end_date: row.end_date,
+            duration: row.duration
+          });
+        });
+      }
+      this.ensureRequiredAttributeRows();
+      this.form.lots_group = this.form.item.lots_group;
+      this.setExtraElements(this.form.item);
+      this.syncNameProductPdf();
+      this.getLastPriceItem();
+    },
+    addDescriptionToDocumentItem() {
+      if (this.canAddDescriptionToDocumentItem) {
+        const name = this.form.item.description ? `<p>${this.escapePdfText(this.form.item.description)}</p>` : "";
+        const description = this.form.item.name ? `<p>${this.escapePdfText(this.form.item.name)}</p>` : "";
+        this.form.name_product_pdf = `${name}${description}`;
+      }
+    },
+    escapePdfText(value) {
+      return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    },
+    focusTotalItem(change) {
+      if (!change && this.form.item.calculate_quantity) {
+        this.$refs.total_item.$el.getElementsByTagName("input")[0].focus();
+        this.total_item = this.form.unit_price_value;
+      }
+    },
+    calculateQuantity() {
+      if (this.form.item.calculate_quantity) {
+        this.form.quantity = _.round(
+          this.total_item / this.form.unit_price_value,
+          4
+        );
+      }
+      this.calculateTotal();
+    },
+    calculateTotal() {
+      this.readonly_total = _.round(
+        this.form.quantity * this.form.unit_price_value,
+        4
+      );
+    },
+    cleanTotalItem() {
+      this.total_item = null;
+    },
+    async validateCurrentStock() {
+      this.loading_dialog = true;
+      const data = {
+        item_id: this.form.item_id,
+        quantity: this.form.quantity,
+        warehouse_id: this.form.warehouse_id,
+        presentation: this.item_unit_type
+      };
+      const response = await this.$http.post(
+        `/validate-current-item-stock`,
+        data
+      );
+      this.loading_dialog = false;
+      return response.data;
+    },
+    applyValidateStock() {
+      return this.validate_stock_add_item && (this.isFromInvoice !== void 0 && this.isFromInvoice) && (this.isUpdateDocument !== void 0 && !this.isUpdateDocument);
+    },
+    async clickAddItem() {
+      this.commitNameProductPdf();
+      if (this.isRestrictedForSale)
+        return this.$message.error(
+          "No puede agregar el producto, está restringido para venta."
+        );
+      if (this.applyValidateStock()) {
+        const validate_current_stock = await this.validateCurrentStock();
+        if (!validate_current_stock.success)
+          return this.$message.error(validate_current_stock.message);
+      }
+      if (!this.form.item.description || !this.form.item.description.trim().length) {
+        return this.$message.error("La descripción es requerida");
+      }
+      const required_attributes_error = this.validateRequiredAttributes();
+      if (required_attributes_error) {
+        this.activePanel = "1";
+        return this.$message.error(required_attributes_error);
+      }
+      if (this.isNoteErrorDescription) {
+        if (parseFloat(this.form.unit_price_value) < 0)
+          return this.$message.error(
+            "El Precio Unitario debe ser mayor o igual 0"
+          );
+      } else {
+        if (parseFloat(this.form.unit_price_value) <= 0)
+          return this.$message.error(
+            "El Precio Unitario debe ser mayor a 0"
+          );
+      }
+      this.validateQuantity();
+      if (this.form.item.lots_enabled) {
+        if (!this.form.IdLoteSelected)
+          return this.$message.error("Debe seleccionar lote.");
+      }
+      let extra = this.form.item.extra;
+      if (this.validateTotalItem().total_item)
+        return;
+      if (!await this.ensureActiveAffectationIgvType())
+        return false;
+      let affectation_igv_type_id = this.form.affectation_igv_type_id;
+      let unit_price = this.form.unit_price_value;
+      if (this.form.has_igv === false) {
+        if (affectation_igv_type_id === "20" || affectation_igv_type_id === "21" || affectation_igv_type_id === "40")
+          ;
+        else {
+          unit_price = this.form.unit_price_value * (1 + this.percentageIgv);
+        }
+      }
+      if (this.configuration && this.configuration.condition_sale_purchase_price_to_item) {
+        let val_purchase_unit_price = parseFloat(
+          this.form.item.purchase_unit_price
+        );
+        if (val_purchase_unit_price > parseFloat(unit_price)) {
+          return this.$message.error(
+            `El precio de venta (${parseFloat(unit_price).toFixed(2)}) es menor que el precio de compra (${val_purchase_unit_price.toFixed(2)})`
+          );
+        }
+      }
+      this.form.input_unit_price_value = this.form.unit_price_value;
+      this.form.unit_price = unit_price;
+      this.form.item.unit_price = unit_price;
+      const own_unit_types = this.form.item.item_unit_types;
+      const is_own_presentation = _.isEmpty(this.item_unit_type) || !Array.isArray(own_unit_types) || own_unit_types.some((row) => String(row.id) === String(this.item_unit_type.id));
+      this.form.item = { ...this.form.item, presentation: is_own_presentation ? this.item_unit_type : {} };
+      let operation_type = await _.find(this.operation_types, {
+        id: this.operationTypeId
+      });
+      if (operation_type.exportation) {
+        this.form.affectation_igv_type = _.find(
+          this.affectation_igv_types,
+          { id: "40" }
+        );
+        this.form.affectation_igv_type_id = this.form.affectation_igv_type.id;
+      } else {
+        this.form.affectation_igv_type = _.find(
+          this.affectation_igv_types,
+          { id: affectation_igv_type_id }
+        );
+      }
+      let IdLoteSelected = this.form.IdLoteSelected;
+      let document_item_id = this.form.document_item_id;
+      const igv_factor = 1 + this.percentageIgv;
+      const quantity = parseFloat(this.form.quantity);
+      const is_taxed = affectation_igv_type_id === "10";
+      const unit_value = is_taxed ? unit_price / igv_factor : unit_price;
+      const total_value_partial = unit_value * quantity;
+      const aux_total_line = unit_price * quantity;
+      const item_currency = this.form.item.currency_type_id || this.currencyTypeIdActive;
+      let doc_factor = 1;
+      if (item_currency !== this.currencyTypeIdActive && this.exchangeRateSale) {
+        doc_factor = item_currency === "PEN" ? 1 / this.exchangeRateSale : this.exchangeRateSale;
+      }
+      this.form.discounts.forEach((discount) => {
+        const affects_base = discount.discount_type.base;
+        const base = (affects_base ? total_value_partial : aux_total_line) * doc_factor;
+        if (discount.is_amount) {
+          const amount = (parseFloat(discount.amount) || 0) * doc_factor;
+          const factor = base > 0 ? amount / base : 0;
+          discount.base = _.round(base, 2);
+          let amount_base = affects_base ? amount / igv_factor : amount;
+          discount.amount = Number(amount_base.toFixed(2));
+          discount.amount_without_rounded = affects_base ? amount / igv_factor : amount;
+          discount.factor = _.round(factor, 5);
+          discount.percentage = _.round(factor * 100, 5);
+        } else {
+          const percentage = parseFloat(discount.percentage) || 0;
+          const factor = percentage / 100;
+          let amount_base = Number((affects_base ? base * factor : discount.amount * doc_factor / igv_factor).toFixed(2));
+          discount.base = _.round(base, 2);
+          discount.factor = _.round(factor, 5);
+          discount.percentage = percentage;
+          discount.amount = amount_base;
+          discount.amount_without_rounded = affects_base ? base * factor : discount.amount / igv_factor;
+        }
+      });
+      this.row = calculateRowItem(
+        this.form,
+        this.currencyTypeIdActive,
+        this.exchangeRateSale,
+        this.percentageIgv
+      );
+      this.row.item.name_product_pdf = this.row.name_product_pdf || "";
+      if (this.recordItem) {
+        this.row.indexi = this.recordItem.indexi;
+      }
+      let select_lots = await _.filter(this.row.item.lots, {
+        has_sale: true
+      });
+      await _.filter(this.row.item.lots, {
+        has_sale: false
+      });
+      if (this.form.item.series_enabled) {
+        if (select_lots.length != this.form.quantity)
+          return this.$message.error(
+            "La cantidad de series seleccionadas son diferentes a la cantidad a vender"
+          );
+      }
+      this.initForm();
+      this.row.item.extra = extra;
+      if (this.recordItem) {
+        this.row.indexi = this.recordItem.indexi;
+      }
+      this.row.IdLoteSelected = IdLoteSelected;
+      this.row.document_item_id = document_item_id;
+      this.row.various_item = this.various_item;
+      this.showMessageDetraction();
+      this.$emit("add", this.row);
+      if (this.search_item_by_barcode) {
+        this.cleanItems();
+      }
+      if (this.recordItem || this.hasPresetItem) {
+        this.close();
+      } else {
+        this.setFocusSelectItem();
+      }
+    },
+    showMessageDetraction() {
+      let total = this.currencyTypeIdActive === "PEN" ? this.row.total : this.row.total * this.exchangeRateSale;
+      let total_restriction = 700;
+      if (total >= total_restriction && this.row.item.subject_to_detraction)
+        this.$message.warning(
+          "El producto/servicio vendido está sujeto a detracción"
+        );
+    },
+    cleanItems() {
+      this.items = [];
+      this.$refs.selectBarcode.$el.getElementsByTagName("input")[0].focus();
+    },
+    validateTotalItem() {
+      this.errors = {};
+      if (this.form.item.calculate_quantity) {
+        if (this.total_item < 0.01)
+          this.$set(this.errors, "total_item", [
+            "total venta item debe ser mayor a 0.01"
+          ]);
+      }
+      return this.errors;
+    },
+    async reloadDataItems(item_id) {
+      if (!item_id) {
+        await this.$http.get(`/${this.resource}/table/items`).then((response) => {
+          this.items = response.data;
+          this.form.item_id = item_id;
+        });
+      } else {
+        await this.$http.get(`/${this.resource}/search/item/${item_id}`).then((response) => {
+          this.items = response.data.items;
+          this.form.item_id = item_id;
+          this.changeItem();
+        });
+      }
+    },
+    changePresentation() {
+      let price = 0;
+      this.item_unit_type = _.find(this.form.item.item_unit_types, {
+        id: this.form.item_unit_type_id
+      });
+      switch (this.item_unit_type.price_default) {
+        case 1:
+          price = this.item_unit_type.price1;
+          break;
+        case 2:
+          price = this.item_unit_type.price2;
+          break;
+        case 3:
+          price = this.item_unit_type.price3;
+          break;
+      }
+      this.form.unit_price_value = price;
+      this.form.item.unit_type_id = this.item_unit_type.unit_type_id;
+      this.$set(this.form.item, "unit_type_label", this.item_unit_type.unit_type_label || this.item_unit_type.unit_type_id);
+    },
+    getSelectedClass(row) {
+      if (this.isSelectedPrice(row))
+        return "btn-success";
+      return "btn-secondary";
+    },
+    isSelectedPrice(item_unit_type) {
+      if (!_.isEmpty(this.item_unit_type)) {
+        return this.item_unit_type.id === item_unit_type.id;
+      }
+      return false;
+    },
+    selectedPrice(row, price = null) {
+      if (this.isSelectedPrice(row) && !price) {
+        this.form.item_unit_type_id = null;
+        this.item_unit_type = {};
+        this.form.unit_price = this.form.item.sale_unit_price;
+        this.form.unit_price_value = this.form.item.sale_unit_price;
+        this.form.item.unit_type_id = this.form.item.original_unit_type_id;
+        this.$set(this.form.item, "unit_type_label", this.form.item.original_unit_type_label || this.form.item.original_unit_type_id);
+        this.selected_price_id = null;
+      } else {
+        let value = 0;
+        if (price) {
+          value = price.price;
+          this.selected_price_id = price.id;
+        } else {
+          switch (row.price_default) {
+            case 1:
+              value = row.price1;
+              break;
+            case 2:
+              value = row.price2;
+              break;
+            case 3:
+              value = row.price3;
+              break;
+          }
+          this.selected_price_id = null;
+        }
+        this.form.item_unit_type_id = row.id;
+        this.item_unit_type = row;
+        this.form.unit_price = value;
+        this.form.unit_price_value = value;
+        this.form.item.unit_type_id = row.unit_type_id;
+        this.$set(this.form.item, "unit_type_label", row.unit_type_label || row.unit_type_id);
+      }
+      this.calculateQuantity();
+    },
+    isSelectedUnitPrice(row, price) {
+      return String(this.form.item_unit_type_id) === String(row.id) && String(this.selected_price_id) === String(price.id);
+    },
+    addRowLotGroup(id) {
+      this.form.IdLoteSelected = id;
+    },
+    clickLotGroup() {
+      this.showDialogLots = true;
+    },
+    async clickSelectLots() {
+      this.showDialogSelectLots = true;
+    },
+    addRowSelectLot(lots) {
+      this.lots = lots;
+    },
+    focusSelectItem() {
+      this.$refs.selectSearchNormal.$el.getElementsByTagName("input")[0].focus();
+    },
+    async setFocusSelectItem() {
+      if (this.various_item) {
+        await this.setVariousItem();
+        this.$refs.inputItemDescription.$el.getElementsByTagName("input")[0].focus();
+      } else {
+        if (this.$refs.selectSearchNormal)
+          this.$refs.selectSearchNormal.$el.getElementsByTagName("input")[0].focus();
+      }
+    },
+    setExtraFieldOfitem(item2) {
+      if (this.canShowExtraData) {
+        if (item2.extra === void 0)
+          item2.extra = {};
+        if (item2.extra.colors === void 0)
+          item2.extra.colors = null;
+        if (item2.extra.CatItemUnitsPerPackage === void 0)
+          item2.extra.CatItemUnitsPerPackage = null;
+        if (item2.extra.CatItemMoldProperty === void 0)
+          item2.extra.CatItemMoldProperty = null;
+        if (item2.extra.CatItemUnitBusiness === void 0)
+          item2.extra.CatItemUnitBusiness = null;
+        if (item2.extra.CatItemStatus === void 0)
+          item2.extra.CatItemStatus = null;
+        if (item2.extra.CatItemPackageMeasurement === void 0)
+          item2.extra.CatItemPackageMeasurement = null;
+        if (item2.extra.CatItemMoldCavity === void 0)
+          item2.extra.CatItemMoldCavity = null;
+        if (item2.extra.CatItemProductFamily === void 0)
+          item2.extra.CatItemProductFamily = null;
+        if (item2.extra.CatItemSize === void 0)
+          item2.extra.CatItemSize = null;
+        if (this.extra_temp !== void 0) {
+          item2.extra = this.extra_temp;
+        }
+      }
+      return item2;
+    },
+    setExtraElements(item2) {
+      this.clearExtraInfoItem();
+      if (this.canShowExtraData) {
+        let temp = [];
+        this.colors.find((obj) => {
+          for (var i = 0, iLen = item2.colors.length; i < iLen; i++) {
+            if (item2.colors[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraColors", temp);
+        temp = [];
+        this.CatItemUnitsPerPackage.find((obj) => {
+          for (var i = 0, iLen = item2.CatItemUnitsPerPackage.length; i < iLen; i++) {
+            if (item2.CatItemUnitsPerPackage[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraCatItemUnitsPerPackage", temp);
+        temp = [];
+        this.CatItemMoldProperty.find((obj) => {
+          for (var i = 0, iLen = item2.CatItemMoldProperty.length; i < iLen; i++) {
+            if (item2.CatItemMoldProperty[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraCatItemMoldProperty", temp);
+        temp = [];
+        this.CatItemUnitBusiness.find((obj) => {
+          for (var i = 0, iLen = item2.CatItemUnitBusiness.length; i < iLen; i++) {
+            if (item2.CatItemUnitBusiness[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraCatItemUnitBusiness", temp);
+        temp = [];
+        this.CatItemStatus.find((obj) => {
+          for (var i = 0, iLen = item2.CatItemStatus.length; i < iLen; i++) {
+            if (item2.CatItemStatus[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraCatItemStatus", temp);
+        temp = [];
+        this.CatItemPackageMeasurement.find((obj) => {
+          for (var i = 0, iLen = item2.CatItemPackageMeasurement.length; i < iLen; i++) {
+            if (item2.CatItemPackageMeasurement[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraCatItemPackageMeasurement", temp);
+        temp = [];
+        this.CatItemMoldCavity.find((obj) => {
+          for (var i = 0, iLen = item2.CatItemMoldCavity.length; i < iLen; i++) {
+            if (item2.CatItemMoldCavity[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraCatItemMoldCavity", temp);
+        temp = [];
+        this.CatItemProductFamily.find((obj) => {
+          for (var i = 0, iLen = item2.CatItemProductFamily.length; i < iLen; i++) {
+            if (item2.CatItemProductFamily[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraCatItemProductFamily", temp);
+        temp = [];
+        this.CatItemSize.find((obj) => {
+          for (var i = 0, iLen = item2.CatItemSize.length; i < iLen; i++) {
+            if (item2.CatItemSize[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraCatItemSize", temp);
+        temp = [];
+        this.CatItemMoldProperty.find((obj) => {
+          for (var i = 0, iLen = item2.CatItemMoldProperty.length; i < iLen; i++) {
+            if (item2.CatItemMoldProperty[i] === obj.id) {
+              temp.push(obj);
+            }
+          }
+        });
+        this.$store.commit("setExtraCatItemMoldProperty", temp);
+        if (this.extra_temp !== void 0) {
+          this.form.item.extra = this.extra_temp;
+        }
+      }
+    },
+    checkKey(e) {
+      let code = e.event.code;
+      if (code === "Escape") {
+        if (this.showDialogNewItem || !this.showDialog) {
+          return;
+        }
+        this.close();
+      }
+    },
+    async getLastPriceItem() {
+      this.itemLastPrice = null;
+      this.value_item_last_price = 0;
+      let show_last_price_sale = _.has(
+        this.configuration,
+        "show_last_price_sale"
+      ) ? this.configuration.show_last_price_sale : false;
+      if (show_last_price_sale) {
+        if (this.customerId && this.form.item_id) {
+          const params = {
+            type_document: "CPE",
+            customer_id: this.customerId,
+            item_id: this.form.item_id
+          };
+          await this.$http.get(`/items/last-sale`, { params }).then((response) => {
+            if (response.data.unit_price) {
+              const text = this.lastSalePriceText(
+                response.data.unit_price,
+                response.data.currency_type_id
+              );
+              this.itemLastPrice = `Último precio de venta: ${text}`;
+              this.value_item_last_price = text;
+            }
+          });
+        }
+      }
+    },
+    clickHistorySales() {
+      if (!this.form.item_id) {
+        return this.$message.error("Seleccione un item");
+      }
+      let item2 = _.find(this.items, { id: this.form.item_id });
+      this.history_item_id = item2.id;
+      this.showDialogHistorySales = true;
+    },
+    saveSearchByBarcodeSetting() {
+      try {
+        localStorage.setItem(
+          SEARCH_BY_BARCODE_KEY,
+          JSON.stringify(this.search_item_by_barcode)
+        );
+      } catch (e) {
+      }
+    },
+    async setVariousItem() {
+      if (this.various_item) {
+        let original_value = this.search_item_by_barcode;
+        this.search_item_by_barcode = true;
+        await this.searchRemoteItems(this.various_item_barcode);
+        this.search_item_by_barcode = original_value;
+        if (this.form.item == null || this.form.item.barcode !== this.various_item_barcode) {
+          this.$notify({
+            title: "Producto Manual",
+            message: `Debe registrar un producto con código de barras ${this.various_item_barcode}`,
+            type: "error",
+            duration: 1200
+          });
+          this.various_item = false;
+        } else {
+          this.form.item.description = "";
+          this.$refs.inputItemDescription.$el.getElementsByTagName("input")[0].focus();
+          return;
+        }
+      }
+      this.initForm();
+      this.filterItems();
+    },
+    openNewItemDialog() {
+      this.namePdfToken = (this.namePdfToken || 0) + 1;
+      clearTimeout(this._namePdfTimer);
+      this.namePdfLock = false;
+      this.showDialogNewItem = true;
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "append-to-body": true, "close-on-click-modal": false, "title": _vm.titleDialog, "visible": _vm.showDialog, "top": "7vh" }, on: { "close": _vm.close, "open": _vm.create } }, [_c("Keypress", { attrs: { "key-event": "keyup" }, on: { "success": _vm.checkKey } }), _c("form", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading_dialog || _vm.loading_tables, expression: "loading_dialog || loading_tables" }], attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddItem.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12" }, [_c("el-checkbox", { attrs: { "disabled": _vm.recordItem != null || _vm.hasPresetItem || _vm.onlyVariousItem }, on: { "change": _vm.setVariousItem }, model: { value: _vm.various_item, callback: function($$v) {
+    _vm.various_item = $$v;
+  }, expression: "various_item" } }, [_vm._v("Producto manual ")])], 1), _c("div", { staticClass: "product-model position-relative", class: { "col-md-7 col-lg-7 col-xl-7": _vm.affectation_igv_types.length > 1, "col-12": _vm.affectation_igv_types.length <= 1 } }, [_vm.various_item ? [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Descripción del Producto/Servicio")]), _c("el-input", { ref: "inputItemDescription", attrs: { "maxlength": "500" }, model: { value: _vm.form.item.description, callback: function($$v) {
+    _vm.$set(_vm.form.item, "description", $$v);
+  }, expression: "form.item.description" } })], 1)] : [_c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.hasSelectedItem, expression: "hasSelectedItem" }], staticClass: "tooltips-container item-actions-tooltip", staticStyle: { "top": "46px" } }, [_c("el-tooltip", { staticClass: "item", attrs: { "slot": "append", "disabled": _vm.recordItem != null, "content": "Ver Stock del Producto", "effect": "dark", "placement": "bottom" }, slot: "append" }, [_c("el-button", { staticClass: "d-flex align-items-center", attrs: { "disabled": _vm.isEditItemNote }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickWarehouseDetail();
+  } } }, [_c("i", { staticClass: "fa fa-search" })])], 1), _c("el-tooltip", { staticClass: "item", attrs: { "slot": "append", "disabled": _vm.recordItem != null, "content": "Historial de ventas", "effect": "dark", "placement": "bottom" }, slot: "append" }, [_c("el-button", { staticClass: "d-flex align-items-center", attrs: { "disabled": _vm.isEditItemNote }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickHistorySales();
+  } } }, [_c("i", { staticClass: "fa fa-list" })])], 1)], 1), _c("div", { staticClass: "form-group more-width-input", class: { "has-danger": _vm.errors.item_id }, attrs: { "id": "custom-select" } }, [_c("label", { staticClass: "control-label d-flex align-items-center" }, [_vm._v(" Producto/Servicio "), _vm.can_add_new_product ? _c("span", { staticClass: "btn-add-new-product", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.openNewItemDialog.apply(null, arguments);
+  } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-plus", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M12 5l0 14" } }), _c("path", { attrs: { "d": "M5 12l14 0" } })])]) : _vm._e()]), !_vm.search_item_by_barcode ? [_c("el-input", { staticClass: "input-search-product", attrs: { "id": "custom-input" } }, [_c("el-select", { ref: "selectSearchNormal", attrs: { "slot": "prepend", "id": "select-width", "disabled": _vm.recordItem != null || _vm.hasPresetItem, "loading": _vm.loading_search, "remote-method": _vm.searchRemoteItems, "filterable": "", "placeholder": "Buscar", "popper-class": "el-select-items", "remote": "", "tabindex": "1" }, on: { "change": _vm.changeItem, "focus": _vm.focusSelectItem, "visible-change": _vm.focusTotalItem }, slot: "prepend", model: { value: _vm.form.item_id, callback: function($$v) {
+    _vm.$set(_vm.form, "item_id", $$v);
+  }, expression: "form.item_id" } }, [_vm.itemSearchTerm ? _c("el-option", { key: "create-product-option", staticClass: "new-option", attrs: { "created": "", "label": _vm.createProductOptionLabel, "value": _vm.createProductOptionValue } }, [_c("span", [_vm._v(_vm._s(_vm.createProductOptionLabel))])]) : _vm._e(), _vm._l(_vm.items, function(option) {
+    return [_c("el-tooltip", { key: option.id, attrs: { "disabled": option.variations_count > 0, "placement": "left" } }, [_c("div", { attrs: { "slot": "content" }, domProps: { "innerHTML": _vm._s(
+      _vm.ItemSlotTooltipView(
+        option
+      )
+    ) }, slot: "content" }), _c("el-option", { attrs: { "label": _vm.ItemOptionDescriptionView(
+      option
+    ), "value": option.id } }, [option.variations_count > 0 ? _c("div", { staticClass: "d-flex align-items-center justify-content-between", on: { "click": function($event) {
+      $event.stopPropagation();
+      return _vm.toggleExpandVariations(option);
+    } } }, [_c("span", [_vm._v(" " + _vm._s(_vm.ItemOptionDescriptionView(option)) + " "), _c("el-tag", { attrs: { "type": "info" } }, [_vm._v(_vm._s(option.variations_count) + " variaciones")])], 1), _c("span", { staticClass: "d-flex align-items-center" }, [_c("small", { staticClass: "me-2", class: _vm.variationsTotalStock(option) > 0 ? "text-success" : "text-danger" }, [_vm._v(" Stock en variaciones: " + _vm._s(_vm.variationsTotalStock(option)) + " ")]), _c("i", { class: _vm.expanded_parent_ids.includes(option.id) ? "el-icon-arrow-up" : "el-icon-arrow-down" })])]) : _vm._e()])], 1), option.variations_count > 0 && _vm.expanded_parent_ids.includes(option.id) ? [_vm._l(_vm.variationGroups(option), function(group) {
+      return [group.name ? _c("div", { key: "variation-group-" + option.id + "-" + group.key, staticClass: "variation-group-header" }, [group.color ? _c("span", { staticClass: "variation-group-header__dot", style: { background: group.color } }) : _vm._e(), _c("span", { staticClass: "variation-group-header__name" }, [_vm._v(_vm._s(group.name))]), _c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(_vm.formatVariationStock(group.stock)) + " en stock")])]) : _vm._e(), _vm._l(group.variations, function(variation) {
+        return _c("el-option", { key: "variation-" + variation.id, staticClass: "variation-child-option", attrs: { "label": variation.description, "value": variation.id } }, [_c("div", { staticClass: "d-flex align-items-center justify-content-between", on: { "click": function($event) {
+          $event.stopPropagation();
+          return _vm.selectVariation(variation);
+        } } }, [_c("span", { staticClass: "d-flex align-items-center" }, [variation.rest_attributes.length ? _c("variation-chips", { attrs: { "attributes": variation.rest_attributes } }) : [_vm._v(_vm._s(variation.variation_label || variation.description))], _c("small", { staticClass: "text-muted ms-2" }, [_vm._v(_vm._s(variation.internal_id)), variation.barcode ? [_vm._v(" · " + _vm._s(variation.barcode))] : _vm._e()], 2)], 2), _c("span", { staticClass: "text-end", staticStyle: { "line-height": "1.3" } }, [_vm._v(" " + _vm._s(option.currency_type_symbol) + " " + _vm._s(variation.sale_unit_price) + " "), _c("small", { staticClass: "d-block", class: _vm.variationStockClass(variation) }, [variation.stock > 0 ? [_vm._v(_vm._s(_vm.formatVariationStock(variation.stock)) + " disponibles")] : [_vm._v("Sin stock")]], 2)])])]);
+      })];
+    })] : _vm._e()];
+  }), _c("template", { slot: "empty" }, [_vm.loading_search ? _c("p", { staticClass: "el-select-dropdown__empty" }, [_vm._v(" Cargando... ")]) : _c("p", { staticClass: "el-select-dropdown__empty" }, [_vm._v(" No se encontraron resultados ")]), !_vm.loading_search || _vm.itemSearchTerm ? _c("div", { staticClass: "el-select-dropdown__item new-option", on: { "click": function($event) {
+    $event.stopPropagation();
+    return _vm.openNewItemDialog.apply(null, arguments);
+  } } }, [_c("span", [_vm._v(_vm._s(_vm.itemSearchTerm ? `Crear producto "${_vm.itemSearchTerm}"` : "Crear producto"))])]) : _vm._e()])], 2)], 1)] : [_c("el-input", { staticClass: "input-search-product", attrs: { "id": "custom-input" } }, [_c("el-select", { ref: "selectBarcode", attrs: { "slot": "prepend", "id": "select-width", "disabled": _vm.recordItem != null || _vm.hasPresetItem, "loading": _vm.loading_search, "remote-method": _vm.searchRemoteItems, "filterable": "", "placeholder": "Buscar", "popper-class": "el-select-items", "remote": "", "value-key": "id" }, on: { "change": _vm.changeItem }, slot: "prepend", model: { value: _vm.form.item_id, callback: function($$v) {
+    _vm.$set(_vm.form, "item_id", $$v);
+  }, expression: "form.item_id" } }, [_vm._l(_vm.items, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.full_description, "value": option.id } });
+  }), _vm.itemSearchTerm ? _c("el-option", { key: "create-product-option-barcode", staticClass: "new-option", attrs: { "created": "", "label": _vm.createProductOptionLabel, "value": _vm.createProductOptionValue } }, [_c("span", [_vm._v(_vm._s(_vm.createProductOptionLabel))])]) : _vm._e()], 2), _c("el-tooltip", { staticClass: "item", attrs: { "slot": "append", "disabled": _vm.recordItem != null, "content": "Ver Stock del Producto", "effect": "dark", "placement": "bottom" }, slot: "append" }, [_c("el-button", { attrs: { "disabled": _vm.isEditItemNote }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickWarehouseDetail();
+  } } }, [_c("i", { staticClass: "fa fa-search" })])], 1)], 1)], _vm.hasSelectedItem ? [_vm.isRestrictedForSale ? _c("span", { staticClass: "text-danger mt-1 mb-2 d-block" }, [_vm._v("Restringido para venta")]) : _vm._e()] : _vm._e(), !_vm.is_client ? [_c("el-checkbox", { attrs: { "disabled": _vm.recordItem != null }, on: { "change": _vm.saveSearchByBarcodeSetting }, model: { value: _vm.search_item_by_barcode, callback: function($$v) {
+    _vm.search_item_by_barcode = $$v;
+  }, expression: "search_item_by_barcode" } }, [_vm._v("Buscar por código de barras ")]), _c("br"), _vm.search_item_by_barcode ? [_c("el-checkbox", { model: { value: _vm.search_item_by_barcode_presentation, callback: function($$v) {
+    _vm.search_item_by_barcode_presentation = $$v;
+  }, expression: "\n                                            search_item_by_barcode_presentation\n                                        " } }, [_vm._v("Por presentación ")]), _c("br")] : _vm._e()] : _vm._e(), _c("el-checkbox", { attrs: { "disabled": _vm.isEditItemNote }, model: { value: _vm.form.has_plastic_bag_taxes, callback: function($$v) {
+    _vm.$set(_vm.form, "has_plastic_bag_taxes", $$v);
+  }, expression: "form.has_plastic_bag_taxes" } }, [_vm._v("Impuesto a la Bolsa Plástica ")]), _vm.errors.item_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.item_id[0]) } }) : _vm._e()], 2)]], 2), _vm.affectation_igv_types.length > 1 ? _c("div", { staticClass: "col-md-5" }, [_c("div", { staticClass: "form-group", class: {
+    "has-danger": _vm.errors.affectation_igv_type_id
+  } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Afectación Igv")]), _c("el-select", { attrs: { "disabled": !_vm.change_affectation_igv_type_id, "filterable": "" }, model: { value: _vm.form.affectation_igv_type_id, callback: function($$v) {
+    _vm.$set(_vm.form, "affectation_igv_type_id", $$v);
+  }, expression: "form.affectation_igv_type_id" } }, _vm._l(_vm.affectation_igv_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } });
+  }), 1), _c("el-checkbox", { attrs: { "disabled": _vm.recordItem != null || _vm.hasPresetItem }, model: { value: _vm.change_affectation_igv_type_id, callback: function($$v) {
+    _vm.change_affectation_igv_type_id = $$v;
+  }, expression: "change_affectation_igv_type_id" } }, [_vm._v(" Editar ")]), _vm.errors.affectation_igv_type_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.affectation_igv_type_id[0]) } }) : _vm._e()], 1)]) : _vm._e(), _c("div", { staticClass: "col-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.quantity } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Cantidad")]), _c("el-input-number", { ref: "inputQuantity", attrs: { "disabled": _vm.form.item.calculate_quantity, "min": _vm.getMinQuantity(), "step": _vm.quantityStep }, on: { "change": _vm.onQuantityChange }, model: { value: _vm.form.quantity, callback: function($$v) {
+    _vm.$set(_vm.form, "quantity", $$v);
+  }, expression: "form.quantity" } }), _vm.errors.quantity ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.quantity[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.unit_price_value } }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Precio Unitario "), _vm.itemLastPrice ? _c("el-tooltip", { staticClass: "item", attrs: { "content": _vm.itemLastPrice, "effect": "dark", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })]) : _vm._e()], 1), _vm.applyChangeCurrencyItem && _vm.isFromInvoice ? [_c("div", { staticClass: "position-relative el-select-currency-container" }, [_vm.form.item.currency_type_symbol ? [_c("el-select", { staticClass: "el-select-currency", attrs: { "slot": "prepend" }, slot: "prepend", model: { value: _vm.form.item.currency_type_id, callback: function($$v) {
+    _vm.$set(_vm.form.item, "currency_type_id", $$v);
+  }, expression: "\n                                        form.item.currency_type_id\n                                    " } }, _vm._l(_vm.currencyTypes, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.symbol, "value": option.id } });
+  }), 1)] : _vm._e(), _vm.form.item ? [_c("el-input", { ref: "inputUnitPrice", staticClass: "currency-container input-with-select", attrs: { "decimal": "", "tabindex": "3", "disabled": !_vm.hasPermissionEditItemPrices(
+    _vm.permissionEditItemPrices
+  ) }, on: { "input": _vm.calculateQuantity }, model: { value: _vm.form.unit_price_value, callback: function($$v) {
+    _vm.$set(_vm.form, "unit_price_value", $$v);
+  }, expression: "form.unit_price_value" } })] : _vm._e()], 2)] : [_c("el-input", { ref: "inputUnitPrice", staticClass: "currency-container", attrs: { "decimal": "", "tabindex": "3", "disabled": !_vm.hasPermissionEditItemPrices(
+    _vm.permissionEditItemPrices
+  ) }, on: { "input": _vm.calculateQuantity }, model: { value: _vm.form.unit_price_value, callback: function($$v) {
+    _vm.$set(_vm.form, "unit_price_value", $$v);
+  }, expression: "form.unit_price_value" } }, [_vm.form.item.currency_type_symbol ? _c("template", { slot: "prepend" }, [_vm._v(" " + _vm._s(_vm.form.item.currency_type_symbol) + " ")]) : _vm._e()], 2)], _vm.errors.unit_price_value ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.unit_price[0]) } }) : _vm._e()], 2)]), _c("div", { staticClass: "col-4" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Total")]), _c("el-input", { attrs: { "readonly": "" }, on: { "input": _vm.calculateTotal }, model: { value: _vm.readonly_total, callback: function($$v) {
+    _vm.readonly_total = $$v;
+  }, expression: "readonly_total" } })], 1)]), _vm.showLots ? _c("div", { staticClass: "col-6 col-sm-4", staticStyle: { "padding-top": "1%" } }, [_c("a", { staticClass: "text-center font-weight-bold text-info", attrs: { "href": "#" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickLotGroup.apply(null, arguments);
+  } } }, [_vm._v("[✔ Seleccionar lote]")])]) : _vm._e(), _vm.showSeries ? _c("div", { staticClass: "col-6 col-sm-4", staticStyle: { "padding-top": "1%" } }, [_c("a", { staticClass: "text-center font-weight-bold text-info", attrs: { "href": "#" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickSelectLots.apply(null, arguments);
+  } } }, [_vm._v("[✔ Seleccionar series]")])]) : _vm._e(), _c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.form.item.calculate_quantity, expression: "form.item.calculate_quantity" }], staticClass: "col-md-3 col-sm-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.total_item } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Total venta producto")]), _c("el-input", { ref: "total_item", attrs: { "min": 0.01 }, on: { "input": _vm.calculateQuantity }, model: { value: _vm.total_item, callback: function($$v) {
+    _vm.total_item = $$v;
+  }, expression: "total_item" } }, [_vm.form.item.currency_type_symbol ? _c("template", { slot: "prepend" }, [_vm._v(" " + _vm._s(_vm.form.item.currency_type_symbol) + " ")]) : _vm._e()], 2), _vm.errors.total_item ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.total_item[0]) } }) : _vm._e()], 1)]), _vm.configShowLastPriceSale ? [_vm.form.item_id ? _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Último precio de venta "), _c("el-tooltip", { staticClass: "item", attrs: { "effect": "dark", "content": "El último precio mostrado corresponde al historial del cliente.", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("el-input", { staticClass: "input-locked", attrs: { "value": _vm.value_item_last_price, "suffix-icon": "el-icon-lock", "disabled": "" } })], 1)]) : _vm._e(), _vm.form.item ? _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Costo unitario")]), _c("el-input", { staticClass: "input-locked", attrs: { "value": _vm.form.item.purchase_unit_price, "suffix-icon": "el-icon-lock", "disabled": "" } })], 1)]) : _vm._e(), _vm.form.item_id ? _c("div", { staticClass: "col-md-4" }, [_c("weighted-average-cost", { attrs: { "item-id": _vm.form.item_id } })], 1) : _vm._e()] : _vm._e(), _vm.config.edit_name_product ? _c("div", { staticClass: "col-md-12 col-sm-12 mt-2" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm.canAddDescriptionToDocumentItem ? [_vm._v(" Reemplazar nombre ")] : [_vm._v(" Nombre producto en PDF ")]], 2), _vm.showDialog && !_vm.showDialogNewItem ? _c("vue-ckeditor", { ref: "namePdfEditor", attrs: { "value": _vm.form.name_product_pdf, "editors": _vm.editors, "type": "classic" }, on: { "input": _vm.onNameProductPdfInput, "ready": _vm.onNamePdfEditorReady }, nativeOn: { "keydown": function($event) {
+    return _vm.onNamePdfUserEdit.apply(null, arguments);
+  }, "mousedown": function($event) {
+    return _vm.onNamePdfUserEdit.apply(null, arguments);
+  }, "focusin": function($event) {
+    return _vm.onNamePdfUserEdit.apply(null, arguments);
+  }, "focusout": function($event) {
+    return _vm.onNamePdfUserBlur.apply(null, arguments);
+  } } }) : _vm._e()], 1)]) : _vm._e(), _vm.canShowExtraData ? [_c("tenant-item-aditional-info-selector", { attrs: { "errors": _vm.errors, "form": _vm.form } })] : _vm._e(), !_vm.is_client ? [_vm.form.item_unit_types.length > 0 ? _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "table-responsive", staticStyle: { "margin": "3px" } }, [_c("h5", { staticClass: "separator-title" }, [_vm._v(" Lista de Precios "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Aplica para realizar compra/venta en presentacion de diferentes precios y/o cantidades", "effect": "dark", "placement": "top" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("table", { staticClass: "table" }, [_c("thead", { staticClass: "bg-light" }, [_c("tr", [_c("th", { staticClass: "text-center" }, [_vm._v("Unidad")]), _c("th", { staticClass: "text-center" }, [_vm._v(" Descripción ")]), _c("th", { staticClass: "text-center" }, [_vm._v("Factor")]), _c("th", { staticClass: "text-center" }, [_vm._v("Precios")])])]), _c("tbody", _vm._l(_vm.form.item_unit_types, function(row, index) {
+    return _c("tr", { key: index }, [_c("td", { staticClass: "text-center align-middle" }, [_vm._v(" " + _vm._s(row.unit_type_label || row.unit_type_id) + " ")]), _c("td", { staticClass: "text-center align-middle" }, [_vm._v(" " + _vm._s(row.description) + " ")]), _c("td", { staticClass: "text-center align-middle" }, [_vm._v(" " + _vm._s(row.quantity_unit) + " ")]), _c("td", { staticClass: "text-center align-middle" }, [row.prices && row.prices.length ? _c("div", { staticClass: "d-flex justify-content-center flex-wrap gap-1" }, _vm._l(row.prices, function(p) {
+      return _c("el-button", { directives: [{ name: "show", rawName: "v-show", value: p.is_active, expression: "p.is_active" }], key: p.id, attrs: { "size": "small", "type": _vm.isSelectedUnitPrice(row, p) ? "primary" : "default" }, on: { "click": function($event) {
+        $event.preventDefault();
+        return _vm.selectedPrice(row, p);
+      } } }, [_vm._v(_vm._s(p.label) + " - " + _vm._s(p.price))]);
+    }), 1) : _c("div", { staticClass: "text-muted" }, [_c("small", [_vm._v("Sin precios configurados")])])])]);
+  }), 0)])])]) : _vm._e(), _vm.requiredAttributes.length ? _c("div", { staticClass: "col-md-12 mt-2" }, [_c("el-alert", { attrs: { "type": _vm.inactiveRequiredAttributes.length ? "error" : "warning", "closable": false, "show-icon": "", "title": `El tipo de operación ${_vm.operationTypeId} exige atributos en cada producto (SUNAT)` } }, [_c("div", [_vm._v(' Complete en "Atributos": ' + _vm._s(_vm.requiredAttributes.map((row) => row.id).join(", ")) + ". ")]), _vm.inactiveRequiredAttributes.length ? _c("div", { staticClass: "mt-1" }, [_vm._v(" Desactivados en el catálogo: " + _vm._s(_vm.inactiveRequiredAttributes.map((row) => `${row.id} ${row.description}`).join("; ")) + ". "), _c("el-button", { staticClass: "ml-2", attrs: { "size": "mini", "type": "primary", "loading": _vm.activating_required_attributes }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.activateRequiredAttributes.apply(null, arguments);
+  } } }, [_vm._v("Activar atributos")])], 1) : _vm._e()])], 1) : _vm._e(), _vm.showDiscounts || _vm.requiredAttributes.length ? _c("div", { staticClass: "col-md-12 mt-2" }, [_c("el-collapse", { model: { value: _vm.activePanel, callback: function($$v) {
+    _vm.activePanel = $$v;
+  }, expression: "activePanel" } }, [_vm.showSpecialData ? _c("el-collapse-item", { attrs: { "name": "1", "title": "+ Agregar Descuentos/Cargos/Atributos especiales" } }, [!_vm.isCreditNote ? [_vm.discount_types.length > 0 ? _c("div", [_c("label", { staticClass: "control-label" }, [_vm._v(" Descuentos "), _c("a", { attrs: { "href": "#" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddDiscount.apply(null, arguments);
+  } } }, [_vm._v("[+ Agregar]")])]), _c("div", { staticClass: "table-overflow-x-auto" }, [_c("table", { staticClass: "table" }, [_c("thead", [_c("tr", [_c("th", { staticStyle: { "min-width": "145px" } }, [_vm._v("Tipo")]), _c("th", { staticStyle: { "min-width": "155px" } }, [_vm._v("Descripción")]), _c("th", { staticStyle: { "min-width": "145px" } }, [_vm._v("Porcentaje")]), _c("th", { staticStyle: { "min-width": "48px" } })])]), _c("tbody", _vm._l(_vm.form.discounts, function(row, index) {
+    return _c("tr", { key: index }, [_c("td", [_c("el-select", { on: { "change": function($event) {
+      return _vm.changeDiscountType(
+        index
+      );
+    } }, model: { value: row.discount_type_id, callback: function($$v) {
+      _vm.$set(row, "discount_type_id", $$v);
+    }, expression: "\n                                                                row.discount_type_id\n                                                            " } }, _vm._l(_vm.discount_types, function(option) {
+      return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } });
+    }), 1)], 1), _c("td", [_c("el-input", { model: { value: row.description, callback: function($$v) {
+      _vm.$set(row, "description", $$v);
+    }, expression: "\n                                                                row.description\n                                                            " } })], 1), _c("td", [row.is_amount ? [_c("el-input", { model: { value: row.amount, callback: function($$v) {
+      _vm.$set(row, "amount", $$v);
+    }, expression: "\n                                                                    row.amount\n                                                                " } })] : [_c("el-input", { model: { value: row.percentage, callback: function($$v) {
+      _vm.$set(row, "percentage", $$v);
+    }, expression: "\n                                                                    row.percentage\n                                                                " } })], _c("br"), _c("el-checkbox", { staticClass: "ml-1", on: { "change": function($event) {
+      return _vm.changeIsDiscountAmount(
+        index
+      );
+    } }, model: { value: row.is_amount, callback: function($$v) {
+      _vm.$set(row, "is_amount", $$v);
+    }, expression: "\n                                                                row.is_amount\n                                                            " } }, [_vm._v("Ingresar monto fijo ")])], 2), _c("td", [_c("button", { staticClass: "btn btn-transparent btn-trash", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickRemoveDiscount(index);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash text-danger", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "20", "height": "20", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  }), 0)])])]) : _vm._e()] : _vm._e(), _vm.charge_types.length > 0 ? _c("div", [_c("label", { staticClass: "control-label" }, [_vm._v(" Cargos "), _c("a", { attrs: { "href": "#" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddCharge.apply(null, arguments);
+  } } }, [_vm._v("[+ Agregar]")])]), _c("div", { staticClass: "table-overflow-x-auto" }, [_c("table", { staticClass: "table" }, [_c("thead", [_c("tr", [_c("th", { staticStyle: { "min-width": "145px" } }, [_vm._v("Tipo")]), _c("th", { staticStyle: { "min-width": "155px" } }, [_vm._v("Descripción")]), _c("th", { staticStyle: { "min-width": "145px" } }, [_vm._v("Porcentaje")]), _c("th", { staticStyle: { "min-width": "48px" } })])]), _c("tbody", _vm._l(_vm.form.charges, function(row, index) {
+    return _c("tr", { key: index }, [_c("td", [_c("el-select", { on: { "change": function($event) {
+      return _vm.changeChargeType(
+        index
+      );
+    } }, model: { value: row.charge_type_id, callback: function($$v) {
+      _vm.$set(row, "charge_type_id", $$v);
+    }, expression: "\n                                                                row.charge_type_id\n                                                            " } }, _vm._l(_vm.charge_types, function(option) {
+      return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } });
+    }), 1)], 1), _c("td", [_c("el-input", { model: { value: row.description, callback: function($$v) {
+      _vm.$set(row, "description", $$v);
+    }, expression: "\n                                                                row.description\n                                                            " } })], 1), _c("td", [_c("el-input", { model: { value: row.percentage, callback: function($$v) {
+      _vm.$set(row, "percentage", $$v);
+    }, expression: "\n                                                                row.percentage\n                                                            " } })], 1), _c("td", [_c("button", { staticClass: "btn btn-transparent btn-trash", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickRemoveCharge(
+        index
+      );
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash text-danger", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "20", "height": "20", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  }), 0)])])]) : _vm._e(), _vm.attribute_types.length > 0 ? _c("div", [_c("label", { staticClass: "control-label" }, [_vm._v(" Atributos "), _c("a", { attrs: { "href": "#" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddAttribute.apply(null, arguments);
+  } } }, [_vm._v("[+ Agregar]")])]), _c("div", { staticClass: "table-overflow-x-auto" }, [_c("table", { staticClass: "table" }, [_c("thead", [_c("tr", [_c("th", { staticStyle: { "min-width": "145px" } }, [_vm._v("Tipo")]), _c("th", { staticStyle: { "min-width": "155px" } }, [_vm._v("Descripción")]), _c("th", { staticStyle: { "min-width": "48px" } })])]), _c("tbody", _vm._l(_vm.form.attributes, function(row, index) {
+    return _c("tr", { key: index }, [_c("td", [_c("el-select", { attrs: { "filterable": "" }, on: { "change": function($event) {
+      return _vm.changeAttributeType(
+        index
+      );
+    } }, model: { value: row.attribute_type_id, callback: function($$v) {
+      _vm.$set(row, "attribute_type_id", $$v);
+    }, expression: "\n                                                                row.attribute_type_id\n                                                            " } }, _vm._l(_vm.attribute_types, function(option) {
+      return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } });
+    }), 1)], 1), _c("td", [_vm.attributeInput(row.attribute_type_id) === "date" ? _c("el-date-picker", { staticStyle: { "width": "100%" }, attrs: { "type": "date", "format": "dd/MM/yyyy", "value-format": "yyyy-MM-dd" }, on: { "change": function($event) {
+      return _vm.inputAttribute(index);
+    } }, model: { value: row.value, callback: function($$v) {
+      _vm.$set(row, "value", $$v);
+    }, expression: "row.value" } }) : _vm.attributeInput(row.attribute_type_id) === "number" ? _c("el-input-number", { staticStyle: { "width": "100%" }, attrs: { "min": 1, "precision": 0, "controls-position": "right" }, on: { "change": function($event) {
+      return _vm.inputAttribute(index);
+    } }, model: { value: row.value, callback: function($$v) {
+      _vm.$set(row, "value", $$v);
+    }, expression: "row.value" } }) : _c("el-input", { on: { "input": function($event) {
+      return _vm.inputAttribute(
+        index
+      );
+    } }, model: { value: row.value, callback: function($$v) {
+      _vm.$set(row, "value", $$v);
+    }, expression: "row.value" } })], 1), _c("td", { staticClass: "text-start", staticStyle: { "width": "5.7% !important" } }, [_c("button", { staticClass: "btn btn-transparent btn-trash", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickRemoveAttribute(
+        index
+      );
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash text-danger", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "20", "height": "20", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  }), 0)])])]) : _vm._e()], 2) : _vm._e()], 1)], 1) : _vm._e()] : _vm._e()], 2)])]), _c("item-form", { attrs: { "external": true, "showDialog": _vm.showDialogNewItem, "input_item": _vm.itemSearchTerm }, on: { "update:showDialog": function($event) {
+    _vm.showDialogNewItem = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogNewItem = $event;
+  } } }), _c("warehouses-detail", { attrs: { "isUpdateWarehouseId": _vm.isUpdateWarehouseId, "showDialog": _vm.showWarehousesDetail, "warehouses": _vm.warehousesDetail }, on: { "update:showDialog": function($event) {
+    _vm.showWarehousesDetail = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showWarehousesDetail = $event;
+  } } }), _c("history-sales-form", { attrs: { "showDialog": _vm.showDialogHistorySales, "item_id": _vm.history_item_id, "customer_id": this.customerId, "type": true }, on: { "update:showDialog": function($event) {
+    _vm.showDialogHistorySales = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogHistorySales = $event;
+  } } }), _c("lots-group", { attrs: { "lots-group": _vm.form.lots_group, "itemId": _vm.form.item_id, "quantity": _vm.form.quantity, "showDialog": _vm.showDialogLots }, on: { "update:showDialog": function($event) {
+    _vm.showDialogLots = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogLots = $event;
+  }, "addRowLotGroup": _vm.addRowLotGroup } }), _c("select-lots-form", { attrs: { "showDialog": _vm.showDialogSelectLots, "documentItemId": _vm.documentItem, "itemId": _vm.form.item_id, "lots": _vm.lots, "quantity": _vm.form.quantity, "inputSearch": _vm.input_search_by_serie, "documentId": _vm.documentId }, on: { "update:showDialog": function($event) {
+    _vm.showDialogSelectLots = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogSelectLots = $event;
+  }, "addRowSelectLot": _vm.addRowSelectLot } }), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cerrar")]), _vm.form.item_id ? _c("el-button", { staticClass: "add", attrs: { "native-type": "submit", "form": "dialog-form-" + _vm._uid, "type": "primary" } }, [_vm._v(" " + _vm._s(_vm.titleAction) + " ")]) : _vm._e()], 1)], 1);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const DocumentFormItem = __component__.exports;
+const item = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  default: DocumentFormItem
+}, Symbol.toStringTag, { value: "Module" }));
+export {
+  DocumentFormItem as D,
+  item as i,
+  validateItemsRequiredAttributes as v
+};

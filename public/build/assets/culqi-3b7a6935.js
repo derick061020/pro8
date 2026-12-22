@@ -1,4 +1,244 @@
-import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const f="",c={props:{form:{type:Object,required:!0},isTenant:{type:Boolean,default:!1},disabled:{type:Boolean,default:!1},endpointPrefix:{type:String,default:"/payment-gateway/culqi"}},created(){this.openedInWhatsApp=/WhatsApp/i.test(navigator.userAgent||""),this.loadScript(),this.loadConfiguration()},beforeDestroy(){this.clearLoadTimer()},data(){return{settings:{title:"Configuraci\xF3n de Culqi"},payment_methods:{tarjeta:!0,yape:!0,bancaMovil:!0,agente:!0},publicKey:null,scriptLoaded:!1,configLoaded:!1,scriptFailed:!1,loadTimedOut:!1,openedInWhatsApp:!1,loadTimer:null}},computed:{resource(){return this.endpointPrefix},isReady(){return this.scriptLoaded&&!!this.publicKey},blockReason(){return this.isReady?null:this.configLoaded&&!this.publicKey?"missing-key":this.openedInWhatsApp?"whatsapp":this.scriptFailed||this.loadTimedOut?"script":null},showSpinner(){return!this.isReady&&!this.blockReason},buttonLabel(){return this.isReady?"Pagar con Culqi":this.blockReason==="missing-key"?"Culqi no est\xE1 configurado":this.blockReason==="whatsapp"||this.blockReason==="script"?"Abre el link en el navegador":"Cargando..."},statusMessage(){return this.blockReason==="whatsapp"?"Abre este link en Chrome o Safari. El navegador de WhatsApp no carga el pago.":this.blockReason==="script"?"No se pudo cargar el pago. \xC1brelo en Chrome o Safari.":null},formattedAmount(){const s=Number(this.form.amount||0)/100;return`${this.form.currency==="USD"?"$":"S/"} ${s.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}`}},methods:{clearLoadTimer(){this.loadTimer&&(clearTimeout(this.loadTimer),this.loadTimer=null)},startLoadTimer(){this.clearLoadTimer(),this.loadTimer=setTimeout(()=>{this.scriptLoaded||(this.loadTimedOut=!0)},1e4)},markScriptReady(){this.scriptLoaded=!0,this.clearLoadTimer()},markScriptFailed(){this.scriptFailed=!0,this.clearLoadTimer()},loadScript(){if(window.CulqiCheckout){this.markScriptReady();return}const s=document.querySelector('script[src="https://js.culqi.com/checkout-js"]');if(s){s.addEventListener("load",()=>{this.markScriptReady()}),s.addEventListener("error",()=>{this.markScriptFailed()}),window.CulqiCheckout?this.markScriptReady():this.openedInWhatsApp||this.startLoadTimer();return}const e=document.createElement("script");e.src="https://js.culqi.com/checkout-js",e.async=!0,e.addEventListener("load",()=>{this.markScriptReady()}),e.addEventListener("error",()=>{this.markScriptFailed()}),document.head.appendChild(e),this.openedInWhatsApp||this.startLoadTimer()},submit(){if(!this.isReady||typeof CulqiCheckout>"u"){this.$message.warning("El procesador de pagos a\xFAn se est\xE1 cargando, espere un momento.");return}let s={settings:{title:this.form.description,currency:this.form.currency,amount:this.form.amount},client:{email:this.form.email},options:{modal:!0,paymentMethods:{tarjeta:!0,yape:!0,bancaMovil:!0,agente:!0},paymentMethodsSort:Object.keys({tarjeta:!0,yape:!0,bancaMovil:!0,agente:!0})},appearance:{menuType:"sidebar"}};const e=new CulqiCheckout(this.publicKey,s);e.culqi=()=>{if(e.token){this.form.email=e.token.email?e.token.email:this.form.email;const t=e.token.id;this.$http.post(`${this.resource}/charge?isTenant=${this.isTenant}`,{source_id:t,installments:this.form.installments,description:this.form.description,amount:this.form.amount,email:this.form.email,currency_code:this.form.currency}).then(a=>{var r,o;const i=a.data;this.$emit("submit",{status:((o=(r=i.result)==null?void 0:r.outcome)==null?void 0:o.type)||(i.paid?"venta_exitosa":null),customer:this.form._customer,data:i}),e.close()}).catch(a=>{var r,o;console.log(a);const i=(r=a.response)==null?void 0:r.data,n=i?.user_message||i?.merchant_message||"Error al procesar el pago. Intente nuevamente.";this.$emit("submit",{status:((o=i?.result)==null?void 0:o.type)||null,customer:this.form._customer,data:i||null}),e.close(),this.$message.error(n)})}else if(!e.order){const t=e.error,a=t?.user_message||t?.merchant_message||"Ocurri\xF3 un error en el proceso de pago.";this.$message.error(a)}},e.open()},showCulqiError(s){var e;(e=document.querySelector(".culqi-inline-error"))==null||e.remove();const t=document.createElement("div");t.className="culqi-inline-error",t.innerHTML=`
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const culqi_vue_vue_type_style_index_0_scoped_642e8635_lang = "";
+const _sfc_main = {
+  props: {
+    form: {
+      type: Object,
+      required: true
+    },
+    isTenant: {
+      type: Boolean,
+      default: false
+    },
+    disabled: {
+      type: Boolean,
+      default: false
+    },
+    endpointPrefix: {
+      type: String,
+      default: "/payment-gateway/culqi"
+    }
+  },
+  created() {
+    this.openedInWhatsApp = /WhatsApp/i.test(navigator.userAgent || "");
+    this.loadScript();
+    this.loadConfiguration();
+  },
+  beforeDestroy() {
+    this.clearLoadTimer();
+  },
+  data() {
+    return {
+      settings: {
+        title: "Configuración de Culqi"
+      },
+      payment_methods: {
+        tarjeta: true,
+        yape: true,
+        // billetera: true,
+        bancaMovil: true,
+        agente: true
+        // cuotealo: true,
+      },
+      publicKey: null,
+      scriptLoaded: false,
+      configLoaded: false,
+      scriptFailed: false,
+      loadTimedOut: false,
+      openedInWhatsApp: false,
+      loadTimer: null
+    };
+  },
+  computed: {
+    resource() {
+      return this.endpointPrefix;
+    },
+    isReady() {
+      return this.scriptLoaded && !!this.publicKey;
+    },
+    blockReason() {
+      if (this.isReady)
+        return null;
+      if (this.configLoaded && !this.publicKey)
+        return "missing-key";
+      if (this.openedInWhatsApp)
+        return "whatsapp";
+      if (this.scriptFailed || this.loadTimedOut)
+        return "script";
+      return null;
+    },
+    showSpinner() {
+      return !this.isReady && !this.blockReason;
+    },
+    buttonLabel() {
+      if (this.isReady)
+        return "Pagar con Culqi";
+      if (this.blockReason === "missing-key")
+        return "Culqi no está configurado";
+      if (this.blockReason === "whatsapp" || this.blockReason === "script")
+        return "Abre el link en el navegador";
+      return "Cargando...";
+    },
+    statusMessage() {
+      if (this.blockReason === "whatsapp") {
+        return "Abre este link en Chrome o Safari. El navegador de WhatsApp no carga el pago.";
+      }
+      if (this.blockReason === "script") {
+        return "No se pudo cargar el pago. Ábrelo en Chrome o Safari.";
+      }
+      return null;
+    },
+    formattedAmount() {
+      const amount = Number(this.form.amount || 0) / 100;
+      const symbol = this.form.currency === "USD" ? "$" : "S/";
+      return `${symbol} ${amount.toLocaleString("es-PE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })}`;
+    }
+  },
+  methods: {
+    clearLoadTimer() {
+      if (this.loadTimer) {
+        clearTimeout(this.loadTimer);
+        this.loadTimer = null;
+      }
+    },
+    startLoadTimer() {
+      this.clearLoadTimer();
+      this.loadTimer = setTimeout(() => {
+        if (!this.scriptLoaded)
+          this.loadTimedOut = true;
+      }, 1e4);
+    },
+    markScriptReady() {
+      this.scriptLoaded = true;
+      this.clearLoadTimer();
+    },
+    markScriptFailed() {
+      this.scriptFailed = true;
+      this.clearLoadTimer();
+    },
+    loadScript() {
+      if (window.CulqiCheckout) {
+        this.markScriptReady();
+        return;
+      }
+      const existing = document.querySelector('script[src="https://js.culqi.com/checkout-js"]');
+      if (existing) {
+        existing.addEventListener("load", () => {
+          this.markScriptReady();
+        });
+        existing.addEventListener("error", () => {
+          this.markScriptFailed();
+        });
+        if (window.CulqiCheckout)
+          this.markScriptReady();
+        else if (!this.openedInWhatsApp)
+          this.startLoadTimer();
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://js.culqi.com/checkout-js";
+      script.async = true;
+      script.addEventListener("load", () => {
+        this.markScriptReady();
+      });
+      script.addEventListener("error", () => {
+        this.markScriptFailed();
+      });
+      document.head.appendChild(script);
+      if (!this.openedInWhatsApp)
+        this.startLoadTimer();
+    },
+    submit() {
+      if (!this.isReady || typeof CulqiCheckout === "undefined") {
+        this.$message.warning("El procesador de pagos aún se está cargando, espere un momento.");
+        return;
+      }
+      let config = {
+        settings: {
+          title: this.form.description,
+          currency: this.form.currency,
+          amount: this.form.amount
+        },
+        client: {
+          email: this.form.email
+        },
+        options: {
+          modal: true,
+          // installments: true,
+          paymentMethods: {
+            tarjeta: true,
+            yape: true,
+            // billetera: true,
+            bancaMovil: true,
+            agente: true
+            // cuotealo: true,	
+          },
+          paymentMethodsSort: Object.keys({
+            tarjeta: true,
+            yape: true,
+            // billetera: true,
+            bancaMovil: true,
+            agente: true
+            // cuotealo: true,	
+          })
+        },
+        appearance: {
+          menuType: "sidebar"
+        }
+      };
+      const Culqi = new CulqiCheckout(this.publicKey, config);
+      Culqi.culqi = () => {
+        if (Culqi.token) {
+          this.form.email = Culqi.token.email ? Culqi.token.email : this.form.email;
+          const token = Culqi.token.id;
+          this.$http.post(`${this.resource}/charge?isTenant=${this.isTenant}`, {
+            source_id: token,
+            installments: this.form.installments,
+            description: this.form.description,
+            amount: this.form.amount,
+            email: this.form.email,
+            currency_code: this.form.currency
+          }).then((response) => {
+            var _a, _b;
+            const data = response.data;
+            this.$emit("submit", {
+              status: ((_b = (_a = data.result) == null ? void 0 : _a.outcome) == null ? void 0 : _b.type) || (data.paid ? "venta_exitosa" : null),
+              customer: this.form._customer,
+              data
+            });
+            Culqi.close();
+          }).catch((error) => {
+            var _a, _b;
+            console.log(error);
+            const data = (_a = error.response) == null ? void 0 : _a.data;
+            const msg = (data == null ? void 0 : data.user_message) || (data == null ? void 0 : data.merchant_message) || "Error al procesar el pago. Intente nuevamente.";
+            this.$emit("submit", {
+              status: ((_b = data == null ? void 0 : data.result) == null ? void 0 : _b.type) || null,
+              customer: this.form._customer,
+              data: data || null
+            });
+            Culqi.close();
+            this.$message.error(msg);
+          });
+        } else if (Culqi.order)
+          ;
+        else {
+          const culqiErr = Culqi.error;
+          const msg = (culqiErr == null ? void 0 : culqiErr.user_message) || (culqiErr == null ? void 0 : culqiErr.merchant_message) || "Ocurrió un error en el proceso de pago.";
+          this.$message.error(msg);
+        }
+      };
+      Culqi.open();
+    },
+    showCulqiError(msg) {
+      var _a;
+      (_a = document.querySelector(".culqi-inline-error")) == null ? void 0 : _a.remove();
+      const el = document.createElement("div");
+      el.className = "culqi-inline-error";
+      el.innerHTML = `
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                     style="flex-shrink:0;">
@@ -6,8 +246,9 @@ import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const f="",c={props:{f
                     <path d="M12 9v4m0 4h.01"/>
                     <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.871l-8.106 -13.534a1.914 1.914 0 0 0 -3.274 0z"/>
                 </svg>
-                <span>${s}</span>
-            `,t.style.cssText=`
+                <span>${msg}</span>
+            `;
+      el.style.cssText = `
                 position: fixed;
                 top: 50%;
                 left: 50%;
@@ -27,4 +268,42 @@ import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const f="",c={props:{f
                 align-items: center;
                 gap: 8px;
                 line-height: 1.4;
-            `,document.body.appendChild(t),setTimeout(()=>t.remove(),6e3)},loadConfiguration(){this.$http.get(`${this.resource}/record?isTenant=${this.isTenant}`).then(s=>{const e=s.data&&s.data.publickey_culqi,t=typeof e=="string"?e.trim():"";this.publicKey=t||null}).catch(()=>{this.publicKey=null}).then(()=>{this.configLoaded=!0})}}};var u=function(){var e=this,t=e._self._c;return t("div",{staticClass:"checkout-pay"},[t("button",{staticClass:"checkout-pay__btn checkout-pay__btn--culqi",attrs:{type:"button",disabled:e.disabled||!e.isReady},on:{click:function(a){return a.preventDefault(),e.submit.apply(null,arguments)}}},[t("span",{staticClass:"checkout-pay__label"},[e.showSpinner?t("span",{staticClass:"checkout-pay__spinner"}):e._e(),e._v(" "+e._s(e.buttonLabel)+" ")]),t("span",{staticClass:"checkout-pay__amount"},[e._v(e._s(e.formattedAmount))])]),e.statusMessage?t("p",{staticClass:"checkout-pay__notice"},[e._v(e._s(e.statusMessage))]):e._e()])},d=[],p=l(c,u,d,!1,null,"642e8635",null,null);const m=p.exports;export{m as default};
+            `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 6e3);
+    },
+    loadConfiguration() {
+      this.$http.get(`${this.resource}/record?isTenant=${this.isTenant}`).then((response) => {
+        const key = response.data && response.data.publickey_culqi;
+        const text = typeof key === "string" ? key.trim() : "";
+        this.publicKey = text || null;
+      }).catch(() => {
+        this.publicKey = null;
+      }).then(() => {
+        this.configLoaded = true;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "checkout-pay" }, [_c("button", { staticClass: "checkout-pay__btn checkout-pay__btn--culqi", attrs: { "type": "button", "disabled": _vm.disabled || !_vm.isReady }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("span", { staticClass: "checkout-pay__label" }, [_vm.showSpinner ? _c("span", { staticClass: "checkout-pay__spinner" }) : _vm._e(), _vm._v(" " + _vm._s(_vm.buttonLabel) + " ")]), _c("span", { staticClass: "checkout-pay__amount" }, [_vm._v(_vm._s(_vm.formattedAmount))])]), _vm.statusMessage ? _c("p", { staticClass: "checkout-pay__notice" }, [_vm._v(_vm._s(_vm.statusMessage))]) : _vm._e()]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "642e8635",
+  null,
+  null
+);
+const CheckoutCulqi = __component__.exports;
+export {
+  CheckoutCulqi as default
+};

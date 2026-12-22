@@ -1,1 +1,100 @@
-import{s as n}from"./search-debounce-e1e33ec1.js";import{q as i}from"./base-f17dfd72.js";import{n as c}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const l={mixins:[n],props:{resource:String},data(){return{search:{column:null,value:null},columns:[],records:[],pagination:{},loading_submit:!1}},created(){this.$eventHub.$on("reloadData",()=>{this.getRecords()})},async mounted(){await this.$http.get(`/${this.resource}/columns`).then(r=>{this.columns=r.data,this.search.column=_.head(Object.keys(this.columns))}),await this.getRecords()},methods:{customIndex(r){return this.pagination.per_page*(this.pagination.current_page-1)+r+1},getRecords(){return this.loading_submit=!0,this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then(r=>{this.records=r.data.data,this.pagination=r.data.meta,this.pagination.per_page=parseInt(r.data.meta.per_page)}).catch(r=>{}).then(()=>{this.loading_submit=!1})},getQueryParameters(){return i.stringify({page:this.pagination.current_page,limit:this.limit,...this.search})},changeClearInput(){this.search.value="",this.getRecords()},getSearch(){return this.search}}};var o=function(){var e=this,t=e._self._c;return t("div",{directives:[{name:"loading",rawName:"v-loading",value:e.loading_submit,expression:"loading_submit"}]},[t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-12 col-lg-12 col-xl-12"},[t("div",{staticClass:"row mx-0"},[t("div",{staticClass:"col-lg-6 col-md-6 col-sm-12 pb-2"},[t("div",{staticClass:"d-flex"},[t("div",{staticStyle:{width:"100px"}},[e._v(" Filtrar por: ")]),t("el-select",{attrs:{placeholder:"Seleccionar"},on:{change:e.changeClearInput},model:{value:e.search.column,callback:function(a){e.$set(e.search,"column",a)},expression:"search.column"}},e._l(e.columns,function(a,s){return t("el-option",{key:s,attrs:{value:s,label:a}})}),1)],1)]),t("div",{staticClass:"col-lg-6 col-md-6 col-sm-12 pb-2"},[e.search.column==="date_of_issue"||e.search.column==="date_of_due"||e.search.column==="date_of_payment"||e.search.column==="delivery_date"?[t("el-date-picker",{staticStyle:{width:"100%"},attrs:{type:"date",placeholder:"Buscar","value-format":"yyyy-MM-dd"},on:{change:e.getRecords},model:{value:e.search.value,callback:function(a){e.$set(e.search,"value",a)},expression:"search.value"}})]:[t("el-input",{staticStyle:{width:"100%"},attrs:{placeholder:"Buscar","prefix-icon":"el-icon-search"},on:{input:function(a){return e.searchDebounced("getRecords",a)}},model:{value:e.search.value,callback:function(a){e.$set(e.search,"value",a)},expression:"search.value"}})]],2)])]),t("div",{staticClass:"col-md-12"},[t("div",{staticClass:"table-responsive"},[t("table",{staticClass:"table"},[t("thead",[e._t("heading")],2),t("tbody",[e._l(e.records,function(a,s){return e._t("default",null,{row:a,index:e.customIndex(s)})})],2)]),t("div",[t("el-pagination",{attrs:{layout:"total, prev, pager, next",total:e.pagination.total,"current-page":e.pagination.current_page,"page-size":e.pagination.per_page},on:{"current-change":e.getRecords,"update:currentPage":function(a){return e.$set(e.pagination,"current_page",a)},"update:current-page":function(a){return e.$set(e.pagination,"current_page",a)}}})],1)])])])])},u=[],d=c(l,o,u,!1,null,null,null,null);const h=d.exports;export{h as D};
+import { s as searchDebounce } from "./search-debounce-e1e33ec1.js";
+import { q as queryString } from "./base-f17dfd72.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  mixins: [searchDebounce],
+  props: {
+    resource: String
+  },
+  data() {
+    return {
+      search: {
+        column: null,
+        value: null
+      },
+      columns: [],
+      records: [],
+      pagination: {},
+      loading_submit: false
+    };
+  },
+  created() {
+    this.$eventHub.$on("reloadData", () => {
+      this.getRecords();
+    });
+  },
+  async mounted() {
+    await this.$http.get(`/${this.resource}/columns`).then((response) => {
+      this.columns = response.data;
+      this.search.column = _.head(Object.keys(this.columns));
+    });
+    await this.getRecords();
+  },
+  methods: {
+    customIndex(index) {
+      return this.pagination.per_page * (this.pagination.current_page - 1) + index + 1;
+    },
+    getRecords() {
+      this.loading_submit = true;
+      return this.$http.get(`/${this.resource}/records?${this.getQueryParameters()}`).then((response) => {
+        this.records = response.data.data;
+        this.pagination = response.data.meta;
+        this.pagination.per_page = parseInt(
+          response.data.meta.per_page
+        );
+      }).catch((error) => {
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    getQueryParameters() {
+      return queryString.stringify({
+        page: this.pagination.current_page,
+        limit: this.limit,
+        ...this.search
+      });
+    },
+    changeClearInput() {
+      this.search.value = "";
+      this.getRecords();
+    },
+    getSearch() {
+      return this.search;
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading_submit, expression: "loading_submit" }] }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12 col-lg-12 col-xl-12" }, [_c("div", { staticClass: "row mx-0" }, [_c("div", { staticClass: "col-lg-6 col-md-6 col-sm-12 pb-2" }, [_c("div", { staticClass: "d-flex" }, [_c("div", { staticStyle: { "width": "100px" } }, [_vm._v(" Filtrar por: ")]), _c("el-select", { attrs: { "placeholder": "Seleccionar" }, on: { "change": _vm.changeClearInput }, model: { value: _vm.search.column, callback: function($$v) {
+    _vm.$set(_vm.search, "column", $$v);
+  }, expression: "search.column" } }, _vm._l(_vm.columns, function(label, key) {
+    return _c("el-option", { key, attrs: { "value": key, "label": label } });
+  }), 1)], 1)]), _c("div", { staticClass: "col-lg-6 col-md-6 col-sm-12 pb-2" }, [_vm.search.column === "date_of_issue" || _vm.search.column === "date_of_due" || _vm.search.column === "date_of_payment" || _vm.search.column === "delivery_date" ? [_c("el-date-picker", { staticStyle: { "width": "100%" }, attrs: { "type": "date", "placeholder": "Buscar", "value-format": "yyyy-MM-dd" }, on: { "change": _vm.getRecords }, model: { value: _vm.search.value, callback: function($$v) {
+    _vm.$set(_vm.search, "value", $$v);
+  }, expression: "search.value" } })] : [_c("el-input", { staticStyle: { "width": "100%" }, attrs: { "placeholder": "Buscar", "prefix-icon": "el-icon-search" }, on: { "input": function($event) {
+    return _vm.searchDebounced("getRecords", $event);
+  } }, model: { value: _vm.search.value, callback: function($$v) {
+    _vm.$set(_vm.search, "value", $$v);
+  }, expression: "search.value" } })]], 2)])]), _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_c("thead", [_vm._t("heading")], 2), _c("tbody", [_vm._l(_vm.records, function(row, index) {
+    return _vm._t("default", null, { "row": row, "index": _vm.customIndex(index) });
+  })], 2)]), _c("div", [_c("el-pagination", { attrs: { "layout": "total, prev, pager, next", "total": _vm.pagination.total, "current-page": _vm.pagination.current_page, "page-size": _vm.pagination.per_page }, on: { "current-change": _vm.getRecords, "update:currentPage": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  }, "update:current-page": function($event) {
+    return _vm.$set(_vm.pagination, "current_page", $event);
+  } } })], 1)])])])]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const DataTable = __component__.exports;
+export {
+  DataTable as D
+};

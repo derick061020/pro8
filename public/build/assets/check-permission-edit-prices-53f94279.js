@@ -1,1 +1,14 @@
-const t={computed:{},methods:{hasPermissionEditItemPrices(r){return r!=null&&r!=null?r:!0}}};export{t as c};
+const checkPermissionEditPrices = {
+  computed: {},
+  methods: {
+    hasPermissionEditItemPrices(permission_edit_item_prices) {
+      if (permission_edit_item_prices != null && permission_edit_item_prices != void 0) {
+        return permission_edit_item_prices;
+      }
+      return true;
+    }
+  }
+};
+export {
+  checkPermissionEditPrices as c
+};

@@ -1,1 +1,118 @@
-import{c as f,a as u,d as l,b as g,e as M,p as O,o as k,f as A,g as F,h as $}from"./payment-destinations-65fab7a6.js";function b(e){return e.form&&e.form.currency_type_id?e.form.currency_type_id:e.document&&e.document.currency_type_id?e.document.currency_type_id:null}function P(e){return e.form&&Array.isArray(e.form.payments)?e.form.payments:Array.isArray(e.records)?e.records.filter(i=>!i.id):[]}function _({methods_key:e,list_fn:i,rows_fn:d,locked_fn:y,after_fn:s,default_fn:c,list_name:h,locked_name:m,init_name:p}){return{computed:{payment_currency_type_id(){return b(this)},[e](){return i(this.payment_method_types,this.payment_destinations,this.payment_currency_type_id)}},watch:{payment_currency_type_id(){this.refreshPaymentAccounts(P(this))}},methods:{paymentMethodOf(t){return(this.payment_method_types||[]).find(n=>n.id===t.payment_method_type_id)},[h](t){return d(this.payment_destinations,this.paymentMethodOf(t),this.payment_currency_type_id)},[m](t){return y(this.paymentMethodOf(t))},onPaymentMethodChange(t){const n=s(t.payment_destination_id,this.payment_destinations,this.paymentMethodOf(t),t.payment_destination_chosen===!0,this.payment_currency_type_id);this.$set(t,"payment_destination_id",n),this.$set(t,"payment_destination_chosen",!1)},onPaymentDestinationChange(t){this.$set(t,"payment_destination_chosen",!0)},refreshPaymentAccounts(t){(t||[]).forEach(n=>{const a=n.payment_destination_id,o=n.payment_destination_chosen===!0,r=s(a,this.payment_destinations,this.paymentMethodOf(n),o,this.payment_currency_type_id);this.$set(n,"payment_destination_id",r),o&&r===a||this.$set(n,"payment_destination_chosen",!1)})},[p](t){return this.$set(t,"payment_destination_id",c(this.payment_destinations,this.paymentMethodOf(t),this.payment_currency_type_id)),this.$set(t,"payment_destination_chosen",!1),t}}}}const R=_({methods_key:"collectable_payment_methods",list_fn:f,rows_fn:u,locked_fn:l,after_fn:g,default_fn:M,list_name:"destinationsForRow",locked_name:"destinationLockedForRow",init_name:"initPaymentDestination"}),x=_({methods_key:"payable_payment_methods",list_fn:O,rows_fn:k,locked_fn:A,after_fn:F,default_fn:$,list_name:"originsForRow",locked_name:"originLockedForRow",init_name:"initPaymentOrigin"});export{R as a,x as p};
+import { c as collectableMethods, a as destinationsFor, d as destinationIsLocked, b as destinationAfterMethodChange, e as defaultDestinationFor, p as payableMethods, o as originsFor, f as originIsLocked, g as originAfterMethodChange, h as defaultOriginFor } from "./payment-destinations-65fab7a6.js";
+function currencyOf(vm) {
+  if (vm.form && vm.form.currency_type_id)
+    return vm.form.currency_type_id;
+  if (vm.document && vm.document.currency_type_id)
+    return vm.document.currency_type_id;
+  return null;
+}
+function editableRowsOf(vm) {
+  if (vm.form && Array.isArray(vm.form.payments))
+    return vm.form.payments;
+  if (Array.isArray(vm.records))
+    return vm.records.filter((row) => !row.id);
+  return [];
+}
+function sideMixin({ methods_key, list_fn, rows_fn, locked_fn, after_fn, default_fn, list_name, locked_name, init_name }) {
+  return {
+    computed: {
+      payment_currency_type_id() {
+        return currencyOf(this);
+      },
+      [methods_key]() {
+        return list_fn(this.payment_method_types, this.payment_destinations, this.payment_currency_type_id);
+      }
+    },
+    watch: {
+      // Cada cuenta recibe solo su moneda: al cambiar la moneda, un
+      // destino en soles deja de valer para un cobro en dólares.
+      payment_currency_type_id() {
+        this.refreshPaymentAccounts(editableRowsOf(this));
+      }
+    },
+    methods: {
+      paymentMethodOf(row) {
+        return (this.payment_method_types || []).find((method) => method.id === row.payment_method_type_id);
+      },
+      [list_name](row) {
+        return rows_fn(this.payment_destinations, this.paymentMethodOf(row), this.payment_currency_type_id);
+      },
+      /**
+       * Con cuenta fija no se ofrece elegir otra: ver una lista de cuentas
+       * que no corresponden solo genera dudas.
+       */
+      [locked_name](row) {
+        return locked_fn(this.paymentMethodOf(row));
+      },
+      /** La cuenta sigue al método, no al revés. */
+      onPaymentMethodChange(row) {
+        const next = after_fn(
+          row.payment_destination_id,
+          this.payment_destinations,
+          this.paymentMethodOf(row),
+          row.payment_destination_chosen === true,
+          this.payment_currency_type_id
+        );
+        this.$set(row, "payment_destination_id", next);
+        this.$set(row, "payment_destination_chosen", false);
+      },
+      /** El usuario eligió a mano: a partir de aquí su elección se respeta. */
+      onPaymentDestinationChange(row) {
+        this.$set(row, "payment_destination_chosen", true);
+      },
+      refreshPaymentAccounts(rows) {
+        (rows || []).forEach((row) => {
+          const previous = row.payment_destination_id;
+          const chosen = row.payment_destination_chosen === true;
+          const next = after_fn(
+            previous,
+            this.payment_destinations,
+            this.paymentMethodOf(row),
+            chosen,
+            this.payment_currency_type_id
+          );
+          this.$set(row, "payment_destination_id", next);
+          if (!(chosen && next === previous)) {
+            this.$set(row, "payment_destination_chosen", false);
+          }
+        });
+      },
+      /** Cuenta de arranque de una fila recién creada. */
+      [init_name](row) {
+        this.$set(
+          row,
+          "payment_destination_id",
+          default_fn(this.payment_destinations, this.paymentMethodOf(row), this.payment_currency_type_id)
+        );
+        this.$set(row, "payment_destination_chosen", false);
+        return row;
+      }
+    }
+  };
+}
+const paymentDestinations = sideMixin({
+  methods_key: "collectable_payment_methods",
+  list_fn: collectableMethods,
+  rows_fn: destinationsFor,
+  locked_fn: destinationIsLocked,
+  after_fn: destinationAfterMethodChange,
+  default_fn: defaultDestinationFor,
+  list_name: "destinationsForRow",
+  locked_name: "destinationLockedForRow",
+  init_name: "initPaymentDestination"
+});
+const paymentOrigins = sideMixin({
+  methods_key: "payable_payment_methods",
+  list_fn: payableMethods,
+  rows_fn: originsFor,
+  locked_fn: originIsLocked,
+  after_fn: originAfterMethodChange,
+  default_fn: defaultOriginFor,
+  list_name: "originsForRow",
+  locked_name: "originLockedForRow",
+  init_name: "initPaymentOrigin"
+});
+export {
+  paymentDestinations as a,
+  paymentOrigins as p
+};

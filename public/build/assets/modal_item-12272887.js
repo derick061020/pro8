@@ -1,1 +1,36 @@
-function l(o){let r="";return o!==void 0&&o.full_description!==void 0&&(r+=o.full_description),r}function n(o){let r="";return o!==void 0&&o.warehouse_description!==void 0&&o.warehouse_description!==null&&(r+="Almacen: "+o.warehouse_description+"<br>"),o!==void 0&&o.brand!==void 0&&o.brand!==null&&o.brand.length>0&&(r+="Marca: "+o.brand+"<br>"),o!==void 0&&o.category!==void 0&&o.category!==null&&o.category.length>0&&(r+="Categor\xEDa: "+o.category+"<br>"),o!==void 0&&o.stock!==void 0&&o.stock!==null&&(r+="Stock: "+o.stock+"<br>"),o!==void 0&&o.currency_type_symbol!==void 0&&o.currency_type_symbol!==null&&o.sale_unit_price!==void 0&&o.sale_unit_price!==null&&(r+="Precio: "+o.currency_type_symbol+" "+o.sale_unit_price+"<br>"),o!==void 0&&o.lots_group!==void 0&&o.lots_group.length>0&&(r+="Lotes: "+o.lots_group.length+" lotes <br>"),o!==void 0&&o.date_of_due!==void 0&&o.date_of_due!==null&&(r+="Fecha de vencimiento: "+o.date_of_due+"<br>"),r}export{n as I,l as a};
+function ItemOptionDescription(item) {
+  let data = "";
+  if (item !== void 0 && item.full_description !== void 0) {
+    data += item.full_description;
+  }
+  return data;
+}
+function ItemSlotTooltip(item) {
+  let data = "";
+  if (item !== void 0 && item.warehouse_description !== void 0 && item.warehouse_description !== null) {
+    data += "Almacen: " + item.warehouse_description + "<br>";
+  }
+  if (item !== void 0 && item.brand !== void 0 && item.brand !== null && item.brand.length > 0) {
+    data += "Marca: " + item.brand + "<br>";
+  }
+  if (item !== void 0 && item.category !== void 0 && item.category !== null && item.category.length > 0) {
+    data += "Categoría: " + item.category + "<br>";
+  }
+  if (item !== void 0 && item.stock !== void 0 && item.stock !== null) {
+    data += "Stock: " + item.stock + "<br>";
+  }
+  if (item !== void 0 && item.currency_type_symbol !== void 0 && item.currency_type_symbol !== null && item.sale_unit_price !== void 0 && item.sale_unit_price !== null) {
+    data += "Precio: " + item.currency_type_symbol + " " + item.sale_unit_price + "<br>";
+  }
+  if (item !== void 0 && item.lots_group !== void 0 && item.lots_group.length > 0) {
+    data += "Lotes: " + item.lots_group.length + " lotes <br>";
+  }
+  if (item !== void 0 && item.date_of_due !== void 0 && item.date_of_due !== null) {
+    data += "Fecha de vencimiento: " + item.date_of_due + "<br>";
+  }
+  return data;
+}
+export {
+  ItemSlotTooltip as I,
+  ItemOptionDescription as a
+};

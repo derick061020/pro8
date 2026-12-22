@@ -1,1 +1,165 @@
-import{a as i}from"./payment-destinations-2d4c05f4.js";import{m as r,a as o}from"./vue-clipboard-4d1accef.js";import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./payment-destinations-65fab7a6.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";import"./index-9013fab9.js";const C="",n={props:["configuration","establishments"],components:{},computed:{...r(["config","mi_tienda_pe"])},mixins:[i],data(){return{series_order:[],series_document_ft:[],series_document_bt:[],payment_destinations:[],currency_types:[],headers:headers_token,showDialogTermsCondition:!1,showDialogTermsConditionSales:!1,showDialogAllowanceCharge:!1,loading_submit:!1,resource:"mi_tienda_pe",errors:{},form:{finances:{},visual:{},dispatches_address_text:!1},affectation_igv_types:[],placeholder:"",activeName:"first"}},created(){this.$store.commit("setConfiguration",this.configuration),this.loadConfiguration(),this.form=this.mi_tienda_pe,this.getData(),this.form=this.mi_tienda_pe},mounted(){this.initForm()},methods:{...o(["loadConfiguration"]),initForm(){this.errors={},this.form=this.mi_tienda_pe},submit(){this.loading_submit=!0,this.$http.post(`/${this.resource}/save`,this.form).then(a=>{let e=a.data;e.success?this.$message.success(e.message):e.configurationMiTienda!==void 0?(this.$message.success("Se han guardado los datos"),this.$store.commit("setMiTiendaPe",e.configurationMiTienda)):this.$message.error(e.message)}).catch(a=>{a.response.status===422?this.errors=a.response.data.errors:console.log(a)}).finally(()=>{this.loading_submit=!1})},getData(){this.$http.post(`/${this.resource}/getdata`).then(a=>{let e=a.data;this.$store.commit("setMiTiendaPe",e.configurationMiTienda),this.form=this.mi_tienda_pe,e=e.data,this.series_order=e.series_order,this.series_document_ft=e.series_document_ft,this.series_document_bt=e.series_document_bt,this.payment_destinations=e.payment_destinations,this.currency_types=e.currency_types,this.form=this.mi_tienda_pe})},getSeries(){this.$http.post(`/${this.resource}`,this.form).then(a=>{let e=a.data.data;this.series_order=e.series_order,this.series_document_ft=e.series_document_ft,this.series_document_bt=e.series_document_bt,this.payment_destinations=e.payment_destinations,this.currency_types=e.currency_types})}}};var c=function(){var e=this,t=e._self._c;return t("div",[e._m(0),[t("el-tabs",{staticClass:"rounded",attrs:{type:"border-card"},model:{value:e.activeName,callback:function(s){e.activeName=s},expression:"activeName"}},[t("el-tab-pane",{staticClass:"mb-3",attrs:{name:"first"}},[t("span",{staticClass:"hola",attrs:{slot:"label"},slot:"label"},[e._v("Pedidos")]),t("div",{staticClass:"row mx-0"},[t("div",{staticClass:"col-12 text-muted"},[e._v(" Al importar los pedidos, se ajustara por defecto los siguientes elementos ")]),t("div",{staticClass:"col-md-6 mt-4"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.establishment_id}},[t("label",{staticClass:"control-label"},[e._v("Sucursal")]),t("el-select",{attrs:{filterable:""},on:{change:e.getSeries},model:{value:e.form.establishment_id,callback:function(s){e.$set(e.form,"establishment_id",s)},expression:"form.establishment_id"}},e._l(e.establishments,function(s){return t("el-option",{key:s.id,attrs:{label:s.name,value:s.id}})}),1),e.errors.establishment_id?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.establishment_id[0])}}):e._e()],1)]),t("div",{staticClass:"col-md-6 mt-4"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.series_id}},[t("label",{staticClass:"control-label"},[e._v(" Serie para Factura ")]),t("el-select",{attrs:{clearable:"",filterable:""},model:{value:e.form.series_document_ft_id,callback:function(s){e.$set(e.form,"series_document_ft_id",s)},expression:"form.series_document_ft_id"}},e._l(e.series_document_ft,function(s){return t("el-option",{key:s.id,attrs:{label:s.number,value:s.id}})}),1),e.errors.series_id?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.series_id[0])}}):e._e()],1)]),t("div",{staticClass:"col-md-6 mt-4"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.series_id}},[t("label",{staticClass:"control-label"},[e._v(" Serie para Boleta ")]),t("el-select",{attrs:{clearable:"",filterable:""},model:{value:e.form.series_document_bt_id,callback:function(s){e.$set(e.form,"series_document_bt_id",s)},expression:"form.series_document_bt_id"}},e._l(e.series_document_bt,function(s){return t("el-option",{key:s.id,attrs:{label:s.number,value:s.id}})}),1),e.errors.series_id?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.series_id[0])}}):e._e()],1)]),t("div",{staticClass:"col-md-6 mt-4"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.series_id}},[t("label",{staticClass:"control-label"},[e._v(" Destino de pago ")]),t("el-select",{attrs:{clearable:"",filterable:"",disabled:e.destinationLockedForRow(e.form)},on:{change:function(s){return e.onPaymentDestinationChange(e.form)}},model:{value:e.form.payment_destination_id,callback:function(s){e.$set(e.form,"payment_destination_id",s)},expression:"form.payment_destination_id"}},e._l(e.destinationsForRow(e.form),function(s){return t("el-option",{key:s.id,attrs:{label:s.description,value:s.id}})}),1),e.errors.series_id?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.series_id[0])}}):e._e()],1)]),t("div",{staticClass:"col-md-6 mt-4"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.series_id}},[t("label",{staticClass:"control-label"},[e._v(" Moneda por defecto ")]),t("el-select",{attrs:{clearable:"",filterable:""},model:{value:e.form.currency_type_id,callback:function(s){e.$set(e.form,"currency_type_id",s)},expression:"form.currency_type_id"}},e._l(e.currency_types,function(s){return t("el-option",{key:s.id,attrs:{label:s.description,value:s.id}})}),1),e.errors.series_id?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.series_id[0])}}):e._e()],1)]),t("div",{staticClass:"col-md-6 mt-4"},[t("label",{staticClass:"control-label"},[e._v(" \xBFGenerar automaticamente las Boleta/Factura? "),t("el-tooltip",{staticClass:"item",attrs:{content:"Si esta activado, se generar\xE1 automaticamente el documento",effect:"dark",placement:"top-start"}},[t("i",{staticClass:"fa fa-info-circle"})])],1),t("div",{staticClass:"form-group",class:{"has-danger":e.errors.autogenerate}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},model:{value:e.form.autogenerate,callback:function(s){e.$set(e.form,"autogenerate",s)},expression:"form.autogenerate"}}),e.errors.autogenerate?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.autogenerate[0])}}):e._e()],1)]),t("div",{staticClass:"col-12 form-actions text-end mt-4"},[t("el-button",{attrs:{loading:e.loading_submit,type:"primary"},on:{click:function(s){return s.preventDefault(),e.submit.apply(null,arguments)}}},[e._v("Guardar ")])],1)])])],1)]],2)},d=[function(){var a=this,e=a._self._c;return e("div",{staticClass:"page-header pe-0"},[e("h2",[e("a",{attrs:{href:"#"}},[e("i",{staticClass:"fas fa-cogs"})])]),e("ol",{staticClass:"breadcrumbs"},[e("li",{staticClass:"active"},[e("span",[a._v("Configuraci\xF3n")])]),e("li",[e("span",{staticClass:"text-muted"},[a._v("Avanzado")])]),e("li",[e("span",{staticClass:"text-muted"},[a._v("MiTienda.Pe")])])])])}],m=l(n,c,d,!1,null,null,null,null);const _=m.exports;export{_ as default};
+import { a as paymentDestinations } from "./payment-destinations-2d4c05f4.js";
+import { m as mapState, a as mapActions } from "./vue-clipboard-4d1accef.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./payment-destinations-65fab7a6.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+import "./index-9013fab9.js";
+const form_vue_vue_type_style_index_0_lang = "";
+const _sfc_main = {
+  props: [
+    "configuration",
+    "establishments"
+  ],
+  components: {},
+  computed: {
+    ...mapState([
+      "config",
+      "mi_tienda_pe"
+    ])
+  },
+  mixins: [paymentDestinations],
+  data() {
+    return {
+      // establishments:[],
+      series_order: [],
+      series_document_ft: [],
+      series_document_bt: [],
+      payment_destinations: [],
+      currency_types: [],
+      headers: headers_token,
+      showDialogTermsCondition: false,
+      showDialogTermsConditionSales: false,
+      showDialogAllowanceCharge: false,
+      loading_submit: false,
+      resource: "mi_tienda_pe",
+      errors: {},
+      form: {
+        finances: {},
+        visual: {},
+        dispatches_address_text: false
+      },
+      affectation_igv_types: [],
+      placeholder: "",
+      activeName: "first"
+    };
+  },
+  created() {
+    this.$store.commit("setConfiguration", this.configuration);
+    this.loadConfiguration();
+    this.form = this.mi_tienda_pe;
+    this.getData();
+    this.form = this.mi_tienda_pe;
+  },
+  mounted() {
+    this.initForm();
+  },
+  methods: {
+    ...mapActions([
+      "loadConfiguration"
+    ]),
+    initForm() {
+      this.errors = {};
+      this.form = this.mi_tienda_pe;
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}/save`, this.form).then((response) => {
+        let data = response.data;
+        if (data.success) {
+          this.$message.success(data.message);
+        } else {
+          if (data.configurationMiTienda !== void 0) {
+            this.$message.success("Se han guardado los datos");
+            this.$store.commit("setMiTiendaPe", data.configurationMiTienda);
+          } else {
+            this.$message.error(data.message);
+          }
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      }).finally(() => {
+        this.loading_submit = false;
+      });
+    },
+    getData() {
+      this.$http.post(`/${this.resource}/getdata`).then((response) => {
+        let data = response.data;
+        this.$store.commit("setMiTiendaPe", data.configurationMiTienda);
+        this.form = this.mi_tienda_pe;
+        data = data.data;
+        this.series_order = data.series_order;
+        this.series_document_ft = data.series_document_ft;
+        this.series_document_bt = data.series_document_bt;
+        this.payment_destinations = data.payment_destinations;
+        this.currency_types = data.currency_types;
+        this.form = this.mi_tienda_pe;
+      });
+    },
+    getSeries() {
+      this.$http.post(`/${this.resource}`, this.form).then((response) => {
+        let data = response.data.data;
+        this.series_order = data.series_order;
+        this.series_document_ft = data.series_document_ft;
+        this.series_document_bt = data.series_document_bt;
+        this.payment_destinations = data.payment_destinations;
+        this.currency_types = data.currency_types;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_vm._m(0), [_c("el-tabs", { staticClass: "rounded", attrs: { "type": "border-card" }, model: { value: _vm.activeName, callback: function($$v) {
+    _vm.activeName = $$v;
+  }, expression: "activeName" } }, [_c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "first" } }, [_c("span", { staticClass: "hola", attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Pedidos")]), _c("div", { staticClass: "row mx-0" }, [_c("div", { staticClass: "col-12 text-muted" }, [_vm._v(" Al importar los pedidos, se ajustara por defecto los siguientes elementos ")]), _c("div", { staticClass: "col-md-6 mt-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.establishment_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Sucursal")]), _c("el-select", { attrs: { "filterable": "" }, on: { "change": _vm.getSeries }, model: { value: _vm.form.establishment_id, callback: function($$v) {
+    _vm.$set(_vm.form, "establishment_id", $$v);
+  }, expression: "form.establishment_id" } }, _vm._l(_vm.establishments, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.name, "value": option.id } });
+  }), 1), _vm.errors.establishment_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.establishment_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6 mt-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.series_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Serie para Factura ")]), _c("el-select", { attrs: { "clearable": "", "filterable": "" }, model: { value: _vm.form.series_document_ft_id, callback: function($$v) {
+    _vm.$set(_vm.form, "series_document_ft_id", $$v);
+  }, expression: "form.series_document_ft_id" } }, _vm._l(_vm.series_document_ft, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.number, "value": option.id } });
+  }), 1), _vm.errors.series_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.series_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6 mt-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.series_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Serie para Boleta ")]), _c("el-select", { attrs: { "clearable": "", "filterable": "" }, model: { value: _vm.form.series_document_bt_id, callback: function($$v) {
+    _vm.$set(_vm.form, "series_document_bt_id", $$v);
+  }, expression: "form.series_document_bt_id" } }, _vm._l(_vm.series_document_bt, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.number, "value": option.id } });
+  }), 1), _vm.errors.series_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.series_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6 mt-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.series_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Destino de pago ")]), _c("el-select", { attrs: { "clearable": "", "filterable": "", "disabled": _vm.destinationLockedForRow(_vm.form) }, on: { "change": function($event) {
+    return _vm.onPaymentDestinationChange(_vm.form);
+  } }, model: { value: _vm.form.payment_destination_id, callback: function($$v) {
+    _vm.$set(_vm.form, "payment_destination_id", $$v);
+  }, expression: "form.payment_destination_id" } }, _vm._l(_vm.destinationsForRow(_vm.form), function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } });
+  }), 1), _vm.errors.series_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.series_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6 mt-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.series_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Moneda por defecto ")]), _c("el-select", { attrs: { "clearable": "", "filterable": "" }, model: { value: _vm.form.currency_type_id, callback: function($$v) {
+    _vm.$set(_vm.form, "currency_type_id", $$v);
+  }, expression: "form.currency_type_id" } }, _vm._l(_vm.currency_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } });
+  }), 1), _vm.errors.series_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.series_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6 mt-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" ¿Generar automaticamente las Boleta/Factura? "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Si esta activado, se generará automaticamente el documento", "effect": "dark", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.autogenerate } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, model: { value: _vm.form.autogenerate, callback: function($$v) {
+    _vm.$set(_vm.form, "autogenerate", $$v);
+  }, expression: "form.autogenerate" } }), _vm.errors.autogenerate ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.autogenerate[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-12 form-actions text-end mt-4" }, [_c("el-button", { attrs: { "loading": _vm.loading_submit, "type": "primary" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_vm._v("Guardar ")])], 1)])])], 1)]], 2);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "#" } }, [_c("i", { staticClass: "fas fa-cogs" })])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Configuración")])]), _c("li", [_c("span", { staticClass: "text-muted" }, [_vm._v("Avanzado")])]), _c("li", [_c("span", { staticClass: "text-muted" }, [_vm._v("MiTienda.Pe")])])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const form = __component__.exports;
+export {
+  form as default
+};

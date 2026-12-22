@@ -1,1 +1,114 @@
-import{n as a}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const o={name:"DispatchTransportForm",props:["showDialog","recordId","external"],data(){return{loading_submit:!1,titleDialog:null,resource:"transports",errors:{},form:{}}},created(){this.initForm()},methods:{initForm(){this.errors={},this.form={id:null,plate_number:null,model:null,brand:null,is_default:!1,is_active:!0}},searchPlate(s){s&&(s.plate_number&&(this.form.plate_number=s.plate_number),s.brand&&(this.form.brand=s.brand),s.model&&(this.form.model=s.model))},async create(){this.initForm(),this.titleDialog=this.recordId?"Editar Veh\xEDculo":"Nuevo Veh\xEDculo",this.recordId&&await this.$http.get(`/${this.resource}/record/${this.recordId}`).then(s=>{this.form=s.data.data})},async submit(){if(this.form.tuc&&(this.form.tuc=this.form.tuc.toUpperCase(),this.form.tuc.length<10||this.form.tuc.length>15))return this.$message.error("Certificado de habilitaci\xF3n vehicular debe ser alfanum\xE9rico de 10 a 15  caracteres");this.loading_submit=!0,await this.$http.post(`/${this.resource}`,this.form).then(s=>{s.data.success?(this.$message.success(s.data.message),this.$emit("success",s.data.id),this.close()):this.$message.error(s.data.message)}).catch(s=>{s.response.status===422?this.errors=s.response.data:console.log(s)}).then(()=>{this.loading_submit=!1})},close(){this.$emit("update:showDialog",!1)}}};var l=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{"close-on-click-modal":!1,title:t.titleDialog,visible:t.showDialog,"append-to-body":""},on:{close:t.close,open:t.create}},[e("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(r){return r.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.plate_number}},[e("label",{staticClass:"control-label"},[t._v("Nro. de Placa "),e("span",{staticClass:"text-danger"},[t._v("*")])]),e("x-input-service",{attrs:{service_type:"placa",dusk:"name"},on:{search:t.searchPlate},model:{value:t.form.plate_number,callback:function(r){t.$set(t.form,"plate_number",r)},expression:"form.plate_number"}}),t.errors.plate_number?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.plate_number[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.model}},[e("label",{staticClass:"control-label"},[t._v("Modelo")]),e("el-input",{model:{value:t.form.model,callback:function(r){t.$set(t.form,"model",r)},expression:"form.model"}}),t.errors.model?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.model[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.brand}},[e("label",{staticClass:"control-label"},[t._v("Marca")]),e("el-input",{model:{value:t.form.brand,callback:function(r){t.$set(t.form,"brand",r)},expression:"form.brand"}}),t.errors.brand?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.brand[0])}}):t._e()],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",staticStyle:{"margin-top":"32px"}},[e("el-switch",{attrs:{"active-text":"Predeterminado","inactive-text":""},model:{value:t.form.is_default,callback:function(r){t.$set(t.form,"is_default",r)},expression:"form.is_default"}})],1)]),e("div",{staticClass:"col-md-6"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.tuc}},[e("label",{staticClass:"control-label"},[t._v("Certificado de habilitaci\xF3n vehicular")]),e("el-input",{model:{value:t.form.tuc,callback:function(r){t.$set(t.form,"tuc",r)},expression:"form.tuc"}}),t.errors.tuc?e("small",{staticClass:"invalid-feedback",domProps:{textContent:t._s(t.errors.tuc[0])}}):t._e()],1)])])])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(r){return r.preventDefault(),t.close()}}},[t._v("Cancelar")]),e("el-button",{attrs:{loading:t.loading_submit,"native-type":"submit",form:"dialog-form-"+t._uid,type:"primary"}},[t._v("Guardar ")])],1)])},i=[],c=a(o,l,i,!1,null,null,null,null);const n=c.exports;export{n as T};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  name: "DispatchTransportForm",
+  props: ["showDialog", "recordId", "external"],
+  data() {
+    return {
+      loading_submit: false,
+      titleDialog: null,
+      resource: "transports",
+      errors: {},
+      form: {}
+    };
+  },
+  created() {
+    this.initForm();
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        id: null,
+        plate_number: null,
+        model: null,
+        brand: null,
+        is_default: false,
+        is_active: true
+      };
+    },
+    // Autocompleta marca y modelo con el resultado de la consulta de placa.
+    searchPlate(data) {
+      if (!data)
+        return;
+      if (data.plate_number)
+        this.form.plate_number = data.plate_number;
+      if (data.brand)
+        this.form.brand = data.brand;
+      if (data.model)
+        this.form.model = data.model;
+    },
+    async create() {
+      this.initForm();
+      this.titleDialog = this.recordId ? "Editar Vehículo" : "Nuevo Vehículo";
+      if (this.recordId) {
+        await this.$http.get(`/${this.resource}/record/${this.recordId}`).then((response) => {
+          this.form = response.data.data;
+        });
+      }
+    },
+    async submit() {
+      if (this.form.tuc) {
+        this.form.tuc = this.form.tuc.toUpperCase();
+        if (this.form.tuc.length < 10 || this.form.tuc.length > 15) {
+          return this.$message.error("Certificado de habilitación vehicular debe ser alfanumérico de 10 a 15  caracteres");
+        }
+      }
+      this.loading_submit = true;
+      await this.$http.post(`/${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.$emit("success", response.data.id);
+          this.close();
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "close-on-click-modal": false, "title": _vm.titleDialog, "visible": _vm.showDialog, "append-to-body": "" }, on: { "close": _vm.close, "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.plate_number } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nro. de Placa "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _c("x-input-service", { attrs: { "service_type": "placa", "dusk": "name" }, on: { "search": _vm.searchPlate }, model: { value: _vm.form.plate_number, callback: function($$v) {
+    _vm.$set(_vm.form, "plate_number", $$v);
+  }, expression: "form.plate_number" } }), _vm.errors.plate_number ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.plate_number[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.model } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Modelo")]), _c("el-input", { model: { value: _vm.form.model, callback: function($$v) {
+    _vm.$set(_vm.form, "model", $$v);
+  }, expression: "form.model" } }), _vm.errors.model ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.model[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.brand } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Marca")]), _c("el-input", { model: { value: _vm.form.brand, callback: function($$v) {
+    _vm.$set(_vm.form, "brand", $$v);
+  }, expression: "form.brand" } }), _vm.errors.brand ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.brand[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", staticStyle: { "margin-top": "32px" } }, [_c("el-switch", { attrs: { "active-text": "Predeterminado", "inactive-text": "" }, model: { value: _vm.form.is_default, callback: function($$v) {
+    _vm.$set(_vm.form, "is_default", $$v);
+  }, expression: "form.is_default" } })], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.tuc } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Certificado de habilitación vehicular")]), _c("el-input", { model: { value: _vm.form.tuc, callback: function($$v) {
+    _vm.$set(_vm.form, "tuc", $$v);
+  }, expression: "form.tuc" } }), _vm.errors.tuc ? _c("small", { staticClass: "invalid-feedback", domProps: { "textContent": _vm._s(_vm.errors.tuc[0]) } }) : _vm._e()], 1)])])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "loading": _vm.loading_submit, "native-type": "submit", "form": "dialog-form-" + _vm._uid, "type": "primary" } }, [_vm._v("Guardar ")])], 1)]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const TransportForm = __component__.exports;
+export {
+  TransportForm as T
+};

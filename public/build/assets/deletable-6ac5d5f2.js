@@ -1,1 +1,243 @@
-const i={methods:{destroy(t){return new Promise(s=>{this.$confirm("\xBFDesea eliminar el registro?","Eliminar",{confirmButtonText:"Eliminar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.delete(t).then(e=>{e.data.success?(this.$message.success(e.data.message),s()):(this.$message.error(e.data.message),s())}).catch(e=>{e.response.status===500?this.$message.error("Error al intentar eliminar"):console.log(e.response.data.message)})}).catch(e=>{console.log(e)})})},anular(t){return new Promise(s=>{this.$confirm("\xBFDesea anular el registro?","Anular",{confirmButtonText:"Anular",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.get(t).then(e=>{if(e.data.success)this.$message.success("Se anul\xF3 correctamente el registro"),s();else{const{message:a="Error al intentar anular"}=e.data;this.$message.error(a)}}).catch(e=>{e.response.status===500?this.$message.error("Error al intentar anular"):console.log(e.response.data.message)})}).catch(e=>{console.log(e)})})},delete(t){return new Promise(s=>{this.$confirm("\xBFDesea eliminar permanentemente el registro?","Anular",{confirmButtonText:"Eliminar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.get(t).then(e=>{e.data.success&&(this.$message.success("Se anul\xF3 correctamente el registro"),s())}).catch(e=>{e.response.status===500?this.$message.error("Error al intentar anular"):console.log(e.response.data.message)})}).catch(e=>{console.log(e)})})},disable(t){return new Promise(s=>{this.$confirm("\xBFDesea inhabilitar el registro?","Inhabilitar",{confirmButtonText:"Inhabilitar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.get(t).then(e=>{e.data.success?(this.$message.success(e.data.message),s()):(this.$message.error(e.data.message),s())}).catch(e=>{e.response.status===500?this.$message.error("Error al intentar inhabilitar"):console.log(e.response.data.message)})}).catch(e=>{console.log(e)})})},enable(t){return new Promise(s=>{this.$confirm("\xBFDesea habilitar el registro?","Habilitar",{confirmButtonText:"Habilitar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.get(t).then(e=>{e.data.success?(this.$message.success(e.data.message),s()):(this.$message.error(e.data.message),s())}).catch(e=>{e.response.status===500?this.$message.error("Error al intentar habilitar"):console.log(e.response.data.message)})}).catch(e=>{console.log(e)})})},voided(t){return new Promise(s=>{this.$confirm("\xBFDesea anular el registro?","Anular",{confirmButtonText:"Anular",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.get(t).then(e=>{e.data.success&&(this.$message.success(e.data.message),s())}).catch(e=>{e.response.status===500?this.$message.error("Error al intentar anular"):console.log(e.response.data.message)})}).catch(e=>{console.log(e)})})},updateStateType(t){return new Promise(s=>{this.$confirm("\xBFDesea modificar el estado del registro?","Modificar",{confirmButtonText:"Modificar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.get(t).then(e=>{e.data.success&&(this.$message.success(e.data.message),s())}).catch(e=>{e.response.status===500?this.$message.error("Error al intentar modificar"):console.log(e.response.data.message)})}).catch(e=>{console.log(e),this.$eventHub.$emit("reloadData")})})},forceSendBySummary(t,s){return new Promise(e=>{this.$confirm("Debe validar que la boleta no se encuentre en Sunat, ya que si la envi\xF3 de forma individual al menos una vez, puede que ya se encuentre registrada.","\xBFDesea enviar la boleta por resumen?",{confirmButtonText:"Modificar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.post(t,s).then(a=>{a.data.success?(this.$message.success(a.data.message),e()):this.$message.error(a.data.message)}).catch(a=>{a.response.status===500?this.$message.error("Error desconocido"):console.log(a.response.data.message)})}).catch(a=>{console.log(a)})})},changeActive(t,s){const e=s.active?"\xBFDesea inhabilitar el registro?":"\xBFDesea habilitar el registro?",a=s.active?"Inhabilitar":"Habilitar";return new Promise(r=>{this.$confirm(e,a,{confirmButtonText:a,cancelButtonText:"Cancelar",type:"warning"}).then(()=>{this.$http.post(t,s).then(n=>{n.data.success?(this.$message.success(n.data.message),r()):(this.$message.error(n.data.message),r())}).catch(n=>{n.response.status===500?this.$message.error("Error al intentar habilitar/inhabilitar"):console.log(n.response.data.message)})}).catch(n=>{console.log(n)})})}}};export{i as d};
+const deletable = {
+  methods: {
+    destroy(url) {
+      return new Promise((resolve) => {
+        this.$confirm("¿Desea eliminar el registro?", "Eliminar", {
+          confirmButtonText: "Eliminar",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        }).then(() => {
+          this.$http.delete(url).then((res) => {
+            if (res.data.success) {
+              this.$message.success(res.data.message);
+              resolve();
+            } else {
+              this.$message.error(res.data.message);
+              resolve();
+            }
+          }).catch((error) => {
+            if (error.response.status === 500) {
+              this.$message.error("Error al intentar eliminar");
+            } else {
+              console.log(error.response.data.message);
+            }
+          });
+        }).catch((error) => {
+          console.log(error);
+        });
+      });
+    },
+    anular(url) {
+      return new Promise((resolve) => {
+        this.$confirm("¿Desea anular el registro?", "Anular", {
+          confirmButtonText: "Anular",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        }).then(() => {
+          this.$http.get(url).then((res) => {
+            if (res.data.success) {
+              this.$message.success("Se anuló correctamente el registro");
+              resolve();
+            } else {
+              const { message = "Error al intentar anular" } = res.data;
+              this.$message.error(message);
+            }
+          }).catch((error) => {
+            if (error.response.status === 500) {
+              this.$message.error("Error al intentar anular");
+            } else {
+              console.log(error.response.data.message);
+            }
+          });
+        }).catch((error) => {
+          console.log(error);
+        });
+      });
+    },
+    delete(url) {
+      return new Promise((resolve) => {
+        this.$confirm("¿Desea eliminar permanentemente el registro?", "Anular", {
+          confirmButtonText: "Eliminar",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        }).then(() => {
+          this.$http.get(url).then((res) => {
+            if (res.data.success) {
+              this.$message.success("Se anuló correctamente el registro");
+              resolve();
+            }
+          }).catch((error) => {
+            if (error.response.status === 500) {
+              this.$message.error("Error al intentar anular");
+            } else {
+              console.log(error.response.data.message);
+            }
+          });
+        }).catch((error) => {
+          console.log(error);
+        });
+      });
+    },
+    disable(url) {
+      return new Promise((resolve) => {
+        this.$confirm("¿Desea inhabilitar el registro?", "Inhabilitar", {
+          confirmButtonText: "Inhabilitar",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        }).then(() => {
+          this.$http.get(url).then((res) => {
+            if (res.data.success) {
+              this.$message.success(res.data.message);
+              resolve();
+            } else {
+              this.$message.error(res.data.message);
+              resolve();
+            }
+          }).catch((error) => {
+            if (error.response.status === 500) {
+              this.$message.error("Error al intentar inhabilitar");
+            } else {
+              console.log(error.response.data.message);
+            }
+          });
+        }).catch((error) => {
+          console.log(error);
+        });
+      });
+    },
+    enable(url) {
+      return new Promise((resolve) => {
+        this.$confirm("¿Desea habilitar el registro?", "Habilitar", {
+          confirmButtonText: "Habilitar",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        }).then(() => {
+          this.$http.get(url).then((res) => {
+            if (res.data.success) {
+              this.$message.success(res.data.message);
+              resolve();
+            } else {
+              this.$message.error(res.data.message);
+              resolve();
+            }
+          }).catch((error) => {
+            if (error.response.status === 500) {
+              this.$message.error("Error al intentar habilitar");
+            } else {
+              console.log(error.response.data.message);
+            }
+          });
+        }).catch((error) => {
+          console.log(error);
+        });
+      });
+    },
+    voided(url) {
+      return new Promise((resolve) => {
+        this.$confirm("¿Desea anular el registro?", "Anular", {
+          confirmButtonText: "Anular",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        }).then(() => {
+          this.$http.get(url).then((res) => {
+            if (res.data.success) {
+              this.$message.success(res.data.message);
+              resolve();
+            }
+          }).catch((error) => {
+            if (error.response.status === 500) {
+              this.$message.error("Error al intentar anular");
+            } else {
+              console.log(error.response.data.message);
+            }
+          });
+        }).catch((error) => {
+          console.log(error);
+        });
+      });
+    },
+    updateStateType(url) {
+      return new Promise((resolve) => {
+        this.$confirm("¿Desea modificar el estado del registro?", "Modificar", {
+          confirmButtonText: "Modificar",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        }).then(() => {
+          this.$http.get(url).then((res) => {
+            if (res.data.success) {
+              this.$message.success(res.data.message);
+              resolve();
+            }
+          }).catch((error) => {
+            if (error.response.status === 500) {
+              this.$message.error("Error al intentar modificar");
+            } else {
+              console.log(error.response.data.message);
+            }
+          });
+        }).catch((error) => {
+          console.log(error);
+          this.$eventHub.$emit("reloadData");
+        });
+      });
+    },
+    forceSendBySummary(url, params) {
+      return new Promise((resolve) => {
+        this.$confirm("Debe validar que la boleta no se encuentre en Sunat, ya que si la envió de forma individual al menos una vez, puede que ya se encuentre registrada.", "¿Desea enviar la boleta por resumen?", {
+          confirmButtonText: "Modificar",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        }).then(() => {
+          this.$http.post(url, params).then((res) => {
+            if (res.data.success) {
+              this.$message.success(res.data.message);
+              resolve();
+            } else {
+              this.$message.error(res.data.message);
+            }
+          }).catch((error) => {
+            if (error.response.status === 500) {
+              this.$message.error("Error desconocido");
+            } else {
+              console.log(error.response.data.message);
+            }
+          });
+        }).catch((error) => {
+          console.log(error);
+        });
+      });
+    },
+    changeActive(url, params) {
+      const title = params.active ? "¿Desea inhabilitar el registro?" : "¿Desea habilitar el registro?";
+      const action = params.active ? "Inhabilitar" : "Habilitar";
+      return new Promise((resolve) => {
+        this.$confirm(title, action, {
+          confirmButtonText: action,
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        }).then(() => {
+          this.$http.post(url, params).then((res) => {
+            if (res.data.success) {
+              this.$message.success(res.data.message);
+              resolve();
+            } else {
+              this.$message.error(res.data.message);
+              resolve();
+            }
+          }).catch((error) => {
+            if (error.response.status === 500) {
+              this.$message.error("Error al intentar habilitar/inhabilitar");
+            } else {
+              console.log(error.response.data.message);
+            }
+          });
+        }).catch((error) => {
+          console.log(error);
+        });
+      });
+    }
+  }
+};
+export {
+  deletable as d
+};

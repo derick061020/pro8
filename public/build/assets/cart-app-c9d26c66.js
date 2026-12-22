@@ -1,9 +1,5232 @@
-var S,C,A,k,P,D,I,F,L,G,T,x,q,E,z,R,N,B,O,V,j,U,K,Y,H,Z,Q,W,J,X;import{T as ee,F as te}from"./FrequentlyBoughtTogether-1a013893.js";import"./_plugin-vue2_normalizer-9c6b8b3d.js";let p=null,f=null;const g="https://static.micuentaweb.pe/static/js/krypton-client/V4.0/stable/kr-payment-form.min.js",y="https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic.css",v="https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic.js",b="mp-brick-container",se="/porto-ecommerce/assets/images/payment-gateways/mercado-pago-official.svg?v=2";function w(e,t=!0){return e==null||e===""?t:e===!0||e===1||e==="1"||e==="true"||e==="on"||e==="yes"?!0:e===!1||e===0||e==="0"||e==="false"||e==="off"||e==="no"?!1:!!e}function ie(){const e=window.__checkoutIntentBootState;if(e&&typeof e=="object")return{checkoutIntent:e.checkoutIntent==="quote"?"quote":"purchase",checkoutIntentChosen:!!e.checkoutIntentChosen,checkoutIntentModalVisible:!!e.checkoutIntentModalVisible};const t=window.__ecommerce_quotation_boot||{},s=window.__ecommerce_config||{},i=typeof t.enabled=="boolean"?t.enabled:w(s.quotation_enabled,!1),o=t.mode||s.quotation_mode||"quote_and_sell",r=i&&o==="quote_only",n=i&&o==="quote_and_sell",a=t.user_id||s.user&&s.user.id||null;let d=!1;try{const u=localStorage.getItem("products_cart"),h=u?JSON.parse(u):[];d=Array.isArray(h)&&h.length>0}catch{}let c=null;try{c=sessionStorage.getItem("ecommerce_checkout_intent")}catch{}const l=c==="quote"&&!!a;return i?r?{checkoutIntent:"quote",checkoutIntentChosen:!0,checkoutIntentModalVisible:!1}:l?{checkoutIntent:"quote",checkoutIntentChosen:!0,checkoutIntentModalVisible:!1}:n&&d?{checkoutIntent:"purchase",checkoutIntentChosen:!1,checkoutIntentModalVisible:!0}:{checkoutIntent:"purchase",checkoutIntentChosen:!0,checkoutIntentModalVisible:!1}:{checkoutIntent:"purchase",checkoutIntentChosen:!0,checkoutIntentModalVisible:!1}}function _(){const e=document.getElementById("checkout-intent-boot");e&&(e.classList.remove("is-open"),e.style.display="none",e.setAttribute("aria-hidden","true"))}const M=ie();var oe=new Vue({el:"#app",components:{TrustBadges:ee,FrequentlyBoughtTogether:te},data:{form_contact:{address:"",telephone:"",receiver_name:"",receiver_telephone:""},deliveryContactOverride:!1,addressModal:{address:"",reference:"",latitude:-12.046374,longitude:-77.042793,preventSearch:!1},addressModalMode:"add",editingAddressId:null,addressMapReturnToList:!1,userAddresses:((S=window.__ecommerce_config)==null?void 0:S.userAddresses)||[],selectedAddressId:null,addressListMenuOpen:null,addressListMenuStyle:{},addressListMenuPlacement:"bottom",addressListMenuPositioned:!1,addressListMenuAnchorEvent:null,map:null,marker:null,geocoder:null,mapListeners:[],mapGeocodeEnabled:!1,mapGeocodeRequestId:0,isGeocodingAddress:!1,lastGeocodedLat:null,lastGeocodedLng:null,addressSearchTimeout:null,payment_cash:{amount:"",clicked:!1},response_search:{},text_search:"",loading_search:!1,identity_document_types:[{id:"1",description:"DNI"},{id:"6",description:"RUC"}],formIdentity:{identity_document_type_id:""},records:[],records_old:[],couponField:"",couponMessage:null,couponSuccessMessage:null,couponLoading:!1,appliedCoupon:null,appliedCampaignDiscount:0,campaignSavings:0,appliedCampaigns:[],campaignValidationTimer:null,campaignExpirationInterval:null,order_generated:{},summary:{subtotal:"0.0",tax:"0.0",total:"0.0"},aux_totals:{},form_document:{},user:window.__ecommerce_config&&window.__ecommerce_config.user||{},typeDocumentSelected:"",response_order_total:0,errors:{},exchange_rate_sale:"",typeDocuments:"",typeDocumentList:[],numberDocument:"",phone_whatsapp:((C=window.__ecommerce_config)==null?void 0:C.phone_whatsapp)||"",enable_whatsapp:((A=window.__ecommerce_config)==null?void 0:A.enable_whatsapp)||!1,global_discount_type:((k=window.__ecommerce_config)==null?void 0:k.global_discount_type)||{},all_identity_document_types:[{id:"1",name:"DNI"},{id:"6",name:"RUC"},{id:"0",name:"Otro documento"},{id:"4",name:"Carnet de extranjer\xEDa"},{id:"7",name:"Pasaporte"}],addressSuggestions:[],departments:[],provinces:[],districts:[],selectedDepartment:"",selectedProvince:"",selectedDistrict:"",highlightedIndex:-1,addressSearchTimeout:null,deliveryZone:null,availableDeliveryZones:[],deliveryMessage:"",userDefaultAddress:((P=window.__ecommerce_config)==null?void 0:P.userAddress)||null,selectedPaymentMethod:null,enable_electronic_documents:((D=window.__ecommerce_config)==null?void 0:D.enable_electronic_documents)||!1,enableStorePickup:((I=window.__ecommerce_config)==null?void 0:I.enable_store_pickup)||!1,quotationEnabled:w((F=window.__ecommerce_config)==null?void 0:F.quotation_enabled,!1),quotationMode:((L=window.__ecommerce_config)==null?void 0:L.quotation_mode)||"quote_and_sell",quotationShowPrices:w((G=window.__ecommerce_config)==null?void 0:G.quotation_show_prices,!0),quotationSuccessMessage:((T=window.__ecommerce_config)==null?void 0:T.quotation_success_message)||"Registramos tu solicitud. Nuestro equipo la revisar\xE1 a la brevedad.",quotationValidityDays:Number((x=window.__ecommerce_config)==null?void 0:x.quotation_validity_days)||7,quotationTerms:((q=window.__ecommerce_config)==null?void 0:q.quotation_terms)||"",checkoutIntent:M.checkoutIntent,checkoutIntentModalVisible:M.checkoutIntentModalVisible,checkoutIntentChosen:M.checkoutIntentChosen,pickupBranches:((E=window.__ecommerce_config)==null?void 0:E.pickup_branches)||[],selectedPickupBranch:null,isPickupMode:!1,pickupBranchQuery:"",enableCash:((z=window.__ecommerce_config)==null?void 0:z.enable_cash)||!1,cashPaymentTitle:((R=window.__ecommerce_config)==null?void 0:R.cash_payment_title)||"Pago contra entrega",cashPaymentDescription:((N=window.__ecommerce_config)==null?void 0:N.cash_payment_description)||"",cashPaymentPickupOnly:((B=window.__ecommerce_config)==null?void 0:B.cash_payment_pickup_only)||!1,enableYape:((O=window.__ecommerce_config)==null?void 0:O.enable_yape)||!1,enableTransfer:((V=window.__ecommerce_config)==null?void 0:V.enable_transfer)||!1,enablePaypal:((j=window.__ecommerce_config)==null?void 0:j.enable_paypal)||!1,enableIzipay:((U=window.__ecommerce_config)==null?void 0:U.enable_izipay)||!1,titleIzipay:((K=window.__ecommerce_config)==null?void 0:K.title_izipay)||"Pago con Izipay",descriptionIzipay:((Y=window.__ecommerce_config)==null?void 0:Y.description_izipay)||"",enableMp:((H=window.__ecommerce_config)==null?void 0:H.enable_mp)||!1,titleMp:((Z=window.__ecommerce_config)==null?void 0:Z.title_mp)||"Mercado Pago",descriptionMp:((Q=window.__ecommerce_config)==null?void 0:Q.description_mp)||"",enableCulqi:((W=window.__ecommerce_config)==null?void 0:W.enable_culqi)||!1,titleCulqi:((J=window.__ecommerce_config)==null?void 0:J.title_culqi)||"Tarjeta (VISA)",descriptionCulqi:((X=window.__ecommerce_config)==null?void 0:X.description_culqi)||"",isSecurePage:typeof window<"u"&&(window.isSecureContext===!0||window.location.protocol==="https:"||["localhost","127.0.0.1"].includes(window.location.hostname)||String(window.location.hostname||"").endsWith(".localhost")),acceptedTerms:!0,processingPayment:!1,paymentLoadingTitle:"Estamos generando tu pedido",paymentLoadingText:"Por favor no cierres esta ventana...",paymentSuccessVisible:!1,paymentSuccessRedirecting:!1,paymentAlertVisible:!1,paymentAlertTitle:"",paymentAlertText:"",paymentAlertType:"error",successOrder:null,successIsYape:!1,successPaymentMethod:"",successOrderNumber:"",successPaymentLabel:"",successItemsCount:0,successOrderTotal:0,thankYouUrl:null,quotationModalVisible:!1,quotationSubmitting:!1,quotationSuccessVisible:!1,quotationSuccessRedirecting:!1,quotationResult:null,quotationForm:{contact_name:"",email:"",telephone:"",notes:"",validity_days:7},mpScriptLoaded:!1,mpBrickController:null,mpBrickReady:!1,mpPreparedAmount:null,mpPreparedEmail:null,mpInstance:null,mpPreparePromise:null,mpPrepareTimer:null,krScriptLoaded:!1,guestCheckoutAccepted:!1,showGuestForm:!1,guestWarningChecked:!1,guest_form:{email:"",telephone:"",identity_document_type_id:"1",number:"",name:""},izipayPublicKey:null,izipayPublicKeyPromise:null,guestCheckoutAccepted:!1,showGuestForm:!1,guestDocumentLookupLoading:!1,guestDocumentStatus:null,guestExistingCustomer:!1,guestDocumentVerifyTimeout:null,guestTripleVerifyTimeout:null,guestMatchedTripleKey:null,guestAutoAddressSnapshot:null,guestReturningAddressNotice:!1,guestTripleLookupLoading:!1,guestHighAmountThreshold:700,guestAddressesStorageKey:"guest_addresses_draft",guest_form:{email:"",telephone:"",identity_document_type_id:"1",number:"",name:""}},computed:{cartUnits(){return this.records.reduce((e,t)=>e+(parseInt(t.cantidad,10)||parseInt(t.quantity,10)||1),0)},isLoggedIn(){return!!(this.user&&this.user.id)},isGuestCheckoutActive(){return!this.isLoggedIn&&this.guestCheckoutAccepted&&this.showGuestForm},isGuestContactReady(){return this.isGuestCheckoutActive&&this.isGuestFormValid()},isGuestCheckoutComplete(){if(!this.isGuestCheckoutActive)return!1;const e=(this.guest_form.email||"").trim(),t=(this.guest_form.telephone||this.form_contact.telephone||"").trim(),s=(this.guest_form.name||"").trim(),i=(this.guest_form.number||"").trim(),o=String(this.guest_form.identity_document_type_id||"0"),r=t.replace(/\D/g,"");return!(!e||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)||!r||r.length<7||!s||!i||o==="1"&&i.replace(/\D/g,"").length!==8||o==="6"&&i.replace(/\D/g,"").length!==11||!this.isPickupMode&&!(this.form_contact.address||"").trim()||this.isPickupMode&&!this.selectedPickupBranch)},isGuestFormReady(){return this.isGuestCheckoutComplete},isLoggedIn(){return this.user&&this.user.id?!0:!!(window.__ecommerce_quotation_boot&&window.__ecommerce_quotation_boot.user_id)},trustBadgesEnabled(){const e=window.__socialProofBoot||{};return typeof e.trustBadgesEnabled=="boolean"?e.trustBadgesEnabled:!0},trustBadges(){const e=window.__socialProofBoot||{};return Array.isArray(e.trustBadges)?e.trustBadges:null},cartFbtItemIds(){return(this.records||[]).map(e=>parseInt(e.id,10)).filter(e=>e>0).slice(0,8)},isGuestCheckoutActive(){return!this.isLoggedIn&&this.guestCheckoutAccepted&&this.showGuestForm},isGuestContactReady(){return this.isGuestCheckoutActive&&this.isGuestFormValid()},isGuestCheckoutComplete(){if(!this.isGuestCheckoutActive)return!1;const e=(this.guest_form.email||"").trim(),t=(this.guest_form.telephone||this.form_contact.telephone||"").trim(),s=(this.guest_form.name||"").trim(),i=(this.guest_form.number||"").trim(),o=String(this.guest_form.identity_document_type_id||"0"),r=t.replace(/\D/g,""),n=i.replace(/\D/g,"");if(!e||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)||!r||r.length<7)return!1;if(this.guestRequiresIdentityDocument){if(!s||o!=="1"&&o!=="6"||o==="1"&&n.length!==8||o==="6"&&n.length!==11)return!1}else if(!s||!i||o==="1"&&n.length!==8||o==="6"&&n.length!==11)return!1;return!(!this.isPickupMode&&!(this.form_contact.address||"").trim()||this.isPickupMode&&!this.selectedPickupBranch)},isGuestFormReady(){return this.isGuestCheckoutComplete},defaultContactName(){return String(this.guest_form&&this.guest_form.name||this.user&&this.user.name||"").trim()},defaultContactPhone(){return String(this.guest_form&&this.guest_form.telephone||this.user&&this.user.telephone||"").trim()},buyerContactPhone(){return String(this.form_contact.telephone||"").trim()||this.defaultContactPhone},needsBuyerPhoneField(){return!this.defaultContactPhone},deliveryContactName(){return this.deliveryContactOverride?String(this.form_contact.receiver_name||"").trim():this.defaultContactName},deliveryContactPhone(){return this.deliveryContactOverride?String(this.form_contact.receiver_telephone||"").trim():this.buyerContactPhone},deliveryContactSummary(){return[this.deliveryContactName,this.deliveryContactPhone].filter(Boolean).join(" \xB7 ")},checkoutContactPhone(){return this.buyerContactPhone||this.deliveryContactPhone},buyerContactSummary(){return[this.defaultContactName,this.buyerContactPhone].filter(Boolean).join(" \xB7 ")},maxLength:function(){return this.typeDocuments==="6"?11:this.typeDocuments==="1"?8:15},ubigeoLabel:function(){if(!this.selectedDepartment||!this.selectedProvince||!this.selectedDistrict)return"";const e=this.departments.find(i=>i.value===this.selectedDepartment),t=this.provinces.find(i=>i.value===this.selectedProvince),s=this.districts.find(i=>i.value===this.selectedDistrict);return!e||!t||!s?"":e.label.toUpperCase()+" / "+t.label.toUpperCase()+" / "+s.label.toUpperCase()+" ("+this.selectedDistrict+")"},invoiceTypeLabel:function(){const e=this.user&&this.user.number?String(this.user.number).trim():"";return e.length===8?"Boleta de Venta":e.length===11?"Factura":"Nota de Venta"},showWhatsapp:function(){return this.enable_whatsapp&&!!this.phone_whatsapp},httpsCheckoutUrl:function(){return typeof window>"u"||!window.location?"#":"https://"+window.location.host+window.location.pathname+window.location.search},whatsappPhone:function(){const e=String(this.phone_whatsapp||"").replace(/\D+/g,"");return e.length===9&&e.startsWith("9")?"51"+e:e},isYapePaymentSuccess(){return this.successIsYape?!0:this.successOrder?[this.successOrder.referencePayment,this.successOrder.reference_payment,this.selectedPaymentMethod,this.successOrder.paymentLabel].some(t=>{const s=String(t||"").trim().toLowerCase();return s==="yape"||s.includes("yape")}):!1},isPendingPaymentSuccess(){return this.isYapePaymentSuccess?!1:this.successPaymentMethod==="cash"||this.successPaymentMethod==="transfer"},canSendYapeVoucherWhatsapp(){return this.isYapePaymentSuccess&&!!this.whatsappPhone},showCheckoutSections(){return this.isLoggedIn||this.guestCheckoutAccepted},filteredPickupBranches(){const e=String(this.pickupBranchQuery||"").trim().toLowerCase();return e?this.pickupBranches.filter(t=>(String(t.name||"")+" "+String(t.address||"")).toLowerCase().indexOf(e)!==-1):this.pickupBranches},isCashPaymentAvailable(){return this.enableCash&&(!this.cashPaymentPickupOnly||this.isPickupMode)},isCashHiddenByPickupOnly(){return this.enableCash&&this.cashPaymentPickupOnly&&!this.isPickupMode},availablePaymentMethodsCount(){return[this.enableCulqi,this.enableIzipay,this.enableMp,this.isCashPaymentAvailable,this.enableYape,this.enableTransfer,this.enablePaypal].filter(Boolean).length},hasPaymentMethods(){return this.availablePaymentMethodsCount>0},primaryPayButtonLabel(){return"Confirmar pedido"},guestCheckoutTotal(){return parseFloat(this.summary.total||0)},guestRequiresIdentityDocument(){return this.guestCheckoutTotal>this.guestHighAmountThreshold},guestHighAmountIdentityComplete(){if(!this.guestRequiresIdentityDocument)return!0;const e=(this.guest_form.name||"").trim(),t=String(this.guest_form.identity_document_type_id||"0"),s=(this.guest_form.number||"").replace(/\D/g,"");return!(!e||t!=="1"&&t!=="6"||t==="1"&&s.length!==8||t==="6"&&s.length!==11)},guestHighAmountIdentityNotice(){return!this.isGuestCheckoutActive||!this.guestRequiresIdentityDocument||this.guestHighAmountIdentityComplete?null:"Por normativa, en compras mayores a S/ 700.00 debes ingresar tu nombre y un documento v\xE1lido (DNI o RUC)."},guestInvoiceTypeLabel(){const e=String(this.guest_form.identity_document_type_id||"0");return e==="1"?"Boleta de venta":e==="6"?"Factura de venta":"Nota de venta"},guestInvoiceNotice(){if(!this.showGuestForm||this.isLoggedIn||!this.enable_electronic_documents)return null;const e=String(this.guest_form.identity_document_type_id||"0");return e==="1"?"Al ingresar tu DNI se generar\xE1 autom\xE1ticamente tu Boleta de venta electr\xF3nica.":e==="6"?"Al ingresar tu RUC se generar\xE1 autom\xE1ticamente tu Factura electr\xF3nica.":"Sin DNI ni RUC se emitir\xE1 una Nota de venta."},guestDocumentTypeOptions(){return[{id:"1",label:"DNI"},{id:"6",label:"RUC"},{id:"0",label:"Otro documento"},{id:"4",label:"Carnet de extranjer\xEDa"},{id:"7",label:"Pasaporte"}]},guestDocumentNumberMaxLength(){const e=String(this.guest_form.identity_document_type_id||"0");return e==="6"?11:e==="1"?8:15},quotationLines(){return(this.records||[]).map(e=>{const t=Number(e.cantidad)||1,s=Number(e.sale_unit_price)||0,i=Number(e.sub_total);return{id:e.id,description:e.description||e.name||"Producto",quantity:t,unit_price:s,total:isNaN(i)?s*t:i}})},quotationModalTotal(){return this.quotationLines.reduce((e,t)=>e+(Number(t.total)||0),0)},quoteOnlyMode(){return this.quotationEnabled&&this.quotationMode==="quote_only"},isHybridQuotationMode(){return this.quotationEnabled&&!this.quoteOnlyMode},allowPurchase(){return!this.isQuotationCheckout},isQuotationCheckout(){return this.quotationEnabled?this.quoteOnlyMode?!0:this.checkoutIntent==="quote":!1},showCartPrices(){return!this.isQuotationCheckout||this.isHybridQuotationMode?!0:!!this.quotationShowPrices},displayedQuotationSuccessMessage(){return this.quotationResult&&this.quotationResult.success_message||this.quotationSuccessMessage||"Registramos tu solicitud. Nuestro equipo la revisar\xE1 a la brevedad."},quotationValidityLabel(){const e=Number(this.quotationValidityDays)||7;return e===1?"1 d\xEDa":`${e} d\xEDas`},quotationContactSummary(){if(this.isLoggedIn){const t=this.user&&this.user.name||this.quotationForm.contact_name||"";return t?`${t} \xB7 Cuenta conectada`:"Cuenta conectada"}const e=[];return this.quotationForm.contact_name&&e.push(this.quotationForm.contact_name),this.quotationForm.telephone&&e.push(this.quotationForm.telephone),this.quotationForm.email&&e.push(this.quotationForm.email),e.join(" \xB7 ")}},watch:{"form_contact.telephone"(e){if(!this.showGuestForm||this.isLoggedIn)return;const t=(e||"").trim();t&&t!==(this.guest_form.telephone||"").trim()&&(this.guest_form.telephone=t,this.syncGuestFormToDocument(),this.saveGuestFormDraft())},guest_form:{deep:!0,handler(){!this.showGuestForm||this.isLoggedIn||(this.syncGuestFormToDocument(),this.saveGuestFormDraft())}},records:{deep:!0,handler(){clearTimeout(this.campaignValidationTimer),this.campaignValidationTimer=setTimeout(()=>this.validateDiscountCampaigns(),350)}},defaultContactPhone(e){const t=(e||"").trim();t&&!(this.form_contact.telephone||"").trim()&&(this.form_contact.telephone=t)},"form_contact.telephone"(e){if(!this.showGuestForm||this.isLoggedIn)return;const t=(e||"").trim();t&&t!==(this.guest_form.telephone||"").trim()&&(this.invalidateGuestAutoAddressIfNeeded(),this.guestReturningAddressNotice=!1,this.guest_form.telephone=t,this.syncGuestFormToDocument(),this.saveGuestFormDraft(),this.scheduleGuestTripleVerify())},guest_form:{deep:!0,handler(){!this.showGuestForm||this.isLoggedIn||(this.syncGuestFormToDocument(),this.saveGuestFormDraft())}},"guest_form.identity_document_type_id"(){!this.showGuestForm||this.isLoggedIn||(this.invalidateGuestAutoAddressIfNeeded(),this.guestDocumentStatus=null,this.guestExistingCustomer=!1,this.guestReturningAddressNotice=!1,this.applyGuestDocumentDefaults(),this.scheduleGuestDocumentVerify(),this.scheduleGuestTripleVerify())},"guest_form.number"(e){!this.showGuestForm||this.isLoggedIn||(this.invalidateGuestAutoAddressIfNeeded(),this.guestReturningAddressNotice=!1,this.applyGuestDocumentDefaults(),this.scheduleGuestDocumentVerify(e),this.scheduleGuestTripleVerify())},"guest_form.email"(){!this.showGuestForm||this.isLoggedIn||(this.invalidateGuestAutoAddressIfNeeded(),this.guestReturningAddressNotice=!1,this.scheduleGuestTripleVerify())},"guest_form.telephone"(){!this.showGuestForm||this.isLoggedIn||(this.invalidateGuestAutoAddressIfNeeded(),this.guestReturningAddressNotice=!1,this.scheduleGuestTripleVerify())},"addressModal.address":function(e){},checkoutIntent(e){e==="quote"&&this.preloadQuotationContact()},selectedPaymentMethod(e,t){const s=document.getElementById("paypal-widget-container");s&&(s.style.display=e==="paypal"?"block":"none")},isPickupMode(e){!e&&this.cashPaymentPickupOnly&&this.selectedPaymentMethod==="cash"&&(this.selectedPaymentMethod=null)}},async mounted(){try{await this.changeExchangeRate(moment().format("YYYY-MM-DD"))}catch(t){console.error(t)}let e=this;$(".input_quantity").change(function(t){let s=parseFloat($(this).val()),i=$(this).data("product"),o=e.records.find(r=>r.id==i);o&&(o.cantidad=s,o.quantity=s,e.syncRowSubtotal(o),e.calculateSummary(),e.saveCartToLocalStorage())}),this.onExternalCartUpdated=t=>{this._skipCartEcho||t&&t.detail&&t.detail.source==="cart-app"||this.syncRecordsFromLocalStorage()},window.addEventListener("cartUpdated",this.onExternalCartUpdated),this.records.forEach(t=>{t.sale_unit_price=parseFloat(t.sale_unit_price).toFixed(2),this.syncRowSubtotal(t)}),this.calculateSummary(),await this.validateDiscountCampaigns(),this.campaignExpirationInterval=setInterval(()=>this.validateDiscountCampaigns(),3e4),this.userAddresses=this.normalizeAddressList(this.userAddresses),this.userDefaultAddress&&(this.userDefaultAddress=this.normalizeAddressRecord(this.userDefaultAddress)),this.fetchLocations().then(()=>{this.loadDefaultAddress()}),this.enableMp&&this.preloadMpResources(),_(),this.bindCheckoutIntentBootHandler(),this.flushPendingCheckoutIntentChoice()},created(){let e=localStorage.getItem("products_cart");try{e=e?JSON.parse(e):[]}catch{e=[]}this.records=this.formatCartItems(e),this.initForm(),this.restoreGuestCheckoutState(),this.checkoutIntentModalVisible&&(document.body.style.overflow="hidden"),_(),this.bindCheckoutIntentBootHandler(),this.flushPendingCheckoutIntentChoice(),this.restoreGuestCheckoutState()},beforeDestroy(){this.onExternalCartUpdated&&window.removeEventListener("cartUpdated",this.onExternalCartUpdated),clearInterval(this.campaignExpirationInterval),clearTimeout(this.campaignValidationTimer)},methods:{formatCartItems(e){return Array.isArray(e)?e.map(function(t){let s=Object.assign({},t);const i=parseInt(t.quantity,10)||parseInt(t.cantidad,10)||1;return s.quantity=i,s.cantidad=i,s.sub_total=(parseFloat(t.sale_unit_price)*i).toFixed(2),s.exchange_rate_sale="",s.currency_type_symbol=t.currency_type_symbol||t.currency_type&&t.currency_type.symbol||"S/",(s.currency_type_symbol==="$"||t.currency_type&&t.currency_type.id==="USD")&&(s.currency_type_id="USD"),s}):[]},syncRecordsFromLocalStorage(){let e=localStorage.getItem("products_cart"),t=[];try{t=e?JSON.parse(e):[]}catch{t=[]}Array.isArray(t)||(t=[]);let s=this.records.map(o=>`${o.id}:${parseInt(o.cantidad,10)||parseInt(o.quantity,10)||1}`).join(","),i=t.map(o=>`${o.id}:${parseInt(o.quantity,10)||parseInt(o.cantidad,10)||1}`).join(",");s!==i&&(this.records=this.formatCartItems(t),this.records.forEach(o=>this.syncRowSubtotal(o)),this.calculateSummary())},notifyCartUpdated(){try{typeof window.cartRefreshHeader=="function"?window.cartRefreshHeader():(typeof window.populate=="function"&&window.populate(),typeof window.calculatetotal=="function"&&window.calculatetotal(),window.dispatchEvent(new CustomEvent("cartUpdated",{detail:{source:"cart-app"}})),window.dispatchEvent(new Event("productAddedToCart")))}catch(e){console.error("Error notifying cart updated:",e)}},restoreGuestCheckoutState(){this.isLoggedIn||!(sessionStorage.getItem("guest_checkout_accepted")==="true")||(this.guestCheckoutAccepted=!0,this.showGuestForm=!0,this.initGuestFormStructure(),this.loadGuestFormDraft())},initGuestFormStructure(){this.form_document={acciones:{enviar_email:!0,formato_pdf:"a4"},serie_documento:"",numero_documento:"#",fecha_de_emision:moment().format("YYYY-MM-DD"),hora_de_emision:moment().format("HH:mm:ss"),codigo_tipo_operacion:"0101",codigo_tipo_documento:"80",codigo_tipo_moneda:"PEN",fecha_de_vencimiento:moment().format("YYYY-MM-DD"),datos_del_cliente_o_receptor:{codigo_tipo_documento_identidad:"0",numero_documento:"0",apellidos_y_nombres_o_razon_social:"",codigo_pais:"PE",ubigeo:"150101",direccion:"",correo_electronico:"",telefono:""},totales:{},items:[]},this.typeDocuments="0",this.numberDocument="0",this.typeDocumentList=this.getIdentityDocumentTypes(["0","1","6"]),this.optionDocument()},normalizeGuestContactFields(){const e=(this.form_contact.telephone||"").trim(),t=(this.guest_form.telephone||"").trim();t?this.form_contact.telephone=t:e&&(this.guest_form.telephone=e)},ensureGuestFormDocument(){!this.guestCheckoutAccepted||!this.showGuestForm||this.isLoggedIn||((!this.form_document||!this.form_document.datos_del_cliente_o_receptor)&&this.initGuestFormStructure(),this.normalizeGuestContactFields(),this.syncGuestFormToDocument())},syncGuestFormToDocument(){if(!this.form_document||!this.form_document.datos_del_cliente_o_receptor)if(this.showGuestForm&&!this.isLoggedIn)this.initGuestFormStructure();else return;this.normalizeGuestContactFields();const e=this.form_document.datos_del_cliente_o_receptor;e.correo_electronico=(this.guest_form.email||"").trim(),e.telefono=(this.guest_form.telephone||this.form_contact.telephone||"").trim(),e.apellidos_y_nombres_o_razon_social=(this.guest_form.name||"").trim(),e.numero_documento=(this.guest_form.number||"").trim(),e.codigo_tipo_documento_identidad=this.guest_form.identity_document_type_id||"0",e.identity_document_type_id=this.guest_form.identity_document_type_id||"0",e.direccion=this.form_contact.address||"",this.numberDocument=e.numero_documento,this.typeDocuments=e.codigo_tipo_documento_identidad,this.form_contact.telephone!==e.telefono&&(this.form_contact.telephone=e.telefono)},saveGuestFormDraft(){this.showGuestForm&&sessionStorage.setItem("guest_contact_draft",JSON.stringify(this.guest_form))},loadGuestFormDraft(){const e=sessionStorage.getItem("guest_contact_draft");if(e)try{const t=JSON.parse(e);this.guest_form=Object.assign({},this.guest_form,t),this.guest_form.telephone&&!this.form_contact.telephone&&(this.form_contact.telephone=this.guest_form.telephone),this.syncGuestFormToDocument()}catch(t){console.warn("No se pudo restaurar el borrador de invitado",t)}},getGuestFormValidationErrors(){this.ensureGuestFormDocument();const e=[],t=(this.guest_form.email||"").trim(),s=(this.guest_form.telephone||this.form_contact.telephone||"").trim(),i=(this.guest_form.name||"").trim(),o=(this.guest_form.number||"").trim(),r=String(this.guest_form.identity_document_type_id||"0"),n=s.replace(/\D/g,"");return t?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)||e.push("correo electr\xF3nico v\xE1lido"):e.push("correo electr\xF3nico"),n?n.length<7&&e.push("tel\xE9fono v\xE1lido"):e.push("tel\xE9fono"),i||e.push("nombre o raz\xF3n social"),o?r==="1"&&o.replace(/\D/g,"").length!==8?e.push("DNI de 8 d\xEDgitos"):r==="6"&&o.replace(/\D/g,"").length!==11&&e.push("RUC de 11 d\xEDgitos"):e.push("n\xFAmero de documento"),e},isGuestFormValid(){return this.getGuestFormValidationErrors().length===0},validateGuestFormForPayment(){this.ensureGuestFormDocument();const e=this.getGuestFormValidationErrors();return e.length>0?{valid:!1,message:"Completa: "+e.join(", ")+"."}:!this.isPickupMode&&!(this.form_contact.address||"").trim()?{valid:!1,message:"Agrega una direcci\xF3n de entrega antes de pagar."}:this.isPickupMode&&!this.selectedPickupBranch?{valid:!1,message:"Selecciona una sucursal de recojo antes de pagar."}:{valid:!0,message:""}},scrollToGuestForm(){this.$nextTick(()=>{const e=document.getElementById("guestContactCollapse");e&&e.scrollIntoView({behavior:"smooth",block:"start"})})},scrollToPaymentSection(){this.$nextTick(()=>{const e=document.getElementById("paymentCollapse");e&&e.scrollIntoView({behavior:"smooth",block:"start"})})},dispatchPayment(e){e==="culqi"?typeof execCulqi=="function"&&execCulqi():e==="izipay"?this.execIzipay():e==="mp"?this.execMp():["cash","yape","transfer"].includes(e)&&this.paymentCash()},runPayment(e){if(this.records.length<1)return this.showSwalMessage("Carrito vac\xEDo","Agrega productos antes de continuar.","warning");if(!this.acceptedTerms)return this.showSwalMessage("T\xE9rminos y condiciones","Debes aceptar los t\xE9rminos y condiciones.","warning");if(!e)return this.showSwalMessage("M\xE9todo de pago","Selecciona un m\xE9todo de pago para continuar.","warning");if(this.selectedPaymentMethod=e,this.refreshSetDataCustomer(),this.isGuestCheckoutActive){const t=this.validateGuestFormForPayment();if(!t.valid)return this.scrollToGuestForm(),this.showSwalMessage("Datos incompletos",t.message,"warning")}else if(!this.validateCheckoutBeforePayment())return;this.dispatchPayment(e)},handleCheckoutClick(){if(this.records.length<1)return this.showSwalMessage("Carrito vac\xEDo","Agrega productos antes de continuar.","warning");if(!this.acceptedTerms)return this.showSwalMessage("T\xE9rminos y condiciones","Debes aceptar los t\xE9rminos y condiciones.","warning");if(this.isLoggedIn)return this.executePayment();if(!this.guestCheckoutAccepted||!this.showGuestForm)return this.openGuestIdentityModal();const e=this.validateGuestFormForPayment();if(!e.valid)return this.scrollToGuestForm(),this.showSwalMessage("Datos incompletos",e.message,"warning");if(this.scrollToPaymentSection(),!this.selectedPaymentMethod)return this.showSwalMessage("M\xE9todo de pago","Selecciona un m\xE9todo de pago y confirma desde el bot\xF3n correspondiente.","info")},openGuestIdentityModal(){this.guestWarningChecked=!1,$("#guestIdentityModal").modal("show")},closeGuestIdentityModal(){$("#guestIdentityModal").modal("hide")},chooseGuestCheckout(){this.closeGuestIdentityModal(),this.$nextTick(()=>{$("#guestWarningModal").modal("show")})},closeGuestWarningModal(){this.guestWarningChecked=!1,$("#guestWarningModal").modal("hide")},backToGuestIdentityModal(){this.closeGuestWarningModal(),this.$nextTick(()=>{this.openGuestIdentityModal()})},confirmGuestCheckout(){this.guestWarningChecked&&(sessionStorage.setItem("guest_checkout_accepted","true"),this.guestCheckoutAccepted=!0,this.showGuestForm=!0,this.initGuestFormStructure(),this.form_contact.telephone&&(this.guest_form.telephone=this.form_contact.telephone),this.ensureGuestFormDocument(),this.closeGuestWarningModal(),this.scrollToGuestForm())},openLoginRegisterModal(){this.closeGuestIdentityModal(),this.$nextTick(()=>{typeof window.jQuery<"u"&&$("#login_register_modal").modal("show")})},restoreGuestCheckoutState(){this.isLoggedIn||!(sessionStorage.getItem("guest_checkout_accepted")==="true")||(this.guestCheckoutAccepted=!0,this.showGuestForm=!0,this.initGuestFormStructure(),this.loadGuestFormDraft(),this.loadGuestAddressesDraft(),this.guest_form.number&&this.scheduleGuestDocumentVerify(this.guest_form.number),this.isGuestTripleMatchInputReady()&&this.scheduleGuestTripleVerify())},initGuestFormStructure(){this.form_document={acciones:{enviar_email:!0,formato_pdf:"a4"},serie_documento:"",numero_documento:"#",fecha_de_emision:moment().format("YYYY-MM-DD"),hora_de_emision:moment().format("HH:mm:ss"),codigo_tipo_operacion:"0101",codigo_tipo_documento:"80",codigo_tipo_moneda:"PEN",fecha_de_vencimiento:moment().format("YYYY-MM-DD"),datos_del_cliente_o_receptor:{codigo_tipo_documento_identidad:"0",numero_documento:"0",apellidos_y_nombres_o_razon_social:"",codigo_pais:"PE",ubigeo:"150101",direccion:"",correo_electronico:"",telefono:""},totales:{},items:[]},this.typeDocuments="0",this.numberDocument="0",this.typeDocumentList=this.getIdentityDocumentTypes(["0","1","6"]),this.optionDocument(),this.applyGuestDocumentDefaults()},normalizeGuestContactFields(){const e=(this.form_contact.telephone||"").trim(),t=(this.guest_form.telephone||"").trim();t?this.form_contact.telephone=t:e&&(this.guest_form.telephone=e)},ensureGuestFormDocument(){!this.guestCheckoutAccepted||this.isLoggedIn||((!this.form_document||!this.form_document.datos_del_cliente_o_receptor)&&this.initGuestFormStructure(),this.normalizeGuestContactFields(),this.syncGuestFormToDocument())},syncGuestFormToDocument(){if(!this.form_document||!this.form_document.datos_del_cliente_o_receptor)if(!this.isLoggedIn&&this.guestCheckoutAccepted)this.initGuestFormStructure();else return;this.normalizeGuestContactFields();const e=this.form_document.datos_del_cliente_o_receptor;e.correo_electronico=(this.guest_form.email||"").trim(),e.telefono=(this.guest_form.telephone||this.form_contact.telephone||"").replace(/\D/g,""),e.apellidos_y_nombres_o_razon_social=(this.guest_form.name||"").trim(),e.numero_documento=(this.guest_form.number||"").replace(/\D/g,"")||"0",e.codigo_tipo_documento_identidad=this.guest_form.identity_document_type_id||"0",e.identity_document_type_id=this.guest_form.identity_document_type_id||"0",e.direccion=this.resolveCustomerAddressForPayment(),this.numberDocument=e.numero_documento,this.typeDocuments=e.codigo_tipo_documento_identidad,this.form_contact.telephone!==e.telefono&&(this.form_contact.telephone=e.telefono),this.applyGuestDocumentDefaults()},applyGuestDocumentDefaults(){if(this.isLoggedIn||!this.form_document||!this.guestCheckoutAccepted&&!this.showGuestForm)return;const e=String(this.guest_form.identity_document_type_id||"0"),t=(this.guest_form.number||"").replace(/\D/g,"");if(!this.enable_electronic_documents){this.form_document.codigo_tipo_documento="80",this.typeDocuments=e==="0"?"0":e,this.numberDocument=t||"0",this.form_document.datos_del_cliente_o_receptor&&(this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad=this.typeDocuments,this.form_document.datos_del_cliente_o_receptor.numero_documento=this.numberDocument,this.form_document.datos_del_cliente_o_receptor.identity_document_type_id=this.typeDocuments);return}e==="1"?(this.form_document.codigo_tipo_documento="03",this.typeDocuments="1"):e==="6"?(this.form_document.codigo_tipo_documento="01",this.typeDocuments="6"):(this.form_document.codigo_tipo_documento="80",this.typeDocuments=e),this.numberDocument=t||"0",this.form_document.datos_del_cliente_o_receptor&&(this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad=this.typeDocuments,this.form_document.datos_del_cliente_o_receptor.numero_documento=this.numberDocument,this.form_document.datos_del_cliente_o_receptor.identity_document_type_id=this.typeDocuments)},enforceGuestHighAmountIdentityRule(){},normalizeGuestEmail(e){return String(e||"").trim().toLowerCase()},normalizeGuestPhone(e){return String(e||"").replace(/\D/g,"")},buildGuestTripleMatchKey(){const e=String(this.guest_form.identity_document_type_id||"0"),t=this.normalizeGuestPhone(this.guest_form.number||""),s=this.normalizeGuestEmail(this.guest_form.email||""),i=this.normalizeGuestPhone(this.guest_form.telephone||this.form_contact.telephone||"");return[e,t,s,i].join("|")},isGuestTripleMatchInputReady(){const e=String(this.guest_form.identity_document_type_id||"0");if(e!=="1"&&e!=="6")return!1;const t=this.normalizeGuestPhone(this.guest_form.number||""),s=e==="6"?11:8;if(t.length!==s)return!1;const i=this.normalizeGuestEmail(this.guest_form.email||"");return!i||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i)?!1:this.normalizeGuestPhone(this.guest_form.telephone||this.form_contact.telephone||"").length>=7},invalidateGuestAutoAddressIfNeeded(){!this.guestAutoAddressSnapshot||!this.guestMatchedTripleKey||this.buildGuestTripleMatchKey()!==this.guestMatchedTripleKey&&this.clearGuestAutoFilledAddress()},clearGuestAutoFilledAddress(){if(!this.guestAutoAddressSnapshot){this.guestReturningAddressNotice=!1;return}const e=this.guestAutoAddressSnapshot,t=(this.form_contact.address||"").trim(),s=(e.address||"").trim();t===s&&(this.form_contact.address=""),(this.addressModal.address||"").trim()===s&&(this.addressModal.address=""),String(this.selectedDepartment||"")===String(e.department_id||"")&&String(this.selectedProvince||"")===String(e.province_id||"")&&String(this.selectedDistrict||"")===String(e.district_id||"")&&(this.selectedDepartment="",this.selectedProvince="",this.selectedDistrict="",this.provinces=[],this.districts=[],this.deliveryZone=null,this.availableDeliveryZones=[],this.deliveryMessage="",this.calculateSummary()),this.guestAutoAddressSnapshot=null,this.guestMatchedTripleKey=null,this.guestReturningAddressNotice=!1},scheduleGuestTripleVerify(){clearTimeout(this.guestTripleVerifyTimeout),!(!this.showGuestForm||this.isLoggedIn)&&(this.invalidateGuestAutoAddressIfNeeded(),this.isGuestTripleMatchInputReady()&&(this.guestTripleVerifyTimeout=setTimeout(()=>{this.verifyGuestTripleMatch()},400)))},async verifyGuestTripleMatch(){var e;if(!this.isGuestTripleMatchInputReady())return;const t=this.buildGuestTripleMatchKey(),s=String(this.guest_form.identity_document_type_id||"0"),i=this.normalizeGuestPhone(this.guest_form.number||""),o=this.normalizeGuestEmail(this.guest_form.email||""),r=this.normalizeGuestPhone(this.guest_form.telephone||this.form_contact.telephone||"");this.guestTripleLookupLoading=!0;try{const n=((e=window.__routes)==null?void 0:e.search_document)||"/ecommerce/search-document",d=(await axios.get(`${n}/${i}`,{params:{checkout:1,email:o,telephone:r,identity_document_type_id:s}})).data||{};if(t!==this.buildGuestTripleMatchKey())return;if(!d.success||!d.triple_match){this.clearGuestAutoFilledAddress();return}if(d.is_registered_customer||d.from_database){this.guestExistingCustomer=!0,this.guestDocumentStatus={type:"info",message:d.message||"Encontramos tus datos registrados. Puedes actualizarlos si lo necesitas para esta compra."},this.clearGuestAutoFilledAddress();return}d.address_loaded&&d.address&&!this.isPickupAddressText(d.address)?(this.applyGuestAddressFromLookup(d,{trackAutoFill:!0}),this.guestReturningAddressNotice=!!d.is_returning_guest):this.clearGuestAutoFilledAddress()}catch{t===this.buildGuestTripleMatchKey()&&this.clearGuestAutoFilledAddress()}finally{this.guestTripleLookupLoading=!1}},scheduleGuestDocumentVerify(e){clearTimeout(this.guestDocumentVerifyTimeout);const t=String(this.guest_form.identity_document_type_id||"0");if(t!=="1"&&t!=="6"){this.guestDocumentStatus=null,this.guestExistingCustomer=!1,this.clearGuestAutoFilledAddress();return}if(t==="1")return;const s=String(e!==void 0?e:this.guest_form.number||"").replace(/\D/g,""),i=t==="6"?11:8;if(s.length!==i){this.guestDocumentStatus=null,this.guestExistingCustomer=!1,this.clearGuestAutoFilledAddress();return}this.guestDocumentVerifyTimeout=setTimeout(()=>{this.verifyGuestDocument(s)},400)},async verifyGuestDocument(e){var t;const s=String(this.guest_form.identity_document_type_id||"0");if(s!=="1"&&s!=="6"||s==="1")return;const i=String(e||this.guest_form.number||"").replace(/\D/g,""),o=s==="6"?11:8;if(i.length===o){this.guestDocumentLookupLoading=!0,this.guestDocumentStatus={type:"loading",message:"Consultando documento..."};try{const r=((t=window.__routes)==null?void 0:t.search_document)||"/ecommerce/search-document",a=(await axios.get(`${r}/${i}`,{params:{checkout:1}})).data||{};a.success?(a.name&&(this.guest_form.name=a.name),this.guestExistingCustomer=!!(a.from_database||a.is_registered_customer),a.from_database||a.is_registered_customer?this.guestDocumentStatus={type:"info",message:a.message||"Encontramos tus datos registrados. Puedes actualizarlos si lo necesitas para esta compra."}:this.guestDocumentStatus=null,this.isGuestTripleMatchInputReady()&&this.scheduleGuestTripleVerify()):(this.guestExistingCustomer=!1,this.guestDocumentStatus={type:"warning",message:a.message||"No se encontraron datos. Completa manualmente."})}catch{this.guestExistingCustomer=!1,this.guestDocumentStatus={type:"warning",message:"No se pudo consultar el documento. Completa tus datos manualmente."}}finally{this.guestDocumentLookupLoading=!1,this.applyGuestDocumentDefaults(),this.syncGuestFormToDocument()}}},isPickupAddressText(e){return String(e||"").trim().toLowerCase().indexOf("recojo en tienda")===0},applyGuestAddressFromLookup(e,t={}){const{trackAutoFill:s=!1}=t;if(!e||!e.address||this.isPickupAddressText(e.address)||(this.form_contact.address=e.address,this.addressModal.address=e.address,s&&(this.guestAutoAddressSnapshot={address:e.address,department_id:e.department_id||"",province_id:e.province_id||"",district_id:e.district_id||""},this.guestMatchedTripleKey=this.buildGuestTripleMatchKey()),!e.department_id))return;const i=()=>{const o=this.departments.find(n=>n.value===e.department_id);if(!o||(this.selectedDepartment=o.value,this.provinces=o.children||[],this.selectedProvince="",this.districts=[],this.selectedDistrict="",!e.province_id))return;const r=this.provinces.find(n=>n.value===e.province_id);if(r&&(this.selectedProvince=r.value,this.districts=r.children||[],e.district_id)){const n=this.districts.find(a=>a.value===e.district_id);n&&(this.selectedDistrict=n.value,this.checkDeliveryZone())}};this.departments.length>0?i():this.fetchLocations().then(i),this.syncGuestAddressesFromFormContact()},isGuestAddressCheckout(){return!this.isLoggedIn},saveGuestAddressesDraft(){if(this.isGuestAddressCheckout())try{sessionStorage.setItem(this.guestAddressesStorageKey,JSON.stringify(this.userAddresses))}catch(e){console.warn("No se pudo guardar el borrador de direcciones de invitado",e)}},loadGuestAddressesDraft(){if(!this.isGuestAddressCheckout())return;const e=sessionStorage.getItem(this.guestAddressesStorageKey);if(e)try{const t=JSON.parse(e);if(this.userAddresses=this.normalizeAddressList(t),this.userAddresses.length===0)return;const s=(this.form_contact.address||"").trim(),o=(s?this.userAddresses.find(r=>(r.full_address||r.address||"").trim()===s):null)||this.userAddresses[0];this.selectedAddressId=o.id,this.userDefaultAddress=this.normalizeAddressRecord(o),s||(this.form_contact.address=o.full_address||o.address||"")}catch(t){console.warn("No se pudo restaurar el borrador de direcciones de invitado",t)}},syncGuestAddressesFromFormContact(){if(!this.isGuestAddressCheckout())return;const e=(this.form_contact.address||"").trim();if(!e)return;const t=this.splitAddressReference(e),s=this.userAddresses.find(o=>(o.full_address||this.composeFullAddress(this.getAddressStreet(o),this.getAddressReference(o))||o.address||"").trim()===e),i=this.normalizeAddressRecord({id:s?s.id:`guest-local-${Date.now()}`,address:t.street,reference:t.reference,full_address:e,latitude:this.addressModal.latitude,longitude:this.addressModal.longitude,department_id:this.selectedDepartment||null,province_id:this.selectedProvince||null,district_id:this.selectedDistrict||null,telephone:this.form_contact.telephone||null});if(s){const o=this.userAddresses.findIndex(r=>r.id===s.id);o>=0&&this.userAddresses.splice(o,1,i)}else this.userAddresses.push(i);this.userDefaultAddress=i,this.selectedAddressId=i.id,this.saveGuestAddressesDraft()},saveGuestShippingAddressLocally(e,t){const s=this.splitAddressReference(this.form_contact.address),i=(this.addressModal.address||s.street||this.form_contact.address||"").trim(),o=(this.addressModal.reference||s.reference||"").trim();if(!i){typeof e=="function"&&e();return}const r=t===!0||this.addressModalMode==="add",n=this.composeFullAddress(i,o),a={address:i,reference:o,full_address:n,latitude:this.addressModal.latitude,longitude:this.addressModal.longitude,department_id:this.selectedDepartment||null,province_id:this.selectedProvince||null,district_id:this.selectedDistrict||null,telephone:this.form_contact.telephone||null};if(r){const d=this.normalizeAddressRecord(Object.assign({id:`guest-local-${Date.now()}`},a));this.userAddresses=[...this.userAddresses,d],this.selectedAddressId=d.id,this.userDefaultAddress=d,this.editingAddressId=null,this.addressModalMode="add"}else if(this.editingAddressId){const d=this.userAddresses.findIndex(c=>c.id===this.editingAddressId);if(d>=0){const c=this.normalizeAddressRecord(Object.assign({},this.userAddresses[d],a,{id:this.editingAddressId}));this.userAddresses.splice(d,1,c),this.userDefaultAddress=c,this.selectedAddressId=c.id}}else this.syncGuestAddressesFromFormContact();this.form_contact.address=n,this.saveGuestAddressesDraft(),typeof e=="function"&&e()},saveGuestFormDraft(){this.showGuestForm&&sessionStorage.setItem("guest_contact_draft",JSON.stringify(this.guest_form))},loadGuestFormDraft(){const e=sessionStorage.getItem("guest_contact_draft");if(e)try{const t=JSON.parse(e);this.guest_form=Object.assign({},this.guest_form,t),this.guest_form.telephone&&!this.form_contact.telephone&&(this.form_contact.telephone=this.guest_form.telephone),this.syncGuestFormToDocument()}catch(t){console.warn("No se pudo restaurar el borrador de invitado",t)}},getGuestFormValidationErrors(){this.ensureGuestFormDocument();const e=[],t=(this.guest_form.email||"").trim(),s=(this.guest_form.telephone||this.form_contact.telephone||"").trim(),i=(this.guest_form.name||"").trim(),o=(this.guest_form.number||"").trim(),r=String(this.guest_form.identity_document_type_id||"0"),n=s.replace(/\D/g,""),a=o.replace(/\D/g,"");return t?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)||e.push("correo electr\xF3nico v\xE1lido"):e.push("correo electr\xF3nico"),n?n.length<7&&e.push("tel\xE9fono v\xE1lido"):e.push("tel\xE9fono"),this.guestRequiresIdentityDocument?(i||e.push("nombre o raz\xF3n social"),r!=="1"&&r!=="6"?e.push("DNI o RUC (obligatorio por monto superior a S/ 700.00)"):r==="1"&&a.length!==8?e.push("DNI de 8 d\xEDgitos"):r==="6"&&a.length!==11&&e.push("RUC de 11 d\xEDgitos")):(i||e.push("nombre o raz\xF3n social"),o?r==="1"&&a.length!==8?e.push("DNI de 8 d\xEDgitos"):r==="6"&&a.length!==11&&e.push("RUC de 11 d\xEDgitos"):e.push("n\xFAmero de documento")),e},isGuestFormValid(){return this.getGuestFormValidationErrors().length===0},validateGuestFormForPayment(){if(this.ensureGuestFormDocument(),this.guestRequiresIdentityDocument){const s=String(this.guest_form.identity_document_type_id||"0"),i=(this.guest_form.name||"").trim(),o=(this.guest_form.number||"").replace(/\D/g,"");if(!i||s!=="1"&&s!=="6")return{valid:!1,message:"Por montos superiores a S/ 700.00 debes ingresar tu nombre y un DNI o RUC v\xE1lido."};if(s==="1"&&o.length!==8)return{valid:!1,message:"Por montos superiores a S/ 700.00 debes ingresar un DNI v\xE1lido de 8 d\xEDgitos."};if(s==="6"&&o.length!==11)return{valid:!1,message:"Por montos superiores a S/ 700.00 debes ingresar un RUC v\xE1lido de 11 d\xEDgitos."}}const e=this.getGuestFormValidationErrors();if(e.length>0)return{valid:!1,message:"Completa: "+e.join(", ")+"."};if(!this.isPickupMode&&!(this.form_contact.address||"").trim())return{valid:!1,message:"Agrega una direcci\xF3n de entrega antes de pagar."};if(this.isPickupMode&&!this.selectedPickupBranch)return{valid:!1,message:"Selecciona una sucursal de recojo antes de pagar."};const t=this.getDeliveryReceiverError();return t?{valid:!1,message:t}:{valid:!0,message:""}},scrollToGuestForm(){this.scrollToContactSection()},scrollToContactSection(){this.$nextTick(()=>{const e=document.getElementById("contactDataCollapse");e&&e.scrollIntoView({behavior:"smooth",block:"start"})})},scrollToPaymentSection(){this.$nextTick(()=>{const e=document.getElementById("paymentCollapse");e&&e.scrollIntoView({behavior:"smooth",block:"start"})})},dispatchPayment(e){e==="culqi"?typeof execCulqi=="function"&&execCulqi():e==="izipay"?this.execIzipay():e==="mp"?this.execMp():["cash","yape","transfer"].includes(e)&&this.paymentCash()},runPayment(e){if(!this.allowPurchase)return this.showSwalMessage("Compra no disponible","La tienda est\xE1 en modo solo cotizaci\xF3n. Puedes solicitar una cotizaci\xF3n.","info");if(this.records.length<1)return this.showSwalMessage("Carrito vac\xEDo","Agrega productos antes de continuar.","warning");if(!this.acceptedTerms)return this.showSwalMessage("T\xE9rminos y condiciones","Debes aceptar los t\xE9rminos y condiciones.","warning");if(!e)return this.showSwalMessage("M\xE9todo de pago","Selecciona un m\xE9todo de pago para continuar.","warning");if(this.selectedPaymentMethod=e,this.refreshSetDataCustomer(),this.isGuestCheckoutActive){const t=this.validateGuestFormForPayment();if(!t.valid)return this.scrollToGuestForm(),this.showSwalMessage("Datos incompletos",t.message,"warning")}else if(!this.validateCheckoutBeforePayment())return;this.dispatchPayment(e)},handleCheckoutClick(){if(this.records.length<1)return this.showSwalMessage("Carrito vac\xEDo","Agrega productos antes de continuar.","warning");if(!this.acceptedTerms)return this.showSwalMessage("T\xE9rminos y condiciones","Debes aceptar los t\xE9rminos y condiciones.","warning");if(this.isLoggedIn)return this.executePayment();if(!this.guestCheckoutAccepted)return this.scrollToContactSection(),this.startGuestCheckout();const e=this.validateGuestFormForPayment();if(!e.valid)return this.scrollToGuestForm(),this.showSwalMessage("Datos incompletos",e.message,"warning");if(this.scrollToPaymentSection(),!this.selectedPaymentMethod)return this.showSwalMessage("M\xE9todo de pago","Selecciona un m\xE9todo de pago y confirma con el bot\xF3n de pago del resumen.","info")},startGuestCheckout(){if(this.records.length<1)return this.showSwalMessage("Carrito vac\xEDo","Agrega productos antes de continuar.","warning");if(this.guestCheckoutAccepted){const e=this.getGuestFormValidationErrors();return e.length>0?(this.scrollToContactSection(),this.showSwalMessage("Datos incompletos","Completa: "+e.join(", ")+".","warning")):this.scrollToDeliverySection()}sessionStorage.setItem("guest_checkout_accepted","true"),this.guestCheckoutAccepted=!0,this.showGuestForm=!0,this.guestDocumentStatus=null,this.guestExistingCustomer=!1,this.guestReturningAddressNotice=!1,this.clearGuestAutoFilledAddress(),this.initGuestFormStructure(),this.loadGuestFormDraft(),this.form_contact.telephone&&(this.guest_form.telephone=this.form_contact.telephone),this.loadGuestAddressesDraft(),this.syncGuestAddressesFromFormContact(),this.ensureGuestFormDocument(),this.saveGuestFormDraft(),this.$nextTick(()=>{this.scrollToContactSection()})},scrollToDeliverySection(){this.$nextTick(()=>{const e=document.getElementById("deliveryCollapse");e&&e.scrollIntoView({behavior:"smooth",block:"start"})})},openLoginRegisterModal(){this.$nextTick(()=>{typeof window.jQuery<"u"&&$("#login_register_modal").modal("show")})},openRegisterModal(){this.openLoginRegisterModal(),this.$nextTick(()=>{const e=document.getElementById("contenedor-form");e&&e.classList.add("active")})},extractAndSetUbigeoFromComponents(e){if(!e)return;let t="",s="",i="";e.forEach(o=>{const r=o.types||[],n=(o.long_name||"").toUpperCase();r.includes("administrative_area_level_1")&&(t=n.replace("PROVINCIA DE ","").replace("DEPARTAMENTO DE ","").replace(" REGION","").trim()),r.includes("administrative_area_level_2")&&(s=n.replace("PROVINCIA DE ","").trim()),(r.includes("locality")||r.includes("sublocality_level_1")||r.includes("administrative_area_level_3"))&&(i||(i=n.replace("DISTRITO DE ","").trim()))}),this.setDepartmentByName(t),this.setProvinceByName(s),this.setDistrictByName(i)},initAutocomplete(){console.log("Autocomplete listo con nueva API de Google Places")},async onAddressInputChange(){const e=this.addressModal.address;if(!e||e.length<3){this.addressSuggestions=[];return}clearTimeout(this.addressSearchTimeout),this.addressSearchTimeout=setTimeout(async()=>{try{const{AutocompleteSuggestion:t}=await google.maps.importLibrary("places"),s={input:e,includedRegionCodes:["pe"],language:"es"},{suggestions:i}=await t.fetchAutocompleteSuggestions(s);this.addressSuggestions=i.map(o=>{var r,n,a,d;const c=o.placePrediction;return{placeId:c.placeId,mainText:((r=c.mainText)==null?void 0:r.toString())||((n=c.text)==null?void 0:n.toString())||"",secondaryText:((a=c.secondaryText)==null?void 0:a.toString())||"",fullText:((d=c.text)==null?void 0:d.toString())||""}}),this.highlightedIndex=-1}catch(t){console.error("Error obteniendo sugerencias:",t),this.addressSuggestions=[]}},300)},async selectSuggestionFromList(e){this.addressModal.address=e.fullText,this.addressSuggestions=[],this.highlightedIndex=-1;try{const{Place:t}=await google.maps.importLibrary("places"),s=new t({id:e.placeId,requestedLanguage:"es"});await s.fetchFields({fields:["displayName","formattedAddress","location","addressComponents"]});const i=s.location;this.addressModal.latitude=i.lat(),this.addressModal.longitude=i.lng(),this.map&&this.marker&&(this.marker.setPosition(i),this.map.setCenter(i),this.map.setZoom(17),this.mapGeocodeEnabled=!0,this.lastGeocodedLat=null,this.lastGeocodedLng=null,this.onMarkerPositionChanged(!0)),this.addressModal.address=s.formattedAddress||e.fullText;const o=(s.addressComponents||[]).map(r=>({long_name:r.longText||r.long_name||"",types:r.types||[]}));this.extractAndSetUbigeoFromComponents(o),console.log("\u{1F4CD} Sugerencia seleccionada:"),console.log("   Direcci\xF3n    :",this.addressModal.address),console.log("   Latitud      :",this.addressModal.latitude),console.log("   Longitud     :",this.addressModal.longitude)}catch(t){console.error("Error obteniendo detalles del lugar:",t)}},extractAndSetUbigeo(e){if(!e)return;let t="",s="",i="";e.forEach(o=>{const r=o.types||[],n=(o.longText||o.long_name||"").toUpperCase();r.includes("administrative_area_level_1")&&(t=n),r.includes("administrative_area_level_2")&&(s=n),(r.includes("locality")||r.includes("sublocality_level_1")||r.includes("administrative_area_level_3"))&&(i||(i=n))}),this.setDepartmentByName(t),this.setProvinceByName(s),this.setDistrictByName(i),console.log("\u{1F4CD} Ubicaci\xF3n seleccionada:"),console.log("   Departamento:",t),console.log("   Provincia   :",s),console.log("   Distrito    :",i)},setDepartmentByName(e){if(!e)return;const t=this.departments.find(s=>s.label.toUpperCase()===e);t&&(this.selectedDepartment=t.value,this.updateProvinces())},setProvinceByName(e){e&&this.$nextTick(()=>{const t=this.provinces.find(s=>s.label.toUpperCase()===e);t&&(this.selectedProvince=t.value,this.updateDistricts())})},setDistrictByName(e){e&&this.$nextTick(()=>{setTimeout(()=>{const t=this.districts.find(s=>s.label.toUpperCase()===e);t&&(this.selectedDistrict=t.value)},100)})},moveSuggestion(e){this.addressSuggestions.length&&(this.highlightedIndex=Math.max(0,Math.min(this.addressSuggestions.length-1,this.highlightedIndex+e)))},selectHighlighted(){this.highlightedIndex>=0&&this.addressSuggestions[this.highlightedIndex]&&this.selectSuggestionFromList(this.addressSuggestions[this.highlightedIndex])},clearSuggestions(){this.addressSuggestions=[],this.highlightedIndex=-1},commitRowQuantity(e){let t=parseInt(e.cantidad,10);(!t||t<1)&&(t=1),e.cantidad=t,e.quantity=t,this.updateRowSubtotal(e)},onCartQuantityInput(e){this.commitRowQuantity(e),this.calculateSummary(),this.saveCartToLocalStorage()},incrementQuantity(e){typeof e.cantidad!="number"||isNaN(e.cantidad)?e.cantidad=1:e.cantidad++,this.commitRowQuantity(e),this.calculateSummary(),this.saveCartToLocalStorage()},decrementQuantity(e){typeof e.cantidad!="number"||isNaN(e.cantidad)||e.cantidad<=1?e.cantidad=1:e.cantidad--,this.commitRowQuantity(e),this.calculateSummary(),this.saveCartToLocalStorage()},storefrontExchangeRate(){const e=parseFloat(this.exchange_rate_sale);if(isFinite(e)&&e>1)return e;const t=parseFloat(window.__storefront_exchange_rate_sale);return isFinite(t)&&t>1?t:0},amountInPen(e,t,s){const i=parseFloat(e)||0;if(!(t==="USD"||s==="$"))return i;const r=this.storefrontExchangeRate();return r>1?Math.round(i*r*100)/100:i},syncRowSubtotal(e){const t=parseFloat(e.cantidad)||1;(e.currency_type_id==="USD"||e.currency_type_symbol==="$")&&(e.currency_type_id="USD",e.currency_type_symbol="$"),e.sub_total=(this.amountInPen(e.sale_unit_price,e.currency_type_id,e.currency_type_symbol)*t).toFixed(2),e.currency_type_id==="USD"&&(e.exchange_rate_sale=this.exchange_rate_sale)},updateRowSubtotal(e){this.syncRowSubtotal(e)},saveCartToLocalStorage(){this.records.forEach(e=>{const t=parseInt(e.cantidad,10)||parseInt(e.quantity,10)||1;e.cantidad=t,e.quantity=t}),this._skipCartEcho=!0,localStorage.setItem("products_cart",JSON.stringify(this.records)),this.notifyCartUpdated(),this._skipCartEcho=!1},copyToClipboard(e){window.isSecureContext&&navigator.clipboard?navigator.clipboard.writeText(e).then(()=>{this.showSwalMessage("\xA1Copiado!","El n\xFAmero ha sido copiado al portapapeles.","success")},()=>{this.fallbackCopyTextToClipboard(e)}):this.fallbackCopyTextToClipboard(e)},fallbackCopyTextToClipboard(e){var t=document.createElement("textarea");t.value=e,t.style.top="0",t.style.left="0",t.style.position="fixed",document.body.appendChild(t),t.focus(),t.select();try{var s=document.execCommand("copy");s?this.showSwalMessage("\xA1Copiado!","El n\xFAmero ha sido copiado al portapapeles.","success"):this.showSwalMessage("Error","No se pudo copiar el n\xFAmero.","error")}catch{this.showSwalMessage("Error","No se pudo copiar el n\xFAmero.","error")}document.body.removeChild(t)},async changeExchangeRate(e){try{var t=await axios.get(`/exchange_rate/ecommence/${e}`);const i=parseFloat(t.data&&t.data.sale);if(isFinite(i)&&i>1){this.exchange_rate_sale=i;return}}catch(i){console.error(i)}const s=parseFloat(window.__storefront_exchange_rate_sale);isFinite(s)&&s>1&&(this.exchange_rate_sale=s)},optionDocument(){this.typeDocumentList=[],this.typeDocuments=null,this.form_document.codigo_tipo_documento=="01"?this.typeDocumentList=this.getIdentityDocumentTypes(["6"]):this.form_document.codigo_tipo_documento=="03"&&this.payment_cash.amount>=700?this.typeDocumentList=this.getIdentityDocumentTypes(["1"]):this.form_document.codigo_tipo_documento=="80"?this.typeDocumentList=this.payment_cash.amount>=700?this.getIdentityDocumentTypes(["6","1"]):this.getIdentityDocumentTypes():this.typeDocumentList=this.getIdentityDocumentTypes(["0","1","4"])},getIdentityDocumentTypes(e=null){return e?this.all_identity_document_types.filter(t=>e.includes(t.id)):this.all_identity_document_types},refreshSetDataCustomer(){if(this.isGuestCheckoutActive){this.ensureGuestFormDocument();return}if(this.form_document.datos_del_cliente_o_receptor){if(!this.isLoggedIn&&this.guestCheckoutAccepted){this.ensureGuestFormDocument();return}this.form_document.datos_del_cliente_o_receptor&&(this.form_document.datos_del_cliente_o_receptor.direccion=this.resolveCustomerAddressForPayment(),this.form_document.datos_del_cliente_o_receptor.telefono=(this.checkoutContactPhone||"").replace(/\D/g,""),this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad=this.typeDocuments,this.form_document.datos_del_cliente_o_receptor.numero_documento=this.numberDocument,this.form_document.datos_del_cliente_o_receptor.identity_document_type_id=this.typeDocuments)}},validateCheckoutBeforePayment(){if(this.isGuestCheckoutActive){const t=this.validateGuestFormForPayment();return t.valid?!0:(this.showSwalMessage("Datos incompletos",t.message,"warning"),!1)}return this.form_document.codigo_tipo_documento?!this.isPickupMode&&!this.form_contact.address?(this.showSwalMessage("Ocurri\xF3 un error!","El campo direcci\xF3n es obligatorio","error"),!1):this.isPickupMode&&!this.selectedPickupBranch?(this.showSwalMessage("Ocurri\xF3 un error!","Selecciona una sucursal de recojo","error"),!1):(this.form_contact.telephone||"").trim()?!0:(this.showSwalMessage("Ocurri\xF3 un error!","El campo tel\xE9fono es obligatorio","error"),!1):(this.showSwalMessage("Ocurri\xF3 un error!","El campo tipo de comprobante es obligatorio","error"),!1)},validateCheckoutBeforePayment(){if(this.isGuestCheckoutActive){const t=this.validateGuestFormForPayment();return t.valid?!0:(this.showSwalMessage("Datos incompletos",t.message,"warning"),!1)}if(!this.form_document.codigo_tipo_documento)return this.showSwalMessage("Ocurri\xF3 un error!","El campo tipo de comprobante es obligatorio","error"),!1;if(!this.isPickupMode&&!this.form_contact.address)return this.showSwalMessage("Ocurri\xF3 un error!","El campo direcci\xF3n es obligatorio","error"),!1;if(this.isPickupMode&&!this.selectedPickupBranch)return this.showSwalMessage("Ocurri\xF3 un error!","Selecciona una sucursal de recojo","error"),!1;const e=this.getDeliveryReceiverError();return e?(this.showSwalMessage("Datos incompletos",e,"warning"),!1):this.checkoutContactPhone?!0:(this.showSwalMessage("Falta un tel\xE9fono de contacto",'No tienes un tel\xE9fono guardado en tu cuenta. Agr\xE9galo desde "Mi cuenta" o indica qui\xE9n recibe el pedido.',"warning"),!1)},getDeliveryReceiverError(){return this.isPickupMode||!this.deliveryContactOverride?"":String(this.form_contact.receiver_name||"").trim()?String(this.form_contact.receiver_telephone||"").replace(/\D/g,"").length<7?"Ingresa un tel\xE9fono v\xE1lido de quien recibe el pedido.":"":"Ingresa el nombre de quien recibe el pedido."},buildShippingAddress(){if(this.isPickupMode&&this.selectedPickupBranch)return"Recojo en tienda: "+this.selectedPickupBranch.name+(this.selectedPickupBranch.address?" \u2014 "+this.selectedPickupBranch.address:"");const e=(this.form_contact.address||"").trim(),t=this.deliveryContactReceiverNote();return t?(e+" "+t).trim():e},deliveryContactReceiverNote(){if(this.isPickupMode||!this.deliveryContactOverride)return"";const e=String(this.form_contact.receiver_name||"").trim(),t=String(this.form_contact.receiver_telephone||"").trim();return!e&&!t?"":"(Recibe: "+[e,t].filter(Boolean).join(" - ")+")"},resolveCustomerAddressForPayment(){const e=this.buildShippingAddress();return this.isPickupMode&&e?e:(this.form_contact.address||"").trim()},resolvePaymentCustomer(){var e,t,s,i,o,r;this.refreshSetDataCustomer();const n=this.buildShippingAddress(),a=((e=this.form_document)==null?void 0:e.datos_del_cliente_o_receptor)||{},d=Object.assign({},a);d.telefono=String(d.telefono||this.form_contact.telephone||((t=this.guest_form)==null?void 0:t.telephone)||"").replace(/\D/g,""),d.correo_electronico=(d.correo_electronico||((s=this.guest_form)==null?void 0:s.email)||this.user&&this.user.email||"").trim(),d.apellidos_y_nombres_o_razon_social=(d.apellidos_y_nombres_o_razon_social||((i=this.guest_form)==null?void 0:i.name)||this.user&&this.user.name||"").trim();let c=(d.direccion||this.form_contact.address||"").trim();!c&&n&&(c=n),d.direccion=c;const l=String(d.identity_document_type_id||d.codigo_tipo_documento_identidad||((o=this.guest_form)==null?void 0:o.identity_document_type_id)||this.typeDocuments||"0");return d.codigo_tipo_documento_identidad=l,d.identity_document_type_id=l,d.numero_documento=String(d.numero_documento||((r=this.guest_form)==null?void 0:r.number)||this.numberDocument||"0").replace(/\D/g,"")||"0",d.codigo_pais=d.codigo_pais||"PE",d.ubigeo=d.ubigeo||"150101",d},buildBackendPaymentCustomer(){return!this.isLoggedIn&&this.guestCheckoutAccepted&&this.ensureGuestFormDocument(),this.resolvePaymentCustomer()},syncPurchaseCustomerData(e,t){const s=e&&typeof e=="object"?e:{};return(!s.datos_del_cliente_o_receptor||typeof s.datos_del_cliente_o_receptor!="object")&&(s.datos_del_cliente_o_receptor={}),s.datos_del_cliente_o_receptor=Object.assign({},s.datos_del_cliente_o_receptor,t),s},async getFormPaymentCash(){var e;this.refreshSetDataCustomer();const t=this.buildShippingAddress(),s=this.buildBackendPaymentCustomer();(e=this.form_document)!=null&&e.datos_del_cliente_o_receptor&&Object.assign(this.form_document.datos_del_cliente_o_receptor,s);let i=await this.getDocument();i=this.syncPurchaseCustomerData(i,s);let o=Math.round(Number(this.summary.total)*100).toFixed(2),r=Number(Number(this.summary.total).toFixed(2));const n=!this.isLoggedIn;return i.checkout=Object.assign({},i.checkout||{},{channel:"ecommerce",is_guest:n}),{producto:"Compras Ecommerce Facturador Pro",precio:o,precio_culqi:r,customer:s,items:this.records,purchase:i,is_guest:n,discount_coupon_code:this.appliedCoupon?this.appliedCoupon.code:null,discount_coupon_id:this.appliedCoupon?this.appliedCoupon.id:null,total_discount:(this.appliedCoupon?this.appliedCoupon.discount:0)+parseFloat(this.appliedCampaignDiscount||0),discount_campaigns:this.appliedCampaigns,shipping_address:t,reference_payment:this.getSelectedReferencePayment()}},getSelectedReferencePayment(){return{cash:"efectivo",yape:"yape",transfer:"transferencia",culqi:"culqi",paypal:"paypal",izipay:"izipay",mp:"mp"}[this.selectedPaymentMethod]||"efectivo"},showStoreAlert(e,t,s){const i=["error","warning","success","info"].includes(s)?s:"info";let o=String(t||"").trim();/contact[aá]te con soporte/i.test(o)&&(o="Cont\xE1ctate con soporte o intenta con otra tarjeta."),o||(o=i==="error"?"No se pudo completar la operaci\xF3n. Intenta nuevamente.":"Revisa la informaci\xF3n e intenta de nuevo."),this.paymentAlertTitle=e||(i==="error"?"Pago no realizado":"Aviso"),this.paymentAlertText=o,this.paymentAlertType=i==="info"?"warning":i,this.paymentAlertVisible=!0,document.body.style.overflow="hidden"},hideStoreAlert(){this.paymentAlertVisible=!1,this.paymentAlertTitle="",this.paymentAlertText="",!this.paymentSuccessVisible&&!this.processingPayment&&!this.quotationSuccessVisible&&(document.body.style.overflow="")},showSwalMessage(e,t,s){this.showStoreAlert(e,t,s||"info")},executePayment(){if(!this.allowPurchase)return this.showSwalMessage("Compra no disponible","La tienda est\xE1 en modo solo cotizaci\xF3n. Puedes solicitar una cotizaci\xF3n.","info");this.runPayment(this.selectedPaymentMethod)},async paymentCash(){var e,t,s,i,o;if(!this.allowPurchase)return this.showSwalMessage("Compra no disponible","La tienda est\xE1 en modo solo cotizaci\xF3n. Puedes solicitar una cotizaci\xF3n.","info");if(JSON.parse(localStorage.getItem("products_cart")).length<1){swal({title:"No se han encontrado productos",text:"Por favor seleccione alg\xFAn producto de la tienda.",type:"error"});return}this.showPaymentLoading();let n=((e=window.__routes)==null?void 0:e.payment_cash)||"/ecommerce/payment_cash";try{const a=await axios.post(n,await this.getFormPaymentCash(),this.getHeaderConfig());a.data.success?(this.saveContactDataUser(),this.showPurchaseSuccess(a.data.order)):(this.hidePaymentLoading(),swal("Pago No realizado",a.data.message||"Sucedi\xF3 algo inesperado.","error"))}catch(a){this.hidePaymentLoading();const d=((s=(t=a.response)==null?void 0:t.data)==null?void 0:s.message)||((o=(i=a.response)==null?void 0:i.data)==null?void 0:o.errors)&&Object.values(a.response.data.errors).flat().join(" ")||"Sucedi\xF3 algo inesperado.";swal("Pago No realizado",d,"error"),a.response&&a.response.status===422?this.errors=a.response.data:console.log(a)}},async loadMpScript(e=!1){if(window.MercadoPago){this.mpScriptLoaded=!0;return}return this._mpScriptLoadPromise?this._mpScriptLoadPromise:(this._mpScriptLoadPromise=new Promise((t,s)=>{const i=document.querySelector('script[src="https://sdk.mercadopago.com/js/v2"]');if(i){if(window.MercadoPago){this.mpScriptLoaded=!0,t();return}i.addEventListener("load",()=>{this.mpScriptLoaded=!0,t()}),i.addEventListener("error",()=>{this._mpScriptLoadPromise=null,e||this.showSwalMessage("Error","No se pudo cargar MercadoPago","error"),s(new Error("mp_script_load_failed"))});return}const o=document.createElement("script");o.src="https://sdk.mercadopago.com/js/v2",o.async=!0,o.onload=()=>{this.mpScriptLoaded=!0,t()},o.onerror=()=>{this._mpScriptLoadPromise=null,e||this.showSwalMessage("Error","No se pudo cargar MercadoPago","error"),s(new Error("mp_script_load_failed"))},document.head.appendChild(o)}).finally(()=>{this.mpScriptLoaded&&(this._mpScriptLoadPromise=null)}),this._mpScriptLoadPromise)},preloadMpResources(){this.loadMpScript(!0).catch(()=>{})},getMpBrickInitData(){this.refreshSetDataCustomer();const e=this.form_document.datos_del_cliente_o_receptor||{};return{amount:Number(this.summary.total||0).toFixed(2),email:e.correo_electronico||this.user&&this.user.email||""}},getStorePrimaryColor(){const e=getComputedStyle(document.documentElement).getPropertyValue("--primary-color").trim();return(document.body?getComputedStyle(document.body).getPropertyValue("--primary-color").trim():"")||e||"#ff7a00"},buildMpBrickSettings(e){const t=this.getStorePrimaryColor();return{initialization:{amount:Number(e.amount).toFixed(2),payer:{email:e.email||"",entityType:"individual"}},customization:{visual:{style:{theme:"flat",customVariables:{baseColor:t,baseColorFirstVariant:t,baseColorSecondVariant:t,buttonTextColor:"#ffffff",textPrimaryColor:"#0f2137",textSecondaryColor:"#667085",inputBackgroundColor:"#ffffff",formBackgroundColor:"#ffffff",outlinePrimaryColor:"#b8b8b8",outlineSecondaryColor:"#9aa1a9",fontSizeExtraSmall:"11px",fontSizeSmall:"12px",fontSizeMedium:"13px",fontSizeLarge:"16px",fontSizeExtraLarge:"18px",inputVerticalPadding:"7px",inputHorizontalPadding:"10px",inputBorderWidth:"1px",inputFocusedBorderWidth:"1px",inputFocusedBoxShadow:"none",borderRadiusSmall:"0px",borderRadiusMedium:"0px",borderRadiusLarge:"0px",formPadding:"0px"}}},paymentMethods:{creditCard:"all",debitCard:"all"}},callbacks:{onReady:()=>{},onSubmit:s=>this.handleMpBrickSubmit(s),onError:s=>{console.error("MercadoPago Brick error",s)}}}},extractMpFormData(e){return e?e.formData?e.formData:e.form_data?e.form_data:e.token?e:null:null},handleMpBrickSubmit(e){return new Promise((t,s)=>{const i=this.extractMpFormData(e);if(!i){this.showSwalMessage("Error","No se recibieron los datos del pago de Mercado Pago.","error"),s(new Error("mp_form_data_missing"));return}this.getFormPaymentCash().then(o=>{var r;const n={...o,form_data:i,description:o.producto||"Compras Ecommerce",external_reference:"ecommerce-"+Date.now()};return axios.post(((r=window.__routes)==null?void 0:r.mercadopago_payment)||"/ecommerce/mercadopago/payment",n,this.getHeaderConfig())}).then(o=>{if(o.data.success&&o.data.order)this.detachMpBrickFromModal(),swal.close(),this.saveContactDataUser(),this.showPurchaseSuccess(o.data.order,o.data.thank_you_url),t();else{this.detachMpBrickFromModal();const r=new Error(o.data.message||"No se pudo procesar el pago.");throw r.isPaymentRejection=!0,r}}).catch(o=>{var r,n,a,d,c;const l=this.formatMpPaymentErrorMessage(((n=(r=o.response)==null?void 0:r.data)==null?void 0:n.message)||((d=(a=o.response)==null?void 0:a.data)==null?void 0:d.errors)&&Object.values(o.response.data.errors).flat().join(" ")||o.message||null);this.detachMpBrickFromModal(),swal(o.isPaymentRejection?"Pago Rechazado":"Pago Fallido",l||"Ocurri\xF3 un error con la pasarela.","error"),console.log("MercadoPago payment error",((c=o.response)==null?void 0:c.data)||o),s(o)})})},formatMpPaymentErrorMessage(e){var t;const s=e||"Ocurri\xF3 un error con la pasarela.";return(((t=window.__ecommerce_config)==null?void 0:t.public_key_mp)||"").startsWith("TEST-")&&/entidad emisora|no pudo procesar/i.test(s)?s+' En modo prueba de Mercado Pago use tarjetas de prueba y titular "APRO".':s},unmountMpBrick(){if(this.mpBrickController){try{this.mpBrickController.unmount()}catch{}this.mpBrickController=null}this.mpBrickReady=!1,this.mpPreparedAmount=null,this.mpPreparedEmail=null},scheduleMpBrickPrepare(){clearTimeout(this.mpPrepareTimer),this.mpPrepareTimer=setTimeout(()=>{this.prepareMpBrick().catch(()=>{})},250)},async prepareMpBrick(e=!1){if(!this.enableMp)return;const t=this.getMpBrickInitData();if(!(!t.amount||Number(t.amount)<=0)&&!(!e&&this.mpBrickReady&&this.mpPreparedAmount===t.amount&&this.mpPreparedEmail===t.email))return this.mpPreparePromise?this.mpPreparePromise:(this.mpPreparePromise=this._createMpBrick(t).finally(()=>{this.mpPreparePromise=null}),this.mpPreparePromise)},async _createMpBrick(e){var t;await this.loadMpScript(!0);const s=((t=window.__ecommerce_config)==null?void 0:t.public_key_mp)||"";if(!s)throw new Error("mp_public_key_missing");this.unmountMpBrick(),this.mpInstance||(this.mpInstance=new window.MercadoPago(s,{locale:"es-PE"}));const i=this.mpInstance.bricks(),o=this.buildMpBrickSettings(e);return new Promise((r,n)=>{o.callbacks.onReady=()=>{this.mpBrickReady=!0,this.mpPreparedAmount=e.amount,this.mpPreparedEmail=e.email,r()},o.callbacks.onError=a=>{this.mpBrickReady=!1,n(a)},i.create("payment",b,o).then(a=>{this.mpBrickController=a}).catch(n)})},attachMpBrickToModal(){const e=document.getElementById(b),t=document.getElementById("mp-swal-slot");e&&t&&(e.style.display="block",e.style.visibility="visible",e.style.width="100%",t.appendChild(e))},detachMpBrickFromModal(){const e=document.getElementById(b),t=document.getElementById("mp-brick-stash");e&&t&&(e.style.display="",e.style.visibility="",e.style.width="",t.appendChild(e))},async execMp(){if(!this.allowPurchase)return this.showSwalMessage("Compra no disponible","La tienda est\xE1 en modo solo cotizaci\xF3n. Puedes solicitar una cotizaci\xF3n.","info");if(this.validateCheckoutBeforePayment()){if(this.records.length<1)return this.showSwalMessage("Ocurri\xF3 un error!","No se han encontrado productos","error");swal({title:"Pago Seguro con Mercado Pago",html:'<div id="mp-swal-slot" class="mp-swal-brick"></div>',width:560,customClass:"mp-payment-swal",showConfirmButton:!1,showCloseButton:!0,onOpen:()=>{const e=document.querySelector(".swal2-popup.mp-payment-swal"),t=e?e.querySelector(".swal2-title"):null;t&&(t.innerHTML=`<img class="gateway-payment-title-logo" src="${se}" alt="Mercado Pago">`),this.attachMpBrickToModal(),this.prepareMpBrick(!0).catch(s=>{console.error("MercadoPago brick reload failed",s),this.showSwalMessage("Error","No se pudo cargar el formulario de Mercado Pago.","error")})},onClose:()=>{this.unmountMpBrick(),this.detachMpBrickFromModal()}})}},async loadIzipaySDK(){const e=await this.resolveIzipayPublicKey();if(!e){const t=new Error("izipay_public_key_missing");throw t.izipaySdkError=!0,t}if(this.isIzipaySdkReady(e)){this.krScriptLoaded=!0;return}return this.purgeIzipaySdk(),p||(p=new Promise((t,s)=>{let i=!1,o=null,r=null;const n=()=>{o&&clearInterval(o),r&&clearTimeout(r)},a=()=>{i||(i=!0,n(),this.krScriptLoaded=!0,f=e,t())},d=h=>{if(i)return;i=!0,n(),swal("Error",h||"No se pudo conectar con la pasarela de pagos","error");const m=new Error(h||"No se pudo conectar con la pasarela de pagos");m.izipaySdkError=!0,s(m)},c=()=>{if(typeof window.KR<"u"&&window.KR){a();return}o=setInterval(()=>{typeof window.KR<"u"&&window.KR&&a()},100),r=setTimeout(()=>{d("No se pudo conectar con la pasarela de pagos")},1e4)},l=()=>{if(!document.head.querySelector(`link[href="${y}"]`)){const h=document.createElement("link");h.rel="stylesheet",h.href=y,document.head.appendChild(h)}if(!document.head.querySelector(`script[src="${v}"]`)){const h=document.createElement("script");h.src=v,h.onerror=()=>d("No se pudo conectar con la pasarela de pagos"),document.head.appendChild(h)}},u=document.createElement("script");u.src=g,u.setAttribute("kr-public-key",e),u.setAttribute("kr-language","es-Es"),u.onerror=()=>d("No se pudo conectar con la pasarela de pagos"),u.onload=()=>{l(),c()},document.head.appendChild(u)}).finally(()=>{p=null}),p)},normalizeIzipayPublicKey(e){return String(e||"").trim()},async resolveIzipayPublicKey(e=!1){return!e&&this.izipayPublicKey?this.izipayPublicKey:!e&&this.izipayPublicKeyPromise?this.izipayPublicKeyPromise:(this.izipayPublicKeyPromise=(async()=>{var t,s,i;const o=this.normalizeIzipayPublicKey((t=window.__ecommerce_config)==null?void 0:t.public_key_izipay),r=(s=window.__routes)==null?void 0:s.izipay_record;if(r)try{const n=await axios.get(r,this.getHeaderConfig()),a=this.normalizeIzipayPublicKey((i=n.data)==null?void 0:i.publickey_izipay);if(a)return this.izipayPublicKey=a,window.__ecommerce_config=window.__ecommerce_config||{},window.__ecommerce_config.public_key_izipay=a,a}catch(n){console.warn("No se pudo obtener la llave p\xFAblica de Izipay desde el servidor.",n)}return o?(this.izipayPublicKey=o,o):null})().finally(()=>{this.izipayPublicKeyPromise=null}),this.izipayPublicKeyPromise)},isIzipaySdkReady(e){const t=document.querySelector(`script[src="${g}"]`),s=this.normalizeIzipayPublicKey(t?.getAttribute("kr-public-key"));return!!(typeof window.KR<"u"&&window.KR&&t&&s===e&&f===e)},purgeIzipaySdk(){if(document.querySelectorAll(`script[src="${g}"], script[src="${v}"]`).forEach(e=>e.remove()),document.querySelectorAll(`link[href="${y}"]`).forEach(e=>e.remove()),typeof window.KR<"u"){try{typeof window.KR.removeForms=="function"&&window.KR.removeForms()}catch{}delete window.KR}this.krScriptLoaded=!1,f=null,p=null},hideIzipayPaymentHost(){const e=document.getElementById("izipay-payment-host"),t=document.getElementById("izipay-payment-modal");e&&(e.style.display="none",e.innerHTML=""),t&&(t.classList.remove("is-open"),t.setAttribute("aria-hidden","true")),document.body.style.overflow=""},async execIzipay(){var e;if(!this.allowPurchase)return this.showSwalMessage("Compra no disponible","La tienda est\xE1 en modo solo cotizaci\xF3n. Puedes solicitar una cotizaci\xF3n.","info");if(this.validateCheckoutBeforePayment()){if(this.records.length<1)return this.showSwalMessage("Ocurri\xF3 un error!","No se han encontrado productos","error");try{await this.loadIzipaySDK();const t=await this.getFormPaymentCash(),s=await axios.post(((e=window.__routes)==null?void 0:e.izipay_payment)||"/ecommerce/izipay/payment",t,this.getHeaderConfig());if(s.data.success&&s.data.formToken){const i=s.data.formToken,o=s.data.order,r=this.normalizeIzipayPublicKey(s.data.publickey_izipay);r&&r!==this.izipayPublicKey&&(this.izipayPublicKey=r,window.__ecommerce_config=window.__ecommerce_config||{},window.__ecommerce_config.public_key_izipay=r,this.purgeIzipaySdk(),await this.loadIzipaySDK());try{await window.KR.setFormConfig({formToken:i,"kr-language":"es-Es"}),window.KR.onSubmit(async l=>{var u;const h=l.clientAnswer.transactions[0].uuid;axios.post(((u=window.__routes)==null?void 0:u.izipay_transaction)||"/ecommerce/izipay/transaction",{uuid:h,external_id:o&&o.external_id?o.external_id:null},this.getHeaderConfig()).then(m=>{m.data.success&&m.data.paid?(this.hideIzipayPaymentHost(),this.saveContactDataUser(),this.showPurchaseSuccess(m.data.order||o)):(this.hideIzipayPaymentHost(),swal("Pago Rechazado","Su pago no fue aprobado o fue denegado","error"))}).catch(m=>{console.error("Izipay transaction verify failed:",m),this.hideIzipayPaymentHost(),swal("Error","Sucedi\xF3 un error al verificar la transacci\xF3n","error")})});let n=document.getElementById("izipay-payment-host");n||(n=document.createElement("div"),n.id="izipay-payment-host",document.body.appendChild(n));const a=document.getElementById("izipay-payment-modal"),d=document.getElementById("izipay-payment-close");n.style.display="block",a&&(a.classList.add("is-open"),a.setAttribute("aria-hidden","false"),a.onclick=l=>{l.target===a&&this.hideIzipayPaymentHost()}),d&&(d.onclick=()=>this.hideIzipayPaymentHost()),document.body.style.overflow="hidden",n.innerHTML="";const c=document.createElement("div");c.className="kr-smart-form",n.appendChild(c);try{await window.KR.renderElements("#izipay-payment-host")}catch(l){throw console.error("Error capturado al renderizar KR.renderElements():",l),console.log("Estado actual del contenedor:",n.outerHTML),l}}catch(n){console.error("Izipay embedded form setup/render failed:",n),this.hideIzipayPaymentHost(),swal("Error","No se pudo mostrar el formulario de pago. Intente nuevamente.","error")}}else swal("Error","No se pudo comunicar con Izipay","error")}catch(t){if(console.error(t),t.izipaySdkError){t.message==="izipay_public_key_missing"&&swal("Error","No se encontr\xF3 la llave p\xFAblica de Izipay. Verifique la configuraci\xF3n de pagos de la empresa.","error");return}t.response&&t.response.status===422?(this.errors=t.response.data,swal("Error","Revise los campos","error")):swal("Error","Error al procesar","error")}}},redirectHome(){var e;window.location=((e=window.__routes)==null?void 0:e.home)||"/ecommerce"},buildSuccessOrder(e){const t={cash:"Efectivo",yape:"Yape",transfer:"Transferencia",culqi:this.titleCulqi||"Tarjeta (VISA)",paypal:"PayPal",izipay:this.titleIzipay||"Izipay",mp:this.titleMp||"Mercado Pago"},s=this.isPickupMode&&this.selectedPickupBranch?"Recojo en tienda \u2014 "+this.selectedPickupBranch.name:this.isPickupMode?"Recojo en tienda":"Env\xEDo a domicilio";return{number:e&&(e.order_code||e.order_id||e.id||e.external_id)?this.formatOrderNumber(e):"#\u2014",items:this.records.map(o=>({description:o.description,cantidad:o.cantidad,symbol:o.currency_type_symbol||"S/",total:(parseFloat(o.sale_unit_price)*o.cantidad).toFixed(2)})),total_taxed:this.summary.total_taxed||"0.00",total_igv:this.summary.total_igv||"0.00",total_exonerated:this.summary.total_exonerated||"0.00",delivery:this.summary.delivery||"0.00",total:this.summary.total||"0.00",paymentLabel:t[this.selectedPaymentMethod]||"Efectivo",deliveryLabel:s}},resolveSuccessPaymentMethod(e){const t={efectivo:"cash",cash:"cash",transferencia:"transfer",transfer:"transfer"},s=String(e&&e.reference_payment||"").trim().toLowerCase();return t[s]?t[s]:s||String(this.selectedPaymentMethod||"").trim().toLowerCase()},isYapeOrderPayload(e,t=null){return[t&&t.isYape,t&&t.referencePayment,t&&t.paymentLabel,e&&e.reference_payment,this.selectedPaymentMethod,this.getSelectedReferencePayment?this.getSelectedReferencePayment():null].some(i=>{if(i===!0)return!0;const o=String(i||"").trim().toLowerCase();return o==="yape"||o.includes("yape")})},showPaymentLoading(e={}){const t=e&&typeof e=="object"?e:{};this.paymentLoadingTitle=t.title||"Estamos generando tu pedido",this.paymentLoadingText=t.text||"Por favor no cierres esta ventana hasta que el proceso termine.",this.processingPayment=!0,this.paymentSuccessVisible=!1,this.successIsYape=!1,this.resetSuccessModalSummary(),document.body.style.overflow="hidden"},showCulqiBankLoading(){this.showPaymentLoading({title:"Estamos hablando con su banco",text:"Por favor no cierres esta ventana..."})},hidePaymentLoading(){this.processingPayment=!1,this.paymentSuccessVisible||(document.body.style.overflow="")},buildThankYouUrl(e,t=null){return t||(e&&e.external_id&&window.__routes&&window.__routes.thank_you?window.__routes.thank_you.replace("EXTERNAL_ID",e.external_id):e&&e.external_id?`/ecommerce/thanks/${e.external_id}`:null)},getPaymentMethodLabel(e){const t={efectivo:this.cashPaymentTitle||"Pago contra entrega",yape:"Yape",transferencia:"Transferencia bancaria",culqi:this.titleCulqi||"Tarjeta (Culqi)",culqui:this.titleCulqi||"Tarjeta (Culqi)",izipay:this.titleIzipay||"Izipay",mp:this.titleMp||"Mercado Pago",paypal:"PayPal"},s=String(e||"").toLowerCase();return t[s]||(s?s.charAt(0).toUpperCase()+s.slice(1):"\u2014")},formatOrderNumber(e){if(e&&typeof e=="object"){const s=e.order_code||e.order_id||e.public_number;return s?`#${String(s).replace(/^#/,"")}`:e.id?`#${String(e.id).padStart(6,"0")}`:"#\u2014"}const t=Number(e)||0;return`#${String(t).padStart(6,"0")}`},formatMoney(e){return`S/ ${(Number(e)||0).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}`},getSuccessOrderItemsCount(e){if(!e)return 0;const t=e.items;if(Array.isArray(t))return t.length;if(t&&typeof t=="object")return Object.keys(t).length;if(typeof t=="string")try{const s=JSON.parse(t);if(Array.isArray(s))return s.length;if(s&&typeof s=="object")return Object.keys(s).length}catch{return 0}return 0},resetSuccessModalSummary(){this.successOrderNumber="",this.successPaymentLabel="",this.successItemsCount=0,this.successOrderTotal=0},syncSuccessModalSummary(e,t){const s=t||this.successOrder||{},i=e||{};s.number?this.successOrderNumber=s.number:i.order_code||i.id?this.successOrderNumber=this.formatOrderNumber(i):i.external_id?this.successOrderNumber="#"+String(i.external_id).padStart(6,"0"):this.successOrderNumber="#\u2014";const o=i.reference_payment||this.getSelectedReferencePayment();this.successPaymentLabel=s.paymentLabel||this.getPaymentMethodLabel(o);const r=this.getSuccessOrderItemsCount(i),n=Array.isArray(s.items)?s.items.length:0;this.successItemsCount=r||n;const a=s.total??i.total??this.response_order_total??0;this.successOrderTotal=this.formatMoney(a)},showPurchaseSuccess(e,t=null){this.hidePaymentLoading(),this.response_order_total=e?e.total:0,this.thankYouUrl=this.buildThankYouUrl(e,t);const s=this.buildSuccessOrder(e);e&&e.external_id&&(s.external_id=e.external_id),e&&e.id&&(s.id=e.id),e&&e.order_code&&(s.order_code=e.order_code),this.successIsYape=this.isYapeOrderPayload(e,s),s.isYape=this.successIsYape,this.successPaymentMethod=this.resolveSuccessPaymentMethod(e),this.successOrder=s,this.syncSuccessModalSummary(e,s),this.clearCartSilently(),this.paymentSuccessRedirecting=!1,this.paymentSuccessVisible=!0,document.body.style.overflow="hidden"},confirmPurchaseSuccess(){var e,t;if(this.paymentSuccessRedirecting)return;this.paymentSuccessRedirecting=!0,document.body.style.overflow="hidden";let s=null;if(this.isYapePaymentSuccess&&this.successOrder&&(this.successOrder.order_code||this.successOrder.id)){const i=this.successOrder.order_code||String(this.successOrder.id).padStart(6,"0"),o=((e=window.__routes)==null?void 0:e.order_tracking)||"/ecommerce/seguimiento",r=o.indexOf("?")>=0?"&":"?";s=`${o}${r}pedido=${encodeURIComponent(i)}`}else s=this.thankYouUrl||(this.successOrder&&this.successOrder.external_id?this.buildThankYouUrl(this.successOrder):null)||((t=window.__routes)==null?void 0:t.home)||"/ecommerce";window.requestAnimationFrame(()=>{window.location.href=s})},getYapeVoucherWhatsappText(){const e=this.successOrderNumber||"#\u2014",t=this.successOrderTotal||this.formatMoney(0);return[`Hola, realic\xE9 el pago de mi pedido ${e} por Yape.`,`Total: ${t}.`,"Adjunto el comprobante de pago.","Por favor confirmen la recepci\xF3n."].join(`
-`)},openYapeVoucherWhatsapp(){this.canSendYapeVoucherWhatsapp&&window.open(this.getWhatsappUrl(this.getYapeVoucherWhatsappText()),"_blank")},openQuotationModal(){this.setCheckoutIntent("quote")},maybeOpenCheckoutIntentModal(){if(!this.quotationEnabled){this.checkoutIntentModalVisible=!1,_();return}if(this.quoteOnlyMode){this.checkoutIntent="quote",this.checkoutIntentChosen=!0,this.checkoutIntentModalVisible=!1,this.preloadQuotationContact(),_();return}this.isHybridQuotationMode&&this.records.length>0&&!this.checkoutIntentChosen&&(this.checkoutIntentModalVisible=!0,document.body.style.overflow="hidden"),_()},bindCheckoutIntentBootHandler(){window.__confirmCheckoutIntentBoot=e=>{this.confirmCheckoutIntent(e)}},flushPendingCheckoutIntentChoice(){const e=window.__checkoutIntentPendingChoice;e&&(window.__checkoutIntentPendingChoice=null,this.confirmCheckoutIntent(e==="quote"?"quote":"purchase"))},confirmCheckoutIntent(e){const t=e==="quote"?"quote":"purchase";this.checkoutIntentChosen=!0,this.checkoutIntentModalVisible=!1,_(),!this.quotationSuccessVisible&&!this.paymentSuccessVisible&&!this.processingPayment&&(document.body.style.overflow=""),this.setCheckoutIntent(t)},reopenCheckoutIntentModal(){!this.isHybridQuotationMode||this.quoteOnlyMode||this.records.length<1||(this.checkoutIntentModalVisible=!0,document.body.style.overflow="hidden")},setCheckoutIntent(e){if(!this.quotationEnabled&&e==="quote")return this.showSwalMessage("Cotizaciones no disponibles","Las cotizaciones no est\xE1n habilitadas en la tienda.","info");if(!(this.quoteOnlyMode&&e==="purchase")){if(e==="quote"&&(!this.records||this.records.length<1))return this.showSwalMessage("Carrito vac\xEDo","Agrega productos antes de solicitar una cotizaci\xF3n.","warning");if(this.checkoutIntent=e==="quote"?"quote":"purchase",this.checkoutIntentChosen=!0,e==="quote")this.preloadQuotationContact(),this.quotationResult=null,this.quotationSuccessVisible=!1,this.quotationModalVisible=!1;else try{sessionStorage.removeItem("ecommerce_checkout_intent")}catch{}}},enterQuotationCheckout(){this.setCheckoutIntent("quote")},exitQuotationCheckout(){this.quotationSubmitting||this.quoteOnlyMode||this.setCheckoutIntent("purchase")},preloadQuotationContact(){this.quotationForm={contact_name:this.user&&this.user.name||this.quotationForm.contact_name||"",email:this.user&&this.user.email||this.quotationForm.email||"",telephone:this.form_contact.telephone||this.user&&this.user.telephone||this.quotationForm.telephone||"",notes:this.quotationForm.notes||"",validity_days:this.quotationValidityDays}},closeQuotationModal(){this.quotationSubmitting||(this.quotationModalVisible=!1,!this.quotationSuccessVisible&&!this.paymentSuccessVisible&&!this.processingPayment&&!this.checkoutIntentModalVisible&&(document.body.style.overflow=""))},async submitQuotationRequest(){var e,t,s,i,o;if(this.quotationSubmitting)return;if(!this.quotationEnabled)return this.showSwalMessage("Cotizaciones no disponibles","Las cotizaciones no est\xE1n habilitadas en la tienda.","info");if(!this.records||this.records.length<1)return this.showSwalMessage("Carrito vac\xEDo","Agrega productos antes de solicitar una cotizaci\xF3n.","warning");if(!this.acceptedTerms)return this.showSwalMessage("T\xE9rminos requeridos","Debes aceptar los t\xE9rminos y condiciones.","warning");if(this.isLoggedIn){if(this.preloadQuotationContact(),!this.quotationForm.contact_name||!this.quotationForm.email||!this.quotationForm.telephone)return this.showSwalMessage("Datos incompletos","Tu cuenta no tiene nombre, correo o tel\xE9fono. Completa tu perfil o contacta a la tienda.","warning")}else{if(!this.quotationForm.contact_name||!String(this.quotationForm.contact_name).trim())return this.showSwalMessage("Dato requerido","Ingresa tu nombre de contacto.","warning");if(!this.quotationForm.email||!String(this.quotationForm.email).trim())return this.showSwalMessage("Dato requerido","Ingresa tu correo electr\xF3nico.","warning");if(!this.quotationForm.telephone||!String(this.quotationForm.telephone).trim())return this.showSwalMessage("Dato requerido","Ingresa tu tel\xE9fono.","warning")}this.quotationForm.telephone&&(this.form_contact.telephone=String(this.quotationForm.telephone).trim());const r={contact_name:String(this.quotationForm.contact_name||"").trim(),email:String(this.quotationForm.email||"").trim(),telephone:String(this.quotationForm.telephone||"").trim(),notes:String(this.quotationForm.notes||"").trim(),items:this.records.map(a=>({item_id:a.id,quantity:Number(a.cantidad)||1}))};this.quotationSubmitting=!0;let n;try{n=await axios.post(((e=window.__routes)==null?void 0:e.quotation_store)||"/ecommerce/quotations",r,this.getHeaderConfig())}catch(a){const d=((s=(t=a.response)==null?void 0:t.data)==null?void 0:s.message)||((o=(i=a.response)==null?void 0:i.data)==null?void 0:o.errors)&&Object.values(a.response.data.errors).flat().join(" ")||"Ocurri\xF3 un error al registrar la cotizaci\xF3n.";this.showSwalMessage("Error",d,"error"),console.error(a);return}finally{this.quotationSubmitting=!1}if(!(n.data&&n.data.success&&n.data.quotation))return this.showSwalMessage("No se pudo cotizar",n.data&&n.data.message||"Intenta nuevamente.","error");this.quotationResult=n.data.quotation,this.quotationModalVisible=!1,this.checkoutIntent=this.quoteOnlyMode?"quote":"purchase",this.quotationSuccessVisible=!0,document.body.style.overflow="hidden";try{this.clearCartSilently()}catch(a){console.error(a)}},confirmQuotationSuccess(){var e,t;if(this.quotationSuccessRedirecting)return;this.quotationSuccessRedirecting=!0;const i=this.quotationResult&&this.quotationResult.is_guest?((e=window.__routes)==null?void 0:e.home)||"/ecommerce":this.quotationResult&&this.quotationResult.list_url||((t=window.__routes)==null?void 0:t.quotation_list)||"/ecommerce/quotation_list";window.requestAnimationFrame(()=>{window.location.href=i})},openQuotationPdf(){this.quotationResult&&this.quotationResult.print_url&&window.open(this.quotationResult.print_url,"_blank","noopener")},clearCartSilently(){this.errors={},this.records_old=this.records.slice(),this.records=[],localStorage.setItem("products_cart",JSON.stringify([])),this.summary={subtotal:"0.0",tax:"0.0",total:"0.00",total_taxed:"0.0",total_value:"0.0",total_exonerated:"0.0",total_igv:"0.0",delivery:"0.00"},this.payment_cash.amount="0.00",window.jQuery&&window.jQuery("#total_amount").data("total","0.00"),this.notifyCartUpdated()},goToThankYou(){this.thankYouUrl?window.location=this.thankYouUrl:this.redirectHome()},getHeaderConfig(){var e;const t={"Content-Type":"application/json"},s=(e=document.querySelector('meta[name="csrf-token"]'))==null?void 0:e.getAttribute("content");s&&(t["X-CSRF-TOKEN"]=s);const i=this.user&&this.user.api_token;return i&&(t.Authorization=`Bearer ${i}`),{headers:t}},async getDocument(){this.form_document.items=await this.getItemsDocument();const e=await this.getDescuentos(),t=await this.getTotales(e);let s=Object.assign({},this.form_document);return s.totales=t,e.length>0&&(s.descuentos=e),s.codigo_tipo_documento=="01"?s.serie_documento="F001":s.codigo_tipo_documento=="03"?s.serie_documento="B001":s.serie_documento=null,s},async getDescuentos(){if(!this.appliedCoupon||!this.global_discount_type)return[];let e=parseFloat(this.appliedCoupon.discount||0),t=this.global_discount_type.id,s=this.global_discount_type.description,i=0,o=0;this.global_discount_type.base==1?(o=e/1.18,i=parseFloat(this.summary.total_taxed)):(o=e,i=parseFloat(this.summary.total_value)+parseFloat(this.summary.total_igv));let r=i>0?o/i:0;return[{codigo:t,descripcion:s,factor:parseFloat(r.toFixed(5)),monto:parseFloat(o.toFixed(2)),base:parseFloat(i.toFixed(2))}]},async getTotales(e=[]){let t=0;e.length>0&&(t=e.reduce((l,u)=>l+(parseFloat(u.monto)||0),0));let s=parseFloat(this.aux_totals.total_taxed),i=parseFloat(this.aux_totals.total_igv),o=this.deliveryZone&&this.deliveryZone.price?parseFloat(this.deliveryZone.price):0,r=parseFloat((o/1.18).toFixed(2)),n=parseFloat((o-r).toFixed(2)),a=s+r,d=i+n,c=a+d;return e.length>0&&this.global_discount_type&&(this.global_discount_type.base==1?(a=parseFloat((a-t).toFixed(2)),d=parseFloat((a*.18).toFixed(2)),c=parseFloat((a+d).toFixed(2))):c=parseFloat((c-t).toFixed(2))),{total_descuentos:t,total_exportacion:0,total_operaciones_gravadas:a,total_operaciones_inafectas:parseFloat(this.aux_totals.total_exonerated||0),total_operaciones_exoneradas:0,total_operaciones_gratuitas:0,total_igv:d,total_impuestos:d,total_valor:a,total_venta:c}},openAddAddressFlow(){this.openAddressMapModal("add",null,!1)},openChangeAddressFlow(){this.isGuestAddressCheckout()&&this.syncGuestAddressesFromFormContact(),this.openAddressListModal()},fetchUserAddresses(){var e;if(!this.user||!this.user.id)return Promise.resolve();const t=((e=window.__routes)==null?void 0:e.shipping_addresses)||"/ecommerce/shipping-addresses";return axios.get(t,this.getHeaderConfig()).then(s=>(s.data&&s.data.success&&(Array.isArray(s.data.addresses)&&(this.userAddresses=this.normalizeAddressList(s.data.addresses)),s.data.address&&(this.userDefaultAddress=this.normalizeAddressRecord(s.data.address))),s)).catch(s=>(console.error("No se pudieron cargar las direcciones",s),Promise.reject(s)))},ensureLocationsLoaded(){return Array.isArray(this.departments)&&this.departments.length>0?Promise.resolve():this.fetchLocations()},openAddressListModal(){this.addressListMenuOpen=null;const e=()=>{this.userAddresses=this.normalizeAddressList(this.userAddresses);const t=this.userDefaultAddress;t&&t.id&&this.userAddresses.some(s=>s.id===t.id)?this.selectedAddressId=t.id:this.userAddresses.length?this.selectedAddressId=this.userAddresses[0].id:this.selectedAddressId=null,jQuery("#addressListModal").modal("show")};if(this.isGuestAddressCheckout()){this.syncGuestAddressesFromFormContact(),this.ensureLocationsLoaded().then(e).catch(e);return}this.ensureLocationsLoaded().then(()=>this.fetchUserAddresses()).then(e).catch(e)},closeAddressListModal(){jQuery("#addressListModal").modal("hide"),this.closeAddressListMenu()},getAddressListMenuItem(){return this.addressListMenuOpen&&this.userAddresses.find(e=>e.id===this.addressListMenuOpen)||null},toggleAddressListMenu(e,t){if(this.addressListMenuOpen===e){this.closeAddressListMenu();return}this.addressListMenuOpen=e,this.addressListMenuAnchorEvent=t||null,this.addressListMenuPositioned=!1,this.addressListMenuStyle={},this.$nextTick(()=>{this.positionAddressListMenu(this.addressListMenuAnchorEvent),this.bindAddressListMenuListeners()})},positionAddressListMenu(e){const t=e&&e.currentTarget,s=this.$refs.addressListFloatingMenu;if(!t||!s||!this.addressListMenuOpen)return;const i=t.getBoundingClientRect(),o=Math.max(s.offsetWidth||0,140),r=s.offsetHeight||88,n=6,a=8,d=window.innerHeight-i.bottom-a,c=i.top-a;let l;d>=r+n||d>=c?(this.addressListMenuPlacement="bottom",l=i.bottom+n):(this.addressListMenuPlacement="top",l=i.top-n-r);let u=i.right-o;u=Math.max(a,Math.min(u,window.innerWidth-o-a)),l=Math.max(a,Math.min(l,window.innerHeight-r-a)),this.addressListMenuStyle={top:`${Math.round(l)}px`,left:`${Math.round(u)}px`,minWidth:`${o}px`},this.addressListMenuPositioned=!0},bindAddressListMenuListeners(){this._addressListMenuOnResize||(this._addressListMenuOnResize=()=>{this.addressListMenuOpen&&this.addressListMenuAnchorEvent&&this.positionAddressListMenu(this.addressListMenuAnchorEvent)},window.addEventListener("resize",this._addressListMenuOnResize))},unbindAddressListMenuListeners(){this._addressListMenuOnResize&&(window.removeEventListener("resize",this._addressListMenuOnResize),this._addressListMenuOnResize=null)},closeAddressListMenu(){this.addressListMenuOpen=null,this.addressListMenuStyle={},this.addressListMenuPlacement="bottom",this.addressListMenuPositioned=!1,this.addressListMenuAnchorEvent=null,this.unbindAddressListMenuListeners()},splitAddressReference(e){const t=(e||"").trim();if(!t)return{street:"",reference:""};const s=t.match(/\s*-\s*Ref[.:]?\s*(.+)$/i);return s?{street:t.replace(/\s*-\s*Ref[.:]?\s*.+$/i,"").trim(),reference:s[1].trim()}:{street:t,reference:""}},composeFullAddress(e,t){const s=(e||"").trim(),i=(t||"").trim();return s?i?`${s} - Ref: ${i}`:s:i?`Ref: ${i}`:""},resolveAddressUbigeo(e){if(!e)return{department_id:null,province_id:null,district_id:null,location_id:[]};let t=e.department_id||null,s=e.province_id||null,i=e.district_id||null;const o=Array.isArray(e.location_id)?e.location_id.filter(n=>n!==null&&n!==""&&n!==void 0):[];return(!t||!s||!i)&&o.length===3&&(t=o[0],s=o[1],i=o[2]),{department_id:t,province_id:s,district_id:i,location_id:t&&s&&i?[t,s,i]:[]}},normalizeAddressRecord(e){if(!e)return e;const t=this.splitAddressReference(e.address||""),s=this.splitAddressReference(e.full_address||""),i=t.street||s.street,o=(e.reference||"").trim()||t.reference||s.reference,r=this.resolveAddressUbigeo(e);return Object.assign({},e,{address:i,reference:o,full_address:this.composeFullAddress(i,o),department_id:r.department_id,province_id:r.province_id,district_id:r.district_id,location_id:r.location_id})},normalizeAddressList(e){return Array.isArray(e)?e.map(t=>this.normalizeAddressRecord(t)):[]},getAddressStreet(e){if(!e)return"";const t=this.splitAddressReference(e.address||"");return t.street?t.street:this.splitAddressReference(e.full_address||"").street},getAddressReference(e){if(!e)return"";const t=(e.reference||"").trim();return t||this.splitAddressReference(e.full_address||e.address||"").reference},getAddressLocationLabel(e){if(!e)return"";const t=[e.department_name||e.department_description,e.province_name||e.province_description,e.district_name||e.district_description].filter(Boolean);if(t.length===3)return t.map(d=>String(d).toUpperCase()).join(" / ");const s=this.resolveAddressUbigeo(e);if(!s.department_id&&!s.province_id&&!s.district_id)return"";const i=(d,c)=>String(d||"")===String(c||""),o=this.departments.find(d=>i(d.value,s.department_id)),r=o&&(o.children||[]).find(d=>i(d.value,s.province_id)),n=r&&(r.children||[]).find(d=>i(d.value,s.district_id)),a=[];return o&&o.label&&a.push(String(o.label).toUpperCase()),r&&r.label&&a.push(String(r.label).toUpperCase()),n&&n.label&&a.push(String(n.label).toUpperCase()),a.length>0?a.join(" / "):s.district_id?String(s.district_id):""},getAddressSecondaryLine(e){const t=(this.getAddressReference(e)||"").trim(),s=(this.getAddressLocationLabel(e)||"").trim();return t&&s?`${t} - ${s}`:t||s},getAddressTitle(e,t){if(!e)return"Direcci\xF3n";const s=this.getAddressStreet(e);if(!s)return"Direcci\xF3n "+((t||0)+1);const i=s.split(",")[0].trim();return i.length<=42?i:i.substring(0,42)+"\u2026"},getAddressDetail(e){if(!e)return"";const t=[],s=this.getAddressLocationLabel(e);s&&t.push(s);const i=this.getAddressReference(e);return i&&t.push("Ref: "+i),t.join(" \xB7 ")},selectAddressInList(e){this.selectedAddressId=e,this.addressListMenuOpen=null},confirmChooseAddress(){const e=this.userAddresses.find(t=>t.id===this.selectedAddressId);if(e){if(this.applyAddressToModal(e),this.addressModalMode="edit",this.editingAddressId=e.id,this.userDefaultAddress=this.normalizeAddressRecord(e),this.form_contact.address=this.composeFullAddress(this.getAddressStreet(e),this.getAddressReference(e)),this.closeAddressListModal(),this.checkDeliveryZone(),this.user&&this.user.id){this.saveShippingAddress();return}this.saveGuestAddressesDraft(),this.isGuestCheckoutActive&&(this.syncGuestFormToDocument(),this.saveGuestFormDraft())}},openAddressMapModal(e="add",t=null,s=null){this.addressModalMode=e,this.editingAddressId=e==="edit"&&t&&t.id?t.id:null;const i=jQuery("#addressListModal").hasClass("show");this.addressMapReturnToList=s===null?i||!!(this.user&&this.user.id):!!s,this.resetAddressModalForm(e,t),e==="edit"&&t&&t.latitude!=null&&t.longitude!=null?(this.lastGeocodedLat=Number(t.latitude),this.lastGeocodedLng=Number(t.longitude)):(this.lastGeocodedLat=null,this.lastGeocodedLng=null),this.showAddressMapModal()},showAddressMapModal(){const e=jQuery("#addressListModal"),t=jQuery("#addressModal");t.off("shown.bs.modal.map").on("shown.bs.modal.map",()=>{this.ensureMapReady()});const s=()=>{t.modal("show")};if(e.hasClass("show")){e.one("hidden.bs.modal",s),e.modal("hide");return}s()},resetAddressModalForm(e,t=null){if(e==="edit"&&t){this.applyAddressToModal(t);return}this.editingAddressId=null,this.addressModal.address="",this.addressModal.reference="",this.addressModal.latitude=-12.046374,this.addressModal.longitude=-77.042793,this.addressModal.preventSearch=!1,this.selectedDepartment="",this.selectedProvince="",this.selectedDistrict="",this.provinces=[],this.districts=[]},applyAddressToModal(e){const t=this.normalizeAddressRecord(e);this.addressModal.address=t.address,this.addressModal.reference=t.reference,this.addressModal.preventSearch=!1,e.latitude!=null&&e.longitude!=null&&(this.addressModal.latitude=Number(e.latitude),this.addressModal.longitude=Number(e.longitude));const s=this.resolveAddressUbigeo(t);if(!s.department_id)return;const i=this.departments.find(o=>o.value===s.department_id);i&&(this.selectedDepartment=i.value,this.provinces=i.children||[],this.selectedProvince="",this.districts=[],this.selectedDistrict="",this.$nextTick(()=>{const o=this.provinces.find(r=>r.value===s.province_id);o&&(this.selectedProvince=o.value,this.districts=o.children||[],this.$nextTick(()=>{const r=this.districts.find(n=>n.value===s.district_id);r&&(this.selectedDistrict=r.value)}))}))},editSavedAddress(e){this.closeAddressListMenu(),this.openAddressMapModal("edit",e)},deleteSavedAddress(e){var t;if(this.closeAddressListMenu(),!e||!e.id)return;if(this.isGuestAddressCheckout()){const d=e.id;if(this.userAddresses=this.userAddresses.filter(c=>c.id!==d),this.userAddresses.length===0)this.selectedAddressId=null,this.editingAddressId=null,this.userDefaultAddress=null,this.form_contact.address="",this.addressModal.address="",this.addressModal.reference="";else{this.selectedAddressId=this.userAddresses[0].id;const c=this.userAddresses[0];this.userDefaultAddress=c,this.form_contact.address=c.full_address||c.address||""}this.saveGuestAddressesDraft(),this.checkDeliveryZone();return}if(!this.user||!this.user.id)return;const s=e.id,i=this.userAddresses.slice(),o=this.selectedAddressId,r=this.userDefaultAddress,n=this.form_contact.address;this.userAddresses=this.userAddresses.filter(d=>d.id!==s),this.selectedAddressId=this.userAddresses.length?this.userAddresses[0].id:null;const a=((t=window.__routes)==null?void 0:t.shipping_address_delete)||"/ecommerce/shipping-address";axios.delete(a,{data:{address_id:s},...this.getHeaderConfig()}).then(d=>{if(d.data&&d.data.success){if(this.userAddresses=Array.isArray(d.data.addresses)?this.normalizeAddressList(d.data.addresses):[],this.userAddresses.length===0){this.selectedAddressId=null,this.editingAddressId=null,this.userDefaultAddress=null,this.form_contact.address="",this.addressModal.address="",this.addressModal.reference="",this.user&&(this.user.address=""),this.checkDeliveryZone();return}if(this.selectedAddressId&&!this.userAddresses.some(c=>c.id===this.selectedAddressId)&&(this.selectedAddressId=this.userAddresses[0].id),d.data.address){this.userDefaultAddress=this.normalizeAddressRecord(d.data.address);let c=this.userDefaultAddress.full_address||this.userDefaultAddress.address||"";this.form_contact.address=c}return}this.userAddresses=i,this.selectedAddressId=o,this.userDefaultAddress=r,this.form_contact.address=n}).catch(d=>{console.error("No se pudo eliminar la direcci\xF3n",d),this.userAddresses=i,this.selectedAddressId=o,this.userDefaultAddress=r,this.form_contact.address=n})},ensureMapReady(){if(!(typeof google>"u")){if(!this.map){this.initMap();return}google.maps.event.trigger(this.map,"resize"),this.syncMapToMarker()}},closeAddressModal(){jQuery("#addressModal").modal("hide"),this.destroyMap(),this.addressSuggestions=[],this.highlightedIndex=-1},confirmAddress(){const e=(this.addressModal.address||"").trim(),t=(this.addressModal.reference||"").trim();this.form_contact.address=this.composeFullAddress(e,t);const s=this.addressMapReturnToList,i=this.addressModalMode==="add";this.closeAddressModal(),this.checkDeliveryZone(),this.saveShippingAddress(()=>{s&&this.openAddressListModal()},i),this.showGuestForm&&!this.isLoggedIn&&(this.syncGuestFormToDocument(),this.saveGuestFormDraft())},syncMapToMarker(){if(!this.map||!this.marker)return;const e={lat:Number(this.addressModal.latitude),lng:Number(this.addressModal.longitude)};this.marker.setPosition(e),this.map.setCenter(e)},destroyMap(){this.mapListeners&&this.mapListeners.length&&this.mapListeners.forEach(e=>google.maps.event.removeListener(e)),this.mapListeners=[],this.marker&&this.marker.setMap(null),this.map=null,this.marker=null,this.geocoder=null,this.mapGeocodeEnabled=!1,this.mapGeocodeRequestId=0,this.lastGeocodedLat=null,this.lastGeocodedLng=null},initMap(){const e=document.getElementById("map");if(!e||typeof google>"u")return;this.destroyMap();const t={lat:Number(this.addressModal.latitude),lng:Number(this.addressModal.longitude)};this.map=new google.maps.Map(e,{center:t,zoom:16,disableDefaultUI:!0,zoomControl:!0,mapTypeControl:!0,streetViewControl:!0,fullscreenControl:!0,clickableIcons:!1,gestureHandling:"greedy"}),this.marker=new google.maps.Marker({position:t,map:this.map,draggable:!0}),this.geocoder=new google.maps.Geocoder,this.mapListeners=[],this.mapGeocodeEnabled=!1,this.mapListeners.push(this.marker.addListener("dragend",()=>{this.onMarkerPositionChanged(!0)})),this.mapListeners.push(this.map.addListener("click",s=>{this.marker.setPosition(s.latLng),this.onMarkerPositionChanged(!0)})),this.mapListeners.push(this.map.addListener("dragend",()=>{this.onMarkerPositionChanged(!0)})),this.mapListeners.push(this.map.addListener("idle",()=>{this.onMarkerPositionChanged(!0)})),google.maps.event.addListenerOnce(this.map,"idle",()=>{google.maps.event.trigger(this.map,"resize"),this.syncCoordsFromMarker();const s=this.userDefaultAddress,i=s&&s.latitude!=null&&s.longitude!=null;if(!i&&navigator.geolocation){navigator.geolocation.getCurrentPosition(o=>{const r={lat:o.coords.latitude,lng:o.coords.longitude};this.marker.setPosition(r),this.map.setCenter(r),this.mapGeocodeEnabled=!0,this.lastGeocodedLat=null,this.lastGeocodedLng=null,this.onMarkerPositionChanged(!0)},o=>{console.error("Error obteniendo la ubicaci\xF3n actual:",o),this.mapGeocodeEnabled=!0});return}i&&(this.lastGeocodedLat=Number(s.latitude),this.lastGeocodedLng=Number(s.longitude)),this.mapGeocodeEnabled=!0})},getMarkerCoords(){if(!this.marker)return null;const e=this.marker.getPosition();return{lat:Math.round(e.lat()*1e6)/1e6,lng:Math.round(e.lng()*1e6)/1e6}},syncCoordsFromMarker(){const e=this.getMarkerCoords();e&&(this.addressModal.latitude=e.lat,this.addressModal.longitude=e.lng)},onMarkerPositionChanged(e){this.syncCoordsFromMarker(),!(!this.mapGeocodeEnabled||!e)&&this.reverseGeocodeFromMarker(!0)},reverseGeocodeFromMarker(e=!0){if(!this.marker||!this.geocoder)return;const t=this.getMarkerCoords();if(!t)return;const{lat:s,lng:i}=t;if(this.addressModal.latitude=s,this.addressModal.longitude=i,!e||this.lastGeocodedLat===s&&this.lastGeocodedLng===i)return;const o=++this.mapGeocodeRequestId;this.isGeocodingAddress=!0,this.addressModal.preventSearch=!0,this.geocoder.geocode({location:{lat:s,lng:i}},(r,n)=>{o===this.mapGeocodeRequestId&&(this.isGeocodingAddress=!1,n===google.maps.GeocoderStatus.OK&&r[0]&&(this.addressModal.address=r[0].formatted_address,this.extractAndSetUbigeoFromComponents(r[0].address_components),this.lastGeocodedLat=s,this.lastGeocodedLng=i),setTimeout(()=>{this.addressModal.preventSearch=!1},400))})},getAddressFromLatLng(e){this.geocoder&&this.geocoder.geocode({location:e},(t,s)=>{s==="OK"&&t[0]&&(this.addressModal.address=t[0].formatted_address)})},searchAddressInMap(e){if(!this.geocoder||!this.map){console.warn("Geocoder o Map no inicializados");return}console.log("Buscando direcci\xF3n:",e),this.geocoder.geocode({address:e},(t,s)=>{if(s==="OK"&&t[0]){console.log("Direcci\xF3n encontrada:",t[0].formatted_address);const i=t[0].geometry.location;this.addressModal.latitude=i.lat(),this.addressModal.longitude=i.lng(),this.map.setCenter(i),this.map.setZoom(16),this.marker&&(this.marker.setPosition(i),this.mapGeocodeEnabled=!0,this.lastGeocodedLat=null,this.lastGeocodedLng=null,this.onMarkerPositionChanged(!0))}else console.warn("Direcci\xF3n no encontrada. Estado:",s)})},async getItemsDocument(){let e=await this.records.map(t=>{let s=0,i=0,o=0,r=0,n=18,a=t.promotion_id?t.description:null;if(t.sale_affectation_igv_type_id==="10"){s=this.amountInPen(t.sale_unit_price,t.currency_type_id,t.currency_type_symbol).toFixed(2);let d=s/(1+n/100);return i=t.cantidad*parseFloat(s-d),r=t.cantidad*s,o=d*t.cantidad,{codigo_interno:t.internal_id?t.internal_id:"",descripcion:t.description,codigo_producto_sunat:"",unidad_de_medida:t.unit_type_id,cantidad:t.cantidad,valor_unitario:d,codigo_tipo_precio:"01",precio_unitario:s,codigo_tipo_afectacion_igv:"10",total_base_igv:o,porcentaje_igv:n,total_igv:i,total_impuestos:i,total_valor_item:o,total_item:r,actualizar_descripcion:!1,nombre_producto_pdf:a}}if(t.sale_affectation_igv_type_id==="20"){s=this.amountInPen(t.sale_unit_price,t.currency_type_id,t.currency_type_symbol).toFixed(2);let d=parseFloat(s);return i=0,r=parseFloat(t.cantidad)*parseFloat(s),o=parseFloat(d)*parseFloat(t.cantidad),{codigo_interno:t.internal_id?t.internal_id:"",descripcion:t.description,codigo_producto_sunat:"",unidad_de_medida:t.unit_type_id,cantidad:t.cantidad,valor_unitario:d,codigo_tipo_precio:"01",precio_unitario:s,codigo_tipo_afectacion_igv:"20",total_base_igv:o,porcentaje_igv:n,total_igv:0,total_impuestos:0,total_valor_item:o,total_item:r,actualizar_descripcion:!1,nombre_producto_pdf:a}}});if(this.deliveryZone&&parseFloat(this.deliveryZone.price)>0){const t=parseFloat(this.deliveryZone.price),s=18,i=t/(1+s/100),o=t-i;e.push({codigo_interno:"DELIVERY-ECOM",descripcion:"Costo de Env\xEDo - "+this.deliveryZone.name,codigo_producto_sunat:"",unidad_de_medida:"ZZ",cantidad:1,valor_unitario:parseFloat(i.toFixed(6)),codigo_tipo_precio:"01",precio_unitario:t,codigo_tipo_afectacion_igv:"10",total_base_igv:parseFloat(i.toFixed(2)),porcentaje_igv:s,total_igv:parseFloat(o.toFixed(2)),total_impuestos:parseFloat(o.toFixed(2)),total_valor_item:parseFloat(i.toFixed(2)),total_item:t,actualizar_descripcion:!1,nombre_producto_pdf:this.deliveryZone.name})}return e},initForm(){var e;if(this.errors={},this.user=((e=window.__ecommerce_config)==null?void 0:e.user)||this.user||{},this.quotationEnabled&&this.quotationMode==="quote_only"&&(this.checkoutIntent="quote",this.checkoutIntentChosen=!0,this.checkoutIntentModalVisible=!1),!this.user||!this.user.id)return!1;this.form_document={acciones:{enviar_email:!0,formato_pdf:"a4"},serie_documento:"",numero_documento:"#",fecha_de_emision:moment().format("YYYY-MM-DD"),hora_de_emision:moment().format("HH:mm:ss"),codigo_tipo_operacion:"0101",codigo_tipo_documento:"03",codigo_tipo_moneda:"PEN",fecha_de_vencimiento:moment().format("YYYY-MM-DD"),datos_del_cliente_o_receptor:{codigo_tipo_documento_identidad:"0",numero_documento:"0",apellidos_y_nombres_o_razon_social:this.user.name,codigo_pais:"PE",ubigeo:"150101",direccion:this.user.address,correo_electronico:this.user.email,telefono:this.user.telephone},totales:{},items:[]};const t=this.userDefaultAddress;if(this.form_contact.address=t&&(t.full_address||t.address)||this.user.address||"",this.form_contact.telephone=this.user.telephone||"",this.form_document.datos_del_cliente_o_receptor&&(this.form_document.datos_del_cliente_o_receptor.direccion=this.form_contact.address,this.form_document.datos_del_cliente_o_receptor.telefono=this.form_contact.telephone),this.preloadQuotationContact(),this.quotationEnabled&&this.quotationMode==="quote_and_sell"){let s=null;try{s=sessionStorage.getItem("ecommerce_checkout_intent"),s==="quote"&&sessionStorage.removeItem("ecommerce_checkout_intent")}catch{}s==="quote"&&this.user&&this.user.id?(this.checkoutIntent="quote",this.checkoutIntentChosen=!0,this.checkoutIntentModalVisible=!1):!this.checkoutIntentChosen&&this.records.length>0&&(this.checkoutIntentModalVisible=!0)}this.optionDocument(),this.applyDocumentDefaults()},applyDocumentDefaults(){if(!this.enable_electronic_documents){const t=this.user&&this.user.number?String(this.user.number).trim():"0";this.form_document.codigo_tipo_documento="80",this.typeDocuments="0",this.numberDocument=t,this.form_document.datos_del_cliente_o_receptor&&(this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad="0",this.form_document.datos_del_cliente_o_receptor.numero_documento=t),this.typeDocumentList=this.getIdentityDocumentTypes(["0"]);return}if(!this.user||!this.user.number)return;const e=String(this.user.number).trim();e.length===8?(this.form_document.codigo_tipo_documento="03",this.typeDocuments="1",this.numberDocument=e,this.form_document.datos_del_cliente_o_receptor&&(this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad="1",this.form_document.datos_del_cliente_o_receptor.numero_documento=e),this.typeDocumentList=this.getIdentityDocumentTypes(["1"])):e.length===11&&(this.form_document.codigo_tipo_documento="01",this.typeDocuments="6",this.numberDocument=e,this.form_document.datos_del_cliente_o_receptor&&(this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad="6",this.form_document.datos_del_cliente_o_receptor.numero_documento=e),this.typeDocumentList=this.getIdentityDocumentTypes(["6"]))},deleteItem(e,t){this.records.splice(t,1);let s=localStorage.getItem("products_cart");try{s=s?JSON.parse(s):[]}catch{s=[]}let i=s.findIndex(o=>o.id==e);i!==-1&&s.splice(i,1),localStorage.setItem("products_cart",JSON.stringify(s)),this.calculateSummary(),this.notifyCartUpdated()},clearShoppingCart(){this.errors={},this.records_old=this.records,this.records=[],localStorage.setItem("products_cart",JSON.stringify([])),this.summary={subtotal:"0.0",tax:"0.0",total:"0.00",total_taxed:"0.0",total_value:"0.0",total_exonerated:"0.0",total_igv:"0.0"},this.payment_cash.amount="0.00",this.notifyCartUpdated(),location.reload()},calculateSummary(){let e=0,t=0,s=0,i=0,o=0;this.records.forEach(function(d){let c=d.sub_total,l=c,u=18;d.sale_affectation_igv_type_id==="10"&&(l=d.sub_total/(1+u/100),e+=parseFloat(l),i+=parseFloat(c-l)),d.sale_affectation_igv_type_id==="20"&&(s+=parseFloat(l)),t=e+s,o+=parseFloat(c)}),this.summary.total_taxed=e.toFixed(2),this.summary.total_exonerated=s.toFixed(2),this.summary.total_igv=i.toFixed(2),this.summary.total_value=t.toFixed(2);let r=o;this.appliedCoupon&&this.appliedCoupon.discount&&(r=Math.max(0,r-parseFloat(this.appliedCoupon.discount))),r=Math.max(0,r-parseFloat(this.appliedCampaignDiscount||0));let n=this.deliveryZone&&this.deliveryZone.price?parseFloat(this.deliveryZone.price):0;(this.isPickupMode||this.appliedCoupon&&this.appliedCoupon.free_shipping)&&(n=0),r+=n;let a=parseFloat((n/1.18*.18).toFixed(2));this.summary.delivery=n.toFixed(2),this.summary.delivery_igv=a.toFixed(2),this.summary.total=r.toFixed(2),this.aux_totals=Object.assign({},this.summary),$("#total_amount").data("total",this.summary.total),this.form_document.codigo_tipo_documento=null,this.optionDocument(),this.isGuestCheckoutActive?(this.enforceGuestHighAmountIdentityRule(),this.applyGuestDocumentDefaults()):this.applyDocumentDefaults(),this.payment_cash.amount=this.summary.total},saveContactDataUser(){this.saveShippingAddress()},saveShippingAddress(e,t){var s;if(!this.user||!this.user.id){this.saveGuestShippingAddressLocally(e,t);return}const i=this.splitAddressReference(this.form_contact.address),o=(this.addressModal.address||i.street||this.form_contact.address||"").trim(),r=(this.addressModal.reference||i.reference||"").trim();if(!o){typeof e=="function"&&e();return}const n=((s=window.__routes)==null?void 0:s.shipping_address)||"/ecommerce/shipping-address",a=t===!0||this.addressModalMode==="add",d={address:o,reference:r,full_address:this.composeFullAddress(o,r),latitude:this.addressModal.latitude,longitude:this.addressModal.longitude,department_id:this.selectedDepartment||null,province_id:this.selectedProvince||null,district_id:this.selectedDistrict||null,telephone:this.form_contact.telephone||null};!a&&this.editingAddressId&&(d.address_id=this.editingAddressId),axios.post(n,d,this.getHeaderConfig()).then(c=>{c.data&&c.data.success&&(Array.isArray(c.data.addresses)&&(this.userAddresses=this.normalizeAddressList(c.data.addresses)),c.data.address&&(this.userDefaultAddress=this.normalizeAddressRecord(c.data.address),c.data.address.id&&(this.selectedAddressId=c.data.address.id),this.userDefaultAddress.full_address&&(this.form_contact.address=this.userDefaultAddress.full_address),this.user&&(this.user.address=this.form_contact.address)),a?(this.editingAddressId=null,this.addressModalMode="add"):c.data.address&&c.data.address.id&&(this.editingAddressId=c.data.address.id)),typeof e=="function"&&e()}).catch(c=>{console.error("No se pudo guardar la direcci\xF3n de env\xEDo",c),typeof e=="function"&&e()})},clickSendWhatsapp(e){window.open(`https://wa.me/${this.whatsappPhone}?text=${encodeURIComponent("Se ha generado un nuevo pedido con c\xF3digo nro. "+e)}`,"_blank")},getWhatsappUrl(e){return`https://wa.me/${this.whatsappPhone}?text=${encodeURIComponent(e)}`},clickConsultWhatsappCart(){const t=`Buenas, deseo consultar/finalizar mi pedido:
+var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D;
+import { T as TrustBadges, F as FrequentlyBoughtTogether } from "./FrequentlyBoughtTogether-1a013893.js";
+import "./_plugin-vue2_normalizer-9c6b8b3d.js";
+let izipaySdkLoadPromise = null;
+let izipayLoadedPublicKey = null;
+const IZIPAY_KR_MAIN_SRC = "https://static.micuentaweb.pe/static/js/krypton-client/V4.0/stable/kr-payment-form.min.js";
+const IZIPAY_KR_CSS_HREF = "https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic.css";
+const IZIPAY_KR_EXT_SRC = "https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic.js";
+const MP_BRICK_HOST_ID = "mp-brick-container";
+const MP_LOGO_SRC = "/porto-ecommerce/assets/images/payment-gateways/mercado-pago-official.svg?v=2";
+function parseEcommerceConfigBool(value, defaultValue = true) {
+  if (value === void 0 || value === null || value === "") {
+    return defaultValue;
+  }
+  if (value === true || value === 1 || value === "1" || value === "true" || value === "on" || value === "yes") {
+    return true;
+  }
+  if (value === false || value === 0 || value === "0" || value === "false" || value === "off" || value === "no") {
+    return false;
+  }
+  return !!value;
+}
+function resolveCheckoutIntentBootState() {
+  const fromWindow = window.__checkoutIntentBootState;
+  if (fromWindow && typeof fromWindow === "object") {
+    return {
+      checkoutIntent: fromWindow.checkoutIntent === "quote" ? "quote" : "purchase",
+      checkoutIntentChosen: !!fromWindow.checkoutIntentChosen,
+      checkoutIntentModalVisible: !!fromWindow.checkoutIntentModalVisible
+    };
+  }
+  const boot = window.__ecommerce_quotation_boot || {};
+  const cfg = window.__ecommerce_config || {};
+  const enabled = typeof boot.enabled === "boolean" ? boot.enabled : parseEcommerceConfigBool(cfg.quotation_enabled, false);
+  const mode = boot.mode || cfg.quotation_mode || "quote_and_sell";
+  const quoteOnly = enabled && mode === "quote_only";
+  const hybrid = enabled && mode === "quote_and_sell";
+  const userId = boot.user_id || cfg.user && cfg.user.id || null;
+  let hasItems = false;
+  try {
+    const raw = localStorage.getItem("products_cart");
+    const arr = raw ? JSON.parse(raw) : [];
+    hasItems = Array.isArray(arr) && arr.length > 0;
+  } catch (e) {
+  }
+  let restored = null;
+  try {
+    restored = sessionStorage.getItem("ecommerce_checkout_intent");
+  } catch (e) {
+  }
+  const restoreQuote = restored === "quote" && !!userId;
+  if (!enabled) {
+    return { checkoutIntent: "purchase", checkoutIntentChosen: true, checkoutIntentModalVisible: false };
+  }
+  if (quoteOnly) {
+    return { checkoutIntent: "quote", checkoutIntentChosen: true, checkoutIntentModalVisible: false };
+  }
+  if (restoreQuote) {
+    return { checkoutIntent: "quote", checkoutIntentChosen: true, checkoutIntentModalVisible: false };
+  }
+  if (hybrid && hasItems) {
+    return { checkoutIntent: "purchase", checkoutIntentChosen: false, checkoutIntentModalVisible: true };
+  }
+  return { checkoutIntent: "purchase", checkoutIntentChosen: true, checkoutIntentModalVisible: false };
+}
+function dismissCheckoutIntentBootOverlay() {
+  const el = document.getElementById("checkout-intent-boot");
+  if (!el)
+    return;
+  el.classList.remove("is-open");
+  el.style.display = "none";
+  el.setAttribute("aria-hidden", "true");
+}
+const __checkoutIntentBoot = resolveCheckoutIntentBootState();
+var app_cart = new Vue({
+  el: "#app",
+  components: {
+    TrustBadges,
+    FrequentlyBoughtTogether
+  },
+  data: {
+    form_contact: {
+      address: "",
+      telephone: "",
+      receiver_name: "",
+      receiver_telephone: ""
+    },
+    deliveryContactOverride: false,
+    addressModal: {
+      address: "",
+      reference: "",
+      latitude: -12.046374,
+      longitude: -77.042793,
+      preventSearch: false
+    },
+    addressModalMode: "add",
+    editingAddressId: null,
+    addressMapReturnToList: false,
+    userAddresses: ((_a = window.__ecommerce_config) == null ? void 0 : _a.userAddresses) || [],
+    selectedAddressId: null,
+    addressListMenuOpen: null,
+    addressListMenuStyle: {},
+    addressListMenuPlacement: "bottom",
+    addressListMenuPositioned: false,
+    addressListMenuAnchorEvent: null,
+    map: null,
+    marker: null,
+    geocoder: null,
+    mapListeners: [],
+    mapGeocodeEnabled: false,
+    mapGeocodeRequestId: 0,
+    isGeocodingAddress: false,
+    lastGeocodedLat: null,
+    lastGeocodedLng: null,
+    addressSearchTimeout: null,
+    payment_cash: {
+      amount: "",
+      clicked: false
+    },
+    response_search: {},
+    text_search: "",
+    loading_search: false,
+    identity_document_types: [{
+      id: "1",
+      description: "DNI"
+    }, {
+      id: "6",
+      description: "RUC"
+    }],
+    formIdentity: {
+      identity_document_type_id: ""
+    },
+    records: [],
+    records_old: [],
+    couponField: "",
+    couponMessage: null,
+    couponSuccessMessage: null,
+    couponLoading: false,
+    appliedCoupon: null,
+    appliedCampaignDiscount: 0,
+    campaignSavings: 0,
+    appliedCampaigns: [],
+    campaignValidationTimer: null,
+    campaignExpirationInterval: null,
+    order_generated: {},
+    summary: {
+      subtotal: "0.0",
+      tax: "0.0",
+      total: "0.0"
+    },
+    aux_totals: {},
+    form_document: {},
+    user: window.__ecommerce_config && window.__ecommerce_config.user || {},
+    typeDocumentSelected: "",
+    response_order_total: 0,
+    errors: {},
+    exchange_rate_sale: "",
+    typeDocuments: "",
+    typeDocumentList: [],
+    numberDocument: "",
+    phone_whatsapp: ((_b = window.__ecommerce_config) == null ? void 0 : _b.phone_whatsapp) || "",
+    enable_whatsapp: ((_c = window.__ecommerce_config) == null ? void 0 : _c.enable_whatsapp) || false,
+    global_discount_type: ((_d = window.__ecommerce_config) == null ? void 0 : _d.global_discount_type) || {},
+    all_identity_document_types: [
+      { id: "1", name: "DNI" },
+      { id: "6", name: "RUC" },
+      { id: "0", name: "Otro documento" },
+      { id: "4", name: "Carnet de extranjería" },
+      { id: "7", name: "Pasaporte" }
+    ],
+    addressSuggestions: [],
+    departments: [],
+    provinces: [],
+    districts: [],
+    selectedDepartment: "",
+    selectedProvince: "",
+    selectedDistrict: "",
+    highlightedIndex: -1,
+    addressSearchTimeout: null,
+    // Zona de delivery seleccionada (usada en cálculos y documento)
+    deliveryZone: null,
+    // Todas las zonas que hacen match con la dirección del cliente
+    availableDeliveryZones: [],
+    deliveryMessage: "",
+    // Primera dirección guardada del cliente (cargada desde el servidor)
+    userDefaultAddress: ((_e = window.__ecommerce_config) == null ? void 0 : _e.userAddress) || null,
+    // Método de pago seleccionado: 'culqi' | 'cash' | null
+    selectedPaymentMethod: null,
+    // Controla si se emiten documentos electrónicos (factura/boleta) o solo notas de venta
+    enable_electronic_documents: ((_f = window.__ecommerce_config) == null ? void 0 : _f.enable_electronic_documents) || false,
+    // Recojo en tienda
+    enableStorePickup: ((_g = window.__ecommerce_config) == null ? void 0 : _g.enable_store_pickup) || false,
+    // Cotizaciones en tienda virtual
+    quotationEnabled: parseEcommerceConfigBool((_h = window.__ecommerce_config) == null ? void 0 : _h.quotation_enabled, false),
+    quotationMode: ((_i = window.__ecommerce_config) == null ? void 0 : _i.quotation_mode) || "quote_and_sell",
+    quotationShowPrices: parseEcommerceConfigBool((_j = window.__ecommerce_config) == null ? void 0 : _j.quotation_show_prices, true),
+    quotationSuccessMessage: ((_k = window.__ecommerce_config) == null ? void 0 : _k.quotation_success_message) || "Registramos tu solicitud. Nuestro equipo la revisará a la brevedad.",
+    quotationValidityDays: Number((_l = window.__ecommerce_config) == null ? void 0 : _l.quotation_validity_days) || 7,
+    quotationTerms: ((_m = window.__ecommerce_config) == null ? void 0 : _m.quotation_terms) || "",
+    // Intención del checkout en modo híbrido: 'purchase' | 'quote'
+    // Inicializado en sincronía (Blade + localStorage) para modal instantáneo.
+    checkoutIntent: __checkoutIntentBoot.checkoutIntent,
+    checkoutIntentModalVisible: __checkoutIntentBoot.checkoutIntentModalVisible,
+    checkoutIntentChosen: __checkoutIntentBoot.checkoutIntentChosen,
+    pickupBranches: ((_n = window.__ecommerce_config) == null ? void 0 : _n.pickup_branches) || [],
+    selectedPickupBranch: null,
+    isPickupMode: false,
+    pickupBranchQuery: "",
+    // Métodos de pago adicionales
+    enableCash: ((_o = window.__ecommerce_config) == null ? void 0 : _o.enable_cash) || false,
+    cashPaymentTitle: ((_p = window.__ecommerce_config) == null ? void 0 : _p.cash_payment_title) || "Pago contra entrega",
+    cashPaymentDescription: ((_q = window.__ecommerce_config) == null ? void 0 : _q.cash_payment_description) || "",
+    cashPaymentPickupOnly: ((_r = window.__ecommerce_config) == null ? void 0 : _r.cash_payment_pickup_only) || false,
+    enableYape: ((_s = window.__ecommerce_config) == null ? void 0 : _s.enable_yape) || false,
+    enableTransfer: ((_t = window.__ecommerce_config) == null ? void 0 : _t.enable_transfer) || false,
+    enablePaypal: ((_u = window.__ecommerce_config) == null ? void 0 : _u.enable_paypal) || false,
+    enableIzipay: ((_v = window.__ecommerce_config) == null ? void 0 : _v.enable_izipay) || false,
+    titleIzipay: ((_w = window.__ecommerce_config) == null ? void 0 : _w.title_izipay) || "Pago con Izipay",
+    descriptionIzipay: ((_x = window.__ecommerce_config) == null ? void 0 : _x.description_izipay) || "",
+    enableMp: ((_y = window.__ecommerce_config) == null ? void 0 : _y.enable_mp) || false,
+    titleMp: ((_z = window.__ecommerce_config) == null ? void 0 : _z.title_mp) || "Mercado Pago",
+    descriptionMp: ((_A = window.__ecommerce_config) == null ? void 0 : _A.description_mp) || "",
+    enableCulqi: ((_B = window.__ecommerce_config) == null ? void 0 : _B.enable_culqi) || false,
+    titleCulqi: ((_C = window.__ecommerce_config) == null ? void 0 : _C.title_culqi) || "Tarjeta (VISA)",
+    descriptionCulqi: ((_D = window.__ecommerce_config) == null ? void 0 : _D.description_culqi) || "",
+    isSecurePage: typeof window !== "undefined" && (window.isSecureContext === true || window.location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(window.location.hostname) || String(window.location.hostname || "").endsWith(".localhost")),
+    // La aceptación de términos ya no se marca con un checkbox: al confirmar
+    // el pedido se acepta, y así se avisa debajo del botón.
+    acceptedTerms: true,
+    processingPayment: false,
+    paymentLoadingTitle: "Estamos generando tu pedido",
+    paymentLoadingText: "Por favor no cierres esta ventana...",
+    paymentSuccessVisible: false,
+    paymentSuccessRedirecting: false,
+    paymentAlertVisible: false,
+    paymentAlertTitle: "",
+    paymentAlertText: "",
+    paymentAlertType: "error",
+    successOrder: null,
+    successIsYape: false,
+    // Método realmente usado en el pedido mostrado (cash, transfer, yape, culqi...)
+    successPaymentMethod: "",
+    successOrderNumber: "",
+    successPaymentLabel: "",
+    successItemsCount: 0,
+    successOrderTotal: 0,
+    thankYouUrl: null,
+    // Cotización desde carrito
+    quotationModalVisible: false,
+    quotationSubmitting: false,
+    quotationSuccessVisible: false,
+    quotationSuccessRedirecting: false,
+    quotationResult: null,
+    quotationForm: {
+      contact_name: "",
+      email: "",
+      telephone: "",
+      notes: "",
+      validity_days: 7
+    },
+    mpScriptLoaded: false,
+    mpBrickController: null,
+    mpBrickReady: false,
+    mpPreparedAmount: null,
+    mpPreparedEmail: null,
+    mpInstance: null,
+    mpPreparePromise: null,
+    mpPrepareTimer: null,
+    krScriptLoaded: false,
+    // Guest checkout — fase 1
+    guestCheckoutAccepted: false,
+    showGuestForm: false,
+    guestWarningChecked: false,
+    guest_form: {
+      email: "",
+      telephone: "",
+      identity_document_type_id: "1",
+      number: "",
+      name: ""
+    },
+    izipayPublicKey: null,
+    izipayPublicKeyPromise: null,
+    // Guest checkout — fase 1
+    guestCheckoutAccepted: false,
+    showGuestForm: false,
+    guestDocumentLookupLoading: false,
+    guestDocumentStatus: null,
+    guestExistingCustomer: false,
+    guestDocumentVerifyTimeout: null,
+    guestTripleVerifyTimeout: null,
+    guestMatchedTripleKey: null,
+    guestAutoAddressSnapshot: null,
+    guestReturningAddressNotice: false,
+    guestTripleLookupLoading: false,
+    guestHighAmountThreshold: 700,
+    guestAddressesStorageKey: "guest_addresses_draft",
+    guest_form: {
+      email: "",
+      telephone: "",
+      identity_document_type_id: "1",
+      number: "",
+      name: ""
+    }
+  },
+  computed: {
+    // Unidades totales del carrito. Se muestra en el resumen cuando la
+    // tienda no emite comprobantes, que es cuando no hay desglose de IGV.
+    cartUnits() {
+      return this.records.reduce((total, row) => total + (parseInt(row.cantidad, 10) || parseInt(row.quantity, 10) || 1), 0);
+    },
+    isLoggedIn() {
+      return !!(this.user && this.user.id);
+    },
+    isGuestCheckoutActive() {
+      return !this.isLoggedIn && this.guestCheckoutAccepted && this.showGuestForm;
+    },
+    isGuestContactReady() {
+      return this.isGuestCheckoutActive && this.isGuestFormValid();
+    },
+    isGuestCheckoutComplete() {
+      if (!this.isGuestCheckoutActive) {
+        return false;
+      }
+      const email = (this.guest_form.email || "").trim();
+      const phone = (this.guest_form.telephone || this.form_contact.telephone || "").trim();
+      const name = (this.guest_form.name || "").trim();
+      const number = (this.guest_form.number || "").trim();
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      const phoneDigits = phone.replace(/\D/g, "");
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return false;
+      }
+      if (!phoneDigits || phoneDigits.length < 7) {
+        return false;
+      }
+      if (!name || !number) {
+        return false;
+      }
+      if (docType === "1" && number.replace(/\D/g, "").length !== 8) {
+        return false;
+      }
+      if (docType === "6" && number.replace(/\D/g, "").length !== 11) {
+        return false;
+      }
+      if (!this.isPickupMode && !(this.form_contact.address || "").trim()) {
+        return false;
+      }
+      if (this.isPickupMode && !this.selectedPickupBranch) {
+        return false;
+      }
+      return true;
+    },
+    isGuestFormReady() {
+      return this.isGuestCheckoutComplete;
+    },
+    isLoggedIn() {
+      if (this.user && this.user.id) {
+        return true;
+      }
+      const bootId = window.__ecommerce_quotation_boot && window.__ecommerce_quotation_boot.user_id;
+      return !!bootId;
+    },
+    trustBadgesEnabled() {
+      const boot = window.__socialProofBoot || {};
+      if (typeof boot.trustBadgesEnabled === "boolean") {
+        return boot.trustBadgesEnabled;
+      }
+      return true;
+    },
+    trustBadges() {
+      const boot = window.__socialProofBoot || {};
+      return Array.isArray(boot.trustBadges) ? boot.trustBadges : null;
+    },
+    cartFbtItemIds() {
+      return (this.records || []).map((row) => parseInt(row.id, 10)).filter((id) => id > 0).slice(0, 8);
+    },
+    isGuestCheckoutActive() {
+      return !this.isLoggedIn && this.guestCheckoutAccepted && this.showGuestForm;
+    },
+    isGuestContactReady() {
+      return this.isGuestCheckoutActive && this.isGuestFormValid();
+    },
+    isGuestCheckoutComplete() {
+      if (!this.isGuestCheckoutActive) {
+        return false;
+      }
+      const email = (this.guest_form.email || "").trim();
+      const phone = (this.guest_form.telephone || this.form_contact.telephone || "").trim();
+      const name = (this.guest_form.name || "").trim();
+      const number = (this.guest_form.number || "").trim();
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      const phoneDigits = phone.replace(/\D/g, "");
+      const cleanNumber = number.replace(/\D/g, "");
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return false;
+      }
+      if (!phoneDigits || phoneDigits.length < 7) {
+        return false;
+      }
+      if (this.guestRequiresIdentityDocument) {
+        if (!name) {
+          return false;
+        }
+        if (docType !== "1" && docType !== "6") {
+          return false;
+        }
+        if (docType === "1" && cleanNumber.length !== 8) {
+          return false;
+        }
+        if (docType === "6" && cleanNumber.length !== 11) {
+          return false;
+        }
+      } else {
+        if (!name || !number) {
+          return false;
+        }
+        if (docType === "1" && cleanNumber.length !== 8) {
+          return false;
+        }
+        if (docType === "6" && cleanNumber.length !== 11) {
+          return false;
+        }
+      }
+      if (!this.isPickupMode && !(this.form_contact.address || "").trim()) {
+        return false;
+      }
+      if (this.isPickupMode && !this.selectedPickupBranch) {
+        return false;
+      }
+      return true;
+    },
+    isGuestFormReady() {
+      return this.isGuestCheckoutComplete;
+    },
+    defaultContactName() {
+      return String(
+        this.guest_form && this.guest_form.name || this.user && this.user.name || ""
+      ).trim();
+    },
+    defaultContactPhone() {
+      return String(
+        this.guest_form && this.guest_form.telephone || this.user && this.user.telephone || ""
+      ).trim();
+    },
+    buyerContactPhone() {
+      return String(this.form_contact.telephone || "").trim() || this.defaultContactPhone;
+    },
+    needsBuyerPhoneField() {
+      return !this.defaultContactPhone;
+    },
+    deliveryContactName() {
+      if (this.deliveryContactOverride) {
+        return String(this.form_contact.receiver_name || "").trim();
+      }
+      return this.defaultContactName;
+    },
+    deliveryContactPhone() {
+      if (this.deliveryContactOverride) {
+        return String(this.form_contact.receiver_telephone || "").trim();
+      }
+      return this.buyerContactPhone;
+    },
+    deliveryContactSummary() {
+      return [this.deliveryContactName, this.deliveryContactPhone].filter(Boolean).join(" · ");
+    },
+    checkoutContactPhone() {
+      return this.buyerContactPhone || this.deliveryContactPhone;
+    },
+    buyerContactSummary() {
+      return [this.defaultContactName, this.buyerContactPhone].filter(Boolean).join(" · ");
+    },
+    maxLength: function() {
+      if (this.typeDocuments === "6") {
+        return 11;
+      }
+      if (this.typeDocuments === "1") {
+        return 8;
+      }
+      return 15;
+    },
+    ubigeoLabel: function() {
+      if (!this.selectedDepartment || !this.selectedProvince || !this.selectedDistrict)
+        return "";
+      const dept = this.departments.find((d) => d.value === this.selectedDepartment);
+      const prov = this.provinces.find((p) => p.value === this.selectedProvince);
+      const dist = this.districts.find((d) => d.value === this.selectedDistrict);
+      if (!dept || !prov || !dist)
+        return "";
+      return dept.label.toUpperCase() + " / " + prov.label.toUpperCase() + " / " + dist.label.toUpperCase() + " (" + this.selectedDistrict + ")";
+    },
+    // Etiqueta del tipo de documento inferido del número del usuario (usado en modo solo-lectura)
+    invoiceTypeLabel: function() {
+      const num = this.user && this.user.number ? String(this.user.number).trim() : "";
+      if (num.length === 8)
+        return "Boleta de Venta";
+      if (num.length === 11)
+        return "Factura";
+      return "Nota de Venta";
+    },
+    showWhatsapp: function() {
+      return this.enable_whatsapp && !!this.phone_whatsapp;
+    },
+    httpsCheckoutUrl: function() {
+      if (typeof window === "undefined" || !window.location) {
+        return "#";
+      }
+      return "https://" + window.location.host + window.location.pathname + window.location.search;
+    },
+    whatsappPhone: function() {
+      const raw = String(this.phone_whatsapp || "").replace(/\D+/g, "");
+      if (raw.length === 9 && raw.startsWith("9")) {
+        return "51" + raw;
+      }
+      return raw;
+    },
+    isYapePaymentSuccess() {
+      if (this.successIsYape) {
+        return true;
+      }
+      if (!this.successOrder)
+        return false;
+      const candidates = [
+        this.successOrder.referencePayment,
+        this.successOrder.reference_payment,
+        this.selectedPaymentMethod,
+        this.successOrder.paymentLabel
+      ];
+      return candidates.some((value) => {
+        const normalized = String(value || "").trim().toLowerCase();
+        return normalized === "yape" || normalized.includes("yape");
+      });
+    },
+    // Contra entrega o transferencia: el pedido queda registrado con pago pendiente
+    isPendingPaymentSuccess() {
+      if (this.isYapePaymentSuccess)
+        return false;
+      return this.successPaymentMethod === "cash" || this.successPaymentMethod === "transfer";
+    },
+    canSendYapeVoucherWhatsapp() {
+      return this.isYapePaymentSuccess && !!this.whatsappPhone;
+    },
+    showCheckoutSections() {
+      return this.isLoggedIn || this.guestCheckoutAccepted;
+    },
+    filteredPickupBranches() {
+      const query = String(this.pickupBranchQuery || "").trim().toLowerCase();
+      if (!query)
+        return this.pickupBranches;
+      return this.pickupBranches.filter((branch) => {
+        const haystack = (String(branch.name || "") + " " + String(branch.address || "")).toLowerCase();
+        return haystack.indexOf(query) !== -1;
+      });
+    },
+    isCashPaymentAvailable() {
+      return this.enableCash && (!this.cashPaymentPickupOnly || this.isPickupMode);
+    },
+    isCashHiddenByPickupOnly() {
+      return this.enableCash && this.cashPaymentPickupOnly && !this.isPickupMode;
+    },
+    availablePaymentMethodsCount() {
+      return [
+        this.enableCulqi,
+        this.enableIzipay,
+        this.enableMp,
+        this.isCashPaymentAvailable,
+        this.enableYape,
+        this.enableTransfer,
+        this.enablePaypal
+      ].filter(Boolean).length;
+    },
+    hasPaymentMethods() {
+      return this.availablePaymentMethodsCount > 0;
+    },
+    /**
+     * Texto del CTA del resumen. Fijo para evitar etiquetas largas según la pasarela.
+     */
+    primaryPayButtonLabel() {
+      return "Confirmar pedido";
+    },
+    guestCheckoutTotal() {
+      return parseFloat(this.summary.total || 0);
+    },
+    guestRequiresIdentityDocument() {
+      return this.guestCheckoutTotal > this.guestHighAmountThreshold;
+    },
+    guestHighAmountIdentityComplete() {
+      if (!this.guestRequiresIdentityDocument) {
+        return true;
+      }
+      const name = (this.guest_form.name || "").trim();
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      const cleanNumber = (this.guest_form.number || "").replace(/\D/g, "");
+      if (!name) {
+        return false;
+      }
+      if (docType !== "1" && docType !== "6") {
+        return false;
+      }
+      if (docType === "1" && cleanNumber.length !== 8) {
+        return false;
+      }
+      if (docType === "6" && cleanNumber.length !== 11) {
+        return false;
+      }
+      return true;
+    },
+    guestHighAmountIdentityNotice() {
+      if (!this.isGuestCheckoutActive || !this.guestRequiresIdentityDocument) {
+        return null;
+      }
+      if (this.guestHighAmountIdentityComplete) {
+        return null;
+      }
+      return "Por normativa, en compras mayores a S/ 700.00 debes ingresar tu nombre y un documento válido (DNI o RUC).";
+    },
+    guestInvoiceTypeLabel() {
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      if (docType === "1")
+        return "Boleta de venta";
+      if (docType === "6")
+        return "Factura de venta";
+      return "Nota de venta";
+    },
+    guestInvoiceNotice() {
+      if (!this.showGuestForm || this.isLoggedIn || !this.enable_electronic_documents) {
+        return null;
+      }
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      if (docType === "1") {
+        return "Al ingresar tu DNI se generará automáticamente tu Boleta de venta electrónica.";
+      }
+      if (docType === "6") {
+        return "Al ingresar tu RUC se generará automáticamente tu Factura electrónica.";
+      }
+      return "Sin DNI ni RUC se emitirá una Nota de venta.";
+    },
+    guestDocumentTypeOptions() {
+      return [
+        { id: "1", label: "DNI" },
+        { id: "6", label: "RUC" },
+        { id: "0", label: "Otro documento" },
+        { id: "4", label: "Carnet de extranjería" },
+        { id: "7", label: "Pasaporte" }
+      ];
+    },
+    guestDocumentNumberMaxLength() {
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      if (docType === "6") {
+        return 11;
+      }
+      if (docType === "1") {
+        return 8;
+      }
+      return 15;
+    },
+    quotationLines() {
+      return (this.records || []).map((row) => {
+        const qty = Number(row.cantidad) || 1;
+        const unit = Number(row.sale_unit_price) || 0;
+        const lineTotal = Number(row.sub_total);
+        return {
+          id: row.id,
+          description: row.description || row.name || "Producto",
+          quantity: qty,
+          unit_price: unit,
+          total: !isNaN(lineTotal) ? lineTotal : unit * qty
+        };
+      });
+    },
+    quotationModalTotal() {
+      return this.quotationLines.reduce((sum, line) => sum + (Number(line.total) || 0), 0);
+    },
+    // Compras bloqueadas solo si cotizaciones están ON y el modo es solo cotizar
+    quoteOnlyMode() {
+      return this.quotationEnabled && this.quotationMode === "quote_only";
+    },
+    // Modo híbrido: cotizar y vender
+    isHybridQuotationMode() {
+      return this.quotationEnabled && !this.quoteOnlyMode;
+    },
+    allowPurchase() {
+      return !this.isQuotationCheckout;
+    },
+    // Checkout de cotización (inline en el carrito)
+    // Activo en: Solo cotizar, o Cotizar y vender con intención "quote".
+    isQuotationCheckout() {
+      if (!this.quotationEnabled)
+        return false;
+      if (this.quoteOnlyMode)
+        return true;
+      return this.checkoutIntent === "quote";
+    },
+    /**
+     * Precios visibles en carrito:
+     * - Compra: siempre sí
+     * - Cotizar y vender: siempre sí (no se pueden ocultar)
+     * - Solo cotizar: según quotation_show_prices
+     */
+    showCartPrices() {
+      if (!this.isQuotationCheckout || this.isHybridQuotationMode) {
+        return true;
+      }
+      return !!this.quotationShowPrices;
+    },
+    displayedQuotationSuccessMessage() {
+      return this.quotationResult && this.quotationResult.success_message || this.quotationSuccessMessage || "Registramos tu solicitud. Nuestro equipo la revisará a la brevedad.";
+    },
+    quotationValidityLabel() {
+      const days = Number(this.quotationValidityDays) || 7;
+      return days === 1 ? "1 día" : `${days} días`;
+    },
+    quotationContactSummary() {
+      if (this.isLoggedIn) {
+        const name = this.user && this.user.name || this.quotationForm.contact_name || "";
+        return name ? `${name} · Cuenta conectada` : "Cuenta conectada";
+      }
+      const parts = [];
+      if (this.quotationForm.contact_name)
+        parts.push(this.quotationForm.contact_name);
+      if (this.quotationForm.telephone)
+        parts.push(this.quotationForm.telephone);
+      if (this.quotationForm.email)
+        parts.push(this.quotationForm.email);
+      return parts.join(" · ");
+    }
+  },
+  watch: {
+    "form_contact.telephone"(value) {
+      if (!this.showGuestForm || this.isLoggedIn) {
+        return;
+      }
+      const phone = (value || "").trim();
+      if (phone && phone !== (this.guest_form.telephone || "").trim()) {
+        this.guest_form.telephone = phone;
+        this.syncGuestFormToDocument();
+        this.saveGuestFormDraft();
+      }
+    },
+    guest_form: {
+      deep: true,
+      handler() {
+        if (!this.showGuestForm || this.isLoggedIn) {
+          return;
+        }
+        this.syncGuestFormToDocument();
+        this.saveGuestFormDraft();
+      }
+    },
+    records: {
+      deep: true,
+      handler() {
+        clearTimeout(this.campaignValidationTimer);
+        this.campaignValidationTimer = setTimeout(() => this.validateDiscountCampaigns(), 350);
+      }
+    },
+    // El teléfono del comprador se hereda de los datos ya ingresados si aquí está vacío
+    defaultContactPhone(value) {
+      const phone = (value || "").trim();
+      if (phone && !(this.form_contact.telephone || "").trim()) {
+        this.form_contact.telephone = phone;
+      }
+    },
+    "form_contact.telephone"(value) {
+      if (!this.showGuestForm || this.isLoggedIn) {
+        return;
+      }
+      const phone = (value || "").trim();
+      if (phone && phone !== (this.guest_form.telephone || "").trim()) {
+        this.invalidateGuestAutoAddressIfNeeded();
+        this.guestReturningAddressNotice = false;
+        this.guest_form.telephone = phone;
+        this.syncGuestFormToDocument();
+        this.saveGuestFormDraft();
+        this.scheduleGuestTripleVerify();
+      }
+    },
+    guest_form: {
+      deep: true,
+      handler() {
+        if (!this.showGuestForm || this.isLoggedIn) {
+          return;
+        }
+        this.syncGuestFormToDocument();
+        this.saveGuestFormDraft();
+      }
+    },
+    "guest_form.identity_document_type_id"() {
+      if (!this.showGuestForm || this.isLoggedIn) {
+        return;
+      }
+      this.invalidateGuestAutoAddressIfNeeded();
+      this.guestDocumentStatus = null;
+      this.guestExistingCustomer = false;
+      this.guestReturningAddressNotice = false;
+      this.applyGuestDocumentDefaults();
+      this.scheduleGuestDocumentVerify();
+      this.scheduleGuestTripleVerify();
+    },
+    "guest_form.number"(value) {
+      if (!this.showGuestForm || this.isLoggedIn) {
+        return;
+      }
+      this.invalidateGuestAutoAddressIfNeeded();
+      this.guestReturningAddressNotice = false;
+      this.applyGuestDocumentDefaults();
+      this.scheduleGuestDocumentVerify(value);
+      this.scheduleGuestTripleVerify();
+    },
+    "guest_form.email"() {
+      if (!this.showGuestForm || this.isLoggedIn) {
+        return;
+      }
+      this.invalidateGuestAutoAddressIfNeeded();
+      this.guestReturningAddressNotice = false;
+      this.scheduleGuestTripleVerify();
+    },
+    "guest_form.telephone"() {
+      if (!this.showGuestForm || this.isLoggedIn) {
+        return;
+      }
+      this.invalidateGuestAutoAddressIfNeeded();
+      this.guestReturningAddressNotice = false;
+      this.scheduleGuestTripleVerify();
+    },
+    "addressModal.address": function(newValue) {
+    },
+    checkoutIntent(val) {
+      if (val === "quote") {
+        this.preloadQuotationContact();
+      }
+    },
+    selectedPaymentMethod(val, oldVal) {
+      const el = document.getElementById("paypal-widget-container");
+      if (el)
+        el.style.display = val === "paypal" ? "block" : "none";
+    },
+    isPickupMode(val) {
+      if (!val && this.cashPaymentPickupOnly && this.selectedPaymentMethod === "cash") {
+        this.selectedPaymentMethod = null;
+      }
+    }
+  },
+  async mounted() {
+    try {
+      await this.changeExchangeRate(moment().format("YYYY-MM-DD"));
+    } catch (error) {
+      console.error(error);
+    }
+    let contex = this;
+    $(".input_quantity").change(function(e) {
+      let value = parseFloat($(this).val());
+      let id = $(this).data("product");
+      let row = contex.records.find((x) => x.id == id);
+      if (row) {
+        row.cantidad = value;
+        row.quantity = value;
+        contex.syncRowSubtotal(row);
+        contex.calculateSummary();
+        contex.saveCartToLocalStorage();
+      }
+    });
+    this.onExternalCartUpdated = (e) => {
+      if (this._skipCartEcho)
+        return;
+      if (e && e.detail && e.detail.source === "cart-app")
+        return;
+      this.syncRecordsFromLocalStorage();
+    };
+    window.addEventListener("cartUpdated", this.onExternalCartUpdated);
+    this.records.forEach((item) => {
+      item.sale_unit_price = parseFloat(item.sale_unit_price).toFixed(2);
+      this.syncRowSubtotal(item);
+    });
+    this.calculateSummary();
+    await this.validateDiscountCampaigns();
+    this.campaignExpirationInterval = setInterval(() => this.validateDiscountCampaigns(), 3e4);
+    this.userAddresses = this.normalizeAddressList(this.userAddresses);
+    if (this.userDefaultAddress) {
+      this.userDefaultAddress = this.normalizeAddressRecord(this.userDefaultAddress);
+    }
+    this.fetchLocations().then(() => {
+      this.loadDefaultAddress();
+    });
+    if (this.enableMp) {
+      this.preloadMpResources();
+    }
+    dismissCheckoutIntentBootOverlay();
+    this.bindCheckoutIntentBootHandler();
+    this.flushPendingCheckoutIntentChoice();
+  },
+  created() {
+    let array = localStorage.getItem("products_cart");
+    try {
+      array = array ? JSON.parse(array) : [];
+    } catch (e) {
+      array = [];
+    }
+    this.records = this.formatCartItems(array);
+    this.initForm();
+    this.restoreGuestCheckoutState();
+    if (this.checkoutIntentModalVisible) {
+      document.body.style.overflow = "hidden";
+    }
+    dismissCheckoutIntentBootOverlay();
+    this.bindCheckoutIntentBootHandler();
+    this.flushPendingCheckoutIntentChoice();
+    this.restoreGuestCheckoutState();
+  },
+  beforeDestroy() {
+    if (this.onExternalCartUpdated) {
+      window.removeEventListener("cartUpdated", this.onExternalCartUpdated);
+    }
+    clearInterval(this.campaignExpirationInterval);
+    clearTimeout(this.campaignValidationTimer);
+  },
+  methods: {
+    formatCartItems(array) {
+      if (!Array.isArray(array))
+        return [];
+      return array.map(function(item) {
+        let obj = Object.assign({}, item);
+        const qty = parseInt(item.quantity, 10) || parseInt(item.cantidad, 10) || 1;
+        obj.quantity = qty;
+        obj.cantidad = qty;
+        obj.sub_total = (parseFloat(item.sale_unit_price) * qty).toFixed(2);
+        obj.exchange_rate_sale = "";
+        obj.currency_type_symbol = item.currency_type_symbol || item.currency_type && item.currency_type.symbol || "S/";
+        if (obj.currency_type_symbol === "$" || item.currency_type && item.currency_type.id === "USD") {
+          obj.currency_type_id = "USD";
+        }
+        return obj;
+      });
+    },
+    syncRecordsFromLocalStorage() {
+      let raw = localStorage.getItem("products_cart");
+      let array = [];
+      try {
+        array = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        array = [];
+      }
+      if (!Array.isArray(array))
+        array = [];
+      let currentSignature = this.records.map((r) => `${r.id}:${parseInt(r.cantidad, 10) || parseInt(r.quantity, 10) || 1}`).join(",");
+      let newSignature = array.map((r) => `${r.id}:${parseInt(r.quantity, 10) || parseInt(r.cantidad, 10) || 1}`).join(",");
+      if (currentSignature !== newSignature) {
+        this.records = this.formatCartItems(array);
+        this.records.forEach((row) => this.syncRowSubtotal(row));
+        this.calculateSummary();
+      }
+    },
+    notifyCartUpdated() {
+      try {
+        if (typeof window.cartRefreshHeader === "function") {
+          window.cartRefreshHeader();
+        } else {
+          if (typeof window.populate === "function")
+            window.populate();
+          if (typeof window.calculatetotal === "function")
+            window.calculatetotal();
+          window.dispatchEvent(new CustomEvent("cartUpdated", { detail: { source: "cart-app" } }));
+          window.dispatchEvent(new Event("productAddedToCart"));
+        }
+      } catch (err) {
+        console.error("Error notifying cart updated:", err);
+      }
+    },
+    restoreGuestCheckoutState() {
+      if (this.isLoggedIn) {
+        return;
+      }
+      const accepted = sessionStorage.getItem("guest_checkout_accepted") === "true";
+      if (!accepted) {
+        return;
+      }
+      this.guestCheckoutAccepted = true;
+      this.showGuestForm = true;
+      this.initGuestFormStructure();
+      this.loadGuestFormDraft();
+    },
+    initGuestFormStructure() {
+      this.form_document = {
+        acciones: {
+          enviar_email: true,
+          formato_pdf: "a4"
+        },
+        serie_documento: "",
+        numero_documento: "#",
+        fecha_de_emision: moment().format("YYYY-MM-DD"),
+        hora_de_emision: moment().format("HH:mm:ss"),
+        codigo_tipo_operacion: "0101",
+        codigo_tipo_documento: "80",
+        codigo_tipo_moneda: "PEN",
+        fecha_de_vencimiento: moment().format("YYYY-MM-DD"),
+        datos_del_cliente_o_receptor: {
+          codigo_tipo_documento_identidad: "0",
+          numero_documento: "0",
+          apellidos_y_nombres_o_razon_social: "",
+          codigo_pais: "PE",
+          ubigeo: "150101",
+          direccion: "",
+          correo_electronico: "",
+          telefono: ""
+        },
+        totales: {},
+        items: []
+      };
+      this.typeDocuments = "0";
+      this.numberDocument = "0";
+      this.typeDocumentList = this.getIdentityDocumentTypes(["0", "1", "6"]);
+      this.optionDocument();
+    },
+    normalizeGuestContactFields() {
+      const contactPhone = (this.form_contact.telephone || "").trim();
+      const guestPhone = (this.guest_form.telephone || "").trim();
+      if (guestPhone) {
+        this.form_contact.telephone = guestPhone;
+      } else if (contactPhone) {
+        this.guest_form.telephone = contactPhone;
+      }
+    },
+    ensureGuestFormDocument() {
+      if (!this.guestCheckoutAccepted || !this.showGuestForm || this.isLoggedIn) {
+        return;
+      }
+      if (!this.form_document || !this.form_document.datos_del_cliente_o_receptor) {
+        this.initGuestFormStructure();
+      }
+      this.normalizeGuestContactFields();
+      this.syncGuestFormToDocument();
+    },
+    syncGuestFormToDocument() {
+      if (!this.form_document || !this.form_document.datos_del_cliente_o_receptor) {
+        if (this.showGuestForm && !this.isLoggedIn) {
+          this.initGuestFormStructure();
+        } else {
+          return;
+        }
+      }
+      this.normalizeGuestContactFields();
+      const doc = this.form_document.datos_del_cliente_o_receptor;
+      doc.correo_electronico = (this.guest_form.email || "").trim();
+      doc.telefono = (this.guest_form.telephone || this.form_contact.telephone || "").trim();
+      doc.apellidos_y_nombres_o_razon_social = (this.guest_form.name || "").trim();
+      doc.numero_documento = (this.guest_form.number || "").trim();
+      doc.codigo_tipo_documento_identidad = this.guest_form.identity_document_type_id || "0";
+      doc.identity_document_type_id = this.guest_form.identity_document_type_id || "0";
+      doc.direccion = this.form_contact.address || "";
+      this.numberDocument = doc.numero_documento;
+      this.typeDocuments = doc.codigo_tipo_documento_identidad;
+      if (this.form_contact.telephone !== doc.telefono) {
+        this.form_contact.telephone = doc.telefono;
+      }
+    },
+    saveGuestFormDraft() {
+      if (!this.showGuestForm) {
+        return;
+      }
+      sessionStorage.setItem("guest_contact_draft", JSON.stringify(this.guest_form));
+    },
+    loadGuestFormDraft() {
+      const raw = sessionStorage.getItem("guest_contact_draft");
+      if (!raw) {
+        return;
+      }
+      try {
+        const draft = JSON.parse(raw);
+        this.guest_form = Object.assign({}, this.guest_form, draft);
+        if (this.guest_form.telephone && !this.form_contact.telephone) {
+          this.form_contact.telephone = this.guest_form.telephone;
+        }
+        this.syncGuestFormToDocument();
+      } catch (error) {
+        console.warn("No se pudo restaurar el borrador de invitado", error);
+      }
+    },
+    getGuestFormValidationErrors() {
+      this.ensureGuestFormDocument();
+      const errors = [];
+      const email = (this.guest_form.email || "").trim();
+      const phone = (this.guest_form.telephone || this.form_contact.telephone || "").trim();
+      const name = (this.guest_form.name || "").trim();
+      const number = (this.guest_form.number || "").trim();
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      const phoneDigits = phone.replace(/\D/g, "");
+      if (!email) {
+        errors.push("correo electrónico");
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errors.push("correo electrónico válido");
+      }
+      if (!phoneDigits) {
+        errors.push("teléfono");
+      } else if (phoneDigits.length < 7) {
+        errors.push("teléfono válido");
+      }
+      if (!name) {
+        errors.push("nombre o razón social");
+      }
+      if (!number) {
+        errors.push("número de documento");
+      } else if (docType === "1" && number.replace(/\D/g, "").length !== 8) {
+        errors.push("DNI de 8 dígitos");
+      } else if (docType === "6" && number.replace(/\D/g, "").length !== 11) {
+        errors.push("RUC de 11 dígitos");
+      }
+      return errors;
+    },
+    isGuestFormValid() {
+      return this.getGuestFormValidationErrors().length === 0;
+    },
+    validateGuestFormForPayment() {
+      this.ensureGuestFormDocument();
+      const errors = this.getGuestFormValidationErrors();
+      if (errors.length > 0) {
+        return {
+          valid: false,
+          message: "Completa: " + errors.join(", ") + "."
+        };
+      }
+      if (!this.isPickupMode && !(this.form_contact.address || "").trim()) {
+        return {
+          valid: false,
+          message: "Agrega una dirección de entrega antes de pagar."
+        };
+      }
+      if (this.isPickupMode && !this.selectedPickupBranch) {
+        return {
+          valid: false,
+          message: "Selecciona una sucursal de recojo antes de pagar."
+        };
+      }
+      return { valid: true, message: "" };
+    },
+    scrollToGuestForm() {
+      this.$nextTick(() => {
+        const el = document.getElementById("guestContactCollapse");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    },
+    scrollToPaymentSection() {
+      this.$nextTick(() => {
+        const el = document.getElementById("paymentCollapse");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    },
+    dispatchPayment(method) {
+      if (method === "culqi") {
+        if (typeof execCulqi === "function") {
+          execCulqi();
+        }
+      } else if (method === "izipay") {
+        this.execIzipay();
+      } else if (method === "mp") {
+        this.execMp();
+      } else if (["cash", "yape", "transfer"].includes(method)) {
+        this.paymentCash();
+      }
+    },
+    runPayment(method) {
+      if (this.records.length < 1) {
+        return this.showSwalMessage("Carrito vacío", "Agrega productos antes de continuar.", "warning");
+      }
+      if (!this.acceptedTerms) {
+        return this.showSwalMessage("Términos y condiciones", "Debes aceptar los términos y condiciones.", "warning");
+      }
+      if (!method) {
+        return this.showSwalMessage("Método de pago", "Selecciona un método de pago para continuar.", "warning");
+      }
+      this.selectedPaymentMethod = method;
+      this.refreshSetDataCustomer();
+      if (this.isGuestCheckoutActive) {
+        const validation = this.validateGuestFormForPayment();
+        if (!validation.valid) {
+          this.scrollToGuestForm();
+          return this.showSwalMessage("Datos incompletos", validation.message, "warning");
+        }
+      } else if (!this.validateCheckoutBeforePayment()) {
+        return;
+      }
+      this.dispatchPayment(method);
+    },
+    handleCheckoutClick() {
+      if (this.records.length < 1) {
+        return this.showSwalMessage("Carrito vacío", "Agrega productos antes de continuar.", "warning");
+      }
+      if (!this.acceptedTerms) {
+        return this.showSwalMessage("Términos y condiciones", "Debes aceptar los términos y condiciones.", "warning");
+      }
+      if (this.isLoggedIn) {
+        return this.executePayment();
+      }
+      if (!this.guestCheckoutAccepted || !this.showGuestForm) {
+        return this.openGuestIdentityModal();
+      }
+      const validation = this.validateGuestFormForPayment();
+      if (!validation.valid) {
+        this.scrollToGuestForm();
+        return this.showSwalMessage("Datos incompletos", validation.message, "warning");
+      }
+      this.scrollToPaymentSection();
+      if (!this.selectedPaymentMethod) {
+        return this.showSwalMessage(
+          "Método de pago",
+          "Selecciona un método de pago y confirma desde el botón correspondiente.",
+          "info"
+        );
+      }
+    },
+    openGuestIdentityModal() {
+      this.guestWarningChecked = false;
+      $("#guestIdentityModal").modal("show");
+    },
+    closeGuestIdentityModal() {
+      $("#guestIdentityModal").modal("hide");
+    },
+    chooseGuestCheckout() {
+      this.closeGuestIdentityModal();
+      this.$nextTick(() => {
+        $("#guestWarningModal").modal("show");
+      });
+    },
+    closeGuestWarningModal() {
+      this.guestWarningChecked = false;
+      $("#guestWarningModal").modal("hide");
+    },
+    backToGuestIdentityModal() {
+      this.closeGuestWarningModal();
+      this.$nextTick(() => {
+        this.openGuestIdentityModal();
+      });
+    },
+    confirmGuestCheckout() {
+      if (!this.guestWarningChecked) {
+        return;
+      }
+      sessionStorage.setItem("guest_checkout_accepted", "true");
+      this.guestCheckoutAccepted = true;
+      this.showGuestForm = true;
+      this.initGuestFormStructure();
+      if (this.form_contact.telephone) {
+        this.guest_form.telephone = this.form_contact.telephone;
+      }
+      this.ensureGuestFormDocument();
+      this.closeGuestWarningModal();
+      this.scrollToGuestForm();
+    },
+    openLoginRegisterModal() {
+      this.closeGuestIdentityModal();
+      this.$nextTick(() => {
+        if (typeof window.jQuery !== "undefined") {
+          $("#login_register_modal").modal("show");
+        }
+      });
+    },
+    restoreGuestCheckoutState() {
+      if (this.isLoggedIn) {
+        return;
+      }
+      const accepted = sessionStorage.getItem("guest_checkout_accepted") === "true";
+      if (!accepted) {
+        return;
+      }
+      this.guestCheckoutAccepted = true;
+      this.showGuestForm = true;
+      this.initGuestFormStructure();
+      this.loadGuestFormDraft();
+      this.loadGuestAddressesDraft();
+      if (this.guest_form.number) {
+        this.scheduleGuestDocumentVerify(this.guest_form.number);
+      }
+      if (this.isGuestTripleMatchInputReady()) {
+        this.scheduleGuestTripleVerify();
+      }
+    },
+    initGuestFormStructure() {
+      this.form_document = {
+        acciones: {
+          enviar_email: true,
+          formato_pdf: "a4"
+        },
+        serie_documento: "",
+        numero_documento: "#",
+        fecha_de_emision: moment().format("YYYY-MM-DD"),
+        hora_de_emision: moment().format("HH:mm:ss"),
+        codigo_tipo_operacion: "0101",
+        codigo_tipo_documento: "80",
+        codigo_tipo_moneda: "PEN",
+        fecha_de_vencimiento: moment().format("YYYY-MM-DD"),
+        datos_del_cliente_o_receptor: {
+          codigo_tipo_documento_identidad: "0",
+          numero_documento: "0",
+          apellidos_y_nombres_o_razon_social: "",
+          codigo_pais: "PE",
+          ubigeo: "150101",
+          direccion: "",
+          correo_electronico: "",
+          telefono: ""
+        },
+        totales: {},
+        items: []
+      };
+      this.typeDocuments = "0";
+      this.numberDocument = "0";
+      this.typeDocumentList = this.getIdentityDocumentTypes(["0", "1", "6"]);
+      this.optionDocument();
+      this.applyGuestDocumentDefaults();
+    },
+    normalizeGuestContactFields() {
+      const contactPhone = (this.form_contact.telephone || "").trim();
+      const guestPhone = (this.guest_form.telephone || "").trim();
+      if (guestPhone) {
+        this.form_contact.telephone = guestPhone;
+      } else if (contactPhone) {
+        this.guest_form.telephone = contactPhone;
+      }
+    },
+    ensureGuestFormDocument() {
+      if (!this.guestCheckoutAccepted || this.isLoggedIn) {
+        return;
+      }
+      if (!this.form_document || !this.form_document.datos_del_cliente_o_receptor) {
+        this.initGuestFormStructure();
+      }
+      this.normalizeGuestContactFields();
+      this.syncGuestFormToDocument();
+    },
+    syncGuestFormToDocument() {
+      if (!this.form_document || !this.form_document.datos_del_cliente_o_receptor) {
+        if (!this.isLoggedIn && this.guestCheckoutAccepted) {
+          this.initGuestFormStructure();
+        } else {
+          return;
+        }
+      }
+      this.normalizeGuestContactFields();
+      const doc = this.form_document.datos_del_cliente_o_receptor;
+      doc.correo_electronico = (this.guest_form.email || "").trim();
+      doc.telefono = (this.guest_form.telephone || this.form_contact.telephone || "").replace(/\D/g, "");
+      doc.apellidos_y_nombres_o_razon_social = (this.guest_form.name || "").trim();
+      doc.numero_documento = (this.guest_form.number || "").replace(/\D/g, "") || "0";
+      doc.codigo_tipo_documento_identidad = this.guest_form.identity_document_type_id || "0";
+      doc.identity_document_type_id = this.guest_form.identity_document_type_id || "0";
+      doc.direccion = this.resolveCustomerAddressForPayment();
+      this.numberDocument = doc.numero_documento;
+      this.typeDocuments = doc.codigo_tipo_documento_identidad;
+      if (this.form_contact.telephone !== doc.telefono) {
+        this.form_contact.telephone = doc.telefono;
+      }
+      this.applyGuestDocumentDefaults();
+    },
+    applyGuestDocumentDefaults() {
+      if (this.isLoggedIn || !this.form_document) {
+        return;
+      }
+      if (!this.guestCheckoutAccepted && !this.showGuestForm) {
+        return;
+      }
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      const number = (this.guest_form.number || "").replace(/\D/g, "");
+      if (!this.enable_electronic_documents) {
+        this.form_document.codigo_tipo_documento = "80";
+        this.typeDocuments = docType === "0" ? "0" : docType;
+        this.numberDocument = number || "0";
+        if (this.form_document.datos_del_cliente_o_receptor) {
+          this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad = this.typeDocuments;
+          this.form_document.datos_del_cliente_o_receptor.numero_documento = this.numberDocument;
+          this.form_document.datos_del_cliente_o_receptor.identity_document_type_id = this.typeDocuments;
+        }
+        return;
+      }
+      if (docType === "1") {
+        this.form_document.codigo_tipo_documento = "03";
+        this.typeDocuments = "1";
+      } else if (docType === "6") {
+        this.form_document.codigo_tipo_documento = "01";
+        this.typeDocuments = "6";
+      } else {
+        this.form_document.codigo_tipo_documento = "80";
+        this.typeDocuments = docType;
+      }
+      this.numberDocument = number || "0";
+      if (this.form_document.datos_del_cliente_o_receptor) {
+        this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad = this.typeDocuments;
+        this.form_document.datos_del_cliente_o_receptor.numero_documento = this.numberDocument;
+        this.form_document.datos_del_cliente_o_receptor.identity_document_type_id = this.typeDocuments;
+      }
+    },
+    enforceGuestHighAmountIdentityRule() {
+    },
+    normalizeGuestEmail(email) {
+      return String(email || "").trim().toLowerCase();
+    },
+    normalizeGuestPhone(phone) {
+      return String(phone || "").replace(/\D/g, "");
+    },
+    buildGuestTripleMatchKey() {
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      const number = this.normalizeGuestPhone(this.guest_form.number || "");
+      const email = this.normalizeGuestEmail(this.guest_form.email || "");
+      const phone = this.normalizeGuestPhone(
+        this.guest_form.telephone || this.form_contact.telephone || ""
+      );
+      return [docType, number, email, phone].join("|");
+    },
+    isGuestTripleMatchInputReady() {
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      if (docType !== "1" && docType !== "6") {
+        return false;
+      }
+      const number = this.normalizeGuestPhone(this.guest_form.number || "");
+      const expectedLength = docType === "6" ? 11 : 8;
+      if (number.length !== expectedLength) {
+        return false;
+      }
+      const email = this.normalizeGuestEmail(this.guest_form.email || "");
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return false;
+      }
+      const phone = this.normalizeGuestPhone(
+        this.guest_form.telephone || this.form_contact.telephone || ""
+      );
+      return phone.length >= 7;
+    },
+    invalidateGuestAutoAddressIfNeeded() {
+      if (!this.guestAutoAddressSnapshot || !this.guestMatchedTripleKey) {
+        return;
+      }
+      if (this.buildGuestTripleMatchKey() !== this.guestMatchedTripleKey) {
+        this.clearGuestAutoFilledAddress();
+      }
+    },
+    clearGuestAutoFilledAddress() {
+      if (!this.guestAutoAddressSnapshot) {
+        this.guestReturningAddressNotice = false;
+        return;
+      }
+      const snapshot = this.guestAutoAddressSnapshot;
+      const currentAddress = (this.form_contact.address || "").trim();
+      const snapshotAddress = (snapshot.address || "").trim();
+      if (currentAddress === snapshotAddress) {
+        this.form_contact.address = "";
+      }
+      if ((this.addressModal.address || "").trim() === snapshotAddress) {
+        this.addressModal.address = "";
+      }
+      if (String(this.selectedDepartment || "") === String(snapshot.department_id || "") && String(this.selectedProvince || "") === String(snapshot.province_id || "") && String(this.selectedDistrict || "") === String(snapshot.district_id || "")) {
+        this.selectedDepartment = "";
+        this.selectedProvince = "";
+        this.selectedDistrict = "";
+        this.provinces = [];
+        this.districts = [];
+        this.deliveryZone = null;
+        this.availableDeliveryZones = [];
+        this.deliveryMessage = "";
+        this.calculateSummary();
+      }
+      this.guestAutoAddressSnapshot = null;
+      this.guestMatchedTripleKey = null;
+      this.guestReturningAddressNotice = false;
+    },
+    scheduleGuestTripleVerify() {
+      clearTimeout(this.guestTripleVerifyTimeout);
+      if (!this.showGuestForm || this.isLoggedIn) {
+        return;
+      }
+      this.invalidateGuestAutoAddressIfNeeded();
+      if (!this.isGuestTripleMatchInputReady()) {
+        return;
+      }
+      this.guestTripleVerifyTimeout = setTimeout(() => {
+        this.verifyGuestTripleMatch();
+      }, 400);
+    },
+    async verifyGuestTripleMatch() {
+      var _a2;
+      if (!this.isGuestTripleMatchInputReady()) {
+        return;
+      }
+      const requestKey = this.buildGuestTripleMatchKey();
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      const cleanNumber = this.normalizeGuestPhone(this.guest_form.number || "");
+      const email = this.normalizeGuestEmail(this.guest_form.email || "");
+      const phone = this.normalizeGuestPhone(
+        this.guest_form.telephone || this.form_contact.telephone || ""
+      );
+      this.guestTripleLookupLoading = true;
+      try {
+        const searchUrl = ((_a2 = window.__routes) == null ? void 0 : _a2.search_document) || "/ecommerce/search-document";
+        const response = await axios.get(`${searchUrl}/${cleanNumber}`, {
+          params: {
+            checkout: 1,
+            email,
+            telephone: phone,
+            identity_document_type_id: docType
+          }
+        });
+        const data = response.data || {};
+        if (requestKey !== this.buildGuestTripleMatchKey()) {
+          return;
+        }
+        if (!data.success || !data.triple_match) {
+          this.clearGuestAutoFilledAddress();
+          return;
+        }
+        if (data.is_registered_customer || data.from_database) {
+          this.guestExistingCustomer = true;
+          this.guestDocumentStatus = {
+            type: "info",
+            message: data.message || "Encontramos tus datos registrados. Puedes actualizarlos si lo necesitas para esta compra."
+          };
+          this.clearGuestAutoFilledAddress();
+          return;
+        }
+        if (data.address_loaded && data.address && !this.isPickupAddressText(data.address)) {
+          this.applyGuestAddressFromLookup(data, { trackAutoFill: true });
+          this.guestReturningAddressNotice = !!data.is_returning_guest;
+        } else {
+          this.clearGuestAutoFilledAddress();
+        }
+      } catch (error) {
+        if (requestKey === this.buildGuestTripleMatchKey()) {
+          this.clearGuestAutoFilledAddress();
+        }
+      } finally {
+        this.guestTripleLookupLoading = false;
+      }
+    },
+    scheduleGuestDocumentVerify(value) {
+      clearTimeout(this.guestDocumentVerifyTimeout);
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      if (docType !== "1" && docType !== "6") {
+        this.guestDocumentStatus = null;
+        this.guestExistingCustomer = false;
+        this.clearGuestAutoFilledAddress();
+        return;
+      }
+      if (docType === "1") {
+        return;
+      }
+      const number = String(value !== void 0 ? value : this.guest_form.number || "").replace(/\D/g, "");
+      const expectedLength = docType === "6" ? 11 : 8;
+      if (number.length !== expectedLength) {
+        this.guestDocumentStatus = null;
+        this.guestExistingCustomer = false;
+        this.clearGuestAutoFilledAddress();
+        return;
+      }
+      this.guestDocumentVerifyTimeout = setTimeout(() => {
+        this.verifyGuestDocument(number);
+      }, 400);
+    },
+    async verifyGuestDocument(number) {
+      var _a2;
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      if (docType !== "1" && docType !== "6") {
+        return;
+      }
+      if (docType === "1") {
+        return;
+      }
+      const cleanNumber = String(number || this.guest_form.number || "").replace(/\D/g, "");
+      const expectedLength = docType === "6" ? 11 : 8;
+      if (cleanNumber.length !== expectedLength) {
+        return;
+      }
+      this.guestDocumentLookupLoading = true;
+      this.guestDocumentStatus = { type: "loading", message: "Consultando documento..." };
+      try {
+        const searchUrl = ((_a2 = window.__routes) == null ? void 0 : _a2.search_document) || "/ecommerce/search-document";
+        const response = await axios.get(`${searchUrl}/${cleanNumber}`, {
+          params: { checkout: 1 }
+        });
+        const data = response.data || {};
+        if (data.success) {
+          if (data.name) {
+            this.guest_form.name = data.name;
+          }
+          this.guestExistingCustomer = !!(data.from_database || data.is_registered_customer);
+          if (data.from_database || data.is_registered_customer) {
+            this.guestDocumentStatus = {
+              type: "info",
+              message: data.message || "Encontramos tus datos registrados. Puedes actualizarlos si lo necesitas para esta compra."
+            };
+          } else {
+            this.guestDocumentStatus = null;
+          }
+          if (this.isGuestTripleMatchInputReady()) {
+            this.scheduleGuestTripleVerify();
+          }
+        } else {
+          this.guestExistingCustomer = false;
+          this.guestDocumentStatus = {
+            type: "warning",
+            message: data.message || "No se encontraron datos. Completa manualmente."
+          };
+        }
+      } catch (error) {
+        this.guestExistingCustomer = false;
+        this.guestDocumentStatus = {
+          type: "warning",
+          message: "No se pudo consultar el documento. Completa tus datos manualmente."
+        };
+      } finally {
+        this.guestDocumentLookupLoading = false;
+        this.applyGuestDocumentDefaults();
+        this.syncGuestFormToDocument();
+      }
+    },
+    // "Recojo en tienda..." no es una dirección de envío
+    isPickupAddressText(address) {
+      return String(address || "").trim().toLowerCase().indexOf("recojo en tienda") === 0;
+    },
+    applyGuestAddressFromLookup(data, options = {}) {
+      const { trackAutoFill = false } = options;
+      if (!data || !data.address || this.isPickupAddressText(data.address)) {
+        return;
+      }
+      this.form_contact.address = data.address;
+      this.addressModal.address = data.address;
+      if (trackAutoFill) {
+        this.guestAutoAddressSnapshot = {
+          address: data.address,
+          department_id: data.department_id || "",
+          province_id: data.province_id || "",
+          district_id: data.district_id || ""
+        };
+        this.guestMatchedTripleKey = this.buildGuestTripleMatchKey();
+      }
+      if (!data.department_id) {
+        return;
+      }
+      const applyUbigeo = () => {
+        const dept = this.departments.find((d) => d.value === data.department_id);
+        if (!dept) {
+          return;
+        }
+        this.selectedDepartment = dept.value;
+        this.provinces = dept.children || [];
+        this.selectedProvince = "";
+        this.districts = [];
+        this.selectedDistrict = "";
+        if (!data.province_id) {
+          return;
+        }
+        const prov = this.provinces.find((p) => p.value === data.province_id);
+        if (!prov) {
+          return;
+        }
+        this.selectedProvince = prov.value;
+        this.districts = prov.children || [];
+        if (data.district_id) {
+          const dist = this.districts.find((d) => d.value === data.district_id);
+          if (dist) {
+            this.selectedDistrict = dist.value;
+            this.checkDeliveryZone();
+          }
+        }
+      };
+      if (this.departments.length > 0) {
+        applyUbigeo();
+      } else {
+        this.fetchLocations().then(applyUbigeo);
+      }
+      this.syncGuestAddressesFromFormContact();
+    },
+    isGuestAddressCheckout() {
+      return !this.isLoggedIn;
+    },
+    saveGuestAddressesDraft() {
+      if (!this.isGuestAddressCheckout()) {
+        return;
+      }
+      try {
+        sessionStorage.setItem(
+          this.guestAddressesStorageKey,
+          JSON.stringify(this.userAddresses)
+        );
+      } catch (error) {
+        console.warn("No se pudo guardar el borrador de direcciones de invitado", error);
+      }
+    },
+    loadGuestAddressesDraft() {
+      if (!this.isGuestAddressCheckout()) {
+        return;
+      }
+      const raw = sessionStorage.getItem(this.guestAddressesStorageKey);
+      if (!raw) {
+        return;
+      }
+      try {
+        const addresses = JSON.parse(raw);
+        this.userAddresses = this.normalizeAddressList(addresses);
+        if (this.userAddresses.length === 0) {
+          return;
+        }
+        const currentAddress = (this.form_contact.address || "").trim();
+        const active = currentAddress ? this.userAddresses.find((item) => (item.full_address || item.address || "").trim() === currentAddress) : null;
+        const selected = active || this.userAddresses[0];
+        this.selectedAddressId = selected.id;
+        this.userDefaultAddress = this.normalizeAddressRecord(selected);
+        if (!currentAddress) {
+          this.form_contact.address = selected.full_address || selected.address || "";
+        }
+      } catch (error) {
+        console.warn("No se pudo restaurar el borrador de direcciones de invitado", error);
+      }
+    },
+    syncGuestAddressesFromFormContact() {
+      if (!this.isGuestAddressCheckout()) {
+        return;
+      }
+      const fullAddress = (this.form_contact.address || "").trim();
+      if (!fullAddress) {
+        return;
+      }
+      const parsed = this.splitAddressReference(fullAddress);
+      const existing = this.userAddresses.find((item) => {
+        const itemFull = (item.full_address || this.composeFullAddress(
+          this.getAddressStreet(item),
+          this.getAddressReference(item)
+        ) || item.address || "").trim();
+        return itemFull === fullAddress;
+      });
+      const record = this.normalizeAddressRecord({
+        id: existing ? existing.id : `guest-local-${Date.now()}`,
+        address: parsed.street,
+        reference: parsed.reference,
+        full_address: fullAddress,
+        latitude: this.addressModal.latitude,
+        longitude: this.addressModal.longitude,
+        department_id: this.selectedDepartment || null,
+        province_id: this.selectedProvince || null,
+        district_id: this.selectedDistrict || null,
+        telephone: this.form_contact.telephone || null
+      });
+      if (existing) {
+        const index = this.userAddresses.findIndex((item) => item.id === existing.id);
+        if (index >= 0) {
+          this.userAddresses.splice(index, 1, record);
+        }
+      } else {
+        this.userAddresses.push(record);
+      }
+      this.userDefaultAddress = record;
+      this.selectedAddressId = record.id;
+      this.saveGuestAddressesDraft();
+    },
+    saveGuestShippingAddressLocally(onSuccess, forceCreate) {
+      const parsedForm = this.splitAddressReference(this.form_contact.address);
+      const street = (this.addressModal.address || parsedForm.street || this.form_contact.address || "").trim();
+      const reference = (this.addressModal.reference || parsedForm.reference || "").trim();
+      if (!street) {
+        if (typeof onSuccess === "function") {
+          onSuccess();
+        }
+        return;
+      }
+      const isCreatingNew = forceCreate === true || this.addressModalMode === "add";
+      const fullAddress = this.composeFullAddress(street, reference);
+      const payload = {
+        address: street,
+        reference,
+        full_address: fullAddress,
+        latitude: this.addressModal.latitude,
+        longitude: this.addressModal.longitude,
+        department_id: this.selectedDepartment || null,
+        province_id: this.selectedProvince || null,
+        district_id: this.selectedDistrict || null,
+        telephone: this.form_contact.telephone || null
+      };
+      if (isCreatingNew) {
+        const record = this.normalizeAddressRecord(Object.assign({
+          id: `guest-local-${Date.now()}`
+        }, payload));
+        this.userAddresses = [...this.userAddresses, record];
+        this.selectedAddressId = record.id;
+        this.userDefaultAddress = record;
+        this.editingAddressId = null;
+        this.addressModalMode = "add";
+      } else if (this.editingAddressId) {
+        const index = this.userAddresses.findIndex((item) => item.id === this.editingAddressId);
+        if (index >= 0) {
+          const updated = this.normalizeAddressRecord(Object.assign(
+            {},
+            this.userAddresses[index],
+            payload,
+            { id: this.editingAddressId }
+          ));
+          this.userAddresses.splice(index, 1, updated);
+          this.userDefaultAddress = updated;
+          this.selectedAddressId = updated.id;
+        }
+      } else {
+        this.syncGuestAddressesFromFormContact();
+      }
+      this.form_contact.address = fullAddress;
+      this.saveGuestAddressesDraft();
+      if (typeof onSuccess === "function") {
+        onSuccess();
+      }
+    },
+    saveGuestFormDraft() {
+      if (!this.showGuestForm) {
+        return;
+      }
+      sessionStorage.setItem("guest_contact_draft", JSON.stringify(this.guest_form));
+    },
+    loadGuestFormDraft() {
+      const raw = sessionStorage.getItem("guest_contact_draft");
+      if (!raw) {
+        return;
+      }
+      try {
+        const draft = JSON.parse(raw);
+        this.guest_form = Object.assign({}, this.guest_form, draft);
+        if (this.guest_form.telephone && !this.form_contact.telephone) {
+          this.form_contact.telephone = this.guest_form.telephone;
+        }
+        this.syncGuestFormToDocument();
+      } catch (error) {
+        console.warn("No se pudo restaurar el borrador de invitado", error);
+      }
+    },
+    getGuestFormValidationErrors() {
+      this.ensureGuestFormDocument();
+      const errors = [];
+      const email = (this.guest_form.email || "").trim();
+      const phone = (this.guest_form.telephone || this.form_contact.telephone || "").trim();
+      const name = (this.guest_form.name || "").trim();
+      const number = (this.guest_form.number || "").trim();
+      const docType = String(this.guest_form.identity_document_type_id || "0");
+      const phoneDigits = phone.replace(/\D/g, "");
+      const cleanNumber = number.replace(/\D/g, "");
+      if (!email) {
+        errors.push("correo electrónico");
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errors.push("correo electrónico válido");
+      }
+      if (!phoneDigits) {
+        errors.push("teléfono");
+      } else if (phoneDigits.length < 7) {
+        errors.push("teléfono válido");
+      }
+      if (this.guestRequiresIdentityDocument) {
+        if (!name) {
+          errors.push("nombre o razón social");
+        }
+        if (docType !== "1" && docType !== "6") {
+          errors.push("DNI o RUC (obligatorio por monto superior a S/ 700.00)");
+        } else if (docType === "1" && cleanNumber.length !== 8) {
+          errors.push("DNI de 8 dígitos");
+        } else if (docType === "6" && cleanNumber.length !== 11) {
+          errors.push("RUC de 11 dígitos");
+        }
+      } else {
+        if (!name) {
+          errors.push("nombre o razón social");
+        }
+        if (!number) {
+          errors.push("número de documento");
+        } else if (docType === "1" && cleanNumber.length !== 8) {
+          errors.push("DNI de 8 dígitos");
+        } else if (docType === "6" && cleanNumber.length !== 11) {
+          errors.push("RUC de 11 dígitos");
+        }
+      }
+      return errors;
+    },
+    isGuestFormValid() {
+      return this.getGuestFormValidationErrors().length === 0;
+    },
+    validateGuestFormForPayment() {
+      this.ensureGuestFormDocument();
+      if (this.guestRequiresIdentityDocument) {
+        const docType = String(this.guest_form.identity_document_type_id || "0");
+        const name = (this.guest_form.name || "").trim();
+        const cleanNumber = (this.guest_form.number || "").replace(/\D/g, "");
+        if (!name || docType !== "1" && docType !== "6") {
+          return {
+            valid: false,
+            message: "Por montos superiores a S/ 700.00 debes ingresar tu nombre y un DNI o RUC válido."
+          };
+        }
+        if (docType === "1" && cleanNumber.length !== 8) {
+          return {
+            valid: false,
+            message: "Por montos superiores a S/ 700.00 debes ingresar un DNI válido de 8 dígitos."
+          };
+        }
+        if (docType === "6" && cleanNumber.length !== 11) {
+          return {
+            valid: false,
+            message: "Por montos superiores a S/ 700.00 debes ingresar un RUC válido de 11 dígitos."
+          };
+        }
+      }
+      const errors = this.getGuestFormValidationErrors();
+      if (errors.length > 0) {
+        return {
+          valid: false,
+          message: "Completa: " + errors.join(", ") + "."
+        };
+      }
+      if (!this.isPickupMode && !(this.form_contact.address || "").trim()) {
+        return {
+          valid: false,
+          message: "Agrega una dirección de entrega antes de pagar."
+        };
+      }
+      if (this.isPickupMode && !this.selectedPickupBranch) {
+        return {
+          valid: false,
+          message: "Selecciona una sucursal de recojo antes de pagar."
+        };
+      }
+      const receiverError = this.getDeliveryReceiverError();
+      if (receiverError) {
+        return { valid: false, message: receiverError };
+      }
+      return { valid: true, message: "" };
+    },
+    scrollToGuestForm() {
+      this.scrollToContactSection();
+    },
+    scrollToContactSection() {
+      this.$nextTick(() => {
+        const el = document.getElementById("contactDataCollapse");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    },
+    scrollToPaymentSection() {
+      this.$nextTick(() => {
+        const el = document.getElementById("paymentCollapse");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    },
+    dispatchPayment(method) {
+      if (method === "culqi") {
+        if (typeof execCulqi === "function") {
+          execCulqi();
+        }
+      } else if (method === "izipay") {
+        this.execIzipay();
+      } else if (method === "mp") {
+        this.execMp();
+      } else if (["cash", "yape", "transfer"].includes(method)) {
+        this.paymentCash();
+      }
+    },
+    runPayment(method) {
+      if (!this.allowPurchase) {
+        return this.showSwalMessage(
+          "Compra no disponible",
+          "La tienda está en modo solo cotización. Puedes solicitar una cotización.",
+          "info"
+        );
+      }
+      if (this.records.length < 1) {
+        return this.showSwalMessage("Carrito vacío", "Agrega productos antes de continuar.", "warning");
+      }
+      if (!this.acceptedTerms) {
+        return this.showSwalMessage("Términos y condiciones", "Debes aceptar los términos y condiciones.", "warning");
+      }
+      if (!method) {
+        return this.showSwalMessage("Método de pago", "Selecciona un método de pago para continuar.", "warning");
+      }
+      this.selectedPaymentMethod = method;
+      this.refreshSetDataCustomer();
+      if (this.isGuestCheckoutActive) {
+        const validation = this.validateGuestFormForPayment();
+        if (!validation.valid) {
+          this.scrollToGuestForm();
+          return this.showSwalMessage("Datos incompletos", validation.message, "warning");
+        }
+      } else if (!this.validateCheckoutBeforePayment()) {
+        return;
+      }
+      this.dispatchPayment(method);
+    },
+    handleCheckoutClick() {
+      if (this.records.length < 1) {
+        return this.showSwalMessage("Carrito vacío", "Agrega productos antes de continuar.", "warning");
+      }
+      if (!this.acceptedTerms) {
+        return this.showSwalMessage("Términos y condiciones", "Debes aceptar los términos y condiciones.", "warning");
+      }
+      if (this.isLoggedIn) {
+        return this.executePayment();
+      }
+      if (!this.guestCheckoutAccepted) {
+        this.scrollToContactSection();
+        return this.startGuestCheckout();
+      }
+      const validation = this.validateGuestFormForPayment();
+      if (!validation.valid) {
+        this.scrollToGuestForm();
+        return this.showSwalMessage("Datos incompletos", validation.message, "warning");
+      }
+      this.scrollToPaymentSection();
+      if (!this.selectedPaymentMethod) {
+        return this.showSwalMessage(
+          "Método de pago",
+          "Selecciona un método de pago y confirma con el botón de pago del resumen.",
+          "info"
+        );
+      }
+    },
+    startGuestCheckout() {
+      if (this.records.length < 1) {
+        return this.showSwalMessage("Carrito vacío", "Agrega productos antes de continuar.", "warning");
+      }
+      if (this.guestCheckoutAccepted) {
+        const errors = this.getGuestFormValidationErrors();
+        if (errors.length > 0) {
+          this.scrollToContactSection();
+          return this.showSwalMessage("Datos incompletos", "Completa: " + errors.join(", ") + ".", "warning");
+        }
+        return this.scrollToDeliverySection();
+      }
+      sessionStorage.setItem("guest_checkout_accepted", "true");
+      this.guestCheckoutAccepted = true;
+      this.showGuestForm = true;
+      this.guestDocumentStatus = null;
+      this.guestExistingCustomer = false;
+      this.guestReturningAddressNotice = false;
+      this.clearGuestAutoFilledAddress();
+      this.initGuestFormStructure();
+      this.loadGuestFormDraft();
+      if (this.form_contact.telephone) {
+        this.guest_form.telephone = this.form_contact.telephone;
+      }
+      this.loadGuestAddressesDraft();
+      this.syncGuestAddressesFromFormContact();
+      this.ensureGuestFormDocument();
+      this.saveGuestFormDraft();
+      this.$nextTick(() => {
+        this.scrollToContactSection();
+      });
+    },
+    scrollToDeliverySection() {
+      this.$nextTick(() => {
+        const el = document.getElementById("deliveryCollapse");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    },
+    openLoginRegisterModal() {
+      this.$nextTick(() => {
+        if (typeof window.jQuery !== "undefined") {
+          $("#login_register_modal").modal("show");
+        }
+      });
+    },
+    openRegisterModal() {
+      this.openLoginRegisterModal();
+      this.$nextTick(() => {
+        const container = document.getElementById("contenedor-form");
+        if (container) {
+          container.classList.add("active");
+        }
+      });
+    },
+    extractAndSetUbigeoFromComponents(components) {
+      if (!components)
+        return;
+      let department = "";
+      let province = "";
+      let district = "";
+      components.forEach((component) => {
+        const types = component.types || [];
+        const longName = (component.long_name || "").toUpperCase();
+        if (types.includes("administrative_area_level_1")) {
+          department = longName.replace("PROVINCIA DE ", "").replace("DEPARTAMENTO DE ", "").replace(" REGION", "").trim();
+        }
+        if (types.includes("administrative_area_level_2")) {
+          province = longName.replace("PROVINCIA DE ", "").trim();
+        }
+        if (types.includes("locality") || types.includes("sublocality_level_1") || types.includes("administrative_area_level_3")) {
+          if (!district) {
+            district = longName.replace("DISTRITO DE ", "").trim();
+          }
+        }
+      });
+      this.setDepartmentByName(department);
+      this.setProvinceByName(province);
+      this.setDistrictByName(district);
+    },
+    initAutocomplete() {
+      console.log("Autocomplete listo con nueva API de Google Places");
+    },
+    async onAddressInputChange() {
+      const query = this.addressModal.address;
+      if (!query || query.length < 3) {
+        this.addressSuggestions = [];
+        return;
+      }
+      clearTimeout(this.addressSearchTimeout);
+      this.addressSearchTimeout = setTimeout(async () => {
+        try {
+          const { AutocompleteSuggestion } = await google.maps.importLibrary("places");
+          const request = {
+            input: query,
+            includedRegionCodes: ["pe"],
+            language: "es"
+          };
+          const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
+          this.addressSuggestions = suggestions.map((s) => {
+            var _a2, _b2, _c2, _d2;
+            const pred = s.placePrediction;
+            return {
+              placeId: pred.placeId,
+              mainText: ((_a2 = pred.mainText) == null ? void 0 : _a2.toString()) || ((_b2 = pred.text) == null ? void 0 : _b2.toString()) || "",
+              secondaryText: ((_c2 = pred.secondaryText) == null ? void 0 : _c2.toString()) || "",
+              fullText: ((_d2 = pred.text) == null ? void 0 : _d2.toString()) || ""
+            };
+          });
+          this.highlightedIndex = -1;
+        } catch (error) {
+          console.error("Error obteniendo sugerencias:", error);
+          this.addressSuggestions = [];
+        }
+      }, 300);
+    },
+    async selectSuggestionFromList(suggestion) {
+      this.addressModal.address = suggestion.fullText;
+      this.addressSuggestions = [];
+      this.highlightedIndex = -1;
+      try {
+        const { Place } = await google.maps.importLibrary("places");
+        const place = new Place({
+          id: suggestion.placeId,
+          requestedLanguage: "es"
+        });
+        await place.fetchFields({
+          fields: ["displayName", "formattedAddress", "location", "addressComponents"]
+        });
+        const loc = place.location;
+        this.addressModal.latitude = loc.lat();
+        this.addressModal.longitude = loc.lng();
+        if (this.map && this.marker) {
+          this.marker.setPosition(loc);
+          this.map.setCenter(loc);
+          this.map.setZoom(17);
+          this.mapGeocodeEnabled = true;
+          this.lastGeocodedLat = null;
+          this.lastGeocodedLng = null;
+          this.onMarkerPositionChanged(true);
+        }
+        this.addressModal.address = place.formattedAddress || suggestion.fullText;
+        const normalizedComponents = (place.addressComponents || []).map((c) => ({
+          long_name: c.longText || c.long_name || "",
+          types: c.types || []
+        }));
+        this.extractAndSetUbigeoFromComponents(normalizedComponents);
+        console.log("📍 Sugerencia seleccionada:");
+        console.log("   Dirección    :", this.addressModal.address);
+        console.log("   Latitud      :", this.addressModal.latitude);
+        console.log("   Longitud     :", this.addressModal.longitude);
+      } catch (error) {
+        console.error("Error obteniendo detalles del lugar:", error);
+      }
+    },
+    extractAndSetUbigeo(addressComponents) {
+      if (!addressComponents)
+        return;
+      let department = "";
+      let province = "";
+      let district = "";
+      addressComponents.forEach((component) => {
+        const types = component.types || [];
+        const longName = (component.longText || component.long_name || "").toUpperCase();
+        if (types.includes("administrative_area_level_1")) {
+          department = longName;
+        }
+        if (types.includes("administrative_area_level_2")) {
+          province = longName;
+        }
+        if (types.includes("locality") || types.includes("sublocality_level_1") || types.includes("administrative_area_level_3")) {
+          if (!district)
+            district = longName;
+        }
+      });
+      this.setDepartmentByName(department);
+      this.setProvinceByName(province);
+      this.setDistrictByName(district);
+      console.log("📍 Ubicación seleccionada:");
+      console.log("   Departamento:", department);
+      console.log("   Provincia   :", province);
+      console.log("   Distrito    :", district);
+    },
+    setDepartmentByName(name) {
+      if (!name)
+        return;
+      const found = this.departments.find((d) => d.label.toUpperCase() === name);
+      if (found) {
+        this.selectedDepartment = found.value;
+        this.updateProvinces();
+      }
+    },
+    setProvinceByName(name) {
+      if (!name)
+        return;
+      this.$nextTick(() => {
+        const found = this.provinces.find((p) => p.label.toUpperCase() === name);
+        if (found) {
+          this.selectedProvince = found.value;
+          this.updateDistricts();
+        }
+      });
+    },
+    setDistrictByName(name) {
+      if (!name)
+        return;
+      this.$nextTick(() => {
+        setTimeout(() => {
+          const found = this.districts.find((d) => d.label.toUpperCase() === name);
+          if (found) {
+            this.selectedDistrict = found.value;
+          }
+        }, 100);
+      });
+    },
+    moveSuggestion(dir) {
+      if (!this.addressSuggestions.length)
+        return;
+      this.highlightedIndex = Math.max(0, Math.min(this.addressSuggestions.length - 1, this.highlightedIndex + dir));
+    },
+    selectHighlighted() {
+      if (this.highlightedIndex >= 0 && this.addressSuggestions[this.highlightedIndex]) {
+        this.selectSuggestionFromList(this.addressSuggestions[this.highlightedIndex]);
+      }
+    },
+    clearSuggestions() {
+      this.addressSuggestions = [];
+      this.highlightedIndex = -1;
+    },
+    commitRowQuantity(row) {
+      let qty = parseInt(row.cantidad, 10);
+      if (!qty || qty < 1)
+        qty = 1;
+      row.cantidad = qty;
+      row.quantity = qty;
+      this.updateRowSubtotal(row);
+    },
+    onCartQuantityInput(row) {
+      this.commitRowQuantity(row);
+      this.calculateSummary();
+      this.saveCartToLocalStorage();
+    },
+    incrementQuantity(row) {
+      if (typeof row.cantidad !== "number" || isNaN(row.cantidad)) {
+        row.cantidad = 1;
+      } else {
+        row.cantidad++;
+      }
+      this.commitRowQuantity(row);
+      this.calculateSummary();
+      this.saveCartToLocalStorage();
+    },
+    decrementQuantity(row) {
+      if (typeof row.cantidad !== "number" || isNaN(row.cantidad) || row.cantidad <= 1) {
+        row.cantidad = 1;
+      } else {
+        row.cantidad--;
+      }
+      this.commitRowQuantity(row);
+      this.calculateSummary();
+      this.saveCartToLocalStorage();
+    },
+    storefrontExchangeRate() {
+      const own = parseFloat(this.exchange_rate_sale);
+      if (isFinite(own) && own > 1) {
+        return own;
+      }
+      const injected = parseFloat(window.__storefront_exchange_rate_sale);
+      if (isFinite(injected) && injected > 1) {
+        return injected;
+      }
+      return 0;
+    },
+    amountInPen(amount, currencyTypeId, symbol) {
+      const value = parseFloat(amount) || 0;
+      const isUsd = currencyTypeId === "USD" || symbol === "$";
+      if (!isUsd) {
+        return value;
+      }
+      const rate = this.storefrontExchangeRate();
+      if (!(rate > 1)) {
+        return value;
+      }
+      return Math.round(value * rate * 100) / 100;
+    },
+    syncRowSubtotal(row) {
+      const qty = parseFloat(row.cantidad) || 1;
+      const isUsd = row.currency_type_id === "USD" || row.currency_type_symbol === "$";
+      if (isUsd) {
+        row.currency_type_id = "USD";
+        row.currency_type_symbol = "$";
+      }
+      row.sub_total = (this.amountInPen(row.sale_unit_price, row.currency_type_id, row.currency_type_symbol) * qty).toFixed(2);
+      if (row.currency_type_id === "USD") {
+        row.exchange_rate_sale = this.exchange_rate_sale;
+      }
+    },
+    updateRowSubtotal(row) {
+      this.syncRowSubtotal(row);
+    },
+    saveCartToLocalStorage() {
+      this.records.forEach((row) => {
+        const qty = parseInt(row.cantidad, 10) || parseInt(row.quantity, 10) || 1;
+        row.cantidad = qty;
+        row.quantity = qty;
+      });
+      this._skipCartEcho = true;
+      localStorage.setItem("products_cart", JSON.stringify(this.records));
+      this.notifyCartUpdated();
+      this._skipCartEcho = false;
+    },
+    copyToClipboard(textToCopy) {
+      if (window.isSecureContext && navigator.clipboard) {
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          this.showSwalMessage("¡Copiado!", "El número ha sido copiado al portapapeles.", "success");
+        }, () => {
+          this.fallbackCopyTextToClipboard(textToCopy);
+        });
+      } else {
+        this.fallbackCopyTextToClipboard(textToCopy);
+      }
+    },
+    fallbackCopyTextToClipboard(text) {
+      var textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.top = "0";
+      textArea.style.left = "0";
+      textArea.style.position = "fixed";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        var successful = document.execCommand("copy");
+        if (successful) {
+          this.showSwalMessage("¡Copiado!", "El número ha sido copiado al portapapeles.", "success");
+        } else {
+          this.showSwalMessage("Error", "No se pudo copiar el número.", "error");
+        }
+      } catch (err) {
+        this.showSwalMessage("Error", "No se pudo copiar el número.", "error");
+      }
+      document.body.removeChild(textArea);
+    },
+    async changeExchangeRate(exchange_rate_date) {
+      try {
+        var response = await axios.get(`/exchange_rate/ecommence/${exchange_rate_date}`);
+        const sale = parseFloat(response.data && response.data.sale);
+        if (isFinite(sale) && sale > 1) {
+          this.exchange_rate_sale = sale;
+          return;
+        }
+      } catch (error) {
+        console.error(error);
+      }
+      const injected = parseFloat(window.__storefront_exchange_rate_sale);
+      if (isFinite(injected) && injected > 1) {
+        this.exchange_rate_sale = injected;
+      }
+    },
+    optionDocument() {
+      this.typeDocumentList = [];
+      this.typeDocuments = null;
+      if (this.form_document.codigo_tipo_documento == "01") {
+        this.typeDocumentList = this.getIdentityDocumentTypes(["6"]);
+      } else if (this.form_document.codigo_tipo_documento == "03" && this.payment_cash.amount >= 700) {
+        this.typeDocumentList = this.getIdentityDocumentTypes(["1"]);
+      } else if (this.form_document.codigo_tipo_documento == "80") {
+        this.typeDocumentList = this.payment_cash.amount >= 700 ? this.getIdentityDocumentTypes(["6", "1"]) : this.getIdentityDocumentTypes();
+      } else {
+        this.typeDocumentList = this.getIdentityDocumentTypes(["0", "1", "4"]);
+      }
+    },
+    getIdentityDocumentTypes(identity_document_types_id = null) {
+      if (!identity_document_types_id)
+        return this.all_identity_document_types;
+      return this.all_identity_document_types.filter((item) => {
+        return identity_document_types_id.includes(item.id);
+      });
+    },
+    refreshSetDataCustomer() {
+      if (this.isGuestCheckoutActive) {
+        this.ensureGuestFormDocument();
+        return;
+      }
+      if (!this.form_document.datos_del_cliente_o_receptor) {
+        return;
+      }
+      if (!this.isLoggedIn && this.guestCheckoutAccepted) {
+        this.ensureGuestFormDocument();
+        return;
+      }
+      if (!this.form_document.datos_del_cliente_o_receptor) {
+        return;
+      }
+      this.form_document.datos_del_cliente_o_receptor.direccion = this.resolveCustomerAddressForPayment();
+      this.form_document.datos_del_cliente_o_receptor.telefono = (this.checkoutContactPhone || "").replace(/\D/g, "");
+      this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad = this.typeDocuments;
+      this.form_document.datos_del_cliente_o_receptor.numero_documento = this.numberDocument;
+      this.form_document.datos_del_cliente_o_receptor.identity_document_type_id = this.typeDocuments;
+    },
+    validateCheckoutBeforePayment() {
+      if (this.isGuestCheckoutActive) {
+        const validation = this.validateGuestFormForPayment();
+        if (!validation.valid) {
+          this.showSwalMessage("Datos incompletos", validation.message, "warning");
+          return false;
+        }
+        return true;
+      }
+      if (!this.form_document.codigo_tipo_documento) {
+        this.showSwalMessage("Ocurrió un error!", "El campo tipo de comprobante es obligatorio", "error");
+        return false;
+      }
+      if (!this.isPickupMode && !this.form_contact.address) {
+        this.showSwalMessage("Ocurrió un error!", "El campo dirección es obligatorio", "error");
+        return false;
+      }
+      if (this.isPickupMode && !this.selectedPickupBranch) {
+        this.showSwalMessage("Ocurrió un error!", "Selecciona una sucursal de recojo", "error");
+        return false;
+      }
+      const phone = (this.form_contact.telephone || "").trim();
+      if (!phone) {
+        this.showSwalMessage("Ocurrió un error!", "El campo teléfono es obligatorio", "error");
+        return false;
+      }
+      return true;
+    },
+    validateCheckoutBeforePayment() {
+      if (this.isGuestCheckoutActive) {
+        const validation = this.validateGuestFormForPayment();
+        if (!validation.valid) {
+          this.showSwalMessage("Datos incompletos", validation.message, "warning");
+          return false;
+        }
+        return true;
+      }
+      if (!this.form_document.codigo_tipo_documento) {
+        this.showSwalMessage("Ocurrió un error!", "El campo tipo de comprobante es obligatorio", "error");
+        return false;
+      }
+      if (!this.isPickupMode && !this.form_contact.address) {
+        this.showSwalMessage("Ocurrió un error!", "El campo dirección es obligatorio", "error");
+        return false;
+      }
+      if (this.isPickupMode && !this.selectedPickupBranch) {
+        this.showSwalMessage("Ocurrió un error!", "Selecciona una sucursal de recojo", "error");
+        return false;
+      }
+      const receiverError = this.getDeliveryReceiverError();
+      if (receiverError) {
+        this.showSwalMessage("Datos incompletos", receiverError, "warning");
+        return false;
+      }
+      if (!this.checkoutContactPhone) {
+        this.showSwalMessage(
+          "Falta un teléfono de contacto",
+          'No tienes un teléfono guardado en tu cuenta. Agrégalo desde "Mi cuenta" o indica quién recibe el pedido.',
+          "warning"
+        );
+        return false;
+      }
+      return true;
+    },
+    getDeliveryReceiverError() {
+      if (this.isPickupMode || !this.deliveryContactOverride) {
+        return "";
+      }
+      if (!String(this.form_contact.receiver_name || "").trim()) {
+        return "Ingresa el nombre de quien recibe el pedido.";
+      }
+      const digits = String(this.form_contact.receiver_telephone || "").replace(/\D/g, "");
+      if (digits.length < 7) {
+        return "Ingresa un teléfono válido de quien recibe el pedido.";
+      }
+      return "";
+    },
+    buildShippingAddress() {
+      if (this.isPickupMode && this.selectedPickupBranch) {
+        return "Recojo en tienda: " + this.selectedPickupBranch.name + (this.selectedPickupBranch.address ? " — " + this.selectedPickupBranch.address : "");
+      }
+      const address = (this.form_contact.address || "").trim();
+      const receiver = this.deliveryContactReceiverNote();
+      return receiver ? (address + " " + receiver).trim() : address;
+    },
+    deliveryContactReceiverNote() {
+      if (this.isPickupMode || !this.deliveryContactOverride) {
+        return "";
+      }
+      const name = String(this.form_contact.receiver_name || "").trim();
+      const phone = String(this.form_contact.receiver_telephone || "").trim();
+      if (!name && !phone) {
+        return "";
+      }
+      return "(Recibe: " + [name, phone].filter(Boolean).join(" - ") + ")";
+    },
+    resolveCustomerAddressForPayment() {
+      const shippingAddress = this.buildShippingAddress();
+      if (this.isPickupMode && shippingAddress) {
+        return shippingAddress;
+      }
+      return (this.form_contact.address || "").trim();
+    },
+    resolvePaymentCustomer() {
+      var _a2, _b2, _c2, _d2, _e2, _f2;
+      this.refreshSetDataCustomer();
+      const shippingAddress = this.buildShippingAddress();
+      const source = ((_a2 = this.form_document) == null ? void 0 : _a2.datos_del_cliente_o_receptor) || {};
+      const customer = Object.assign({}, source);
+      customer.telefono = String(
+        customer.telefono || this.form_contact.telephone || ((_b2 = this.guest_form) == null ? void 0 : _b2.telephone) || ""
+      ).replace(/\D/g, "");
+      customer.correo_electronico = (customer.correo_electronico || ((_c2 = this.guest_form) == null ? void 0 : _c2.email) || this.user && this.user.email || "").trim();
+      customer.apellidos_y_nombres_o_razon_social = (customer.apellidos_y_nombres_o_razon_social || ((_d2 = this.guest_form) == null ? void 0 : _d2.name) || this.user && this.user.name || "").trim();
+      let direccion = (customer.direccion || this.form_contact.address || "").trim();
+      if (!direccion && shippingAddress) {
+        direccion = shippingAddress;
+      }
+      customer.direccion = direccion;
+      const docType = String(
+        customer.identity_document_type_id || customer.codigo_tipo_documento_identidad || ((_e2 = this.guest_form) == null ? void 0 : _e2.identity_document_type_id) || this.typeDocuments || "0"
+      );
+      customer.codigo_tipo_documento_identidad = docType;
+      customer.identity_document_type_id = docType;
+      customer.numero_documento = String(
+        customer.numero_documento || ((_f2 = this.guest_form) == null ? void 0 : _f2.number) || this.numberDocument || "0"
+      ).replace(/\D/g, "") || "0";
+      customer.codigo_pais = customer.codigo_pais || "PE";
+      customer.ubigeo = customer.ubigeo || "150101";
+      return customer;
+    },
+    /**
+     * Payload customer con las llaves exactas que espera CulqiController / paymentCash.
+     */
+    buildBackendPaymentCustomer() {
+      if (!this.isLoggedIn && this.guestCheckoutAccepted) {
+        this.ensureGuestFormDocument();
+      }
+      return this.resolvePaymentCustomer();
+    },
+    syncPurchaseCustomerData(purchase, customer) {
+      const doc = purchase && typeof purchase === "object" ? purchase : {};
+      if (!doc.datos_del_cliente_o_receptor || typeof doc.datos_del_cliente_o_receptor !== "object") {
+        doc.datos_del_cliente_o_receptor = {};
+      }
+      doc.datos_del_cliente_o_receptor = Object.assign(
+        {},
+        doc.datos_del_cliente_o_receptor,
+        customer
+      );
+      return doc;
+    },
+    async getFormPaymentCash() {
+      var _a2;
+      this.refreshSetDataCustomer();
+      const shippingAddress = this.buildShippingAddress();
+      const customer = this.buildBackendPaymentCustomer();
+      if ((_a2 = this.form_document) == null ? void 0 : _a2.datos_del_cliente_o_receptor) {
+        Object.assign(this.form_document.datos_del_cliente_o_receptor, customer);
+      }
+      let purchase = await this.getDocument();
+      purchase = this.syncPurchaseCustomerData(purchase, customer);
+      let precio = Math.round(Number(this.summary.total) * 100).toFixed(2);
+      let precio_culqi = Number(Number(this.summary.total).toFixed(2));
+      const isGuest = !this.isLoggedIn;
+      purchase.checkout = Object.assign({}, purchase.checkout || {}, {
+        channel: "ecommerce",
+        is_guest: isGuest
+      });
+      return {
+        producto: "Compras Ecommerce Facturador Pro",
+        precio,
+        precio_culqi,
+        customer,
+        items: this.records,
+        purchase,
+        is_guest: isGuest,
+        discount_coupon_code: this.appliedCoupon ? this.appliedCoupon.code : null,
+        discount_coupon_id: this.appliedCoupon ? this.appliedCoupon.id : null,
+        total_discount: (this.appliedCoupon ? this.appliedCoupon.discount : 0) + parseFloat(this.appliedCampaignDiscount || 0),
+        discount_campaigns: this.appliedCampaigns,
+        shipping_address: shippingAddress,
+        reference_payment: this.getSelectedReferencePayment()
+      };
+    },
+    // Mapea el método de pago seleccionado al valor que se guarda en la orden
+    getSelectedReferencePayment() {
+      const map = {
+        cash: "efectivo",
+        yape: "yape",
+        transfer: "transferencia",
+        culqi: "culqi",
+        paypal: "paypal",
+        izipay: "izipay",
+        mp: "mp"
+      };
+      return map[this.selectedPaymentMethod] || "efectivo";
+    },
+    showStoreAlert(title, text, type) {
+      const normalizedType = ["error", "warning", "success", "info"].includes(type) ? type : "info";
+      let message = String(text || "").trim();
+      if (/contact[aá]te con soporte/i.test(message)) {
+        message = "Contáctate con soporte o intenta con otra tarjeta.";
+      }
+      if (!message) {
+        message = normalizedType === "error" ? "No se pudo completar la operación. Intenta nuevamente." : "Revisa la información e intenta de nuevo.";
+      }
+      this.paymentAlertTitle = title || (normalizedType === "error" ? "Pago no realizado" : "Aviso");
+      this.paymentAlertText = message;
+      this.paymentAlertType = normalizedType === "info" ? "warning" : normalizedType;
+      this.paymentAlertVisible = true;
+      document.body.style.overflow = "hidden";
+    },
+    hideStoreAlert() {
+      this.paymentAlertVisible = false;
+      this.paymentAlertTitle = "";
+      this.paymentAlertText = "";
+      if (!this.paymentSuccessVisible && !this.processingPayment && !this.quotationSuccessVisible) {
+        document.body.style.overflow = "";
+      }
+    },
+    showSwalMessage(title, text, type) {
+      this.showStoreAlert(title, text, type || "info");
+    },
+    executePayment() {
+      if (!this.allowPurchase) {
+        return this.showSwalMessage(
+          "Compra no disponible",
+          "La tienda está en modo solo cotización. Puedes solicitar una cotización.",
+          "info"
+        );
+      }
+      this.runPayment(this.selectedPaymentMethod);
+    },
+    async paymentCash() {
+      var _a2, _b2, _c2, _d2, _e2;
+      if (!this.allowPurchase) {
+        return this.showSwalMessage(
+          "Compra no disponible",
+          "La tienda está en modo solo cotización. Puedes solicitar una cotización.",
+          "info"
+        );
+      }
+      let product = JSON.parse(localStorage.getItem("products_cart"));
+      if (product.length < 1) {
+        swal({
+          title: "No se han encontrado productos",
+          text: "Por favor seleccione algún producto de la tienda.",
+          type: "error"
+        });
+        return;
+      }
+      this.showPaymentLoading();
+      let url_finally = ((_a2 = window.__routes) == null ? void 0 : _a2.payment_cash) || "/ecommerce/payment_cash";
+      try {
+        const response = await axios.post(
+          url_finally,
+          await this.getFormPaymentCash(),
+          this.getHeaderConfig()
+        );
+        if (response.data.success) {
+          this.saveContactDataUser();
+          this.showPurchaseSuccess(response.data.order);
+        } else {
+          this.hidePaymentLoading();
+          swal(
+            "Pago No realizado",
+            response.data.message || "Sucedió algo inesperado.",
+            "error"
+          );
+        }
+      } catch (error) {
+        this.hidePaymentLoading();
+        const message = ((_c2 = (_b2 = error.response) == null ? void 0 : _b2.data) == null ? void 0 : _c2.message) || ((_e2 = (_d2 = error.response) == null ? void 0 : _d2.data) == null ? void 0 : _e2.errors) && Object.values(error.response.data.errors).flat().join(" ") || "Sucedió algo inesperado.";
+        swal("Pago No realizado", message, "error");
+        if (error.response && error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          console.log(error);
+        }
+      }
+    },
+    async loadMpScript(silent = false) {
+      if (window.MercadoPago) {
+        this.mpScriptLoaded = true;
+        return;
+      }
+      if (this._mpScriptLoadPromise) {
+        return this._mpScriptLoadPromise;
+      }
+      this._mpScriptLoadPromise = new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[src="https://sdk.mercadopago.com/js/v2"]');
+        if (existing) {
+          if (window.MercadoPago) {
+            this.mpScriptLoaded = true;
+            resolve();
+            return;
+          }
+          existing.addEventListener("load", () => {
+            this.mpScriptLoaded = true;
+            resolve();
+          });
+          existing.addEventListener("error", () => {
+            this._mpScriptLoadPromise = null;
+            if (!silent) {
+              this.showSwalMessage("Error", "No se pudo cargar MercadoPago", "error");
+            }
+            reject(new Error("mp_script_load_failed"));
+          });
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://sdk.mercadopago.com/js/v2";
+        script.async = true;
+        script.onload = () => {
+          this.mpScriptLoaded = true;
+          resolve();
+        };
+        script.onerror = () => {
+          this._mpScriptLoadPromise = null;
+          if (!silent) {
+            this.showSwalMessage("Error", "No se pudo cargar MercadoPago", "error");
+          }
+          reject(new Error("mp_script_load_failed"));
+        };
+        document.head.appendChild(script);
+      }).finally(() => {
+        if (this.mpScriptLoaded) {
+          this._mpScriptLoadPromise = null;
+        }
+      });
+      return this._mpScriptLoadPromise;
+    },
+    preloadMpResources() {
+      this.loadMpScript(true).catch(() => {
+      });
+    },
+    getMpBrickInitData() {
+      this.refreshSetDataCustomer();
+      const customer = this.form_document.datos_del_cliente_o_receptor || {};
+      return {
+        amount: Number(this.summary.total || 0).toFixed(2),
+        email: customer.correo_electronico || this.user && this.user.email || ""
+      };
+    },
+    getStorePrimaryColor() {
+      const rootColor = getComputedStyle(document.documentElement).getPropertyValue("--primary-color").trim();
+      const bodyColor = document.body ? getComputedStyle(document.body).getPropertyValue("--primary-color").trim() : "";
+      return bodyColor || rootColor || "#ff7a00";
+    },
+    buildMpBrickSettings(initData) {
+      const primaryColor = this.getStorePrimaryColor();
+      return {
+        initialization: {
+          amount: Number(initData.amount).toFixed(2),
+          payer: {
+            email: initData.email || "",
+            entityType: "individual"
+          }
+        },
+        customization: {
+          visual: {
+            style: {
+              theme: "flat",
+              customVariables: {
+                baseColor: primaryColor,
+                baseColorFirstVariant: primaryColor,
+                baseColorSecondVariant: primaryColor,
+                buttonTextColor: "#ffffff",
+                textPrimaryColor: "#0f2137",
+                textSecondaryColor: "#667085",
+                inputBackgroundColor: "#ffffff",
+                formBackgroundColor: "#ffffff",
+                outlinePrimaryColor: "#b8b8b8",
+                outlineSecondaryColor: "#9aa1a9",
+                fontSizeExtraSmall: "11px",
+                fontSizeSmall: "12px",
+                fontSizeMedium: "13px",
+                fontSizeLarge: "16px",
+                fontSizeExtraLarge: "18px",
+                inputVerticalPadding: "7px",
+                inputHorizontalPadding: "10px",
+                inputBorderWidth: "1px",
+                inputFocusedBorderWidth: "1px",
+                inputFocusedBoxShadow: "none",
+                borderRadiusSmall: "0px",
+                borderRadiusMedium: "0px",
+                borderRadiusLarge: "0px",
+                formPadding: "0px"
+              }
+            }
+          },
+          paymentMethods: { creditCard: "all", debitCard: "all" }
+        },
+        callbacks: {
+          onReady: () => {
+          },
+          onSubmit: (formDataRecv) => this.handleMpBrickSubmit(formDataRecv),
+          onError: (error) => {
+            console.error("MercadoPago Brick error", error);
+          }
+        }
+      };
+    },
+    extractMpFormData(formDataRecv) {
+      if (!formDataRecv)
+        return null;
+      if (formDataRecv.formData)
+        return formDataRecv.formData;
+      if (formDataRecv.form_data)
+        return formDataRecv.form_data;
+      if (formDataRecv.token)
+        return formDataRecv;
+      return null;
+    },
+    handleMpBrickSubmit(formDataRecv) {
+      return new Promise((resolve, reject) => {
+        const mpFormData = this.extractMpFormData(formDataRecv);
+        if (!mpFormData) {
+          this.showSwalMessage("Error", "No se recibieron los datos del pago de Mercado Pago.", "error");
+          reject(new Error("mp_form_data_missing"));
+          return;
+        }
+        this.getFormPaymentCash().then((rawFormData) => {
+          var _a2;
+          const payload = {
+            ...rawFormData,
+            form_data: mpFormData,
+            description: rawFormData.producto || "Compras Ecommerce",
+            external_reference: "ecommerce-" + Date.now()
+          };
+          return axios.post(
+            ((_a2 = window.__routes) == null ? void 0 : _a2.mercadopago_payment) || "/ecommerce/mercadopago/payment",
+            payload,
+            this.getHeaderConfig()
+          );
+        }).then((response) => {
+          if (response.data.success && response.data.order) {
+            this.detachMpBrickFromModal();
+            swal.close();
+            this.saveContactDataUser();
+            this.showPurchaseSuccess(
+              response.data.order,
+              response.data.thank_you_url
+            );
+            resolve();
+          } else {
+            this.detachMpBrickFromModal();
+            const rejection = new Error(response.data.message || "No se pudo procesar el pago.");
+            rejection.isPaymentRejection = true;
+            throw rejection;
+          }
+        }).catch((err) => {
+          var _a2, _b2, _c2, _d2, _e2;
+          const validationMsg = this.formatMpPaymentErrorMessage(
+            ((_b2 = (_a2 = err.response) == null ? void 0 : _a2.data) == null ? void 0 : _b2.message) || ((_d2 = (_c2 = err.response) == null ? void 0 : _c2.data) == null ? void 0 : _d2.errors) && Object.values(err.response.data.errors).flat().join(" ") || err.message || null
+          );
+          this.detachMpBrickFromModal();
+          swal(
+            err.isPaymentRejection ? "Pago Rechazado" : "Pago Fallido",
+            validationMsg || "Ocurrió un error con la pasarela.",
+            "error"
+          );
+          console.log("MercadoPago payment error", ((_e2 = err.response) == null ? void 0 : _e2.data) || err);
+          reject(err);
+        });
+      });
+    },
+    formatMpPaymentErrorMessage(message) {
+      var _a2;
+      const text = message || "Ocurrió un error con la pasarela.";
+      const publicKey = ((_a2 = window.__ecommerce_config) == null ? void 0 : _a2.public_key_mp) || "";
+      if (publicKey.startsWith("TEST-") && /entidad emisora|no pudo procesar/i.test(text)) {
+        return text + ' En modo prueba de Mercado Pago use tarjetas de prueba y titular "APRO".';
+      }
+      return text;
+    },
+    unmountMpBrick() {
+      if (this.mpBrickController) {
+        try {
+          this.mpBrickController.unmount();
+        } catch (e) {
+        }
+        this.mpBrickController = null;
+      }
+      this.mpBrickReady = false;
+      this.mpPreparedAmount = null;
+      this.mpPreparedEmail = null;
+    },
+    scheduleMpBrickPrepare() {
+      clearTimeout(this.mpPrepareTimer);
+      this.mpPrepareTimer = setTimeout(() => {
+        this.prepareMpBrick().catch(() => {
+        });
+      }, 250);
+    },
+    async prepareMpBrick(force = false) {
+      if (!this.enableMp)
+        return;
+      const initData = this.getMpBrickInitData();
+      if (!initData.amount || Number(initData.amount) <= 0)
+        return;
+      if (!force && this.mpBrickReady && this.mpPreparedAmount === initData.amount && this.mpPreparedEmail === initData.email) {
+        return;
+      }
+      if (this.mpPreparePromise) {
+        return this.mpPreparePromise;
+      }
+      this.mpPreparePromise = this._createMpBrick(initData).finally(() => {
+        this.mpPreparePromise = null;
+      });
+      return this.mpPreparePromise;
+    },
+    async _createMpBrick(initData) {
+      var _a2;
+      await this.loadMpScript(true);
+      const publicKey = ((_a2 = window.__ecommerce_config) == null ? void 0 : _a2.public_key_mp) || "";
+      if (!publicKey) {
+        throw new Error("mp_public_key_missing");
+      }
+      this.unmountMpBrick();
+      if (!this.mpInstance) {
+        this.mpInstance = new window.MercadoPago(publicKey, { locale: "es-PE" });
+      }
+      const bricksBuilder = this.mpInstance.bricks();
+      const settings = this.buildMpBrickSettings(initData);
+      return new Promise((resolve, reject) => {
+        settings.callbacks.onReady = () => {
+          this.mpBrickReady = true;
+          this.mpPreparedAmount = initData.amount;
+          this.mpPreparedEmail = initData.email;
+          resolve();
+        };
+        settings.callbacks.onError = (error) => {
+          this.mpBrickReady = false;
+          reject(error);
+        };
+        bricksBuilder.create("payment", MP_BRICK_HOST_ID, settings).then((controller) => {
+          this.mpBrickController = controller;
+        }).catch(reject);
+      });
+    },
+    attachMpBrickToModal() {
+      const host = document.getElementById(MP_BRICK_HOST_ID);
+      const slot = document.getElementById("mp-swal-slot");
+      if (host && slot) {
+        host.style.display = "block";
+        host.style.visibility = "visible";
+        host.style.width = "100%";
+        slot.appendChild(host);
+      }
+    },
+    detachMpBrickFromModal() {
+      const host = document.getElementById(MP_BRICK_HOST_ID);
+      const stash = document.getElementById("mp-brick-stash");
+      if (host && stash) {
+        host.style.display = "";
+        host.style.visibility = "";
+        host.style.width = "";
+        stash.appendChild(host);
+      }
+    },
+    async execMp() {
+      if (!this.allowPurchase) {
+        return this.showSwalMessage(
+          "Compra no disponible",
+          "La tienda está en modo solo cotización. Puedes solicitar una cotización.",
+          "info"
+        );
+      }
+      if (!this.validateCheckoutBeforePayment()) {
+        return;
+      }
+      if (this.records.length < 1) {
+        return this.showSwalMessage("Ocurrió un error!", "No se han encontrado productos", "error");
+      }
+      swal({
+        title: "Pago Seguro con Mercado Pago",
+        html: '<div id="mp-swal-slot" class="mp-swal-brick"></div>',
+        width: 560,
+        customClass: "mp-payment-swal",
+        showConfirmButton: false,
+        showCloseButton: true,
+        onOpen: () => {
+          const popup = document.querySelector(".swal2-popup.mp-payment-swal");
+          const title = popup ? popup.querySelector(".swal2-title") : null;
+          if (title) {
+            title.innerHTML = `<img class="gateway-payment-title-logo" src="${MP_LOGO_SRC}" alt="Mercado Pago">`;
+          }
+          this.attachMpBrickToModal();
+          this.prepareMpBrick(true).catch((err) => {
+            console.error("MercadoPago brick reload failed", err);
+            this.showSwalMessage("Error", "No se pudo cargar el formulario de Mercado Pago.", "error");
+          });
+        },
+        onClose: () => {
+          this.unmountMpBrick();
+          this.detachMpBrickFromModal();
+        }
+      });
+    },
+    async loadIzipaySDK() {
+      const publicKey = await this.resolveIzipayPublicKey();
+      if (!publicKey) {
+        const err = new Error("izipay_public_key_missing");
+        err.izipaySdkError = true;
+        throw err;
+      }
+      if (this.isIzipaySdkReady(publicKey)) {
+        this.krScriptLoaded = true;
+        return;
+      }
+      this.purgeIzipaySdk();
+      if (izipaySdkLoadPromise) {
+        return izipaySdkLoadPromise;
+      }
+      izipaySdkLoadPromise = new Promise((resolve, reject) => {
+        let settled = false;
+        let pollInterval = null;
+        let pollTimeout = null;
+        const cleanup = () => {
+          if (pollInterval)
+            clearInterval(pollInterval);
+          if (pollTimeout)
+            clearTimeout(pollTimeout);
+        };
+        const succeed = () => {
+          if (settled)
+            return;
+          settled = true;
+          cleanup();
+          this.krScriptLoaded = true;
+          izipayLoadedPublicKey = publicKey;
+          resolve();
+        };
+        const fail = (message) => {
+          if (settled)
+            return;
+          settled = true;
+          cleanup();
+          swal("Error", message || "No se pudo conectar con la pasarela de pagos", "error");
+          const err = new Error(message || "No se pudo conectar con la pasarela de pagos");
+          err.izipaySdkError = true;
+          reject(err);
+        };
+        const waitForKR = () => {
+          if (typeof window.KR !== "undefined" && window.KR) {
+            succeed();
+            return;
+          }
+          pollInterval = setInterval(() => {
+            if (typeof window.KR !== "undefined" && window.KR) {
+              succeed();
+            }
+          }, 100);
+          pollTimeout = setTimeout(() => {
+            fail("No se pudo conectar con la pasarela de pagos");
+          }, 1e4);
+        };
+        const injectThemeAssets = () => {
+          if (!document.head.querySelector(`link[href="${IZIPAY_KR_CSS_HREF}"]`)) {
+            const style = document.createElement("link");
+            style.rel = "stylesheet";
+            style.href = IZIPAY_KR_CSS_HREF;
+            document.head.appendChild(style);
+          }
+          if (!document.head.querySelector(`script[src="${IZIPAY_KR_EXT_SRC}"]`)) {
+            const extScript = document.createElement("script");
+            extScript.src = IZIPAY_KR_EXT_SRC;
+            extScript.onerror = () => fail("No se pudo conectar con la pasarela de pagos");
+            document.head.appendChild(extScript);
+          }
+        };
+        const mainScript = document.createElement("script");
+        mainScript.src = IZIPAY_KR_MAIN_SRC;
+        mainScript.setAttribute("kr-public-key", publicKey);
+        mainScript.setAttribute("kr-language", "es-Es");
+        mainScript.onerror = () => fail("No se pudo conectar con la pasarela de pagos");
+        mainScript.onload = () => {
+          injectThemeAssets();
+          waitForKR();
+        };
+        document.head.appendChild(mainScript);
+      }).finally(() => {
+        izipaySdkLoadPromise = null;
+      });
+      return izipaySdkLoadPromise;
+    },
+    normalizeIzipayPublicKey(value) {
+      return String(value || "").trim();
+    },
+    async resolveIzipayPublicKey(force = false) {
+      if (!force && this.izipayPublicKey) {
+        return this.izipayPublicKey;
+      }
+      if (!force && this.izipayPublicKeyPromise) {
+        return this.izipayPublicKeyPromise;
+      }
+      this.izipayPublicKeyPromise = (async () => {
+        var _a2, _b2, _c2;
+        const embeddedKey = this.normalizeIzipayPublicKey((_a2 = window.__ecommerce_config) == null ? void 0 : _a2.public_key_izipay);
+        const recordUrl = (_b2 = window.__routes) == null ? void 0 : _b2.izipay_record;
+        if (recordUrl) {
+          try {
+            const response = await axios.get(recordUrl, this.getHeaderConfig());
+            const apiKey = this.normalizeIzipayPublicKey((_c2 = response.data) == null ? void 0 : _c2.publickey_izipay);
+            if (apiKey) {
+              this.izipayPublicKey = apiKey;
+              window.__ecommerce_config = window.__ecommerce_config || {};
+              window.__ecommerce_config.public_key_izipay = apiKey;
+              return apiKey;
+            }
+          } catch (err) {
+            console.warn("No se pudo obtener la llave pública de Izipay desde el servidor.", err);
+          }
+        }
+        if (embeddedKey) {
+          this.izipayPublicKey = embeddedKey;
+          return embeddedKey;
+        }
+        return null;
+      })().finally(() => {
+        this.izipayPublicKeyPromise = null;
+      });
+      return this.izipayPublicKeyPromise;
+    },
+    isIzipaySdkReady(publicKey) {
+      const script = document.querySelector(`script[src="${IZIPAY_KR_MAIN_SRC}"]`);
+      const scriptKey = this.normalizeIzipayPublicKey(script == null ? void 0 : script.getAttribute("kr-public-key"));
+      return Boolean(
+        typeof window.KR !== "undefined" && window.KR && script && scriptKey === publicKey && izipayLoadedPublicKey === publicKey
+      );
+    },
+    purgeIzipaySdk() {
+      document.querySelectorAll(`script[src="${IZIPAY_KR_MAIN_SRC}"], script[src="${IZIPAY_KR_EXT_SRC}"]`).forEach((el) => el.remove());
+      document.querySelectorAll(`link[href="${IZIPAY_KR_CSS_HREF}"]`).forEach((el) => el.remove());
+      if (typeof window.KR !== "undefined") {
+        try {
+          if (typeof window.KR.removeForms === "function") {
+            window.KR.removeForms();
+          }
+        } catch (e) {
+        }
+        delete window.KR;
+      }
+      this.krScriptLoaded = false;
+      izipayLoadedPublicKey = null;
+      izipaySdkLoadPromise = null;
+    },
+    hideIzipayPaymentHost() {
+      const container = document.getElementById("izipay-payment-host");
+      const modal = document.getElementById("izipay-payment-modal");
+      if (container) {
+        container.style.display = "none";
+        container.innerHTML = "";
+      }
+      if (modal) {
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      }
+      document.body.style.overflow = "";
+    },
+    async execIzipay() {
+      var _a2;
+      if (!this.allowPurchase) {
+        return this.showSwalMessage(
+          "Compra no disponible",
+          "La tienda está en modo solo cotización. Puedes solicitar una cotización.",
+          "info"
+        );
+      }
+      if (!this.validateCheckoutBeforePayment()) {
+        return;
+      }
+      if (this.records.length < 1) {
+        return this.showSwalMessage("Ocurrió un error!", "No se han encontrado productos", "error");
+      }
+      try {
+        await this.loadIzipaySDK();
+        const rawFormData = await this.getFormPaymentCash();
+        const response = await axios.post(((_a2 = window.__routes) == null ? void 0 : _a2.izipay_payment) || "/ecommerce/izipay/payment", rawFormData, this.getHeaderConfig());
+        if (response.data.success && response.data.formToken) {
+          const formToken = response.data.formToken;
+          const order = response.data.order;
+          const paymentPublicKey = this.normalizeIzipayPublicKey(response.data.publickey_izipay);
+          if (paymentPublicKey && paymentPublicKey !== this.izipayPublicKey) {
+            this.izipayPublicKey = paymentPublicKey;
+            window.__ecommerce_config = window.__ecommerce_config || {};
+            window.__ecommerce_config.public_key_izipay = paymentPublicKey;
+            this.purgeIzipaySdk();
+            await this.loadIzipaySDK();
+          }
+          try {
+            await window.KR.setFormConfig({
+              formToken,
+              "kr-language": "es-Es"
+            });
+            window.KR.onSubmit(async (paymentResponse) => {
+              var _a3;
+              const uuid = paymentResponse.clientAnswer.transactions[0].uuid;
+              axios.post(((_a3 = window.__routes) == null ? void 0 : _a3.izipay_transaction) || "/ecommerce/izipay/transaction", {
+                uuid,
+                external_id: order && order.external_id ? order.external_id : null
+              }, this.getHeaderConfig()).then((res) => {
+                if (res.data.success && res.data.paid) {
+                  this.hideIzipayPaymentHost();
+                  this.saveContactDataUser();
+                  this.showPurchaseSuccess(res.data.order || order);
+                } else {
+                  this.hideIzipayPaymentHost();
+                  swal("Pago Rechazado", "Su pago no fue aprobado o fue denegado", "error");
+                }
+              }).catch((err) => {
+                console.error("Izipay transaction verify failed:", err);
+                this.hideIzipayPaymentHost();
+                swal("Error", "Sucedió un error al verificar la transacción", "error");
+              });
+            });
+            let container = document.getElementById("izipay-payment-host");
+            if (!container) {
+              container = document.createElement("div");
+              container.id = "izipay-payment-host";
+              document.body.appendChild(container);
+            }
+            const modal = document.getElementById("izipay-payment-modal");
+            const closeButton = document.getElementById("izipay-payment-close");
+            container.style.display = "block";
+            if (modal) {
+              modal.classList.add("is-open");
+              modal.setAttribute("aria-hidden", "false");
+              modal.onclick = (event) => {
+                if (event.target === modal) {
+                  this.hideIzipayPaymentHost();
+                }
+              };
+            }
+            if (closeButton) {
+              closeButton.onclick = () => this.hideIzipayPaymentHost();
+            }
+            document.body.style.overflow = "hidden";
+            container.innerHTML = "";
+            const krSmartForm = document.createElement("div");
+            krSmartForm.className = "kr-smart-form";
+            container.appendChild(krSmartForm);
+            try {
+              await window.KR.renderElements("#izipay-payment-host");
+            } catch (renderErr) {
+              console.error("Error capturado al renderizar KR.renderElements():", renderErr);
+              console.log("Estado actual del contenedor:", container.outerHTML);
+              throw renderErr;
+            }
+          } catch (renderErr) {
+            console.error("Izipay embedded form setup/render failed:", renderErr);
+            this.hideIzipayPaymentHost();
+            swal("Error", "No se pudo mostrar el formulario de pago. Intente nuevamente.", "error");
+          }
+        } else {
+          swal("Error", "No se pudo comunicar con Izipay", "error");
+        }
+      } catch (err) {
+        console.error(err);
+        if (err.izipaySdkError) {
+          if (err.message === "izipay_public_key_missing") {
+            swal("Error", "No se encontró la llave pública de Izipay. Verifique la configuración de pagos de la empresa.", "error");
+          }
+          return;
+        }
+        if (err.response && err.response.status === 422) {
+          this.errors = err.response.data;
+          swal("Error", "Revise los campos", "error");
+        } else {
+          swal("Error", "Error al procesar", "error");
+        }
+      }
+    },
+    redirectHome() {
+      var _a2;
+      window.location = ((_a2 = window.__routes) == null ? void 0 : _a2.home) || "/ecommerce";
+    },
+    // Arma el detalle de la compra que se mostrará en el modal de confirmación
+    buildSuccessOrder(order) {
+      const paymentLabels = {
+        cash: "Efectivo",
+        yape: "Yape",
+        transfer: "Transferencia",
+        culqi: this.titleCulqi || "Tarjeta (VISA)",
+        paypal: "PayPal",
+        izipay: this.titleIzipay || "Izipay",
+        mp: this.titleMp || "Mercado Pago"
+      };
+      const deliveryLabel = this.isPickupMode && this.selectedPickupBranch ? "Recojo en tienda — " + this.selectedPickupBranch.name : this.isPickupMode ? "Recojo en tienda" : "Envío a domicilio";
+      const number = order && (order.order_code || order.order_id || order.id || order.external_id) ? this.formatOrderNumber(order) : "#—";
+      return {
+        number,
+        items: this.records.map((r) => ({
+          description: r.description,
+          cantidad: r.cantidad,
+          symbol: r.currency_type_symbol || "S/",
+          total: (parseFloat(r.sale_unit_price) * r.cantidad).toFixed(2)
+        })),
+        total_taxed: this.summary.total_taxed || "0.00",
+        total_igv: this.summary.total_igv || "0.00",
+        total_exonerated: this.summary.total_exonerated || "0.00",
+        delivery: this.summary.delivery || "0.00",
+        total: this.summary.total || "0.00",
+        paymentLabel: paymentLabels[this.selectedPaymentMethod] || "Efectivo",
+        deliveryLabel
+      };
+    },
+    // Normaliza el método de pago del pedido: primero lo que guardó el backend, luego lo elegido
+    resolveSuccessPaymentMethod(order) {
+      const map = { efectivo: "cash", cash: "cash", transferencia: "transfer", transfer: "transfer" };
+      const fromBackend = String(order && order.reference_payment || "").trim().toLowerCase();
+      if (map[fromBackend])
+        return map[fromBackend];
+      if (fromBackend)
+        return fromBackend;
+      return String(this.selectedPaymentMethod || "").trim().toLowerCase();
+    },
+    isYapeOrderPayload(order, formatted = null) {
+      const candidates = [
+        formatted && formatted.isYape,
+        formatted && formatted.referencePayment,
+        formatted && formatted.paymentLabel,
+        order && order.reference_payment,
+        this.selectedPaymentMethod,
+        this.getSelectedReferencePayment ? this.getSelectedReferencePayment() : null
+      ];
+      return candidates.some((value) => {
+        if (value === true)
+          return true;
+        const normalized = String(value || "").trim().toLowerCase();
+        return normalized === "yape" || normalized.includes("yape");
+      });
+    },
+    /**
+     * Overlay de carga para Yape, efectivo, transferencia y Culqi post-token.
+     */
+    showPaymentLoading(options = {}) {
+      const opts = options && typeof options === "object" ? options : {};
+      this.paymentLoadingTitle = opts.title || "Estamos generando tu pedido";
+      this.paymentLoadingText = opts.text || "Por favor no cierres esta ventana hasta que el proceso termine.";
+      this.processingPayment = true;
+      this.paymentSuccessVisible = false;
+      this.successIsYape = false;
+      this.resetSuccessModalSummary();
+      document.body.style.overflow = "hidden";
+    },
+    /**
+     * Overlay durante el charge Culqi (token → backend).
+     * Evita el vacío visual cuando el SDK cierra y aún no llega la respuesta.
+     */
+    showCulqiBankLoading() {
+      this.showPaymentLoading({
+        title: "Estamos hablando con su banco",
+        text: "Por favor no cierres esta ventana..."
+      });
+    },
+    hidePaymentLoading() {
+      this.processingPayment = false;
+      if (!this.paymentSuccessVisible) {
+        document.body.style.overflow = "";
+      }
+    },
+    buildThankYouUrl(order, thankYouUrl = null) {
+      if (thankYouUrl)
+        return thankYouUrl;
+      if (order && order.external_id && window.__routes && window.__routes.thank_you) {
+        return window.__routes.thank_you.replace("EXTERNAL_ID", order.external_id);
+      }
+      if (order && order.external_id) {
+        return `/ecommerce/thanks/${order.external_id}`;
+      }
+      return null;
+    },
+    getPaymentMethodLabel(referencePayment) {
+      const labels = {
+        efectivo: this.cashPaymentTitle || "Pago contra entrega",
+        yape: "Yape",
+        transferencia: "Transferencia bancaria",
+        culqi: this.titleCulqi || "Tarjeta (Culqi)",
+        culqui: this.titleCulqi || "Tarjeta (Culqi)",
+        izipay: this.titleIzipay || "Izipay",
+        mp: this.titleMp || "Mercado Pago",
+        paypal: "PayPal"
+      };
+      const key = String(referencePayment || "").toLowerCase();
+      return labels[key] || (key ? key.charAt(0).toUpperCase() + key.slice(1) : "—");
+    },
+    formatOrderNumber(orderOrId) {
+      if (orderOrId && typeof orderOrId === "object") {
+        const code = orderOrId.order_code || orderOrId.order_id || orderOrId.public_number;
+        if (code) {
+          const clean = String(code).replace(/^#/, "");
+          return `#${clean}`;
+        }
+        if (orderOrId.id) {
+          return `#${String(orderOrId.id).padStart(6, "0")}`;
+        }
+        return "#—";
+      }
+      const id = Number(orderOrId) || 0;
+      return `#${String(id).padStart(6, "0")}`;
+    },
+    formatMoney(amount) {
+      const value = Number(amount) || 0;
+      return `S/ ${value.toLocaleString("es-PE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })}`;
+    },
+    getSuccessOrderItemsCount(order) {
+      if (!order)
+        return 0;
+      const items = order.items;
+      if (Array.isArray(items))
+        return items.length;
+      if (items && typeof items === "object")
+        return Object.keys(items).length;
+      if (typeof items === "string") {
+        try {
+          const parsed = JSON.parse(items);
+          if (Array.isArray(parsed))
+            return parsed.length;
+          if (parsed && typeof parsed === "object")
+            return Object.keys(parsed).length;
+        } catch (e) {
+          return 0;
+        }
+      }
+      return 0;
+    },
+    resetSuccessModalSummary() {
+      this.successOrderNumber = "";
+      this.successPaymentLabel = "";
+      this.successItemsCount = 0;
+      this.successOrderTotal = 0;
+    },
+    syncSuccessModalSummary(order, formatted) {
+      const summary = formatted || this.successOrder || {};
+      const backendOrder = order || {};
+      if (summary.number) {
+        this.successOrderNumber = summary.number;
+      } else if (backendOrder.order_code || backendOrder.id) {
+        this.successOrderNumber = this.formatOrderNumber(backendOrder);
+      } else if (backendOrder.external_id) {
+        this.successOrderNumber = "#" + String(backendOrder.external_id).padStart(6, "0");
+      } else {
+        this.successOrderNumber = "#—";
+      }
+      const referencePayment = backendOrder.reference_payment || this.getSelectedReferencePayment();
+      this.successPaymentLabel = summary.paymentLabel || this.getPaymentMethodLabel(referencePayment);
+      const itemsFromBackend = this.getSuccessOrderItemsCount(backendOrder);
+      const itemsFromSummary = Array.isArray(summary.items) ? summary.items.length : 0;
+      this.successItemsCount = itemsFromBackend || itemsFromSummary;
+      const total = summary.total ?? backendOrder.total ?? this.response_order_total ?? 0;
+      this.successOrderTotal = this.formatMoney(total);
+    },
+    /**
+     * Modal de éxito unificado para todos los métodos de pago.
+     * Culqi / Izipay / MP llegan aquí sin overlay de carga previo.
+     * Yape / efectivo / transferencia primero muestran showPaymentLoading().
+     */
+    showPurchaseSuccess(order, thankYouUrl = null) {
+      this.hidePaymentLoading();
+      this.response_order_total = order ? order.total : 0;
+      this.thankYouUrl = this.buildThankYouUrl(order, thankYouUrl);
+      const formatted = this.buildSuccessOrder(order);
+      if (order && order.external_id) {
+        formatted.external_id = order.external_id;
+      }
+      if (order && order.id) {
+        formatted.id = order.id;
+      }
+      if (order && order.order_code) {
+        formatted.order_code = order.order_code;
+      }
+      this.successIsYape = this.isYapeOrderPayload(order, formatted);
+      formatted.isYape = this.successIsYape;
+      this.successPaymentMethod = this.resolveSuccessPaymentMethod(order);
+      this.successOrder = formatted;
+      this.syncSuccessModalSummary(order, formatted);
+      this.clearCartSilently();
+      this.paymentSuccessRedirecting = false;
+      this.paymentSuccessVisible = true;
+      document.body.style.overflow = "hidden";
+    },
+    /**
+     * No cerrar el modal antes de navegar: evita el flash del carrito vacío.
+     * El overlay permanece visible con el botón en estado de carga hasta el redirect.
+     */
+    confirmPurchaseSuccess() {
+      var _a2, _b2;
+      if (this.paymentSuccessRedirecting)
+        return;
+      this.paymentSuccessRedirecting = true;
+      document.body.style.overflow = "hidden";
+      let targetUrl = null;
+      if (this.isYapePaymentSuccess && this.successOrder && (this.successOrder.order_code || this.successOrder.id)) {
+        const pedido = this.successOrder.order_code || String(this.successOrder.id).padStart(6, "0");
+        const base = ((_a2 = window.__routes) == null ? void 0 : _a2.order_tracking) || "/ecommerce/seguimiento";
+        const sep = base.indexOf("?") >= 0 ? "&" : "?";
+        targetUrl = `${base}${sep}pedido=${encodeURIComponent(pedido)}`;
+      } else {
+        targetUrl = this.thankYouUrl || (this.successOrder && this.successOrder.external_id ? this.buildThankYouUrl(this.successOrder) : null) || (((_b2 = window.__routes) == null ? void 0 : _b2.home) || "/ecommerce");
+      }
+      window.requestAnimationFrame(() => {
+        window.location.href = targetUrl;
+      });
+    },
+    getYapeVoucherWhatsappText() {
+      const orderNumber = this.successOrderNumber || "#—";
+      const total = this.successOrderTotal || this.formatMoney(0);
+      return [
+        `Hola, realicé el pago de mi pedido ${orderNumber} por Yape.`,
+        `Total: ${total}.`,
+        `Adjunto el comprobante de pago.`,
+        `Por favor confirmen la recepción.`
+      ].join("\n");
+    },
+    openYapeVoucherWhatsapp() {
+      if (!this.canSendYapeVoucherWhatsapp) {
+        return;
+      }
+      window.open(this.getWhatsappUrl(this.getYapeVoucherWhatsappText()), "_blank");
+    },
+    openQuotationModal() {
+      this.setCheckoutIntent("quote");
+    },
+    maybeOpenCheckoutIntentModal() {
+      if (!this.quotationEnabled) {
+        this.checkoutIntentModalVisible = false;
+        dismissCheckoutIntentBootOverlay();
+        return;
+      }
+      if (this.quoteOnlyMode) {
+        this.checkoutIntent = "quote";
+        this.checkoutIntentChosen = true;
+        this.checkoutIntentModalVisible = false;
+        this.preloadQuotationContact();
+        dismissCheckoutIntentBootOverlay();
+        return;
+      }
+      if (this.isHybridQuotationMode && this.records.length > 0 && !this.checkoutIntentChosen) {
+        this.checkoutIntentModalVisible = true;
+        document.body.style.overflow = "hidden";
+      }
+      dismissCheckoutIntentBootOverlay();
+    },
+    bindCheckoutIntentBootHandler() {
+      window.__confirmCheckoutIntentBoot = (intent) => {
+        this.confirmCheckoutIntent(intent);
+      };
+    },
+    flushPendingCheckoutIntentChoice() {
+      const pending = window.__checkoutIntentPendingChoice;
+      if (!pending)
+        return;
+      window.__checkoutIntentPendingChoice = null;
+      this.confirmCheckoutIntent(pending === "quote" ? "quote" : "purchase");
+    },
+    confirmCheckoutIntent(intent) {
+      const target = intent === "quote" ? "quote" : "purchase";
+      this.checkoutIntentChosen = true;
+      this.checkoutIntentModalVisible = false;
+      dismissCheckoutIntentBootOverlay();
+      if (!this.quotationSuccessVisible && !this.paymentSuccessVisible && !this.processingPayment) {
+        document.body.style.overflow = "";
+      }
+      this.setCheckoutIntent(target);
+    },
+    reopenCheckoutIntentModal() {
+      if (!this.isHybridQuotationMode || this.quoteOnlyMode || this.records.length < 1) {
+        return;
+      }
+      this.checkoutIntentModalVisible = true;
+      document.body.style.overflow = "hidden";
+    },
+    setCheckoutIntent(intent) {
+      if (!this.quotationEnabled && intent === "quote") {
+        return this.showSwalMessage("Cotizaciones no disponibles", "Las cotizaciones no están habilitadas en la tienda.", "info");
+      }
+      if (this.quoteOnlyMode && intent === "purchase") {
+        return;
+      }
+      if (intent === "quote") {
+        if (!this.records || this.records.length < 1) {
+          return this.showSwalMessage("Carrito vacío", "Agrega productos antes de solicitar una cotización.", "warning");
+        }
+      }
+      this.checkoutIntent = intent === "quote" ? "quote" : "purchase";
+      this.checkoutIntentChosen = true;
+      if (intent === "quote") {
+        this.preloadQuotationContact();
+        this.quotationResult = null;
+        this.quotationSuccessVisible = false;
+        this.quotationModalVisible = false;
+      } else {
+        try {
+          sessionStorage.removeItem("ecommerce_checkout_intent");
+        } catch (e) {
+        }
+      }
+    },
+    enterQuotationCheckout() {
+      this.setCheckoutIntent("quote");
+    },
+    exitQuotationCheckout() {
+      if (this.quotationSubmitting || this.quoteOnlyMode)
+        return;
+      this.setCheckoutIntent("purchase");
+    },
+    preloadQuotationContact() {
+      this.quotationForm = {
+        contact_name: this.user && this.user.name || this.quotationForm.contact_name || "",
+        email: this.user && this.user.email || this.quotationForm.email || "",
+        telephone: this.form_contact.telephone || this.user && this.user.telephone || this.quotationForm.telephone || "",
+        notes: this.quotationForm.notes || "",
+        validity_days: this.quotationValidityDays
+      };
+    },
+    closeQuotationModal() {
+      if (this.quotationSubmitting)
+        return;
+      this.quotationModalVisible = false;
+      if (!this.quotationSuccessVisible && !this.paymentSuccessVisible && !this.processingPayment && !this.checkoutIntentModalVisible) {
+        document.body.style.overflow = "";
+      }
+    },
+    async submitQuotationRequest() {
+      var _a2, _b2, _c2, _d2, _e2;
+      if (this.quotationSubmitting)
+        return;
+      if (!this.quotationEnabled) {
+        return this.showSwalMessage("Cotizaciones no disponibles", "Las cotizaciones no están habilitadas en la tienda.", "info");
+      }
+      if (!this.records || this.records.length < 1) {
+        return this.showSwalMessage("Carrito vacío", "Agrega productos antes de solicitar una cotización.", "warning");
+      }
+      if (!this.acceptedTerms) {
+        return this.showSwalMessage("Términos requeridos", "Debes aceptar los términos y condiciones.", "warning");
+      }
+      if (!this.isLoggedIn) {
+        if (!this.quotationForm.contact_name || !String(this.quotationForm.contact_name).trim()) {
+          return this.showSwalMessage("Dato requerido", "Ingresa tu nombre de contacto.", "warning");
+        }
+        if (!this.quotationForm.email || !String(this.quotationForm.email).trim()) {
+          return this.showSwalMessage("Dato requerido", "Ingresa tu correo electrónico.", "warning");
+        }
+        if (!this.quotationForm.telephone || !String(this.quotationForm.telephone).trim()) {
+          return this.showSwalMessage("Dato requerido", "Ingresa tu teléfono.", "warning");
+        }
+      } else {
+        this.preloadQuotationContact();
+        if (!this.quotationForm.contact_name || !this.quotationForm.email || !this.quotationForm.telephone) {
+          return this.showSwalMessage(
+            "Datos incompletos",
+            "Tu cuenta no tiene nombre, correo o teléfono. Completa tu perfil o contacta a la tienda.",
+            "warning"
+          );
+        }
+      }
+      if (this.quotationForm.telephone) {
+        this.form_contact.telephone = String(this.quotationForm.telephone).trim();
+      }
+      const payload = {
+        contact_name: String(this.quotationForm.contact_name || "").trim(),
+        email: String(this.quotationForm.email || "").trim(),
+        telephone: String(this.quotationForm.telephone || "").trim(),
+        notes: String(this.quotationForm.notes || "").trim(),
+        items: this.records.map((row) => ({
+          item_id: row.id,
+          quantity: Number(row.cantidad) || 1
+        }))
+      };
+      this.quotationSubmitting = true;
+      let response;
+      try {
+        response = await axios.post(
+          ((_a2 = window.__routes) == null ? void 0 : _a2.quotation_store) || "/ecommerce/quotations",
+          payload,
+          this.getHeaderConfig()
+        );
+      } catch (error) {
+        const message = ((_c2 = (_b2 = error.response) == null ? void 0 : _b2.data) == null ? void 0 : _c2.message) || ((_e2 = (_d2 = error.response) == null ? void 0 : _d2.data) == null ? void 0 : _e2.errors) && Object.values(error.response.data.errors).flat().join(" ") || "Ocurrió un error al registrar la cotización.";
+        this.showSwalMessage("Error", message, "error");
+        console.error(error);
+        return;
+      } finally {
+        this.quotationSubmitting = false;
+      }
+      if (!(response.data && response.data.success && response.data.quotation)) {
+        return this.showSwalMessage(
+          "No se pudo cotizar",
+          response.data && response.data.message || "Intenta nuevamente.",
+          "error"
+        );
+      }
+      this.quotationResult = response.data.quotation;
+      this.quotationModalVisible = false;
+      this.checkoutIntent = this.quoteOnlyMode ? "quote" : "purchase";
+      this.quotationSuccessVisible = true;
+      document.body.style.overflow = "hidden";
+      try {
+        this.clearCartSilently();
+      } catch (error) {
+        console.error(error);
+      }
+    },
+    confirmQuotationSuccess() {
+      var _a2, _b2;
+      if (this.quotationSuccessRedirecting)
+        return;
+      this.quotationSuccessRedirecting = true;
+      const isGuestResult = this.quotationResult && this.quotationResult.is_guest;
+      const target = isGuestResult ? ((_a2 = window.__routes) == null ? void 0 : _a2.home) || "/ecommerce" : this.quotationResult && this.quotationResult.list_url || ((_b2 = window.__routes) == null ? void 0 : _b2.quotation_list) || "/ecommerce/quotation_list";
+      window.requestAnimationFrame(() => {
+        window.location.href = target;
+      });
+    },
+    openQuotationPdf() {
+      if (this.quotationResult && this.quotationResult.print_url) {
+        window.open(this.quotationResult.print_url, "_blank", "noopener");
+      }
+    },
+    clearCartSilently() {
+      this.errors = {};
+      this.records_old = this.records.slice();
+      this.records = [];
+      localStorage.setItem("products_cart", JSON.stringify([]));
+      this.summary = {
+        subtotal: "0.0",
+        tax: "0.0",
+        total: "0.00",
+        total_taxed: "0.0",
+        total_value: "0.0",
+        total_exonerated: "0.0",
+        total_igv: "0.0",
+        delivery: "0.00"
+      };
+      this.payment_cash.amount = "0.00";
+      if (window.jQuery) {
+        window.jQuery("#total_amount").data("total", "0.00");
+      }
+      this.notifyCartUpdated();
+    },
+    goToThankYou() {
+      if (this.thankYouUrl) {
+        window.location = this.thankYouUrl;
+      } else {
+        this.redirectHome();
+      }
+    },
+    getHeaderConfig() {
+      var _a2;
+      const headers = {
+        "Content-Type": "application/json"
+      };
+      const csrf = (_a2 = document.querySelector('meta[name="csrf-token"]')) == null ? void 0 : _a2.getAttribute("content");
+      if (csrf) {
+        headers["X-CSRF-TOKEN"] = csrf;
+      }
+      const token = this.user && this.user.api_token;
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      return { headers };
+    },
+    async getDocument() {
+      this.form_document.items = await this.getItemsDocument();
+      const descuentos = await this.getDescuentos();
+      const totales = await this.getTotales(descuentos);
+      let doc = Object.assign({}, this.form_document);
+      doc.totales = totales;
+      if (descuentos.length > 0) {
+        doc.descuentos = descuentos;
+      }
+      if (doc.codigo_tipo_documento == "01") {
+        doc.serie_documento = "F001";
+      } else if (doc.codigo_tipo_documento == "03") {
+        doc.serie_documento = "B001";
+      } else {
+        doc.serie_documento = null;
+      }
+      return doc;
+    },
+    async getDescuentos() {
+      if (!this.appliedCoupon || !this.global_discount_type)
+        return [];
+      let montoEntrada = parseFloat(this.appliedCoupon.discount || 0);
+      let codigo = this.global_discount_type.id;
+      let descripcion = this.global_discount_type.description;
+      let base = 0;
+      let montoCalculado = 0;
+      if (this.global_discount_type.base == 1) {
+        montoCalculado = montoEntrada / 1.18;
+        base = parseFloat(this.summary.total_taxed);
+      } else {
+        montoCalculado = montoEntrada;
+        base = parseFloat(this.summary.total_value) + parseFloat(this.summary.total_igv);
+      }
+      let factor = base > 0 ? montoCalculado / base : 0;
+      return [{
+        codigo,
+        descripcion,
+        factor: parseFloat(factor.toFixed(5)),
+        monto: parseFloat(montoCalculado.toFixed(2)),
+        base: parseFloat(base.toFixed(2))
+      }];
+    },
+    async getTotales(descuentos = []) {
+      let total_descuentos_monto = 0;
+      if (descuentos.length > 0) {
+        total_descuentos_monto = descuentos.reduce((sum, d) => sum + (parseFloat(d.monto) || 0), 0);
+      }
+      let base_antes = parseFloat(this.aux_totals.total_taxed);
+      let igv_antes = parseFloat(this.aux_totals.total_igv);
+      let delivery_price = this.deliveryZone && this.deliveryZone.price ? parseFloat(this.deliveryZone.price) : 0;
+      let delivery_base = parseFloat((delivery_price / 1.18).toFixed(2));
+      let delivery_igv = parseFloat((delivery_price - delivery_base).toFixed(2));
+      let total_operaciones_gravadas = base_antes + delivery_base;
+      let total_igv = igv_antes + delivery_igv;
+      let total_venta = total_operaciones_gravadas + total_igv;
+      if (descuentos.length > 0 && this.global_discount_type) {
+        if (this.global_discount_type.base == 1) {
+          total_operaciones_gravadas = parseFloat((total_operaciones_gravadas - total_descuentos_monto).toFixed(2));
+          total_igv = parseFloat((total_operaciones_gravadas * 0.18).toFixed(2));
+          total_venta = parseFloat((total_operaciones_gravadas + total_igv).toFixed(2));
+        } else {
+          total_venta = parseFloat((total_venta - total_descuentos_monto).toFixed(2));
+        }
+      }
+      return {
+        total_descuentos: total_descuentos_monto,
+        total_exportacion: 0,
+        total_operaciones_gravadas,
+        total_operaciones_inafectas: parseFloat(this.aux_totals.total_exonerated || 0),
+        total_operaciones_exoneradas: 0,
+        total_operaciones_gratuitas: 0,
+        total_igv,
+        total_impuestos: total_igv,
+        total_valor: total_operaciones_gravadas,
+        total_venta
+      };
+    },
+    openAddAddressFlow() {
+      this.openAddressMapModal("add", null, false);
+    },
+    openChangeAddressFlow() {
+      if (this.isGuestAddressCheckout()) {
+        this.syncGuestAddressesFromFormContact();
+      }
+      this.openAddressListModal();
+    },
+    fetchUserAddresses() {
+      var _a2;
+      if (!this.user || !this.user.id) {
+        return Promise.resolve();
+      }
+      const url = ((_a2 = window.__routes) == null ? void 0 : _a2.shipping_addresses) || "/ecommerce/shipping-addresses";
+      return axios.get(url, this.getHeaderConfig()).then((response) => {
+        if (response.data && response.data.success) {
+          if (Array.isArray(response.data.addresses)) {
+            this.userAddresses = this.normalizeAddressList(response.data.addresses);
+          }
+          if (response.data.address) {
+            this.userDefaultAddress = this.normalizeAddressRecord(response.data.address);
+          }
+        }
+        return response;
+      }).catch((error) => {
+        console.error("No se pudieron cargar las direcciones", error);
+        return Promise.reject(error);
+      });
+    },
+    ensureLocationsLoaded() {
+      if (Array.isArray(this.departments) && this.departments.length > 0) {
+        return Promise.resolve();
+      }
+      return this.fetchLocations();
+    },
+    openAddressListModal() {
+      this.addressListMenuOpen = null;
+      const showModal = () => {
+        this.userAddresses = this.normalizeAddressList(this.userAddresses);
+        const active = this.userDefaultAddress;
+        if (active && active.id && this.userAddresses.some((a) => a.id === active.id)) {
+          this.selectedAddressId = active.id;
+        } else if (this.userAddresses.length) {
+          this.selectedAddressId = this.userAddresses[0].id;
+        } else {
+          this.selectedAddressId = null;
+        }
+        jQuery("#addressListModal").modal("show");
+      };
+      if (this.isGuestAddressCheckout()) {
+        this.syncGuestAddressesFromFormContact();
+        this.ensureLocationsLoaded().then(showModal).catch(showModal);
+        return;
+      }
+      this.ensureLocationsLoaded().then(() => this.fetchUserAddresses()).then(showModal).catch(showModal);
+    },
+    closeAddressListModal() {
+      jQuery("#addressListModal").modal("hide");
+      this.closeAddressListMenu();
+    },
+    getAddressListMenuItem() {
+      if (!this.addressListMenuOpen) {
+        return null;
+      }
+      return this.userAddresses.find((item) => item.id === this.addressListMenuOpen) || null;
+    },
+    toggleAddressListMenu(addressId, event) {
+      if (this.addressListMenuOpen === addressId) {
+        this.closeAddressListMenu();
+        return;
+      }
+      this.addressListMenuOpen = addressId;
+      this.addressListMenuAnchorEvent = event || null;
+      this.addressListMenuPositioned = false;
+      this.addressListMenuStyle = {};
+      this.$nextTick(() => {
+        this.positionAddressListMenu(this.addressListMenuAnchorEvent);
+        this.bindAddressListMenuListeners();
+      });
+    },
+    positionAddressListMenu(event) {
+      const btn = event && event.currentTarget;
+      const menu = this.$refs.addressListFloatingMenu;
+      if (!btn || !menu || !this.addressListMenuOpen) {
+        return;
+      }
+      const rect = btn.getBoundingClientRect();
+      const menuWidth = Math.max(menu.offsetWidth || 0, 140);
+      const menuHeight = menu.offsetHeight || 88;
+      const gap = 6;
+      const pad = 8;
+      const spaceBelow = window.innerHeight - rect.bottom - pad;
+      const spaceAbove = rect.top - pad;
+      let top;
+      if (spaceBelow >= menuHeight + gap || spaceBelow >= spaceAbove) {
+        this.addressListMenuPlacement = "bottom";
+        top = rect.bottom + gap;
+      } else {
+        this.addressListMenuPlacement = "top";
+        top = rect.top - gap - menuHeight;
+      }
+      let left = rect.right - menuWidth;
+      left = Math.max(pad, Math.min(left, window.innerWidth - menuWidth - pad));
+      top = Math.max(pad, Math.min(top, window.innerHeight - menuHeight - pad));
+      this.addressListMenuStyle = {
+        top: `${Math.round(top)}px`,
+        left: `${Math.round(left)}px`,
+        minWidth: `${menuWidth}px`
+      };
+      this.addressListMenuPositioned = true;
+    },
+    bindAddressListMenuListeners() {
+      if (this._addressListMenuOnResize) {
+        return;
+      }
+      this._addressListMenuOnResize = () => {
+        if (this.addressListMenuOpen && this.addressListMenuAnchorEvent) {
+          this.positionAddressListMenu(this.addressListMenuAnchorEvent);
+        }
+      };
+      window.addEventListener("resize", this._addressListMenuOnResize);
+    },
+    unbindAddressListMenuListeners() {
+      if (this._addressListMenuOnResize) {
+        window.removeEventListener("resize", this._addressListMenuOnResize);
+        this._addressListMenuOnResize = null;
+      }
+    },
+    closeAddressListMenu() {
+      this.addressListMenuOpen = null;
+      this.addressListMenuStyle = {};
+      this.addressListMenuPlacement = "bottom";
+      this.addressListMenuPositioned = false;
+      this.addressListMenuAnchorEvent = null;
+      this.unbindAddressListMenuListeners();
+    },
+    splitAddressReference(text) {
+      const raw = (text || "").trim();
+      if (!raw) {
+        return { street: "", reference: "" };
+      }
+      const match = raw.match(/\s*-\s*Ref[.:]?\s*(.+)$/i);
+      if (match) {
+        return {
+          street: raw.replace(/\s*-\s*Ref[.:]?\s*.+$/i, "").trim(),
+          reference: match[1].trim()
+        };
+      }
+      return { street: raw, reference: "" };
+    },
+    composeFullAddress(street, reference) {
+      const cleanStreet = (street || "").trim();
+      const cleanReference = (reference || "").trim();
+      if (!cleanStreet) {
+        return cleanReference ? `Ref: ${cleanReference}` : "";
+      }
+      if (!cleanReference) {
+        return cleanStreet;
+      }
+      return `${cleanStreet} - Ref: ${cleanReference}`;
+    },
+    resolveAddressUbigeo(addr) {
+      if (!addr) {
+        return {
+          department_id: null,
+          province_id: null,
+          district_id: null,
+          location_id: []
+        };
+      }
+      let department_id = addr.department_id || null;
+      let province_id = addr.province_id || null;
+      let district_id = addr.district_id || null;
+      const location2 = Array.isArray(addr.location_id) ? addr.location_id.filter((value) => value !== null && value !== "" && value !== void 0) : [];
+      if ((!department_id || !province_id || !district_id) && location2.length === 3) {
+        department_id = location2[0];
+        province_id = location2[1];
+        district_id = location2[2];
+      }
+      const location_id = department_id && province_id && district_id ? [department_id, province_id, district_id] : [];
+      return {
+        department_id,
+        province_id,
+        district_id,
+        location_id
+      };
+    },
+    normalizeAddressRecord(addr) {
+      if (!addr) {
+        return addr;
+      }
+      const parsedAddress = this.splitAddressReference(addr.address || "");
+      const parsedFull = this.splitAddressReference(addr.full_address || "");
+      const street = parsedAddress.street || parsedFull.street;
+      const reference = (addr.reference || "").trim() || parsedAddress.reference || parsedFull.reference;
+      const ubigeo = this.resolveAddressUbigeo(addr);
+      return Object.assign({}, addr, {
+        address: street,
+        reference,
+        full_address: this.composeFullAddress(street, reference),
+        department_id: ubigeo.department_id,
+        province_id: ubigeo.province_id,
+        district_id: ubigeo.district_id,
+        location_id: ubigeo.location_id
+      });
+    },
+    normalizeAddressList(addresses) {
+      if (!Array.isArray(addresses)) {
+        return [];
+      }
+      return addresses.map((item) => this.normalizeAddressRecord(item));
+    },
+    getAddressStreet(addr) {
+      if (!addr) {
+        return "";
+      }
+      const parsed = this.splitAddressReference(addr.address || "");
+      if (parsed.street) {
+        return parsed.street;
+      }
+      return this.splitAddressReference(addr.full_address || "").street;
+    },
+    getAddressReference(addr) {
+      if (!addr) {
+        return "";
+      }
+      const explicit = (addr.reference || "").trim();
+      if (explicit) {
+        return explicit;
+      }
+      return this.splitAddressReference(addr.full_address || addr.address || "").reference;
+    },
+    getAddressLocationLabel(addr) {
+      if (!addr) {
+        return "";
+      }
+      const explicitLabels = [
+        addr.department_name || addr.department_description,
+        addr.province_name || addr.province_description,
+        addr.district_name || addr.district_description
+      ].filter(Boolean);
+      if (explicitLabels.length === 3) {
+        return explicitLabels.map((label) => String(label).toUpperCase()).join(" / ");
+      }
+      const ubigeo = this.resolveAddressUbigeo(addr);
+      if (!ubigeo.department_id && !ubigeo.province_id && !ubigeo.district_id) {
+        return "";
+      }
+      const matchId = (left, right) => String(left || "") === String(right || "");
+      const dept = this.departments.find((item) => matchId(item.value, ubigeo.department_id));
+      const prov = dept && (dept.children || []).find((item) => matchId(item.value, ubigeo.province_id));
+      const dist = prov && (prov.children || []).find((item) => matchId(item.value, ubigeo.district_id));
+      const parts = [];
+      if (dept && dept.label) {
+        parts.push(String(dept.label).toUpperCase());
+      }
+      if (prov && prov.label) {
+        parts.push(String(prov.label).toUpperCase());
+      }
+      if (dist && dist.label) {
+        parts.push(String(dist.label).toUpperCase());
+      }
+      if (parts.length > 0) {
+        return parts.join(" / ");
+      }
+      if (ubigeo.district_id) {
+        return String(ubigeo.district_id);
+      }
+      return "";
+    },
+    getAddressSecondaryLine(addr) {
+      const reference = (this.getAddressReference(addr) || "").trim();
+      const ubigeo = (this.getAddressLocationLabel(addr) || "").trim();
+      if (reference && ubigeo) {
+        return `${reference} - ${ubigeo}`;
+      }
+      return reference || ubigeo;
+    },
+    getAddressTitle(addr, index) {
+      if (!addr)
+        return "Dirección";
+      const text = this.getAddressStreet(addr);
+      if (!text)
+        return "Dirección " + ((index || 0) + 1);
+      const firstPart = text.split(",")[0].trim();
+      if (firstPart.length <= 42)
+        return firstPart;
+      return firstPart.substring(0, 42) + "…";
+    },
+    getAddressDetail(addr) {
+      if (!addr)
+        return "";
+      const lines = [];
+      const location2 = this.getAddressLocationLabel(addr);
+      if (location2) {
+        lines.push(location2);
+      }
+      const reference = this.getAddressReference(addr);
+      if (reference) {
+        lines.push("Ref: " + reference);
+      }
+      return lines.join(" · ");
+    },
+    selectAddressInList(addressId) {
+      this.selectedAddressId = addressId;
+      this.addressListMenuOpen = null;
+    },
+    confirmChooseAddress() {
+      const addr = this.userAddresses.find((item) => item.id === this.selectedAddressId);
+      if (!addr) {
+        return;
+      }
+      this.applyAddressToModal(addr);
+      this.addressModalMode = "edit";
+      this.editingAddressId = addr.id;
+      this.userDefaultAddress = this.normalizeAddressRecord(addr);
+      this.form_contact.address = this.composeFullAddress(
+        this.getAddressStreet(addr),
+        this.getAddressReference(addr)
+      );
+      this.closeAddressListModal();
+      this.checkDeliveryZone();
+      if (this.user && this.user.id) {
+        this.saveShippingAddress();
+        return;
+      }
+      this.saveGuestAddressesDraft();
+      if (this.isGuestCheckoutActive) {
+        this.syncGuestFormToDocument();
+        this.saveGuestFormDraft();
+      }
+    },
+    openAddressMapModal(mode = "add", address = null, returnToList = null) {
+      this.addressModalMode = mode;
+      this.editingAddressId = mode === "edit" && address && address.id ? address.id : null;
+      const listWasOpen = jQuery("#addressListModal").hasClass("show");
+      this.addressMapReturnToList = returnToList === null ? listWasOpen || !!(this.user && this.user.id) : !!returnToList;
+      this.resetAddressModalForm(mode, address);
+      if (mode === "edit" && address && address.latitude != null && address.longitude != null) {
+        this.lastGeocodedLat = Number(address.latitude);
+        this.lastGeocodedLng = Number(address.longitude);
+      } else {
+        this.lastGeocodedLat = null;
+        this.lastGeocodedLng = null;
+      }
+      this.showAddressMapModal();
+    },
+    showAddressMapModal() {
+      const $listModal = jQuery("#addressListModal");
+      const $mapModal = jQuery("#addressModal");
+      $mapModal.off("shown.bs.modal.map").on("shown.bs.modal.map", () => {
+        this.ensureMapReady();
+      });
+      const openMap = () => {
+        $mapModal.modal("show");
+      };
+      if ($listModal.hasClass("show")) {
+        $listModal.one("hidden.bs.modal", openMap);
+        $listModal.modal("hide");
+        return;
+      }
+      openMap();
+    },
+    resetAddressModalForm(mode, address = null) {
+      if (mode === "edit" && address) {
+        this.applyAddressToModal(address);
+        return;
+      }
+      this.editingAddressId = null;
+      this.addressModal.address = "";
+      this.addressModal.reference = "";
+      this.addressModal.latitude = -12.046374;
+      this.addressModal.longitude = -77.042793;
+      this.addressModal.preventSearch = false;
+      this.selectedDepartment = "";
+      this.selectedProvince = "";
+      this.selectedDistrict = "";
+      this.provinces = [];
+      this.districts = [];
+    },
+    applyAddressToModal(address) {
+      const normalized = this.normalizeAddressRecord(address);
+      this.addressModal.address = normalized.address;
+      this.addressModal.reference = normalized.reference;
+      this.addressModal.preventSearch = false;
+      if (address.latitude != null && address.longitude != null) {
+        this.addressModal.latitude = Number(address.latitude);
+        this.addressModal.longitude = Number(address.longitude);
+      }
+      const ubigeo = this.resolveAddressUbigeo(normalized);
+      if (!ubigeo.department_id) {
+        return;
+      }
+      const dept = this.departments.find((d) => d.value === ubigeo.department_id);
+      if (!dept) {
+        return;
+      }
+      this.selectedDepartment = dept.value;
+      this.provinces = dept.children || [];
+      this.selectedProvince = "";
+      this.districts = [];
+      this.selectedDistrict = "";
+      this.$nextTick(() => {
+        const prov = this.provinces.find((p) => p.value === ubigeo.province_id);
+        if (!prov) {
+          return;
+        }
+        this.selectedProvince = prov.value;
+        this.districts = prov.children || [];
+        this.$nextTick(() => {
+          const dist = this.districts.find((d) => d.value === ubigeo.district_id);
+          if (dist) {
+            this.selectedDistrict = dist.value;
+          }
+        });
+      });
+    },
+    editSavedAddress(address) {
+      this.closeAddressListMenu();
+      this.openAddressMapModal("edit", address);
+    },
+    deleteSavedAddress(address) {
+      var _a2;
+      this.closeAddressListMenu();
+      if (!address || !address.id) {
+        return;
+      }
+      if (this.isGuestAddressCheckout()) {
+        const deletedId2 = address.id;
+        this.userAddresses = this.userAddresses.filter((item) => item.id !== deletedId2);
+        if (this.userAddresses.length === 0) {
+          this.selectedAddressId = null;
+          this.editingAddressId = null;
+          this.userDefaultAddress = null;
+          this.form_contact.address = "";
+          this.addressModal.address = "";
+          this.addressModal.reference = "";
+        } else {
+          this.selectedAddressId = this.userAddresses[0].id;
+          const active = this.userAddresses[0];
+          this.userDefaultAddress = active;
+          this.form_contact.address = active.full_address || active.address || "";
+        }
+        this.saveGuestAddressesDraft();
+        this.checkDeliveryZone();
+        return;
+      }
+      if (!this.user || !this.user.id) {
+        return;
+      }
+      const deletedId = address.id;
+      const previousAddresses = this.userAddresses.slice();
+      const previousSelectedId = this.selectedAddressId;
+      const previousDefault = this.userDefaultAddress;
+      const previousFormAddress = this.form_contact.address;
+      this.userAddresses = this.userAddresses.filter((item) => item.id !== deletedId);
+      this.selectedAddressId = this.userAddresses.length ? this.userAddresses[0].id : null;
+      const url = ((_a2 = window.__routes) == null ? void 0 : _a2.shipping_address_delete) || "/ecommerce/shipping-address";
+      axios.delete(url, {
+        data: { address_id: deletedId },
+        ...this.getHeaderConfig()
+      }).then((response) => {
+        if (response.data && response.data.success) {
+          this.userAddresses = Array.isArray(response.data.addresses) ? this.normalizeAddressList(response.data.addresses) : [];
+          if (this.userAddresses.length === 0) {
+            this.selectedAddressId = null;
+            this.editingAddressId = null;
+            this.userDefaultAddress = null;
+            this.form_contact.address = "";
+            this.addressModal.address = "";
+            this.addressModal.reference = "";
+            if (this.user) {
+              this.user.address = "";
+            }
+            this.checkDeliveryZone();
+            return;
+          }
+          if (this.selectedAddressId && !this.userAddresses.some((item) => item.id === this.selectedAddressId)) {
+            this.selectedAddressId = this.userAddresses[0].id;
+          }
+          if (response.data.address) {
+            this.userDefaultAddress = this.normalizeAddressRecord(response.data.address);
+            let fullAddress = this.userDefaultAddress.full_address || this.userDefaultAddress.address || "";
+            this.form_contact.address = fullAddress;
+          }
+          return;
+        }
+        this.userAddresses = previousAddresses;
+        this.selectedAddressId = previousSelectedId;
+        this.userDefaultAddress = previousDefault;
+        this.form_contact.address = previousFormAddress;
+      }).catch((error) => {
+        console.error("No se pudo eliminar la dirección", error);
+        this.userAddresses = previousAddresses;
+        this.selectedAddressId = previousSelectedId;
+        this.userDefaultAddress = previousDefault;
+        this.form_contact.address = previousFormAddress;
+      });
+    },
+    ensureMapReady() {
+      if (typeof google === "undefined") {
+        return;
+      }
+      if (!this.map) {
+        this.initMap();
+        return;
+      }
+      google.maps.event.trigger(this.map, "resize");
+      this.syncMapToMarker();
+    },
+    closeAddressModal() {
+      jQuery("#addressModal").modal("hide");
+      this.destroyMap();
+      this.addressSuggestions = [];
+      this.highlightedIndex = -1;
+    },
+    confirmAddress() {
+      const street = (this.addressModal.address || "").trim();
+      const reference = (this.addressModal.reference || "").trim();
+      this.form_contact.address = this.composeFullAddress(street, reference);
+      const returnToList = this.addressMapReturnToList;
+      const isCreatingNew = this.addressModalMode === "add";
+      this.closeAddressModal();
+      this.checkDeliveryZone();
+      this.saveShippingAddress(() => {
+        if (returnToList) {
+          this.openAddressListModal();
+        }
+      }, isCreatingNew);
+      if (this.showGuestForm && !this.isLoggedIn) {
+        this.syncGuestFormToDocument();
+        this.saveGuestFormDraft();
+      }
+    },
+    syncMapToMarker() {
+      if (!this.map || !this.marker) {
+        return;
+      }
+      const pos = {
+        lat: Number(this.addressModal.latitude),
+        lng: Number(this.addressModal.longitude)
+      };
+      this.marker.setPosition(pos);
+      this.map.setCenter(pos);
+    },
+    destroyMap() {
+      if (this.mapListeners && this.mapListeners.length) {
+        this.mapListeners.forEach((listener) => google.maps.event.removeListener(listener));
+      }
+      this.mapListeners = [];
+      if (this.marker) {
+        this.marker.setMap(null);
+      }
+      this.map = null;
+      this.marker = null;
+      this.geocoder = null;
+      this.mapGeocodeEnabled = false;
+      this.mapGeocodeRequestId = 0;
+      this.lastGeocodedLat = null;
+      this.lastGeocodedLng = null;
+    },
+    initMap() {
+      const mapElement = document.getElementById("map");
+      if (!mapElement || typeof google === "undefined") {
+        return;
+      }
+      this.destroyMap();
+      const defaultLocation = {
+        lat: Number(this.addressModal.latitude),
+        lng: Number(this.addressModal.longitude)
+      };
+      this.map = new google.maps.Map(mapElement, {
+        center: defaultLocation,
+        zoom: 16,
+        disableDefaultUI: true,
+        zoomControl: true,
+        mapTypeControl: true,
+        streetViewControl: true,
+        fullscreenControl: true,
+        clickableIcons: false,
+        gestureHandling: "greedy"
+      });
+      this.marker = new google.maps.Marker({
+        position: defaultLocation,
+        map: this.map,
+        draggable: true
+      });
+      this.geocoder = new google.maps.Geocoder();
+      this.mapListeners = [];
+      this.mapGeocodeEnabled = false;
+      this.mapListeners.push(this.marker.addListener("dragend", () => {
+        this.onMarkerPositionChanged(true);
+      }));
+      this.mapListeners.push(this.map.addListener("click", (event) => {
+        this.marker.setPosition(event.latLng);
+        this.onMarkerPositionChanged(true);
+      }));
+      this.mapListeners.push(this.map.addListener("dragend", () => {
+        this.onMarkerPositionChanged(true);
+      }));
+      this.mapListeners.push(this.map.addListener("idle", () => {
+        this.onMarkerPositionChanged(true);
+      }));
+      google.maps.event.addListenerOnce(this.map, "idle", () => {
+        google.maps.event.trigger(this.map, "resize");
+        this.syncCoordsFromMarker();
+        const saved = this.userDefaultAddress;
+        const hasSavedCoords = saved && saved.latitude != null && saved.longitude != null;
+        if (!hasSavedCoords && navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              const userLocation = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+              };
+              this.marker.setPosition(userLocation);
+              this.map.setCenter(userLocation);
+              this.mapGeocodeEnabled = true;
+              this.lastGeocodedLat = null;
+              this.lastGeocodedLng = null;
+              this.onMarkerPositionChanged(true);
+            },
+            (error) => {
+              console.error("Error obteniendo la ubicación actual:", error);
+              this.mapGeocodeEnabled = true;
+            }
+          );
+          return;
+        }
+        if (hasSavedCoords) {
+          this.lastGeocodedLat = Number(saved.latitude);
+          this.lastGeocodedLng = Number(saved.longitude);
+        }
+        this.mapGeocodeEnabled = true;
+      });
+    },
+    getMarkerCoords() {
+      if (!this.marker) {
+        return null;
+      }
+      const pos = this.marker.getPosition();
+      return {
+        lat: Math.round(pos.lat() * 1e6) / 1e6,
+        lng: Math.round(pos.lng() * 1e6) / 1e6
+      };
+    },
+    syncCoordsFromMarker() {
+      const coords = this.getMarkerCoords();
+      if (!coords) {
+        return;
+      }
+      this.addressModal.latitude = coords.lat;
+      this.addressModal.longitude = coords.lng;
+    },
+    onMarkerPositionChanged(updateAddressField) {
+      this.syncCoordsFromMarker();
+      if (!this.mapGeocodeEnabled || !updateAddressField) {
+        return;
+      }
+      this.reverseGeocodeFromMarker(true);
+    },
+    reverseGeocodeFromMarker(updateAddressField = true) {
+      if (!this.marker || !this.geocoder) {
+        return;
+      }
+      const coords = this.getMarkerCoords();
+      if (!coords) {
+        return;
+      }
+      const { lat, lng } = coords;
+      this.addressModal.latitude = lat;
+      this.addressModal.longitude = lng;
+      if (!updateAddressField) {
+        return;
+      }
+      if (this.lastGeocodedLat === lat && this.lastGeocodedLng === lng) {
+        return;
+      }
+      const requestId = ++this.mapGeocodeRequestId;
+      this.isGeocodingAddress = true;
+      this.addressModal.preventSearch = true;
+      this.geocoder.geocode({ location: { lat, lng } }, (results, status) => {
+        if (requestId !== this.mapGeocodeRequestId) {
+          return;
+        }
+        this.isGeocodingAddress = false;
+        if (status === google.maps.GeocoderStatus.OK && results[0]) {
+          this.addressModal.address = results[0].formatted_address;
+          this.extractAndSetUbigeoFromComponents(results[0].address_components);
+          this.lastGeocodedLat = lat;
+          this.lastGeocodedLng = lng;
+        }
+        setTimeout(() => {
+          this.addressModal.preventSearch = false;
+        }, 400);
+      });
+    },
+    getAddressFromLatLng(latLng) {
+      if (!this.geocoder)
+        return;
+      this.geocoder.geocode({ "location": latLng }, (results, status) => {
+        if (status === "OK" && results[0]) {
+          this.addressModal.address = results[0].formatted_address;
+        }
+      });
+    },
+    searchAddressInMap(address) {
+      if (!this.geocoder || !this.map) {
+        console.warn("Geocoder o Map no inicializados");
+        return;
+      }
+      console.log("Buscando dirección:", address);
+      this.geocoder.geocode({ "address": address }, (results, status) => {
+        if (status === "OK" && results[0]) {
+          console.log("Dirección encontrada:", results[0].formatted_address);
+          const location2 = results[0].geometry.location;
+          this.addressModal.latitude = location2.lat();
+          this.addressModal.longitude = location2.lng();
+          this.map.setCenter(location2);
+          this.map.setZoom(16);
+          if (this.marker) {
+            this.marker.setPosition(location2);
+            this.mapGeocodeEnabled = true;
+            this.lastGeocodedLat = null;
+            this.lastGeocodedLng = null;
+            this.onMarkerPositionChanged(true);
+          }
+        } else {
+          console.warn("Dirección no encontrada. Estado:", status);
+        }
+      });
+    },
+    async getItemsDocument() {
+      let rec = await this.records.map((item) => {
+        let sale_unit_price = 0;
+        let total_igv = 0;
+        let total_val = 0;
+        let total = 0;
+        let percentage_igv = 18;
+        let nombre_producto_pdf = item.promotion_id ? item.description : null;
+        if (item.sale_affectation_igv_type_id === "10") {
+          sale_unit_price = this.amountInPen(item.sale_unit_price, item.currency_type_id, item.currency_type_symbol).toFixed(2);
+          let unit_value = sale_unit_price / (1 + percentage_igv / 100);
+          total_igv = item.cantidad * parseFloat(sale_unit_price - unit_value);
+          total = item.cantidad * sale_unit_price;
+          total_val = unit_value * item.cantidad;
+          return {
+            "codigo_interno": item.internal_id ? item.internal_id : "",
+            "descripcion": item.description,
+            "codigo_producto_sunat": "",
+            "unidad_de_medida": item.unit_type_id,
+            "cantidad": item.cantidad,
+            "valor_unitario": unit_value,
+            "codigo_tipo_precio": "01",
+            "precio_unitario": sale_unit_price,
+            "codigo_tipo_afectacion_igv": "10",
+            "total_base_igv": total_val,
+            "porcentaje_igv": percentage_igv,
+            "total_igv": total_igv,
+            "total_impuestos": total_igv,
+            "total_valor_item": total_val,
+            "total_item": total,
+            "actualizar_descripcion": false,
+            "nombre_producto_pdf": nombre_producto_pdf
+          };
+        }
+        if (item.sale_affectation_igv_type_id === "20") {
+          sale_unit_price = this.amountInPen(item.sale_unit_price, item.currency_type_id, item.currency_type_symbol).toFixed(2);
+          let unit_value = parseFloat(sale_unit_price);
+          total_igv = 0;
+          total = parseFloat(item.cantidad) * parseFloat(sale_unit_price);
+          total_val = parseFloat(unit_value) * parseFloat(item.cantidad);
+          return {
+            "codigo_interno": item.internal_id ? item.internal_id : "",
+            "descripcion": item.description,
+            "codigo_producto_sunat": "",
+            "unidad_de_medida": item.unit_type_id,
+            "cantidad": item.cantidad,
+            "valor_unitario": unit_value,
+            "codigo_tipo_precio": "01",
+            "precio_unitario": sale_unit_price,
+            "codigo_tipo_afectacion_igv": "20",
+            "total_base_igv": total_val,
+            "porcentaje_igv": percentage_igv,
+            "total_igv": 0,
+            "total_impuestos": 0,
+            "total_valor_item": total_val,
+            "total_item": total,
+            "actualizar_descripcion": false,
+            "nombre_producto_pdf": nombre_producto_pdf
+          };
+        }
+      });
+      if (this.deliveryZone && parseFloat(this.deliveryZone.price) > 0) {
+        const delivery_price = parseFloat(this.deliveryZone.price);
+        const percentage_igv = 18;
+        const unit_value = delivery_price / (1 + percentage_igv / 100);
+        const igv_val = delivery_price - unit_value;
+        rec.push({
+          "codigo_interno": "DELIVERY-ECOM",
+          "descripcion": "Costo de Envío - " + this.deliveryZone.name,
+          "codigo_producto_sunat": "",
+          "unidad_de_medida": "ZZ",
+          "cantidad": 1,
+          "valor_unitario": parseFloat(unit_value.toFixed(6)),
+          "codigo_tipo_precio": "01",
+          "precio_unitario": delivery_price,
+          "codigo_tipo_afectacion_igv": "10",
+          "total_base_igv": parseFloat(unit_value.toFixed(2)),
+          "porcentaje_igv": percentage_igv,
+          "total_igv": parseFloat(igv_val.toFixed(2)),
+          "total_impuestos": parseFloat(igv_val.toFixed(2)),
+          "total_valor_item": parseFloat(unit_value.toFixed(2)),
+          "total_item": delivery_price,
+          "actualizar_descripcion": false,
+          "nombre_producto_pdf": this.deliveryZone.name
+        });
+      }
+      return rec;
+    },
+    initForm() {
+      var _a2;
+      this.errors = {};
+      this.user = ((_a2 = window.__ecommerce_config) == null ? void 0 : _a2.user) || this.user || {};
+      if (this.quotationEnabled && this.quotationMode === "quote_only") {
+        this.checkoutIntent = "quote";
+        this.checkoutIntentChosen = true;
+        this.checkoutIntentModalVisible = false;
+      }
+      if (!this.user || !this.user.id) {
+        return false;
+      }
+      this.form_document = {
+        "acciones": {
+          "enviar_email": true,
+          "formato_pdf": "a4"
+        },
+        "serie_documento": "",
+        "numero_documento": "#",
+        "fecha_de_emision": moment().format("YYYY-MM-DD"),
+        "hora_de_emision": moment().format("HH:mm:ss"),
+        "codigo_tipo_operacion": "0101",
+        "codigo_tipo_documento": "03",
+        "codigo_tipo_moneda": "PEN",
+        "fecha_de_vencimiento": moment().format("YYYY-MM-DD"),
+        "datos_del_cliente_o_receptor": {
+          "codigo_tipo_documento_identidad": "0",
+          "numero_documento": "0",
+          "apellidos_y_nombres_o_razon_social": this.user.name,
+          "codigo_pais": "PE",
+          "ubigeo": "150101",
+          "direccion": this.user.address,
+          "correo_electronico": this.user.email,
+          "telefono": this.user.telephone
+        },
+        "totales": {},
+        "items": []
+      };
+      const savedAddress = this.userDefaultAddress;
+      this.form_contact.address = savedAddress && (savedAddress.full_address || savedAddress.address) || this.user.address || "";
+      this.form_contact.telephone = this.user.telephone || "";
+      if (this.form_document.datos_del_cliente_o_receptor) {
+        this.form_document.datos_del_cliente_o_receptor.direccion = this.form_contact.address;
+        this.form_document.datos_del_cliente_o_receptor.telefono = this.form_contact.telephone;
+      }
+      this.preloadQuotationContact();
+      if (this.quotationEnabled && this.quotationMode === "quote_and_sell") {
+        let restored = null;
+        try {
+          restored = sessionStorage.getItem("ecommerce_checkout_intent");
+          if (restored === "quote") {
+            sessionStorage.removeItem("ecommerce_checkout_intent");
+          }
+        } catch (e) {
+        }
+        if (restored === "quote" && this.user && this.user.id) {
+          this.checkoutIntent = "quote";
+          this.checkoutIntentChosen = true;
+          this.checkoutIntentModalVisible = false;
+        } else if (!this.checkoutIntentChosen && this.records.length > 0) {
+          this.checkoutIntentModalVisible = true;
+        }
+      }
+      this.optionDocument();
+      this.applyDocumentDefaults();
+    },
+    // Establece el tipo de documento y los datos del cliente según la configuración de documentos electrónicos.
+    // Si está desactivado: fuerza nota de venta (código 80) con los datos del usuario.
+    // Si está activado: infiere el tipo según la longitud del número (8 dígitos=boleta, 11=factura).
+    applyDocumentDefaults() {
+      if (!this.enable_electronic_documents) {
+        const userNumber = this.user && this.user.number ? String(this.user.number).trim() : "0";
+        this.form_document.codigo_tipo_documento = "80";
+        this.typeDocuments = "0";
+        this.numberDocument = userNumber;
+        if (this.form_document.datos_del_cliente_o_receptor) {
+          this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad = "0";
+          this.form_document.datos_del_cliente_o_receptor.numero_documento = userNumber;
+        }
+        this.typeDocumentList = this.getIdentityDocumentTypes(["0"]);
+        return;
+      }
+      if (!this.user || !this.user.number)
+        return;
+      const numStr = String(this.user.number).trim();
+      if (numStr.length === 8) {
+        this.form_document.codigo_tipo_documento = "03";
+        this.typeDocuments = "1";
+        this.numberDocument = numStr;
+        if (this.form_document.datos_del_cliente_o_receptor) {
+          this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad = "1";
+          this.form_document.datos_del_cliente_o_receptor.numero_documento = numStr;
+        }
+        this.typeDocumentList = this.getIdentityDocumentTypes(["1"]);
+      } else if (numStr.length === 11) {
+        this.form_document.codigo_tipo_documento = "01";
+        this.typeDocuments = "6";
+        this.numberDocument = numStr;
+        if (this.form_document.datos_del_cliente_o_receptor) {
+          this.form_document.datos_del_cliente_o_receptor.codigo_tipo_documento_identidad = "6";
+          this.form_document.datos_del_cliente_o_receptor.numero_documento = numStr;
+        }
+        this.typeDocumentList = this.getIdentityDocumentTypes(["6"]);
+      }
+    },
+    deleteItem(id, index) {
+      this.records.splice(index, 1);
+      let array = localStorage.getItem("products_cart");
+      try {
+        array = array ? JSON.parse(array) : [];
+      } catch (e) {
+        array = [];
+      }
+      let indexFound = array.findIndex((x) => x.id == id);
+      if (indexFound !== -1) {
+        array.splice(indexFound, 1);
+      }
+      localStorage.setItem("products_cart", JSON.stringify(array));
+      this.calculateSummary();
+      this.notifyCartUpdated();
+    },
+    clearShoppingCart() {
+      this.errors = {};
+      this.records_old = this.records;
+      this.records = [];
+      localStorage.setItem("products_cart", JSON.stringify([]));
+      this.summary = {
+        subtotal: "0.0",
+        tax: "0.0",
+        total: "0.00",
+        total_taxed: "0.0",
+        total_value: "0.0",
+        total_exonerated: "0.0",
+        total_igv: "0.0"
+      };
+      this.payment_cash.amount = "0.00";
+      this.notifyCartUpdated();
+      location.reload();
+    },
+    calculateSummary() {
+      let total_taxed = 0;
+      let total_value = 0;
+      let total_exonerated = 0;
+      let total_igv = 0;
+      let total = 0;
+      this.records.forEach(function(item) {
+        let unit_price = item.sub_total;
+        let unit_value = unit_price;
+        let percentage_igv = 18;
+        if (item.sale_affectation_igv_type_id === "10") {
+          unit_value = item.sub_total / (1 + percentage_igv / 100);
+          total_taxed += parseFloat(unit_value);
+          total_igv += parseFloat(unit_price - unit_value);
+        }
+        if (item.sale_affectation_igv_type_id === "20") {
+          total_exonerated += parseFloat(unit_value);
+        }
+        total_value = total_taxed + total_exonerated;
+        total += parseFloat(unit_price);
+      });
+      this.summary.total_taxed = total_taxed.toFixed(2);
+      this.summary.total_exonerated = total_exonerated.toFixed(2);
+      this.summary.total_igv = total_igv.toFixed(2);
+      this.summary.total_value = total_value.toFixed(2);
+      let computedTotal = total;
+      if (this.appliedCoupon && this.appliedCoupon.discount) {
+        computedTotal = Math.max(0, computedTotal - parseFloat(this.appliedCoupon.discount));
+      }
+      computedTotal = Math.max(0, computedTotal - parseFloat(this.appliedCampaignDiscount || 0));
+      let deliveryPrice = this.deliveryZone && this.deliveryZone.price ? parseFloat(this.deliveryZone.price) : 0;
+      if (this.isPickupMode || this.appliedCoupon && this.appliedCoupon.free_shipping) {
+        deliveryPrice = 0;
+      }
+      computedTotal += deliveryPrice;
+      let deliveryIgv = parseFloat((deliveryPrice / 1.18 * 0.18).toFixed(2));
+      this.summary.delivery = deliveryPrice.toFixed(2);
+      this.summary.delivery_igv = deliveryIgv.toFixed(2);
+      this.summary.total = computedTotal.toFixed(2);
+      this.aux_totals = Object.assign({}, this.summary);
+      $("#total_amount").data("total", this.summary.total);
+      this.form_document.codigo_tipo_documento = null;
+      this.optionDocument();
+      if (this.isGuestCheckoutActive) {
+        this.enforceGuestHighAmountIdentityRule();
+        this.applyGuestDocumentDefaults();
+      } else {
+        this.applyDocumentDefaults();
+      }
+      this.payment_cash.amount = this.summary.total;
+    },
+    saveContactDataUser() {
+      this.saveShippingAddress();
+    },
+    saveShippingAddress(onSuccess, forceCreate) {
+      var _a2;
+      if (!this.user || !this.user.id) {
+        this.saveGuestShippingAddressLocally(onSuccess, forceCreate);
+        return;
+      }
+      const parsedForm = this.splitAddressReference(this.form_contact.address);
+      const street = (this.addressModal.address || parsedForm.street || this.form_contact.address || "").trim();
+      const reference = (this.addressModal.reference || parsedForm.reference || "").trim();
+      if (!street) {
+        if (typeof onSuccess === "function") {
+          onSuccess();
+        }
+        return;
+      }
+      const url = ((_a2 = window.__routes) == null ? void 0 : _a2.shipping_address) || "/ecommerce/shipping-address";
+      const isCreatingNew = forceCreate === true || this.addressModalMode === "add";
+      const payload = {
+        address: street,
+        reference,
+        full_address: this.composeFullAddress(street, reference),
+        latitude: this.addressModal.latitude,
+        longitude: this.addressModal.longitude,
+        department_id: this.selectedDepartment || null,
+        province_id: this.selectedProvince || null,
+        district_id: this.selectedDistrict || null,
+        telephone: this.form_contact.telephone || null
+      };
+      if (!isCreatingNew && this.editingAddressId) {
+        payload.address_id = this.editingAddressId;
+      }
+      axios.post(url, payload, this.getHeaderConfig()).then((response) => {
+        if (response.data && response.data.success) {
+          if (Array.isArray(response.data.addresses)) {
+            this.userAddresses = this.normalizeAddressList(response.data.addresses);
+          }
+          if (response.data.address) {
+            this.userDefaultAddress = this.normalizeAddressRecord(response.data.address);
+            if (response.data.address.id) {
+              this.selectedAddressId = response.data.address.id;
+            }
+            if (this.userDefaultAddress.full_address) {
+              this.form_contact.address = this.userDefaultAddress.full_address;
+            }
+            if (this.user) {
+              this.user.address = this.form_contact.address;
+            }
+          }
+          if (isCreatingNew) {
+            this.editingAddressId = null;
+            this.addressModalMode = "add";
+          } else if (response.data.address && response.data.address.id) {
+            this.editingAddressId = response.data.address.id;
+          }
+        }
+        if (typeof onSuccess === "function") {
+          onSuccess();
+        }
+      }).catch((error) => {
+        console.error("No se pudo guardar la dirección de envío", error);
+        if (typeof onSuccess === "function") {
+          onSuccess();
+        }
+      });
+    },
+    clickSendWhatsapp(order_id) {
+      window.open(`https://wa.me/${this.whatsappPhone}?text=${encodeURIComponent("Se ha generado un nuevo pedido con código nro. " + order_id)}`, "_blank");
+    },
+    getWhatsappUrl(text) {
+      return `https://wa.me/${this.whatsappPhone}?text=${encodeURIComponent(text)}`;
+    },
+    clickConsultWhatsappCart() {
+      const lines = this.records.map((row) => {
+        const lineTotal = (parseFloat(row.sale_unit_price) * parseFloat(row.cantidad)).toFixed(2);
+        return `• ${row.description} x${row.cantidad} - ${row.currency_type_symbol}${lineTotal}`;
+      });
+      const text = `Buenas, deseo consultar/finalizar mi pedido:
 
-${this.records.map(s=>{const i=(parseFloat(s.sale_unit_price)*parseFloat(s.cantidad)).toFixed(2);return`\u2022 ${s.description} x${s.cantidad} - ${s.currency_type_symbol}${i}`}).join(`
-`)}
+${lines.join("\n")}
 
 *Total: S/ ${this.summary.total}*
 
-\xBFPodr\xEDan ayudarme a completar la compra?`;window.open(this.getWhatsappUrl(t),"_blank")},onAddressInput(){console.log("Input detectado:",this.addressModal.address)},selectAddressSuggestion(e){this.addressModal.address=e.description,this.addressSuggestions=[],console.log("Direcci\xF3n seleccionada:",this.addressModal.address)},fetchLocations(){var e;return axios.get(((e=window.__routes)==null?void 0:e.locations)||"/locations/cascade").then(t=>{this.departments=t.data}).catch(t=>{console.error("Error fetching locations:",t)})},loadDefaultAddress(){const e=this.normalizeAddressRecord(this.userDefaultAddress);if(!e||!e.address&&!e.full_address)return;if(this.addressModal.address=e.address,this.addressModal.reference=e.reference,e.latitude!=null&&e.longitude!=null&&(this.addressModal.latitude=Number(e.latitude),this.addressModal.longitude=Number(e.longitude),this.map&&this.marker)){const i={lat:this.addressModal.latitude,lng:this.addressModal.longitude};this.marker.setPosition(i),this.map.setCenter(i)}this.form_contact.address||(this.form_contact.address=e.full_address||e.address||""),e.phone&&!this.form_contact.telephone&&(this.form_contact.telephone=e.phone);const t=this.resolveAddressUbigeo(e);if(!t.department_id)return;const s=this.departments.find(i=>i.value===t.department_id);s&&(this.selectedDepartment=s.value,this.provinces=s.children||[],this.selectedProvince="",this.districts=[],this.selectedDistrict="",t.province_id&&this.$nextTick(()=>{const i=this.provinces.find(o=>o.value===t.province_id);i&&(this.selectedProvince=i.value,this.districts=i.children||[],this.selectedDistrict="",t.district_id&&this.$nextTick(()=>{setTimeout(()=>{const o=this.districts.find(r=>r.value===t.district_id);o&&(this.selectedDistrict=o.value,this.checkDeliveryZone())},100)}))}))},updateProvinces(){const e=this.departments.find(t=>t.value===this.selectedDepartment);this.provinces=e?e.children:[],this.selectedProvince="",this.districts=[],this.selectedDistrict="",this.deliveryZone=null,this.availableDeliveryZones=[],this.deliveryMessage="",this.calculateSummary()},updateDistricts(){const e=this.provinces.find(t=>t.value===this.selectedProvince);this.districts=e?e.children:[],this.selectedDistrict="",this.deliveryZone=null,this.availableDeliveryZones=[],this.deliveryMessage="",this.calculateSummary()},async checkDeliveryZone(){if(!this.selectedDepartment){this.deliveryZone=null,this.availableDeliveryZones=[],this.deliveryMessage="",this.calculateSummary();return}try{const e={department:this.selectedDepartment,province:this.selectedProvince||void 0,district:this.selectedDistrict||void 0},t=await axios.get("/ecommerce/delivery-zones/check",{params:e});t.data.found&&t.data.zones&&t.data.zones.length>0?(this.availableDeliveryZones=t.data.zones,this.deliveryMessage="",this.deliveryZone=t.data.zones[0]):t.data.configured===!1?(this.deliveryZone=null,this.availableDeliveryZones=[],this.deliveryMessage=""):(this.deliveryZone=null,this.availableDeliveryZones=[],this.deliveryMessage=t.data.message||"Lo sentimos, no contamos con delivery en tu zona por el momento.")}catch{this.deliveryZone=null,this.availableDeliveryZones=[],this.deliveryMessage=""}this.calculateSummary()},selectDeliveryZone(e){this.deliveryZone=e,this.calculateSummary()},selectPickupBranch(e){this.selectedPickupBranch=e,this.calculateSummary()},toggleDeliveryContactOverride(){this.deliveryContactOverride=!this.deliveryContactOverride,!this.deliveryContactOverride&&(this.form_contact.receiver_name="",this.form_contact.receiver_telephone="")},togglePickupMode(){this.setPickupMode(!this.isPickupMode)},setPickupMode(e){this.isPickupMode!==e&&(this.isPickupMode=e,this.isPickupMode?(this.deliveryContactOverride&&(this.deliveryContactOverride=!1,this.form_contact.receiver_name="",this.form_contact.receiver_telephone=""),this.deliveryZone=null,this.availableDeliveryZones=[],this.deliveryMessage="",this.pickupBranches.length>0&&(this.selectedPickupBranch=this.pickupBranches[0])):(this.selectedPickupBranch=null,this.pickupBranchQuery="",this.checkDeliveryZone()),this.calculateSummary())},async applyCoupon(){if(!(!this.couponField||this.couponLoading)){this.couponLoading=!0,this.couponMessage=null,this.couponSuccessMessage=null;try{const e=this.records.reduce((i,o)=>i+parseFloat(o.sub_total||0),0),t={code:this.couponField.trim().toUpperCase(),subtotal:e},s=await axios.post("/api/coupons/validate",t,this.getHeaderConfig());if(s.data&&s.data.success){const i=s.data.data;this.couponField=i.code,this.appliedCoupon={id:i.id,code:i.code,discount:parseFloat(i.discount),free_shipping:i.free_shipping},this.calculateSummary(),this.couponSuccessMessage=`Cup\xF3n ${i.code} aplicado. Ahorras S/ ${parseFloat(i.discount||0).toFixed(2)}.`}else this.couponMessage=s.data&&s.data.message?s.data.message:"El cup\xF3n no es v\xE1lido."}catch(e){e.response&&e.response.data&&e.response.data.message?this.couponMessage=e.response.data.message:this.couponMessage="No fue posible validar el cup\xF3n."}finally{this.couponLoading=!1}}},async validateDiscountCampaigns(){if(!this.records.length||this.isQuotationCheckout){this.appliedCampaignDiscount=0,this.campaignSavings=0,this.appliedCampaigns=[];return}try{const e=this.records.map(o=>({item_id:o.id,subtotal:parseFloat(o.sub_total||0),quantity:parseFloat(o.cantidad||1)})),t=await axios.post("/ecommerce/discount-campaigns/validate",{items:e},this.getHeaderConfig());(t.data.items||[]).forEach(o=>{const r=this.records.find(n=>Number(n.id)===Number(o.item_id));r&&(r.original_price=parseFloat(o.base_unit_price||0),r.compare_at_price=o.compare_at_price?parseFloat(o.compare_at_price):null,r.sale_unit_price=parseFloat(o.final_unit_price||o.base_unit_price||0).toFixed(2),r.discount_campaign_id=o.campaign_id,r.discount_campaign_name=o.campaign,r.campaign_discount_percent=parseFloat(o.percentage||0),r.campaign_discount_embedded=!!o.campaign_id,this.syncRowSubtotal(r))});let s=0;(t.data.items||[]).forEach(o=>{const r=this.records.find(a=>Number(a.id)===Number(o.item_id));if(!r||!o.campaign_id)return;const n=Math.max(0,parseFloat(o.base_unit_price||0)-parseFloat(o.final_unit_price||o.base_unit_price||0));s+=this.amountInPen(n,r.currency_type_id,r.currency_type_symbol)*(parseFloat(r.cantidad)||1)}),this.campaignSavings=Math.round(s*100)/100;const i=this.records.every(o=>{const r=(t.data.items||[]).find(n=>Number(n.item_id)===Number(o.id));return!r||o.campaign_discount_embedded&&Number(o.discount_campaign_id)===Number(r.campaign_id)});this.appliedCampaignDiscount=i?0:this.campaignSavings,this.appliedCampaigns=t.data.items||[],this.calculateSummary()}catch{this.appliedCampaignDiscount=0,this.campaignSavings=0,this.appliedCampaigns=[]}},removeCoupon(){this.appliedCoupon=null,this.couponField="",this.couponMessage=null,this.couponSuccessMessage=null,this.calculateSummary()}}});window.app_cart=oe;
+¿Podrían ayudarme a completar la compra?`;
+      window.open(this.getWhatsappUrl(text), "_blank");
+    },
+    onAddressInput() {
+      console.log("Input detectado:", this.addressModal.address);
+    },
+    selectAddressSuggestion(suggestion) {
+      this.addressModal.address = suggestion.description;
+      this.addressSuggestions = [];
+      console.log("Dirección seleccionada:", this.addressModal.address);
+    },
+    fetchLocations() {
+      var _a2;
+      return axios.get(((_a2 = window.__routes) == null ? void 0 : _a2.locations) || "/locations/cascade").then((response) => {
+        this.departments = response.data;
+      }).catch((error) => {
+        console.error("Error fetching locations:", error);
+      });
+    },
+    loadDefaultAddress() {
+      const addr = this.normalizeAddressRecord(this.userDefaultAddress);
+      if (!addr || !addr.address && !addr.full_address)
+        return;
+      this.addressModal.address = addr.address;
+      this.addressModal.reference = addr.reference;
+      if (addr.latitude != null && addr.longitude != null) {
+        this.addressModal.latitude = Number(addr.latitude);
+        this.addressModal.longitude = Number(addr.longitude);
+        if (this.map && this.marker) {
+          const pos = {
+            lat: this.addressModal.latitude,
+            lng: this.addressModal.longitude
+          };
+          this.marker.setPosition(pos);
+          this.map.setCenter(pos);
+        }
+      }
+      if (!this.form_contact.address) {
+        this.form_contact.address = addr.full_address || addr.address || "";
+      }
+      if (addr.phone && !this.form_contact.telephone) {
+        this.form_contact.telephone = addr.phone;
+      }
+      const ubigeo = this.resolveAddressUbigeo(addr);
+      if (!ubigeo.department_id)
+        return;
+      const dept = this.departments.find((d) => d.value === ubigeo.department_id);
+      if (!dept)
+        return;
+      this.selectedDepartment = dept.value;
+      this.provinces = dept.children || [];
+      this.selectedProvince = "";
+      this.districts = [];
+      this.selectedDistrict = "";
+      if (!ubigeo.province_id)
+        return;
+      this.$nextTick(() => {
+        const prov = this.provinces.find((p) => p.value === ubigeo.province_id);
+        if (!prov)
+          return;
+        this.selectedProvince = prov.value;
+        this.districts = prov.children || [];
+        this.selectedDistrict = "";
+        if (!ubigeo.district_id)
+          return;
+        this.$nextTick(() => {
+          setTimeout(() => {
+            const dist = this.districts.find((d) => d.value === ubigeo.district_id);
+            if (!dist)
+              return;
+            this.selectedDistrict = dist.value;
+            this.checkDeliveryZone();
+          }, 100);
+        });
+      });
+    },
+    updateProvinces() {
+      const department = this.departments.find((dep) => dep.value === this.selectedDepartment);
+      this.provinces = department ? department.children : [];
+      this.selectedProvince = "";
+      this.districts = [];
+      this.selectedDistrict = "";
+      this.deliveryZone = null;
+      this.availableDeliveryZones = [];
+      this.deliveryMessage = "";
+      this.calculateSummary();
+    },
+    updateDistricts() {
+      const province = this.provinces.find((prov) => prov.value === this.selectedProvince);
+      this.districts = province ? province.children : [];
+      this.selectedDistrict = "";
+      this.deliveryZone = null;
+      this.availableDeliveryZones = [];
+      this.deliveryMessage = "";
+      this.calculateSummary();
+    },
+    async checkDeliveryZone() {
+      if (!this.selectedDepartment) {
+        this.deliveryZone = null;
+        this.availableDeliveryZones = [];
+        this.deliveryMessage = "";
+        this.calculateSummary();
+        return;
+      }
+      try {
+        const params = {
+          department: this.selectedDepartment,
+          province: this.selectedProvince || void 0,
+          district: this.selectedDistrict || void 0
+        };
+        const res = await axios.get("/ecommerce/delivery-zones/check", { params });
+        if (res.data.found && res.data.zones && res.data.zones.length > 0) {
+          this.availableDeliveryZones = res.data.zones;
+          this.deliveryMessage = "";
+          this.deliveryZone = res.data.zones[0];
+        } else if (res.data.configured === false) {
+          this.deliveryZone = null;
+          this.availableDeliveryZones = [];
+          this.deliveryMessage = "";
+        } else {
+          this.deliveryZone = null;
+          this.availableDeliveryZones = [];
+          this.deliveryMessage = res.data.message || "Lo sentimos, no contamos con delivery en tu zona por el momento.";
+        }
+      } catch (e) {
+        this.deliveryZone = null;
+        this.availableDeliveryZones = [];
+        this.deliveryMessage = "";
+      }
+      this.calculateSummary();
+    },
+    // Cambia la zona de delivery seleccionada y recalcula los totales
+    selectDeliveryZone(zone) {
+      this.deliveryZone = zone;
+      this.calculateSummary();
+    },
+    // Selecciona una sucursal de recojo en tienda
+    selectPickupBranch(branch) {
+      this.selectedPickupBranch = branch;
+      this.calculateSummary();
+    },
+    // Alterna el switch "otra persona recibe el pedido" (solo envío a domicilio)
+    toggleDeliveryContactOverride() {
+      this.deliveryContactOverride = !this.deliveryContactOverride;
+      if (this.deliveryContactOverride) {
+        return;
+      }
+      this.form_contact.receiver_name = "";
+      this.form_contact.receiver_telephone = "";
+    },
+    // Alterna el modo de recojo en tienda y resetea la selección contraria
+    togglePickupMode() {
+      this.setPickupMode(!this.isPickupMode);
+    },
+    // Establece el modo de entrega (true = recojo en tienda, false = delivery)
+    setPickupMode(value) {
+      if (this.isPickupMode === value)
+        return;
+      this.isPickupMode = value;
+      if (this.isPickupMode) {
+        if (this.deliveryContactOverride) {
+          this.deliveryContactOverride = false;
+          this.form_contact.receiver_name = "";
+          this.form_contact.receiver_telephone = "";
+        }
+        this.deliveryZone = null;
+        this.availableDeliveryZones = [];
+        this.deliveryMessage = "";
+        if (this.pickupBranches.length > 0) {
+          this.selectedPickupBranch = this.pickupBranches[0];
+        }
+      } else {
+        this.selectedPickupBranch = null;
+        this.pickupBranchQuery = "";
+        this.checkDeliveryZone();
+      }
+      this.calculateSummary();
+    },
+    async applyCoupon() {
+      if (!this.couponField || this.couponLoading)
+        return;
+      this.couponLoading = true;
+      this.couponMessage = null;
+      this.couponSuccessMessage = null;
+      try {
+        const subtotal = this.records.reduce((sum, item) => sum + parseFloat(item.sub_total || 0), 0);
+        const payload = { code: this.couponField.trim().toUpperCase(), subtotal };
+        const res = await axios.post("/api/coupons/validate", payload, this.getHeaderConfig());
+        if (res.data && res.data.success) {
+          const d = res.data.data;
+          this.couponField = d.code;
+          this.appliedCoupon = {
+            id: d.id,
+            code: d.code,
+            discount: parseFloat(d.discount),
+            free_shipping: d.free_shipping
+          };
+          this.calculateSummary();
+          this.couponSuccessMessage = `Cupón ${d.code} aplicado. Ahorras S/ ${parseFloat(d.discount || 0).toFixed(2)}.`;
+        } else {
+          this.couponMessage = res.data && res.data.message ? res.data.message : "El cupón no es válido.";
+        }
+      } catch (err) {
+        if (err.response && err.response.data && err.response.data.message) {
+          this.couponMessage = err.response.data.message;
+        } else {
+          this.couponMessage = "No fue posible validar el cupón.";
+        }
+      } finally {
+        this.couponLoading = false;
+      }
+    },
+    async validateDiscountCampaigns() {
+      if (!this.records.length || this.isQuotationCheckout) {
+        this.appliedCampaignDiscount = 0;
+        this.campaignSavings = 0;
+        this.appliedCampaigns = [];
+        return;
+      }
+      try {
+        const items = this.records.map((item) => ({
+          item_id: item.id,
+          subtotal: parseFloat(item.sub_total || 0),
+          quantity: parseFloat(item.cantidad || 1)
+        }));
+        const response = await axios.post("/ecommerce/discount-campaigns/validate", { items }, this.getHeaderConfig());
+        (response.data.items || []).forEach((detail) => {
+          const item = this.records.find((row) => Number(row.id) === Number(detail.item_id));
+          if (!item)
+            return;
+          item.original_price = parseFloat(detail.base_unit_price || 0);
+          item.compare_at_price = detail.compare_at_price ? parseFloat(detail.compare_at_price) : null;
+          item.sale_unit_price = parseFloat(detail.final_unit_price || detail.base_unit_price || 0).toFixed(2);
+          item.discount_campaign_id = detail.campaign_id;
+          item.discount_campaign_name = detail.campaign;
+          item.campaign_discount_percent = parseFloat(detail.percentage || 0);
+          item.campaign_discount_embedded = !!detail.campaign_id;
+          this.syncRowSubtotal(item);
+        });
+        let savingsPen = 0;
+        (response.data.items || []).forEach((detail) => {
+          const item = this.records.find((row) => Number(row.id) === Number(detail.item_id));
+          if (!item || !detail.campaign_id) {
+            return;
+          }
+          const unitDiscount = Math.max(
+            0,
+            parseFloat(detail.base_unit_price || 0) - parseFloat(detail.final_unit_price || detail.base_unit_price || 0)
+          );
+          savingsPen += this.amountInPen(unitDiscount, item.currency_type_id, item.currency_type_symbol) * (parseFloat(item.cantidad) || 1);
+        });
+        this.campaignSavings = Math.round(savingsPen * 100) / 100;
+        const allCampaignPricesEmbedded = this.records.every((item) => {
+          const detail = (response.data.items || []).find((row) => Number(row.item_id) === Number(item.id));
+          return !detail || item.campaign_discount_embedded && Number(item.discount_campaign_id) === Number(detail.campaign_id);
+        });
+        this.appliedCampaignDiscount = allCampaignPricesEmbedded ? 0 : this.campaignSavings;
+        this.appliedCampaigns = response.data.items || [];
+        this.calculateSummary();
+      } catch (error) {
+        this.appliedCampaignDiscount = 0;
+        this.campaignSavings = 0;
+        this.appliedCampaigns = [];
+      }
+    },
+    removeCoupon() {
+      this.appliedCoupon = null;
+      this.couponField = "";
+      this.couponMessage = null;
+      this.couponSuccessMessage = null;
+      this.calculateSummary();
+    }
+  }
+});
+window.app_cart = app_cart;

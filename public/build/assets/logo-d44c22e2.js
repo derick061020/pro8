@@ -1,1 +1,100 @@
-import{m as o,a as i}from"./vue-clipboard-4d1accef.js";import{n as r}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";import"./index-9013fab9.js";const f="",l={props:["url","path_logo","position_class"],data(){return{headers:headers_token,dialogVisible:!1,load:!1,imageUrl:""}},mounted(){},computed:{...o(["company"]),src(){return this.path_logo!=""?this.path_logo:"/logo/tulogo.png"},div_src(){return this.position_class!=""?this.position_class:(this.position_class="text-center",this.position_class)}},methods:{...i(["loadCompany","loadConfiguration"]),beforeUpload(t){const e=t.type==="image/jpeg"||t.type==="image/png"||t.type==="image/jpg"||t.type==="image/webp",s=t.size/1024/1024<2;return e||this.$message.error("La imagen no es valida!"),s||this.$message.error("La imagen excede los 2MB!"),e&&s},preview(t){this.imageUrl=URL.createObjectURL(t.raw)},upload(){this.$refs.upload.submit()},successUpload(t,e,s){if(this.imageUrl=URL.createObjectURL(e.raw),t.success){this.$message.success(t.message),location.href=this.url;return}this.$message({message:"Error al subir el archivo",type:"error"}),this.imageUrl=""},errorUpload(t){this.$message({message:"Error al subir el archivo",type:"error"})}}};var n=function(){var e=this,s=e._self._c;return s("div",[s("div",{staticStyle:{color:"#CCC",cursor:"pointer"},attrs:{div_src:e.div_src},on:{click:function(a){e.dialogVisible=!0}}},[s("img",{staticClass:"img-fluid",staticStyle:{"max-height":"70px"},attrs:{src:e.src}})]),s("div",{},[s("el-dialog",{staticClass:"text-left",attrs:{title:"Logo",visible:e.dialogVisible},on:{"update:visible":function(a){e.dialogVisible=a}}},[s("p",{staticClass:"text-center"},[e._v("* Se recomienda resoluciones 700x300.")]),s("div",{staticClass:"text-center"},[s("el-upload",{ref:"upload",staticClass:"uploader",attrs:{slot:"append","auto-upload":!1,headers:e.headers,data:{type:"logo"},action:"/companies/uploads","show-file-list":!1,"before-upload":e.beforeUpload,"on-success":e.successUpload,"on-error":e.errorUpload,"on-change":e.preview},slot:"append"},[e.imageUrl?s("img",{attrs:{width:"100%",src:e.imageUrl,alt:""}}):s("i",{staticClass:"el-icon-plus uploader-icon"})])],1),s("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[s("el-button",{staticClass:"second-buton",on:{click:function(a){e.dialogVisible=!1}}},[e._v("Cerrar")]),s("el-button",{attrs:{type:"primary",disabled:e.imageUrl==""},on:{click:e.upload}},[e._v("Aplicar")])],1)])],1)])},c=[],p=r(l,n,c,!1,null,null,null,null);const d=p.exports;export{d as default};
+import { m as mapState, a as mapActions } from "./vue-clipboard-4d1accef.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+import "./index-9013fab9.js";
+const logo_vue_vue_type_style_index_0_lang = "";
+const _sfc_main = {
+  props: [
+    "url",
+    "path_logo",
+    "position_class"
+  ],
+  data() {
+    return {
+      headers: headers_token,
+      dialogVisible: false,
+      load: false,
+      imageUrl: ""
+    };
+  },
+  mounted() {
+  },
+  computed: {
+    ...mapState([
+      "company"
+    ]),
+    src() {
+      if (this.path_logo != "")
+        return this.path_logo;
+      return "/logo/tulogo.png";
+    },
+    div_src() {
+      if (this.position_class != "") {
+        return this.position_class;
+      } else {
+        this.position_class = "text-center";
+        return this.position_class;
+      }
+    }
+  },
+  methods: {
+    ...mapActions([
+      "loadCompany",
+      "loadConfiguration"
+    ]),
+    beforeUpload(file) {
+      const isIMG = file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/jpg" || file.type === "image/webp";
+      const isLt2M = file.size / 1024 / 1024 < 2;
+      if (!isIMG)
+        this.$message.error("La imagen no es valida!");
+      if (!isLt2M)
+        this.$message.error("La imagen excede los 2MB!");
+      return isIMG && isLt2M;
+    },
+    preview(file) {
+      this.imageUrl = URL.createObjectURL(file.raw);
+    },
+    upload() {
+      this.$refs.upload.submit();
+    },
+    successUpload(response, file, fileList) {
+      this.imageUrl = URL.createObjectURL(file.raw);
+      if (response.success) {
+        this.$message.success(response.message);
+        location.href = this.url;
+        return;
+      }
+      this.$message({ message: "Error al subir el archivo", type: "error" });
+      this.imageUrl = "";
+    },
+    errorUpload(error) {
+      this.$message({ message: "Error al subir el archivo", type: "error" });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticStyle: { "color": "#CCC", "cursor": "pointer" }, attrs: { "div_src": _vm.div_src }, on: { "click": function($event) {
+    _vm.dialogVisible = true;
+  } } }, [_c("img", { staticClass: "img-fluid", staticStyle: { "max-height": "70px" }, attrs: { "src": _vm.src } })]), _c("div", {}, [_c("el-dialog", { staticClass: "text-left", attrs: { "title": "Logo", "visible": _vm.dialogVisible }, on: { "update:visible": function($event) {
+    _vm.dialogVisible = $event;
+  } } }, [_c("p", { staticClass: "text-center" }, [_vm._v("* Se recomienda resoluciones 700x300.")]), _c("div", { staticClass: "text-center" }, [_c("el-upload", { ref: "upload", staticClass: "uploader", attrs: { "slot": "append", "auto-upload": false, "headers": _vm.headers, "data": { "type": "logo" }, "action": "/companies/uploads", "show-file-list": false, "before-upload": _vm.beforeUpload, "on-success": _vm.successUpload, "on-error": _vm.errorUpload, "on-change": _vm.preview }, slot: "append" }, [_vm.imageUrl ? _c("img", { attrs: { "width": "100%", "src": _vm.imageUrl, "alt": "" } }) : _c("i", { staticClass: "el-icon-plus uploader-icon" })])], 1), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    _vm.dialogVisible = false;
+  } } }, [_vm._v("Cerrar")]), _c("el-button", { attrs: { "type": "primary", "disabled": _vm.imageUrl == "" }, on: { "click": _vm.upload } }, [_vm._v("Aplicar")])], 1)])], 1)]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const Logo = __component__.exports;
+export {
+  Logo as default
+};

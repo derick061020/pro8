@@ -1,1 +1,4335 @@
-import{d as J}from"./deletable-6ac5d5f2.js";import{b as pe}from"./buhoprinter-2113fb80.js";import{n as E}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const m=Object.create(null);m.open="0",m.close="1",m.ping="2",m.pong="3",m.message="4",m.upgrade="5",m.noop="6";const x=Object.create(null);Object.keys(m).forEach(s=>{x[m[s]]=s});const P={type:"error",data:"parser error"},X=typeof Blob=="function"||typeof Blob<"u"&&Object.prototype.toString.call(Blob)==="[object BlobConstructor]",Q=typeof ArrayBuffer=="function",j=s=>typeof ArrayBuffer.isView=="function"?ArrayBuffer.isView(s):s&&s.buffer instanceof ArrayBuffer,B=({type:s,data:e},t,r)=>X&&e instanceof Blob?t?r(e):G(e,r):Q&&(e instanceof ArrayBuffer||j(e))?t?r(e):G(new Blob([e]),r):r(m[s]+(e||"")),G=(s,e)=>{const t=new FileReader;return t.onload=function(){const r=t.result.split(",")[1];e("b"+(r||""))},t.readAsDataURL(s)};function Z(s){return s instanceof Uint8Array?s:s instanceof ArrayBuffer?new Uint8Array(s):new Uint8Array(s.buffer,s.byteOffset,s.byteLength)}let D;function me(s,e){if(X&&s.data instanceof Blob)return s.data.arrayBuffer().then(Z).then(e);if(Q&&(s.data instanceof ArrayBuffer||j(s.data)))return e(Z(s.data));B(s,!1,t=>{D||(D=new TextEncoder),e(D.encode(t))})}const ee="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",w=typeof Uint8Array>"u"?[]:new Uint8Array(256);for(let s=0;s<ee.length;s++)w[ee.charCodeAt(s)]=s;const fe=s=>{let e=s.length*.75,t=s.length,r,i=0,n,a,c,l;s[s.length-1]==="="&&(e--,s[s.length-2]==="="&&e--);const g=new ArrayBuffer(e),h=new Uint8Array(g);for(r=0;r<t;r+=4)n=w[s.charCodeAt(r)],a=w[s.charCodeAt(r+1)],c=w[s.charCodeAt(r+2)],l=w[s.charCodeAt(r+3)],h[i++]=n<<2|a>>4,h[i++]=(a&15)<<4|c>>2,h[i++]=(c&3)<<6|l&63;return g},_e=typeof ArrayBuffer=="function",L=(s,e)=>{if(typeof s!="string")return{type:"message",data:te(s,e)};const t=s.charAt(0);return t==="b"?{type:"message",data:ge(s.substring(1),e)}:x[t]?s.length>1?{type:x[t],data:s.substring(1)}:{type:x[t]}:P},ge=(s,e)=>{if(_e){const t=fe(s);return te(t,e)}else return{base64:!0,data:s}},te=(s,e)=>{switch(e){case"blob":return s instanceof Blob?s:new Blob([s]);case"arraybuffer":default:return s instanceof ArrayBuffer?s:s.buffer}},se=String.fromCharCode(30),be=(s,e)=>{const t=s.length,r=new Array(t);let i=0;s.forEach((n,a)=>{B(n,!1,c=>{r[a]=c,++i===t&&e(r.join(se))})})},ve=(s,e)=>{const t=s.split(se),r=[];for(let i=0;i<t.length;i++){const n=L(t[i],e);if(r.push(n),n.type==="error")break}return r};function ye(){return new TransformStream({transform(s,e){me(s,t=>{const r=t.length;let i;if(r<126)i=new Uint8Array(1),new DataView(i.buffer).setUint8(0,r);else if(r<65536){i=new Uint8Array(3);const n=new DataView(i.buffer);n.setUint8(0,126),n.setUint16(1,r)}else{i=new Uint8Array(9);const n=new DataView(i.buffer);n.setUint8(0,127),n.setBigUint64(1,BigInt(r))}s.data&&typeof s.data!="string"&&(i[0]|=128),e.enqueue(i),e.enqueue(t)})}})}let q;function A(s){return s.reduce((e,t)=>e+t.length,0)}function S(s,e){if(s[0].length===e)return s.shift();const t=new Uint8Array(e);let r=0;for(let i=0;i<e;i++)t[i]=s[0][r++],r===s[0].length&&(s.shift(),r=0);return s.length&&r<s[0].length&&(s[0]=s[0].slice(r)),t}function Ce(s,e){q||(q=new TextDecoder);const t=[];let r=0,i=-1,n=!1;return new TransformStream({transform(a,c){for(t.push(a);;){if(r===0){if(A(t)<1)break;const l=S(t,1);n=(l[0]&128)===128,i=l[0]&127,i<126?r=3:i===126?r=1:r=2}else if(r===1){if(A(t)<2)break;const l=S(t,2);i=new DataView(l.buffer,l.byteOffset,l.length).getUint16(0),r=3}else if(r===2){if(A(t)<8)break;const l=S(t,8),g=new DataView(l.buffer,l.byteOffset,l.length),h=g.getUint32(0);if(h>Math.pow(2,53-32)-1){c.enqueue(P);break}i=h*Math.pow(2,32)+g.getUint32(4),r=3}else{if(A(t)<i)break;const l=S(t,i);c.enqueue(L(n?l:q.decode(l),e)),r=0}if(i===0||i>s){c.enqueue(P);break}}}})}const re=4;function d(s){if(s)return we(s)}function we(s){for(var e in d.prototype)s[e]=d.prototype[e];return s}d.prototype.on=d.prototype.addEventListener=function(s,e){return this._callbacks=this._callbacks||{},(this._callbacks["$"+s]=this._callbacks["$"+s]||[]).push(e),this},d.prototype.once=function(s,e){function t(){this.off(s,t),e.apply(this,arguments)}return t.fn=e,this.on(s,t),this},d.prototype.off=d.prototype.removeListener=d.prototype.removeAllListeners=d.prototype.removeEventListener=function(s,e){if(this._callbacks=this._callbacks||{},arguments.length==0)return this._callbacks={},this;var t=this._callbacks["$"+s];if(!t)return this;if(arguments.length==1)return delete this._callbacks["$"+s],this;for(var r,i=0;i<t.length;i++)if(r=t[i],r===e||r.fn===e){t.splice(i,1);break}return t.length===0&&delete this._callbacks["$"+s],this},d.prototype.emit=function(s){this._callbacks=this._callbacks||{};for(var e=new Array(arguments.length-1),t=this._callbacks["$"+s],r=1;r<arguments.length;r++)e[r-1]=arguments[r];if(t){t=t.slice(0);for(var r=0,i=t.length;r<i;++r)t[r].apply(this,e)}return this},d.prototype.emitReserved=d.prototype.emit,d.prototype.listeners=function(s){return this._callbacks=this._callbacks||{},this._callbacks["$"+s]||[]},d.prototype.hasListeners=function(s){return!!this.listeners(s).length};const T=(()=>typeof Promise=="function"&&typeof Promise.resolve=="function"?e=>Promise.resolve().then(e):(e,t)=>t(e,0))(),u=(()=>typeof self<"u"?self:typeof window<"u"?window:Function("return this")())(),ke="arraybuffer";function Nt(){}function ie(s,...e){return e.reduce((t,r)=>(s.hasOwnProperty(r)&&(t[r]=s[r]),t),{})}const Ee=u.setTimeout,xe=u.clearTimeout;function $(s,e){e.useNativeTimers?(s.setTimeoutFn=Ee.bind(u),s.clearTimeoutFn=xe.bind(u)):(s.setTimeoutFn=u.setTimeout.bind(u),s.clearTimeoutFn=u.clearTimeout.bind(u))}const Ae=1.33;function Se(s){return typeof s=="string"?Te(s):Math.ceil((s.byteLength||s.size)*Ae)}function Te(s){let e=0,t=0;for(let r=0,i=s.length;r<i;r++)e=s.charCodeAt(r),e<128?t+=1:e<2048?t+=2:e<55296||e>=57344?t+=3:(r++,t+=4);return t}function ne(){return Date.now().toString(36).substring(3)+Math.random().toString(36).substring(2,5)}function $e(s){let e="";for(let t in s)s.hasOwnProperty(t)&&(e.length&&(e+="&"),e+=encodeURIComponent(t)+"="+encodeURIComponent(s[t]));return e}function Re(s){let e={},t=s.split("&");for(let r=0,i=t.length;r<i;r++){let n=t[r].split("=");e[decodeURIComponent(n[0])]=decodeURIComponent(n[1])}return e}class Ne extends Error{constructor(e,t,r){super(e),this.description=t,this.context=r,this.type="TransportError"}}class I extends d{constructor(e){super(),this.writable=!1,$(this,e),this.opts=e,this.query=e.query,this.socket=e.socket,this.supportsBinary=!e.forceBase64}onError(e,t,r){return super.emitReserved("error",new Ne(e,t,r)),this}open(){return this.readyState="opening",this.doOpen(),this}close(){return(this.readyState==="opening"||this.readyState==="open")&&(this.doClose(),this.onClose()),this}send(e){this.readyState==="open"&&this.write(e)}onOpen(){this.readyState="open",this.writable=!0,super.emitReserved("open")}onData(e){const t=L(e,this.socket.binaryType);this.onPacket(t)}onPacket(e){super.emitReserved("packet",e)}onClose(e){this.readyState="closed",super.emitReserved("close",e)}pause(e){}createUri(e,t={}){return e+"://"+this._hostname()+this._port()+this.opts.path+this._query(t)}_hostname(){const e=this.opts.hostname;return e.indexOf(":")===-1?e:"["+e+"]"}_port(){return this.opts.port&&(this.opts.secure&&+(this.opts.port!==443)||!this.opts.secure&&Number(this.opts.port)!==80)?":"+this.opts.port:""}_query(e){const t=$e(e);return t.length?"?"+t:""}}class Oe extends I{constructor(){super(...arguments),this._polling=!1}get name(){return"polling"}doOpen(){this._poll()}pause(e){this.readyState="pausing";const t=()=>{this.readyState="paused",e()};if(this._polling||!this.writable){let r=0;this._polling&&(r++,this.once("pollComplete",function(){--r||t()})),this.writable||(r++,this.once("drain",function(){--r||t()}))}else t()}_poll(){this._polling=!0,this.doPoll(),this.emitReserved("poll")}onData(e){const t=r=>{if(this.readyState==="opening"&&r.type==="open"&&this.onOpen(),r.type==="close")return this.onClose({description:"transport closed by the server"}),!1;this.onPacket(r)};ve(e,this.socket.binaryType).forEach(t),this.readyState!=="closed"&&(this._polling=!1,this.emitReserved("pollComplete"),this.readyState==="open"&&this._poll())}doClose(){const e=()=>{this.write([{type:"close"}])};this.readyState==="open"?e():this.once("open",e)}write(e){this.writable=!1,be(e,t=>{this.doWrite(t,()=>{this.writable=!0,this.emitReserved("drain")})})}uri(){const e=this.opts.secure?"https":"http",t=this.query||{};return this.opts.timestampRequests!==!1&&(t[this.opts.timestampParam]=ne()),!this.supportsBinary&&!t.sid&&(t.b64=1),this.createUri(e,t)}}let ae=!1;try{ae=typeof XMLHttpRequest<"u"&&"withCredentials"in new XMLHttpRequest}catch{}const Pe=ae;function Be(){}class De extends Oe{constructor(e){if(super(e),typeof location<"u"){const t=location.protocol==="https:";let r=location.port;r||(r=t?"443":"80"),this.xd=typeof location<"u"&&e.hostname!==location.hostname||r!==e.port}}doWrite(e,t){const r=this.request({method:"POST",data:e});r.on("success",t),r.on("error",(i,n)=>{this.onError("xhr post error",i,n)})}doPoll(){const e=this.request();e.on("data",this.onData.bind(this)),e.on("error",(t,r)=>{this.onError("xhr poll error",t,r)}),this.pollXhr=e}}class f extends d{constructor(e,t,r){super(),this.createRequest=e,$(this,r),this._opts=r,this._method=r.method||"GET",this._uri=t,this._data=r.data!==void 0?r.data:null,this._create()}_create(){var e;const t=ie(this._opts,"agent","pfx","key","passphrase","cert","ca","ciphers","rejectUnauthorized","autoUnref");t.xdomain=!!this._opts.xd;const r=this._xhr=this.createRequest(t);try{r.open(this._method,this._uri,!0);try{if(this._opts.extraHeaders){r.setDisableHeaderCheck&&r.setDisableHeaderCheck(!0);for(let i in this._opts.extraHeaders)this._opts.extraHeaders.hasOwnProperty(i)&&r.setRequestHeader(i,this._opts.extraHeaders[i])}}catch{}if(this._method==="POST")try{r.setRequestHeader("Content-type","text/plain;charset=UTF-8")}catch{}try{r.setRequestHeader("Accept","*/*")}catch{}(e=this._opts.cookieJar)===null||e===void 0||e.addCookies(r),"withCredentials"in r&&(r.withCredentials=this._opts.withCredentials),this._opts.requestTimeout&&(r.timeout=this._opts.requestTimeout),r.onreadystatechange=()=>{var i;r.readyState===3&&((i=this._opts.cookieJar)===null||i===void 0||i.parseCookies(r.getResponseHeader("set-cookie"))),r.readyState===4&&(r.status===200||r.status===1223?this._onLoad():this.setTimeoutFn(()=>{this._onError(typeof r.status=="number"?r.status:0)},0))},r.send(this._data)}catch(i){this.setTimeoutFn(()=>{this._onError(i)},0);return}typeof document<"u"&&(this._index=f.requestsCount++,f.requests[this._index]=this)}_onError(e){this.emitReserved("error",e,this._xhr),this._cleanup(!0)}_cleanup(e){if(!(typeof this._xhr>"u"||this._xhr===null)){if(this._xhr.onreadystatechange=Be,e)try{this._xhr.abort()}catch{}typeof document<"u"&&delete f.requests[this._index],this._xhr=null}}_onLoad(){const e=this._xhr.responseText;e!==null&&(this.emitReserved("data",e),this.emitReserved("success"),this._cleanup())}abort(){this._cleanup()}}if(f.requestsCount=0,f.requests={},typeof document<"u"){if(typeof attachEvent=="function")attachEvent("onunload",oe);else if(typeof addEventListener=="function"){const s="onpagehide"in u?"pagehide":"unload";addEventListener(s,oe,!1)}}function oe(){for(let s in f.requests)f.requests.hasOwnProperty(s)&&f.requests[s].abort()}const Le=function(){const s=ce({xdomain:!1});return s&&s.responseType!==null}();class qe extends De{constructor(e){super(e);const t=e&&e.forceBase64;this.supportsBinary=Le&&!t}request(e={}){return Object.assign(e,{xd:this.xd},this.opts),new f(ce,this.uri(),e)}}function ce(s){const e=s.xdomain;try{if(typeof XMLHttpRequest<"u"&&(!e||Pe))return new XMLHttpRequest}catch{}if(!e)try{return new u[["Active"].concat("Object").join("X")]("Microsoft.XMLHTTP")}catch{}}const le=typeof navigator<"u"&&typeof navigator.product=="string"&&navigator.product.toLowerCase()==="reactnative";class Ie extends I{get name(){return"websocket"}doOpen(){const e=this.uri(),t=this.opts.protocols,r=le?{}:ie(this.opts,"agent","perMessageDeflate","pfx","key","passphrase","cert","ca","ciphers","rejectUnauthorized","localAddress","protocolVersion","origin","maxPayload","family","checkServerIdentity");this.opts.extraHeaders&&(r.headers=this.opts.extraHeaders);try{this.ws=this.createSocket(e,t,r)}catch(i){return this.emitReserved("error",i)}this.ws.binaryType=this.socket.binaryType,this.addEventListeners()}addEventListeners(){this.ws.onopen=()=>{this.opts.autoUnref&&this.ws._socket.unref(),this.onOpen()},this.ws.onclose=e=>this.onClose({description:"websocket connection closed",context:e}),this.ws.onmessage=e=>this.onData(e.data),this.ws.onerror=e=>this.onError("websocket error",e)}write(e){this.writable=!1;for(let t=0;t<e.length;t++){const r=e[t],i=t===e.length-1;B(r,this.supportsBinary,n=>{try{this.doWrite(r,n)}catch{}i&&T(()=>{this.writable=!0,this.emitReserved("drain")},this.setTimeoutFn)})}}doClose(){typeof this.ws<"u"&&(this.ws.onerror=()=>{},this.ws.close(),this.ws=null)}uri(){const e=this.opts.secure?"wss":"ws",t=this.query||{};return this.opts.timestampRequests&&(t[this.opts.timestampParam]=ne()),this.supportsBinary||(t.b64=1),this.createUri(e,t)}}const M=u.WebSocket||u.MozWebSocket;class Me extends Ie{createSocket(e,t,r){return le?new M(e,t,r):t?new M(e,t):new M(e)}doWrite(e,t){this.ws.send(t)}}class Ue extends I{get name(){return"webtransport"}doOpen(){try{this._transport=new WebTransport(this.createUri("https"),this.opts.transportOptions[this.name])}catch(e){return this.emitReserved("error",e)}this._transport.closed.then(()=>{this.onClose()}).catch(e=>{this.onError("webtransport error",e)}),this._transport.ready.then(()=>{this._transport.createBidirectionalStream().then(e=>{const t=Ce(Number.MAX_SAFE_INTEGER,this.socket.binaryType),r=e.readable.pipeThrough(t).getReader(),i=ye();i.readable.pipeTo(e.writable),this._writer=i.writable.getWriter();const n=()=>{r.read().then(({done:c,value:l})=>{c||(this.onPacket(l),n())}).catch(c=>{})};n();const a={type:"open"};this.query.sid&&(a.data=`{"sid":"${this.query.sid}"}`),this._writer.write(a).then(()=>this.onOpen())})})}write(e){this.writable=!1;for(let t=0;t<e.length;t++){const r=e[t],i=t===e.length-1;this._writer.write(r).then(()=>{i&&T(()=>{this.writable=!0,this.emitReserved("drain")},this.setTimeoutFn)})}}doClose(){var e;(e=this._transport)===null||e===void 0||e.close()}}const Fe={websocket:Me,webtransport:Ue,polling:qe},ze=/^(?:(?![^:@\/?#]+:[^:@\/]*@)(http|https|ws|wss):\/\/)?((?:(([^:@\/?#]*)(?::([^:@\/?#]*))?)?@)?((?:[a-f0-9]{0,4}:){2,7}[a-f0-9]{0,4}|[^:\/?#]*)(?::(\d*))?)(((\/(?:[^?#](?![^?#\/]*\.[^?#\/.]+(?:[?#]|$)))*\/?)?([^?#\/]*))(?:\?([^#]*))?(?:#(.*))?)/,Ve=["source","protocol","authority","userInfo","user","password","host","port","relative","path","directory","file","query","anchor"];function U(s){if(s.length>8e3)throw"URI too long";const e=s,t=s.indexOf("["),r=s.indexOf("]");t!=-1&&r!=-1&&(s=s.substring(0,t)+s.substring(t,r).replace(/:/g,";")+s.substring(r,s.length));let i=ze.exec(s||""),n={},a=14;for(;a--;)n[Ve[a]]=i[a]||"";return t!=-1&&r!=-1&&(n.source=e,n.host=n.host.substring(1,n.host.length-1).replace(/;/g,":"),n.authority=n.authority.replace("[","").replace("]","").replace(/;/g,":"),n.ipv6uri=!0),n.pathNames=He(n,n.path),n.queryKey=We(n,n.query),n}function He(s,e){const t=/\/{2,9}/g,r=e.replace(t,"/").split("/");return(e.slice(0,1)=="/"||e.length===0)&&r.splice(0,1),e.slice(-1)=="/"&&r.splice(r.length-1,1),r}function We(s,e){const t={};return e.replace(/(?:^|&)([^&=]*)=?([^&]*)/g,function(r,i,n){i&&(t[i]=n)}),t}const F=typeof addEventListener=="function"&&typeof removeEventListener=="function",R=[];F&&addEventListener("offline",()=>{R.forEach(s=>s())},!1);class v extends d{constructor(e,t){if(super(),this.binaryType=ke,this.writeBuffer=[],this._prevBufferLen=0,this._pingInterval=-1,this._pingTimeout=-1,this._maxPayload=-1,this._pingTimeoutTime=1/0,e&&typeof e=="object"&&(t=e,e=null),e){const r=U(e);t.hostname=r.host,t.secure=r.protocol==="https"||r.protocol==="wss",t.port=r.port,r.query&&(t.query=r.query)}else t.host&&(t.hostname=U(t.host).host);$(this,t),this.secure=t.secure!=null?t.secure:typeof location<"u"&&location.protocol==="https:",t.hostname&&!t.port&&(t.port=this.secure?"443":"80"),this.hostname=t.hostname||(typeof location<"u"?location.hostname:"localhost"),this.port=t.port||(typeof location<"u"&&location.port?location.port:this.secure?"443":"80"),this.transports=[],this._transportsByName={},t.transports.forEach(r=>{const i=r.prototype.name;this.transports.push(i),this._transportsByName[i]=r}),this.opts=Object.assign({path:"/engine.io",agent:!1,withCredentials:!1,upgrade:!0,timestampParam:"t",rememberUpgrade:!1,addTrailingSlash:!0,rejectUnauthorized:!0,perMessageDeflate:{threshold:1024},transportOptions:{},closeOnBeforeunload:!1},t),this.opts.path=this.opts.path.replace(/\/$/,"")+(this.opts.addTrailingSlash?"/":""),typeof this.opts.query=="string"&&(this.opts.query=Re(this.opts.query)),F&&(this.opts.closeOnBeforeunload&&(this._beforeunloadEventListener=()=>{this.transport&&(this.transport.removeAllListeners(),this.transport.close())},addEventListener("beforeunload",this._beforeunloadEventListener,!1)),this.hostname!=="localhost"&&(this._offlineEventListener=()=>{this._onClose("transport close",{description:"network connection lost"})},R.push(this._offlineEventListener))),this.opts.withCredentials&&(this._cookieJar=void 0),this._open()}createTransport(e){const t=Object.assign({},this.opts.query);t.EIO=re,t.transport=e,this.id&&(t.sid=this.id);const r=Object.assign({},this.opts,{query:t,socket:this,hostname:this.hostname,secure:this.secure,port:this.port},this.opts.transportOptions[e]);return new this._transportsByName[e](r)}_open(){if(this.transports.length===0){this.setTimeoutFn(()=>{this.emitReserved("error","No transports available")},0);return}const e=this.opts.rememberUpgrade&&v.priorWebsocketSuccess&&this.transports.indexOf("websocket")!==-1?"websocket":this.transports[0];this.readyState="opening";const t=this.createTransport(e);t.open(),this.setTransport(t)}setTransport(e){this.transport&&this.transport.removeAllListeners(),this.transport=e,e.on("drain",this._onDrain.bind(this)).on("packet",this._onPacket.bind(this)).on("error",this._onError.bind(this)).on("close",t=>this._onClose("transport close",t))}onOpen(){this.readyState="open",v.priorWebsocketSuccess=this.transport.name==="websocket",this.emitReserved("open"),this.flush()}_onPacket(e){if(this.readyState==="opening"||this.readyState==="open"||this.readyState==="closing")switch(this.emitReserved("packet",e),this.emitReserved("heartbeat"),e.type){case"open":this.onHandshake(JSON.parse(e.data));break;case"ping":this._sendPacket("pong"),this.emitReserved("ping"),this.emitReserved("pong"),this._resetPingTimeout();break;case"error":const t=new Error("server error");t.code=e.data,this._onError(t);break;case"message":this.emitReserved("data",e.data),this.emitReserved("message",e.data);break}}onHandshake(e){this.emitReserved("handshake",e),this.id=e.sid,this.transport.query.sid=e.sid,this._pingInterval=e.pingInterval,this._pingTimeout=e.pingTimeout,this._maxPayload=e.maxPayload,this.onOpen(),this.readyState!=="closed"&&this._resetPingTimeout()}_resetPingTimeout(){this.clearTimeoutFn(this._pingTimeoutTimer);const e=this._pingInterval+this._pingTimeout;this._pingTimeoutTime=Date.now()+e,this._pingTimeoutTimer=this.setTimeoutFn(()=>{this._onClose("ping timeout")},e),this.opts.autoUnref&&this._pingTimeoutTimer.unref()}_onDrain(){this.writeBuffer.splice(0,this._prevBufferLen),this._prevBufferLen=0,this.writeBuffer.length===0?this.emitReserved("drain"):this.flush()}flush(){if(this.readyState!=="closed"&&this.transport.writable&&!this.upgrading&&this.writeBuffer.length){const e=this._getWritablePackets();this.transport.send(e),this._prevBufferLen=e.length,this.emitReserved("flush")}}_getWritablePackets(){if(!(this._maxPayload&&this.transport.name==="polling"&&this.writeBuffer.length>1))return this.writeBuffer;let t=1;for(let r=0;r<this.writeBuffer.length;r++){const i=this.writeBuffer[r].data;if(i&&(t+=Se(i)),r>0&&t>this._maxPayload)return this.writeBuffer.slice(0,r);t+=2}return this.writeBuffer}_hasPingExpired(){if(!this._pingTimeoutTime)return!0;const e=Date.now()>this._pingTimeoutTime;return e&&(this._pingTimeoutTime=0,T(()=>{this._onClose("ping timeout")},this.setTimeoutFn)),e}write(e,t,r){return this._sendPacket("message",e,t,r),this}send(e,t,r){return this._sendPacket("message",e,t,r),this}_sendPacket(e,t,r,i){if(typeof t=="function"&&(i=t,t=void 0),typeof r=="function"&&(i=r,r=null),this.readyState==="closing"||this.readyState==="closed")return;r=r||{},r.compress=r.compress!==!1;const n={type:e,data:t,options:r};this.emitReserved("packetCreate",n),this.writeBuffer.push(n),i&&this.once("flush",i),this.flush()}close(){const e=()=>{this._onClose("forced close"),this.transport.close()},t=()=>{this.off("upgrade",t),this.off("upgradeError",t),e()},r=()=>{this.once("upgrade",t),this.once("upgradeError",t)};return(this.readyState==="opening"||this.readyState==="open")&&(this.readyState="closing",this.writeBuffer.length?this.once("drain",()=>{this.upgrading?r():e()}):this.upgrading?r():e()),this}_onError(e){if(v.priorWebsocketSuccess=!1,this.opts.tryAllTransports&&this.transports.length>1&&this.readyState==="opening")return this.transports.shift(),this._open();this.emitReserved("error",e),this._onClose("transport error",e)}_onClose(e,t){if(this.readyState==="opening"||this.readyState==="open"||this.readyState==="closing"){if(this.clearTimeoutFn(this._pingTimeoutTimer),this.transport.removeAllListeners("close"),this.transport.close(),this.transport.removeAllListeners(),F&&(this._beforeunloadEventListener&&removeEventListener("beforeunload",this._beforeunloadEventListener,!1),this._offlineEventListener)){const r=R.indexOf(this._offlineEventListener);r!==-1&&R.splice(r,1)}this.readyState="closed",this.id=null,this.emitReserved("close",e,t),this.writeBuffer=[],this._prevBufferLen=0}}}v.protocol=re;class Ke extends v{constructor(){super(...arguments),this._upgrades=[]}onOpen(){if(super.onOpen(),this.readyState==="open"&&this.opts.upgrade)for(let e=0;e<this._upgrades.length;e++)this._probe(this._upgrades[e])}_probe(e){let t=this.createTransport(e),r=!1;v.priorWebsocketSuccess=!1;const i=()=>{r||(t.send([{type:"ping",data:"probe"}]),t.once("packet",b=>{if(!r)if(b.type==="pong"&&b.data==="probe"){if(this.upgrading=!0,this.emitReserved("upgrading",t),!t)return;v.priorWebsocketSuccess=t.name==="websocket",this.transport.pause(()=>{r||this.readyState!=="closed"&&(h(),this.setTransport(t),t.send([{type:"upgrade"}]),this.emitReserved("upgrade",t),t=null,this.upgrading=!1,this.flush())})}else{const C=new Error("probe error");C.transport=t.name,this.emitReserved("upgradeError",C)}}))};function n(){r||(r=!0,h(),t.close(),t=null)}const a=b=>{const C=new Error("probe error: "+b);C.transport=t.name,n(),this.emitReserved("upgradeError",C)};function c(){a("transport closed")}function l(){a("socket closed")}function g(b){t&&b.name!==t.name&&n()}const h=()=>{t.removeListener("open",i),t.removeListener("error",a),t.removeListener("close",c),this.off("close",l),this.off("upgrading",g)};t.once("open",i),t.once("error",a),t.once("close",c),this.once("close",l),this.once("upgrading",g),this._upgrades.indexOf("webtransport")!==-1&&e!=="webtransport"?this.setTimeoutFn(()=>{r||t.open()},200):t.open()}onHandshake(e){this._upgrades=this._filterUpgrades(e.upgrades),super.onHandshake(e)}_filterUpgrades(e){const t=[];for(let r=0;r<e.length;r++)~this.transports.indexOf(e[r])&&t.push(e[r]);return t}}let Ye=class extends Ke{constructor(e,t={}){const r=typeof e=="object"?e:t;(!r.transports||r.transports&&typeof r.transports[0]=="string")&&(r.transports=(r.transports||["polling","websocket","webtransport"]).map(i=>Fe[i]).filter(i=>!!i)),super(e,r)}};function Je(s,e="",t){let r=s;t=t||typeof location<"u"&&location,s==null&&(s=t.protocol+"//"+t.host),typeof s=="string"&&(s.charAt(0)==="/"&&(s.charAt(1)==="/"?s=t.protocol+s:s=t.host+s),/^(https?|wss?):\/\//.test(s)||(typeof t<"u"?s=t.protocol+"//"+s:s="https://"+s),r=U(s)),r.port||(/^(http|ws)$/.test(r.protocol)?r.port="80":/^(http|ws)s$/.test(r.protocol)&&(r.port="443")),r.path=r.path||"/";const n=r.host.indexOf(":")!==-1?"["+r.host+"]":r.host;return r.id=r.protocol+"://"+n+":"+r.port+e,r.href=r.protocol+"://"+n+(t&&t.port===r.port?"":":"+r.port),r}const Xe=typeof ArrayBuffer=="function",Qe=s=>typeof ArrayBuffer.isView=="function"?ArrayBuffer.isView(s):s.buffer instanceof ArrayBuffer,de=Object.prototype.toString,je=typeof Blob=="function"||typeof Blob<"u"&&de.call(Blob)==="[object BlobConstructor]",Ge=typeof File=="function"||typeof File<"u"&&de.call(File)==="[object FileConstructor]";function z(s){return Xe&&(s instanceof ArrayBuffer||Qe(s))||je&&s instanceof Blob||Ge&&s instanceof File}function N(s,e){if(!s||typeof s!="object")return!1;if(Array.isArray(s)){for(let t=0,r=s.length;t<r;t++)if(N(s[t]))return!0;return!1}if(z(s))return!0;if(s.toJSON&&typeof s.toJSON=="function"&&arguments.length===1)return N(s.toJSON(),!0);for(const t in s)if(Object.prototype.hasOwnProperty.call(s,t)&&N(s[t]))return!0;return!1}function Ze(s){const e=[],t=s.data,r=s;return r.data=V(t,e),r.attachments=e.length,{packet:r,buffers:e}}function V(s,e){if(!s)return s;if(z(s)){const t={_placeholder:!0,num:e.length};return e.push(s),t}else if(Array.isArray(s)){const t=new Array(s.length);for(let r=0;r<s.length;r++)t[r]=V(s[r],e);return t}else if(typeof s=="object"&&!(s instanceof Date)){const t={};for(const r in s)Object.prototype.hasOwnProperty.call(s,r)&&(t[r]=V(s[r],e));return t}return s}function et(s,e){return s.data=H(s.data,e),delete s.attachments,s}function H(s,e){if(!s)return s;if(s&&s._placeholder===!0){if(typeof s.num=="number"&&s.num>=0&&s.num<e.length)return e[s.num];throw new Error("illegal attachments")}else if(Array.isArray(s))for(let t=0;t<s.length;t++)s[t]=H(s[t],e);else if(typeof s=="object")for(const t in s)Object.prototype.hasOwnProperty.call(s,t)&&(s[t]=H(s[t],e));return s}const tt=["connect","connect_error","disconnect","disconnecting","newListener","removeListener"],st=5;var o;(function(s){s[s.CONNECT=0]="CONNECT",s[s.DISCONNECT=1]="DISCONNECT",s[s.EVENT=2]="EVENT",s[s.ACK=3]="ACK",s[s.CONNECT_ERROR=4]="CONNECT_ERROR",s[s.BINARY_EVENT=5]="BINARY_EVENT",s[s.BINARY_ACK=6]="BINARY_ACK"})(o||(o={}));class rt{constructor(e){this.replacer=e}encode(e){return(e.type===o.EVENT||e.type===o.ACK)&&N(e)?this.encodeAsBinary({type:e.type===o.EVENT?o.BINARY_EVENT:o.BINARY_ACK,nsp:e.nsp,data:e.data,id:e.id}):[this.encodeAsString(e)]}encodeAsString(e){let t=""+e.type;return(e.type===o.BINARY_EVENT||e.type===o.BINARY_ACK)&&(t+=e.attachments+"-"),e.nsp&&e.nsp!=="/"&&(t+=e.nsp+","),e.id!=null&&(t+=e.id),e.data!=null&&(t+=JSON.stringify(e.data,this.replacer)),t}encodeAsBinary(e){const t=Ze(e),r=this.encodeAsString(t.packet),i=t.buffers;return i.unshift(r),i}}function he(s){return Object.prototype.toString.call(s)==="[object Object]"}class Y extends d{constructor(e){super(),this.reviver=e}add(e){let t;if(typeof e=="string"){if(this.reconstructor)throw new Error("got plaintext data when reconstructing a packet");t=this.decodeString(e);const r=t.type===o.BINARY_EVENT;r||t.type===o.BINARY_ACK?(t.type=r?o.EVENT:o.ACK,this.reconstructor=new it(t),t.attachments===0&&super.emitReserved("decoded",t)):super.emitReserved("decoded",t)}else if(z(e)||e.base64)if(this.reconstructor)t=this.reconstructor.takeBinaryData(e),t&&(this.reconstructor=null,super.emitReserved("decoded",t));else throw new Error("got binary data when not reconstructing a packet");else throw new Error("Unknown type: "+e)}decodeString(e){let t=0;const r={type:Number(e.charAt(0))};if(o[r.type]===void 0)throw new Error("unknown packet type "+r.type);if(r.type===o.BINARY_EVENT||r.type===o.BINARY_ACK){const n=t+1;for(;e.charAt(++t)!=="-"&&t!=e.length;);const a=e.substring(n,t);if(a!=Number(a)||e.charAt(t)!=="-")throw new Error("Illegal attachments");r.attachments=Number(a)}if(e.charAt(t+1)==="/"){const n=t+1;for(;++t&&!(e.charAt(t)===","||t===e.length););r.nsp=e.substring(n,t)}else r.nsp="/";const i=e.charAt(t+1);if(i!==""&&Number(i)==i){const n=t+1;for(;++t;){const a=e.charAt(t);if(a==null||Number(a)!=a){--t;break}if(t===e.length)break}r.id=Number(e.substring(n,t+1))}if(e.charAt(++t)){const n=this.tryParse(e.substr(t));if(Y.isPayloadValid(r.type,n))r.data=n;else throw new Error("invalid payload")}return r}tryParse(e){try{return JSON.parse(e,this.reviver)}catch{return!1}}static isPayloadValid(e,t){switch(e){case o.CONNECT:return he(t);case o.DISCONNECT:return t===void 0;case o.CONNECT_ERROR:return typeof t=="string"||he(t);case o.EVENT:case o.BINARY_EVENT:return Array.isArray(t)&&(typeof t[0]=="number"||typeof t[0]=="string"&&tt.indexOf(t[0])===-1);case o.ACK:case o.BINARY_ACK:return Array.isArray(t)}}destroy(){this.reconstructor&&(this.reconstructor.finishedReconstruction(),this.reconstructor=null)}}class it{constructor(e){this.packet=e,this.buffers=[],this.reconPack=e}takeBinaryData(e){if(this.buffers.push(e),this.buffers.length===this.reconPack.attachments){const t=et(this.reconPack,this.buffers);return this.finishedReconstruction(),t}return null}finishedReconstruction(){this.reconPack=null,this.buffers=[]}}const nt=Object.freeze(Object.defineProperty({__proto__:null,Decoder:Y,Encoder:rt,get PacketType(){return o},protocol:st},Symbol.toStringTag,{value:"Module"}));function p(s,e,t){return s.on(e,t),function(){s.off(e,t)}}const at=Object.freeze({connect:1,connect_error:1,disconnect:1,disconnecting:1,newListener:1,removeListener:1});class ue extends d{constructor(e,t,r){super(),this.connected=!1,this.recovered=!1,this.receiveBuffer=[],this.sendBuffer=[],this._queue=[],this._queueSeq=0,this.ids=0,this.acks={},this.flags={},this.io=e,this.nsp=t,r&&r.auth&&(this.auth=r.auth),this._opts=Object.assign({},r),this.io._autoConnect&&this.open()}get disconnected(){return!this.connected}subEvents(){if(this.subs)return;const e=this.io;this.subs=[p(e,"open",this.onopen.bind(this)),p(e,"packet",this.onpacket.bind(this)),p(e,"error",this.onerror.bind(this)),p(e,"close",this.onclose.bind(this))]}get active(){return!!this.subs}connect(){return this.connected?this:(this.subEvents(),this.io._reconnecting||this.io.open(),this.io._readyState==="open"&&this.onopen(),this)}open(){return this.connect()}send(...e){return e.unshift("message"),this.emit.apply(this,e),this}emit(e,...t){var r,i,n;if(at.hasOwnProperty(e))throw new Error('"'+e.toString()+'" is a reserved event name');if(t.unshift(e),this._opts.retries&&!this.flags.fromQueue&&!this.flags.volatile)return this._addToQueue(t),this;const a={type:o.EVENT,data:t};if(a.options={},a.options.compress=this.flags.compress!==!1,typeof t[t.length-1]=="function"){const h=this.ids++,b=t.pop();this._registerAckCallback(h,b),a.id=h}const c=(i=(r=this.io.engine)===null||r===void 0?void 0:r.transport)===null||i===void 0?void 0:i.writable,l=this.connected&&!(!((n=this.io.engine)===null||n===void 0)&&n._hasPingExpired());return this.flags.volatile&&!c||(l?(this.notifyOutgoingListeners(a),this.packet(a)):this.sendBuffer.push(a)),this.flags={},this}_registerAckCallback(e,t){var r;const i=(r=this.flags.timeout)!==null&&r!==void 0?r:this._opts.ackTimeout;if(i===void 0){this.acks[e]=t;return}const n=this.io.setTimeoutFn(()=>{delete this.acks[e];for(let c=0;c<this.sendBuffer.length;c++)this.sendBuffer[c].id===e&&this.sendBuffer.splice(c,1);t.call(this,new Error("operation has timed out"))},i),a=(...c)=>{this.io.clearTimeoutFn(n),t.apply(this,c)};a.withError=!0,this.acks[e]=a}emitWithAck(e,...t){return new Promise((r,i)=>{const n=(a,c)=>a?i(a):r(c);n.withError=!0,t.push(n),this.emit(e,...t)})}_addToQueue(e){let t;typeof e[e.length-1]=="function"&&(t=e.pop());const r={id:this._queueSeq++,tryCount:0,pending:!1,args:e,flags:Object.assign({fromQueue:!0},this.flags)};e.push((i,...n)=>r!==this._queue[0]?void 0:(i!==null?r.tryCount>this._opts.retries&&(this._queue.shift(),t&&t(i)):(this._queue.shift(),t&&t(null,...n)),r.pending=!1,this._drainQueue())),this._queue.push(r),this._drainQueue()}_drainQueue(e=!1){if(!this.connected||this._queue.length===0)return;const t=this._queue[0];t.pending&&!e||(t.pending=!0,t.tryCount++,this.flags=t.flags,this.emit.apply(this,t.args))}packet(e){e.nsp=this.nsp,this.io._packet(e)}onopen(){typeof this.auth=="function"?this.auth(e=>{this._sendConnectPacket(e)}):this._sendConnectPacket(this.auth)}_sendConnectPacket(e){this.packet({type:o.CONNECT,data:this._pid?Object.assign({pid:this._pid,offset:this._lastOffset},e):e})}onerror(e){this.connected||this.emitReserved("connect_error",e)}onclose(e,t){this.connected=!1,delete this.id,this.emitReserved("disconnect",e,t),this._clearAcks()}_clearAcks(){Object.keys(this.acks).forEach(e=>{if(!this.sendBuffer.some(r=>String(r.id)===e)){const r=this.acks[e];delete this.acks[e],r.withError&&r.call(this,new Error("socket has been disconnected"))}})}onpacket(e){if(e.nsp===this.nsp)switch(e.type){case o.CONNECT:e.data&&e.data.sid?this.onconnect(e.data.sid,e.data.pid):this.emitReserved("connect_error",new Error("It seems you are trying to reach a Socket.IO server in v2.x with a v3.x client, but they are not compatible (more information here: https://socket.io/docs/v3/migrating-from-2-x-to-3-0/)"));break;case o.EVENT:case o.BINARY_EVENT:this.onevent(e);break;case o.ACK:case o.BINARY_ACK:this.onack(e);break;case o.DISCONNECT:this.ondisconnect();break;case o.CONNECT_ERROR:this.destroy();const r=new Error(e.data.message);r.data=e.data.data,this.emitReserved("connect_error",r);break}}onevent(e){const t=e.data||[];e.id!=null&&t.push(this.ack(e.id)),this.connected?this.emitEvent(t):this.receiveBuffer.push(Object.freeze(t))}emitEvent(e){if(this._anyListeners&&this._anyListeners.length){const t=this._anyListeners.slice();for(const r of t)r.apply(this,e)}super.emit.apply(this,e),this._pid&&e.length&&typeof e[e.length-1]=="string"&&(this._lastOffset=e[e.length-1])}ack(e){const t=this;let r=!1;return function(...i){r||(r=!0,t.packet({type:o.ACK,id:e,data:i}))}}onack(e){const t=this.acks[e.id];typeof t=="function"&&(delete this.acks[e.id],t.withError&&e.data.unshift(null),t.apply(this,e.data))}onconnect(e,t){this.id=e,this.recovered=t&&this._pid===t,this._pid=t,this.connected=!0,this.emitBuffered(),this.emitReserved("connect"),this._drainQueue(!0)}emitBuffered(){this.receiveBuffer.forEach(e=>this.emitEvent(e)),this.receiveBuffer=[],this.sendBuffer.forEach(e=>{this.notifyOutgoingListeners(e),this.packet(e)}),this.sendBuffer=[]}ondisconnect(){this.destroy(),this.onclose("io server disconnect")}destroy(){this.subs&&(this.subs.forEach(e=>e()),this.subs=void 0),this.io._destroy(this)}disconnect(){return this.connected&&this.packet({type:o.DISCONNECT}),this.destroy(),this.connected&&this.onclose("io client disconnect"),this}close(){return this.disconnect()}compress(e){return this.flags.compress=e,this}get volatile(){return this.flags.volatile=!0,this}timeout(e){return this.flags.timeout=e,this}onAny(e){return this._anyListeners=this._anyListeners||[],this._anyListeners.push(e),this}prependAny(e){return this._anyListeners=this._anyListeners||[],this._anyListeners.unshift(e),this}offAny(e){if(!this._anyListeners)return this;if(e){const t=this._anyListeners;for(let r=0;r<t.length;r++)if(e===t[r])return t.splice(r,1),this}else this._anyListeners=[];return this}listenersAny(){return this._anyListeners||[]}onAnyOutgoing(e){return this._anyOutgoingListeners=this._anyOutgoingListeners||[],this._anyOutgoingListeners.push(e),this}prependAnyOutgoing(e){return this._anyOutgoingListeners=this._anyOutgoingListeners||[],this._anyOutgoingListeners.unshift(e),this}offAnyOutgoing(e){if(!this._anyOutgoingListeners)return this;if(e){const t=this._anyOutgoingListeners;for(let r=0;r<t.length;r++)if(e===t[r])return t.splice(r,1),this}else this._anyOutgoingListeners=[];return this}listenersAnyOutgoing(){return this._anyOutgoingListeners||[]}notifyOutgoingListeners(e){if(this._anyOutgoingListeners&&this._anyOutgoingListeners.length){const t=this._anyOutgoingListeners.slice();for(const r of t)r.apply(this,e.data)}}}function y(s){s=s||{},this.ms=s.min||100,this.max=s.max||1e4,this.factor=s.factor||2,this.jitter=s.jitter>0&&s.jitter<=1?s.jitter:0,this.attempts=0}y.prototype.duration=function(){var s=this.ms*Math.pow(this.factor,this.attempts++);if(this.jitter){var e=Math.random(),t=Math.floor(e*this.jitter*s);s=Math.floor(e*10)&1?s+t:s-t}return Math.min(s,this.max)|0},y.prototype.reset=function(){this.attempts=0},y.prototype.setMin=function(s){this.ms=s},y.prototype.setMax=function(s){this.max=s},y.prototype.setJitter=function(s){this.jitter=s};class W extends d{constructor(e,t){var r;super(),this.nsps={},this.subs=[],e&&typeof e=="object"&&(t=e,e=void 0),t=t||{},t.path=t.path||"/socket.io",this.opts=t,$(this,t),this.reconnection(t.reconnection!==!1),this.reconnectionAttempts(t.reconnectionAttempts||1/0),this.reconnectionDelay(t.reconnectionDelay||1e3),this.reconnectionDelayMax(t.reconnectionDelayMax||5e3),this.randomizationFactor((r=t.randomizationFactor)!==null&&r!==void 0?r:.5),this.backoff=new y({min:this.reconnectionDelay(),max:this.reconnectionDelayMax(),jitter:this.randomizationFactor()}),this.timeout(t.timeout==null?2e4:t.timeout),this._readyState="closed",this.uri=e;const i=t.parser||nt;this.encoder=new i.Encoder,this.decoder=new i.Decoder,this._autoConnect=t.autoConnect!==!1,this._autoConnect&&this.open()}reconnection(e){return arguments.length?(this._reconnection=!!e,e||(this.skipReconnect=!0),this):this._reconnection}reconnectionAttempts(e){return e===void 0?this._reconnectionAttempts:(this._reconnectionAttempts=e,this)}reconnectionDelay(e){var t;return e===void 0?this._reconnectionDelay:(this._reconnectionDelay=e,(t=this.backoff)===null||t===void 0||t.setMin(e),this)}randomizationFactor(e){var t;return e===void 0?this._randomizationFactor:(this._randomizationFactor=e,(t=this.backoff)===null||t===void 0||t.setJitter(e),this)}reconnectionDelayMax(e){var t;return e===void 0?this._reconnectionDelayMax:(this._reconnectionDelayMax=e,(t=this.backoff)===null||t===void 0||t.setMax(e),this)}timeout(e){return arguments.length?(this._timeout=e,this):this._timeout}maybeReconnectOnOpen(){!this._reconnecting&&this._reconnection&&this.backoff.attempts===0&&this.reconnect()}open(e){if(~this._readyState.indexOf("open"))return this;this.engine=new Ye(this.uri,this.opts);const t=this.engine,r=this;this._readyState="opening",this.skipReconnect=!1;const i=p(t,"open",function(){r.onopen(),e&&e()}),n=c=>{this.cleanup(),this._readyState="closed",this.emitReserved("error",c),e?e(c):this.maybeReconnectOnOpen()},a=p(t,"error",n);if(this._timeout!==!1){const c=this._timeout,l=this.setTimeoutFn(()=>{i(),n(new Error("timeout")),t.close()},c);this.opts.autoUnref&&l.unref(),this.subs.push(()=>{this.clearTimeoutFn(l)})}return this.subs.push(i),this.subs.push(a),this}connect(e){return this.open(e)}onopen(){this.cleanup(),this._readyState="open",this.emitReserved("open");const e=this.engine;this.subs.push(p(e,"ping",this.onping.bind(this)),p(e,"data",this.ondata.bind(this)),p(e,"error",this.onerror.bind(this)),p(e,"close",this.onclose.bind(this)),p(this.decoder,"decoded",this.ondecoded.bind(this)))}onping(){this.emitReserved("ping")}ondata(e){try{this.decoder.add(e)}catch(t){this.onclose("parse error",t)}}ondecoded(e){T(()=>{this.emitReserved("packet",e)},this.setTimeoutFn)}onerror(e){this.emitReserved("error",e)}socket(e,t){let r=this.nsps[e];return r?this._autoConnect&&!r.active&&r.connect():(r=new ue(this,e,t),this.nsps[e]=r),r}_destroy(e){const t=Object.keys(this.nsps);for(const r of t)if(this.nsps[r].active)return;this._close()}_packet(e){const t=this.encoder.encode(e);for(let r=0;r<t.length;r++)this.engine.write(t[r],e.options)}cleanup(){this.subs.forEach(e=>e()),this.subs.length=0,this.decoder.destroy()}_close(){this.skipReconnect=!0,this._reconnecting=!1,this.onclose("forced close")}disconnect(){return this._close()}onclose(e,t){var r;this.cleanup(),(r=this.engine)===null||r===void 0||r.close(),this.backoff.reset(),this._readyState="closed",this.emitReserved("close",e,t),this._reconnection&&!this.skipReconnect&&this.reconnect()}reconnect(){if(this._reconnecting||this.skipReconnect)return this;const e=this;if(this.backoff.attempts>=this._reconnectionAttempts)this.backoff.reset(),this.emitReserved("reconnect_failed"),this._reconnecting=!1;else{const t=this.backoff.duration();this._reconnecting=!0;const r=this.setTimeoutFn(()=>{e.skipReconnect||(this.emitReserved("reconnect_attempt",e.backoff.attempts),!e.skipReconnect&&e.open(i=>{i?(e._reconnecting=!1,e.reconnect(),this.emitReserved("reconnect_error",i)):e.onreconnect()}))},t);this.opts.autoUnref&&r.unref(),this.subs.push(()=>{this.clearTimeoutFn(r)})}}onreconnect(){const e=this.backoff.attempts;this._reconnecting=!1,this.backoff.reset(),this.emitReserved("reconnect",e)}}const k={};function O(s,e){typeof s=="object"&&(e=s,s=void 0),e=e||{};const t=Je(s,e.path||"/socket.io"),r=t.source,i=t.id,n=t.path,a=k[i]&&n in k[i].nsps,c=e.forceNew||e["force new connection"]||e.multiplex===!1||a;let l;return c?l=new W(r,e):(k[i]||(k[i]=new W(r,e)),l=k[i]),t.query&&!e.query&&(e.query=t.queryKey),l.socket(t.path,e)}Object.assign(O,{Manager:W,Socket:ue,io:O,connect:O});const ot={mixins:[J],components:{},props:["typeUser"],data(){return{loading:!1,resource:"restaurant/notes",recordId:null,records:[],form:{}}},async created(){this.getRecords(),this.initForm()},methods:{initForm(){this.form={description:null}},save(){this.loading=!0,this.$http.post(`/${this.resource}`,this.form).then(s=>{s.data.success?(this.$message.success(s.data.message),this.initForm(),this.getRecords()):this.$message.error("Error al guardar")}).catch(s=>{this.$message.error("Error al guardar")}).then(()=>{this.loading=!1})},getRecords(){return this.$http.get(`/${this.resource}/records`).then(s=>{this.records=s.data.records})},clickDelete(s){this.destroy(`/${this.resource}/${s}`).then(()=>this.getRecords())}}};var ct=function(){var e=this,t=e._self._c;return t("div",[t("div",{staticClass:"card mb-0"},[t("div",{staticClass:"card-body"},[t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-4"},[t("el-input",{attrs:{placeholder:"Ingresa la descripci\xF3n"},model:{value:e.form.description,callback:function(r){e.$set(e.form,"description",r)},expression:"form.description"}})],1),t("div",{staticClass:"col-md-3"},[t("el-button",{attrs:{type:"primary",loading:e.loading},on:{click:function(r){return r.preventDefault(),e.save()}}},[e._v("Guardar")])],1)]),t("div",{staticClass:"col-md-6 mt-2"},[t("div",{staticClass:"table-responsive"},[t("table",{staticClass:"table"},[e._m(0),t("tbody",e._l(e.records,function(r,i){return t("tr",{key:i+"IN"},[t("td",[e._v(e._s(i+1))]),t("td",[e._v(e._s(r.description))]),t("td",[t("button",{staticClass:"btn btn-xs btn-danger btn-shad",attrs:{type:"button"},on:{click:function(n){return n.preventDefault(),e.clickDelete(r.id)}}},[t("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[t("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),t("path",{attrs:{d:"M4 7l16 0"}}),t("path",{attrs:{d:"M10 11l0 6"}}),t("path",{attrs:{d:"M14 11l0 6"}}),t("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),t("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}),0)])])])])])])},lt=[function(){var s=this,e=s._self._c;return e("thead",[e("tr",[e("th",[s._v("#")]),e("th",[s._v("Descripci\xF3n")]),e("th")])])}],dt=E(ot,ct,lt,!1,null,null,null,null);const ht=dt.exports,ut={props:["showDialog","recordId"],data(){return{headers:headers_token,defaultProps:{children:"childrens",label:"description"},form_zone:{add:!1,name:null,id:null},loading_submit:!1,titleDialog:null,resource:"restaurant",errors:{},zones:[],form:{id:null,name:null,email:null,api_token:null,establishment_id:null,password:null,password_confirmation:null,locked:!1,type:null,series_id:null,document_id:null,modules:[],levels:[],permission_edit_cpe:!1,recreate_documents:!1,permission_force_send_by_summary:!1,permission_edit_item_prices:!0,restaurant_pin:"",restaurant_role_id:null},modules:[],datai:[],establishments:[],documents:[],series:[],types:[],value:null,alwaysOpen:!0,options:[],activeName:"first",config_permission_to_edit_cpe:!1,config_regex_password_user:!1,identity_document_types:[],document_types:[],loading:!1,roles:{}}},updated(){this.modules!==void 0&&this.$refs.tree},async created(){await this.$http.get(`/${this.resource}/get-roles`).then(s=>{s.data!==""&&(this.roles=s.data.data)}),await this.initForm()},methods:{async getSeries(){if(this.series=[],this.form.establishment_id!==null){let s=`/series/records/${this.form.establishment_id}`;this.form.document_id!==null&&(s=s+`/${this.form.document_id}`),await this.$http.get(s).then(e=>{this.series=e.data.data})}},FixChildren(s,e){s!==void 0&&(e.checkedKeys.indexOf(s.id)!==-1?(this.SelectParent(s),this.FixSameValueToChild(s,!0)):s.childrens!==void 0&&s.childrens.length!==0&&this.FixSameValueToChild(s,!1))},FixSameValueToChild(s,e){if(s!==void 0&&(this.$refs.tree.setChecked(s.id,e),s.childrens!==void 0))for(let t=0;t<s.childrens.length;t++)this.FixSameValueToChild(s.childrens[t],e)},SelectParent(s){if(s!==void 0){let e=this.$refs.tree.getNode(s);e.parent.key!==void 0&&(this.$refs.tree.setChecked(e.parent,!0),this.SelectParent(e.parent))}},initForm(){this.errors={},this.form={id:null,name:null,email:null,api_token:null,establishment_id:null,password:null,password_confirmation:null,locked:!1,type:null,series_id:null,document_id:null,modules:[],levels:[],permission_edit_cpe:!1,recreate_documents:!1,create_payment:!0,delete_payment:!0,edit_purchase:!0,annular_purchase:!0,delete_purchase:!0,identity_document_type_id:null,number:null,address:null,names:null,last_names:null,personal_email:null,corporate_email:null,personal_cell_phone:null,corporate_cell_phone:null,date_of_birth:null,contract_date:null,position:null,photo_filename:null,photo_temp_image:null,photo_temp_path:null,multiple_default_document_types:!1,default_document_types:[],permission_force_send_by_summary:!1,permission_edit_item_prices:!0,restaurant_pin:"",restaurant_role_id:1}},async changeEstablishment(){await this.getSeries(),await this.initDataDefaultDocumentTypes()},initDataDefaultDocumentTypes(s=!0){this.form.default_document_types.forEach(e=>{s&&(e.series_id=null),e.default_series=this.getDefaultDocumentTypeSeries(e.document_type_id)})},clickAddDefaultDocumentType(){if(!this.form.establishment_id)return this.$message.warning("Seleccione un sucursal para buscar las series disponibles.");this.form.default_document_types.push({document_type_id:null,series_id:null,default_series:[]})},changeMultipleDefaultDocumentType(){this.form.multiple_default_document_types?(this.form.document_id=null,this.getSeries()):this.form.default_document_types=[]},clickDeleteDefaultDocumentType(s){this.form.default_document_types.splice(s,1)},changeDefaultDocumentType(s){this.form.default_document_types[s].series_id=null;const e=this.form.default_document_types[s].document_type_id;if(this.getExistDocumentType(e,s))return this.form.default_document_types[s].document_type_id=null,this.$message.warning("Ya agreg\xF3 ese tipo de documento");this.form.default_document_types[s].default_series=this.getDefaultDocumentTypeSeries(e)},getExistDocumentType(s,e){return this.form.default_document_types.find((t,r)=>t.document_type_id===s&&e!==r)},getDefaultDocumentTypeSeries(s){return _.filter(this.series,{document_type_id:s})},async create(){this.titleDialog=this.recordId?"Editar Usuario":"Nuevo Usuario",this.loading=!0,this.recordId&&await this.$http.get(`/${this.resource}/users/record/${this.recordId}`).then(s=>{this.form=s.data.data}),this.loading=!1},submit(){const s=[],e=[];if(this.form.modules=s,this.form.levels=e,this.form.restaurant_role_id==1&&(this.form.modules=[7,1,18,23],this.form.levels=["1","2","5","8","9","15","84","29","30"]),this.form.restaurant_pin&&this.form.restaurant_pin.length!=4)return this.$message.error("Debe ingresar pin de 4 d\xEDgitos");this.loading_submit=!0,this.$http.post(`/${this.resource}/users`,this.form).then(t=>{t.data.success?(this.form.password=null,this.form.password_confirmation=null,this.$message.success(t.data.message),this.$eventHub.$emit("reloadData"),this.close()):this.$message.error(t.data.message)}).catch(t=>{t.response.status===422?this.errors=t.response.data:this.$message.error(t.response.data.message)}).then(()=>{this.loading_submit=!1})},close(){this.$emit("update:showDialog",!1),this.initForm()},clickUser(){window.location.href="/users"}}};var pt=function(){var e=this,t=e._self._c;return t("el-dialog",{attrs:{title:e.titleDialog,visible:e.showDialog},on:{close:e.close,open:e.create}},[t("p",[e._v("Cree r\xE1pidamente un usuario para su restaurante desde aqu\xED. Si necesita darle m\xE1s permisos para su sistema de facturaci\xF3n entre al "),t("span",{staticClass:"btn btn-link p-0",on:{click:function(r){return e.clickUser()}}},[e._v("m\xF3dulo de usuarios")])]),t("form",{directives:[{name:"loading",rawName:"v-loading",value:e.loading,expression:"loading"}],attrs:{id:"dialog-form-"+e._uid,autocomplete:"off"},on:{submit:function(r){return r.preventDefault(),e.submit.apply(null,arguments)}}},[t("div",{staticClass:"form-body"},[t("el-tabs",{model:{value:e.activeName,callback:function(r){e.activeName=r},expression:"activeName"}},[t("el-tab-pane",{attrs:{name:"first"}},[t("span",{attrs:{slot:"label"},slot:"label"},[e._v("Datos de Usuario")]),t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-5"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.restaurant_role_id}},[t("label",{staticClass:"control-label"},[e._v("Rol")]),t("el-select",{attrs:{filterable:"",clearable:""},model:{value:e.form.restaurant_role_id,callback:function(r){e.$set(e.form,"restaurant_role_id",r)},expression:"form.restaurant_role_id"}},e._l(e.roles,function(r){return t("el-option",{key:r.id,attrs:{label:r.name,value:r.id}})}),1),e.errors.restaurant_role_id?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.restaurant_role_id[0])}}):e._e()],1)]),t("div",{staticClass:"col-md-5"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.name}},[t("label",{staticClass:"control-label"},[e._v(" Nombre "),t("el-tooltip",{staticClass:"item",attrs:{content:"Nombre que se muestra en el sistema al haber iniciado sesi\xF3n",effect:"dark",placement:"top"}},[t("i",{staticClass:"fa fa-info-circle"})])],1),t("el-input",{model:{value:e.form.name,callback:function(r){e.$set(e.form,"name",r)},expression:"form.name"}}),e.errors.name?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.name[0])}}):e._e()],1)]),t("div",{staticClass:"col-md-2"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.restaurant_pin}},[t("label",{staticClass:"control-label"},[e._v("Pin")]),t("el-input",{model:{value:e.form.restaurant_pin,callback:function(r){e.$set(e.form,"restaurant_pin",r)},expression:"form.restaurant_pin"}}),e.errors.restaurant_pin?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.restaurant_pin[0])}}):e._e()],1)]),e.form.restaurant_role_id==3||e.form.restaurant_role_id==2?t("div",{staticClass:"col-md-5"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.email}},[t("label",{staticClass:"control-label"},[e._v("Correo electr\xF3nico "),t("el-tooltip",{staticClass:"item",attrs:{content:"Correo de acceso/login",effect:"dark",placement:"top"}},[t("i",{staticClass:"fa fa-info-circle"})])],1),t("el-input",{attrs:{disabled:e.form.id!=null},model:{value:e.form.email,callback:function(r){e.$set(e.form,"email",r)},expression:"form.email"}}),e.errors.email?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.email[0])}}):e._e()],1)]):e._e(),e.form.restaurant_role_id==3||e.form.restaurant_role_id==2?t("div",{staticClass:"col-md-5"},[t("div",{staticClass:"form-group",class:{"has-danger":e.errors.password}},[t("label",{staticClass:"control-label"},[e._v("Contrase\xF1a "),e.config_regex_password_user?t("el-tooltip",{staticClass:"item",attrs:{effect:"dark",placement:"top-start"}},[t("i",{staticClass:"fa fa-info-circle"}),t("div",{attrs:{slot:"content"},slot:"content"},[t("strong",[e._v("FORMATO DE CONTRASE\xD1A")]),t("br"),t("br"),e._v(" La contrase\xF1a debe contener al menos una letra min\xFAscula."),t("br"),e._v(" La contrase\xF1a debe contener al menos una letra may\xFAscula."),t("br"),e._v(" La contrase\xF1a debe contener al menos un d\xEDgito."),t("br"),e._v(" La contrase\xF1a debe contener al menos un car\xE1cter especial [@.$!%*#?&-]."),t("br")])]):e._e()],1),t("el-input",{attrs:{"show-password":""},model:{value:e.form.password,callback:function(r){e.$set(e.form,"password",r)},expression:"form.password"}}),e.errors.password?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.password[0])}}):e._e()],1)]):e._e()])])],1)],1)]),t("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[t("el-button",{staticClass:"second-buton",on:{click:function(r){return r.preventDefault(),e.close()}}},[e._v("Cancelar")]),t("el-button",{attrs:{loading:e.loading_submit,"native-type":"submit",form:"dialog-form-"+e._uid,type:"primary"}},[e._v("Guardar ")])],1)])},mt=[],ft=E(ut,pt,mt,!1,null,null,null,null);const _t=ft.exports,gt={data(){return{resource:"restaurant",environments:[],errors:{},newEnvironment:{name:"",tables_quantity:10}}},mounted(){this.getRestaurantEnvironments()},methods:{getRestaurantEnvironments(){this.$http.get(`/${this.resource}/configuration/get-envs`).then(({data:s})=>{this.environments=s.data})},enableEdit(s){s.is_editing=!0},clickCancelEnvironment(s){let e=this.environments.find(t=>t.id===s);e.name=e.original_name,e.is_editing=!1},changeEnvironment(s){this.$http.post(`/${this.resource}/configuration/update-envs`,s).then(({data:e})=>{this.$message.success(e.message),s=e.data}).catch(({response:e})=>{this.errors=e.data.errors||{}})},createEnvironment(){this.$http.post(`/${this.resource}/configuration/create-envs`,{name:this.newEnvironment.name,tables_quantity:this.newEnvironment.tables_quantity}).then(({data:s})=>{this.$message.success(s.message),this.getRestaurantEnvironments(),this.newEnvironment={name:"",tables_quantity:10}}).catch(({response:s})=>{this.errors=s.data.errors||{}})}}};var bt=function(){var e=this,t=e._self._c;return t("div",[t("h3",{staticClass:"mb-3"},[e._v("Entornos de Mesas")]),t("div",{staticClass:"row"},[e._l(e.environments,function(r,i){return t("div",{key:i,staticClass:"col-md-6 mb-4"},[t("div",{staticClass:"card-body bg-light m-0"},[t("div",{staticClass:"d-flex justify-content-between mb-2"},[t("h4",{staticClass:"text-dark"},[e._v("Ambiente: "),t("b",{staticClass:"mr-2"},[e._v(e._s(r.original_name))])]),r.can_edit?t("el-tooltip",{directives:[{name:"show",rawName:"v-show",value:!r.is_editing,expression:"!environment.is_editing"}],staticClass:"item",attrs:{content:"Editar Nombre de Ambiente",effect:"dark",placement:"top-start"}},[t("el-button",{staticClass:"second-buton btn btn-sm",on:{click:function(n){return e.enableEdit(r)}}},[t("i",{staticClass:"el-icon-edit"})])],1):e._e()],1),t("div",{directives:[{name:"show",rawName:"v-show",value:r.is_editing,expression:"environment.is_editing"}],staticClass:"row"},[t("div",{staticClass:"col-8 form-group",class:{"has-danger":e.errors.number}},[t("el-input",{attrs:{maxlength:30},model:{value:r.name,callback:function(n){e.$set(r,"name",n)},expression:"environment.name"}}),e.errors.number?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.number[0])}}):e._e()],1),t("div",{staticClass:"col-4"},[t("el-button",{staticClass:"btn btn-md mx-1",attrs:{type:"primary"},on:{click:function(n){return n.preventDefault(),e.changeEnvironment(r)}}},[t("i",{staticClass:"fa fa-check"})]),t("el-button",{staticClass:"btn btn-md",attrs:{type:"danger"},on:{click:function(n){return n.preventDefault(),e.clickCancelEnvironment(r.id)}}},[t("i",{staticClass:"el-icon-close"})])],1)]),t("label",{staticClass:"control-label"},[e._v(" Habilitar ambiente ")]),t("div",{staticClass:"form-group tables-restaurant",class:{"has-danger":e.errors.active}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No",disabled:!r.can_deactivate},on:{change:function(n){return e.changeEnvironment(r)}},model:{value:r.active,callback:function(n){e.$set(r,"active",n)},expression:"environment.active"}}),e.errors.active?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.active[0])}}):e._e(),t("br"),t("br"),!r.is_delivery&&!r.is_takeaway?[t("label",{staticClass:"control-label tables-quantity"},[e._v("Cantidad de mesas "),t("b",[e._v(e._s(r.tables_quantity))])]),t("el-slider",{attrs:{step:1,min:2,max:50,"show-stops":""},on:{change:function(n){return e.changeEnvironment(r)}},model:{value:r.tables_quantity,callback:function(n){e.$set(r,"tables_quantity",n)},expression:"environment.tables_quantity"}})]:e._e()],2)])])}),t("div",{staticClass:"col-md-6 mb-4"},[t("div",{staticClass:"card-body bg-light m-0"},[t("h4",{staticClass:"text-dark"},[e._v("Crear Nuevo Ambiente")]),t("div",{staticClass:"form-group"},[t("label",[e._v("Nombre del Ambiente")]),t("el-input",{attrs:{maxlength:30,placeholder:"Ingrese el nombre"},model:{value:e.newEnvironment.name,callback:function(r){e.$set(e.newEnvironment,"name",r)},expression:"newEnvironment.name"}})],1),t("label",{staticClass:"control-label tables-quantity"},[e._v("Cantidad de mesas "),t("b",[e._v(e._s(e.newEnvironment.tables_quantity))])]),t("el-slider",{attrs:{step:1,min:2,max:50,"show-stops":""},model:{value:e.newEnvironment.tables_quantity,callback:function(r){e.$set(e.newEnvironment,"tables_quantity",r)},expression:"newEnvironment.tables_quantity"}}),t("br"),t("el-button",{staticClass:"btn btn-primary",attrs:{disabled:!e.newEnvironment.name.trim()},on:{click:e.createEnvironment}},[t("i",{staticClass:"fa fa-plus"}),e._v(" Crear Ambiente ")])],1)])],2)])},vt=[],yt=E(gt,bt,vt,!1,null,null,null,null);const Ct=yt.exports,Pt="",wt="https://milanmario.com",K=O(wt,{reconnectionDelayMax:100,transports:["polling"],autoConnect:!1}),kt={mixins:[J,pe],components:{Notas:ht,UsersForm:_t,Environments:Ct},data(){return{resource:"restaurant",showDialog:!1,recordId:null,errors:{},form:{menu_pos:!0,menu_order:!0,menu_tables:!0,menu_bar:!0,menu_kitchen:!0,first_menu:"POS",tables_quantity:15},activeName:"first",command_modes:[{value:"print",title:"Solo impresora",description:"La comanda se imprime en cocina.",prints:!0},{value:"send",title:"Solo pantalla en cocina",description:"La comanda se muestra en pantalla, sin imprimir.",prints:!1},{value:"print_send",title:"Impresora y pantalla",description:"Se imprime y tambi\xE9n se muestra en pantalla.",prints:!0}],menu_list:[{id:1,description:"POS",name:"POS"},{id:2,description:"Mesas",name:"TABLES"},{id:3,description:"Pedidos",name:"ORDER"}],users:{},roles:{},form_role:{user_id:"",role_id:""},form_waiter:{name:null,last_name:null,id:null},waiters:[],info:{ruc:null,userEmail:null,socketServer:null},socket:null,permission_adm:["Todos los men\xFAs"],permission_caja:["POS","Mesas","Pedidos"],permission_mozo:["Mesas"],permission_kitbar:["Comandas"],form_delete_role:{user_id:""},environment_1:{name:"Ambiente 1",original_name:"Ambiente 1",enabled_edit:!1},environment_2:{name:"Ambiente 2",original_name:"Ambiente 2",enabled_edit:!1},environment_3:{name:"Ambiente 3",original_name:"Ambiente 3",enabled_edit:!1},environment_4:{name:"Ambiente 4",original_name:"Ambiente 4",enabled_edit:!1},printers:["No asignada"],registered_printers:[],form_assignment:{printer_name_comanda:null,printer_name_documents:null,printer_name_precuenta:null,printer_per_area_enabled:!1},preparation_areas:[],form_preparation_area:{id:null,name:"",printer:""},qzConnected:!1}},computed:{isFormRole:function(){return!(this.form_role.user_id!=""&&this.form_role.role_id!="")},command_mode:{get(){const{enabled_print_command:s,enabled_send_command:e,enabled_printsend_command:t}=this.form;return t||s&&e?"print_send":e?"send":s?"print":null},set(s){this.form.enabled_print_command=s==="print",this.form.enabled_send_command=s==="send",this.form.enabled_printsend_command=s==="print_send"}},commandModePrints(){return this.printerEnabled&&["print","print_send"].includes(this.command_mode)},printerEnabled(){return!!this.form.printer_enabled},commandModeError(){const s=["enabled_print_command","enabled_send_command","enabled_printsend_command"].find(e=>this.errors[e]);return s?this.errors[s][0]:null},canSaveArea(){const s=this.form_assignment.printer_per_area_enabled?this.form_preparation_area.printer:this.form_assignment.printer_name_comanda;return this.form_preparation_area.name.trim()!==""&&!!(s||"").trim()},areaPrinterModel:{get(){return this.form_assignment.printer_per_area_enabled?this.form_preparation_area.printer:this.form_assignment.printer_name_comanda},set(s){this.form_assignment.printer_per_area_enabled&&(this.form_preparation_area.printer=s)}}},created(){this.$eventHub.$on("reloadData",()=>{this.getUsers()}),this.getRecords(),this.getUsers(),this.getWaiters(),this.getEnvs(),this.getPreparationAreas(),this.loadPrinterAssignment()},mounted(){},methods:{isModeLocked(s){return s.prints&&!this.printerEnabled},async getRecords(){await this.$http.get(`/${this.resource}/configuration/record`).then(s=>{if(s.data!==""){this.form=s.data.data;const e=s.data.info;this.info.ruc=e.ruc,this.info.userEmail=e.userEmail,this.info.socketServer=e.socketServer,this.currentUserType=e.userType}}),this.$http.get(`/${this.resource}/get-roles`).then(s=>{s.data!==""&&(this.roles=s.data.data)}),this.sendCompany()},getUsers(){this.$http.get(`/${this.resource}/get-users`).then(s=>{s.data!==""&&(this.users=s.data.data)})},getWaiters(){this.$http.get(`/${this.resource}/waiter`).then(s=>{this.waiters=s.data.data})},getEnvs(){this.$http.get(`/${this.resource}/configuration/get-envs`).then(s=>{let e=s.data;e.success&&(this.environment_1=e.data.environment_1,this.environment_2=e.data.environment_2,this.environment_3=e.data.environment_3,this.environment_4=e.data.environment_4)})},submit(){console.log(this.form),this.$http.post(`/${this.resource}/configuration`,this.form).then(s=>{let e=s.data;e.success?(this.$message.success(e.message),this.resetTablensAndEnvClients()):this.$message.error(e.message),e!==void 0&&e.configuration!==void 0&&(this.form=e.configuration)}).catch(s=>{s.response.status===422?this.errors=s.response.data.errors:console.log(s)})},sendFormRole(){this.$http.post(`/${this.resource}/user/set-role`,this.form_role).then(s=>{let e=s.data;e.success?this.$message.success(e.message):this.$message.error(e.message)}).catch(s=>{s.response.status===422?this.errors=s.response.data.errors:console.log(s)}).then(()=>{this.getUsers();const s=this.roles.find(t=>t.id==this.form_role.role_id),e=this.users.find(t=>t.id==this.form_role.user_id);this.sendUserUpdate(e.email,s.code),this.form_role.user_id="",this.form_role.role_id=""})},initFormWaiter(){this.form_waiter={name:null,last_name:null,id:null}},sendFormWaiter(){this.$http.post(`/${this.resource}/waiter`,this.form_waiter).then(s=>{let e=s.data;e.success?this.$message.success(e.message):this.$message.error(e.message),this.getWaiters(),this.initFormWaiter()}).catch(s=>{s.response.status===422?this.errors=s.response.data.errors:console.log(s)}).then(()=>{})},clickDeleteWaiter(s){this.destroy(`/${this.resource}/waiter/${s}`).then(()=>this.getWaiters())},resetTablensAndEnvClients(){K.emit("reset-table-envs")},sendUserUpdate(s,e){const t={user_email:s,role_code:e};K.emit("data-user-profile",t)},sendCompany(){const s={ruc:this.info.ruc,user:this.info.userEmail};K.emit("data-company",s)},sendDeleteRole(s){this.form_delete_role.user_id=s,this.$http.post(`/${this.resource}/user/delete-role`,this.form_delete_role).then(e=>{let t=e.data;t.success?this.$message.success(t.message):this.$message.error(t.message)}).catch(e=>{e.response.status===422?this.errors=e.response.data.errors:console.log(e)}).then(()=>{this.getUsers(),this.form_delete_role.user_id=""})},clickCreateUser(s=null){this.recordId=s,this.showDialog=!0},clickEditEnvironment(s){const e=this[`environment_${s}`],t={id:s,name:e.name};this.$http.post(`/${this.resource}/configuration/update-envs`,t).then(r=>{const{data:i}=r;i.success?(e.original_name=e.name,e.enabled_edit=!1,this.$message.success(i.message)):this.handleUpdateError(e,i.message)}).catch(r=>this.handleUpdateCatch(e,r)).finally(()=>{e.enabled_edit=!1})},handleUpdateError(s,e){this.$message.error(e),s.name=s.original_name},handleUpdateCatch(s,e){s.name=s.original_name,s.enabled_edit=!1,e.response.status===422?this.errors=e.response.data.errors:console.error(e)},clickCancelEnvironment(s){this[`environment_${s}`].enabled_edit=!1,this[`environment_${s}`].name=this[`environment_${s}`].original_name},onTabClick(s){s.name==="six"&&this.printers.length<=1&&this.loadPrintersFromDB()},async loadPrintersFromDB(){try{const{data:s}=await this.$http.get(`/${this.resource}/printers/`);s.success&&(this.registered_printers=s.data,this.printers=["No asignada",...s.data.map(e=>e.name)])}catch(s){console.error("Error al cargar impresoras desde BD:",s),this.printers=["No asignada"],this.registered_printers=[]}},async loadPrinterAssignment(){try{const{data:s}=await this.$http.get(`/${this.resource}/printers/config`);s.success&&(this.form_assignment.printer_name_comanda=s.data.printer_name_comanda,this.form_assignment.printer_name_documents=s.data.printer_name_documents,this.form_assignment.printer_name_precuenta=s.data.printer_name_precuenta,this.form_assignment.printer_per_area_enabled=s.data.printer_per_area_enabled||!1,this.registered_printers=s.data.printers||[])}catch(s){console.error("Error al cargar configuraci\xF3n de impresi\xF3n:",s)}},async saveAssignment(){try{(await this.$http.post(`/${this.resource}/printers/config`,{printer_name_comanda:this.form_assignment.printer_name_comanda,printer_name_documents:this.form_assignment.printer_name_documents,printer_name_precuenta:this.form_assignment.printer_name_precuenta})).data.success&&this.$message.success("Asignaci\xF3n de impresoras actualizada.")}catch(s){this.$message.error("Error al guardar la asignaci\xF3n de impresoras."),console.error(s)}},async savePrinterPerArea(){try{(await this.$http.post(`/${this.resource}/printers/config`,{printer_per_area_enabled:this.form_assignment.printer_per_area_enabled})).data.success&&this.$message.success("Configuraci\xF3n actualizada.")}catch(s){this.$message.error("Error al guardar la configuraci\xF3n."),console.error(s)}},async getPreparationAreas(){try{const s=await this.$http.get(`/${this.resource}/preparation-areas`);s.data.success&&(this.preparation_areas=s.data.data)}catch(s){console.error("Error al cargar \xE1reas:",s)}},async savePreparationArea(){try{const s=this.form_preparation_area.id?`/${this.resource}/preparation-areas/${this.form_preparation_area.id}`:`/${this.resource}/preparation-areas`,e=this.form_preparation_area.id?"put":"post",t=this.form_assignment.printer_per_area_enabled?this.form_preparation_area.printer:this.form_assignment.printer_name_comanda,r=await this.$http[e](s,{name:this.form_preparation_area.name,printer:t});r.data.success&&(this.$message.success(r.data.message),this.getPreparationAreas(),this.resetPreparationAreaForm())}catch(s){this.$message.error("Error al guardar \xE1rea de preparaci\xF3n"),console.error(s)}},editArea(s){this.form_preparation_area={id:s.id,name:s.name,printer:s.printer}},cancelEditArea(){this.resetPreparationAreaForm()},async deleteArea(s){try{await this.$confirm("\xBFEst\xE1 seguro de eliminar esta \xE1rea de preparaci\xF3n?","Confirmar",{confirmButtonText:"S\xED, eliminar",cancelButtonText:"Cancelar",type:"warning"});const e=await this.$http.delete(`/${this.resource}/preparation-areas/${s}`);e.data.success&&(this.$message.success(e.data.message),this.getPreparationAreas())}catch(e){e!=="cancel"&&(this.$message.error("Error al eliminar \xE1rea"),console.error(e))}},resetPreparationAreaForm(){this.form_preparation_area={id:null,name:"",printer:""}}}};var Et=function(){var e=this,t=e._self._c;return t("div",[e._m(0),[t("form",{attrs:{autocomplete:"off"}},[t("el-tabs",{staticClass:"rounded",attrs:{type:"border-card"},on:{"tab-click":e.onTabClick},model:{value:e.activeName,callback:function(r){e.activeName=r},expression:"activeName"}},[t("el-tab-pane",{staticClass:"mb-3",attrs:{name:"first"}},[t("span",{attrs:{slot:"label"},slot:"label"},[e._v("Ambientes")]),t("Environments")],1),t("el-tab-pane",{staticClass:"mb-3",attrs:{name:"second"}},[t("span",{attrs:{slot:"label"},slot:"label"},[e._v("Usuarios")]),t("div",{staticClass:"row d-flex align-items-end"},[t("div",{staticClass:"col-sm-4 col-md-4 mt-4"},[t("el-button",{attrs:{type:"primary"},on:{click:function(r){return e.clickCreateUser()}}},[e._v("Nuevo Usuario ")])],1)]),t("div",{staticClass:"row mt-2"},[t("div",{staticClass:"col-sm-12"},[t("div",{staticClass:"table-responsive"},[t("table",{staticClass:"table"},[t("thead",[t("tr",[t("th",[e._v("Usuario")]),t("th",[e._v("Correo")]),t("th",[e._v("Rol")]),t("th",{staticClass:"text-end"},[e._v("Accesos")])])]),t("tbody",e._l(e.users,function(r){return t("tr",{key:r.id},[t("td",[e._v(e._s(r.name))]),t("td",[e._v(e._s(r.email))]),t("td",[e._v(e._s(r.restaurant_role_name))]),t("td",{staticClass:"text-end"},[r.restaurant_role_code=="ADM"?e._l(e.permission_adm,function(i,n){return t("el-tag",{key:n+"ADM",attrs:{type:"primary"}},[e._v(e._s(i))])}):r.restaurant_role_code=="CAJA"?e._l(e.permission_caja,function(i,n){return t("el-tag",{key:n+"CAJA",attrs:{type:"primary"}},[e._v(e._s(i))])}):r.restaurant_role_code=="KITBAR"?e._l(e.permission_kitbar,function(i,n){return t("el-tag",{key:n+"KITBAR",attrs:{type:"primary"}},[e._v(e._s(i))])}):r.restaurant_role_code=="MOZO"?e._l(e.permission_mozo,function(i,n){return t("el-tag",{key:n+"MOZO",attrs:{type:"primary"}},[e._v(e._s(i)+" "),t("el-tooltip",{staticClass:"item",attrs:{content:"Para habilitar acceso a Comandas y POS, ingresar a Configuraci\xF3n/Restaurante  Configuraci\xF3n adicional",effect:"dark",placement:"top-start"}},[t("i",{staticClass:"fa fa-info-circle"})])],1)}):e._e(),[t("el-tag",{staticStyle:{cursor:"pointer"},attrs:{type:"warning"},on:{click:function(i){return e.clickCreateUser(r.id)}}},[e._v("Editar "),t("el-tooltip",{staticClass:"item",attrs:{content:"Editar usuario",effect:"dark",placement:"top-start"}},[t("i",{staticClass:"fa fa-info-circle"})])],1)]],2)])}),0)])])])])]),t("el-tab-pane",{staticClass:"mb-3",attrs:{name:"four"}},[t("span",{attrs:{slot:"label"},slot:"label"},[e._v("Notas r\xE1pidas")]),t("Notas")],1),t("el-tab-pane",{staticClass:"mb-3",attrs:{name:"five"}},[t("span",{attrs:{slot:"label"},slot:"label"},[e._v("Configuraci\xF3n adicional")]),t("div",{staticClass:"col-md-12"},[t("div",{staticClass:"row mt-3"},[t("div",{staticClass:"col-md-12"},[t("h5",[t("b",[e._v("Habilitar botones en Comanda:")])]),t("span",[e._v("Seg\xFAn el flujo de su restaurante, usted puede habilitar solo la impresi\xF3n de comandas o enviar directo a cocina (mostrar en pantalla) sin la necesidad de imprimirlo, o tambi\xE9n puede hacer ambos.")])]),t("div",{staticClass:"col-md-12 mt-3"},[t("div",{staticClass:"form-group",class:{"has-danger":e.commandModeError}},[t("div",{staticClass:"choice-cards",attrs:{role:"radiogroup"}},e._l(e.command_modes,function(r){return t("el-tooltip",{key:r.value,attrs:{disabled:!e.isModeLocked(r),content:"Debe activar BuhoPrinter para poder seleccionar esta opci\xF3n (Configuraci\xF3n \u203A Avanzado \u203A pesta\xF1a BuhoPrinter).",effect:"dark",placement:"top"}},[t("div",{staticClass:"choice-card radio-custom",class:{"is-active":e.command_mode===r.value,"is-disabled":e.isModeLocked(r)}},[t("input",{directives:[{name:"model",rawName:"v-model",value:e.command_mode,expression:"command_mode"}],attrs:{id:`command_mode_${r.value}`,disabled:e.isModeLocked(r),name:"command_mode",type:"radio"},domProps:{value:r.value,checked:e._q(e.command_mode,r.value)},on:{change:[function(i){e.command_mode=r.value},e.submit]}}),t("label",{attrs:{for:`command_mode_${r.value}`}},[t("span",{staticClass:"choice-card__title"},[e._v(e._s(r.title))]),t("small",{staticClass:"choice-card__description text-muted"},[e._v(e._s(r.description))])])])])}),1),e.commandModeError?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.commandModeError)}}):e._e()])]),e.commandModePrints?t("div",{staticClass:"col-md-4"},[t("label",{staticClass:"control-label"},[e._v(" Imprimir comandas por grupo ")]),t("div",{staticClass:"form-group",class:{"has-danger":e.errors.enabled_print_group_commands}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:e.submit},model:{value:e.form.enabled_print_group_commands,callback:function(r){e.$set(e.form,"enabled_print_group_commands",r)},expression:"form.enabled_print_group_commands"}}),e.errors.enabled_print_group_commands?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.enabled_print_group_commands[0])}}):e._e()],1)]):e._e()])]),t("div",{staticClass:"col-md-12"},[t("div",{staticClass:"row mt-3"},[t("div",{staticClass:"col-md-12"},[t("h5",[t("b",[e._v("Permisos adicionales para mozos:")])]),t("span",[e._v("Por defecto, los mozos solo tienen acceso \xFAnicamente a las mesas para tomar pedidos e imprimir la pre-cuenta. Desde aqu\xED, usted puede habilitar el acceso a comanda y a POS.")])]),t("div",{staticClass:"col-md-4"},[t("label",{staticClass:"control-label"},[e._v(" Habilitar comanda ")]),t("div",{staticClass:"form-group",class:{"has-danger":e.errors.enabled_command_waiter}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:e.submit},model:{value:e.form.enabled_command_waiter,callback:function(r){e.$set(e.form,"enabled_command_waiter",r)},expression:"form.enabled_command_waiter"}}),e.errors.enabled_command_waiter?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.enabled_command_waiter[0])}}):e._e()],1)]),t("div",{staticClass:"col-md-4"},[t("label",{staticClass:"control-label"},[e._v(" Habilitar POS ")]),t("div",{staticClass:"form-group",class:{"has-danger":e.errors.enabled_pos_waiter}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:e.submit},model:{value:e.form.enabled_pos_waiter,callback:function(r){e.$set(e.form,"enabled_pos_waiter",r)},expression:"form.enabled_pos_waiter"}}),e.errors.enabled_pos_waiter?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.enabled_pos_waiter[0])}}):e._e()],1)]),t("div",{staticClass:"col-md-4"},[t("label",{staticClass:"control-label"},[e._v(" Habilitar cerrar mesa ")]),t("div",{staticClass:"form-group",class:{"has-danger":e.errors.enabled_close_table_mozo}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:e.submit},model:{value:e.form.enabled_close_table_mozo,callback:function(r){e.$set(e.form,"enabled_close_table_mozo",r)},expression:"form.enabled_close_table_mozo"}}),e.errors.enabled_close_table_mozo?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.enabled_close_table_mozo[0])}}):e._e()],1)])])]),t("div",{staticClass:"col-md-12"},[t("div",{staticClass:"row mt-3"},[t("div",{staticClass:"col-md-12"},[t("h5",[t("b",[e._v("Permisos adicionales para cajero:")])]),t("span",[e._v("Por defecto, el cajero tiene habilitado el cerrar mesas, pero puede deshabilitarlo.")])]),t("div",{staticClass:"col-md-4"},[t("label",{staticClass:"control-label"},[e._v(" Habilitar cerrar mesa ")]),t("div",{staticClass:"form-group",class:{"has-danger":e.errors.enabled_close_table}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:e.submit},model:{value:e.form.enabled_close_table,callback:function(r){e.$set(e.form,"enabled_close_table",r)},expression:"form.enabled_close_table"}}),e.errors.enabled_close_table?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.enabled_close_table[0])}}):e._e()],1)])])]),t("div",{staticClass:"col-md-12"},[t("div",{staticClass:"row mt-3"},[t("div",{staticClass:"col-md-12"},[t("h5",[t("b",[e._v("Otros permisos generales:")])]),t("span")]),t("div",{staticClass:"col-md-4"},[t("label",{staticClass:"control-label"},[e._v(" Imprimir el comprobante del facturador en lugar de la plantilla de mozo ")]),t("div",{staticClass:"form-group",class:{"has-danger":e.errors.replace_template_mozo}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:e.submit},model:{value:e.form.replace_template_mozo,callback:function(r){e.$set(e.form,"replace_template_mozo",r)},expression:"form.replace_template_mozo"}}),e.errors.replace_template_mozo?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.replace_template_mozo[0])}}):e._e()],1)])])])]),t("el-tab-pane",{staticClass:"mb-3",attrs:{name:"seven"}},[t("span",{attrs:{slot:"label"},slot:"label"},[e._v("Impresi\xF3n")]),t("div",{staticClass:"row mb-3"},[t("div",{staticClass:"col-md-12"},[t("h5",[t("b",[e._v("Asignaci\xF3n de impresoras:")])]),t("span",{staticClass:"text-muted"},[e._v("Selecciona qu\xE9 impresora se usar\xE1 para cada tipo de salida.")])])]),t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-4"},[t("div",{staticClass:"form-group"},[t("label",{staticClass:"control-label"},[e._v(" Impresora - Comanda "),t("el-tooltip",{attrs:{content:"Impresora donde se imprimir\xE1n las comandas enviadas a los mozos",effect:"dark",placement:"top"}},[t("i",{staticClass:"fa fa-info-circle text-muted ml-1"})])],1),t("el-select",{staticClass:"w-100",attrs:{clearable:"",placeholder:"Seleccionar impresora"},on:{change:e.saveAssignment},model:{value:e.form_assignment.printer_name_comanda,callback:function(r){e.$set(e.form_assignment,"printer_name_comanda",r)},expression:"form_assignment.printer_name_comanda"}},e._l(e.registered_printers,function(r){return t("el-option",{key:r.name,attrs:{label:r.name+(r.is_default?" (predeterminada)":""),value:r.name}})}),1),t("p",{staticClass:"text-muted mt-2",staticStyle:{"text-align":"justify","font-size":"0.5em"}},[e._v(" Si el producto no tiene un \xE1rea de preparaci\xF3n asignada, se imprimir\xE1 autom\xE1ticamente en la impresora seleccionada. ")])],1)]),t("div",{staticClass:"col-md-4"},[t("div",{staticClass:"form-group"},[t("label",{staticClass:"control-label"},[e._v(" Impresora - Documents "),t("el-tooltip",{attrs:{content:"Impresora asignada para impresi\xF3n de documentos",effect:"dark",placement:"top"}},[t("i",{staticClass:"fa fa-info-circle text-muted ml-1"})])],1),t("el-select",{staticClass:"w-100",attrs:{clearable:"",placeholder:"Seleccionar impresora"},on:{change:e.saveAssignment},model:{value:e.form_assignment.printer_name_documents,callback:function(r){e.$set(e.form_assignment,"printer_name_documents",r)},expression:"form_assignment.printer_name_documents"}},e._l(e.registered_printers,function(r){return t("el-option",{key:r.name,attrs:{label:r.name+(r.is_default?" (predeterminada)":""),value:r.name}})}),1)],1)]),t("div",{staticClass:"col-md-4"},[t("div",{staticClass:"form-group"},[t("label",{staticClass:"control-label"},[e._v(" Impresora - Precuenta "),t("el-tooltip",{attrs:{content:"Impresora donde se imprimir\xE1 la pre-cuenta para el cliente",effect:"dark",placement:"top"}},[t("i",{staticClass:"fa fa-info-circle text-muted ml-1"})])],1),t("el-select",{staticClass:"w-100",attrs:{clearable:"",placeholder:"Seleccionar impresora"},on:{change:e.saveAssignment},model:{value:e.form_assignment.printer_name_precuenta,callback:function(r){e.$set(e.form_assignment,"printer_name_precuenta",r)},expression:"form_assignment.printer_name_precuenta"}},e._l(e.registered_printers,function(r){return t("el-option",{key:r.name,attrs:{label:r.name+(r.is_default?" (predeterminada)":""),value:r.name}})}),1)],1)])]),t("div",{staticClass:"row"},[t("div",{staticClass:"col-md-4"},[t("label",{staticClass:"control-label"},[e._v(" Habilitar servicio central de impresi\xF3n ")]),t("div",{staticClass:"form-group",class:{"has-danger":e.errors.enabled_server_print}},[t("el-switch",{attrs:{"active-text":"Si","inactive-text":"No"},on:{change:e.submit},model:{value:e.form.enabled_server_print,callback:function(r){e.$set(e.form,"enabled_server_print",r)},expression:"form.enabled_server_print"}}),e.errors.enabled_server_print?t("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.enabled_server_print[0])}}):e._e()],1)])])]),t("el-tab-pane",{staticClass:"mb-3",attrs:{name:"six"}},[t("span",{attrs:{slot:"label"},slot:"label"},[e._v("\xC1reas de preparaci\xF3n")]),t("div",{staticClass:"row mt-3"},[t("div",{staticClass:"col-md-12"},[t("h5",[t("b",[e._v("\xC1reas de preparaci\xF3n:")])]),t("span",{staticClass:"text-muted"},[e._v(" Por defecto, todas las \xE1reas utilizar\xE1n la impresora configurada en \u201CImpresora - Comanda\u201D."),t("br"),e._v(" Si deseas asignar una impresora diferente para cada \xE1rea, activa la opci\xF3n a continuaci\xF3n. ")])])]),t("div",{staticClass:"row mt-2"},[t("div",{staticClass:"col-md-12 d-flex align-items-center"},[t("el-switch",{attrs:{"active-text":"Permitir una impresora distinta por \xE1rea"},on:{change:e.savePrinterPerArea},model:{value:e.form_assignment.printer_per_area_enabled,callback:function(r){e.$set(e.form_assignment,"printer_per_area_enabled",r)},expression:"form_assignment.printer_per_area_enabled"}}),t("el-tooltip",{attrs:{content:"Cuando est\xE1 activo, podr\xE1s escoger una impresora espec\xEDfica para cada \xE1rea. Si est\xE1 inactivo, todas las \xE1reas comparten la impresora de comanda.",effect:"dark",placement:"top"}},[t("i",{staticClass:"fa fa-info-circle text-muted ml-2"})])],1)]),t("div",{staticClass:"row mt-3"},[t("div",{staticClass:"col-md-4"},[t("label",{staticClass:"control-label"},[e._v(" Impresora "),e.form_assignment.printer_per_area_enabled?e._e():t("el-tooltip",{attrs:{content:"Se usa la misma impresora seleccionada en 'Impresora - Comanda'. Activa el toggle de arriba para escoger una distinta.",effect:"dark",placement:"top"}},[t("i",{staticClass:"fa fa-info-circle text-muted ml-1"})])],1),t("el-select",{staticStyle:{width:"100%"},attrs:{placeholder:e.form_assignment.printer_per_area_enabled?"Seleccionar impresora":"Selecciona primero 'Impresora - Comanda'",disabled:!e.form_assignment.printer_per_area_enabled,filterable:""},model:{value:e.areaPrinterModel,callback:function(r){e.areaPrinterModel=r},expression:"areaPrinterModel"}},e._l(e.registered_printers,function(r){return t("el-option",{key:r.name,attrs:{label:r.name+(r.is_default?" (predeterminada)":""),value:r.name}})}),1)],1),t("div",{staticClass:"col-md-4"},[t("label",{staticClass:"control-label"},[e._v("Nombre del \xE1rea")]),t("el-input",{attrs:{placeholder:"Ej: Cocina, Bar, Parrilla"},model:{value:e.form_preparation_area.name,callback:function(r){e.$set(e.form_preparation_area,"name",r)},expression:"form_preparation_area.name"}})],1),t("div",{staticClass:"col-md-4 d-flex align-items-end"},[t("el-button",{staticClass:"mx-1",attrs:{type:"primary",disabled:!e.canSaveArea},on:{click:e.savePreparationArea}},[e._v(" "+e._s(e.form_preparation_area.id?"Actualizar":"Guardar")+" ")]),e.form_preparation_area.id?t("el-button",{staticClass:"second-buton",on:{click:e.cancelEditArea}},[e._v(" Cancelar ")]):e._e()],1)]),e.preparation_areas.length>0?t("div",{staticClass:"row mt-4"},[t("div",{staticClass:"col-md-12"},[t("div",{staticClass:"table-responsive"},[t("table",{staticClass:"table"},[t("thead",[t("tr",[t("th",[e._v("Nombre de \xC1rea")]),t("th",[e._v("Impresora")]),t("th",{staticClass:"text-end"},[e._v("Acciones")])])]),t("tbody",e._l(e.preparation_areas,function(r){return t("tr",{key:r.id},[t("td",[e._v(e._s(r.name))]),t("td",[e._v(e._s(r.printer))]),t("td",{staticClass:"text-end"},[t("button",{staticClass:"btn btn-xs btn-info btn-shad",attrs:{type:"button",title:"Editar"},on:{click:function(i){return e.editArea(r)}}},[t("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[t("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),t("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),t("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"}}),t("path",{attrs:{d:"M16 5l3 3"}})])]),t("button",{staticClass:"btn btn-xs btn-danger btn-shad ms-1",attrs:{type:"button",title:"Eliminar"},on:{click:function(i){return e.deleteArea(r.id)}}},[t("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[t("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),t("path",{attrs:{d:"M4 7l16 0"}}),t("path",{attrs:{d:"M10 11l0 6"}}),t("path",{attrs:{d:"M14 11l0 6"}}),t("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),t("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})])])])])}),0)])])])]):e._e()])],1)],1)],t("users-form",{attrs:{showDialog:e.showDialog,recordId:e.recordId},on:{"update:showDialog":function(r){e.showDialog=r},"update:show-dialog":function(r){e.showDialog=r}}})],2)},xt=[function(){var s=this,e=s._self._c;return e("div",{staticClass:"page-header pe-0"},[e("h2",[e("a",{attrs:{href:"#"}},[e("i",{staticClass:"fas fa-cogs"})])]),e("ol",{staticClass:"breadcrumbs"},[e("li",{staticClass:"active"},[e("span",[s._v("Configuraci\xF3n")])]),e("li",[e("span",{staticClass:"text-muted"},[s._v("Restaurante")])])])])}],At=E(kt,Et,xt,!1,null,null,null,null);const St=At.exports;export{St as default};
+import { d as deletable } from "./deletable-6ac5d5f2.js";
+import { b as buhoprinter } from "./buhoprinter-2113fb80.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const PACKET_TYPES = /* @__PURE__ */ Object.create(null);
+PACKET_TYPES["open"] = "0";
+PACKET_TYPES["close"] = "1";
+PACKET_TYPES["ping"] = "2";
+PACKET_TYPES["pong"] = "3";
+PACKET_TYPES["message"] = "4";
+PACKET_TYPES["upgrade"] = "5";
+PACKET_TYPES["noop"] = "6";
+const PACKET_TYPES_REVERSE = /* @__PURE__ */ Object.create(null);
+Object.keys(PACKET_TYPES).forEach((key) => {
+  PACKET_TYPES_REVERSE[PACKET_TYPES[key]] = key;
+});
+const ERROR_PACKET = { type: "error", data: "parser error" };
+const withNativeBlob$1 = typeof Blob === "function" || typeof Blob !== "undefined" && Object.prototype.toString.call(Blob) === "[object BlobConstructor]";
+const withNativeArrayBuffer$2 = typeof ArrayBuffer === "function";
+const isView$1 = (obj) => {
+  return typeof ArrayBuffer.isView === "function" ? ArrayBuffer.isView(obj) : obj && obj.buffer instanceof ArrayBuffer;
+};
+const encodePacket = ({ type, data }, supportsBinary, callback) => {
+  if (withNativeBlob$1 && data instanceof Blob) {
+    if (supportsBinary) {
+      return callback(data);
+    } else {
+      return encodeBlobAsBase64(data, callback);
+    }
+  } else if (withNativeArrayBuffer$2 && (data instanceof ArrayBuffer || isView$1(data))) {
+    if (supportsBinary) {
+      return callback(data);
+    } else {
+      return encodeBlobAsBase64(new Blob([data]), callback);
+    }
+  }
+  return callback(PACKET_TYPES[type] + (data || ""));
+};
+const encodeBlobAsBase64 = (data, callback) => {
+  const fileReader = new FileReader();
+  fileReader.onload = function() {
+    const content = fileReader.result.split(",")[1];
+    callback("b" + (content || ""));
+  };
+  return fileReader.readAsDataURL(data);
+};
+function toArray(data) {
+  if (data instanceof Uint8Array) {
+    return data;
+  } else if (data instanceof ArrayBuffer) {
+    return new Uint8Array(data);
+  } else {
+    return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  }
+}
+let TEXT_ENCODER;
+function encodePacketToBinary(packet, callback) {
+  if (withNativeBlob$1 && packet.data instanceof Blob) {
+    return packet.data.arrayBuffer().then(toArray).then(callback);
+  } else if (withNativeArrayBuffer$2 && (packet.data instanceof ArrayBuffer || isView$1(packet.data))) {
+    return callback(toArray(packet.data));
+  }
+  encodePacket(packet, false, (encoded) => {
+    if (!TEXT_ENCODER) {
+      TEXT_ENCODER = new TextEncoder();
+    }
+    callback(TEXT_ENCODER.encode(encoded));
+  });
+}
+const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const lookup$1 = typeof Uint8Array === "undefined" ? [] : new Uint8Array(256);
+for (let i = 0; i < chars.length; i++) {
+  lookup$1[chars.charCodeAt(i)] = i;
+}
+const decode$1 = (base64) => {
+  let bufferLength = base64.length * 0.75, len = base64.length, i, p = 0, encoded1, encoded2, encoded3, encoded4;
+  if (base64[base64.length - 1] === "=") {
+    bufferLength--;
+    if (base64[base64.length - 2] === "=") {
+      bufferLength--;
+    }
+  }
+  const arraybuffer = new ArrayBuffer(bufferLength), bytes = new Uint8Array(arraybuffer);
+  for (i = 0; i < len; i += 4) {
+    encoded1 = lookup$1[base64.charCodeAt(i)];
+    encoded2 = lookup$1[base64.charCodeAt(i + 1)];
+    encoded3 = lookup$1[base64.charCodeAt(i + 2)];
+    encoded4 = lookup$1[base64.charCodeAt(i + 3)];
+    bytes[p++] = encoded1 << 2 | encoded2 >> 4;
+    bytes[p++] = (encoded2 & 15) << 4 | encoded3 >> 2;
+    bytes[p++] = (encoded3 & 3) << 6 | encoded4 & 63;
+  }
+  return arraybuffer;
+};
+const withNativeArrayBuffer$1 = typeof ArrayBuffer === "function";
+const decodePacket = (encodedPacket, binaryType) => {
+  if (typeof encodedPacket !== "string") {
+    return {
+      type: "message",
+      data: mapBinary(encodedPacket, binaryType)
+    };
+  }
+  const type = encodedPacket.charAt(0);
+  if (type === "b") {
+    return {
+      type: "message",
+      data: decodeBase64Packet(encodedPacket.substring(1), binaryType)
+    };
+  }
+  const packetType = PACKET_TYPES_REVERSE[type];
+  if (!packetType) {
+    return ERROR_PACKET;
+  }
+  return encodedPacket.length > 1 ? {
+    type: PACKET_TYPES_REVERSE[type],
+    data: encodedPacket.substring(1)
+  } : {
+    type: PACKET_TYPES_REVERSE[type]
+  };
+};
+const decodeBase64Packet = (data, binaryType) => {
+  if (withNativeArrayBuffer$1) {
+    const decoded = decode$1(data);
+    return mapBinary(decoded, binaryType);
+  } else {
+    return { base64: true, data };
+  }
+};
+const mapBinary = (data, binaryType) => {
+  switch (binaryType) {
+    case "blob":
+      if (data instanceof Blob) {
+        return data;
+      } else {
+        return new Blob([data]);
+      }
+    case "arraybuffer":
+    default:
+      if (data instanceof ArrayBuffer) {
+        return data;
+      } else {
+        return data.buffer;
+      }
+  }
+};
+const SEPARATOR = String.fromCharCode(30);
+const encodePayload = (packets, callback) => {
+  const length = packets.length;
+  const encodedPackets = new Array(length);
+  let count = 0;
+  packets.forEach((packet, i) => {
+    encodePacket(packet, false, (encodedPacket) => {
+      encodedPackets[i] = encodedPacket;
+      if (++count === length) {
+        callback(encodedPackets.join(SEPARATOR));
+      }
+    });
+  });
+};
+const decodePayload = (encodedPayload, binaryType) => {
+  const encodedPackets = encodedPayload.split(SEPARATOR);
+  const packets = [];
+  for (let i = 0; i < encodedPackets.length; i++) {
+    const decodedPacket = decodePacket(encodedPackets[i], binaryType);
+    packets.push(decodedPacket);
+    if (decodedPacket.type === "error") {
+      break;
+    }
+  }
+  return packets;
+};
+function createPacketEncoderStream() {
+  return new TransformStream({
+    transform(packet, controller) {
+      encodePacketToBinary(packet, (encodedPacket) => {
+        const payloadLength = encodedPacket.length;
+        let header;
+        if (payloadLength < 126) {
+          header = new Uint8Array(1);
+          new DataView(header.buffer).setUint8(0, payloadLength);
+        } else if (payloadLength < 65536) {
+          header = new Uint8Array(3);
+          const view = new DataView(header.buffer);
+          view.setUint8(0, 126);
+          view.setUint16(1, payloadLength);
+        } else {
+          header = new Uint8Array(9);
+          const view = new DataView(header.buffer);
+          view.setUint8(0, 127);
+          view.setBigUint64(1, BigInt(payloadLength));
+        }
+        if (packet.data && typeof packet.data !== "string") {
+          header[0] |= 128;
+        }
+        controller.enqueue(header);
+        controller.enqueue(encodedPacket);
+      });
+    }
+  });
+}
+let TEXT_DECODER;
+function totalLength(chunks) {
+  return chunks.reduce((acc, chunk) => acc + chunk.length, 0);
+}
+function concatChunks(chunks, size) {
+  if (chunks[0].length === size) {
+    return chunks.shift();
+  }
+  const buffer = new Uint8Array(size);
+  let j = 0;
+  for (let i = 0; i < size; i++) {
+    buffer[i] = chunks[0][j++];
+    if (j === chunks[0].length) {
+      chunks.shift();
+      j = 0;
+    }
+  }
+  if (chunks.length && j < chunks[0].length) {
+    chunks[0] = chunks[0].slice(j);
+  }
+  return buffer;
+}
+function createPacketDecoderStream(maxPayload, binaryType) {
+  if (!TEXT_DECODER) {
+    TEXT_DECODER = new TextDecoder();
+  }
+  const chunks = [];
+  let state = 0;
+  let expectedLength = -1;
+  let isBinary2 = false;
+  return new TransformStream({
+    transform(chunk, controller) {
+      chunks.push(chunk);
+      while (true) {
+        if (state === 0) {
+          if (totalLength(chunks) < 1) {
+            break;
+          }
+          const header = concatChunks(chunks, 1);
+          isBinary2 = (header[0] & 128) === 128;
+          expectedLength = header[0] & 127;
+          if (expectedLength < 126) {
+            state = 3;
+          } else if (expectedLength === 126) {
+            state = 1;
+          } else {
+            state = 2;
+          }
+        } else if (state === 1) {
+          if (totalLength(chunks) < 2) {
+            break;
+          }
+          const headerArray = concatChunks(chunks, 2);
+          expectedLength = new DataView(headerArray.buffer, headerArray.byteOffset, headerArray.length).getUint16(0);
+          state = 3;
+        } else if (state === 2) {
+          if (totalLength(chunks) < 8) {
+            break;
+          }
+          const headerArray = concatChunks(chunks, 8);
+          const view = new DataView(headerArray.buffer, headerArray.byteOffset, headerArray.length);
+          const n = view.getUint32(0);
+          if (n > Math.pow(2, 53 - 32) - 1) {
+            controller.enqueue(ERROR_PACKET);
+            break;
+          }
+          expectedLength = n * Math.pow(2, 32) + view.getUint32(4);
+          state = 3;
+        } else {
+          if (totalLength(chunks) < expectedLength) {
+            break;
+          }
+          const data = concatChunks(chunks, expectedLength);
+          controller.enqueue(decodePacket(isBinary2 ? data : TEXT_DECODER.decode(data), binaryType));
+          state = 0;
+        }
+        if (expectedLength === 0 || expectedLength > maxPayload) {
+          controller.enqueue(ERROR_PACKET);
+          break;
+        }
+      }
+    }
+  });
+}
+const protocol$1 = 4;
+function Emitter(obj) {
+  if (obj)
+    return mixin(obj);
+}
+function mixin(obj) {
+  for (var key in Emitter.prototype) {
+    obj[key] = Emitter.prototype[key];
+  }
+  return obj;
+}
+Emitter.prototype.on = Emitter.prototype.addEventListener = function(event, fn) {
+  this._callbacks = this._callbacks || {};
+  (this._callbacks["$" + event] = this._callbacks["$" + event] || []).push(fn);
+  return this;
+};
+Emitter.prototype.once = function(event, fn) {
+  function on2() {
+    this.off(event, on2);
+    fn.apply(this, arguments);
+  }
+  on2.fn = fn;
+  this.on(event, on2);
+  return this;
+};
+Emitter.prototype.off = Emitter.prototype.removeListener = Emitter.prototype.removeAllListeners = Emitter.prototype.removeEventListener = function(event, fn) {
+  this._callbacks = this._callbacks || {};
+  if (0 == arguments.length) {
+    this._callbacks = {};
+    return this;
+  }
+  var callbacks = this._callbacks["$" + event];
+  if (!callbacks)
+    return this;
+  if (1 == arguments.length) {
+    delete this._callbacks["$" + event];
+    return this;
+  }
+  var cb;
+  for (var i = 0; i < callbacks.length; i++) {
+    cb = callbacks[i];
+    if (cb === fn || cb.fn === fn) {
+      callbacks.splice(i, 1);
+      break;
+    }
+  }
+  if (callbacks.length === 0) {
+    delete this._callbacks["$" + event];
+  }
+  return this;
+};
+Emitter.prototype.emit = function(event) {
+  this._callbacks = this._callbacks || {};
+  var args = new Array(arguments.length - 1), callbacks = this._callbacks["$" + event];
+  for (var i = 1; i < arguments.length; i++) {
+    args[i - 1] = arguments[i];
+  }
+  if (callbacks) {
+    callbacks = callbacks.slice(0);
+    for (var i = 0, len = callbacks.length; i < len; ++i) {
+      callbacks[i].apply(this, args);
+    }
+  }
+  return this;
+};
+Emitter.prototype.emitReserved = Emitter.prototype.emit;
+Emitter.prototype.listeners = function(event) {
+  this._callbacks = this._callbacks || {};
+  return this._callbacks["$" + event] || [];
+};
+Emitter.prototype.hasListeners = function(event) {
+  return !!this.listeners(event).length;
+};
+const nextTick = (() => {
+  const isPromiseAvailable = typeof Promise === "function" && typeof Promise.resolve === "function";
+  if (isPromiseAvailable) {
+    return (cb) => Promise.resolve().then(cb);
+  } else {
+    return (cb, setTimeoutFn) => setTimeoutFn(cb, 0);
+  }
+})();
+const globalThisShim = (() => {
+  if (typeof self !== "undefined") {
+    return self;
+  } else if (typeof window !== "undefined") {
+    return window;
+  } else {
+    return Function("return this")();
+  }
+})();
+const defaultBinaryType = "arraybuffer";
+function createCookieJar() {
+}
+function pick(obj, ...attr) {
+  return attr.reduce((acc, k) => {
+    if (obj.hasOwnProperty(k)) {
+      acc[k] = obj[k];
+    }
+    return acc;
+  }, {});
+}
+const NATIVE_SET_TIMEOUT = globalThisShim.setTimeout;
+const NATIVE_CLEAR_TIMEOUT = globalThisShim.clearTimeout;
+function installTimerFunctions(obj, opts) {
+  if (opts.useNativeTimers) {
+    obj.setTimeoutFn = NATIVE_SET_TIMEOUT.bind(globalThisShim);
+    obj.clearTimeoutFn = NATIVE_CLEAR_TIMEOUT.bind(globalThisShim);
+  } else {
+    obj.setTimeoutFn = globalThisShim.setTimeout.bind(globalThisShim);
+    obj.clearTimeoutFn = globalThisShim.clearTimeout.bind(globalThisShim);
+  }
+}
+const BASE64_OVERHEAD = 1.33;
+function byteLength(obj) {
+  if (typeof obj === "string") {
+    return utf8Length(obj);
+  }
+  return Math.ceil((obj.byteLength || obj.size) * BASE64_OVERHEAD);
+}
+function utf8Length(str) {
+  let c = 0, length = 0;
+  for (let i = 0, l = str.length; i < l; i++) {
+    c = str.charCodeAt(i);
+    if (c < 128) {
+      length += 1;
+    } else if (c < 2048) {
+      length += 2;
+    } else if (c < 55296 || c >= 57344) {
+      length += 3;
+    } else {
+      i++;
+      length += 4;
+    }
+  }
+  return length;
+}
+function randomString() {
+  return Date.now().toString(36).substring(3) + Math.random().toString(36).substring(2, 5);
+}
+function encode(obj) {
+  let str = "";
+  for (let i in obj) {
+    if (obj.hasOwnProperty(i)) {
+      if (str.length)
+        str += "&";
+      str += encodeURIComponent(i) + "=" + encodeURIComponent(obj[i]);
+    }
+  }
+  return str;
+}
+function decode(qs) {
+  let qry = {};
+  let pairs = qs.split("&");
+  for (let i = 0, l = pairs.length; i < l; i++) {
+    let pair = pairs[i].split("=");
+    qry[decodeURIComponent(pair[0])] = decodeURIComponent(pair[1]);
+  }
+  return qry;
+}
+class TransportError extends Error {
+  constructor(reason, description, context) {
+    super(reason);
+    this.description = description;
+    this.context = context;
+    this.type = "TransportError";
+  }
+}
+class Transport extends Emitter {
+  /**
+   * Transport abstract constructor.
+   *
+   * @param {Object} opts - options
+   * @protected
+   */
+  constructor(opts) {
+    super();
+    this.writable = false;
+    installTimerFunctions(this, opts);
+    this.opts = opts;
+    this.query = opts.query;
+    this.socket = opts.socket;
+    this.supportsBinary = !opts.forceBase64;
+  }
+  /**
+   * Emits an error.
+   *
+   * @param {String} reason
+   * @param description
+   * @param context - the error context
+   * @return {Transport} for chaining
+   * @protected
+   */
+  onError(reason, description, context) {
+    super.emitReserved("error", new TransportError(reason, description, context));
+    return this;
+  }
+  /**
+   * Opens the transport.
+   */
+  open() {
+    this.readyState = "opening";
+    this.doOpen();
+    return this;
+  }
+  /**
+   * Closes the transport.
+   */
+  close() {
+    if (this.readyState === "opening" || this.readyState === "open") {
+      this.doClose();
+      this.onClose();
+    }
+    return this;
+  }
+  /**
+   * Sends multiple packets.
+   *
+   * @param {Array} packets
+   */
+  send(packets) {
+    if (this.readyState === "open") {
+      this.write(packets);
+    }
+  }
+  /**
+   * Called upon open
+   *
+   * @protected
+   */
+  onOpen() {
+    this.readyState = "open";
+    this.writable = true;
+    super.emitReserved("open");
+  }
+  /**
+   * Called with data.
+   *
+   * @param {String} data
+   * @protected
+   */
+  onData(data) {
+    const packet = decodePacket(data, this.socket.binaryType);
+    this.onPacket(packet);
+  }
+  /**
+   * Called with a decoded packet.
+   *
+   * @protected
+   */
+  onPacket(packet) {
+    super.emitReserved("packet", packet);
+  }
+  /**
+   * Called upon close.
+   *
+   * @protected
+   */
+  onClose(details) {
+    this.readyState = "closed";
+    super.emitReserved("close", details);
+  }
+  /**
+   * Pauses the transport, in order not to lose packets during an upgrade.
+   *
+   * @param onPause
+   */
+  pause(onPause) {
+  }
+  createUri(schema, query = {}) {
+    return schema + "://" + this._hostname() + this._port() + this.opts.path + this._query(query);
+  }
+  _hostname() {
+    const hostname = this.opts.hostname;
+    return hostname.indexOf(":") === -1 ? hostname : "[" + hostname + "]";
+  }
+  _port() {
+    if (this.opts.port && (this.opts.secure && Number(this.opts.port !== 443) || !this.opts.secure && Number(this.opts.port) !== 80)) {
+      return ":" + this.opts.port;
+    } else {
+      return "";
+    }
+  }
+  _query(query) {
+    const encodedQuery = encode(query);
+    return encodedQuery.length ? "?" + encodedQuery : "";
+  }
+}
+class Polling extends Transport {
+  constructor() {
+    super(...arguments);
+    this._polling = false;
+  }
+  get name() {
+    return "polling";
+  }
+  /**
+   * Opens the socket (triggers polling). We write a PING message to determine
+   * when the transport is open.
+   *
+   * @protected
+   */
+  doOpen() {
+    this._poll();
+  }
+  /**
+   * Pauses polling.
+   *
+   * @param {Function} onPause - callback upon buffers are flushed and transport is paused
+   * @package
+   */
+  pause(onPause) {
+    this.readyState = "pausing";
+    const pause = () => {
+      this.readyState = "paused";
+      onPause();
+    };
+    if (this._polling || !this.writable) {
+      let total = 0;
+      if (this._polling) {
+        total++;
+        this.once("pollComplete", function() {
+          --total || pause();
+        });
+      }
+      if (!this.writable) {
+        total++;
+        this.once("drain", function() {
+          --total || pause();
+        });
+      }
+    } else {
+      pause();
+    }
+  }
+  /**
+   * Starts polling cycle.
+   *
+   * @private
+   */
+  _poll() {
+    this._polling = true;
+    this.doPoll();
+    this.emitReserved("poll");
+  }
+  /**
+   * Overloads onData to detect payloads.
+   *
+   * @protected
+   */
+  onData(data) {
+    const callback = (packet) => {
+      if ("opening" === this.readyState && packet.type === "open") {
+        this.onOpen();
+      }
+      if ("close" === packet.type) {
+        this.onClose({ description: "transport closed by the server" });
+        return false;
+      }
+      this.onPacket(packet);
+    };
+    decodePayload(data, this.socket.binaryType).forEach(callback);
+    if ("closed" !== this.readyState) {
+      this._polling = false;
+      this.emitReserved("pollComplete");
+      if ("open" === this.readyState) {
+        this._poll();
+      }
+    }
+  }
+  /**
+   * For polling, send a close packet.
+   *
+   * @protected
+   */
+  doClose() {
+    const close = () => {
+      this.write([{ type: "close" }]);
+    };
+    if ("open" === this.readyState) {
+      close();
+    } else {
+      this.once("open", close);
+    }
+  }
+  /**
+   * Writes a packets payload.
+   *
+   * @param {Array} packets - data packets
+   * @protected
+   */
+  write(packets) {
+    this.writable = false;
+    encodePayload(packets, (data) => {
+      this.doWrite(data, () => {
+        this.writable = true;
+        this.emitReserved("drain");
+      });
+    });
+  }
+  /**
+   * Generates uri for connection.
+   *
+   * @private
+   */
+  uri() {
+    const schema = this.opts.secure ? "https" : "http";
+    const query = this.query || {};
+    if (false !== this.opts.timestampRequests) {
+      query[this.opts.timestampParam] = randomString();
+    }
+    if (!this.supportsBinary && !query.sid) {
+      query.b64 = 1;
+    }
+    return this.createUri(schema, query);
+  }
+}
+let value = false;
+try {
+  value = typeof XMLHttpRequest !== "undefined" && "withCredentials" in new XMLHttpRequest();
+} catch (err) {
+}
+const hasCORS = value;
+function empty() {
+}
+class BaseXHR extends Polling {
+  /**
+   * XHR Polling constructor.
+   *
+   * @param {Object} opts
+   * @package
+   */
+  constructor(opts) {
+    super(opts);
+    if (typeof location !== "undefined") {
+      const isSSL = "https:" === location.protocol;
+      let port = location.port;
+      if (!port) {
+        port = isSSL ? "443" : "80";
+      }
+      this.xd = typeof location !== "undefined" && opts.hostname !== location.hostname || port !== opts.port;
+    }
+  }
+  /**
+   * Sends data.
+   *
+   * @param {String} data to send.
+   * @param {Function} called upon flush.
+   * @private
+   */
+  doWrite(data, fn) {
+    const req = this.request({
+      method: "POST",
+      data
+    });
+    req.on("success", fn);
+    req.on("error", (xhrStatus, context) => {
+      this.onError("xhr post error", xhrStatus, context);
+    });
+  }
+  /**
+   * Starts a poll cycle.
+   *
+   * @private
+   */
+  doPoll() {
+    const req = this.request();
+    req.on("data", this.onData.bind(this));
+    req.on("error", (xhrStatus, context) => {
+      this.onError("xhr poll error", xhrStatus, context);
+    });
+    this.pollXhr = req;
+  }
+}
+class Request extends Emitter {
+  /**
+   * Request constructor
+   *
+   * @param {Object} options
+   * @package
+   */
+  constructor(createRequest, uri, opts) {
+    super();
+    this.createRequest = createRequest;
+    installTimerFunctions(this, opts);
+    this._opts = opts;
+    this._method = opts.method || "GET";
+    this._uri = uri;
+    this._data = void 0 !== opts.data ? opts.data : null;
+    this._create();
+  }
+  /**
+   * Creates the XHR object and sends the request.
+   *
+   * @private
+   */
+  _create() {
+    var _a;
+    const opts = pick(this._opts, "agent", "pfx", "key", "passphrase", "cert", "ca", "ciphers", "rejectUnauthorized", "autoUnref");
+    opts.xdomain = !!this._opts.xd;
+    const xhr = this._xhr = this.createRequest(opts);
+    try {
+      xhr.open(this._method, this._uri, true);
+      try {
+        if (this._opts.extraHeaders) {
+          xhr.setDisableHeaderCheck && xhr.setDisableHeaderCheck(true);
+          for (let i in this._opts.extraHeaders) {
+            if (this._opts.extraHeaders.hasOwnProperty(i)) {
+              xhr.setRequestHeader(i, this._opts.extraHeaders[i]);
+            }
+          }
+        }
+      } catch (e) {
+      }
+      if ("POST" === this._method) {
+        try {
+          xhr.setRequestHeader("Content-type", "text/plain;charset=UTF-8");
+        } catch (e) {
+        }
+      }
+      try {
+        xhr.setRequestHeader("Accept", "*/*");
+      } catch (e) {
+      }
+      (_a = this._opts.cookieJar) === null || _a === void 0 ? void 0 : _a.addCookies(xhr);
+      if ("withCredentials" in xhr) {
+        xhr.withCredentials = this._opts.withCredentials;
+      }
+      if (this._opts.requestTimeout) {
+        xhr.timeout = this._opts.requestTimeout;
+      }
+      xhr.onreadystatechange = () => {
+        var _a2;
+        if (xhr.readyState === 3) {
+          (_a2 = this._opts.cookieJar) === null || _a2 === void 0 ? void 0 : _a2.parseCookies(
+            // @ts-ignore
+            xhr.getResponseHeader("set-cookie")
+          );
+        }
+        if (4 !== xhr.readyState)
+          return;
+        if (200 === xhr.status || 1223 === xhr.status) {
+          this._onLoad();
+        } else {
+          this.setTimeoutFn(() => {
+            this._onError(typeof xhr.status === "number" ? xhr.status : 0);
+          }, 0);
+        }
+      };
+      xhr.send(this._data);
+    } catch (e) {
+      this.setTimeoutFn(() => {
+        this._onError(e);
+      }, 0);
+      return;
+    }
+    if (typeof document !== "undefined") {
+      this._index = Request.requestsCount++;
+      Request.requests[this._index] = this;
+    }
+  }
+  /**
+   * Called upon error.
+   *
+   * @private
+   */
+  _onError(err) {
+    this.emitReserved("error", err, this._xhr);
+    this._cleanup(true);
+  }
+  /**
+   * Cleans up house.
+   *
+   * @private
+   */
+  _cleanup(fromError) {
+    if ("undefined" === typeof this._xhr || null === this._xhr) {
+      return;
+    }
+    this._xhr.onreadystatechange = empty;
+    if (fromError) {
+      try {
+        this._xhr.abort();
+      } catch (e) {
+      }
+    }
+    if (typeof document !== "undefined") {
+      delete Request.requests[this._index];
+    }
+    this._xhr = null;
+  }
+  /**
+   * Called upon load.
+   *
+   * @private
+   */
+  _onLoad() {
+    const data = this._xhr.responseText;
+    if (data !== null) {
+      this.emitReserved("data", data);
+      this.emitReserved("success");
+      this._cleanup();
+    }
+  }
+  /**
+   * Aborts the request.
+   *
+   * @package
+   */
+  abort() {
+    this._cleanup();
+  }
+}
+Request.requestsCount = 0;
+Request.requests = {};
+if (typeof document !== "undefined") {
+  if (typeof attachEvent === "function") {
+    attachEvent("onunload", unloadHandler);
+  } else if (typeof addEventListener === "function") {
+    const terminationEvent = "onpagehide" in globalThisShim ? "pagehide" : "unload";
+    addEventListener(terminationEvent, unloadHandler, false);
+  }
+}
+function unloadHandler() {
+  for (let i in Request.requests) {
+    if (Request.requests.hasOwnProperty(i)) {
+      Request.requests[i].abort();
+    }
+  }
+}
+const hasXHR2 = function() {
+  const xhr = newRequest({
+    xdomain: false
+  });
+  return xhr && xhr.responseType !== null;
+}();
+class XHR extends BaseXHR {
+  constructor(opts) {
+    super(opts);
+    const forceBase64 = opts && opts.forceBase64;
+    this.supportsBinary = hasXHR2 && !forceBase64;
+  }
+  request(opts = {}) {
+    Object.assign(opts, { xd: this.xd }, this.opts);
+    return new Request(newRequest, this.uri(), opts);
+  }
+}
+function newRequest(opts) {
+  const xdomain = opts.xdomain;
+  try {
+    if ("undefined" !== typeof XMLHttpRequest && (!xdomain || hasCORS)) {
+      return new XMLHttpRequest();
+    }
+  } catch (e) {
+  }
+  if (!xdomain) {
+    try {
+      return new globalThisShim[["Active"].concat("Object").join("X")]("Microsoft.XMLHTTP");
+    } catch (e) {
+    }
+  }
+}
+const isReactNative = typeof navigator !== "undefined" && typeof navigator.product === "string" && navigator.product.toLowerCase() === "reactnative";
+class BaseWS extends Transport {
+  get name() {
+    return "websocket";
+  }
+  doOpen() {
+    const uri = this.uri();
+    const protocols = this.opts.protocols;
+    const opts = isReactNative ? {} : pick(this.opts, "agent", "perMessageDeflate", "pfx", "key", "passphrase", "cert", "ca", "ciphers", "rejectUnauthorized", "localAddress", "protocolVersion", "origin", "maxPayload", "family", "checkServerIdentity");
+    if (this.opts.extraHeaders) {
+      opts.headers = this.opts.extraHeaders;
+    }
+    try {
+      this.ws = this.createSocket(uri, protocols, opts);
+    } catch (err) {
+      return this.emitReserved("error", err);
+    }
+    this.ws.binaryType = this.socket.binaryType;
+    this.addEventListeners();
+  }
+  /**
+   * Adds event listeners to the socket
+   *
+   * @private
+   */
+  addEventListeners() {
+    this.ws.onopen = () => {
+      if (this.opts.autoUnref) {
+        this.ws._socket.unref();
+      }
+      this.onOpen();
+    };
+    this.ws.onclose = (closeEvent) => this.onClose({
+      description: "websocket connection closed",
+      context: closeEvent
+    });
+    this.ws.onmessage = (ev) => this.onData(ev.data);
+    this.ws.onerror = (e) => this.onError("websocket error", e);
+  }
+  write(packets) {
+    this.writable = false;
+    for (let i = 0; i < packets.length; i++) {
+      const packet = packets[i];
+      const lastPacket = i === packets.length - 1;
+      encodePacket(packet, this.supportsBinary, (data) => {
+        try {
+          this.doWrite(packet, data);
+        } catch (e) {
+        }
+        if (lastPacket) {
+          nextTick(() => {
+            this.writable = true;
+            this.emitReserved("drain");
+          }, this.setTimeoutFn);
+        }
+      });
+    }
+  }
+  doClose() {
+    if (typeof this.ws !== "undefined") {
+      this.ws.onerror = () => {
+      };
+      this.ws.close();
+      this.ws = null;
+    }
+  }
+  /**
+   * Generates uri for connection.
+   *
+   * @private
+   */
+  uri() {
+    const schema = this.opts.secure ? "wss" : "ws";
+    const query = this.query || {};
+    if (this.opts.timestampRequests) {
+      query[this.opts.timestampParam] = randomString();
+    }
+    if (!this.supportsBinary) {
+      query.b64 = 1;
+    }
+    return this.createUri(schema, query);
+  }
+}
+const WebSocketCtor = globalThisShim.WebSocket || globalThisShim.MozWebSocket;
+class WS extends BaseWS {
+  createSocket(uri, protocols, opts) {
+    return !isReactNative ? protocols ? new WebSocketCtor(uri, protocols) : new WebSocketCtor(uri) : new WebSocketCtor(uri, protocols, opts);
+  }
+  doWrite(_packet, data) {
+    this.ws.send(data);
+  }
+}
+class WT extends Transport {
+  get name() {
+    return "webtransport";
+  }
+  doOpen() {
+    try {
+      this._transport = new WebTransport(this.createUri("https"), this.opts.transportOptions[this.name]);
+    } catch (err) {
+      return this.emitReserved("error", err);
+    }
+    this._transport.closed.then(() => {
+      this.onClose();
+    }).catch((err) => {
+      this.onError("webtransport error", err);
+    });
+    this._transport.ready.then(() => {
+      this._transport.createBidirectionalStream().then((stream) => {
+        const decoderStream = createPacketDecoderStream(Number.MAX_SAFE_INTEGER, this.socket.binaryType);
+        const reader = stream.readable.pipeThrough(decoderStream).getReader();
+        const encoderStream = createPacketEncoderStream();
+        encoderStream.readable.pipeTo(stream.writable);
+        this._writer = encoderStream.writable.getWriter();
+        const read = () => {
+          reader.read().then(({ done, value: value2 }) => {
+            if (done) {
+              return;
+            }
+            this.onPacket(value2);
+            read();
+          }).catch((err) => {
+          });
+        };
+        read();
+        const packet = { type: "open" };
+        if (this.query.sid) {
+          packet.data = `{"sid":"${this.query.sid}"}`;
+        }
+        this._writer.write(packet).then(() => this.onOpen());
+      });
+    });
+  }
+  write(packets) {
+    this.writable = false;
+    for (let i = 0; i < packets.length; i++) {
+      const packet = packets[i];
+      const lastPacket = i === packets.length - 1;
+      this._writer.write(packet).then(() => {
+        if (lastPacket) {
+          nextTick(() => {
+            this.writable = true;
+            this.emitReserved("drain");
+          }, this.setTimeoutFn);
+        }
+      });
+    }
+  }
+  doClose() {
+    var _a;
+    (_a = this._transport) === null || _a === void 0 ? void 0 : _a.close();
+  }
+}
+const transports = {
+  websocket: WS,
+  webtransport: WT,
+  polling: XHR
+};
+const re = /^(?:(?![^:@\/?#]+:[^:@\/]*@)(http|https|ws|wss):\/\/)?((?:(([^:@\/?#]*)(?::([^:@\/?#]*))?)?@)?((?:[a-f0-9]{0,4}:){2,7}[a-f0-9]{0,4}|[^:\/?#]*)(?::(\d*))?)(((\/(?:[^?#](?![^?#\/]*\.[^?#\/.]+(?:[?#]|$)))*\/?)?([^?#\/]*))(?:\?([^#]*))?(?:#(.*))?)/;
+const parts = [
+  "source",
+  "protocol",
+  "authority",
+  "userInfo",
+  "user",
+  "password",
+  "host",
+  "port",
+  "relative",
+  "path",
+  "directory",
+  "file",
+  "query",
+  "anchor"
+];
+function parse(str) {
+  if (str.length > 8e3) {
+    throw "URI too long";
+  }
+  const src = str, b = str.indexOf("["), e = str.indexOf("]");
+  if (b != -1 && e != -1) {
+    str = str.substring(0, b) + str.substring(b, e).replace(/:/g, ";") + str.substring(e, str.length);
+  }
+  let m = re.exec(str || ""), uri = {}, i = 14;
+  while (i--) {
+    uri[parts[i]] = m[i] || "";
+  }
+  if (b != -1 && e != -1) {
+    uri.source = src;
+    uri.host = uri.host.substring(1, uri.host.length - 1).replace(/;/g, ":");
+    uri.authority = uri.authority.replace("[", "").replace("]", "").replace(/;/g, ":");
+    uri.ipv6uri = true;
+  }
+  uri.pathNames = pathNames(uri, uri["path"]);
+  uri.queryKey = queryKey(uri, uri["query"]);
+  return uri;
+}
+function pathNames(obj, path) {
+  const regx = /\/{2,9}/g, names = path.replace(regx, "/").split("/");
+  if (path.slice(0, 1) == "/" || path.length === 0) {
+    names.splice(0, 1);
+  }
+  if (path.slice(-1) == "/") {
+    names.splice(names.length - 1, 1);
+  }
+  return names;
+}
+function queryKey(uri, query) {
+  const data = {};
+  query.replace(/(?:^|&)([^&=]*)=?([^&]*)/g, function($0, $1, $2) {
+    if ($1) {
+      data[$1] = $2;
+    }
+  });
+  return data;
+}
+const withEventListeners = typeof addEventListener === "function" && typeof removeEventListener === "function";
+const OFFLINE_EVENT_LISTENERS = [];
+if (withEventListeners) {
+  addEventListener("offline", () => {
+    OFFLINE_EVENT_LISTENERS.forEach((listener) => listener());
+  }, false);
+}
+class SocketWithoutUpgrade extends Emitter {
+  /**
+   * Socket constructor.
+   *
+   * @param {String|Object} uri - uri or options
+   * @param {Object} opts - options
+   */
+  constructor(uri, opts) {
+    super();
+    this.binaryType = defaultBinaryType;
+    this.writeBuffer = [];
+    this._prevBufferLen = 0;
+    this._pingInterval = -1;
+    this._pingTimeout = -1;
+    this._maxPayload = -1;
+    this._pingTimeoutTime = Infinity;
+    if (uri && "object" === typeof uri) {
+      opts = uri;
+      uri = null;
+    }
+    if (uri) {
+      const parsedUri = parse(uri);
+      opts.hostname = parsedUri.host;
+      opts.secure = parsedUri.protocol === "https" || parsedUri.protocol === "wss";
+      opts.port = parsedUri.port;
+      if (parsedUri.query)
+        opts.query = parsedUri.query;
+    } else if (opts.host) {
+      opts.hostname = parse(opts.host).host;
+    }
+    installTimerFunctions(this, opts);
+    this.secure = null != opts.secure ? opts.secure : typeof location !== "undefined" && "https:" === location.protocol;
+    if (opts.hostname && !opts.port) {
+      opts.port = this.secure ? "443" : "80";
+    }
+    this.hostname = opts.hostname || (typeof location !== "undefined" ? location.hostname : "localhost");
+    this.port = opts.port || (typeof location !== "undefined" && location.port ? location.port : this.secure ? "443" : "80");
+    this.transports = [];
+    this._transportsByName = {};
+    opts.transports.forEach((t) => {
+      const transportName = t.prototype.name;
+      this.transports.push(transportName);
+      this._transportsByName[transportName] = t;
+    });
+    this.opts = Object.assign({
+      path: "/engine.io",
+      agent: false,
+      withCredentials: false,
+      upgrade: true,
+      timestampParam: "t",
+      rememberUpgrade: false,
+      addTrailingSlash: true,
+      rejectUnauthorized: true,
+      perMessageDeflate: {
+        threshold: 1024
+      },
+      transportOptions: {},
+      closeOnBeforeunload: false
+    }, opts);
+    this.opts.path = this.opts.path.replace(/\/$/, "") + (this.opts.addTrailingSlash ? "/" : "");
+    if (typeof this.opts.query === "string") {
+      this.opts.query = decode(this.opts.query);
+    }
+    if (withEventListeners) {
+      if (this.opts.closeOnBeforeunload) {
+        this._beforeunloadEventListener = () => {
+          if (this.transport) {
+            this.transport.removeAllListeners();
+            this.transport.close();
+          }
+        };
+        addEventListener("beforeunload", this._beforeunloadEventListener, false);
+      }
+      if (this.hostname !== "localhost") {
+        this._offlineEventListener = () => {
+          this._onClose("transport close", {
+            description: "network connection lost"
+          });
+        };
+        OFFLINE_EVENT_LISTENERS.push(this._offlineEventListener);
+      }
+    }
+    if (this.opts.withCredentials) {
+      this._cookieJar = createCookieJar();
+    }
+    this._open();
+  }
+  /**
+   * Creates transport of the given type.
+   *
+   * @param {String} name - transport name
+   * @return {Transport}
+   * @private
+   */
+  createTransport(name) {
+    const query = Object.assign({}, this.opts.query);
+    query.EIO = protocol$1;
+    query.transport = name;
+    if (this.id)
+      query.sid = this.id;
+    const opts = Object.assign({}, this.opts, {
+      query,
+      socket: this,
+      hostname: this.hostname,
+      secure: this.secure,
+      port: this.port
+    }, this.opts.transportOptions[name]);
+    return new this._transportsByName[name](opts);
+  }
+  /**
+   * Initializes transport to use and starts probe.
+   *
+   * @private
+   */
+  _open() {
+    if (this.transports.length === 0) {
+      this.setTimeoutFn(() => {
+        this.emitReserved("error", "No transports available");
+      }, 0);
+      return;
+    }
+    const transportName = this.opts.rememberUpgrade && SocketWithoutUpgrade.priorWebsocketSuccess && this.transports.indexOf("websocket") !== -1 ? "websocket" : this.transports[0];
+    this.readyState = "opening";
+    const transport = this.createTransport(transportName);
+    transport.open();
+    this.setTransport(transport);
+  }
+  /**
+   * Sets the current transport. Disables the existing one (if any).
+   *
+   * @private
+   */
+  setTransport(transport) {
+    if (this.transport) {
+      this.transport.removeAllListeners();
+    }
+    this.transport = transport;
+    transport.on("drain", this._onDrain.bind(this)).on("packet", this._onPacket.bind(this)).on("error", this._onError.bind(this)).on("close", (reason) => this._onClose("transport close", reason));
+  }
+  /**
+   * Called when connection is deemed open.
+   *
+   * @private
+   */
+  onOpen() {
+    this.readyState = "open";
+    SocketWithoutUpgrade.priorWebsocketSuccess = "websocket" === this.transport.name;
+    this.emitReserved("open");
+    this.flush();
+  }
+  /**
+   * Handles a packet.
+   *
+   * @private
+   */
+  _onPacket(packet) {
+    if ("opening" === this.readyState || "open" === this.readyState || "closing" === this.readyState) {
+      this.emitReserved("packet", packet);
+      this.emitReserved("heartbeat");
+      switch (packet.type) {
+        case "open":
+          this.onHandshake(JSON.parse(packet.data));
+          break;
+        case "ping":
+          this._sendPacket("pong");
+          this.emitReserved("ping");
+          this.emitReserved("pong");
+          this._resetPingTimeout();
+          break;
+        case "error":
+          const err = new Error("server error");
+          err.code = packet.data;
+          this._onError(err);
+          break;
+        case "message":
+          this.emitReserved("data", packet.data);
+          this.emitReserved("message", packet.data);
+          break;
+      }
+    }
+  }
+  /**
+   * Called upon handshake completion.
+   *
+   * @param {Object} data - handshake obj
+   * @private
+   */
+  onHandshake(data) {
+    this.emitReserved("handshake", data);
+    this.id = data.sid;
+    this.transport.query.sid = data.sid;
+    this._pingInterval = data.pingInterval;
+    this._pingTimeout = data.pingTimeout;
+    this._maxPayload = data.maxPayload;
+    this.onOpen();
+    if ("closed" === this.readyState)
+      return;
+    this._resetPingTimeout();
+  }
+  /**
+   * Sets and resets ping timeout timer based on server pings.
+   *
+   * @private
+   */
+  _resetPingTimeout() {
+    this.clearTimeoutFn(this._pingTimeoutTimer);
+    const delay = this._pingInterval + this._pingTimeout;
+    this._pingTimeoutTime = Date.now() + delay;
+    this._pingTimeoutTimer = this.setTimeoutFn(() => {
+      this._onClose("ping timeout");
+    }, delay);
+    if (this.opts.autoUnref) {
+      this._pingTimeoutTimer.unref();
+    }
+  }
+  /**
+   * Called on `drain` event
+   *
+   * @private
+   */
+  _onDrain() {
+    this.writeBuffer.splice(0, this._prevBufferLen);
+    this._prevBufferLen = 0;
+    if (0 === this.writeBuffer.length) {
+      this.emitReserved("drain");
+    } else {
+      this.flush();
+    }
+  }
+  /**
+   * Flush write buffers.
+   *
+   * @private
+   */
+  flush() {
+    if ("closed" !== this.readyState && this.transport.writable && !this.upgrading && this.writeBuffer.length) {
+      const packets = this._getWritablePackets();
+      this.transport.send(packets);
+      this._prevBufferLen = packets.length;
+      this.emitReserved("flush");
+    }
+  }
+  /**
+   * Ensure the encoded size of the writeBuffer is below the maxPayload value sent by the server (only for HTTP
+   * long-polling)
+   *
+   * @private
+   */
+  _getWritablePackets() {
+    const shouldCheckPayloadSize = this._maxPayload && this.transport.name === "polling" && this.writeBuffer.length > 1;
+    if (!shouldCheckPayloadSize) {
+      return this.writeBuffer;
+    }
+    let payloadSize = 1;
+    for (let i = 0; i < this.writeBuffer.length; i++) {
+      const data = this.writeBuffer[i].data;
+      if (data) {
+        payloadSize += byteLength(data);
+      }
+      if (i > 0 && payloadSize > this._maxPayload) {
+        return this.writeBuffer.slice(0, i);
+      }
+      payloadSize += 2;
+    }
+    return this.writeBuffer;
+  }
+  /**
+   * Checks whether the heartbeat timer has expired but the socket has not yet been notified.
+   *
+   * Note: this method is private for now because it does not really fit the WebSocket API, but if we put it in the
+   * `write()` method then the message would not be buffered by the Socket.IO client.
+   *
+   * @return {boolean}
+   * @private
+   */
+  /* private */
+  _hasPingExpired() {
+    if (!this._pingTimeoutTime)
+      return true;
+    const hasExpired = Date.now() > this._pingTimeoutTime;
+    if (hasExpired) {
+      this._pingTimeoutTime = 0;
+      nextTick(() => {
+        this._onClose("ping timeout");
+      }, this.setTimeoutFn);
+    }
+    return hasExpired;
+  }
+  /**
+   * Sends a message.
+   *
+   * @param {String} msg - message.
+   * @param {Object} options.
+   * @param {Function} fn - callback function.
+   * @return {Socket} for chaining.
+   */
+  write(msg, options, fn) {
+    this._sendPacket("message", msg, options, fn);
+    return this;
+  }
+  /**
+   * Sends a message. Alias of {@link Socket#write}.
+   *
+   * @param {String} msg - message.
+   * @param {Object} options.
+   * @param {Function} fn - callback function.
+   * @return {Socket} for chaining.
+   */
+  send(msg, options, fn) {
+    this._sendPacket("message", msg, options, fn);
+    return this;
+  }
+  /**
+   * Sends a packet.
+   *
+   * @param {String} type: packet type.
+   * @param {String} data.
+   * @param {Object} options.
+   * @param {Function} fn - callback function.
+   * @private
+   */
+  _sendPacket(type, data, options, fn) {
+    if ("function" === typeof data) {
+      fn = data;
+      data = void 0;
+    }
+    if ("function" === typeof options) {
+      fn = options;
+      options = null;
+    }
+    if ("closing" === this.readyState || "closed" === this.readyState) {
+      return;
+    }
+    options = options || {};
+    options.compress = false !== options.compress;
+    const packet = {
+      type,
+      data,
+      options
+    };
+    this.emitReserved("packetCreate", packet);
+    this.writeBuffer.push(packet);
+    if (fn)
+      this.once("flush", fn);
+    this.flush();
+  }
+  /**
+   * Closes the connection.
+   */
+  close() {
+    const close = () => {
+      this._onClose("forced close");
+      this.transport.close();
+    };
+    const cleanupAndClose = () => {
+      this.off("upgrade", cleanupAndClose);
+      this.off("upgradeError", cleanupAndClose);
+      close();
+    };
+    const waitForUpgrade = () => {
+      this.once("upgrade", cleanupAndClose);
+      this.once("upgradeError", cleanupAndClose);
+    };
+    if ("opening" === this.readyState || "open" === this.readyState) {
+      this.readyState = "closing";
+      if (this.writeBuffer.length) {
+        this.once("drain", () => {
+          if (this.upgrading) {
+            waitForUpgrade();
+          } else {
+            close();
+          }
+        });
+      } else if (this.upgrading) {
+        waitForUpgrade();
+      } else {
+        close();
+      }
+    }
+    return this;
+  }
+  /**
+   * Called upon transport error
+   *
+   * @private
+   */
+  _onError(err) {
+    SocketWithoutUpgrade.priorWebsocketSuccess = false;
+    if (this.opts.tryAllTransports && this.transports.length > 1 && this.readyState === "opening") {
+      this.transports.shift();
+      return this._open();
+    }
+    this.emitReserved("error", err);
+    this._onClose("transport error", err);
+  }
+  /**
+   * Called upon transport close.
+   *
+   * @private
+   */
+  _onClose(reason, description) {
+    if ("opening" === this.readyState || "open" === this.readyState || "closing" === this.readyState) {
+      this.clearTimeoutFn(this._pingTimeoutTimer);
+      this.transport.removeAllListeners("close");
+      this.transport.close();
+      this.transport.removeAllListeners();
+      if (withEventListeners) {
+        if (this._beforeunloadEventListener) {
+          removeEventListener("beforeunload", this._beforeunloadEventListener, false);
+        }
+        if (this._offlineEventListener) {
+          const i = OFFLINE_EVENT_LISTENERS.indexOf(this._offlineEventListener);
+          if (i !== -1) {
+            OFFLINE_EVENT_LISTENERS.splice(i, 1);
+          }
+        }
+      }
+      this.readyState = "closed";
+      this.id = null;
+      this.emitReserved("close", reason, description);
+      this.writeBuffer = [];
+      this._prevBufferLen = 0;
+    }
+  }
+}
+SocketWithoutUpgrade.protocol = protocol$1;
+class SocketWithUpgrade extends SocketWithoutUpgrade {
+  constructor() {
+    super(...arguments);
+    this._upgrades = [];
+  }
+  onOpen() {
+    super.onOpen();
+    if ("open" === this.readyState && this.opts.upgrade) {
+      for (let i = 0; i < this._upgrades.length; i++) {
+        this._probe(this._upgrades[i]);
+      }
+    }
+  }
+  /**
+   * Probes a transport.
+   *
+   * @param {String} name - transport name
+   * @private
+   */
+  _probe(name) {
+    let transport = this.createTransport(name);
+    let failed = false;
+    SocketWithoutUpgrade.priorWebsocketSuccess = false;
+    const onTransportOpen = () => {
+      if (failed)
+        return;
+      transport.send([{ type: "ping", data: "probe" }]);
+      transport.once("packet", (msg) => {
+        if (failed)
+          return;
+        if ("pong" === msg.type && "probe" === msg.data) {
+          this.upgrading = true;
+          this.emitReserved("upgrading", transport);
+          if (!transport)
+            return;
+          SocketWithoutUpgrade.priorWebsocketSuccess = "websocket" === transport.name;
+          this.transport.pause(() => {
+            if (failed)
+              return;
+            if ("closed" === this.readyState)
+              return;
+            cleanup();
+            this.setTransport(transport);
+            transport.send([{ type: "upgrade" }]);
+            this.emitReserved("upgrade", transport);
+            transport = null;
+            this.upgrading = false;
+            this.flush();
+          });
+        } else {
+          const err = new Error("probe error");
+          err.transport = transport.name;
+          this.emitReserved("upgradeError", err);
+        }
+      });
+    };
+    function freezeTransport() {
+      if (failed)
+        return;
+      failed = true;
+      cleanup();
+      transport.close();
+      transport = null;
+    }
+    const onerror = (err) => {
+      const error = new Error("probe error: " + err);
+      error.transport = transport.name;
+      freezeTransport();
+      this.emitReserved("upgradeError", error);
+    };
+    function onTransportClose() {
+      onerror("transport closed");
+    }
+    function onclose() {
+      onerror("socket closed");
+    }
+    function onupgrade(to) {
+      if (transport && to.name !== transport.name) {
+        freezeTransport();
+      }
+    }
+    const cleanup = () => {
+      transport.removeListener("open", onTransportOpen);
+      transport.removeListener("error", onerror);
+      transport.removeListener("close", onTransportClose);
+      this.off("close", onclose);
+      this.off("upgrading", onupgrade);
+    };
+    transport.once("open", onTransportOpen);
+    transport.once("error", onerror);
+    transport.once("close", onTransportClose);
+    this.once("close", onclose);
+    this.once("upgrading", onupgrade);
+    if (this._upgrades.indexOf("webtransport") !== -1 && name !== "webtransport") {
+      this.setTimeoutFn(() => {
+        if (!failed) {
+          transport.open();
+        }
+      }, 200);
+    } else {
+      transport.open();
+    }
+  }
+  onHandshake(data) {
+    this._upgrades = this._filterUpgrades(data.upgrades);
+    super.onHandshake(data);
+  }
+  /**
+   * Filters upgrades, returning only those matching client transports.
+   *
+   * @param {Array} upgrades - server upgrades
+   * @private
+   */
+  _filterUpgrades(upgrades) {
+    const filteredUpgrades = [];
+    for (let i = 0; i < upgrades.length; i++) {
+      if (~this.transports.indexOf(upgrades[i]))
+        filteredUpgrades.push(upgrades[i]);
+    }
+    return filteredUpgrades;
+  }
+}
+let Socket$1 = class Socket extends SocketWithUpgrade {
+  constructor(uri, opts = {}) {
+    const o = typeof uri === "object" ? uri : opts;
+    if (!o.transports || o.transports && typeof o.transports[0] === "string") {
+      o.transports = (o.transports || ["polling", "websocket", "webtransport"]).map((transportName) => transports[transportName]).filter((t) => !!t);
+    }
+    super(uri, o);
+  }
+};
+function url$1(uri, path = "", loc) {
+  let obj = uri;
+  loc = loc || typeof location !== "undefined" && location;
+  if (null == uri)
+    uri = loc.protocol + "//" + loc.host;
+  if (typeof uri === "string") {
+    if ("/" === uri.charAt(0)) {
+      if ("/" === uri.charAt(1)) {
+        uri = loc.protocol + uri;
+      } else {
+        uri = loc.host + uri;
+      }
+    }
+    if (!/^(https?|wss?):\/\//.test(uri)) {
+      if ("undefined" !== typeof loc) {
+        uri = loc.protocol + "//" + uri;
+      } else {
+        uri = "https://" + uri;
+      }
+    }
+    obj = parse(uri);
+  }
+  if (!obj.port) {
+    if (/^(http|ws)$/.test(obj.protocol)) {
+      obj.port = "80";
+    } else if (/^(http|ws)s$/.test(obj.protocol)) {
+      obj.port = "443";
+    }
+  }
+  obj.path = obj.path || "/";
+  const ipv6 = obj.host.indexOf(":") !== -1;
+  const host = ipv6 ? "[" + obj.host + "]" : obj.host;
+  obj.id = obj.protocol + "://" + host + ":" + obj.port + path;
+  obj.href = obj.protocol + "://" + host + (loc && loc.port === obj.port ? "" : ":" + obj.port);
+  return obj;
+}
+const withNativeArrayBuffer = typeof ArrayBuffer === "function";
+const isView = (obj) => {
+  return typeof ArrayBuffer.isView === "function" ? ArrayBuffer.isView(obj) : obj.buffer instanceof ArrayBuffer;
+};
+const toString = Object.prototype.toString;
+const withNativeBlob = typeof Blob === "function" || typeof Blob !== "undefined" && toString.call(Blob) === "[object BlobConstructor]";
+const withNativeFile = typeof File === "function" || typeof File !== "undefined" && toString.call(File) === "[object FileConstructor]";
+function isBinary(obj) {
+  return withNativeArrayBuffer && (obj instanceof ArrayBuffer || isView(obj)) || withNativeBlob && obj instanceof Blob || withNativeFile && obj instanceof File;
+}
+function hasBinary(obj, toJSON) {
+  if (!obj || typeof obj !== "object") {
+    return false;
+  }
+  if (Array.isArray(obj)) {
+    for (let i = 0, l = obj.length; i < l; i++) {
+      if (hasBinary(obj[i])) {
+        return true;
+      }
+    }
+    return false;
+  }
+  if (isBinary(obj)) {
+    return true;
+  }
+  if (obj.toJSON && typeof obj.toJSON === "function" && arguments.length === 1) {
+    return hasBinary(obj.toJSON(), true);
+  }
+  for (const key in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, key) && hasBinary(obj[key])) {
+      return true;
+    }
+  }
+  return false;
+}
+function deconstructPacket(packet) {
+  const buffers = [];
+  const packetData = packet.data;
+  const pack = packet;
+  pack.data = _deconstructPacket(packetData, buffers);
+  pack.attachments = buffers.length;
+  return { packet: pack, buffers };
+}
+function _deconstructPacket(data, buffers) {
+  if (!data)
+    return data;
+  if (isBinary(data)) {
+    const placeholder = { _placeholder: true, num: buffers.length };
+    buffers.push(data);
+    return placeholder;
+  } else if (Array.isArray(data)) {
+    const newData = new Array(data.length);
+    for (let i = 0; i < data.length; i++) {
+      newData[i] = _deconstructPacket(data[i], buffers);
+    }
+    return newData;
+  } else if (typeof data === "object" && !(data instanceof Date)) {
+    const newData = {};
+    for (const key in data) {
+      if (Object.prototype.hasOwnProperty.call(data, key)) {
+        newData[key] = _deconstructPacket(data[key], buffers);
+      }
+    }
+    return newData;
+  }
+  return data;
+}
+function reconstructPacket(packet, buffers) {
+  packet.data = _reconstructPacket(packet.data, buffers);
+  delete packet.attachments;
+  return packet;
+}
+function _reconstructPacket(data, buffers) {
+  if (!data)
+    return data;
+  if (data && data._placeholder === true) {
+    const isIndexValid = typeof data.num === "number" && data.num >= 0 && data.num < buffers.length;
+    if (isIndexValid) {
+      return buffers[data.num];
+    } else {
+      throw new Error("illegal attachments");
+    }
+  } else if (Array.isArray(data)) {
+    for (let i = 0; i < data.length; i++) {
+      data[i] = _reconstructPacket(data[i], buffers);
+    }
+  } else if (typeof data === "object") {
+    for (const key in data) {
+      if (Object.prototype.hasOwnProperty.call(data, key)) {
+        data[key] = _reconstructPacket(data[key], buffers);
+      }
+    }
+  }
+  return data;
+}
+const RESERVED_EVENTS$1 = [
+  "connect",
+  "connect_error",
+  "disconnect",
+  "disconnecting",
+  "newListener",
+  "removeListener"
+  // used by the Node.js EventEmitter
+];
+const protocol = 5;
+var PacketType;
+(function(PacketType2) {
+  PacketType2[PacketType2["CONNECT"] = 0] = "CONNECT";
+  PacketType2[PacketType2["DISCONNECT"] = 1] = "DISCONNECT";
+  PacketType2[PacketType2["EVENT"] = 2] = "EVENT";
+  PacketType2[PacketType2["ACK"] = 3] = "ACK";
+  PacketType2[PacketType2["CONNECT_ERROR"] = 4] = "CONNECT_ERROR";
+  PacketType2[PacketType2["BINARY_EVENT"] = 5] = "BINARY_EVENT";
+  PacketType2[PacketType2["BINARY_ACK"] = 6] = "BINARY_ACK";
+})(PacketType || (PacketType = {}));
+class Encoder {
+  /**
+   * Encoder constructor
+   *
+   * @param {function} replacer - custom replacer to pass down to JSON.parse
+   */
+  constructor(replacer) {
+    this.replacer = replacer;
+  }
+  /**
+   * Encode a packet as a single string if non-binary, or as a
+   * buffer sequence, depending on packet type.
+   *
+   * @param {Object} obj - packet object
+   */
+  encode(obj) {
+    if (obj.type === PacketType.EVENT || obj.type === PacketType.ACK) {
+      if (hasBinary(obj)) {
+        return this.encodeAsBinary({
+          type: obj.type === PacketType.EVENT ? PacketType.BINARY_EVENT : PacketType.BINARY_ACK,
+          nsp: obj.nsp,
+          data: obj.data,
+          id: obj.id
+        });
+      }
+    }
+    return [this.encodeAsString(obj)];
+  }
+  /**
+   * Encode packet as string.
+   */
+  encodeAsString(obj) {
+    let str = "" + obj.type;
+    if (obj.type === PacketType.BINARY_EVENT || obj.type === PacketType.BINARY_ACK) {
+      str += obj.attachments + "-";
+    }
+    if (obj.nsp && "/" !== obj.nsp) {
+      str += obj.nsp + ",";
+    }
+    if (null != obj.id) {
+      str += obj.id;
+    }
+    if (null != obj.data) {
+      str += JSON.stringify(obj.data, this.replacer);
+    }
+    return str;
+  }
+  /**
+   * Encode packet as 'buffer sequence' by removing blobs, and
+   * deconstructing packet into object with placeholders and
+   * a list of buffers.
+   */
+  encodeAsBinary(obj) {
+    const deconstruction = deconstructPacket(obj);
+    const pack = this.encodeAsString(deconstruction.packet);
+    const buffers = deconstruction.buffers;
+    buffers.unshift(pack);
+    return buffers;
+  }
+}
+function isObject(value2) {
+  return Object.prototype.toString.call(value2) === "[object Object]";
+}
+class Decoder extends Emitter {
+  /**
+   * Decoder constructor
+   *
+   * @param {function} reviver - custom reviver to pass down to JSON.stringify
+   */
+  constructor(reviver) {
+    super();
+    this.reviver = reviver;
+  }
+  /**
+   * Decodes an encoded packet string into packet JSON.
+   *
+   * @param {String} obj - encoded packet
+   */
+  add(obj) {
+    let packet;
+    if (typeof obj === "string") {
+      if (this.reconstructor) {
+        throw new Error("got plaintext data when reconstructing a packet");
+      }
+      packet = this.decodeString(obj);
+      const isBinaryEvent = packet.type === PacketType.BINARY_EVENT;
+      if (isBinaryEvent || packet.type === PacketType.BINARY_ACK) {
+        packet.type = isBinaryEvent ? PacketType.EVENT : PacketType.ACK;
+        this.reconstructor = new BinaryReconstructor(packet);
+        if (packet.attachments === 0) {
+          super.emitReserved("decoded", packet);
+        }
+      } else {
+        super.emitReserved("decoded", packet);
+      }
+    } else if (isBinary(obj) || obj.base64) {
+      if (!this.reconstructor) {
+        throw new Error("got binary data when not reconstructing a packet");
+      } else {
+        packet = this.reconstructor.takeBinaryData(obj);
+        if (packet) {
+          this.reconstructor = null;
+          super.emitReserved("decoded", packet);
+        }
+      }
+    } else {
+      throw new Error("Unknown type: " + obj);
+    }
+  }
+  /**
+   * Decode a packet String (JSON data)
+   *
+   * @param {String} str
+   * @return {Object} packet
+   */
+  decodeString(str) {
+    let i = 0;
+    const p = {
+      type: Number(str.charAt(0))
+    };
+    if (PacketType[p.type] === void 0) {
+      throw new Error("unknown packet type " + p.type);
+    }
+    if (p.type === PacketType.BINARY_EVENT || p.type === PacketType.BINARY_ACK) {
+      const start = i + 1;
+      while (str.charAt(++i) !== "-" && i != str.length) {
+      }
+      const buf = str.substring(start, i);
+      if (buf != Number(buf) || str.charAt(i) !== "-") {
+        throw new Error("Illegal attachments");
+      }
+      p.attachments = Number(buf);
+    }
+    if ("/" === str.charAt(i + 1)) {
+      const start = i + 1;
+      while (++i) {
+        const c = str.charAt(i);
+        if ("," === c)
+          break;
+        if (i === str.length)
+          break;
+      }
+      p.nsp = str.substring(start, i);
+    } else {
+      p.nsp = "/";
+    }
+    const next = str.charAt(i + 1);
+    if ("" !== next && Number(next) == next) {
+      const start = i + 1;
+      while (++i) {
+        const c = str.charAt(i);
+        if (null == c || Number(c) != c) {
+          --i;
+          break;
+        }
+        if (i === str.length)
+          break;
+      }
+      p.id = Number(str.substring(start, i + 1));
+    }
+    if (str.charAt(++i)) {
+      const payload = this.tryParse(str.substr(i));
+      if (Decoder.isPayloadValid(p.type, payload)) {
+        p.data = payload;
+      } else {
+        throw new Error("invalid payload");
+      }
+    }
+    return p;
+  }
+  tryParse(str) {
+    try {
+      return JSON.parse(str, this.reviver);
+    } catch (e) {
+      return false;
+    }
+  }
+  static isPayloadValid(type, payload) {
+    switch (type) {
+      case PacketType.CONNECT:
+        return isObject(payload);
+      case PacketType.DISCONNECT:
+        return payload === void 0;
+      case PacketType.CONNECT_ERROR:
+        return typeof payload === "string" || isObject(payload);
+      case PacketType.EVENT:
+      case PacketType.BINARY_EVENT:
+        return Array.isArray(payload) && (typeof payload[0] === "number" || typeof payload[0] === "string" && RESERVED_EVENTS$1.indexOf(payload[0]) === -1);
+      case PacketType.ACK:
+      case PacketType.BINARY_ACK:
+        return Array.isArray(payload);
+    }
+  }
+  /**
+   * Deallocates a parser's resources
+   */
+  destroy() {
+    if (this.reconstructor) {
+      this.reconstructor.finishedReconstruction();
+      this.reconstructor = null;
+    }
+  }
+}
+class BinaryReconstructor {
+  constructor(packet) {
+    this.packet = packet;
+    this.buffers = [];
+    this.reconPack = packet;
+  }
+  /**
+   * Method to be called when binary data received from connection
+   * after a BINARY_EVENT packet.
+   *
+   * @param {Buffer | ArrayBuffer} binData - the raw binary data received
+   * @return {null | Object} returns null if more binary data is expected or
+   *   a reconstructed packet object if all buffers have been received.
+   */
+  takeBinaryData(binData) {
+    this.buffers.push(binData);
+    if (this.buffers.length === this.reconPack.attachments) {
+      const packet = reconstructPacket(this.reconPack, this.buffers);
+      this.finishedReconstruction();
+      return packet;
+    }
+    return null;
+  }
+  /**
+   * Cleans up binary packet reconstruction variables.
+   */
+  finishedReconstruction() {
+    this.reconPack = null;
+    this.buffers = [];
+  }
+}
+const parser = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  Decoder,
+  Encoder,
+  get PacketType() {
+    return PacketType;
+  },
+  protocol
+}, Symbol.toStringTag, { value: "Module" }));
+function on(obj, ev, fn) {
+  obj.on(ev, fn);
+  return function subDestroy() {
+    obj.off(ev, fn);
+  };
+}
+const RESERVED_EVENTS = Object.freeze({
+  connect: 1,
+  connect_error: 1,
+  disconnect: 1,
+  disconnecting: 1,
+  // EventEmitter reserved events: https://nodejs.org/api/events.html#events_event_newlistener
+  newListener: 1,
+  removeListener: 1
+});
+class Socket2 extends Emitter {
+  /**
+   * `Socket` constructor.
+   */
+  constructor(io, nsp, opts) {
+    super();
+    this.connected = false;
+    this.recovered = false;
+    this.receiveBuffer = [];
+    this.sendBuffer = [];
+    this._queue = [];
+    this._queueSeq = 0;
+    this.ids = 0;
+    this.acks = {};
+    this.flags = {};
+    this.io = io;
+    this.nsp = nsp;
+    if (opts && opts.auth) {
+      this.auth = opts.auth;
+    }
+    this._opts = Object.assign({}, opts);
+    if (this.io._autoConnect)
+      this.open();
+  }
+  /**
+   * Whether the socket is currently disconnected
+   *
+   * @example
+   * const socket = io();
+   *
+   * socket.on("connect", () => {
+   *   console.log(socket.disconnected); // false
+   * });
+   *
+   * socket.on("disconnect", () => {
+   *   console.log(socket.disconnected); // true
+   * });
+   */
+  get disconnected() {
+    return !this.connected;
+  }
+  /**
+   * Subscribe to open, close and packet events
+   *
+   * @private
+   */
+  subEvents() {
+    if (this.subs)
+      return;
+    const io = this.io;
+    this.subs = [
+      on(io, "open", this.onopen.bind(this)),
+      on(io, "packet", this.onpacket.bind(this)),
+      on(io, "error", this.onerror.bind(this)),
+      on(io, "close", this.onclose.bind(this))
+    ];
+  }
+  /**
+   * Whether the Socket will try to reconnect when its Manager connects or reconnects.
+   *
+   * @example
+   * const socket = io();
+   *
+   * console.log(socket.active); // true
+   *
+   * socket.on("disconnect", (reason) => {
+   *   if (reason === "io server disconnect") {
+   *     // the disconnection was initiated by the server, you need to manually reconnect
+   *     console.log(socket.active); // false
+   *   }
+   *   // else the socket will automatically try to reconnect
+   *   console.log(socket.active); // true
+   * });
+   */
+  get active() {
+    return !!this.subs;
+  }
+  /**
+   * "Opens" the socket.
+   *
+   * @example
+   * const socket = io({
+   *   autoConnect: false
+   * });
+   *
+   * socket.connect();
+   */
+  connect() {
+    if (this.connected)
+      return this;
+    this.subEvents();
+    if (!this.io["_reconnecting"])
+      this.io.open();
+    if ("open" === this.io._readyState)
+      this.onopen();
+    return this;
+  }
+  /**
+   * Alias for {@link connect()}.
+   */
+  open() {
+    return this.connect();
+  }
+  /**
+   * Sends a `message` event.
+   *
+   * This method mimics the WebSocket.send() method.
+   *
+   * @see https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/send
+   *
+   * @example
+   * socket.send("hello");
+   *
+   * // this is equivalent to
+   * socket.emit("message", "hello");
+   *
+   * @return self
+   */
+  send(...args) {
+    args.unshift("message");
+    this.emit.apply(this, args);
+    return this;
+  }
+  /**
+   * Override `emit`.
+   * If the event is in `events`, it's emitted normally.
+   *
+   * @example
+   * socket.emit("hello", "world");
+   *
+   * // all serializable datastructures are supported (no need to call JSON.stringify)
+   * socket.emit("hello", 1, "2", { 3: ["4"], 5: Uint8Array.from([6]) });
+   *
+   * // with an acknowledgement from the server
+   * socket.emit("hello", "world", (val) => {
+   *   // ...
+   * });
+   *
+   * @return self
+   */
+  emit(ev, ...args) {
+    var _a, _b, _c;
+    if (RESERVED_EVENTS.hasOwnProperty(ev)) {
+      throw new Error('"' + ev.toString() + '" is a reserved event name');
+    }
+    args.unshift(ev);
+    if (this._opts.retries && !this.flags.fromQueue && !this.flags.volatile) {
+      this._addToQueue(args);
+      return this;
+    }
+    const packet = {
+      type: PacketType.EVENT,
+      data: args
+    };
+    packet.options = {};
+    packet.options.compress = this.flags.compress !== false;
+    if ("function" === typeof args[args.length - 1]) {
+      const id = this.ids++;
+      const ack = args.pop();
+      this._registerAckCallback(id, ack);
+      packet.id = id;
+    }
+    const isTransportWritable = (_b = (_a = this.io.engine) === null || _a === void 0 ? void 0 : _a.transport) === null || _b === void 0 ? void 0 : _b.writable;
+    const isConnected = this.connected && !((_c = this.io.engine) === null || _c === void 0 ? void 0 : _c._hasPingExpired());
+    const discardPacket = this.flags.volatile && !isTransportWritable;
+    if (discardPacket)
+      ;
+    else if (isConnected) {
+      this.notifyOutgoingListeners(packet);
+      this.packet(packet);
+    } else {
+      this.sendBuffer.push(packet);
+    }
+    this.flags = {};
+    return this;
+  }
+  /**
+   * @private
+   */
+  _registerAckCallback(id, ack) {
+    var _a;
+    const timeout = (_a = this.flags.timeout) !== null && _a !== void 0 ? _a : this._opts.ackTimeout;
+    if (timeout === void 0) {
+      this.acks[id] = ack;
+      return;
+    }
+    const timer = this.io.setTimeoutFn(() => {
+      delete this.acks[id];
+      for (let i = 0; i < this.sendBuffer.length; i++) {
+        if (this.sendBuffer[i].id === id) {
+          this.sendBuffer.splice(i, 1);
+        }
+      }
+      ack.call(this, new Error("operation has timed out"));
+    }, timeout);
+    const fn = (...args) => {
+      this.io.clearTimeoutFn(timer);
+      ack.apply(this, args);
+    };
+    fn.withError = true;
+    this.acks[id] = fn;
+  }
+  /**
+   * Emits an event and waits for an acknowledgement
+   *
+   * @example
+   * // without timeout
+   * const response = await socket.emitWithAck("hello", "world");
+   *
+   * // with a specific timeout
+   * try {
+   *   const response = await socket.timeout(1000).emitWithAck("hello", "world");
+   * } catch (err) {
+   *   // the server did not acknowledge the event in the given delay
+   * }
+   *
+   * @return a Promise that will be fulfilled when the server acknowledges the event
+   */
+  emitWithAck(ev, ...args) {
+    return new Promise((resolve, reject) => {
+      const fn = (arg1, arg2) => {
+        return arg1 ? reject(arg1) : resolve(arg2);
+      };
+      fn.withError = true;
+      args.push(fn);
+      this.emit(ev, ...args);
+    });
+  }
+  /**
+   * Add the packet to the queue.
+   * @param args
+   * @private
+   */
+  _addToQueue(args) {
+    let ack;
+    if (typeof args[args.length - 1] === "function") {
+      ack = args.pop();
+    }
+    const packet = {
+      id: this._queueSeq++,
+      tryCount: 0,
+      pending: false,
+      args,
+      flags: Object.assign({ fromQueue: true }, this.flags)
+    };
+    args.push((err, ...responseArgs) => {
+      if (packet !== this._queue[0]) {
+        return;
+      }
+      const hasError = err !== null;
+      if (hasError) {
+        if (packet.tryCount > this._opts.retries) {
+          this._queue.shift();
+          if (ack) {
+            ack(err);
+          }
+        }
+      } else {
+        this._queue.shift();
+        if (ack) {
+          ack(null, ...responseArgs);
+        }
+      }
+      packet.pending = false;
+      return this._drainQueue();
+    });
+    this._queue.push(packet);
+    this._drainQueue();
+  }
+  /**
+   * Send the first packet of the queue, and wait for an acknowledgement from the server.
+   * @param force - whether to resend a packet that has not been acknowledged yet
+   *
+   * @private
+   */
+  _drainQueue(force = false) {
+    if (!this.connected || this._queue.length === 0) {
+      return;
+    }
+    const packet = this._queue[0];
+    if (packet.pending && !force) {
+      return;
+    }
+    packet.pending = true;
+    packet.tryCount++;
+    this.flags = packet.flags;
+    this.emit.apply(this, packet.args);
+  }
+  /**
+   * Sends a packet.
+   *
+   * @param packet
+   * @private
+   */
+  packet(packet) {
+    packet.nsp = this.nsp;
+    this.io._packet(packet);
+  }
+  /**
+   * Called upon engine `open`.
+   *
+   * @private
+   */
+  onopen() {
+    if (typeof this.auth == "function") {
+      this.auth((data) => {
+        this._sendConnectPacket(data);
+      });
+    } else {
+      this._sendConnectPacket(this.auth);
+    }
+  }
+  /**
+   * Sends a CONNECT packet to initiate the Socket.IO session.
+   *
+   * @param data
+   * @private
+   */
+  _sendConnectPacket(data) {
+    this.packet({
+      type: PacketType.CONNECT,
+      data: this._pid ? Object.assign({ pid: this._pid, offset: this._lastOffset }, data) : data
+    });
+  }
+  /**
+   * Called upon engine or manager `error`.
+   *
+   * @param err
+   * @private
+   */
+  onerror(err) {
+    if (!this.connected) {
+      this.emitReserved("connect_error", err);
+    }
+  }
+  /**
+   * Called upon engine `close`.
+   *
+   * @param reason
+   * @param description
+   * @private
+   */
+  onclose(reason, description) {
+    this.connected = false;
+    delete this.id;
+    this.emitReserved("disconnect", reason, description);
+    this._clearAcks();
+  }
+  /**
+   * Clears the acknowledgement handlers upon disconnection, since the client will never receive an acknowledgement from
+   * the server.
+   *
+   * @private
+   */
+  _clearAcks() {
+    Object.keys(this.acks).forEach((id) => {
+      const isBuffered = this.sendBuffer.some((packet) => String(packet.id) === id);
+      if (!isBuffered) {
+        const ack = this.acks[id];
+        delete this.acks[id];
+        if (ack.withError) {
+          ack.call(this, new Error("socket has been disconnected"));
+        }
+      }
+    });
+  }
+  /**
+   * Called with socket packet.
+   *
+   * @param packet
+   * @private
+   */
+  onpacket(packet) {
+    const sameNamespace = packet.nsp === this.nsp;
+    if (!sameNamespace)
+      return;
+    switch (packet.type) {
+      case PacketType.CONNECT:
+        if (packet.data && packet.data.sid) {
+          this.onconnect(packet.data.sid, packet.data.pid);
+        } else {
+          this.emitReserved("connect_error", new Error("It seems you are trying to reach a Socket.IO server in v2.x with a v3.x client, but they are not compatible (more information here: https://socket.io/docs/v3/migrating-from-2-x-to-3-0/)"));
+        }
+        break;
+      case PacketType.EVENT:
+      case PacketType.BINARY_EVENT:
+        this.onevent(packet);
+        break;
+      case PacketType.ACK:
+      case PacketType.BINARY_ACK:
+        this.onack(packet);
+        break;
+      case PacketType.DISCONNECT:
+        this.ondisconnect();
+        break;
+      case PacketType.CONNECT_ERROR:
+        this.destroy();
+        const err = new Error(packet.data.message);
+        err.data = packet.data.data;
+        this.emitReserved("connect_error", err);
+        break;
+    }
+  }
+  /**
+   * Called upon a server event.
+   *
+   * @param packet
+   * @private
+   */
+  onevent(packet) {
+    const args = packet.data || [];
+    if (null != packet.id) {
+      args.push(this.ack(packet.id));
+    }
+    if (this.connected) {
+      this.emitEvent(args);
+    } else {
+      this.receiveBuffer.push(Object.freeze(args));
+    }
+  }
+  emitEvent(args) {
+    if (this._anyListeners && this._anyListeners.length) {
+      const listeners = this._anyListeners.slice();
+      for (const listener of listeners) {
+        listener.apply(this, args);
+      }
+    }
+    super.emit.apply(this, args);
+    if (this._pid && args.length && typeof args[args.length - 1] === "string") {
+      this._lastOffset = args[args.length - 1];
+    }
+  }
+  /**
+   * Produces an ack callback to emit with an event.
+   *
+   * @private
+   */
+  ack(id) {
+    const self2 = this;
+    let sent = false;
+    return function(...args) {
+      if (sent)
+        return;
+      sent = true;
+      self2.packet({
+        type: PacketType.ACK,
+        id,
+        data: args
+      });
+    };
+  }
+  /**
+   * Called upon a server acknowledgement.
+   *
+   * @param packet
+   * @private
+   */
+  onack(packet) {
+    const ack = this.acks[packet.id];
+    if (typeof ack !== "function") {
+      return;
+    }
+    delete this.acks[packet.id];
+    if (ack.withError) {
+      packet.data.unshift(null);
+    }
+    ack.apply(this, packet.data);
+  }
+  /**
+   * Called upon server connect.
+   *
+   * @private
+   */
+  onconnect(id, pid) {
+    this.id = id;
+    this.recovered = pid && this._pid === pid;
+    this._pid = pid;
+    this.connected = true;
+    this.emitBuffered();
+    this.emitReserved("connect");
+    this._drainQueue(true);
+  }
+  /**
+   * Emit buffered events (received and emitted).
+   *
+   * @private
+   */
+  emitBuffered() {
+    this.receiveBuffer.forEach((args) => this.emitEvent(args));
+    this.receiveBuffer = [];
+    this.sendBuffer.forEach((packet) => {
+      this.notifyOutgoingListeners(packet);
+      this.packet(packet);
+    });
+    this.sendBuffer = [];
+  }
+  /**
+   * Called upon server disconnect.
+   *
+   * @private
+   */
+  ondisconnect() {
+    this.destroy();
+    this.onclose("io server disconnect");
+  }
+  /**
+   * Called upon forced client/server side disconnections,
+   * this method ensures the manager stops tracking us and
+   * that reconnections don't get triggered for this.
+   *
+   * @private
+   */
+  destroy() {
+    if (this.subs) {
+      this.subs.forEach((subDestroy) => subDestroy());
+      this.subs = void 0;
+    }
+    this.io["_destroy"](this);
+  }
+  /**
+   * Disconnects the socket manually. In that case, the socket will not try to reconnect.
+   *
+   * If this is the last active Socket instance of the {@link Manager}, the low-level connection will be closed.
+   *
+   * @example
+   * const socket = io();
+   *
+   * socket.on("disconnect", (reason) => {
+   *   // console.log(reason); prints "io client disconnect"
+   * });
+   *
+   * socket.disconnect();
+   *
+   * @return self
+   */
+  disconnect() {
+    if (this.connected) {
+      this.packet({ type: PacketType.DISCONNECT });
+    }
+    this.destroy();
+    if (this.connected) {
+      this.onclose("io client disconnect");
+    }
+    return this;
+  }
+  /**
+   * Alias for {@link disconnect()}.
+   *
+   * @return self
+   */
+  close() {
+    return this.disconnect();
+  }
+  /**
+   * Sets the compress flag.
+   *
+   * @example
+   * socket.compress(false).emit("hello");
+   *
+   * @param compress - if `true`, compresses the sending data
+   * @return self
+   */
+  compress(compress) {
+    this.flags.compress = compress;
+    return this;
+  }
+  /**
+   * Sets a modifier for a subsequent event emission that the event message will be dropped when this socket is not
+   * ready to send messages.
+   *
+   * @example
+   * socket.volatile.emit("hello"); // the server may or may not receive it
+   *
+   * @returns self
+   */
+  get volatile() {
+    this.flags.volatile = true;
+    return this;
+  }
+  /**
+   * Sets a modifier for a subsequent event emission that the callback will be called with an error when the
+   * given number of milliseconds have elapsed without an acknowledgement from the server:
+   *
+   * @example
+   * socket.timeout(5000).emit("my-event", (err) => {
+   *   if (err) {
+   *     // the server did not acknowledge the event in the given delay
+   *   }
+   * });
+   *
+   * @returns self
+   */
+  timeout(timeout) {
+    this.flags.timeout = timeout;
+    return this;
+  }
+  /**
+   * Adds a listener that will be fired when any event is emitted. The event name is passed as the first argument to the
+   * callback.
+   *
+   * @example
+   * socket.onAny((event, ...args) => {
+   *   console.log(`got ${event}`);
+   * });
+   *
+   * @param listener
+   */
+  onAny(listener) {
+    this._anyListeners = this._anyListeners || [];
+    this._anyListeners.push(listener);
+    return this;
+  }
+  /**
+   * Adds a listener that will be fired when any event is emitted. The event name is passed as the first argument to the
+   * callback. The listener is added to the beginning of the listeners array.
+   *
+   * @example
+   * socket.prependAny((event, ...args) => {
+   *   console.log(`got event ${event}`);
+   * });
+   *
+   * @param listener
+   */
+  prependAny(listener) {
+    this._anyListeners = this._anyListeners || [];
+    this._anyListeners.unshift(listener);
+    return this;
+  }
+  /**
+   * Removes the listener that will be fired when any event is emitted.
+   *
+   * @example
+   * const catchAllListener = (event, ...args) => {
+   *   console.log(`got event ${event}`);
+   * }
+   *
+   * socket.onAny(catchAllListener);
+   *
+   * // remove a specific listener
+   * socket.offAny(catchAllListener);
+   *
+   * // or remove all listeners
+   * socket.offAny();
+   *
+   * @param listener
+   */
+  offAny(listener) {
+    if (!this._anyListeners) {
+      return this;
+    }
+    if (listener) {
+      const listeners = this._anyListeners;
+      for (let i = 0; i < listeners.length; i++) {
+        if (listener === listeners[i]) {
+          listeners.splice(i, 1);
+          return this;
+        }
+      }
+    } else {
+      this._anyListeners = [];
+    }
+    return this;
+  }
+  /**
+   * Returns an array of listeners that are listening for any event that is specified. This array can be manipulated,
+   * e.g. to remove listeners.
+   */
+  listenersAny() {
+    return this._anyListeners || [];
+  }
+  /**
+   * Adds a listener that will be fired when any event is emitted. The event name is passed as the first argument to the
+   * callback.
+   *
+   * Note: acknowledgements sent to the server are not included.
+   *
+   * @example
+   * socket.onAnyOutgoing((event, ...args) => {
+   *   console.log(`sent event ${event}`);
+   * });
+   *
+   * @param listener
+   */
+  onAnyOutgoing(listener) {
+    this._anyOutgoingListeners = this._anyOutgoingListeners || [];
+    this._anyOutgoingListeners.push(listener);
+    return this;
+  }
+  /**
+   * Adds a listener that will be fired when any event is emitted. The event name is passed as the first argument to the
+   * callback. The listener is added to the beginning of the listeners array.
+   *
+   * Note: acknowledgements sent to the server are not included.
+   *
+   * @example
+   * socket.prependAnyOutgoing((event, ...args) => {
+   *   console.log(`sent event ${event}`);
+   * });
+   *
+   * @param listener
+   */
+  prependAnyOutgoing(listener) {
+    this._anyOutgoingListeners = this._anyOutgoingListeners || [];
+    this._anyOutgoingListeners.unshift(listener);
+    return this;
+  }
+  /**
+   * Removes the listener that will be fired when any event is emitted.
+   *
+   * @example
+   * const catchAllListener = (event, ...args) => {
+   *   console.log(`sent event ${event}`);
+   * }
+   *
+   * socket.onAnyOutgoing(catchAllListener);
+   *
+   * // remove a specific listener
+   * socket.offAnyOutgoing(catchAllListener);
+   *
+   * // or remove all listeners
+   * socket.offAnyOutgoing();
+   *
+   * @param [listener] - the catch-all listener (optional)
+   */
+  offAnyOutgoing(listener) {
+    if (!this._anyOutgoingListeners) {
+      return this;
+    }
+    if (listener) {
+      const listeners = this._anyOutgoingListeners;
+      for (let i = 0; i < listeners.length; i++) {
+        if (listener === listeners[i]) {
+          listeners.splice(i, 1);
+          return this;
+        }
+      }
+    } else {
+      this._anyOutgoingListeners = [];
+    }
+    return this;
+  }
+  /**
+   * Returns an array of listeners that are listening for any event that is specified. This array can be manipulated,
+   * e.g. to remove listeners.
+   */
+  listenersAnyOutgoing() {
+    return this._anyOutgoingListeners || [];
+  }
+  /**
+   * Notify the listeners for each packet sent
+   *
+   * @param packet
+   *
+   * @private
+   */
+  notifyOutgoingListeners(packet) {
+    if (this._anyOutgoingListeners && this._anyOutgoingListeners.length) {
+      const listeners = this._anyOutgoingListeners.slice();
+      for (const listener of listeners) {
+        listener.apply(this, packet.data);
+      }
+    }
+  }
+}
+function Backoff(opts) {
+  opts = opts || {};
+  this.ms = opts.min || 100;
+  this.max = opts.max || 1e4;
+  this.factor = opts.factor || 2;
+  this.jitter = opts.jitter > 0 && opts.jitter <= 1 ? opts.jitter : 0;
+  this.attempts = 0;
+}
+Backoff.prototype.duration = function() {
+  var ms = this.ms * Math.pow(this.factor, this.attempts++);
+  if (this.jitter) {
+    var rand = Math.random();
+    var deviation = Math.floor(rand * this.jitter * ms);
+    ms = (Math.floor(rand * 10) & 1) == 0 ? ms - deviation : ms + deviation;
+  }
+  return Math.min(ms, this.max) | 0;
+};
+Backoff.prototype.reset = function() {
+  this.attempts = 0;
+};
+Backoff.prototype.setMin = function(min) {
+  this.ms = min;
+};
+Backoff.prototype.setMax = function(max) {
+  this.max = max;
+};
+Backoff.prototype.setJitter = function(jitter) {
+  this.jitter = jitter;
+};
+class Manager extends Emitter {
+  constructor(uri, opts) {
+    var _a;
+    super();
+    this.nsps = {};
+    this.subs = [];
+    if (uri && "object" === typeof uri) {
+      opts = uri;
+      uri = void 0;
+    }
+    opts = opts || {};
+    opts.path = opts.path || "/socket.io";
+    this.opts = opts;
+    installTimerFunctions(this, opts);
+    this.reconnection(opts.reconnection !== false);
+    this.reconnectionAttempts(opts.reconnectionAttempts || Infinity);
+    this.reconnectionDelay(opts.reconnectionDelay || 1e3);
+    this.reconnectionDelayMax(opts.reconnectionDelayMax || 5e3);
+    this.randomizationFactor((_a = opts.randomizationFactor) !== null && _a !== void 0 ? _a : 0.5);
+    this.backoff = new Backoff({
+      min: this.reconnectionDelay(),
+      max: this.reconnectionDelayMax(),
+      jitter: this.randomizationFactor()
+    });
+    this.timeout(null == opts.timeout ? 2e4 : opts.timeout);
+    this._readyState = "closed";
+    this.uri = uri;
+    const _parser = opts.parser || parser;
+    this.encoder = new _parser.Encoder();
+    this.decoder = new _parser.Decoder();
+    this._autoConnect = opts.autoConnect !== false;
+    if (this._autoConnect)
+      this.open();
+  }
+  reconnection(v) {
+    if (!arguments.length)
+      return this._reconnection;
+    this._reconnection = !!v;
+    if (!v) {
+      this.skipReconnect = true;
+    }
+    return this;
+  }
+  reconnectionAttempts(v) {
+    if (v === void 0)
+      return this._reconnectionAttempts;
+    this._reconnectionAttempts = v;
+    return this;
+  }
+  reconnectionDelay(v) {
+    var _a;
+    if (v === void 0)
+      return this._reconnectionDelay;
+    this._reconnectionDelay = v;
+    (_a = this.backoff) === null || _a === void 0 ? void 0 : _a.setMin(v);
+    return this;
+  }
+  randomizationFactor(v) {
+    var _a;
+    if (v === void 0)
+      return this._randomizationFactor;
+    this._randomizationFactor = v;
+    (_a = this.backoff) === null || _a === void 0 ? void 0 : _a.setJitter(v);
+    return this;
+  }
+  reconnectionDelayMax(v) {
+    var _a;
+    if (v === void 0)
+      return this._reconnectionDelayMax;
+    this._reconnectionDelayMax = v;
+    (_a = this.backoff) === null || _a === void 0 ? void 0 : _a.setMax(v);
+    return this;
+  }
+  timeout(v) {
+    if (!arguments.length)
+      return this._timeout;
+    this._timeout = v;
+    return this;
+  }
+  /**
+   * Starts trying to reconnect if reconnection is enabled and we have not
+   * started reconnecting yet
+   *
+   * @private
+   */
+  maybeReconnectOnOpen() {
+    if (!this._reconnecting && this._reconnection && this.backoff.attempts === 0) {
+      this.reconnect();
+    }
+  }
+  /**
+   * Sets the current transport `socket`.
+   *
+   * @param {Function} fn - optional, callback
+   * @return self
+   * @public
+   */
+  open(fn) {
+    if (~this._readyState.indexOf("open"))
+      return this;
+    this.engine = new Socket$1(this.uri, this.opts);
+    const socket = this.engine;
+    const self2 = this;
+    this._readyState = "opening";
+    this.skipReconnect = false;
+    const openSubDestroy = on(socket, "open", function() {
+      self2.onopen();
+      fn && fn();
+    });
+    const onError = (err) => {
+      this.cleanup();
+      this._readyState = "closed";
+      this.emitReserved("error", err);
+      if (fn) {
+        fn(err);
+      } else {
+        this.maybeReconnectOnOpen();
+      }
+    };
+    const errorSub = on(socket, "error", onError);
+    if (false !== this._timeout) {
+      const timeout = this._timeout;
+      const timer = this.setTimeoutFn(() => {
+        openSubDestroy();
+        onError(new Error("timeout"));
+        socket.close();
+      }, timeout);
+      if (this.opts.autoUnref) {
+        timer.unref();
+      }
+      this.subs.push(() => {
+        this.clearTimeoutFn(timer);
+      });
+    }
+    this.subs.push(openSubDestroy);
+    this.subs.push(errorSub);
+    return this;
+  }
+  /**
+   * Alias for open()
+   *
+   * @return self
+   * @public
+   */
+  connect(fn) {
+    return this.open(fn);
+  }
+  /**
+   * Called upon transport open.
+   *
+   * @private
+   */
+  onopen() {
+    this.cleanup();
+    this._readyState = "open";
+    this.emitReserved("open");
+    const socket = this.engine;
+    this.subs.push(
+      on(socket, "ping", this.onping.bind(this)),
+      on(socket, "data", this.ondata.bind(this)),
+      on(socket, "error", this.onerror.bind(this)),
+      on(socket, "close", this.onclose.bind(this)),
+      // @ts-ignore
+      on(this.decoder, "decoded", this.ondecoded.bind(this))
+    );
+  }
+  /**
+   * Called upon a ping.
+   *
+   * @private
+   */
+  onping() {
+    this.emitReserved("ping");
+  }
+  /**
+   * Called with data.
+   *
+   * @private
+   */
+  ondata(data) {
+    try {
+      this.decoder.add(data);
+    } catch (e) {
+      this.onclose("parse error", e);
+    }
+  }
+  /**
+   * Called when parser fully decodes a packet.
+   *
+   * @private
+   */
+  ondecoded(packet) {
+    nextTick(() => {
+      this.emitReserved("packet", packet);
+    }, this.setTimeoutFn);
+  }
+  /**
+   * Called upon socket error.
+   *
+   * @private
+   */
+  onerror(err) {
+    this.emitReserved("error", err);
+  }
+  /**
+   * Creates a new socket for the given `nsp`.
+   *
+   * @return {Socket}
+   * @public
+   */
+  socket(nsp, opts) {
+    let socket = this.nsps[nsp];
+    if (!socket) {
+      socket = new Socket2(this, nsp, opts);
+      this.nsps[nsp] = socket;
+    } else if (this._autoConnect && !socket.active) {
+      socket.connect();
+    }
+    return socket;
+  }
+  /**
+   * Called upon a socket close.
+   *
+   * @param socket
+   * @private
+   */
+  _destroy(socket) {
+    const nsps = Object.keys(this.nsps);
+    for (const nsp of nsps) {
+      const socket2 = this.nsps[nsp];
+      if (socket2.active) {
+        return;
+      }
+    }
+    this._close();
+  }
+  /**
+   * Writes a packet.
+   *
+   * @param packet
+   * @private
+   */
+  _packet(packet) {
+    const encodedPackets = this.encoder.encode(packet);
+    for (let i = 0; i < encodedPackets.length; i++) {
+      this.engine.write(encodedPackets[i], packet.options);
+    }
+  }
+  /**
+   * Clean up transport subscriptions and packet buffer.
+   *
+   * @private
+   */
+  cleanup() {
+    this.subs.forEach((subDestroy) => subDestroy());
+    this.subs.length = 0;
+    this.decoder.destroy();
+  }
+  /**
+   * Close the current socket.
+   *
+   * @private
+   */
+  _close() {
+    this.skipReconnect = true;
+    this._reconnecting = false;
+    this.onclose("forced close");
+  }
+  /**
+   * Alias for close()
+   *
+   * @private
+   */
+  disconnect() {
+    return this._close();
+  }
+  /**
+   * Called when:
+   *
+   * - the low-level engine is closed
+   * - the parser encountered a badly formatted packet
+   * - all sockets are disconnected
+   *
+   * @private
+   */
+  onclose(reason, description) {
+    var _a;
+    this.cleanup();
+    (_a = this.engine) === null || _a === void 0 ? void 0 : _a.close();
+    this.backoff.reset();
+    this._readyState = "closed";
+    this.emitReserved("close", reason, description);
+    if (this._reconnection && !this.skipReconnect) {
+      this.reconnect();
+    }
+  }
+  /**
+   * Attempt a reconnection.
+   *
+   * @private
+   */
+  reconnect() {
+    if (this._reconnecting || this.skipReconnect)
+      return this;
+    const self2 = this;
+    if (this.backoff.attempts >= this._reconnectionAttempts) {
+      this.backoff.reset();
+      this.emitReserved("reconnect_failed");
+      this._reconnecting = false;
+    } else {
+      const delay = this.backoff.duration();
+      this._reconnecting = true;
+      const timer = this.setTimeoutFn(() => {
+        if (self2.skipReconnect)
+          return;
+        this.emitReserved("reconnect_attempt", self2.backoff.attempts);
+        if (self2.skipReconnect)
+          return;
+        self2.open((err) => {
+          if (err) {
+            self2._reconnecting = false;
+            self2.reconnect();
+            this.emitReserved("reconnect_error", err);
+          } else {
+            self2.onreconnect();
+          }
+        });
+      }, delay);
+      if (this.opts.autoUnref) {
+        timer.unref();
+      }
+      this.subs.push(() => {
+        this.clearTimeoutFn(timer);
+      });
+    }
+  }
+  /**
+   * Called upon successful reconnect.
+   *
+   * @private
+   */
+  onreconnect() {
+    const attempt = this.backoff.attempts;
+    this._reconnecting = false;
+    this.backoff.reset();
+    this.emitReserved("reconnect", attempt);
+  }
+}
+const cache = {};
+function lookup(uri, opts) {
+  if (typeof uri === "object") {
+    opts = uri;
+    uri = void 0;
+  }
+  opts = opts || {};
+  const parsed = url$1(uri, opts.path || "/socket.io");
+  const source = parsed.source;
+  const id = parsed.id;
+  const path = parsed.path;
+  const sameNamespace = cache[id] && path in cache[id]["nsps"];
+  const newConnection = opts.forceNew || opts["force new connection"] || false === opts.multiplex || sameNamespace;
+  let io;
+  if (newConnection) {
+    io = new Manager(source, opts);
+  } else {
+    if (!cache[id]) {
+      cache[id] = new Manager(source, opts);
+    }
+    io = cache[id];
+  }
+  if (parsed.query && !opts.query) {
+    opts.query = parsed.queryKey;
+  }
+  return io.socket(parsed.path, opts);
+}
+Object.assign(lookup, {
+  Manager,
+  Socket: Socket2,
+  io: lookup,
+  connect: lookup
+});
+const _sfc_main$3 = {
+  mixins: [deletable],
+  components: {},
+  props: ["typeUser"],
+  data() {
+    return {
+      loading: false,
+      resource: "restaurant/notes",
+      recordId: null,
+      records: [],
+      form: {}
+    };
+  },
+  async created() {
+    this.getRecords();
+    this.initForm();
+  },
+  methods: {
+    initForm() {
+      this.form = {
+        description: null
+      };
+    },
+    save() {
+      this.loading = true;
+      this.$http.post(`/${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.initForm();
+          this.getRecords();
+        } else {
+          this.$message.error("Error al guardar");
+        }
+      }).catch((error) => {
+        this.$message.error("Error al guardar");
+      }).then(() => {
+        this.loading = false;
+      });
+    },
+    getRecords() {
+      return this.$http.get(`/${this.resource}/records`).then((response) => {
+        this.records = response.data.records;
+      });
+    },
+    clickDelete(id) {
+      this.destroy(`/${this.resource}/${id}`).then(
+        () => this.getRecords()
+      );
+    }
+  }
+};
+var _sfc_render$3 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "card mb-0" }, [_c("div", { staticClass: "card-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-4" }, [_c("el-input", { attrs: { "placeholder": "Ingresa la descripción" }, model: { value: _vm.form.description, callback: function($$v) {
+    _vm.$set(_vm.form, "description", $$v);
+  }, expression: "form.description" } })], 1), _c("div", { staticClass: "col-md-3" }, [_c("el-button", { attrs: { "type": "primary", "loading": _vm.loading }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.save();
+  } } }, [_vm._v("Guardar")])], 1)]), _c("div", { staticClass: "col-md-6 mt-2" }, [_c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_vm._m(0), _c("tbody", _vm._l(_vm.records, function(row, index2) {
+    return _c("tr", { key: index2 + "IN" }, [_c("td", [_vm._v(_vm._s(index2 + 1))]), _c("td", [_vm._v(_vm._s(row.description))]), _c("td", [_c("button", { staticClass: "btn btn-xs btn-danger btn-shad", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickDelete(row.id);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  }), 0)])])])])])]);
+};
+var _sfc_staticRenderFns$3 = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Descripción")]), _c("th")])]);
+}];
+var __component__$3 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$3,
+  _sfc_render$3,
+  _sfc_staticRenderFns$3,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const Notas = __component__$3.exports;
+const _sfc_main$2 = {
+  props: ["showDialog", "recordId"],
+  data() {
+    return {
+      headers: headers_token,
+      defaultProps: {
+        children: "childrens",
+        label: "description"
+      },
+      form_zone: { add: false, name: null, id: null },
+      loading_submit: false,
+      titleDialog: null,
+      resource: "restaurant",
+      errors: {},
+      zones: [],
+      form: {
+        id: null,
+        name: null,
+        email: null,
+        api_token: null,
+        establishment_id: null,
+        password: null,
+        password_confirmation: null,
+        locked: false,
+        type: null,
+        series_id: null,
+        document_id: null,
+        modules: [],
+        levels: [],
+        permission_edit_cpe: false,
+        recreate_documents: false,
+        permission_force_send_by_summary: false,
+        permission_edit_item_prices: true,
+        restaurant_pin: "",
+        restaurant_role_id: null
+      },
+      modules: [],
+      datai: [],
+      establishments: [],
+      documents: [],
+      series: [],
+      types: [],
+      // define the default value
+      value: null,
+      // define options
+      alwaysOpen: true,
+      options: [],
+      activeName: "first",
+      config_permission_to_edit_cpe: false,
+      config_regex_password_user: false,
+      identity_document_types: [],
+      document_types: [],
+      loading: false,
+      roles: {}
+    };
+  },
+  updated() {
+    if (this.modules !== void 0 && this.$refs.tree !== void 0)
+      ;
+  },
+  async created() {
+    await this.$http.get(`/${this.resource}/get-roles`).then((response) => {
+      if (response.data !== "") {
+        this.roles = response.data.data;
+      }
+    });
+    await this.initForm();
+  },
+  methods: {
+    async getSeries() {
+      this.series = [];
+      if (this.form.establishment_id !== null) {
+        let url2 = `/series/records/${this.form.establishment_id}`;
+        if (this.form.document_id !== null) {
+          url2 = url2 + `/${this.form.document_id}`;
+        }
+        await this.$http.get(url2).then((response) => {
+          this.series = response.data.data;
+        });
+      }
+    },
+    FixChildren(currentObj, treeStatus) {
+      if (currentObj !== void 0) {
+        let selected = treeStatus.checkedKeys.indexOf(currentObj.id);
+        if (selected !== -1) {
+          this.SelectParent(currentObj);
+          this.FixSameValueToChild(currentObj, true);
+        } else {
+          if (currentObj.childrens !== void 0 && currentObj.childrens.length !== 0) {
+            this.FixSameValueToChild(currentObj, false);
+          }
+        }
+      }
+    },
+    FixSameValueToChild(treeList, isSelected) {
+      if (treeList !== void 0) {
+        this.$refs.tree.setChecked(treeList.id, isSelected);
+        if (treeList.childrens !== void 0) {
+          for (let i = 0; i < treeList.childrens.length; i++) {
+            this.FixSameValueToChild(treeList.childrens[i], isSelected);
+          }
+        }
+      }
+    },
+    SelectParent(currentObj) {
+      if (currentObj !== void 0) {
+        let currentNode = this.$refs.tree.getNode(currentObj);
+        if (currentNode.parent.key !== void 0) {
+          this.$refs.tree.setChecked(currentNode.parent, true);
+          this.SelectParent(currentNode.parent);
+        }
+      }
+    },
+    initForm() {
+      this.errors = {};
+      this.form = {
+        id: null,
+        name: null,
+        email: null,
+        api_token: null,
+        establishment_id: null,
+        password: null,
+        password_confirmation: null,
+        locked: false,
+        type: null,
+        series_id: null,
+        document_id: null,
+        modules: [],
+        levels: [],
+        permission_edit_cpe: false,
+        recreate_documents: false,
+        create_payment: true,
+        delete_payment: true,
+        edit_purchase: true,
+        annular_purchase: true,
+        delete_purchase: true,
+        identity_document_type_id: null,
+        number: null,
+        address: null,
+        names: null,
+        last_names: null,
+        personal_email: null,
+        corporate_email: null,
+        personal_cell_phone: null,
+        corporate_cell_phone: null,
+        date_of_birth: null,
+        contract_date: null,
+        position: null,
+        photo_filename: null,
+        photo_temp_image: null,
+        photo_temp_path: null,
+        multiple_default_document_types: false,
+        default_document_types: [],
+        permission_force_send_by_summary: false,
+        permission_edit_item_prices: true,
+        restaurant_pin: "",
+        restaurant_role_id: 1
+      };
+    },
+    async changeEstablishment() {
+      await this.getSeries();
+      await this.initDataDefaultDocumentTypes();
+    },
+    initDataDefaultDocumentTypes(init_series_id = true) {
+      this.form.default_document_types.forEach((row) => {
+        if (init_series_id)
+          row.series_id = null;
+        row.default_series = this.getDefaultDocumentTypeSeries(row.document_type_id);
+      });
+    },
+    clickAddDefaultDocumentType() {
+      if (!this.form.establishment_id)
+        return this.$message.warning("Seleccione un sucursal para buscar las series disponibles.");
+      this.form.default_document_types.push({
+        document_type_id: null,
+        series_id: null,
+        default_series: []
+      });
+    },
+    changeMultipleDefaultDocumentType() {
+      if (this.form.multiple_default_document_types) {
+        this.form.document_id = null;
+        this.getSeries();
+      } else {
+        this.form.default_document_types = [];
+      }
+    },
+    clickDeleteDefaultDocumentType(index2) {
+      this.form.default_document_types.splice(index2, 1);
+    },
+    changeDefaultDocumentType(index2) {
+      this.form.default_document_types[index2].series_id = null;
+      const current_document_type_id = this.form.default_document_types[index2].document_type_id;
+      const exist_document_type = this.getExistDocumentType(current_document_type_id, index2);
+      if (exist_document_type) {
+        this.form.default_document_types[index2].document_type_id = null;
+        return this.$message.warning("Ya agregó ese tipo de documento");
+      }
+      this.form.default_document_types[index2].default_series = this.getDefaultDocumentTypeSeries(current_document_type_id);
+    },
+    getExistDocumentType(current_document_type_id, index2) {
+      return this.form.default_document_types.find((row, row_index) => {
+        return row.document_type_id === current_document_type_id && index2 !== row_index;
+      });
+    },
+    getDefaultDocumentTypeSeries(document_type_id) {
+      return _.filter(this.series, { document_type_id });
+    },
+    async create() {
+      this.titleDialog = this.recordId ? "Editar Usuario" : "Nuevo Usuario";
+      this.loading = true;
+      if (this.recordId) {
+        await this.$http.get(`/${this.resource}/users/record/${this.recordId}`).then((response) => {
+          this.form = response.data.data;
+        });
+      }
+      this.loading = false;
+    },
+    submit() {
+      const modules = [];
+      const levels = [];
+      this.form.modules = modules;
+      this.form.levels = levels;
+      if (this.form.restaurant_role_id == 1) {
+        this.form.modules = [7, 1, 18, 23];
+        this.form.levels = ["1", "2", "5", "8", "9", "15", "84", "29", "30"];
+      }
+      if (this.form.restaurant_pin) {
+        if (this.form.restaurant_pin.length != 4) {
+          return this.$message.error("Debe ingresar pin de 4 dígitos");
+        }
+      }
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}/users`, this.form).then((response) => {
+        if (response.data.success) {
+          this.form.password = null;
+          this.form.password_confirmation = null;
+          this.$message.success(response.data.message);
+          this.$eventHub.$emit("reloadData");
+          this.close();
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data;
+        } else {
+          this.$message.error(error.response.data.message);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    },
+    clickUser() {
+      window.location.href = "/users";
+    }
+  }
+};
+var _sfc_render$2 = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog }, on: { "close": _vm.close, "open": _vm.create } }, [_c("p", [_vm._v("Cree rápidamente un usuario para su restaurante desde aquí. Si necesita darle más permisos para su sistema de facturación entre al "), _c("span", { staticClass: "btn btn-link p-0", on: { "click": function($event) {
+    return _vm.clickUser();
+  } } }, [_vm._v("módulo de usuarios")])]), _c("form", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }], attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("el-tabs", { model: { value: _vm.activeName, callback: function($$v) {
+    _vm.activeName = $$v;
+  }, expression: "activeName" } }, [_c("el-tab-pane", { attrs: { "name": "first" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Datos de Usuario")]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-5" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.restaurant_role_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Rol")]), _c("el-select", { attrs: { "filterable": "", "clearable": "" }, model: { value: _vm.form.restaurant_role_id, callback: function($$v) {
+    _vm.$set(_vm.form, "restaurant_role_id", $$v);
+  }, expression: "form.restaurant_role_id" } }, _vm._l(_vm.roles, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.name, "value": option.id } });
+  }), 1), _vm.errors.restaurant_role_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.restaurant_role_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-5" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.name } }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Nombre "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Nombre que se muestra en el sistema al haber iniciado sesión", "effect": "dark", "placement": "top" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("el-input", { model: { value: _vm.form.name, callback: function($$v) {
+    _vm.$set(_vm.form, "name", $$v);
+  }, expression: "form.name" } }), _vm.errors.name ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.name[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-2" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.restaurant_pin } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Pin")]), _c("el-input", { model: { value: _vm.form.restaurant_pin, callback: function($$v) {
+    _vm.$set(_vm.form, "restaurant_pin", $$v);
+  }, expression: "form.restaurant_pin" } }), _vm.errors.restaurant_pin ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.restaurant_pin[0]) } }) : _vm._e()], 1)]), _vm.form.restaurant_role_id == 3 || _vm.form.restaurant_role_id == 2 ? _c("div", { staticClass: "col-md-5" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.email } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Correo electrónico "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Correo de acceso/login", "effect": "dark", "placement": "top" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1), _c("el-input", { attrs: { "disabled": _vm.form.id != null }, model: { value: _vm.form.email, callback: function($$v) {
+    _vm.$set(_vm.form, "email", $$v);
+  }, expression: "form.email" } }), _vm.errors.email ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.email[0]) } }) : _vm._e()], 1)]) : _vm._e(), _vm.form.restaurant_role_id == 3 || _vm.form.restaurant_role_id == 2 ? _c("div", { staticClass: "col-md-5" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.password } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Contraseña "), _vm.config_regex_password_user ? _c("el-tooltip", { staticClass: "item", attrs: { "effect": "dark", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" }), _c("div", { attrs: { "slot": "content" }, slot: "content" }, [_c("strong", [_vm._v("FORMATO DE CONTRASEÑA")]), _c("br"), _c("br"), _vm._v(" La contraseña debe contener al menos una letra minúscula."), _c("br"), _vm._v(" La contraseña debe contener al menos una letra mayúscula."), _c("br"), _vm._v(" La contraseña debe contener al menos un dígito."), _c("br"), _vm._v(" La contraseña debe contener al menos un carácter especial [@.$!%*#?&-]."), _c("br")])]) : _vm._e()], 1), _c("el-input", { attrs: { "show-password": "" }, model: { value: _vm.form.password, callback: function($$v) {
+    _vm.$set(_vm.form, "password", $$v);
+  }, expression: "form.password" } }), _vm.errors.password ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.password[0]) } }) : _vm._e()], 1)]) : _vm._e()])])], 1)], 1)]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "loading": _vm.loading_submit, "native-type": "submit", "form": "dialog-form-" + _vm._uid, "type": "primary" } }, [_vm._v("Guardar ")])], 1)]);
+};
+var _sfc_staticRenderFns$2 = [];
+var __component__$2 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$2,
+  _sfc_render$2,
+  _sfc_staticRenderFns$2,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const UsersForm = __component__$2.exports;
+const _sfc_main$1 = {
+  data() {
+    return {
+      resource: "restaurant",
+      environments: [],
+      errors: {},
+      newEnvironment: {
+        name: "",
+        tables_quantity: 10
+      }
+    };
+  },
+  mounted() {
+    this.getRestaurantEnvironments();
+  },
+  methods: {
+    getRestaurantEnvironments() {
+      this.$http.get(`/${this.resource}/configuration/get-envs`).then(({ data }) => {
+        this.environments = data.data;
+      });
+    },
+    enableEdit(environment) {
+      environment.is_editing = true;
+    },
+    clickCancelEnvironment(id) {
+      let environment = this.environments.find((env) => env.id === id);
+      environment.name = environment.original_name;
+      environment.is_editing = false;
+    },
+    changeEnvironment(environment) {
+      this.$http.post(`/${this.resource}/configuration/update-envs`, environment).then(({ data }) => {
+        this.$message.success(data.message);
+        environment = data.data;
+      }).catch(({ response }) => {
+        this.errors = response.data.errors || {};
+      });
+    },
+    createEnvironment() {
+      this.$http.post(`/${this.resource}/configuration/create-envs`, {
+        name: this.newEnvironment.name,
+        tables_quantity: this.newEnvironment.tables_quantity
+      }).then(({ data }) => {
+        this.$message.success(data.message);
+        this.getRestaurantEnvironments();
+        this.newEnvironment = { name: "", tables_quantity: 10 };
+      }).catch(({ response }) => {
+        this.errors = response.data.errors || {};
+      });
+    }
+  }
+};
+var _sfc_render$1 = function render3() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("h3", { staticClass: "mb-3" }, [_vm._v("Entornos de Mesas")]), _c("div", { staticClass: "row" }, [_vm._l(_vm.environments, function(environment, index2) {
+    return _c("div", { key: index2, staticClass: "col-md-6 mb-4" }, [_c("div", { staticClass: "card-body bg-light m-0" }, [_c("div", { staticClass: "d-flex justify-content-between mb-2" }, [_c("h4", { staticClass: "text-dark" }, [_vm._v("Ambiente: "), _c("b", { staticClass: "mr-2" }, [_vm._v(_vm._s(environment.original_name))])]), environment.can_edit ? _c("el-tooltip", { directives: [{ name: "show", rawName: "v-show", value: !environment.is_editing, expression: "!environment.is_editing" }], staticClass: "item", attrs: { "content": "Editar Nombre de Ambiente", "effect": "dark", "placement": "top-start" } }, [_c("el-button", { staticClass: "second-buton btn btn-sm", on: { "click": function($event) {
+      return _vm.enableEdit(environment);
+    } } }, [_c("i", { staticClass: "el-icon-edit" })])], 1) : _vm._e()], 1), _c("div", { directives: [{ name: "show", rawName: "v-show", value: environment.is_editing, expression: "environment.is_editing" }], staticClass: "row" }, [_c("div", { staticClass: "col-8 form-group", class: { "has-danger": _vm.errors.number } }, [_c("el-input", { attrs: { "maxlength": 30 }, model: { value: environment.name, callback: function($$v) {
+      _vm.$set(environment, "name", $$v);
+    }, expression: "environment.name" } }), _vm.errors.number ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.number[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "col-4" }, [_c("el-button", { staticClass: "btn btn-md mx-1", attrs: { "type": "primary" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.changeEnvironment(environment);
+    } } }, [_c("i", { staticClass: "fa fa-check" })]), _c("el-button", { staticClass: "btn btn-md", attrs: { "type": "danger" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCancelEnvironment(environment.id);
+    } } }, [_c("i", { staticClass: "el-icon-close" })])], 1)]), _c("label", { staticClass: "control-label" }, [_vm._v(" Habilitar ambiente ")]), _c("div", { staticClass: "form-group tables-restaurant", class: { "has-danger": _vm.errors.active } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No", "disabled": !environment.can_deactivate }, on: { "change": function($event) {
+      return _vm.changeEnvironment(environment);
+    } }, model: { value: environment.active, callback: function($$v) {
+      _vm.$set(environment, "active", $$v);
+    }, expression: "environment.active" } }), _vm.errors.active ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.active[0]) } }) : _vm._e(), _c("br"), _c("br"), !environment.is_delivery && !environment.is_takeaway ? [_c("label", { staticClass: "control-label tables-quantity" }, [_vm._v("Cantidad de mesas "), _c("b", [_vm._v(_vm._s(environment.tables_quantity))])]), _c("el-slider", { attrs: { "step": 1, "min": 2, "max": 50, "show-stops": "" }, on: { "change": function($event) {
+      return _vm.changeEnvironment(environment);
+    } }, model: { value: environment.tables_quantity, callback: function($$v) {
+      _vm.$set(environment, "tables_quantity", $$v);
+    }, expression: "environment.tables_quantity" } })] : _vm._e()], 2)])]);
+  }), _c("div", { staticClass: "col-md-6 mb-4" }, [_c("div", { staticClass: "card-body bg-light m-0" }, [_c("h4", { staticClass: "text-dark" }, [_vm._v("Crear Nuevo Ambiente")]), _c("div", { staticClass: "form-group" }, [_c("label", [_vm._v("Nombre del Ambiente")]), _c("el-input", { attrs: { "maxlength": 30, "placeholder": "Ingrese el nombre" }, model: { value: _vm.newEnvironment.name, callback: function($$v) {
+    _vm.$set(_vm.newEnvironment, "name", $$v);
+  }, expression: "newEnvironment.name" } })], 1), _c("label", { staticClass: "control-label tables-quantity" }, [_vm._v("Cantidad de mesas "), _c("b", [_vm._v(_vm._s(_vm.newEnvironment.tables_quantity))])]), _c("el-slider", { attrs: { "step": 1, "min": 2, "max": 50, "show-stops": "" }, model: { value: _vm.newEnvironment.tables_quantity, callback: function($$v) {
+    _vm.$set(_vm.newEnvironment, "tables_quantity", $$v);
+  }, expression: "newEnvironment.tables_quantity" } }), _c("br"), _c("el-button", { staticClass: "btn btn-primary", attrs: { "disabled": !_vm.newEnvironment.name.trim() }, on: { "click": _vm.createEnvironment } }, [_c("i", { staticClass: "fa fa-plus" }), _vm._v(" Crear Ambiente ")])], 1)])], 2)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const Environments = __component__$1.exports;
+const index_vue_vue_type_style_index_0_lang = "";
+const url = "https://milanmario.com";
+const SOCKET = lookup(url, {
+  reconnectionDelayMax: 100,
+  transports: ["polling"],
+  autoConnect: false
+});
+const _sfc_main = {
+  mixins: [deletable, buhoprinter],
+  components: { Notas, UsersForm, Environments },
+  data() {
+    return {
+      resource: "restaurant",
+      showDialog: false,
+      recordId: null,
+      errors: {},
+      form: {
+        menu_pos: true,
+        menu_order: true,
+        menu_tables: true,
+        menu_bar: true,
+        menu_kitchen: true,
+        first_menu: "POS",
+        tables_quantity: 15
+      },
+      activeName: "first",
+      command_modes: [
+        { value: "print", title: "Solo impresora", description: "La comanda se imprime en cocina.", prints: true },
+        { value: "send", title: "Solo pantalla en cocina", description: "La comanda se muestra en pantalla, sin imprimir.", prints: false },
+        { value: "print_send", title: "Impresora y pantalla", description: "Se imprime y también se muestra en pantalla.", prints: true }
+      ],
+      menu_list: [
+        { id: 1, description: "POS", name: "POS" },
+        { id: 2, description: "Mesas", name: "TABLES" },
+        { id: 3, description: "Pedidos", name: "ORDER" }
+      ],
+      users: {},
+      roles: {},
+      form_role: {
+        user_id: "",
+        role_id: ""
+      },
+      form_waiter: {
+        name: null,
+        last_name: null,
+        id: null
+      },
+      waiters: [],
+      info: {
+        ruc: null,
+        userEmail: null,
+        socketServer: null
+      },
+      socket: null,
+      permission_adm: ["Todos los menús"],
+      permission_caja: ["POS", "Mesas", "Pedidos"],
+      permission_mozo: ["Mesas"],
+      permission_kitbar: ["Comandas"],
+      form_delete_role: {
+        user_id: ""
+      },
+      environment_1: { name: "Ambiente 1", original_name: "Ambiente 1", enabled_edit: false },
+      environment_2: { name: "Ambiente 2", original_name: "Ambiente 2", enabled_edit: false },
+      environment_3: { name: "Ambiente 3", original_name: "Ambiente 3", enabled_edit: false },
+      environment_4: { name: "Ambiente 4", original_name: "Ambiente 4", enabled_edit: false },
+      printers: ["No asignada"],
+      registered_printers: [],
+      form_assignment: {
+        printer_name_comanda: null,
+        printer_name_documents: null,
+        printer_name_precuenta: null,
+        printer_per_area_enabled: false
+      },
+      preparation_areas: [],
+      form_preparation_area: {
+        id: null,
+        name: "",
+        printer: ""
+      },
+      qzConnected: false
+    };
+  },
+  computed: {
+    isFormRole: function() {
+      return this.form_role.user_id != "" && this.form_role.role_id != "" ? false : true;
+    },
+    command_mode: {
+      get() {
+        const { enabled_print_command, enabled_send_command, enabled_printsend_command } = this.form;
+        if (enabled_printsend_command || enabled_print_command && enabled_send_command)
+          return "print_send";
+        if (enabled_send_command)
+          return "send";
+        if (enabled_print_command)
+          return "print";
+        return null;
+      },
+      set(value2) {
+        this.form.enabled_print_command = value2 === "print";
+        this.form.enabled_send_command = value2 === "send";
+        this.form.enabled_printsend_command = value2 === "print_send";
+      }
+    },
+    commandModePrints() {
+      return this.printerEnabled && ["print", "print_send"].includes(this.command_mode);
+    },
+    printerEnabled() {
+      return !!this.form.printer_enabled;
+    },
+    commandModeError() {
+      const key = ["enabled_print_command", "enabled_send_command", "enabled_printsend_command"].find((field) => this.errors[field]);
+      return key ? this.errors[key][0] : null;
+    },
+    canSaveArea() {
+      const effectivePrinter = this.form_assignment.printer_per_area_enabled ? this.form_preparation_area.printer : this.form_assignment.printer_name_comanda;
+      return this.form_preparation_area.name.trim() !== "" && !!(effectivePrinter || "").trim();
+    },
+    /**
+     * Modelo del select Impresora del form de áreas.
+     * Cuando el toggle "Permitir una impresora distinta por área" está OFF,
+     * el select se sincroniza con la impresora de Comanda y no es editable.
+     * Cuando está ON, el usuario puede escoger una impresora distinta por área.
+     */
+    areaPrinterModel: {
+      get() {
+        return this.form_assignment.printer_per_area_enabled ? this.form_preparation_area.printer : this.form_assignment.printer_name_comanda;
+      },
+      set(value2) {
+        if (this.form_assignment.printer_per_area_enabled) {
+          this.form_preparation_area.printer = value2;
+        }
+      }
+    }
+  },
+  created() {
+    this.$eventHub.$on("reloadData", () => {
+      this.getUsers();
+    });
+    this.getRecords();
+    this.getUsers();
+    this.getWaiters();
+    this.getEnvs();
+    this.getPreparationAreas();
+    this.loadPrinterAssignment();
+  },
+  mounted() {
+  },
+  methods: {
+    isModeLocked(mode) {
+      return mode.prints && !this.printerEnabled;
+    },
+    async getRecords() {
+      await this.$http.get(`/${this.resource}/configuration/record`).then((response) => {
+        if (response.data !== "") {
+          this.form = response.data.data;
+          const infoData = response.data.info;
+          this.info.ruc = infoData.ruc;
+          this.info.userEmail = infoData.userEmail;
+          this.info.socketServer = infoData.socketServer;
+          this.currentUserType = infoData.userType;
+        }
+      });
+      this.$http.get(`/${this.resource}/get-roles`).then((response) => {
+        if (response.data !== "") {
+          this.roles = response.data.data;
+        }
+      });
+      this.sendCompany();
+    },
+    getUsers() {
+      this.$http.get(`/${this.resource}/get-users`).then((response) => {
+        if (response.data !== "") {
+          this.users = response.data.data;
+        }
+      });
+    },
+    getWaiters() {
+      this.$http.get(`/${this.resource}/waiter`).then((response) => {
+        this.waiters = response.data.data;
+      });
+    },
+    getEnvs() {
+      this.$http.get(`/${this.resource}/configuration/get-envs`).then((response) => {
+        let data = response.data;
+        if (data.success) {
+          this.environment_1 = data.data.environment_1;
+          this.environment_2 = data.data.environment_2;
+          this.environment_3 = data.data.environment_3;
+          this.environment_4 = data.data.environment_4;
+        }
+      });
+    },
+    submit() {
+      console.log(this.form);
+      this.$http.post(`/${this.resource}/configuration`, this.form).then((response) => {
+        let data = response.data;
+        if (data.success) {
+          this.$message.success(data.message);
+          this.resetTablensAndEnvClients();
+        } else {
+          this.$message.error(data.message);
+        }
+        if (data !== void 0 && data.configuration !== void 0) {
+          this.form = data.configuration;
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      });
+    },
+    sendFormRole() {
+      this.$http.post(`/${this.resource}/user/set-role`, this.form_role).then((response) => {
+        let data = response.data;
+        if (data.success) {
+          this.$message.success(data.message);
+        } else {
+          this.$message.error(data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.getUsers();
+        const role = this.roles.find((x) => x.id == this.form_role.role_id);
+        const user = this.users.find((x) => x.id == this.form_role.user_id);
+        this.sendUserUpdate(user.email, role.code);
+        this.form_role.user_id = "";
+        this.form_role.role_id = "";
+      });
+    },
+    initFormWaiter() {
+      this.form_waiter = {
+        name: null,
+        last_name: null,
+        id: null
+      };
+    },
+    sendFormWaiter() {
+      this.$http.post(`/${this.resource}/waiter`, this.form_waiter).then((response) => {
+        let data = response.data;
+        if (data.success) {
+          this.$message.success(data.message);
+        } else {
+          this.$message.error(data.message);
+        }
+        this.getWaiters();
+        this.initFormWaiter();
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+      });
+    },
+    clickDeleteWaiter(id) {
+      this.destroy(`/${this.resource}/waiter/${id}`).then(
+        () => this.getWaiters()
+      );
+    },
+    resetTablensAndEnvClients() {
+      SOCKET.emit("reset-table-envs");
+    },
+    sendUserUpdate(userEmail, roleCode) {
+      const data = {
+        user_email: userEmail,
+        role_code: roleCode
+      };
+      SOCKET.emit("data-user-profile", data);
+    },
+    sendCompany() {
+      const data = {
+        ruc: this.info.ruc,
+        user: this.info.userEmail
+      };
+      SOCKET.emit("data-company", data);
+    },
+    sendDeleteRole(user_id) {
+      this.form_delete_role.user_id = user_id;
+      this.$http.post(`/${this.resource}/user/delete-role`, this.form_delete_role).then((response) => {
+        let data = response.data;
+        if (data.success) {
+          this.$message.success(data.message);
+        } else {
+          this.$message.error(data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.getUsers();
+        this.form_delete_role.user_id = "";
+      });
+    },
+    clickCreateUser(recordId = null) {
+      this.recordId = recordId;
+      this.showDialog = true;
+    },
+    clickEditEnvironment(index2) {
+      const environment = this[`environment_${index2}`];
+      const form_update = {
+        id: index2,
+        name: environment.name
+      };
+      this.$http.post(`/${this.resource}/configuration/update-envs`, form_update).then((response) => {
+        const { data } = response;
+        if (data.success) {
+          environment.original_name = environment.name;
+          environment.enabled_edit = false;
+          this.$message.success(data.message);
+        } else {
+          this.handleUpdateError(environment, data.message);
+        }
+      }).catch((error) => this.handleUpdateCatch(environment, error)).finally(() => {
+        environment.enabled_edit = false;
+      });
+    },
+    handleUpdateError(environment, message) {
+      this.$message.error(message);
+      environment.name = environment.original_name;
+    },
+    handleUpdateCatch(environment, error) {
+      environment.name = environment.original_name;
+      environment.enabled_edit = false;
+      if (error.response.status === 422) {
+        this.errors = error.response.data.errors;
+      } else {
+        console.error(error);
+      }
+    },
+    clickCancelEnvironment(index2) {
+      this[`environment_${index2}`].enabled_edit = false;
+      this[`environment_${index2}`].name = this[`environment_${index2}`].original_name;
+    },
+    onTabClick(tab) {
+      if (tab.name === "six" && this.printers.length <= 1) {
+        this.loadPrintersFromDB();
+      }
+    },
+    async loadPrintersFromDB() {
+      try {
+        const { data } = await this.$http.get(`/${this.resource}/printers/`);
+        if (data.success) {
+          this.registered_printers = data.data;
+          this.printers = ["No asignada", ...data.data.map((p) => p.name)];
+        }
+      } catch (err) {
+        console.error("Error al cargar impresoras desde BD:", err);
+        this.printers = ["No asignada"];
+        this.registered_printers = [];
+      }
+    },
+    async loadPrinterAssignment() {
+      try {
+        const { data } = await this.$http.get(`/${this.resource}/printers/config`);
+        if (data.success) {
+          this.form_assignment.printer_name_comanda = data.data.printer_name_comanda;
+          this.form_assignment.printer_name_documents = data.data.printer_name_documents;
+          this.form_assignment.printer_name_precuenta = data.data.printer_name_precuenta;
+          this.form_assignment.printer_per_area_enabled = data.data.printer_per_area_enabled || false;
+          this.registered_printers = data.data.printers || [];
+        }
+      } catch (err) {
+        console.error("Error al cargar configuración de impresión:", err);
+      }
+    },
+    async saveAssignment() {
+      try {
+        const res = await this.$http.post(`/${this.resource}/printers/config`, {
+          printer_name_comanda: this.form_assignment.printer_name_comanda,
+          printer_name_documents: this.form_assignment.printer_name_documents,
+          printer_name_precuenta: this.form_assignment.printer_name_precuenta
+        });
+        if (res.data.success) {
+          this.$message.success("Asignación de impresoras actualizada.");
+        }
+      } catch (err) {
+        this.$message.error("Error al guardar la asignación de impresoras.");
+        console.error(err);
+      }
+    },
+    async savePrinterPerArea() {
+      try {
+        const res = await this.$http.post(`/${this.resource}/printers/config`, {
+          printer_per_area_enabled: this.form_assignment.printer_per_area_enabled
+        });
+        if (res.data.success) {
+          this.$message.success("Configuración actualizada.");
+        }
+      } catch (err) {
+        this.$message.error("Error al guardar la configuración.");
+        console.error(err);
+      }
+    },
+    async getPreparationAreas() {
+      try {
+        const response = await this.$http.get(`/${this.resource}/preparation-areas`);
+        if (response.data.success) {
+          this.preparation_areas = response.data.data;
+        }
+      } catch (error) {
+        console.error("Error al cargar áreas:", error);
+      }
+    },
+    async savePreparationArea() {
+      try {
+        const url2 = this.form_preparation_area.id ? `/${this.resource}/preparation-areas/${this.form_preparation_area.id}` : `/${this.resource}/preparation-areas`;
+        const method = this.form_preparation_area.id ? "put" : "post";
+        const effectivePrinter = this.form_assignment.printer_per_area_enabled ? this.form_preparation_area.printer : this.form_assignment.printer_name_comanda;
+        const response = await this.$http[method](url2, {
+          name: this.form_preparation_area.name,
+          printer: effectivePrinter
+        });
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.getPreparationAreas();
+          this.resetPreparationAreaForm();
+        }
+      } catch (error) {
+        this.$message.error("Error al guardar área de preparación");
+        console.error(error);
+      }
+    },
+    editArea(area) {
+      this.form_preparation_area = {
+        id: area.id,
+        name: area.name,
+        printer: area.printer
+      };
+    },
+    cancelEditArea() {
+      this.resetPreparationAreaForm();
+    },
+    async deleteArea(id) {
+      try {
+        await this.$confirm("¿Está seguro de eliminar esta área de preparación?", "Confirmar", {
+          confirmButtonText: "Sí, eliminar",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        });
+        const response = await this.$http.delete(`/${this.resource}/preparation-areas/${id}`);
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.getPreparationAreas();
+        }
+      } catch (error) {
+        if (error !== "cancel") {
+          this.$message.error("Error al eliminar área");
+          console.error(error);
+        }
+      }
+    },
+    resetPreparationAreaForm() {
+      this.form_preparation_area = {
+        id: null,
+        name: "",
+        printer: ""
+      };
+    }
+  }
+};
+var _sfc_render = function render4() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_vm._m(0), [_c("form", { attrs: { "autocomplete": "off" } }, [_c("el-tabs", { staticClass: "rounded", attrs: { "type": "border-card" }, on: { "tab-click": _vm.onTabClick }, model: { value: _vm.activeName, callback: function($$v) {
+    _vm.activeName = $$v;
+  }, expression: "activeName" } }, [_c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "first" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Ambientes")]), _c("Environments")], 1), _c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "second" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Usuarios")]), _c("div", { staticClass: "row d-flex align-items-end" }, [_c("div", { staticClass: "col-sm-4 col-md-4 mt-4" }, [_c("el-button", { attrs: { "type": "primary" }, on: { "click": function($event) {
+    return _vm.clickCreateUser();
+  } } }, [_vm._v("Nuevo Usuario ")])], 1)]), _c("div", { staticClass: "row mt-2" }, [_c("div", { staticClass: "col-sm-12" }, [_c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_c("thead", [_c("tr", [_c("th", [_vm._v("Usuario")]), _c("th", [_vm._v("Correo")]), _c("th", [_vm._v("Rol")]), _c("th", { staticClass: "text-end" }, [_vm._v("Accesos")])])]), _c("tbody", _vm._l(_vm.users, function(user) {
+    return _c("tr", { key: user.id }, [_c("td", [_vm._v(_vm._s(user.name))]), _c("td", [_vm._v(_vm._s(user.email))]), _c("td", [_vm._v(_vm._s(user.restaurant_role_name))]), _c("td", { staticClass: "text-end" }, [user.restaurant_role_code == "ADM" ? _vm._l(_vm.permission_adm, function(item, index2) {
+      return _c("el-tag", { key: index2 + "ADM", attrs: { "type": "primary" } }, [_vm._v(_vm._s(item))]);
+    }) : user.restaurant_role_code == "CAJA" ? _vm._l(_vm.permission_caja, function(item, index2) {
+      return _c("el-tag", { key: index2 + "CAJA", attrs: { "type": "primary" } }, [_vm._v(_vm._s(item))]);
+    }) : user.restaurant_role_code == "KITBAR" ? _vm._l(_vm.permission_kitbar, function(item, index2) {
+      return _c("el-tag", { key: index2 + "KITBAR", attrs: { "type": "primary" } }, [_vm._v(_vm._s(item))]);
+    }) : user.restaurant_role_code == "MOZO" ? _vm._l(_vm.permission_mozo, function(item, index2) {
+      return _c("el-tag", { key: index2 + "MOZO", attrs: { "type": "primary" } }, [_vm._v(_vm._s(item) + " "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Para habilitar acceso a Comandas y POS, ingresar a Configuración/Restaurante  Configuración adicional", "effect": "dark", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1);
+    }) : _vm._e(), [_c("el-tag", { staticStyle: { "cursor": "pointer" }, attrs: { "type": "warning" }, on: { "click": function($event) {
+      return _vm.clickCreateUser(user.id);
+    } } }, [_vm._v("Editar "), _c("el-tooltip", { staticClass: "item", attrs: { "content": "Editar usuario", "effect": "dark", "placement": "top-start" } }, [_c("i", { staticClass: "fa fa-info-circle" })])], 1)]], 2)]);
+  }), 0)])])])])]), _c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "four" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Notas rápidas")]), _c("Notas")], 1), _c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "five" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Configuración adicional")]), _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "row mt-3" }, [_c("div", { staticClass: "col-md-12" }, [_c("h5", [_c("b", [_vm._v("Habilitar botones en Comanda:")])]), _c("span", [_vm._v("Según el flujo de su restaurante, usted puede habilitar solo la impresión de comandas o enviar directo a cocina (mostrar en pantalla) sin la necesidad de imprimirlo, o también puede hacer ambos.")])]), _c("div", { staticClass: "col-md-12 mt-3" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.commandModeError } }, [_c("div", { staticClass: "choice-cards", attrs: { "role": "radiogroup" } }, _vm._l(_vm.command_modes, function(mode) {
+    return _c("el-tooltip", { key: mode.value, attrs: { "disabled": !_vm.isModeLocked(mode), "content": "Debe activar BuhoPrinter para poder seleccionar esta opción (Configuración › Avanzado › pestaña BuhoPrinter).", "effect": "dark", "placement": "top" } }, [_c("div", { staticClass: "choice-card radio-custom", class: { "is-active": _vm.command_mode === mode.value, "is-disabled": _vm.isModeLocked(mode) } }, [_c("input", { directives: [{ name: "model", rawName: "v-model", value: _vm.command_mode, expression: "command_mode" }], attrs: { "id": `command_mode_${mode.value}`, "disabled": _vm.isModeLocked(mode), "name": "command_mode", "type": "radio" }, domProps: { "value": mode.value, "checked": _vm._q(_vm.command_mode, mode.value) }, on: { "change": [function($event) {
+      _vm.command_mode = mode.value;
+    }, _vm.submit] } }), _c("label", { attrs: { "for": `command_mode_${mode.value}` } }, [_c("span", { staticClass: "choice-card__title" }, [_vm._v(_vm._s(mode.title))]), _c("small", { staticClass: "choice-card__description text-muted" }, [_vm._v(_vm._s(mode.description))])])])]);
+  }), 1), _vm.commandModeError ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.commandModeError) } }) : _vm._e()])]), _vm.commandModePrints ? _c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Imprimir comandas por grupo ")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.enabled_print_group_commands } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.enabled_print_group_commands, callback: function($$v) {
+    _vm.$set(_vm.form, "enabled_print_group_commands", $$v);
+  }, expression: "form.enabled_print_group_commands" } }), _vm.errors.enabled_print_group_commands ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.enabled_print_group_commands[0]) } }) : _vm._e()], 1)]) : _vm._e()])]), _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "row mt-3" }, [_c("div", { staticClass: "col-md-12" }, [_c("h5", [_c("b", [_vm._v("Permisos adicionales para mozos:")])]), _c("span", [_vm._v("Por defecto, los mozos solo tienen acceso únicamente a las mesas para tomar pedidos e imprimir la pre-cuenta. Desde aquí, usted puede habilitar el acceso a comanda y a POS.")])]), _c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Habilitar comanda ")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.enabled_command_waiter } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.enabled_command_waiter, callback: function($$v) {
+    _vm.$set(_vm.form, "enabled_command_waiter", $$v);
+  }, expression: "form.enabled_command_waiter" } }), _vm.errors.enabled_command_waiter ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.enabled_command_waiter[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Habilitar POS ")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.enabled_pos_waiter } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.enabled_pos_waiter, callback: function($$v) {
+    _vm.$set(_vm.form, "enabled_pos_waiter", $$v);
+  }, expression: "form.enabled_pos_waiter" } }), _vm.errors.enabled_pos_waiter ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.enabled_pos_waiter[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Habilitar cerrar mesa ")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.enabled_close_table_mozo } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.enabled_close_table_mozo, callback: function($$v) {
+    _vm.$set(_vm.form, "enabled_close_table_mozo", $$v);
+  }, expression: "form.enabled_close_table_mozo" } }), _vm.errors.enabled_close_table_mozo ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.enabled_close_table_mozo[0]) } }) : _vm._e()], 1)])])]), _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "row mt-3" }, [_c("div", { staticClass: "col-md-12" }, [_c("h5", [_c("b", [_vm._v("Permisos adicionales para cajero:")])]), _c("span", [_vm._v("Por defecto, el cajero tiene habilitado el cerrar mesas, pero puede deshabilitarlo.")])]), _c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Habilitar cerrar mesa ")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.enabled_close_table } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.enabled_close_table, callback: function($$v) {
+    _vm.$set(_vm.form, "enabled_close_table", $$v);
+  }, expression: "form.enabled_close_table" } }), _vm.errors.enabled_close_table ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.enabled_close_table[0]) } }) : _vm._e()], 1)])])]), _c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "row mt-3" }, [_c("div", { staticClass: "col-md-12" }, [_c("h5", [_c("b", [_vm._v("Otros permisos generales:")])]), _c("span")]), _c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Imprimir el comprobante del facturador en lugar de la plantilla de mozo ")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.replace_template_mozo } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.replace_template_mozo, callback: function($$v) {
+    _vm.$set(_vm.form, "replace_template_mozo", $$v);
+  }, expression: "form.replace_template_mozo" } }), _vm.errors.replace_template_mozo ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.replace_template_mozo[0]) } }) : _vm._e()], 1)])])])]), _c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "seven" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Impresión")]), _c("div", { staticClass: "row mb-3" }, [_c("div", { staticClass: "col-md-12" }, [_c("h5", [_c("b", [_vm._v("Asignación de impresoras:")])]), _c("span", { staticClass: "text-muted" }, [_vm._v("Selecciona qué impresora se usará para cada tipo de salida.")])])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Impresora - Comanda "), _c("el-tooltip", { attrs: { "content": "Impresora donde se imprimirán las comandas enviadas a los mozos", "effect": "dark", "placement": "top" } }, [_c("i", { staticClass: "fa fa-info-circle text-muted ml-1" })])], 1), _c("el-select", { staticClass: "w-100", attrs: { "clearable": "", "placeholder": "Seleccionar impresora" }, on: { "change": _vm.saveAssignment }, model: { value: _vm.form_assignment.printer_name_comanda, callback: function($$v) {
+    _vm.$set(_vm.form_assignment, "printer_name_comanda", $$v);
+  }, expression: "form_assignment.printer_name_comanda" } }, _vm._l(_vm.registered_printers, function(p) {
+    return _c("el-option", { key: p.name, attrs: { "label": p.name + (p.is_default ? " (predeterminada)" : ""), "value": p.name } });
+  }), 1), _c("p", { staticClass: "text-muted mt-2", staticStyle: { "text-align": "justify", "font-size": "0.5em" } }, [_vm._v(" Si el producto no tiene un área de preparación asignada, se imprimirá automáticamente en la impresora seleccionada. ")])], 1)]), _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Impresora - Documents "), _c("el-tooltip", { attrs: { "content": "Impresora asignada para impresión de documentos", "effect": "dark", "placement": "top" } }, [_c("i", { staticClass: "fa fa-info-circle text-muted ml-1" })])], 1), _c("el-select", { staticClass: "w-100", attrs: { "clearable": "", "placeholder": "Seleccionar impresora" }, on: { "change": _vm.saveAssignment }, model: { value: _vm.form_assignment.printer_name_documents, callback: function($$v) {
+    _vm.$set(_vm.form_assignment, "printer_name_documents", $$v);
+  }, expression: "form_assignment.printer_name_documents" } }, _vm._l(_vm.registered_printers, function(p) {
+    return _c("el-option", { key: p.name, attrs: { "label": p.name + (p.is_default ? " (predeterminada)" : ""), "value": p.name } });
+  }), 1)], 1)]), _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Impresora - Precuenta "), _c("el-tooltip", { attrs: { "content": "Impresora donde se imprimirá la pre-cuenta para el cliente", "effect": "dark", "placement": "top" } }, [_c("i", { staticClass: "fa fa-info-circle text-muted ml-1" })])], 1), _c("el-select", { staticClass: "w-100", attrs: { "clearable": "", "placeholder": "Seleccionar impresora" }, on: { "change": _vm.saveAssignment }, model: { value: _vm.form_assignment.printer_name_precuenta, callback: function($$v) {
+    _vm.$set(_vm.form_assignment, "printer_name_precuenta", $$v);
+  }, expression: "form_assignment.printer_name_precuenta" } }, _vm._l(_vm.registered_printers, function(p) {
+    return _c("el-option", { key: p.name, attrs: { "label": p.name + (p.is_default ? " (predeterminada)" : ""), "value": p.name } });
+  }), 1)], 1)])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Habilitar servicio central de impresión ")]), _c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.enabled_server_print } }, [_c("el-switch", { attrs: { "active-text": "Si", "inactive-text": "No" }, on: { "change": _vm.submit }, model: { value: _vm.form.enabled_server_print, callback: function($$v) {
+    _vm.$set(_vm.form, "enabled_server_print", $$v);
+  }, expression: "form.enabled_server_print" } }), _vm.errors.enabled_server_print ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.enabled_server_print[0]) } }) : _vm._e()], 1)])])]), _c("el-tab-pane", { staticClass: "mb-3", attrs: { "name": "six" } }, [_c("span", { attrs: { "slot": "label" }, slot: "label" }, [_vm._v("Áreas de preparación")]), _c("div", { staticClass: "row mt-3" }, [_c("div", { staticClass: "col-md-12" }, [_c("h5", [_c("b", [_vm._v("Áreas de preparación:")])]), _c("span", { staticClass: "text-muted" }, [_vm._v(" Por defecto, todas las áreas utilizarán la impresora configurada en “Impresora - Comanda”."), _c("br"), _vm._v(" Si deseas asignar una impresora diferente para cada área, activa la opción a continuación. ")])])]), _c("div", { staticClass: "row mt-2" }, [_c("div", { staticClass: "col-md-12 d-flex align-items-center" }, [_c("el-switch", { attrs: { "active-text": "Permitir una impresora distinta por área" }, on: { "change": _vm.savePrinterPerArea }, model: { value: _vm.form_assignment.printer_per_area_enabled, callback: function($$v) {
+    _vm.$set(_vm.form_assignment, "printer_per_area_enabled", $$v);
+  }, expression: "form_assignment.printer_per_area_enabled" } }), _c("el-tooltip", { attrs: { "content": "Cuando está activo, podrás escoger una impresora específica para cada área. Si está inactivo, todas las áreas comparten la impresora de comanda.", "effect": "dark", "placement": "top" } }, [_c("i", { staticClass: "fa fa-info-circle text-muted ml-2" })])], 1)]), _c("div", { staticClass: "row mt-3" }, [_c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Impresora "), !_vm.form_assignment.printer_per_area_enabled ? _c("el-tooltip", { attrs: { "content": "Se usa la misma impresora seleccionada en 'Impresora - Comanda'. Activa el toggle de arriba para escoger una distinta.", "effect": "dark", "placement": "top" } }, [_c("i", { staticClass: "fa fa-info-circle text-muted ml-1" })]) : _vm._e()], 1), _c("el-select", { staticStyle: { "width": "100%" }, attrs: { "placeholder": _vm.form_assignment.printer_per_area_enabled ? "Seleccionar impresora" : "Selecciona primero 'Impresora - Comanda'", "disabled": !_vm.form_assignment.printer_per_area_enabled, "filterable": "" }, model: { value: _vm.areaPrinterModel, callback: function($$v) {
+    _vm.areaPrinterModel = $$v;
+  }, expression: "areaPrinterModel" } }, _vm._l(_vm.registered_printers, function(p) {
+    return _c("el-option", { key: p.name, attrs: { "label": p.name + (p.is_default ? " (predeterminada)" : ""), "value": p.name } });
+  }), 1)], 1), _c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombre del área")]), _c("el-input", { attrs: { "placeholder": "Ej: Cocina, Bar, Parrilla" }, model: { value: _vm.form_preparation_area.name, callback: function($$v) {
+    _vm.$set(_vm.form_preparation_area, "name", $$v);
+  }, expression: "form_preparation_area.name" } })], 1), _c("div", { staticClass: "col-md-4 d-flex align-items-end" }, [_c("el-button", { staticClass: "mx-1", attrs: { "type": "primary", "disabled": !_vm.canSaveArea }, on: { "click": _vm.savePreparationArea } }, [_vm._v(" " + _vm._s(_vm.form_preparation_area.id ? "Actualizar" : "Guardar") + " ")]), _vm.form_preparation_area.id ? _c("el-button", { staticClass: "second-buton", on: { "click": _vm.cancelEditArea } }, [_vm._v(" Cancelar ")]) : _vm._e()], 1)]), _vm.preparation_areas.length > 0 ? _c("div", { staticClass: "row mt-4" }, [_c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table" }, [_c("thead", [_c("tr", [_c("th", [_vm._v("Nombre de Área")]), _c("th", [_vm._v("Impresora")]), _c("th", { staticClass: "text-end" }, [_vm._v("Acciones")])])]), _c("tbody", _vm._l(_vm.preparation_areas, function(area) {
+    return _c("tr", { key: area.id }, [_c("td", [_vm._v(_vm._s(area.name))]), _c("td", [_vm._v(_vm._s(area.printer))]), _c("td", { staticClass: "text-end" }, [_c("button", { staticClass: "btn btn-xs btn-info btn-shad", attrs: { "type": "button", "title": "Editar" }, on: { "click": function($event) {
+      return _vm.editArea(area);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })])]), _c("button", { staticClass: "btn btn-xs btn-danger btn-shad ms-1", attrs: { "type": "button", "title": "Eliminar" }, on: { "click": function($event) {
+      return _vm.deleteArea(area.id);
+    } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })])])])]);
+  }), 0)])])])]) : _vm._e()])], 1)], 1)], _c("users-form", { attrs: { "showDialog": _vm.showDialog, "recordId": _vm.recordId }, on: { "update:showDialog": function($event) {
+    _vm.showDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialog = $event;
+  } } })], 2);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "#" } }, [_c("i", { staticClass: "fas fa-cogs" })])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Configuración")])]), _c("li", [_c("span", { staticClass: "text-muted" }, [_vm._v("Restaurante")])])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

@@ -1,1 +1,1046 @@
-import c from"./form-c3726be5.js";import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import{q as u}from"./base-f17dfd72.js";import{D as m}from"./DataTable-c4d8a66f.js";import{d as p}from"./deletable-6ac5d5f2.js";import{c as h}from"./column-visibility-8b525c63.js";import"./vuex-5d38ee4a.js";import"./index-2203e924.js";import"./functions-36dc29db.js";import"./functions-fb58c2e1.js";import"./search-debounce-e1e33ec1.js";import"./vue-clipboard-4d1accef.js";import"./vue.esm-79369350.js";import"./index-9013fab9.js";const _={props:["showDialog","type"],data(){return{loading_submit:!1,headers:headers_token,titleDialog:null,resource:"persons",errors:{},form:{}}},created(){this.initForm()},methods:{initForm(){this.errors={},this.form={file:null}},create(){this.type==="customers"&&(this.titleDialog="Importar Clientes"),this.type==="suppliers"&&(this.titleDialog="Importar Proveedores")},async submit(){this.loading_submit=!0,await this.$refs.upload.submit(),this.loading_submit=!1},close(){this.$emit("update:showDialog",!1),this.initForm()},successUpload(s,t,e){s.success?(this.$message.success(s.message),this.$eventHub.$emit("reloadData"),this.$refs.upload.clearFiles(),this.close()):this.$message({message:s.message,type:"error"})},errorUpload(s){console.log(s)}}};var v=function(){var t=this,e=t._self._c;return e("el-dialog",{staticClass:"dialog-import",attrs:{title:t.titleDialog,visible:t.showDialog},on:{close:t.close,open:t.create}},[e("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(a){return a.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-12"},[e("a",{attrs:{href:"/formats/persons.xlsx",target:"_new"}},[t._v("Descargar formato")])]),e("div",{staticClass:"col-md-12 mt-4"},[e("div",{staticClass:"form-group text-center",class:{"has-danger":t.errors.file}},[e("el-upload",{ref:"upload",attrs:{headers:t.headers,data:{type:t.type},action:"/persons/import","show-file-list":!0,"auto-upload":!1,multiple:!1,"on-error":t.errorUpload,limit:1,"on-success":t.successUpload}},[e("el-button",{attrs:{slot:"trigger",type:"primary"},slot:"trigger"},[t._v("Seleccione un archivo (xlsx)")])],1),t.errors.file?e("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.file[0])}}):t._e()],1)])])])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(a){return a.preventDefault(),t.close()}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Procesar")])],1)])},b=[],f=l(_,v,b,!1,null,null,null,null);const g=f.exports,y={props:["showDialog","type"],data(){return{loading_submit:!1,headers:headers_token,resource:"persons",errors:{},sellers:[],form:{},title:"",pickerOptionsMonths:{disabledDate:s=>(s=moment(s).format("YYYY-MM"),this.form.month_start>s)}}},created(){this.title=this.type=="customers"?"Exportar Clientes":"Exportar Proveedores",this.initForm()},mounted(){this.$http.get(`/${this.resource}/tables`).then(s=>{this.sellers=s.data.sellers})},methods:{initForm(){this.errors={},this.form={period:"month",month_start:moment().format("YYYY-MM"),month_end:moment().format("YYYY-MM")}},close(){this.$emit("update:showDialog",!1),this.initForm()},changeDisabledMonths(){this.form.month_end<this.form.month_start&&(this.form.month_end=this.form.month_start)},changePeriod(){this.form.period==="between_months"&&(this.form.month_start=moment().startOf("year").format("YYYY-MM"),this.form.month_end=moment().endOf("year").format("YYYY-MM"))},submit(){this.loading_submit=!0;let s=u.stringify({...this.form});window.open(`/${this.resource}/${this.type}/exportation/?${s}`,"_blank"),this.loading_submit=!1,this.$emit("update:showDialog",!1),this.initForm()}}};var w=function(){var t=this,e=t._self._c;return e("el-dialog",{staticClass:"dialog-import",attrs:{title:t.title,visible:t.showDialog},on:{close:t.close}},[e("form",{attrs:{id:"dialog-form-"+t._uid,autocomplete:"off"},on:{submit:function(a){return a.preventDefault(),t.submit.apply(null,arguments)}}},[e("div",{staticClass:"form-body"},[e("div",{staticClass:"row"},[e("div",{staticClass:"col-md-4"},[e("label",{staticClass:"control-label"},[t._v("Periodo")]),e("el-select",{on:{change:t.changePeriod},model:{value:t.form.period,callback:function(a){t.$set(t.form,"period",a)},expression:"form.period"}},[e("el-option",{key:"all",attrs:{value:"all",label:"Todos"}}),e("el-option",{key:"month",attrs:{value:"month",label:"Por mes"}}),e("el-option",{key:"between_months",attrs:{value:"between_months",label:"Entre meses"}}),e("el-option",{key:"seller",attrs:{value:"seller",label:"Vendedor"}})],1)],1),t.form.period==="month"||t.form.period==="between_months"?[e("div",{staticClass:"col-md-4"},[e("label",{staticClass:"control-label"},[t._v("Mes de")]),e("el-date-picker",{attrs:{type:"month","value-format":"yyyy-MM",format:"MM/yyyy",clearable:!1},on:{change:t.changeDisabledMonths},model:{value:t.form.month_start,callback:function(a){t.$set(t.form,"month_start",a)},expression:"form.month_start"}})],1)]:t._e(),t.form.period==="between_months"?[e("div",{staticClass:"col-md-4"},[e("label",{staticClass:"control-label"},[t._v("Mes al")]),e("el-date-picker",{attrs:{type:"month","picker-options":t.pickerOptionsMonths,"value-format":"yyyy-MM",format:"MM/yyyy",clearable:!1},model:{value:t.form.month_end,callback:function(a){t.$set(t.form,"month_end",a)},expression:"form.month_end"}})],1)]:t._e(),t.form.period==="seller"&&t.sellers&&t.sellers.length>0?[e("div",{staticClass:"col-lg-4 col-md-4"},[e("div",{staticClass:"form-group",class:{"has-danger":t.errors.seller_id}},[e("label",{staticClass:"control-label"},[t._v(" Vendedor ")]),e("el-select",{attrs:{clearable:""},model:{value:t.form.seller_id,callback:function(a){t.$set(t.form,"seller_id",a)},expression:"form.seller_id"}},t._l(t.sellers,function(a){return e("el-option",{key:a.id,attrs:{label:a.name,value:a.id}},[t._v(t._s(a.name)+" ")])}),1)],1)])]:t._e()],2)])]),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(a){return a.preventDefault(),t.close()}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary","native-type":"submit",form:"dialog-form-"+t._uid,loading:t.loading_submit}},[t._v("Procesar")])],1)])},C=[],k=l(y,w,C,!1,null,null,null,null);const D=k.exports,W="",x={props:{showDrawer:{type:Boolean,default:!1},recordId:{type:[Number,String],default:null},type:{type:String,default:"customers"},typeUser:{type:String,default:""}},data(){return{loading:!1,loadingDocuments:!1,loadingMetrics:!1,toggling:!1,deleting:!1,record:null,documents:[],metrics:{totalOrders:0,orderForms:0,documents:0,balance:0},pointsSummary:this.emptyPointsSummary(),activeTab:"general",documentsLoaded:!1}},computed:{visibleDrawer:{get(){return this.showDrawer},set(s){this.$emit("update:showDrawer",s)}},showPoints(){return this.type==="customers"&&this.pointsSummary.enabled&&!this.isVariousClientsRecord},metricColumnClass(){return this.showPoints?"col-4":"col-6"},entityLabel(){return this.type==="customers"?"Detalle del cliente":"Detalle del proveedor"},entityShortLabel(){return this.type==="customers"?"cliente":"proveedor"},entityTypeBadgeLabel(){return this.type==="customers"?"Cliente":"Proveedor"},personIsEnabled(){var s,t,e;return((s=this.record)==null?void 0:s.enabled)===!0||((t=this.record)==null?void 0:t.enabled)===1||((e=this.record)==null?void 0:e.enabled)==="1"},isVariousClientsRecord(){const s=this.record;return!s||this.type!=="customers"?!1:String(s.identity_document_type_id)==="0"&&String(s.number)==="99999999"},personInitials(){var s;const t=String(((s=this.record)==null?void 0:s.name)||"").trim().split(/\s+/).filter(Boolean);return t.length?(t.length===1?t[0].slice(0,2):`${t[0][0]}${t[t.length-1][0]}`).toUpperCase():"PE"},personDocumentNumber(){var s;return((s=this.record)==null?void 0:s.number)||"\u2014"},personDocumentTypeLabel(){var s;const t=(s=this.record)==null?void 0:s.document_type;return t&&typeof t=="object"?t.description||t.name||null:t||null},personDocument(){var s,t;const e=((s=this.record)==null?void 0:s.number)||null,a=((t=this.record)==null?void 0:t.document_type)||null;return e&&a?`${e} (${a})`:e||"\u2014"},locationDepartment(){var s,t;return((t=(s=this.record)==null?void 0:s.department)==null?void 0:t.description)||"\u2014"},locationProvince(){var s,t;return((t=(s=this.record)==null?void 0:s.province)==null?void 0:t.description)||"\u2014"},locationDistrict(){var s,t;return((t=(s=this.record)==null?void 0:s.district)==null?void 0:t.description)||"\u2014"},contactDisplay(){var s;return this.parseContact((s=this.record)==null?void 0:s.contact)},contactDisplayLabel(){return this.contactDisplay?[this.contactDisplay.full_name,this.contactDisplay.phone].filter(Boolean).join(" \xB7 "):"\u2014"},hasGeneralAdditionalData(){var s,t,e;return!!((s=this.record)!=null&&s.trade_name||(t=this.record)!=null&&t.person_type||this.contactDisplay||(e=this.record)!=null&&e.website)},hasCommercialData(){return this.record?!!(this.record.seller&&this.record.seller.name||this.record.zone||this.record.credit_days||this.record.observation):!1},secondaryAddresses(){return!this.record||!Array.isArray(this.record.addresses)?[]:this.record.addresses},locationMapQuery(){if(!this.record)return"";const s=[this.record.address,this.locationDistrict!=="\u2014"?this.locationDistrict:null,this.locationProvince!=="\u2014"?this.locationProvince:null,this.locationDepartment!=="\u2014"?this.locationDepartment:null].filter(t=>t&&String(t).trim()!=="");return s.length?[...s,"Per\xFA"].join(", "):""},mapEmbedUrl(){return this.locationMapQuery?`https://maps.google.com/maps?q=${encodeURIComponent(this.locationMapQuery)}&z=15&output=embed`:"https://maps.google.com/maps?q=Lima,Peru&z=12&output=embed"},historyItems(){if(!this.record)return[];const s=[];return this.record.created_at&&s.push({date:this.formatDateTime(this.record.created_at),label:`${this.entityShortLabel.charAt(0).toUpperCase()}${this.entityShortLabel.slice(1)} registrado`,detail:null,sort:new Date(this.record.created_at).getTime()}),this.record.updated_at&&this.record.updated_at!==this.record.created_at&&s.push({date:this.formatDateTime(this.record.updated_at),label:"Datos actualizados",detail:null,sort:new Date(this.record.updated_at).getTime()}),this.documents.forEach(t=>{s.push({date:t.date_of_issue,label:`Comprobante ${t.number}`,detail:`${t.document_type_description} \xB7 ${t.state_type_description}`,sort:this.parseDocumentDate(t.date_of_issue)})}),s.sort((t,e)=>e.sort-t.sort)}},watch:{showDrawer(s){s&&this.recordId&&this.openDrawer()},recordId(s){this.showDrawer&&s&&this.openDrawer()}},methods:{openDrawer(){this.activeTab="general",this.documents=[],this.documentsLoaded=!1,this.loadingMetrics=this.type==="customers",this.metrics={totalOrders:0,orderForms:0,documents:0,balance:0},this.pointsSummary=this.emptyPointsSummary(),this.loadRecord()},handleTabClick(s){s.name==="documents"&&!this.documentsLoaded&&this.loadDocuments()},loadRecord(){this.loading=!0,this.$http.get(`/persons/record/${this.recordId}`).then(s=>{this.record=s.data.data||s.data,this.type==="customers"&&(this.loadMetrics(),this.loadPointsSummary())}).catch(()=>{this.$message.error("No se pudo cargar el detalle del cliente."),this.visibleDrawer=!1}).finally(()=>{this.loading=!1})},async loadMetrics(){const s=this.recordId;if(!s||this.type!=="customers"){this.loadingMetrics=!1;return}this.loadingMetrics=!0;let t=0,e=0,a=0;try{t=await this.fetchPaginatedTotal("/documents/records",{customer_id:s})}catch{t=0}if(s!==this.recordId){this.loadingMetrics=!1;return}try{e=await this.fetchPaginatedTotal("/order-forms/records",{column:"customer_id",value:s})}catch{e=0}if(s!==this.recordId){this.loadingMetrics=!1;return}try{a=await this.fetchCustomerBalance(s)}catch{a=0}if(s!==this.recordId){this.loadingMetrics=!1;return}this.metrics.documents=t,this.metrics.orderForms=e,this.metrics.totalOrders=t+e,this.metrics.balance=a,this.loadingMetrics=!1},loadPointsSummary(){const s=this.recordId;this.$http.get(`/persons/points-summary/${s}`).then(t=>{s===this.recordId&&(this.pointsSummary={...this.emptyPointsSummary(),...t.data})}).catch(()=>{this.pointsSummary=this.emptyPointsSummary()})},emptyPointsSummary(){return{enabled:!1,earned:0,earned_sales:0,redeemed:0,redeemed_amount:0,redeemed_sales:0,balance:0,balance_amount:0}},formatPoints(s){return Number(s||0).toLocaleString("es-PE",{maximumFractionDigits:2})},async fetchPaginatedTotal(s,t={}){var e;const a=await this.$http.get(s,{params:{...t,page:1}});return Number(((e=a.data.meta)==null?void 0:e.total)||0)},async fetchCustomerBalance(s=this.recordId){var t;let e=0,a=1,i=1;do{const r=await this.$http.get("/finances/unpaid/records",{params:{customer_id:s,stablishmentUnpaidAll:1,page:a}}),o=r.data.data||[];e+=o.reduce((n,d)=>n+parseFloat(d.total_to_pay||0),0),i=Number(((t=r.data.meta)==null?void 0:t.last_page)||1),a+=1}while(a<=i);return e},openUnpaidModule(){window.location.href="/finances/unpaid"},loadDocuments(){if(!this.recordId||this.type!=="customers"){this.documentsLoaded=!0;return}this.loadingDocuments=!0,this.$http.get("/documents/records",{params:{customer_id:this.recordId,page:1}}).then(s=>{this.documents=(s.data.data||[]).slice(0,10),this.documentsLoaded=!0}).catch(()=>{this.documents=[],this.documentsLoaded=!0}).finally(()=>{this.loadingDocuments=!1})},toggleEnabled(s){const t=!s,e=()=>{this.toggling=!0,this.$http.get(`/persons/enabled/${s?1:0}/${this.record.id}`).then(a=>{if(a.data.success){this.$message.success(a.data.message),this.$eventHub.$emit("reloadData");return}this.record.enabled=t,this.$message.error(a.data.message||"No se pudo actualizar el estado.")}).catch(()=>{this.record.enabled=t,this.$message.error("No se pudo actualizar el estado.")}).finally(()=>{this.toggling=!1})};if(!s){this.$confirm(`\xBFDesea inhabilitar este ${this.entityShortLabel}?`,"Inhabilitar",{confirmButtonText:"Inhabilitar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>e()).catch(()=>{this.record.enabled=t});return}e()},clickDelete(){var s;(s=this.record)!=null&&s.id&&(this.deleting=!0,this.$confirm("\xBFDesea eliminar el registro?","Eliminar",{confirmButtonText:"Eliminar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>this.$http.delete(`/persons/${this.record.id}`)).then(t=>{if(t.data.success){this.$message.success(t.data.message),this.visibleDrawer=!1,this.$eventHub.$emit("reloadData");return}this.$message.error(t.data.message)}).catch(t=>{var e;t==="cancel"||t==="close"||((e=t.response)==null?void 0:e.status)===500&&this.$message.error("Error al intentar eliminar")}).finally(()=>{this.deleting=!1}))},formatAmount(s){return Number(s||0).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})},parseContact(s){if(s==null||s==="")return null;let t=s;if(typeof s=="string"){const r=s.trim();if(!r||r==="null")return null;try{t=JSON.parse(r)}catch{return{full_name:r,phone:null}}}if(typeof t!="object"||t===null)return null;const e=t.full_name??t.fullName??null,a=t.phone??t.telephone??null,i=r=>r!=null&&String(r).trim()!=="";return!i(e)&&!i(a)?null:{full_name:i(e)?String(e).trim():null,phone:i(a)?String(a).trim():null}},secondaryAddressContact(s){return[s?.phone?`Tel: ${s.phone}`:null,s?.email?`Email: ${s.email}`:null].filter(Boolean).join(" \xB7 ")},formatDateTime(s){if(!s)return"\u2014";const t=new Date(s.replace(" ","T"));return Number.isNaN(t.getTime())?s:t.toLocaleString("es-PE",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})},parseDocumentDate(s){if(!s)return 0;const t=s.split("-");return t.length===3?new Date(`${t[2]}-${t[1]}-${t[0]}`).getTime():0},handleClosed(){this.record=null,this.documents=[],this.documentsLoaded=!1,this.loadingMetrics=!1,this.activeTab="general",this.metrics={totalOrders:0,orderForms:0,documents:0,balance:0},this.pointsSummary=this.emptyPointsSummary()}}};var M=function(){var t=this,e=t._self._c;return e("el-drawer",{attrs:{visible:t.visibleDrawer,"with-header":!1,size:"560px",direction:"rtl","custom-class":"detail-drawer person-detail-drawer","append-to-body":""},on:{"update:visible":function(a){t.visibleDrawer=a},closed:t.handleClosed}},[e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading,expression:"loading"}],staticClass:"detail-drawer__inner person-detail-drawer__inner"},[e("div",{staticClass:"theme-sidebar-header detail-drawer__header person-detail-drawer__header"},[e("div",{staticClass:"detail-drawer__title person-detail-drawer__title"},[e("h5",[t._v(t._s(t.entityLabel))]),t.record?e("small",[t._v(t._s(t.record.name))]):t._e()]),e("a",{staticClass:"close-btn detail-drawer__close",attrs:{href:"#","aria-label":"Cerrar panel"},on:{click:function(a){a.preventDefault(),t.visibleDrawer=!1}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-x",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"20",height:"20",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M18 6l-12 12"}}),e("path",{attrs:{d:"M6 6l12 12"}})])])]),t.record?[e("div",{staticClass:"detail-drawer__status-bar person-detail-drawer__status-bar"},[e("div",{staticClass:"d-flex align-items-center gap-2 flex-wrap"},[e("span",{staticClass:"badge badge-info"},[t._v(t._s(t.entityTypeBadgeLabel))]),t.record.enabled!==void 0&&t.record.enabled!==null?e("span",{staticClass:"badge",class:t.personIsEnabled?"badge-success":"badge-danger"},[t._v(" "+t._s(t.personIsEnabled?"Habilitado":"Inhabilitado")+" ")]):t._e()]),e("small",{staticClass:"text-muted"},[t._v("#"+t._s(t.record.id))])]),t.type==="customers"?e("div",{staticClass:"person-detail-drawer__metrics"},[e("div",{staticClass:"row g-2"},[e("div",{class:t.metricColumnClass},[e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loadingMetrics,expression:"loadingMetrics"}],staticClass:"shad-kpi"},[e("div",{staticClass:"shad-kpi-header"},[e("span",{staticClass:"shad-kpi-label"},[t._v("Total Pedidos")])]),e("div",{staticClass:"shad-kpi-value"},[t._v(t._s(t.metrics.totalOrders))]),e("div",{staticClass:"shad-kpi-desc"},[t.metrics.orderForms>0?e("span",[t._v(t._s(t.metrics.orderForms)+" pedidos")]):t._e(),t.metrics.orderForms>0&&t.metrics.documents>0?e("span",[t._v(" \xB7 ")]):t._e(),t.metrics.documents>0?e("span",[t._v(t._s(t.metrics.documents)+" comprobantes")]):t._e(),t.metrics.totalOrders===0?e("span",[t._v("Sin operaciones registradas")]):t._e()])])]),e("div",{class:t.metricColumnClass},[e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loadingMetrics,expression:"loadingMetrics"}],staticClass:"shad-kpi shad-kpi-danger"},[e("div",{staticClass:"shad-kpi-header"},[e("span",{staticClass:"shad-kpi-label"},[t._v("Balance (Saldo)")]),t.metrics.balance>0?e("button",{staticClass:"person-detail-drawer__metric-action",attrs:{type:"button",title:"Gestionar cuenta por cobrar"},on:{click:t.openUnpaidModule}},[e("i",{staticClass:"el-icon-edit-outline"})]):t._e()]),e("div",{staticClass:"shad-kpi-value"},[t._v("S/ "+t._s(t.formatAmount(t.metrics.balance)))]),e("div",{staticClass:"shad-kpi-desc"},[t.metrics.balance>0?e("span",{staticClass:"shad-kpi-red"},[t._v("Cuenta por cobrar pendiente")]):e("span",{staticClass:"shad-kpi-green"},[t._v("Sin saldo pendiente")])])])]),t.showPoints?e("div",{class:t.metricColumnClass},[e("div",{staticClass:"shad-kpi"},[e("div",{staticClass:"shad-kpi-header"},[e("span",{staticClass:"shad-kpi-label"},[t._v("Puntos disponibles")])]),e("div",{staticClass:"shad-kpi-value shad-kpi-primary"},[t._v(t._s(t.formatPoints(t.pointsSummary.balance)))]),e("div",{staticClass:"shad-kpi-desc"},[t._v("Equivalen a S/ "+t._s(t.formatAmount(t.pointsSummary.balance_amount)))])])]):t._e()])]):t._e(),e("div",{staticClass:"detail-drawer__body person-detail-drawer__body"},[e("el-tabs",{on:{"tab-click":t.handleTabClick},model:{value:t.activeTab,callback:function(a){t.activeTab=a},expression:"activeTab"}},[e("el-tab-pane",{attrs:{label:"General",name:"general"}},[e("div",{staticClass:"detail-drawer__customer-section"},[e("div",{staticClass:"detail-drawer__customer-heading"},[e("h5",{staticClass:"section-title"},[t._v("Identificaci\xF3n")]),e("p",{staticClass:"section-subtitle"},[t._v("Datos principales del "+t._s(t.entityShortLabel))])]),e("div",{staticClass:"detail-drawer__customer-summary"},[e("div",{staticClass:"detail-drawer__customer-avatar",attrs:{"aria-hidden":"true"}},[t._v(t._s(t.personInitials))]),e("div",{staticClass:"detail-drawer__customer-identity"},[e("strong",{staticClass:"detail-drawer__customer-name"},[t._v(t._s(t.record.name||"\u2014"))]),t.personDocumentTypeLabel?e("span",{staticClass:"detail-drawer__customer-badge"},[t._v(t._s(t.personDocumentTypeLabel))]):t._e()])]),e("div",{staticClass:"detail-drawer__customer-grid"},[e("div",{staticClass:"detail-drawer__customer-field"},[e("span",{staticClass:"detail-drawer__customer-field-icon",attrs:{"aria-hidden":"true"}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-id",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"21",height:"21",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"}}),e("path",{attrs:{d:"M9 10m-2 0a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"}}),e("path",{attrs:{d:"M15 8l2 0"}}),e("path",{attrs:{d:"M15 12l2 0"}}),e("path",{attrs:{d:"M7 16l10 0"}})])]),e("div",{staticClass:"detail-drawer__customer-field-content"},[e("span",{staticClass:"detail-drawer__customer-field-label"},[t._v("Documento")]),e("strong",[t._v(t._s(t.personDocumentNumber))])])]),e("div",{staticClass:"detail-drawer__customer-field"},[e("span",{staticClass:"detail-drawer__customer-field-icon",attrs:{"aria-hidden":"true"}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-hash",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"21",height:"21",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M5 9l14 0"}}),e("path",{attrs:{d:"M5 15l14 0"}}),e("path",{attrs:{d:"M11 4l-2 16"}}),e("path",{attrs:{d:"M17 4l-2 16"}})])]),e("div",{staticClass:"detail-drawer__customer-field-content"},[e("span",{staticClass:"detail-drawer__customer-field-label"},[t._v("C\xF3digo interno")]),e("strong",[t._v(t._s(t.record.internal_code||"\u2014"))])])]),e("div",{staticClass:"detail-drawer__customer-field"},[e("span",{staticClass:"detail-drawer__customer-field-icon",attrs:{"aria-hidden":"true"}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-mail",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"21",height:"21",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"}}),e("path",{attrs:{d:"M3 7l9 6l9 -6"}})])]),e("div",{staticClass:"detail-drawer__customer-field-content"},[e("span",{staticClass:"detail-drawer__customer-field-label"},[t._v("Correo")]),e("strong",[t._v(t._s(t.record.email||"\u2014"))])])]),e("div",{staticClass:"detail-drawer__customer-field"},[e("span",{staticClass:"detail-drawer__customer-field-icon",attrs:{"aria-hidden":"true"}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-phone",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"21",height:"21",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"}})])]),e("div",{staticClass:"detail-drawer__customer-field-content"},[e("span",{staticClass:"detail-drawer__customer-field-label"},[t._v("Tel\xE9fono")]),e("strong",[t._v(t._s(t.record.telephone||"\u2014"))])])])])]),t.hasGeneralAdditionalData?e("div",{staticClass:"detail-drawer__details-section mt-3"},[e("div",{staticClass:"detail-drawer__details-heading"},[e("h5",{staticClass:"section-title"},[t._v("Contacto adicional")]),e("p",{staticClass:"section-subtitle"},[t._v("Informaci\xF3n complementaria y canales de contacto")])]),e("div",{staticClass:"detail-drawer__details-grid"},[t.record.trade_name?e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Nombre comercial")]),e("strong",[t._v(t._s(t.record.trade_name))])]):t._e(),t.record.person_type?e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Tipo de cliente")]),e("strong",[t._v(t._s(t.record.person_type))])]):t._e(),t.contactDisplay?e("div",{staticClass:"detail-drawer__details-card detail-drawer__details-card--wide"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Persona de contacto")]),e("strong",[t._v(t._s(t.contactDisplayLabel))])]):t._e(),t.record.website?e("div",{staticClass:"detail-drawer__details-card detail-drawer__details-card--wide"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Sitio web")]),e("strong",[t._v(t._s(t.record.website))])]):t._e()])]):t._e(),e("div",{staticClass:"detail-drawer__details-section mt-3"},[e("div",{staticClass:"detail-drawer__details-heading"},[e("h5",{staticClass:"section-title"},[t._v("Comercial")]),e("p",{staticClass:"section-subtitle"},[t._v("Asignaci\xF3n comercial y condiciones")])]),t.hasCommercialData?e("div",{staticClass:"detail-drawer__details-grid"},[t.record.seller&&t.record.seller.name?e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Vendedor")]),e("strong",[t._v(t._s(t.record.seller.name))])]):t._e(),t.record.zone?e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Zona")]),e("strong",[t._v(t._s(t.record.zone.name||"\u2014"))])]):t._e(),t.record.credit_days?e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("D\xEDas de cr\xE9dito")]),e("strong",[t._v(t._s(t.record.credit_days))])]):t._e(),t.record.observation?e("div",{staticClass:"detail-drawer__details-card detail-drawer__details-card--wide detail-drawer__details-card--notice"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Observaciones")]),e("p",[t._v(t._s(t.record.observation))])]):t._e()]):e("p",{staticClass:"text-muted small mb-0"},[t._v("Sin datos comerciales adicionales.")])])]),e("el-tab-pane",{attrs:{label:"Ubicaci\xF3n",name:"location"}},[t.locationMapQuery?e("div",{staticClass:"detail-drawer__section-card person-detail-drawer__section-card person-detail-drawer__map-card"},[e("div",{staticClass:"detail-drawer__section-card-header person-detail-drawer__section-card-header"},[e("h5",{staticClass:"section-title"},[t._v("Mapa")]),e("p",{staticClass:"section-subtitle"},[t._v("Ubicaci\xF3n geogr\xE1fica del "+t._s(t.entityShortLabel))])]),e("div",{staticClass:"person-detail-drawer__map-wrap"},[e("iframe",{key:t.mapEmbedUrl,staticClass:"person-detail-drawer__map",attrs:{src:t.mapEmbedUrl,loading:"lazy",referrerpolicy:"no-referrer-when-downgrade",allowfullscreen:"",title:"Mapa de ubicaci\xF3n"}})])]):t._e(),e("div",{staticClass:"detail-drawer__details-section"},[e("div",{staticClass:"detail-drawer__details-heading"},[e("h5",{staticClass:"section-title"},[t._v("Direcci\xF3n principal")]),e("p",{staticClass:"section-subtitle"},[t._v("Ubigeo y domicilio fiscal")])]),e("div",{staticClass:"detail-drawer__details-grid"},[e("div",{staticClass:"detail-drawer__details-card detail-drawer__details-card--wide"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Direcci\xF3n")]),e("strong",[t._v(t._s(t.record.address||"\u2014"))])]),e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Departamento")]),e("strong",[t._v(t._s(t.locationDepartment))])]),e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Provincia")]),e("strong",[t._v(t._s(t.locationProvince))])]),e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Distrito")]),e("strong",[t._v(t._s(t.locationDistrict))])]),t.record.state?e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Estado contribuyente")]),e("strong",[t._v(t._s(t.record.state))])]):t._e(),t.record.condition?e("div",{staticClass:"detail-drawer__details-card"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Condici\xF3n")]),e("strong",[t._v(t._s(t.record.condition))])]):t._e()])]),t.secondaryAddresses.length?[e("div",{staticClass:"detail-drawer__details-section mt-3"},[e("div",{staticClass:"detail-drawer__details-heading"},[e("h5",{staticClass:"section-title"},[t._v("Direcciones adicionales")]),e("p",{staticClass:"section-subtitle"},[t._v("Otros domicilios registrados")])]),e("div",{staticClass:"detail-drawer__details-grid"},t._l(t.secondaryAddresses,function(a,i){return e("div",{key:a.id||i,staticClass:"detail-drawer__details-card detail-drawer__details-card--wide"},[e("span",{staticClass:"detail-drawer__details-label"},[t._v("Direcci\xF3n "+t._s(i+1)),a.main?e("span",[t._v(" \xB7 Principal")]):t._e()]),e("strong",[t._v(t._s(a.address||"\u2014"))]),a.phone||a.email?e("p",[t._v(t._s(t.secondaryAddressContact(a)))]):t._e()])}),0)])]:t.record.address?t._e():e("p",{staticClass:"text-muted small mb-0"},[t._v(" No hay direcciones registradas. ")])],2),e("el-tab-pane",{attrs:{label:"Documentos",name:"documents"}},[e("div",{staticClass:"detail-drawer__section-card person-detail-drawer__section-card"},[e("div",{staticClass:"detail-drawer__section-card-header person-detail-drawer__section-card-header"},[e("h5",{staticClass:"section-title"},[t._v("Comprobantes asociados")]),e("p",{staticClass:"section-subtitle"},[t._v("\xDAltimos documentos emitidos a este "+t._s(t.entityShortLabel))])]),t.type!=="customers"?e("p",{staticClass:"text-muted small mb-0"},[t._v("Los comprobantes de venta se registran \xFAnicamente para clientes.")]):e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loadingDocuments,expression:"loadingDocuments"}]},[t.documents.length?e("div",{staticClass:"table-responsive"},[e("table",{staticClass:"table table-sm detail-drawer__items-table mb-0"},[e("thead",[e("tr",[e("th",[t._v("Fecha")]),e("th",[t._v("Comprobante")]),e("th",{staticClass:"text-end"},[t._v("Total")])])]),e("tbody",t._l(t.documents,function(a){return e("tr",{key:a.id},[e("td",[t._v(t._s(a.date_of_issue))]),e("td",[e("span",{staticClass:"d-block"},[t._v(t._s(a.number))]),e("small",{staticClass:"text-muted"},[t._v(t._s(a.document_type_description))])]),e("td",{staticClass:"text-end"},[t._v(" "+t._s(a.currency_type_id)+" "+t._s(t.formatAmount(a.total))+" ")])])}),0)])]):t.loadingDocuments?t._e():e("p",{staticClass:"text-muted small mb-0"},[t._v("No se encontraron comprobantes para este "+t._s(t.entityShortLabel)+".")])])])]),e("el-tab-pane",{attrs:{label:"Historial",name:"history"}},[e("div",{staticClass:"detail-drawer__section-card person-detail-drawer__section-card"},[e("div",{staticClass:"detail-drawer__section-card-header person-detail-drawer__section-card-header"},[e("h5",{staticClass:"section-title"},[t._v("Historial")]),e("p",{staticClass:"section-subtitle"},[t._v("Actividad reciente del "+t._s(t.entityShortLabel))])]),t.historyItems.length?e("ul",{staticClass:"person-detail-drawer__history"},t._l(t.historyItems,function(a,i){return e("li",{key:i},[e("span",{staticClass:"person-detail-drawer__history-date"},[t._v(t._s(a.date))]),e("span",{staticClass:"person-detail-drawer__history-label"},[t._v(t._s(a.label))]),a.detail?e("small",{staticClass:"text-muted d-block"},[t._v(t._s(a.detail))]):t._e()])}),0):e("p",{staticClass:"text-muted small mb-0"},[t._v("Sin actividad registrada.")])])]),t.showPoints?e("el-tab-pane",{attrs:{label:"Puntos",name:"points"}},[e("div",{staticClass:"detail-drawer__section-card person-detail-drawer__section-card"},[e("div",{staticClass:"detail-drawer__section-card-header person-detail-drawer__section-card-header"},[e("h5",{staticClass:"section-title"},[t._v("Puntos")]),e("p",{staticClass:"section-subtitle"},[t._v("Resumen de los puntos del "+t._s(t.entityShortLabel))])]),e("div",{staticClass:"row g-2"},[e("div",{staticClass:"col-4"},[e("div",{staticClass:"shad-kpi"},[e("div",{staticClass:"shad-kpi-header"},[e("span",{staticClass:"shad-kpi-label person-detail-drawer__points-label"},[t._v("Acumulados")])]),e("div",{staticClass:"shad-kpi-value person-detail-drawer__points-value shad-kpi-green"},[t._v("+"+t._s(t.formatPoints(t.pointsSummary.earned)))]),e("div",{staticClass:"shad-kpi-desc"},[t._v("En "+t._s(t.pointsSummary.earned_sales)+" "+t._s(t.pointsSummary.earned_sales===1?"compra":"compras"))])])]),e("div",{staticClass:"col-4"},[e("div",{staticClass:"shad-kpi"},[e("div",{staticClass:"shad-kpi-header"},[e("span",{staticClass:"shad-kpi-label person-detail-drawer__points-label"},[t._v("Canjeados")])]),e("div",{staticClass:"shad-kpi-value person-detail-drawer__points-value shad-kpi-red"},[t._v("\u2212"+t._s(t.formatPoints(t.pointsSummary.redeemed)))]),e("div",{staticClass:"shad-kpi-desc"},[t._v("S/ "+t._s(t.formatAmount(t.pointsSummary.redeemed_amount))+" en "+t._s(t.pointsSummary.redeemed_sales)+" "+t._s(t.pointsSummary.redeemed_sales===1?"canje":"canjes"))])])]),e("div",{staticClass:"col-4"},[e("div",{staticClass:"shad-kpi"},[e("div",{staticClass:"shad-kpi-header"},[e("span",{staticClass:"shad-kpi-label person-detail-drawer__points-label"},[t._v("Saldo")])]),e("div",{staticClass:"shad-kpi-value person-detail-drawer__points-value"},[t._v(t._s(t.formatPoints(t.pointsSummary.balance)))]),e("div",{staticClass:"shad-kpi-desc"},[t._v("Equivale a S/ "+t._s(t.formatAmount(t.pointsSummary.balance_amount)))])])])])])]):t._e()],1)],1),e("div",{staticClass:"detail-drawer__footer detail-drawer__footer--actions person-detail-drawer__footer"},[t.typeUser==="admin"&&!t.isVariousClientsRecord?e("button",{staticClass:"btn btn-outline-danger btn-sm",attrs:{type:"button",disabled:t.deleting},on:{click:t.clickDelete}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash",staticStyle:{"margin-top":"-2px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})]),t._v(" Eliminar "+t._s(t.entityShortLabel)+" ")]):t._e(),t.isVariousClientsRecord?t._e():e("button",{staticClass:"btn btn-custom btn-sm",attrs:{type:"button"},on:{click:function(a){return t.$emit("edit",t.record.id)}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit",staticStyle:{"margin-top":"-2px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),e("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"}}),e("path",{attrs:{d:"M16 5l3 3"}})]),t._v(" Editar "+t._s(t.entityShortLabel)+" ")])])]:t._e()],2)])},$=[],S=l(x,M,$,!1,null,"c7e87bc3",null,null);const P=S.exports,J="",I={mixins:[p,h("client_index")],props:["type","typeUser","api_service_token","configuration"],components:{PersonsForm:c,PersonsImport:g,PersonsExport:D,PersonsDetailDrawer:P,DataTable:m},data(){return{isClient:!0,title:null,showDialog:!1,showImportDialog:!1,showExportDialog:!1,showDetailDrawer:!1,detailRecordId:null,pointsAdjustment:{visible:!1,loading:!1,person_id:null,name:null,balance:0,points:0,reason:null},resource:"persons",recordId:null,columns:{id:{title:"ID",visible:!0,order:0},name:{title:"Nombre",visible:!0,order:1},internal_code:{title:"C\xF3d interno",visible:!0,order:2},document_type:{title:"Tipo de documento",visible:!0,order:3},number:{title:"N\xFAmero",visible:!0,order:4},person_type:{title:"Tipo de cliente",visible:!1,order:5},observation:{title:"Observacion",visible:!1,order:6},website:{title:"Sitio Web",visible:!1,order:7},credit_days:{title:"D\xEDas de cr\xE9dito",visible:!1,order:8},seller:{title:"Vendedor asignado",visible:!1,order:9},email:{title:"Correo electr\xF3nico",visible:!1,order:10},telephone:{title:"Tel\xE9fono",visible:!1,order:11},department:{title:"Departamento",visible:!1,order:12},province:{title:"Provincia",visible:!1,order:13},district:{title:"Distrito",visible:!1,order:14},accumulated_points:{title:"Puntos acumulados",visible:!0,order:15},actions:{title:"Acciones",visible:!0,order:16}}}},created(){this.title=this.type==="customers"?"Clientes":"Proveedores",this.loadColumnVisibility()},mounted(){new URLSearchParams(window.location.search).get("create")&&this.$nextTick(()=>{this.clickCreate()})},computed:{availableColumns(){return this.orderedColumns.filter(s=>s.key!=="accumulated_points"||this.showAccumulatedPoints)},visibleColumns(){return this.availableColumns.filter(s=>s.visible)},personUrl(){return this.type==="customers"?"/persons/customers":"/persons/suppliers"},showAccumulatedPoints(){return this.configuration?this.configuration.enabled_point_system&&this.type==="customers":!1}},methods:{openPointsAdjustment(s){this.pointsAdjustment={visible:!0,loading:!1,person_id:s.id,name:s.name,balance:s.accumulated_points,points:0,reason:null}},submitPointsAdjustment(){const s=this.pointsAdjustment;if(!Number(s.points))return this.$message.error("Ingrese los puntos a ajustar");if(!s.reason||!s.reason.trim())return this.$message.error("El motivo es obligatorio");s.loading=!0,this.$http.post("/persons/points-adjustment",{person_id:s.person_id,points:s.points,reason:s.reason}).then(t=>{if(!t.data.success)return this.$message.error(t.data.message);this.$message.success(t.data.message),s.visible=!1,this.$eventHub.$emit("reloadData")}).catch(t=>{const e=t.response&&t.response.data&&t.response.data.errors;this.$message.error(e?Object.values(e)[0][0]:"No se pudo ajustar los puntos")}).then(()=>{s.loading=!1})},handleRowCommand(s){if(!s||!s.action)return;const{action:t,id:e,row:a}=s;switch(t){case"detail":this.clickDetail(e);break;case"edit":this.clickCreate(e);break;case"delete":this.clickDelete(e);break;case"disable":this.clickDisable(e);break;case"enable":this.clickEnable(e);break;case"barcode":this.clickBarcode(a);break;case"printBarcode":this.clickPrintBarcode(a);break}},clickCreate(s=null){this.recordId=s,this.showDialog=!0},clickDetail(s){this.detailRecordId=s,this.showDetailDrawer=!0},openEditFromDrawer(s){this.showDetailDrawer=!1,this.clickCreate(s)},clickImport(){this.showImportDialog=!0},clickExport(){this.showExportDialog=!0},isVariousClients(s){return s?String(s.identity_document_type_id)==="0"&&String(s.number)==="99999999"&&s.type==="customers":!1},clickDelete(s){this.destroy(`/${this.resource}/${s}`).then(()=>this.$eventHub.$emit("reloadData"))},changeEnabled(s){const t=s.enabled,e=!t,a=()=>{this.$http.get(`/${this.resource}/enabled/${t?1:0}/${s.id}`).then(i=>{if(i.data.success){this.$message.success(i.data.message);return}s.enabled=e,this.$message.error(i.data.message||"No se pudo actualizar el estado.")}).catch(()=>{s.enabled=e,this.$message.error("No se pudo actualizar el estado.")})};if(!t){const i=this.type==="customers"?"cliente":"proveedor";this.$confirm(`\xBFDesea inhabilitar este ${i}?`,"Inhabilitar",{confirmButtonText:"Inhabilitar",cancelButtonText:"Cancelar",type:"warning"}).then(()=>a()).catch(()=>{s.enabled=e});return}a()},clickDisable(s){this.disable(`/${this.resource}/enabled/0/${s}`).then(()=>this.$eventHub.$emit("reloadData"))},clickEnable(s){this.enable(`/${this.resource}/enabled/1/${s}`).then(()=>this.$eventHub.$emit("reloadData"))},clickBarcode(s){if(!s.barcode)return this.$message.error("Para generar el c\xF3digo de barras debe registrar el c\xF3digo de barras.");window.open(`/${this.resource}/barcode/${s.id}`)},clickPrintBarcode(s){if(!s.barcode)return this.$message.error("Para generar el c\xF3digo de barras debe registrar el c\xF3digo de barras.");window.open(`/${this.resource}/export/barcode/print?id=${s.id}`)}}};var j=function(){var t=this,e=t._self._c;return e("div",{staticClass:"persons"},[e("div",{staticClass:"page-header pe-0"},[e("h2",[e("a",{attrs:{href:t.personUrl}},[t.type==="suppliers"?e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-shopping-bag",staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304z"}}),e("path",{attrs:{d:"M9 11v-5a3 3 0 0 1 6 0v5"}})]):t.type==="customers"?e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-users-group",staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"}}),e("path",{attrs:{d:"M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1"}}),e("path",{attrs:{d:"M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"}}),e("path",{attrs:{d:"M17 10h2a2 2 0 0 1 2 2v1"}}),e("path",{attrs:{d:"M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"}}),e("path",{attrs:{d:"M3 13v-1a2 2 0 0 1 2 -2h2"}})]):t._e()])]),e("ol",{staticClass:"breadcrumbs"},[e("li",{staticClass:"active"},[e("span",[t._v(t._s(t.title))])])]),e("div",{staticClass:"right-wrapper pull-right"},[e("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",staticStyle:{color:"#fff"},attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickExport()}}},[e("i",{staticClass:"fa fa-download"}),t._v(" Exportar ")]),e("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",staticStyle:{color:"#fff"},attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickImport()}}},[e("i",{staticClass:"fa fa-upload"}),t._v(" Importar ")]),e("button",{staticClass:"btn btn-custom btn-sm mt-2 me-2",staticStyle:{color:"#fff"},attrs:{type:"button"},on:{click:function(a){return a.preventDefault(),t.clickCreate()}}},[e("i",{staticClass:"fa fa-plus-circle"}),t._v(" Nuevo ")])])]),e("div",{staticClass:"card tab-content-default row-new mb-0"},[e("div",{staticClass:"data-table-visible-columns"},[e("el-dropdown",{attrs:{"hide-on-click":!1}},[e("el-button",{attrs:{type:"secondary"}},[t._v(" Mostrar columnas"),e("i",{staticClass:"el-icon-arrow-down el-icon--right"})]),e("el-dropdown-menu",{attrs:{slot:"dropdown"},slot:"dropdown"},t._l(t.availableColumns,function(a){return e("el-dropdown-item",{key:a.key},[e("el-checkbox",{on:{change:t.saveColumnVisibility},model:{value:t.columns[a.key].visible,callback:function(i){t.$set(t.columns[a.key],"visible",i)},expression:"columns[col.key].visible"}},[t._v(t._s(a.title))])],1)}),1)],1)],1),e("div",{staticClass:"card-body"},[e("data-table",{attrs:{resource:t.resource+`/${this.type}`,showProductFilter:!0,filterLabel:"Estado",filterPlaceholder:"Filtrar por estado",filterEnabledLabel:"Activos",filterDisabledLabel:"Inactivos"},scopedSlots:t._u([{key:"default",fn:function({index:a,row:i}){return e("tr",{class:{disable_color:!i.enabled}},[t._l(t.visibleColumns,function(r){return[r.key==="id"?e("td",{key:r.key},[t._v(t._s(i.id))]):t._e(),r.key==="name"?e("td",{key:r.key},[e("span",{staticClass:"customer-link",attrs:{role:"button",tabindex:"0"},on:{click:function(o){return t.clickDetail(i.id)},keyup:function(o){return!o.type.indexOf("key")&&t._k(o.keyCode,"enter",13,o.key,"Enter")?null:(o.preventDefault(),t.clickDetail(i.id))}}},[t._v(" "+t._s(i.name)+" ")])]):t._e(),r.key==="internal_code"?e("td",{key:r.key,staticClass:"text-end"},[t._v(t._s(i.internal_code))]):t._e(),r.key==="document_type"?e("td",{key:r.key,staticClass:"text-start"},[t._v(t._s(i.document_type))]):t._e(),r.key==="number"?e("td",{key:r.key,staticClass:"text-end"},[t._v(t._s(i.number))]):t._e(),r.key==="person_type"?e("td",{key:r.key,staticClass:"text-start"},[t._v(t._s(i.person_type))]):t._e(),r.key==="observation"?e("td",{key:r.key,staticClass:"text-start"},[t._v(t._s(i.observation))]):t._e(),r.key==="website"?e("td",{key:r.key,staticClass:"text-start"},[t._v(t._s(i.website))]):t._e(),r.key==="credit_days"?e("td",{key:r.key,staticClass:"text-end"},[t._v(t._s(i.credit_days))]):t._e(),r.key==="seller"?e("td",{key:r.key,staticClass:"text-start"},[t._v(t._s(i.seller&&i.seller.name?i.seller.name:""))]):t._e(),r.key==="email"?e("td",{key:r.key,staticClass:"text-start"},[t._v(t._s(i.email))]):t._e(),r.key==="telephone"?e("td",{key:r.key,staticClass:"text-end"},[t._v(t._s(i.telephone?i.telephone:""))]):t._e(),r.key==="department"?e("td",{key:r.key,staticClass:"text-start"},[t._v(t._s(i.department?i.department.description:""))]):t._e(),r.key==="province"?e("td",{key:r.key,staticClass:"text-start"},[t._v(t._s(i.province?i.province.description:""))]):t._e(),r.key==="district"?e("td",{key:r.key,staticClass:"text-start"},[t._v(t._s(i.district?i.district.description:""))]):t._e(),r.key==="accumulated_points"?e("td",{key:r.key,staticClass:"text-center",on:{click:function(o){o.stopPropagation()}}},[e("span",{staticClass:"d-inline-flex align-items-center text-nowrap",staticStyle:{gap:"8px"}},[e("span",[t._v(t._s(i.accumulated_points))]),t.typeUser==="admin"&&!t.isVariousClients(i)?e("el-button",{attrs:{size:"mini",type:"text"},on:{click:function(o){return t.openPointsAdjustment(i)}}},[t._v("Ajustar")]):t._e()],1)]):t._e(),r.key==="actions"?e("td",{key:r.key,staticClass:"text-end",on:{click:function(o){o.stopPropagation()}}},[e("el-dropdown",{attrs:{trigger:"click"},on:{command:t.handleRowCommand}},[e("button",{staticClass:"btn btn-default btn-sm btn-dropdown-toggle",attrs:{type:"button"}},[e("i",{staticClass:"fas fa-ellipsis-v"}),e("i",{staticClass:"fas fa-ellipsis-h",staticStyle:{display:"none"}})]),e("el-dropdown-menu",{staticClass:"actions-dropdown",attrs:{slot:"dropdown"},slot:"dropdown"},[e("el-dropdown-item",{attrs:{command:{action:"detail",id:i.id}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-eye me-2",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"}}),e("path",{attrs:{d:"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"}})]),t._v(" Ver detalle ")]),i.enabled&&!t.isVariousClients(i)?e("el-dropdown-item",{attrs:{command:{action:"edit",id:i.id}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit me-2",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),e("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"}}),e("path",{attrs:{d:"M16 5l3 3"}})]),t._v(" Editar ")]):t._e(),e("el-dropdown-item",{attrs:{command:{action:"barcode",row:i}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-barcode me-2",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7v-1a2 2 0 0 1 2 -2h2"}}),e("path",{attrs:{d:"M4 17v1a2 2 0 0 0 2 2h2"}}),e("path",{attrs:{d:"M16 4h2a2 2 0 0 1 2 2v1"}}),e("path",{attrs:{d:"M16 20h2a2 2 0 0 0 2 -2v-1"}}),e("path",{attrs:{d:"M5 11h1v2h-1z"}}),e("path",{attrs:{d:"M10 11l0 2"}}),e("path",{attrs:{d:"M14 11h1v2h-1z"}}),e("path",{attrs:{d:"M19 11l0 2"}})]),t._v(" Cod. Barras ")]),e("el-dropdown-item",{attrs:{command:{action:"printBarcode",row:i}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-tags",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2z"}}),e("path",{attrs:{d:"M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592"}}),e("path",{attrs:{d:"M7 10h-.01"}})]),t._v(" Etiquetas ")]),e("el-dropdown-item",{attrs:{divided:""}}),t.typeUser==="admin"&&!t.isVariousClients(i)?[i.enabled?e("el-dropdown-item",{staticClass:"text-danger option-delete",attrs:{command:{action:"disable",id:i.id}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-ban me-2",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"}}),e("path",{attrs:{d:"M5.7 5.7l12.6 12.6"}})]),t._v(" Inhabilitar ")]):e("el-dropdown-item",{attrs:{command:{action:"enable",id:i.id}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-circle-check me-2",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"}}),e("path",{attrs:{d:"M9 12l2 2l4 -4"}})]),t._v(" Habilitar ")])]:t._e(),t.typeUser==="admin"&&!t.isVariousClients(i)?e("el-dropdown-item",{staticClass:"text-danger option-delete",attrs:{command:{action:"delete",id:i.id}}},[e("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-trash me-2",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"16",height:"16",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M4 7l16 0"}}),e("path",{attrs:{d:"M10 11l0 6"}}),e("path",{attrs:{d:"M14 11l0 6"}}),e("path",{attrs:{d:"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"}}),e("path",{attrs:{d:"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"}})]),t._v(" Eliminar ")]):t._e()],2)],1)],1):t._e()]})],2)}}])},[e("tr",{attrs:{slot:"heading"},slot:"heading"},[t._l(t.visibleColumns,function(a){return[a.key==="id"?e("th",{key:a.key},[t._v("ID")]):t._e(),a.key==="name"?e("th",{key:a.key},[t._v("Nombre")]):t._e(),a.key==="internal_code"?e("th",{key:a.key,staticClass:"text-end"},[t._v("C\xF3d interno")]):t._e(),a.key==="document_type"?e("th",{key:a.key,staticClass:"text-start"},[t._v("Tipo de documento")]):t._e(),a.key==="number"?e("th",{key:a.key,staticClass:"text-end"},[t._v("N\xFAmero")]):t._e(),a.key==="person_type"?e("th",{key:a.key,staticClass:"text-center"},[t._v("T. Cliente")]):t._e(),a.key==="observation"?e("th",{key:a.key,staticClass:"text-start"},[t._v("Observaciones")]):t._e(),a.key==="website"?e("th",{key:a.key,staticClass:"text-start"},[t._v("WebSite")]):t._e(),a.key==="credit_days"?e("th",{key:a.key,staticClass:"text-end"},[t._v("D\xEDas de cr\xE9dito")]):t._e(),a.key==="seller"?e("th",{key:a.key,staticClass:"text-start"},[t._v("Vendedor asignado")]):t._e(),a.key==="email"?e("th",{key:a.key,staticClass:"text-start"},[t._v("Correo")]):t._e(),a.key==="telephone"?e("th",{key:a.key,staticClass:"text-end"},[t._v("Telefono")]):t._e(),a.key==="department"?e("th",{key:a.key,staticClass:"text-start"},[t._v("Departamento")]):t._e(),a.key==="province"?e("th",{key:a.key,staticClass:"text-start"},[t._v("Provincia")]):t._e(),a.key==="district"?e("th",{key:a.key,staticClass:"text-start"},[t._v("Distrito")]):t._e(),a.key==="accumulated_points"?e("th",{key:a.key,staticClass:"text-center"},[t._v("Puntos acumulados")]):t._e(),a.key==="actions"?e("th",{key:a.key,staticClass:"text-end"},[t._v("Acciones")]):t._e()]})],2),e("tr")])],1),e("persons-form",{attrs:{api_service_token:t.api_service_token,recordId:t.recordId,showDialog:t.showDialog,type:t.type},on:{"update:showDialog":function(a){t.showDialog=a},"update:show-dialog":function(a){t.showDialog=a}}}),e("persons-import",{attrs:{showDialog:t.showImportDialog,type:t.type},on:{"update:showDialog":function(a){t.showImportDialog=a},"update:show-dialog":function(a){t.showImportDialog=a}}}),e("persons-export",{attrs:{showDialog:t.showExportDialog,type:t.type},on:{"update:showDialog":function(a){t.showExportDialog=a},"update:show-dialog":function(a){t.showExportDialog=a}}}),e("persons-detail-drawer",{attrs:{showDrawer:t.showDetailDrawer,recordId:t.detailRecordId,type:t.type,typeUser:t.typeUser},on:{"update:showDrawer":function(a){t.showDetailDrawer=a},"update:show-drawer":function(a){t.showDetailDrawer=a},edit:t.openEditFromDrawer}}),e("el-dialog",{attrs:{visible:t.pointsAdjustment.visible,"append-to-body":"",title:"Ajustar puntos",width:"420px"},on:{"update:visible":function(a){return t.$set(t.pointsAdjustment,"visible",a)}}},[e("p",{staticClass:"mb-2"},[t._v(" "+t._s(t.pointsAdjustment.name)),e("br"),t._v(" Saldo actual: "),e("b",[t._v(t._s(t.pointsAdjustment.balance))])]),e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Puntos (negativo para restar)")]),e("el-input-number",{staticClass:"w-100",attrs:{precision:2,step:1},model:{value:t.pointsAdjustment.points,callback:function(a){t.$set(t.pointsAdjustment,"points",a)},expression:"pointsAdjustment.points"}})],1),e("div",{staticClass:"form-group"},[e("label",{staticClass:"control-label"},[t._v("Motivo")]),e("el-input",{attrs:{maxlength:"255",type:"textarea"},model:{value:t.pointsAdjustment.reason,callback:function(a){t.$set(t.pointsAdjustment,"reason",a)},expression:"pointsAdjustment.reason"}})],1),e("span",{attrs:{slot:"footer"},slot:"footer"},[e("el-button",{on:{click:function(a){t.pointsAdjustment.visible=!1}}},[t._v("Cancelar")]),e("el-button",{attrs:{loading:t.pointsAdjustment.loading,type:"primary"},on:{click:t.submitPointsAdjustment}},[t._v("Guardar")])],1)])],1)])},A=[],E=l(I,j,A,!1,null,"a341b326",null,null);const T=E.exports;export{T as default};
+import PersonForm from "./form-c3726be5.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import { q as queryString } from "./base-f17dfd72.js";
+import { D as DataTable } from "./DataTable-c4d8a66f.js";
+import { d as deletable } from "./deletable-6ac5d5f2.js";
+import { c as columnVisibility } from "./column-visibility-8b525c63.js";
+import "./vuex-5d38ee4a.js";
+import "./index-2203e924.js";
+import "./functions-36dc29db.js";
+import "./functions-fb58c2e1.js";
+import "./search-debounce-e1e33ec1.js";
+import "./vue-clipboard-4d1accef.js";
+import "./vue.esm-79369350.js";
+import "./index-9013fab9.js";
+const _sfc_main$3 = {
+  props: ["showDialog", "type"],
+  data() {
+    return {
+      loading_submit: false,
+      headers: headers_token,
+      titleDialog: null,
+      resource: "persons",
+      errors: {},
+      form: {}
+    };
+  },
+  created() {
+    this.initForm();
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        file: null
+      };
+    },
+    create() {
+      if (this.type === "customers") {
+        this.titleDialog = "Importar Clientes";
+      }
+      if (this.type === "suppliers") {
+        this.titleDialog = "Importar Proveedores";
+      }
+    },
+    async submit() {
+      this.loading_submit = true;
+      await this.$refs.upload.submit();
+      this.loading_submit = false;
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    },
+    successUpload(response, file, fileList) {
+      if (response.success) {
+        this.$message.success(response.message);
+        this.$eventHub.$emit("reloadData");
+        this.$refs.upload.clearFiles();
+        this.close();
+      } else {
+        this.$message({ message: response.message, type: "error" });
+      }
+    },
+    errorUpload(response) {
+      console.log(response);
+    }
+  }
+};
+var _sfc_render$3 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { staticClass: "dialog-import", attrs: { "title": _vm.titleDialog, "visible": _vm.showDialog }, on: { "close": _vm.close, "open": _vm.create } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("a", { attrs: { "href": "/formats/persons.xlsx", "target": "_new" } }, [_vm._v("Descargar formato")])]), _c("div", { staticClass: "col-md-12 mt-4" }, [_c("div", { staticClass: "form-group text-center", class: { "has-danger": _vm.errors.file } }, [_c("el-upload", { ref: "upload", attrs: { "headers": _vm.headers, "data": { "type": _vm.type }, "action": "/persons/import", "show-file-list": true, "auto-upload": false, "multiple": false, "on-error": _vm.errorUpload, "limit": 1, "on-success": _vm.successUpload } }, [_c("el-button", { attrs: { "slot": "trigger", "type": "primary" }, slot: "trigger" }, [_vm._v("Seleccione un archivo (xlsx)")])], 1), _vm.errors.file ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.file[0]) } }) : _vm._e()], 1)])])])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Procesar")])], 1)]);
+};
+var _sfc_staticRenderFns$3 = [];
+var __component__$3 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$3,
+  _sfc_render$3,
+  _sfc_staticRenderFns$3,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const PersonsImport = __component__$3.exports;
+const _sfc_main$2 = {
+  props: [
+    "showDialog",
+    "type"
+  ],
+  data() {
+    return {
+      loading_submit: false,
+      headers: headers_token,
+      resource: "persons",
+      errors: {},
+      sellers: [],
+      form: {},
+      title: "",
+      pickerOptionsMonths: {
+        disabledDate: (time) => {
+          time = moment(time).format("YYYY-MM");
+          return this.form.month_start > time;
+        }
+      }
+    };
+  },
+  created() {
+    this.title = this.type == "customers" ? "Exportar Clientes" : "Exportar Proveedores";
+    this.initForm();
+  },
+  mounted() {
+    this.$http.get(`/${this.resource}/tables`).then((response) => {
+      this.sellers = response.data.sellers;
+    });
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        period: "month",
+        month_start: moment().format("YYYY-MM"),
+        month_end: moment().format("YYYY-MM")
+      };
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    },
+    changeDisabledMonths() {
+      if (this.form.month_end < this.form.month_start) {
+        this.form.month_end = this.form.month_start;
+      }
+    },
+    changePeriod() {
+      if (this.form.period === "between_months") {
+        this.form.month_start = moment().startOf("year").format("YYYY-MM");
+        this.form.month_end = moment().endOf("year").format("YYYY-MM");
+      }
+    },
+    submit() {
+      this.loading_submit = true;
+      let query = queryString.stringify({
+        ...this.form
+      });
+      window.open(`/${this.resource}/${this.type}/exportation/?${query}`, "_blank");
+      this.loading_submit = false;
+      this.$emit("update:showDialog", false);
+      this.initForm();
+    }
+  }
+};
+var _sfc_render$2 = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { staticClass: "dialog-import", attrs: { "title": _vm.title, "visible": _vm.showDialog }, on: { "close": _vm.close } }, [_c("form", { attrs: { "id": "dialog-form-" + _vm._uid, "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Periodo")]), _c("el-select", { on: { "change": _vm.changePeriod }, model: { value: _vm.form.period, callback: function($$v) {
+    _vm.$set(_vm.form, "period", $$v);
+  }, expression: "form.period" } }, [_c("el-option", { key: "all", attrs: { "value": "all", "label": "Todos" } }), _c("el-option", { key: "month", attrs: { "value": "month", "label": "Por mes" } }), _c("el-option", { key: "between_months", attrs: { "value": "between_months", "label": "Entre meses" } }), _c("el-option", { key: "seller", attrs: { "value": "seller", "label": "Vendedor" } })], 1)], 1), _vm.form.period === "month" || _vm.form.period === "between_months" ? [_c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Mes de")]), _c("el-date-picker", { attrs: { "type": "month", "value-format": "yyyy-MM", "format": "MM/yyyy", "clearable": false }, on: { "change": _vm.changeDisabledMonths }, model: { value: _vm.form.month_start, callback: function($$v) {
+    _vm.$set(_vm.form, "month_start", $$v);
+  }, expression: "form.month_start" } })], 1)] : _vm._e(), _vm.form.period === "between_months" ? [_c("div", { staticClass: "col-md-4" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Mes al")]), _c("el-date-picker", { attrs: { "type": "month", "picker-options": _vm.pickerOptionsMonths, "value-format": "yyyy-MM", "format": "MM/yyyy", "clearable": false }, model: { value: _vm.form.month_end, callback: function($$v) {
+    _vm.$set(_vm.form, "month_end", $$v);
+  }, expression: "form.month_end" } })], 1)] : _vm._e(), _vm.form.period === "seller" && _vm.sellers && _vm.sellers.length > 0 ? [_c("div", { staticClass: "col-lg-4 col-md-4" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.seller_id } }, [_c("label", { staticClass: "control-label" }, [_vm._v(" Vendedor ")]), _c("el-select", { attrs: { "clearable": "" }, model: { value: _vm.form.seller_id, callback: function($$v) {
+    _vm.$set(_vm.form, "seller_id", $$v);
+  }, expression: "form.seller_id" } }, _vm._l(_vm.sellers, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.name, "value": option.id } }, [_vm._v(_vm._s(option.name) + " ")]);
+  }), 1)], 1)])] : _vm._e()], 2)])]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "native-type": "submit", "form": "dialog-form-" + _vm._uid, "loading": _vm.loading_submit } }, [_vm._v("Procesar")])], 1)]);
+};
+var _sfc_staticRenderFns$2 = [];
+var __component__$2 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$2,
+  _sfc_render$2,
+  _sfc_staticRenderFns$2,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const PersonsExport = __component__$2.exports;
+const detailDrawer_vue_vue_type_style_index_0_scoped_c7e87bc3_lang = "";
+const _sfc_main$1 = {
+  props: {
+    showDrawer: {
+      type: Boolean,
+      default: false
+    },
+    recordId: {
+      type: [Number, String],
+      default: null
+    },
+    type: {
+      type: String,
+      default: "customers"
+    },
+    typeUser: {
+      type: String,
+      default: ""
+    }
+  },
+  data() {
+    return {
+      loading: false,
+      loadingDocuments: false,
+      loadingMetrics: false,
+      toggling: false,
+      deleting: false,
+      record: null,
+      documents: [],
+      metrics: {
+        totalOrders: 0,
+        orderForms: 0,
+        documents: 0,
+        balance: 0
+      },
+      pointsSummary: this.emptyPointsSummary(),
+      activeTab: "general",
+      documentsLoaded: false
+    };
+  },
+  computed: {
+    visibleDrawer: {
+      get() {
+        return this.showDrawer;
+      },
+      set(value) {
+        this.$emit("update:showDrawer", value);
+      }
+    },
+    showPoints() {
+      return this.type === "customers" && this.pointsSummary.enabled && !this.isVariousClientsRecord;
+    },
+    metricColumnClass() {
+      return this.showPoints ? "col-4" : "col-6";
+    },
+    entityLabel() {
+      return this.type === "customers" ? "Detalle del cliente" : "Detalle del proveedor";
+    },
+    entityShortLabel() {
+      return this.type === "customers" ? "cliente" : "proveedor";
+    },
+    entityTypeBadgeLabel() {
+      return this.type === "customers" ? "Cliente" : "Proveedor";
+    },
+    personIsEnabled() {
+      var _a, _b, _c;
+      return ((_a = this.record) == null ? void 0 : _a.enabled) === true || ((_b = this.record) == null ? void 0 : _b.enabled) === 1 || ((_c = this.record) == null ? void 0 : _c.enabled) === "1";
+    },
+    isVariousClientsRecord() {
+      const record = this.record;
+      if (!record || this.type !== "customers") {
+        return false;
+      }
+      return String(record.identity_document_type_id) === "0" && String(record.number) === "99999999";
+    },
+    personInitials() {
+      var _a;
+      const words = String(((_a = this.record) == null ? void 0 : _a.name) || "").trim().split(/\s+/).filter(Boolean);
+      if (!words.length) {
+        return "PE";
+      }
+      const initials = words.length === 1 ? words[0].slice(0, 2) : `${words[0][0]}${words[words.length - 1][0]}`;
+      return initials.toUpperCase();
+    },
+    personDocumentNumber() {
+      var _a;
+      return ((_a = this.record) == null ? void 0 : _a.number) || "—";
+    },
+    personDocumentTypeLabel() {
+      var _a;
+      const type = (_a = this.record) == null ? void 0 : _a.document_type;
+      if (type && typeof type === "object") {
+        return type.description || type.name || null;
+      }
+      return type || null;
+    },
+    personDocument() {
+      var _a, _b;
+      const number = ((_a = this.record) == null ? void 0 : _a.number) || null;
+      const type = ((_b = this.record) == null ? void 0 : _b.document_type) || null;
+      if (number && type) {
+        return `${number} (${type})`;
+      }
+      if (number) {
+        return number;
+      }
+      return "—";
+    },
+    locationDepartment() {
+      var _a, _b;
+      return ((_b = (_a = this.record) == null ? void 0 : _a.department) == null ? void 0 : _b.description) || "—";
+    },
+    locationProvince() {
+      var _a, _b;
+      return ((_b = (_a = this.record) == null ? void 0 : _a.province) == null ? void 0 : _b.description) || "—";
+    },
+    locationDistrict() {
+      var _a, _b;
+      return ((_b = (_a = this.record) == null ? void 0 : _a.district) == null ? void 0 : _b.description) || "—";
+    },
+    contactDisplay() {
+      var _a;
+      return this.parseContact((_a = this.record) == null ? void 0 : _a.contact);
+    },
+    contactDisplayLabel() {
+      if (!this.contactDisplay) {
+        return "—";
+      }
+      return [this.contactDisplay.full_name, this.contactDisplay.phone].filter(Boolean).join(" · ");
+    },
+    hasGeneralAdditionalData() {
+      var _a, _b, _c;
+      return Boolean(
+        ((_a = this.record) == null ? void 0 : _a.trade_name) || ((_b = this.record) == null ? void 0 : _b.person_type) || this.contactDisplay || ((_c = this.record) == null ? void 0 : _c.website)
+      );
+    },
+    hasCommercialData() {
+      if (!this.record) {
+        return false;
+      }
+      return Boolean(
+        this.record.seller && this.record.seller.name || this.record.zone || this.record.credit_days || this.record.observation
+      );
+    },
+    secondaryAddresses() {
+      if (!this.record || !Array.isArray(this.record.addresses)) {
+        return [];
+      }
+      return this.record.addresses;
+    },
+    locationMapQuery() {
+      if (!this.record) {
+        return "";
+      }
+      const parts = [
+        this.record.address,
+        this.locationDistrict !== "—" ? this.locationDistrict : null,
+        this.locationProvince !== "—" ? this.locationProvince : null,
+        this.locationDepartment !== "—" ? this.locationDepartment : null
+      ].filter((part) => part && String(part).trim() !== "");
+      return parts.length ? [...parts, "Perú"].join(", ") : "";
+    },
+    mapEmbedUrl() {
+      if (this.locationMapQuery) {
+        return `https://maps.google.com/maps?q=${encodeURIComponent(this.locationMapQuery)}&z=15&output=embed`;
+      }
+      return "https://maps.google.com/maps?q=Lima,Peru&z=12&output=embed";
+    },
+    historyItems() {
+      if (!this.record) {
+        return [];
+      }
+      const items = [];
+      if (this.record.created_at) {
+        items.push({
+          date: this.formatDateTime(this.record.created_at),
+          label: `${this.entityShortLabel.charAt(0).toUpperCase()}${this.entityShortLabel.slice(1)} registrado`,
+          detail: null,
+          sort: new Date(this.record.created_at).getTime()
+        });
+      }
+      if (this.record.updated_at && this.record.updated_at !== this.record.created_at) {
+        items.push({
+          date: this.formatDateTime(this.record.updated_at),
+          label: "Datos actualizados",
+          detail: null,
+          sort: new Date(this.record.updated_at).getTime()
+        });
+      }
+      this.documents.forEach((doc) => {
+        items.push({
+          date: doc.date_of_issue,
+          label: `Comprobante ${doc.number}`,
+          detail: `${doc.document_type_description} · ${doc.state_type_description}`,
+          sort: this.parseDocumentDate(doc.date_of_issue)
+        });
+      });
+      return items.sort((a, b) => b.sort - a.sort);
+    }
+  },
+  watch: {
+    showDrawer(value) {
+      if (value && this.recordId) {
+        this.openDrawer();
+      }
+    },
+    recordId(value) {
+      if (this.showDrawer && value) {
+        this.openDrawer();
+      }
+    }
+  },
+  methods: {
+    openDrawer() {
+      this.activeTab = "general";
+      this.documents = [];
+      this.documentsLoaded = false;
+      this.loadingMetrics = this.type === "customers";
+      this.metrics = {
+        totalOrders: 0,
+        orderForms: 0,
+        documents: 0,
+        balance: 0
+      };
+      this.pointsSummary = this.emptyPointsSummary();
+      this.loadRecord();
+    },
+    handleTabClick(tab) {
+      if (tab.name === "documents" && !this.documentsLoaded) {
+        this.loadDocuments();
+      }
+    },
+    loadRecord() {
+      this.loading = true;
+      this.$http.get(`/persons/record/${this.recordId}`).then((response) => {
+        this.record = response.data.data || response.data;
+        if (this.type === "customers") {
+          this.loadMetrics();
+          this.loadPointsSummary();
+        }
+      }).catch(() => {
+        this.$message.error("No se pudo cargar el detalle del cliente.");
+        this.visibleDrawer = false;
+      }).finally(() => {
+        this.loading = false;
+      });
+    },
+    async loadMetrics() {
+      const customerId = this.recordId;
+      if (!customerId || this.type !== "customers") {
+        this.loadingMetrics = false;
+        return;
+      }
+      this.loadingMetrics = true;
+      let documentsRes = 0;
+      let orderFormsRes = 0;
+      let balance = 0;
+      try {
+        documentsRes = await this.fetchPaginatedTotal("/documents/records", {
+          customer_id: customerId
+        });
+      } catch (error) {
+        documentsRes = 0;
+      }
+      if (customerId !== this.recordId) {
+        this.loadingMetrics = false;
+        return;
+      }
+      try {
+        orderFormsRes = await this.fetchPaginatedTotal("/order-forms/records", {
+          column: "customer_id",
+          value: customerId
+        });
+      } catch (error) {
+        orderFormsRes = 0;
+      }
+      if (customerId !== this.recordId) {
+        this.loadingMetrics = false;
+        return;
+      }
+      try {
+        balance = await this.fetchCustomerBalance(customerId);
+      } catch (error) {
+        balance = 0;
+      }
+      if (customerId !== this.recordId) {
+        this.loadingMetrics = false;
+        return;
+      }
+      this.metrics.documents = documentsRes;
+      this.metrics.orderForms = orderFormsRes;
+      this.metrics.totalOrders = documentsRes + orderFormsRes;
+      this.metrics.balance = balance;
+      this.loadingMetrics = false;
+    },
+    loadPointsSummary() {
+      const customerId = this.recordId;
+      this.$http.get(`/persons/points-summary/${customerId}`).then((response) => {
+        if (customerId === this.recordId) {
+          this.pointsSummary = { ...this.emptyPointsSummary(), ...response.data };
+        }
+      }).catch(() => {
+        this.pointsSummary = this.emptyPointsSummary();
+      });
+    },
+    emptyPointsSummary() {
+      return {
+        enabled: false,
+        earned: 0,
+        earned_sales: 0,
+        redeemed: 0,
+        redeemed_amount: 0,
+        redeemed_sales: 0,
+        balance: 0,
+        balance_amount: 0
+      };
+    },
+    formatPoints(value) {
+      return Number(value || 0).toLocaleString("es-PE", {
+        maximumFractionDigits: 2
+      });
+    },
+    async fetchPaginatedTotal(url, params = {}) {
+      var _a;
+      const response = await this.$http.get(url, { params: { ...params, page: 1 } });
+      return Number(((_a = response.data.meta) == null ? void 0 : _a.total) || 0);
+    },
+    async fetchCustomerBalance(customerId = this.recordId) {
+      var _a;
+      let balance = 0;
+      let page = 1;
+      let lastPage = 1;
+      do {
+        const response = await this.$http.get("/finances/unpaid/records", {
+          params: {
+            customer_id: customerId,
+            stablishmentUnpaidAll: 1,
+            page
+          }
+        });
+        const rows = response.data.data || [];
+        balance += rows.reduce((sum, row) => sum + parseFloat(row.total_to_pay || 0), 0);
+        lastPage = Number(((_a = response.data.meta) == null ? void 0 : _a.last_page) || 1);
+        page += 1;
+      } while (page <= lastPage);
+      return balance;
+    },
+    openUnpaidModule() {
+      window.location.href = "/finances/unpaid";
+    },
+    loadDocuments() {
+      if (!this.recordId || this.type !== "customers") {
+        this.documentsLoaded = true;
+        return;
+      }
+      this.loadingDocuments = true;
+      this.$http.get("/documents/records", {
+        params: {
+          customer_id: this.recordId,
+          page: 1
+        }
+      }).then((response) => {
+        this.documents = (response.data.data || []).slice(0, 10);
+        this.documentsLoaded = true;
+      }).catch(() => {
+        this.documents = [];
+        this.documentsLoaded = true;
+      }).finally(() => {
+        this.loadingDocuments = false;
+      });
+    },
+    toggleEnabled(value) {
+      const previous = !value;
+      const applyChange = () => {
+        this.toggling = true;
+        this.$http.get(`/persons/enabled/${value ? 1 : 0}/${this.record.id}`).then((response) => {
+          if (response.data.success) {
+            this.$message.success(response.data.message);
+            this.$eventHub.$emit("reloadData");
+            return;
+          }
+          this.record.enabled = previous;
+          this.$message.error(response.data.message || "No se pudo actualizar el estado.");
+        }).catch(() => {
+          this.record.enabled = previous;
+          this.$message.error("No se pudo actualizar el estado.");
+        }).finally(() => {
+          this.toggling = false;
+        });
+      };
+      if (!value) {
+        this.$confirm(
+          `¿Desea inhabilitar este ${this.entityShortLabel}?`,
+          "Inhabilitar",
+          {
+            confirmButtonText: "Inhabilitar",
+            cancelButtonText: "Cancelar",
+            type: "warning"
+          }
+        ).then(() => applyChange()).catch(() => {
+          this.record.enabled = previous;
+        });
+        return;
+      }
+      applyChange();
+    },
+    clickDelete() {
+      var _a;
+      if (!((_a = this.record) == null ? void 0 : _a.id)) {
+        return;
+      }
+      this.deleting = true;
+      this.$confirm("¿Desea eliminar el registro?", "Eliminar", {
+        confirmButtonText: "Eliminar",
+        cancelButtonText: "Cancelar",
+        type: "warning"
+      }).then(() => this.$http.delete(`/persons/${this.record.id}`)).then((response) => {
+        if (response.data.success) {
+          this.$message.success(response.data.message);
+          this.visibleDrawer = false;
+          this.$eventHub.$emit("reloadData");
+          return;
+        }
+        this.$message.error(response.data.message);
+      }).catch((error) => {
+        var _a2;
+        if (error === "cancel" || error === "close") {
+          return;
+        }
+        if (((_a2 = error.response) == null ? void 0 : _a2.status) === 500) {
+          this.$message.error("Error al intentar eliminar");
+        }
+      }).finally(() => {
+        this.deleting = false;
+      });
+    },
+    formatAmount(value) {
+      const amount = Number(value || 0);
+      return amount.toLocaleString("es-PE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    },
+    parseContact(contact) {
+      if (contact === null || contact === void 0 || contact === "") {
+        return null;
+      }
+      let data = contact;
+      if (typeof contact === "string") {
+        const trimmed = contact.trim();
+        if (!trimmed || trimmed === "null") {
+          return null;
+        }
+        try {
+          data = JSON.parse(trimmed);
+        } catch (error) {
+          return { full_name: trimmed, phone: null };
+        }
+      }
+      if (typeof data !== "object" || data === null) {
+        return null;
+      }
+      const fullName = data.full_name ?? data.fullName ?? null;
+      const phone = data.phone ?? data.telephone ?? null;
+      const hasValue = (value) => value !== null && value !== void 0 && String(value).trim() !== "";
+      if (!hasValue(fullName) && !hasValue(phone)) {
+        return null;
+      }
+      return {
+        full_name: hasValue(fullName) ? String(fullName).trim() : null,
+        phone: hasValue(phone) ? String(phone).trim() : null
+      };
+    },
+    secondaryAddressContact(address) {
+      return [
+        (address == null ? void 0 : address.phone) ? `Tel: ${address.phone}` : null,
+        (address == null ? void 0 : address.email) ? `Email: ${address.email}` : null
+      ].filter(Boolean).join(" · ");
+    },
+    formatDateTime(value) {
+      if (!value) {
+        return "—";
+      }
+      const date = new Date(value.replace(" ", "T"));
+      if (Number.isNaN(date.getTime())) {
+        return value;
+      }
+      return date.toLocaleString("es-PE", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    },
+    parseDocumentDate(value) {
+      if (!value) {
+        return 0;
+      }
+      const parts = value.split("-");
+      if (parts.length === 3) {
+        return (/* @__PURE__ */ new Date(`${parts[2]}-${parts[1]}-${parts[0]}`)).getTime();
+      }
+      return 0;
+    },
+    handleClosed() {
+      this.record = null;
+      this.documents = [];
+      this.documentsLoaded = false;
+      this.loadingMetrics = false;
+      this.activeTab = "general";
+      this.metrics = {
+        totalOrders: 0,
+        orderForms: 0,
+        documents: 0,
+        balance: 0
+      };
+      this.pointsSummary = this.emptyPointsSummary();
+    }
+  }
+};
+var _sfc_render$1 = function render3() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-drawer", { attrs: { "visible": _vm.visibleDrawer, "with-header": false, "size": "560px", "direction": "rtl", "custom-class": "detail-drawer person-detail-drawer", "append-to-body": "" }, on: { "update:visible": function($event) {
+    _vm.visibleDrawer = $event;
+  }, "closed": _vm.handleClosed } }, [_c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }], staticClass: "detail-drawer__inner person-detail-drawer__inner" }, [_c("div", { staticClass: "theme-sidebar-header detail-drawer__header person-detail-drawer__header" }, [_c("div", { staticClass: "detail-drawer__title person-detail-drawer__title" }, [_c("h5", [_vm._v(_vm._s(_vm.entityLabel))]), _vm.record ? _c("small", [_vm._v(_vm._s(_vm.record.name))]) : _vm._e()]), _c("a", { staticClass: "close-btn detail-drawer__close", attrs: { "href": "#", "aria-label": "Cerrar panel" }, on: { "click": function($event) {
+    $event.preventDefault();
+    _vm.visibleDrawer = false;
+  } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-x", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "20", "height": "20", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M18 6l-12 12" } }), _c("path", { attrs: { "d": "M6 6l12 12" } })])])]), _vm.record ? [_c("div", { staticClass: "detail-drawer__status-bar person-detail-drawer__status-bar" }, [_c("div", { staticClass: "d-flex align-items-center gap-2 flex-wrap" }, [_c("span", { staticClass: "badge badge-info" }, [_vm._v(_vm._s(_vm.entityTypeBadgeLabel))]), _vm.record.enabled !== void 0 && _vm.record.enabled !== null ? _c("span", { staticClass: "badge", class: _vm.personIsEnabled ? "badge-success" : "badge-danger" }, [_vm._v(" " + _vm._s(_vm.personIsEnabled ? "Habilitado" : "Inhabilitado") + " ")]) : _vm._e()]), _c("small", { staticClass: "text-muted" }, [_vm._v("#" + _vm._s(_vm.record.id))])]), _vm.type === "customers" ? _c("div", { staticClass: "person-detail-drawer__metrics" }, [_c("div", { staticClass: "row g-2" }, [_c("div", { class: _vm.metricColumnClass }, [_c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loadingMetrics, expression: "loadingMetrics" }], staticClass: "shad-kpi" }, [_c("div", { staticClass: "shad-kpi-header" }, [_c("span", { staticClass: "shad-kpi-label" }, [_vm._v("Total Pedidos")])]), _c("div", { staticClass: "shad-kpi-value" }, [_vm._v(_vm._s(_vm.metrics.totalOrders))]), _c("div", { staticClass: "shad-kpi-desc" }, [_vm.metrics.orderForms > 0 ? _c("span", [_vm._v(_vm._s(_vm.metrics.orderForms) + " pedidos")]) : _vm._e(), _vm.metrics.orderForms > 0 && _vm.metrics.documents > 0 ? _c("span", [_vm._v(" · ")]) : _vm._e(), _vm.metrics.documents > 0 ? _c("span", [_vm._v(_vm._s(_vm.metrics.documents) + " comprobantes")]) : _vm._e(), _vm.metrics.totalOrders === 0 ? _c("span", [_vm._v("Sin operaciones registradas")]) : _vm._e()])])]), _c("div", { class: _vm.metricColumnClass }, [_c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loadingMetrics, expression: "loadingMetrics" }], staticClass: "shad-kpi shad-kpi-danger" }, [_c("div", { staticClass: "shad-kpi-header" }, [_c("span", { staticClass: "shad-kpi-label" }, [_vm._v("Balance (Saldo)")]), _vm.metrics.balance > 0 ? _c("button", { staticClass: "person-detail-drawer__metric-action", attrs: { "type": "button", "title": "Gestionar cuenta por cobrar" }, on: { "click": _vm.openUnpaidModule } }, [_c("i", { staticClass: "el-icon-edit-outline" })]) : _vm._e()]), _c("div", { staticClass: "shad-kpi-value" }, [_vm._v("S/ " + _vm._s(_vm.formatAmount(_vm.metrics.balance)))]), _c("div", { staticClass: "shad-kpi-desc" }, [_vm.metrics.balance > 0 ? _c("span", { staticClass: "shad-kpi-red" }, [_vm._v("Cuenta por cobrar pendiente")]) : _c("span", { staticClass: "shad-kpi-green" }, [_vm._v("Sin saldo pendiente")])])])]), _vm.showPoints ? _c("div", { class: _vm.metricColumnClass }, [_c("div", { staticClass: "shad-kpi" }, [_c("div", { staticClass: "shad-kpi-header" }, [_c("span", { staticClass: "shad-kpi-label" }, [_vm._v("Puntos disponibles")])]), _c("div", { staticClass: "shad-kpi-value shad-kpi-primary" }, [_vm._v(_vm._s(_vm.formatPoints(_vm.pointsSummary.balance)))]), _c("div", { staticClass: "shad-kpi-desc" }, [_vm._v("Equivalen a S/ " + _vm._s(_vm.formatAmount(_vm.pointsSummary.balance_amount)))])])]) : _vm._e()])]) : _vm._e(), _c("div", { staticClass: "detail-drawer__body person-detail-drawer__body" }, [_c("el-tabs", { on: { "tab-click": _vm.handleTabClick }, model: { value: _vm.activeTab, callback: function($$v) {
+    _vm.activeTab = $$v;
+  }, expression: "activeTab" } }, [_c("el-tab-pane", { attrs: { "label": "General", "name": "general" } }, [_c("div", { staticClass: "detail-drawer__customer-section" }, [_c("div", { staticClass: "detail-drawer__customer-heading" }, [_c("h5", { staticClass: "section-title" }, [_vm._v("Identificación")]), _c("p", { staticClass: "section-subtitle" }, [_vm._v("Datos principales del " + _vm._s(_vm.entityShortLabel))])]), _c("div", { staticClass: "detail-drawer__customer-summary" }, [_c("div", { staticClass: "detail-drawer__customer-avatar", attrs: { "aria-hidden": "true" } }, [_vm._v(_vm._s(_vm.personInitials))]), _c("div", { staticClass: "detail-drawer__customer-identity" }, [_c("strong", { staticClass: "detail-drawer__customer-name" }, [_vm._v(_vm._s(_vm.record.name || "—"))]), _vm.personDocumentTypeLabel ? _c("span", { staticClass: "detail-drawer__customer-badge" }, [_vm._v(_vm._s(_vm.personDocumentTypeLabel))]) : _vm._e()])]), _c("div", { staticClass: "detail-drawer__customer-grid" }, [_c("div", { staticClass: "detail-drawer__customer-field" }, [_c("span", { staticClass: "detail-drawer__customer-field-icon", attrs: { "aria-hidden": "true" } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-id", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "21", "height": "21", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z" } }), _c("path", { attrs: { "d": "M9 10m-2 0a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" } }), _c("path", { attrs: { "d": "M15 8l2 0" } }), _c("path", { attrs: { "d": "M15 12l2 0" } }), _c("path", { attrs: { "d": "M7 16l10 0" } })])]), _c("div", { staticClass: "detail-drawer__customer-field-content" }, [_c("span", { staticClass: "detail-drawer__customer-field-label" }, [_vm._v("Documento")]), _c("strong", [_vm._v(_vm._s(_vm.personDocumentNumber))])])]), _c("div", { staticClass: "detail-drawer__customer-field" }, [_c("span", { staticClass: "detail-drawer__customer-field-icon", attrs: { "aria-hidden": "true" } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-hash", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "21", "height": "21", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M5 9l14 0" } }), _c("path", { attrs: { "d": "M5 15l14 0" } }), _c("path", { attrs: { "d": "M11 4l-2 16" } }), _c("path", { attrs: { "d": "M17 4l-2 16" } })])]), _c("div", { staticClass: "detail-drawer__customer-field-content" }, [_c("span", { staticClass: "detail-drawer__customer-field-label" }, [_vm._v("Código interno")]), _c("strong", [_vm._v(_vm._s(_vm.record.internal_code || "—"))])])]), _c("div", { staticClass: "detail-drawer__customer-field" }, [_c("span", { staticClass: "detail-drawer__customer-field-icon", attrs: { "aria-hidden": "true" } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-mail", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "21", "height": "21", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" } }), _c("path", { attrs: { "d": "M3 7l9 6l9 -6" } })])]), _c("div", { staticClass: "detail-drawer__customer-field-content" }, [_c("span", { staticClass: "detail-drawer__customer-field-label" }, [_vm._v("Correo")]), _c("strong", [_vm._v(_vm._s(_vm.record.email || "—"))])])]), _c("div", { staticClass: "detail-drawer__customer-field" }, [_c("span", { staticClass: "detail-drawer__customer-field-icon", attrs: { "aria-hidden": "true" } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-phone", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "21", "height": "21", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2" } })])]), _c("div", { staticClass: "detail-drawer__customer-field-content" }, [_c("span", { staticClass: "detail-drawer__customer-field-label" }, [_vm._v("Teléfono")]), _c("strong", [_vm._v(_vm._s(_vm.record.telephone || "—"))])])])])]), _vm.hasGeneralAdditionalData ? _c("div", { staticClass: "detail-drawer__details-section mt-3" }, [_c("div", { staticClass: "detail-drawer__details-heading" }, [_c("h5", { staticClass: "section-title" }, [_vm._v("Contacto adicional")]), _c("p", { staticClass: "section-subtitle" }, [_vm._v("Información complementaria y canales de contacto")])]), _c("div", { staticClass: "detail-drawer__details-grid" }, [_vm.record.trade_name ? _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Nombre comercial")]), _c("strong", [_vm._v(_vm._s(_vm.record.trade_name))])]) : _vm._e(), _vm.record.person_type ? _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Tipo de cliente")]), _c("strong", [_vm._v(_vm._s(_vm.record.person_type))])]) : _vm._e(), _vm.contactDisplay ? _c("div", { staticClass: "detail-drawer__details-card detail-drawer__details-card--wide" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Persona de contacto")]), _c("strong", [_vm._v(_vm._s(_vm.contactDisplayLabel))])]) : _vm._e(), _vm.record.website ? _c("div", { staticClass: "detail-drawer__details-card detail-drawer__details-card--wide" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Sitio web")]), _c("strong", [_vm._v(_vm._s(_vm.record.website))])]) : _vm._e()])]) : _vm._e(), _c("div", { staticClass: "detail-drawer__details-section mt-3" }, [_c("div", { staticClass: "detail-drawer__details-heading" }, [_c("h5", { staticClass: "section-title" }, [_vm._v("Comercial")]), _c("p", { staticClass: "section-subtitle" }, [_vm._v("Asignación comercial y condiciones")])]), _vm.hasCommercialData ? _c("div", { staticClass: "detail-drawer__details-grid" }, [_vm.record.seller && _vm.record.seller.name ? _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Vendedor")]), _c("strong", [_vm._v(_vm._s(_vm.record.seller.name))])]) : _vm._e(), _vm.record.zone ? _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Zona")]), _c("strong", [_vm._v(_vm._s(_vm.record.zone.name || "—"))])]) : _vm._e(), _vm.record.credit_days ? _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Días de crédito")]), _c("strong", [_vm._v(_vm._s(_vm.record.credit_days))])]) : _vm._e(), _vm.record.observation ? _c("div", { staticClass: "detail-drawer__details-card detail-drawer__details-card--wide detail-drawer__details-card--notice" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Observaciones")]), _c("p", [_vm._v(_vm._s(_vm.record.observation))])]) : _vm._e()]) : _c("p", { staticClass: "text-muted small mb-0" }, [_vm._v("Sin datos comerciales adicionales.")])])]), _c("el-tab-pane", { attrs: { "label": "Ubicación", "name": "location" } }, [_vm.locationMapQuery ? _c("div", { staticClass: "detail-drawer__section-card person-detail-drawer__section-card person-detail-drawer__map-card" }, [_c("div", { staticClass: "detail-drawer__section-card-header person-detail-drawer__section-card-header" }, [_c("h5", { staticClass: "section-title" }, [_vm._v("Mapa")]), _c("p", { staticClass: "section-subtitle" }, [_vm._v("Ubicación geográfica del " + _vm._s(_vm.entityShortLabel))])]), _c("div", { staticClass: "person-detail-drawer__map-wrap" }, [_c("iframe", { key: _vm.mapEmbedUrl, staticClass: "person-detail-drawer__map", attrs: { "src": _vm.mapEmbedUrl, "loading": "lazy", "referrerpolicy": "no-referrer-when-downgrade", "allowfullscreen": "", "title": "Mapa de ubicación" } })])]) : _vm._e(), _c("div", { staticClass: "detail-drawer__details-section" }, [_c("div", { staticClass: "detail-drawer__details-heading" }, [_c("h5", { staticClass: "section-title" }, [_vm._v("Dirección principal")]), _c("p", { staticClass: "section-subtitle" }, [_vm._v("Ubigeo y domicilio fiscal")])]), _c("div", { staticClass: "detail-drawer__details-grid" }, [_c("div", { staticClass: "detail-drawer__details-card detail-drawer__details-card--wide" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Dirección")]), _c("strong", [_vm._v(_vm._s(_vm.record.address || "—"))])]), _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Departamento")]), _c("strong", [_vm._v(_vm._s(_vm.locationDepartment))])]), _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Provincia")]), _c("strong", [_vm._v(_vm._s(_vm.locationProvince))])]), _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Distrito")]), _c("strong", [_vm._v(_vm._s(_vm.locationDistrict))])]), _vm.record.state ? _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Estado contribuyente")]), _c("strong", [_vm._v(_vm._s(_vm.record.state))])]) : _vm._e(), _vm.record.condition ? _c("div", { staticClass: "detail-drawer__details-card" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Condición")]), _c("strong", [_vm._v(_vm._s(_vm.record.condition))])]) : _vm._e()])]), _vm.secondaryAddresses.length ? [_c("div", { staticClass: "detail-drawer__details-section mt-3" }, [_c("div", { staticClass: "detail-drawer__details-heading" }, [_c("h5", { staticClass: "section-title" }, [_vm._v("Direcciones adicionales")]), _c("p", { staticClass: "section-subtitle" }, [_vm._v("Otros domicilios registrados")])]), _c("div", { staticClass: "detail-drawer__details-grid" }, _vm._l(_vm.secondaryAddresses, function(address, index2) {
+    return _c("div", { key: address.id || index2, staticClass: "detail-drawer__details-card detail-drawer__details-card--wide" }, [_c("span", { staticClass: "detail-drawer__details-label" }, [_vm._v("Dirección " + _vm._s(index2 + 1)), address.main ? _c("span", [_vm._v(" · Principal")]) : _vm._e()]), _c("strong", [_vm._v(_vm._s(address.address || "—"))]), address.phone || address.email ? _c("p", [_vm._v(_vm._s(_vm.secondaryAddressContact(address)))]) : _vm._e()]);
+  }), 0)])] : !_vm.record.address ? _c("p", { staticClass: "text-muted small mb-0" }, [_vm._v(" No hay direcciones registradas. ")]) : _vm._e()], 2), _c("el-tab-pane", { attrs: { "label": "Documentos", "name": "documents" } }, [_c("div", { staticClass: "detail-drawer__section-card person-detail-drawer__section-card" }, [_c("div", { staticClass: "detail-drawer__section-card-header person-detail-drawer__section-card-header" }, [_c("h5", { staticClass: "section-title" }, [_vm._v("Comprobantes asociados")]), _c("p", { staticClass: "section-subtitle" }, [_vm._v("Últimos documentos emitidos a este " + _vm._s(_vm.entityShortLabel))])]), _vm.type !== "customers" ? _c("p", { staticClass: "text-muted small mb-0" }, [_vm._v("Los comprobantes de venta se registran únicamente para clientes.")]) : _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loadingDocuments, expression: "loadingDocuments" }] }, [_vm.documents.length ? _c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table table-sm detail-drawer__items-table mb-0" }, [_c("thead", [_c("tr", [_c("th", [_vm._v("Fecha")]), _c("th", [_vm._v("Comprobante")]), _c("th", { staticClass: "text-end" }, [_vm._v("Total")])])]), _c("tbody", _vm._l(_vm.documents, function(doc) {
+    return _c("tr", { key: doc.id }, [_c("td", [_vm._v(_vm._s(doc.date_of_issue))]), _c("td", [_c("span", { staticClass: "d-block" }, [_vm._v(_vm._s(doc.number))]), _c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(doc.document_type_description))])]), _c("td", { staticClass: "text-end" }, [_vm._v(" " + _vm._s(doc.currency_type_id) + " " + _vm._s(_vm.formatAmount(doc.total)) + " ")])]);
+  }), 0)])]) : !_vm.loadingDocuments ? _c("p", { staticClass: "text-muted small mb-0" }, [_vm._v("No se encontraron comprobantes para este " + _vm._s(_vm.entityShortLabel) + ".")]) : _vm._e()])])]), _c("el-tab-pane", { attrs: { "label": "Historial", "name": "history" } }, [_c("div", { staticClass: "detail-drawer__section-card person-detail-drawer__section-card" }, [_c("div", { staticClass: "detail-drawer__section-card-header person-detail-drawer__section-card-header" }, [_c("h5", { staticClass: "section-title" }, [_vm._v("Historial")]), _c("p", { staticClass: "section-subtitle" }, [_vm._v("Actividad reciente del " + _vm._s(_vm.entityShortLabel))])]), _vm.historyItems.length ? _c("ul", { staticClass: "person-detail-drawer__history" }, _vm._l(_vm.historyItems, function(item, index2) {
+    return _c("li", { key: index2 }, [_c("span", { staticClass: "person-detail-drawer__history-date" }, [_vm._v(_vm._s(item.date))]), _c("span", { staticClass: "person-detail-drawer__history-label" }, [_vm._v(_vm._s(item.label))]), item.detail ? _c("small", { staticClass: "text-muted d-block" }, [_vm._v(_vm._s(item.detail))]) : _vm._e()]);
+  }), 0) : _c("p", { staticClass: "text-muted small mb-0" }, [_vm._v("Sin actividad registrada.")])])]), _vm.showPoints ? _c("el-tab-pane", { attrs: { "label": "Puntos", "name": "points" } }, [_c("div", { staticClass: "detail-drawer__section-card person-detail-drawer__section-card" }, [_c("div", { staticClass: "detail-drawer__section-card-header person-detail-drawer__section-card-header" }, [_c("h5", { staticClass: "section-title" }, [_vm._v("Puntos")]), _c("p", { staticClass: "section-subtitle" }, [_vm._v("Resumen de los puntos del " + _vm._s(_vm.entityShortLabel))])]), _c("div", { staticClass: "row g-2" }, [_c("div", { staticClass: "col-4" }, [_c("div", { staticClass: "shad-kpi" }, [_c("div", { staticClass: "shad-kpi-header" }, [_c("span", { staticClass: "shad-kpi-label person-detail-drawer__points-label" }, [_vm._v("Acumulados")])]), _c("div", { staticClass: "shad-kpi-value person-detail-drawer__points-value shad-kpi-green" }, [_vm._v("+" + _vm._s(_vm.formatPoints(_vm.pointsSummary.earned)))]), _c("div", { staticClass: "shad-kpi-desc" }, [_vm._v("En " + _vm._s(_vm.pointsSummary.earned_sales) + " " + _vm._s(_vm.pointsSummary.earned_sales === 1 ? "compra" : "compras"))])])]), _c("div", { staticClass: "col-4" }, [_c("div", { staticClass: "shad-kpi" }, [_c("div", { staticClass: "shad-kpi-header" }, [_c("span", { staticClass: "shad-kpi-label person-detail-drawer__points-label" }, [_vm._v("Canjeados")])]), _c("div", { staticClass: "shad-kpi-value person-detail-drawer__points-value shad-kpi-red" }, [_vm._v("−" + _vm._s(_vm.formatPoints(_vm.pointsSummary.redeemed)))]), _c("div", { staticClass: "shad-kpi-desc" }, [_vm._v("S/ " + _vm._s(_vm.formatAmount(_vm.pointsSummary.redeemed_amount)) + " en " + _vm._s(_vm.pointsSummary.redeemed_sales) + " " + _vm._s(_vm.pointsSummary.redeemed_sales === 1 ? "canje" : "canjes"))])])]), _c("div", { staticClass: "col-4" }, [_c("div", { staticClass: "shad-kpi" }, [_c("div", { staticClass: "shad-kpi-header" }, [_c("span", { staticClass: "shad-kpi-label person-detail-drawer__points-label" }, [_vm._v("Saldo")])]), _c("div", { staticClass: "shad-kpi-value person-detail-drawer__points-value" }, [_vm._v(_vm._s(_vm.formatPoints(_vm.pointsSummary.balance)))]), _c("div", { staticClass: "shad-kpi-desc" }, [_vm._v("Equivale a S/ " + _vm._s(_vm.formatAmount(_vm.pointsSummary.balance_amount)))])])])])])]) : _vm._e()], 1)], 1), _c("div", { staticClass: "detail-drawer__footer detail-drawer__footer--actions person-detail-drawer__footer" }, [_vm.typeUser === "admin" && !_vm.isVariousClientsRecord ? _c("button", { staticClass: "btn btn-outline-danger btn-sm", attrs: { "type": "button", "disabled": _vm.deleting }, on: { "click": _vm.clickDelete } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash", staticStyle: { "margin-top": "-2px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })]), _vm._v(" Eliminar " + _vm._s(_vm.entityShortLabel) + " ")]) : _vm._e(), !_vm.isVariousClientsRecord ? _c("button", { staticClass: "btn btn-custom btn-sm", attrs: { "type": "button" }, on: { "click": function($event) {
+    return _vm.$emit("edit", _vm.record.id);
+  } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit", staticStyle: { "margin-top": "-2px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })]), _vm._v(" Editar " + _vm._s(_vm.entityShortLabel) + " ")]) : _vm._e()])] : _vm._e()], 2)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  "c7e87bc3",
+  null,
+  null
+);
+const PersonsDetailDrawer = __component__$1.exports;
+const index_vue_vue_type_style_index_0_scoped_a341b326_lang = "";
+const _sfc_main = {
+  mixins: [deletable, columnVisibility("client_index")],
+  props: ["type", "typeUser", "api_service_token", "configuration"],
+  components: { PersonsForm: PersonForm, PersonsImport, PersonsExport, PersonsDetailDrawer, DataTable },
+  data() {
+    return {
+      isClient: true,
+      title: null,
+      showDialog: false,
+      showImportDialog: false,
+      showExportDialog: false,
+      showDetailDrawer: false,
+      detailRecordId: null,
+      pointsAdjustment: {
+        visible: false,
+        loading: false,
+        person_id: null,
+        name: null,
+        balance: 0,
+        points: 0,
+        reason: null
+      },
+      resource: "persons",
+      recordId: null,
+      columns: {
+        id: { title: "ID", visible: true, order: 0 },
+        name: { title: "Nombre", visible: true, order: 1 },
+        internal_code: { title: "Cód interno", visible: true, order: 2 },
+        document_type: { title: "Tipo de documento", visible: true, order: 3 },
+        number: { title: "Número", visible: true, order: 4 },
+        person_type: { title: "Tipo de cliente", visible: false, order: 5 },
+        observation: { title: "Observacion", visible: false, order: 6 },
+        website: { title: "Sitio Web", visible: false, order: 7 },
+        credit_days: { title: "Días de crédito", visible: false, order: 8 },
+        seller: { title: "Vendedor asignado", visible: false, order: 9 },
+        email: { title: "Correo electrónico", visible: false, order: 10 },
+        telephone: { title: "Teléfono", visible: false, order: 11 },
+        department: { title: "Departamento", visible: false, order: 12 },
+        province: { title: "Provincia", visible: false, order: 13 },
+        district: { title: "Distrito", visible: false, order: 14 },
+        accumulated_points: { title: "Puntos acumulados", visible: true, order: 15 },
+        actions: { title: "Acciones", visible: true, order: 16 }
+      }
+    };
+  },
+  created() {
+    this.title = this.type === "customers" ? "Clientes" : "Proveedores";
+    this.loadColumnVisibility();
+  },
+  mounted() {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("create")) {
+      this.$nextTick(() => {
+        this.clickCreate();
+      });
+    }
+  },
+  computed: {
+    availableColumns() {
+      return this.orderedColumns.filter((col) => col.key !== "accumulated_points" || this.showAccumulatedPoints);
+    },
+    visibleColumns() {
+      return this.availableColumns.filter((col) => col.visible);
+    },
+    personUrl() {
+      return this.type === "customers" ? "/persons/customers" : "/persons/suppliers";
+    },
+    showAccumulatedPoints() {
+      if (this.configuration) {
+        return this.configuration.enabled_point_system && this.type === "customers";
+      }
+      return false;
+    }
+  },
+  methods: {
+    openPointsAdjustment(row) {
+      this.pointsAdjustment = {
+        visible: true,
+        loading: false,
+        person_id: row.id,
+        name: row.name,
+        balance: row.accumulated_points,
+        points: 0,
+        reason: null
+      };
+    },
+    submitPointsAdjustment() {
+      const form = this.pointsAdjustment;
+      if (!Number(form.points))
+        return this.$message.error("Ingrese los puntos a ajustar");
+      if (!form.reason || !form.reason.trim())
+        return this.$message.error("El motivo es obligatorio");
+      form.loading = true;
+      this.$http.post("/persons/points-adjustment", {
+        person_id: form.person_id,
+        points: form.points,
+        reason: form.reason
+      }).then((response) => {
+        if (!response.data.success)
+          return this.$message.error(response.data.message);
+        this.$message.success(response.data.message);
+        form.visible = false;
+        this.$eventHub.$emit("reloadData");
+      }).catch((error) => {
+        const errors = error.response && error.response.data && error.response.data.errors;
+        this.$message.error(errors ? Object.values(errors)[0][0] : "No se pudo ajustar los puntos");
+      }).then(() => {
+        form.loading = false;
+      });
+    },
+    handleRowCommand(command) {
+      if (!command || !command.action) {
+        return;
+      }
+      const { action, id, row } = command;
+      switch (action) {
+        case "detail":
+          this.clickDetail(id);
+          break;
+        case "edit":
+          this.clickCreate(id);
+          break;
+        case "delete":
+          this.clickDelete(id);
+          break;
+        case "disable":
+          this.clickDisable(id);
+          break;
+        case "enable":
+          this.clickEnable(id);
+          break;
+        case "barcode":
+          this.clickBarcode(row);
+          break;
+        case "printBarcode":
+          this.clickPrintBarcode(row);
+          break;
+      }
+    },
+    clickCreate(recordId = null) {
+      this.recordId = recordId;
+      this.showDialog = true;
+    },
+    clickDetail(recordId) {
+      this.detailRecordId = recordId;
+      this.showDetailDrawer = true;
+    },
+    openEditFromDrawer(recordId) {
+      this.showDetailDrawer = false;
+      this.clickCreate(recordId);
+    },
+    clickImport() {
+      this.showImportDialog = true;
+    },
+    clickExport() {
+      this.showExportDialog = true;
+    },
+    isVariousClients(row) {
+      if (!row) {
+        return false;
+      }
+      return String(row.identity_document_type_id) === "0" && String(row.number) === "99999999" && row.type === "customers";
+    },
+    clickDelete(id) {
+      this.destroy(`/${this.resource}/${id}`).then(
+        () => this.$eventHub.$emit("reloadData")
+      );
+    },
+    changeEnabled(row) {
+      const newValue = row.enabled;
+      const previousValue = !newValue;
+      const applyChange = () => {
+        this.$http.get(`/${this.resource}/enabled/${newValue ? 1 : 0}/${row.id}`).then((response) => {
+          if (response.data.success) {
+            this.$message.success(response.data.message);
+            return;
+          }
+          row.enabled = previousValue;
+          this.$message.error(response.data.message || "No se pudo actualizar el estado.");
+        }).catch(() => {
+          row.enabled = previousValue;
+          this.$message.error("No se pudo actualizar el estado.");
+        });
+      };
+      if (!newValue) {
+        const entityLabel = this.type === "customers" ? "cliente" : "proveedor";
+        this.$confirm(
+          `¿Desea inhabilitar este ${entityLabel}?`,
+          "Inhabilitar",
+          {
+            confirmButtonText: "Inhabilitar",
+            cancelButtonText: "Cancelar",
+            type: "warning"
+          }
+        ).then(() => applyChange()).catch(() => {
+          row.enabled = previousValue;
+        });
+        return;
+      }
+      applyChange();
+    },
+    clickDisable(id) {
+      this.disable(`/${this.resource}/enabled/${0}/${id}`).then(
+        () => this.$eventHub.$emit("reloadData")
+      );
+    },
+    clickEnable(id) {
+      this.enable(`/${this.resource}/enabled/${1}/${id}`).then(
+        () => this.$eventHub.$emit("reloadData")
+      );
+    },
+    clickBarcode(row) {
+      if (!row.barcode) {
+        return this.$message.error(
+          "Para generar el código de barras debe registrar el código de barras."
+        );
+      }
+      window.open(`/${this.resource}/barcode/${row.id}`);
+    },
+    clickPrintBarcode(row) {
+      if (!row.barcode) {
+        return this.$message.error(
+          "Para generar el código de barras debe registrar el código de barras."
+        );
+      }
+      window.open(`/${this.resource}/export/barcode/print?id=${row.id}`);
+    }
+  }
+};
+var _sfc_render = function render4() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "persons" }, [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": _vm.personUrl } }, [_vm.type === "suppliers" ? _c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-shopping-bag", staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304z" } }), _c("path", { attrs: { "d": "M9 11v-5a3 3 0 0 1 6 0v5" } })]) : _vm.type === "customers" ? _c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-users-group", staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" } }), _c("path", { attrs: { "d": "M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1" } }), _c("path", { attrs: { "d": "M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" } }), _c("path", { attrs: { "d": "M17 10h2a2 2 0 0 1 2 2v1" } }), _c("path", { attrs: { "d": "M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" } }), _c("path", { attrs: { "d": "M3 13v-1a2 2 0 0 1 2 -2h2" } })]) : _vm._e()])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(_vm._s(_vm.title))])])]), _c("div", { staticClass: "right-wrapper pull-right" }, [_c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", staticStyle: { "color": "#fff" }, attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickExport();
+  } } }, [_c("i", { staticClass: "fa fa-download" }), _vm._v(" Exportar ")]), _c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", staticStyle: { "color": "#fff" }, attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickImport();
+  } } }, [_c("i", { staticClass: "fa fa-upload" }), _vm._v(" Importar ")]), _c("button", { staticClass: "btn btn-custom btn-sm mt-2 me-2", staticStyle: { "color": "#fff" }, attrs: { "type": "button" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickCreate();
+  } } }, [_c("i", { staticClass: "fa fa-plus-circle" }), _vm._v(" Nuevo ")])])]), _c("div", { staticClass: "card tab-content-default row-new mb-0" }, [_c("div", { staticClass: "data-table-visible-columns" }, [_c("el-dropdown", { attrs: { "hide-on-click": false } }, [_c("el-button", { attrs: { "type": "secondary" } }, [_vm._v(" Mostrar columnas"), _c("i", { staticClass: "el-icon-arrow-down el-icon--right" })]), _c("el-dropdown-menu", { attrs: { "slot": "dropdown" }, slot: "dropdown" }, _vm._l(_vm.availableColumns, function(col) {
+    return _c("el-dropdown-item", { key: col.key }, [_c("el-checkbox", { on: { "change": _vm.saveColumnVisibility }, model: { value: _vm.columns[col.key].visible, callback: function($$v) {
+      _vm.$set(_vm.columns[col.key], "visible", $$v);
+    }, expression: "columns[col.key].visible" } }, [_vm._v(_vm._s(col.title))])], 1);
+  }), 1)], 1)], 1), _c("div", { staticClass: "card-body" }, [_c("data-table", { attrs: { "resource": _vm.resource + `/${this.type}`, "showProductFilter": true, "filterLabel": "Estado", "filterPlaceholder": "Filtrar por estado", "filterEnabledLabel": "Activos", "filterDisabledLabel": "Inactivos" }, scopedSlots: _vm._u([{ key: "default", fn: function({ index: index2, row }) {
+    return _c("tr", { class: { disable_color: !row.enabled } }, [_vm._l(_vm.visibleColumns, function(col) {
+      return [col.key === "id" ? _c("td", { key: col.key }, [_vm._v(_vm._s(row.id))]) : _vm._e(), col.key === "name" ? _c("td", { key: col.key }, [_c("span", { staticClass: "customer-link", attrs: { "role": "button", "tabindex": "0" }, on: { "click": function($event) {
+        return _vm.clickDetail(row.id);
+      }, "keyup": function($event) {
+        if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter"))
+          return null;
+        $event.preventDefault();
+        return _vm.clickDetail(row.id);
+      } } }, [_vm._v(" " + _vm._s(row.name) + " ")])]) : _vm._e(), col.key === "internal_code" ? _c("td", { key: col.key, staticClass: "text-end" }, [_vm._v(_vm._s(row.internal_code))]) : _vm._e(), col.key === "document_type" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(_vm._s(row.document_type))]) : _vm._e(), col.key === "number" ? _c("td", { key: col.key, staticClass: "text-end" }, [_vm._v(_vm._s(row.number))]) : _vm._e(), col.key === "person_type" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(_vm._s(row.person_type))]) : _vm._e(), col.key === "observation" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(_vm._s(row.observation))]) : _vm._e(), col.key === "website" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(_vm._s(row.website))]) : _vm._e(), col.key === "credit_days" ? _c("td", { key: col.key, staticClass: "text-end" }, [_vm._v(_vm._s(row.credit_days))]) : _vm._e(), col.key === "seller" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(_vm._s(row.seller && row.seller.name ? row.seller.name : ""))]) : _vm._e(), col.key === "email" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(_vm._s(row.email))]) : _vm._e(), col.key === "telephone" ? _c("td", { key: col.key, staticClass: "text-end" }, [_vm._v(_vm._s(row.telephone ? row.telephone : ""))]) : _vm._e(), col.key === "department" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(_vm._s(row.department ? row.department.description : ""))]) : _vm._e(), col.key === "province" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(_vm._s(row.province ? row.province.description : ""))]) : _vm._e(), col.key === "district" ? _c("td", { key: col.key, staticClass: "text-start" }, [_vm._v(_vm._s(row.district ? row.district.description : ""))]) : _vm._e(), col.key === "accumulated_points" ? _c("td", { key: col.key, staticClass: "text-center", on: { "click": function($event) {
+        $event.stopPropagation();
+      } } }, [_c("span", { staticClass: "d-inline-flex align-items-center text-nowrap", staticStyle: { "gap": "8px" } }, [_c("span", [_vm._v(_vm._s(row.accumulated_points))]), _vm.typeUser === "admin" && !_vm.isVariousClients(row) ? _c("el-button", { attrs: { "size": "mini", "type": "text" }, on: { "click": function($event) {
+        return _vm.openPointsAdjustment(row);
+      } } }, [_vm._v("Ajustar")]) : _vm._e()], 1)]) : _vm._e(), col.key === "actions" ? _c("td", { key: col.key, staticClass: "text-end", on: { "click": function($event) {
+        $event.stopPropagation();
+      } } }, [_c("el-dropdown", { attrs: { "trigger": "click" }, on: { "command": _vm.handleRowCommand } }, [_c("button", { staticClass: "btn btn-default btn-sm btn-dropdown-toggle", attrs: { "type": "button" } }, [_c("i", { staticClass: "fas fa-ellipsis-v" }), _c("i", { staticClass: "fas fa-ellipsis-h", staticStyle: { "display": "none" } })]), _c("el-dropdown-menu", { staticClass: "actions-dropdown", attrs: { "slot": "dropdown" }, slot: "dropdown" }, [_c("el-dropdown-item", { attrs: { "command": { action: "detail", id: row.id } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-eye me-2", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" } }), _c("path", { attrs: { "d": "M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" } })]), _vm._v(" Ver detalle ")]), row.enabled && !_vm.isVariousClients(row) ? _c("el-dropdown-item", { attrs: { "command": { action: "edit", id: row.id } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit me-2", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })]), _vm._v(" Editar ")]) : _vm._e(), _c("el-dropdown-item", { attrs: { "command": { action: "barcode", row } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-barcode me-2", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7v-1a2 2 0 0 1 2 -2h2" } }), _c("path", { attrs: { "d": "M4 17v1a2 2 0 0 0 2 2h2" } }), _c("path", { attrs: { "d": "M16 4h2a2 2 0 0 1 2 2v1" } }), _c("path", { attrs: { "d": "M16 20h2a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M5 11h1v2h-1z" } }), _c("path", { attrs: { "d": "M10 11l0 2" } }), _c("path", { attrs: { "d": "M14 11h1v2h-1z" } }), _c("path", { attrs: { "d": "M19 11l0 2" } })]), _vm._v(" Cod. Barras ")]), _c("el-dropdown-item", { attrs: { "command": { action: "printBarcode", row } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-tags", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2z" } }), _c("path", { attrs: { "d": "M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592" } }), _c("path", { attrs: { "d": "M7 10h-.01" } })]), _vm._v(" Etiquetas ")]), _c("el-dropdown-item", { attrs: { "divided": "" } }), _vm.typeUser === "admin" && !_vm.isVariousClients(row) ? [row.enabled ? _c("el-dropdown-item", { staticClass: "text-danger option-delete", attrs: { "command": { action: "disable", id: row.id } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-ban me-2", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" } }), _c("path", { attrs: { "d": "M5.7 5.7l12.6 12.6" } })]), _vm._v(" Inhabilitar ")]) : _c("el-dropdown-item", { attrs: { "command": { action: "enable", id: row.id } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-circle-check me-2", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" } }), _c("path", { attrs: { "d": "M9 12l2 2l4 -4" } })]), _vm._v(" Habilitar ")])] : _vm._e(), _vm.typeUser === "admin" && !_vm.isVariousClients(row) ? _c("el-dropdown-item", { staticClass: "text-danger option-delete", attrs: { "command": { action: "delete", id: row.id } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-trash me-2", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M4 7l16 0" } }), _c("path", { attrs: { "d": "M10 11l0 6" } }), _c("path", { attrs: { "d": "M14 11l0 6" } }), _c("path", { attrs: { "d": "M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" } }), _c("path", { attrs: { "d": "M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" } })]), _vm._v(" Eliminar ")]) : _vm._e()], 2)], 1)], 1) : _vm._e()];
+    })], 2);
+  } }]) }, [_c("tr", { attrs: { "slot": "heading" }, slot: "heading" }, [_vm._l(_vm.visibleColumns, function(col) {
+    return [col.key === "id" ? _c("th", { key: col.key }, [_vm._v("ID")]) : _vm._e(), col.key === "name" ? _c("th", { key: col.key }, [_vm._v("Nombre")]) : _vm._e(), col.key === "internal_code" ? _c("th", { key: col.key, staticClass: "text-end" }, [_vm._v("Cód interno")]) : _vm._e(), col.key === "document_type" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Tipo de documento")]) : _vm._e(), col.key === "number" ? _c("th", { key: col.key, staticClass: "text-end" }, [_vm._v("Número")]) : _vm._e(), col.key === "person_type" ? _c("th", { key: col.key, staticClass: "text-center" }, [_vm._v("T. Cliente")]) : _vm._e(), col.key === "observation" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Observaciones")]) : _vm._e(), col.key === "website" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("WebSite")]) : _vm._e(), col.key === "credit_days" ? _c("th", { key: col.key, staticClass: "text-end" }, [_vm._v("Días de crédito")]) : _vm._e(), col.key === "seller" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Vendedor asignado")]) : _vm._e(), col.key === "email" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Correo")]) : _vm._e(), col.key === "telephone" ? _c("th", { key: col.key, staticClass: "text-end" }, [_vm._v("Telefono")]) : _vm._e(), col.key === "department" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Departamento")]) : _vm._e(), col.key === "province" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Provincia")]) : _vm._e(), col.key === "district" ? _c("th", { key: col.key, staticClass: "text-start" }, [_vm._v("Distrito")]) : _vm._e(), col.key === "accumulated_points" ? _c("th", { key: col.key, staticClass: "text-center" }, [_vm._v("Puntos acumulados")]) : _vm._e(), col.key === "actions" ? _c("th", { key: col.key, staticClass: "text-end" }, [_vm._v("Acciones")]) : _vm._e()];
+  })], 2), _c("tr")])], 1), _c("persons-form", { attrs: { "api_service_token": _vm.api_service_token, "recordId": _vm.recordId, "showDialog": _vm.showDialog, "type": _vm.type }, on: { "update:showDialog": function($event) {
+    _vm.showDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialog = $event;
+  } } }), _c("persons-import", { attrs: { "showDialog": _vm.showImportDialog, "type": _vm.type }, on: { "update:showDialog": function($event) {
+    _vm.showImportDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showImportDialog = $event;
+  } } }), _c("persons-export", { attrs: { "showDialog": _vm.showExportDialog, "type": _vm.type }, on: { "update:showDialog": function($event) {
+    _vm.showExportDialog = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showExportDialog = $event;
+  } } }), _c("persons-detail-drawer", { attrs: { "showDrawer": _vm.showDetailDrawer, "recordId": _vm.detailRecordId, "type": _vm.type, "typeUser": _vm.typeUser }, on: { "update:showDrawer": function($event) {
+    _vm.showDetailDrawer = $event;
+  }, "update:show-drawer": function($event) {
+    _vm.showDetailDrawer = $event;
+  }, "edit": _vm.openEditFromDrawer } }), _c("el-dialog", { attrs: { "visible": _vm.pointsAdjustment.visible, "append-to-body": "", "title": "Ajustar puntos", "width": "420px" }, on: { "update:visible": function($event) {
+    return _vm.$set(_vm.pointsAdjustment, "visible", $event);
+  } } }, [_c("p", { staticClass: "mb-2" }, [_vm._v(" " + _vm._s(_vm.pointsAdjustment.name)), _c("br"), _vm._v(" Saldo actual: "), _c("b", [_vm._v(_vm._s(_vm.pointsAdjustment.balance))])]), _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Puntos (negativo para restar)")]), _c("el-input-number", { staticClass: "w-100", attrs: { "precision": 2, "step": 1 }, model: { value: _vm.pointsAdjustment.points, callback: function($$v) {
+    _vm.$set(_vm.pointsAdjustment, "points", $$v);
+  }, expression: "pointsAdjustment.points" } })], 1), _c("div", { staticClass: "form-group" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Motivo")]), _c("el-input", { attrs: { "maxlength": "255", "type": "textarea" }, model: { value: _vm.pointsAdjustment.reason, callback: function($$v) {
+    _vm.$set(_vm.pointsAdjustment, "reason", $$v);
+  }, expression: "pointsAdjustment.reason" } })], 1), _c("span", { attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { on: { "click": function($event) {
+    _vm.pointsAdjustment.visible = false;
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "loading": _vm.pointsAdjustment.loading, "type": "primary" }, on: { "click": _vm.submitPointsAdjustment } }, [_vm._v("Guardar")])], 1)])], 1)]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "a341b326",
+  null,
+  null
+);
+const index = __component__.exports;
+export {
+  index as default
+};

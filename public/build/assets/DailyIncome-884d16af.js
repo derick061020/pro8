@@ -1,1 +1,229 @@
-import{h as i}from"./index-9013fab9.js";import{n as d}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./index-2203e924.js";import"./vue.esm-79369350.js";const b="",c={data(){return{loading:!1,dateFrom:i().format("YYYY-MM-DD"),dateTo:i().format("YYYY-MM-DD"),activePreset:"today",presets:[{key:"today",label:"Hoy"},{key:"yesterday",label:"Ayer"},{key:"week",label:"Esta semana"},{key:"month",label:"Este mes"}],methods:[],days:[],turns:[],totals:{by_method:{},total:0},expanded:{},expandedDays:{},showRoomsNow:!1,roomsNow:{occupied:0,total:0,names:[]},establishments:[],establishmentId:null}},computed:{cashMethodId(){const a=this.methods.find(t=>(t.description||"").toLowerCase().includes("efectivo"));return a?a.id:null},cashLabel(){const a=this.methods.find(t=>t.id===this.cashMethodId);return a?a.description:"Efectivo"}},created(){this.load()},methods:{applyPreset(a){this.activePreset=a;const t=i(),e={today:[t.clone(),t.clone()],yesterday:[t.clone().subtract(1,"day"),t.clone().subtract(1,"day")],week:[t.clone().startOf("isoWeek"),t.clone()],month:[t.clone().startOf("month"),t.clone()]};[this.dateFrom,this.dateTo]=e[a].map(s=>s.format("YYYY-MM-DD")),this.load()},beforeFrom(a){return this.dateFrom?i(a).format("YYYY-MM-DD")<this.dateFrom:!1},onFromChange(){this.dateTo<this.dateFrom&&(this.dateTo=this.dateFrom),this.activePreset=null,this.load()},onToChange(){this.dateTo<this.dateFrom&&(this.dateFrom=this.dateTo),this.activePreset=null,this.load()},removePayment(a){const t=`\xBFQuitar el pago de S/ ${this.money(a.amount)} (${a.concept}${a.customer?" \xB7 "+a.customer:""})? \xDAselo s\xF3lo si se registr\xF3 por error: se borra el pago y sale tambi\xE9n de la caja. No se puede deshacer.`;this.$confirm(t,"Quitar pago",{confirmButtonText:"S\xED, quitar",cancelButtonText:"Cancelar",type:"warning"}).then(async()=>{var e,s;try{const{data:o}=await this.$http.post(`/hotels/income-report/payments/${a.id}/remove`);this.$message.success(o.message||"Pago quitado."),this.load()}catch(o){this.$message.error(((s=(e=o.response)==null?void 0:e.data)==null?void 0:s.message)||"No se pudo quitar el pago.")}}).catch(()=>{})},toggleDay(a){this.$set(this.expandedDays,a,!this.expandedDays[a])},async load(){var a;if(!(!this.dateFrom||!this.dateTo)){this.loading=!0;try{const t={from:this.dateFrom,to:this.dateTo};this.establishmentId!==null&&(t.establishment_id=this.establishmentId);const{data:e}=await this.$http.get("/hotels/income-report/data",{params:t});this.establishments=e.establishments||[],this.establishmentId=e.establishment_id,this.methods=e.methods||[],this.days=e.days||[],this.turns=e.turns||[],this.totals=e.totals||{by_method:{},total:0},this.roomsNow=e.rooms_now||{occupied:0,total:0,names:[]},this.expandedDays={},e.from&&e.to&&(e.from!==this.dateFrom||e.to!==this.dateTo)&&(this.dateFrom=e.from,this.dateTo=e.to,this.$message.info("El periodo se limit\xF3 a 2 meses."))}catch(t){this.$message.error(((a=t.response)==null?void 0:a.status)===403?"S\xF3lo un administrador puede ver este reporte.":"No se pudo cargar el reporte.")}finally{this.loading=!1}}},exportExcel(){if(!this.dateFrom||!this.dateTo)return;const a=new URLSearchParams({from:this.dateFrom,to:this.dateTo,establishment_id:this.establishmentId??"all"});window.open(`/hotels/income-report/export?${a.toString()}`,"_blank")},selectBranch(a){this.establishmentId!==a&&(this.establishmentId=a,this.expanded={},this.load())},toggle(a){this.$set(this.expanded,a,!this.expanded[a])},methodName(a){const t=this.methods.find(e=>String(e.id)===String(a));return t?t.description:"Otros"},money(a){const t=Number(a)||0;return t===0?"\u2014":t.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})},dayLabel(a){const[t,e,s]=a.split("-").map(Number);return new Intl.DateTimeFormat("es-PE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(t,e-1,s))},dateTime(a){if(!a)return"\u2014";const t=i(a,["YYYY-MM-DD HH:mm:ss","YYYY-MM-DD HH:mm","YYYY-MM-DD"]);return t.isValid()?t.format("DD/MM HH:mm"):a}}};var l=function(){var t=this,e=t._self._c;return e("div",{staticClass:"dinc"},[e("div",{staticClass:"page-header pe-0"},[e("h2",[e("a",{attrs:{href:"/hotels/reception"}},[e("svg",{staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),e("path",{attrs:{d:"M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12"}}),e("path",{attrs:{d:"M20 12v4h-4a2 2 0 0 1 0 -4h4"}})])]),t._v(" Ingresos diarios ")]),t._m(0)]),t.establishments.length>1?e("div",{staticClass:"dinc-branches"},[t._l(t.establishments,function(s){return e("button",{key:s.id,staticClass:"dinc-branch",class:{active:t.establishmentId===s.id},on:{click:function(o){return t.selectBranch(s.id)}}},[t._v(" "+t._s(s.description)+" ")])}),e("button",{staticClass:"dinc-branch",class:{active:t.establishmentId==="all"},on:{click:function(s){return t.selectBranch("all")}}},[t._v("Todas")])],2):t._e(),e("div",{staticClass:"dinc-filters"},[e("div",{staticClass:"dinc-presets"},t._l(t.presets,function(s){return e("button",{key:s.key,staticClass:"dinc-preset",class:{active:t.activePreset===s.key},on:{click:function(o){return t.applyPreset(s.key)}}},[t._v(" "+t._s(s.label)+" ")])}),0),e("div",{staticClass:"dinc-range"},[e("button",{staticClass:"dinc-export",attrs:{disabled:t.loading||!t.turns.length},on:{click:t.exportExcel}},[e("svg",{attrs:{width:"15",height:"15",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[e("path",{attrs:{d:"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"}}),e("polyline",{attrs:{points:"14 2 14 8 20 8"}}),e("line",{attrs:{x1:"9",y1:"13",x2:"15",y2:"19"}}),e("line",{attrs:{x1:"15",y1:"13",x2:"9",y2:"19"}})]),t._v(" Exportar Excel ")]),e("label",{staticClass:"dinc-date"},[e("span",[t._v("Desde")]),e("el-date-picker",{staticStyle:{width:"140px"},attrs:{type:"date",size:"small",format:"dd/MM/yyyy","value-format":"yyyy-MM-dd",clearable:!1,placeholder:"Desde"},on:{change:t.onFromChange},model:{value:t.dateFrom,callback:function(s){t.dateFrom=s},expression:"dateFrom"}})],1),e("label",{staticClass:"dinc-date"},[e("span",[t._v("Hasta")]),e("el-date-picker",{staticStyle:{width:"140px"},attrs:{type:"date",size:"small",format:"dd/MM/yyyy","value-format":"yyyy-MM-dd",clearable:!1,placeholder:"Hasta","picker-options":{disabledDate:t.beforeFrom}},on:{change:t.onToChange},model:{value:t.dateTo,callback:function(s){t.dateTo=s},expression:"dateTo"}})],1)])]),e("p",{staticClass:"dinc-note"},[t._v(' "Ocupadas" son las habitaciones con hu\xE9sped ese d\xEDa y "Cobradas" las que pagaron ese d\xEDa (una estad\xEDa de varias noches pagada al entrar s\xF3lo se cobra el primer d\xEDa). Dinero que entr\xF3 a caja cada d\xEDa y en cada turno, por m\xE9todo de pago. Un turno es una apertura de caja hasta su cierre (puede durar varios d\xEDas); aqu\xED s\xF3lo se suman sus pagos dentro del periodo elegido. No depende de los comprobantes: cuenta los pagos registrados (habitaciones, notas de venta, comprobantes y otros ingresos). No descuenta gastos. ')]),e("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading,expression:"loading"}]},[e("div",{staticClass:"dinc-cards"},[e("div",{staticClass:"dinc-card dinc-card-total"},[e("span",{staticClass:"dinc-card-label"},[t._v("Total del periodo")]),e("span",{staticClass:"dinc-card-value"},[t._v("S/ "+t._s(t.money(t.totals.total)))])]),e("div",{staticClass:"dinc-card dinc-card-click",class:{active:t.showRoomsNow},attrs:{title:"Ver qu\xE9 habitaciones est\xE1n ocupadas ahora"},on:{click:function(s){t.showRoomsNow=!t.showRoomsNow}}},[e("span",{staticClass:"dinc-card-label"},[t._v("Ocupadas ahora "),e("span",{staticClass:"dinc-caret",class:{open:t.showRoomsNow}},[t._v("\u25B8")])]),e("span",{staticClass:"dinc-card-value"},[t._v(t._s(t.roomsNow.occupied)+" "),e("small",{staticClass:"text-muted"},[t._v("de "+t._s(t.roomsNow.total))])])]),t._l(t.methods,function(s){return e("div",{key:s.id,staticClass:"dinc-card"},[e("span",{staticClass:"dinc-card-label"},[t._v(t._s(s.description))]),e("span",{staticClass:"dinc-card-value"},[t._v("S/ "+t._s(t.money(t.totals.by_method[s.id])))])])})],2),t.showRoomsNow?e("div",{staticClass:"card dinc-block dinc-rooms-now"},[e("div",{staticClass:"card-body py-2"},[e("b",[t._v("Habitaciones ocupadas ahora ("+t._s(t.roomsNow.occupied)+")")]),e("div",{staticClass:"dinc-chips"},[t._l(t.roomsNow.names||[],function(s){return e("span",{key:s,staticClass:"dinc-chip"},[t._v(t._s(s))])}),(t.roomsNow.names||[]).length?t._e():e("span",{staticClass:"text-muted"},[t._v("Ninguna.")])],2)])]):t._e(),e("div",{staticClass:"card dinc-block"},[t._m(1),e("div",{staticClass:"table-responsive"},[e("table",{staticClass:"table table-sm mb-0 dinc-table"},[e("thead",[e("tr",[e("th",[t._v("Fecha")]),e("th",{staticClass:"text-center"},[t._v("Turnos")]),e("th",{staticClass:"text-center",attrs:{title:"Habitaciones con hu\xE9sped ese d\xEDa, hayan pagado ese d\xEDa o no"}},[t._v("Ocupadas")]),e("th",{staticClass:"text-center",attrs:{title:"Habitaciones que pagaron ese d\xEDa"}},[t._v("Cobradas")]),t._l(t.methods,function(s){return e("th",{key:s.id,staticClass:"text-end"},[t._v(t._s(s.description))])}),e("th",{staticClass:"text-end"},[t._v("Total")])],2)]),e("tbody",[t._l(t.days,function(s){return[e("tr",{key:s.date,staticClass:"dinc-turn",on:{click:function(o){return t.toggleDay(s.date)}}},[e("td",{staticClass:"text-nowrap"},[e("span",{staticClass:"dinc-caret",class:{open:t.expandedDays[s.date]}},[t._v("\u25B8")]),t._v(" "+t._s(t.dayLabel(s.date)))]),e("td",{staticClass:"text-center"},[t._v(t._s(s.turns))]),e("td",{staticClass:"text-center fw-bold",attrs:{title:(s.occupied||[]).join(", ")}},[t._v(t._s((s.occupied||[]).length||"\u2014"))]),e("td",{staticClass:"text-center",attrs:{title:(s.rooms||[]).join(", ")}},[t._v(t._s((s.rooms||[]).length||"\u2014"))]),t._l(t.methods,function(o){return e("td",{key:o.id,staticClass:"text-end"},[t._v(t._s(t.money(s.by_method[o.id])))])}),e("td",{staticClass:"text-end fw-bold"},[t._v(t._s(t.money(s.total)))])],2),t.expandedDays[s.date]?e("tr",{key:s.date+"-rooms",staticClass:"dinc-detail-row"},[e("td",{attrs:{colspan:t.methods.length+5}},[e("div",{staticClass:"dinc-day-rooms"},[e("b",[t._v("Ocupadas ("+t._s((s.occupied||[]).length)+"):")]),t._l(s.occupied||[],function(o){return e("span",{key:"o"+o,staticClass:"dinc-chip",class:{paid:(s.rooms||[]).includes(o)}},[t._v(t._s(o))])}),(s.occupied||[]).length?t._e():e("span",{staticClass:"text-muted"},[t._v("ninguna")])],2),e("div",{staticClass:"dinc-day-rooms"},[e("b",[t._v("Cobradas ese d\xEDa ("+t._s((s.rooms||[]).length)+"):")]),t._l(s.rooms||[],function(o){return e("span",{key:"c"+o,staticClass:"dinc-chip paid"},[t._v(t._s(o))])}),(s.rooms||[]).length?t._e():e("span",{staticClass:"text-muted"},[t._v("ninguna")])],2)])]):t._e()]}),t.days.length?t._e():e("tr",[e("td",{staticClass:"text-center text-muted py-4",attrs:{colspan:t.methods.length+5}},[t._v("No hay ingresos en este periodo.")])])],2)])])]),e("div",{staticClass:"card dinc-block"},[t._m(2),e("div",{staticClass:"table-responsive"},[e("table",{staticClass:"table table-sm mb-0 dinc-table"},[e("thead",[e("tr",[e("th",{staticStyle:{width:"28px"}}),e("th",[t._v("Cajero")]),t.establishmentId==="all"?e("th",[t._v("Sucursal")]):t._e(),e("th",[t._v("Apertura")]),e("th",[t._v("Cierre")]),e("th",{staticClass:"text-end"},[t._v("Abri\xF3 con")]),t._l(t.methods,function(s){return e("th",{key:s.id,staticClass:"text-end"},[t._v(t._s(s.description))])}),e("th",{staticClass:"text-end"},[t._v("Total ingresos")]),e("th",{staticClass:"text-end",attrs:{title:"Abri\xF3 con + "+t.cashLabel}},[t._v("Efectivo en caja")]),e("th",[t._v("Habitaciones")])],2)]),e("tbody",[t._l(t.turns,function(s){return[e("tr",{key:s.id,staticClass:"dinc-turn",on:{click:function(o){return t.toggle(s.id)}}},[e("td",{staticClass:"text-center"},[e("span",{staticClass:"dinc-caret",class:{open:t.expanded[s.id]}},[t._v("\u25B8")])]),e("td",[t._v(t._s(s.cashier||"\u2014"))]),t.establishmentId==="all"?e("td",[t._v(t._s(s.establishment||"\u2014"))]):t._e(),e("td",{staticClass:"text-nowrap"},[t._v(t._s(t.dateTime(s.opened_at)))]),e("td",{staticClass:"text-nowrap"},[s.open?e("span",{staticClass:"badge bg-success"},[t._v("Abierta")]):e("span",[t._v(t._s(t.dateTime(s.closed_at)))])]),e("td",{staticClass:"text-end"},[t._v(t._s(t.money(s.beginning_balance)))]),t._l(t.methods,function(o){return e("td",{key:o.id,staticClass:"text-end"},[t._v(t._s(t.money(s.by_method[o.id])))])}),e("td",{staticClass:"text-end fw-bold"},[t._v(t._s(t.money(s.total)))]),e("td",{staticClass:"text-end"},[t._v(t._s(t.money(s.beginning_balance+(t.cashMethodId&&s.by_method[t.cashMethodId]||0))))]),e("td",[s.rooms.length?e("span",[t._v(t._s(s.rooms.length)+" \xB7 "+t._s(s.rooms.join(", ")))]):e("span",{staticClass:"text-muted"},[t._v("\u2014")])])],2),t.expanded[s.id]?e("tr",{key:s.id+"-detail",staticClass:"dinc-detail-row"},[e("td"),e("td",{attrs:{colspan:t.methods.length+7}},[e("table",{staticClass:"table table-sm mb-0 dinc-detail"},[t._m(3,!0),e("tbody",[t._l(s.detail,function(o,n){return e("tr",{key:n},[e("td",{staticClass:"text-nowrap"},[t._v(t._s(t.dateTime(o.created_at||o.time)))]),e("td",{staticClass:"fw-bold"},[t._v(t._s(o.room||"\u2014"))]),e("td",[t._v(t._s(o.concept))]),e("td",[t._v(t._s(o.customer||"\u2014"))]),e("td",[t._v(t._s(t.methodName(o.method_id)))]),e("td",{staticClass:"text-end"},[t._v(t._s(t.money(o.amount)))]),e("td",{staticClass:"text-end",staticStyle:{width:"70px"}},[o.removable?e("button",{staticClass:"dinc-remove",attrs:{title:"Quitar este pago (registrado por error)"},on:{click:function(r){return r.stopPropagation(),t.removePayment(o)}}},[t._v("Quitar")]):t._e()])])}),s.detail.length?t._e():e("tr",[e("td",{staticClass:"text-muted text-center",attrs:{colspan:"7"}},[t._v("Sin ingresos en este turno.")])])],2)])])]):t._e()]}),t.turns.length?t._e():e("tr",[e("td",{staticClass:"text-center text-muted py-4",attrs:{colspan:t.methods.length+8}},[t._v("No hay turnos de caja en este periodo.")])])],2)])])])])])},h=[function(){var a=this,t=a._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",[t("span",[t("a",{attrs:{href:"/hotels/reception"}},[a._v("Hoteles")])])]),t("li",{staticClass:"active"},[t("span",[a._v("Ingresos diarios")])])])},function(){var a=this,t=a._self._c;return t("div",{staticClass:"card-header"},[t("b",[a._v("Por d\xEDa")]),a._v(" "),t("small",{staticClass:"text-muted"},[a._v("\xB7 haga clic en un d\xEDa para ver qu\xE9 habitaciones estuvieron ocupadas")])])},function(){var a=this,t=a._self._c;return t("div",{staticClass:"card-header"},[t("b",[a._v("Por turno de caja")])])},function(){var a=this,t=a._self._c;return t("thead",[t("tr",[t("th",[a._v("Hora")]),t("th",[a._v("Habitaci\xF3n")]),t("th",[a._v("Concepto")]),t("th",[a._v("Hu\xE9sped / cliente")]),t("th",[a._v("M\xE9todo")]),t("th",{staticClass:"text-end"},[a._v("Monto")]),t("th")])])}],m=d(c,l,h,!1,null,"c7f40235",null,null);const _=m.exports;export{_ as default};
+import { h as hooks } from "./index-9013fab9.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./index-2203e924.js";
+import "./vue.esm-79369350.js";
+const DailyIncome_vue_vue_type_style_index_0_scoped_c7f40235_lang = "";
+const _sfc_main = {
+  data() {
+    return {
+      loading: false,
+      dateFrom: hooks().format("YYYY-MM-DD"),
+      dateTo: hooks().format("YYYY-MM-DD"),
+      activePreset: "today",
+      presets: [
+        { key: "today", label: "Hoy" },
+        { key: "yesterday", label: "Ayer" },
+        { key: "week", label: "Esta semana" },
+        { key: "month", label: "Este mes" }
+      ],
+      methods: [],
+      days: [],
+      turns: [],
+      totals: { by_method: {}, total: 0 },
+      expanded: {},
+      expandedDays: {},
+      showRoomsNow: false,
+      roomsNow: { occupied: 0, total: 0, names: [] },
+      establishments: [],
+      establishmentId: null
+    };
+  },
+  computed: {
+    cashMethodId() {
+      const cash = this.methods.find((m) => (m.description || "").toLowerCase().includes("efectivo"));
+      return cash ? cash.id : null;
+    },
+    cashLabel() {
+      const cash = this.methods.find((m) => m.id === this.cashMethodId);
+      return cash ? cash.description : "Efectivo";
+    }
+  },
+  created() {
+    this.load();
+  },
+  methods: {
+    applyPreset(key) {
+      this.activePreset = key;
+      const today = hooks();
+      const ranges = {
+        today: [today.clone(), today.clone()],
+        yesterday: [today.clone().subtract(1, "day"), today.clone().subtract(1, "day")],
+        week: [today.clone().startOf("isoWeek"), today.clone()],
+        month: [today.clone().startOf("month"), today.clone()]
+      };
+      [this.dateFrom, this.dateTo] = ranges[key].map((d) => d.format("YYYY-MM-DD"));
+      this.load();
+    },
+    beforeFrom(date) {
+      return this.dateFrom ? hooks(date).format("YYYY-MM-DD") < this.dateFrom : false;
+    },
+    onFromChange() {
+      if (this.dateTo < this.dateFrom)
+        this.dateTo = this.dateFrom;
+      this.activePreset = null;
+      this.load();
+    },
+    onToChange() {
+      if (this.dateTo < this.dateFrom)
+        this.dateFrom = this.dateTo;
+      this.activePreset = null;
+      this.load();
+    },
+    removePayment(d) {
+      const text = `¿Quitar el pago de S/ ${this.money(d.amount)} (${d.concept}${d.customer ? " · " + d.customer : ""})? Úselo sólo si se registró por error: se borra el pago y sale también de la caja. No se puede deshacer.`;
+      this.$confirm(text, "Quitar pago", { confirmButtonText: "Sí, quitar", cancelButtonText: "Cancelar", type: "warning" }).then(async () => {
+        var _a, _b;
+        try {
+          const { data } = await this.$http.post(`/hotels/income-report/payments/${d.id}/remove`);
+          this.$message.success(data.message || "Pago quitado.");
+          this.load();
+        } catch (e) {
+          this.$message.error(((_b = (_a = e.response) == null ? void 0 : _a.data) == null ? void 0 : _b.message) || "No se pudo quitar el pago.");
+        }
+      }).catch(() => {
+      });
+    },
+    toggleDay(date) {
+      this.$set(this.expandedDays, date, !this.expandedDays[date]);
+    },
+    async load() {
+      var _a;
+      if (!this.dateFrom || !this.dateTo)
+        return;
+      this.loading = true;
+      try {
+        const params = { from: this.dateFrom, to: this.dateTo };
+        if (this.establishmentId !== null)
+          params.establishment_id = this.establishmentId;
+        const { data } = await this.$http.get("/hotels/income-report/data", { params });
+        this.establishments = data.establishments || [];
+        this.establishmentId = data.establishment_id;
+        this.methods = data.methods || [];
+        this.days = data.days || [];
+        this.turns = data.turns || [];
+        this.totals = data.totals || { by_method: {}, total: 0 };
+        this.roomsNow = data.rooms_now || { occupied: 0, total: 0, names: [] };
+        this.expandedDays = {};
+        if (data.from && data.to && (data.from !== this.dateFrom || data.to !== this.dateTo)) {
+          this.dateFrom = data.from;
+          this.dateTo = data.to;
+          this.$message.info("El periodo se limitó a 2 meses.");
+        }
+      } catch (e) {
+        this.$message.error(((_a = e.response) == null ? void 0 : _a.status) === 403 ? "Sólo un administrador puede ver este reporte." : "No se pudo cargar el reporte.");
+      } finally {
+        this.loading = false;
+      }
+    },
+    exportExcel() {
+      if (!this.dateFrom || !this.dateTo)
+        return;
+      const q = new URLSearchParams({ from: this.dateFrom, to: this.dateTo, establishment_id: this.establishmentId ?? "all" });
+      window.open(`/hotels/income-report/export?${q.toString()}`, "_blank");
+    },
+    selectBranch(id) {
+      if (this.establishmentId === id)
+        return;
+      this.establishmentId = id;
+      this.expanded = {};
+      this.load();
+    },
+    toggle(id) {
+      this.$set(this.expanded, id, !this.expanded[id]);
+    },
+    methodName(id) {
+      const m = this.methods.find((x) => String(x.id) === String(id));
+      return m ? m.description : "Otros";
+    },
+    money(value) {
+      const n = Number(value) || 0;
+      return n === 0 ? "—" : n.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    },
+    dayLabel(date) {
+      const [y, m, d] = date.split("-").map(Number);
+      return new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(y, m - 1, d));
+    },
+    dateTime(value) {
+      if (!value)
+        return "—";
+      const m = hooks(value, ["YYYY-MM-DD HH:mm:ss", "YYYY-MM-DD HH:mm", "YYYY-MM-DD"]);
+      return m.isValid() ? m.format("DD/MM HH:mm") : value;
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "dinc" }, [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/hotels/reception" } }, [_c("svg", { staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" } }), _c("path", { attrs: { "d": "M20 12v4h-4a2 2 0 0 1 0 -4h4" } })])]), _vm._v(" Ingresos diarios ")]), _vm._m(0)]), _vm.establishments.length > 1 ? _c("div", { staticClass: "dinc-branches" }, [_vm._l(_vm.establishments, function(e) {
+    return _c("button", { key: e.id, staticClass: "dinc-branch", class: { active: _vm.establishmentId === e.id }, on: { "click": function($event) {
+      return _vm.selectBranch(e.id);
+    } } }, [_vm._v(" " + _vm._s(e.description) + " ")]);
+  }), _c("button", { staticClass: "dinc-branch", class: { active: _vm.establishmentId === "all" }, on: { "click": function($event) {
+    return _vm.selectBranch("all");
+  } } }, [_vm._v("Todas")])], 2) : _vm._e(), _c("div", { staticClass: "dinc-filters" }, [_c("div", { staticClass: "dinc-presets" }, _vm._l(_vm.presets, function(p) {
+    return _c("button", { key: p.key, staticClass: "dinc-preset", class: { active: _vm.activePreset === p.key }, on: { "click": function($event) {
+      return _vm.applyPreset(p.key);
+    } } }, [_vm._v(" " + _vm._s(p.label) + " ")]);
+  }), 0), _c("div", { staticClass: "dinc-range" }, [_c("button", { staticClass: "dinc-export", attrs: { "disabled": _vm.loading || !_vm.turns.length }, on: { "click": _vm.exportExcel } }, [_c("svg", { attrs: { "width": "15", "height": "15", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "d": "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" } }), _c("polyline", { attrs: { "points": "14 2 14 8 20 8" } }), _c("line", { attrs: { "x1": "9", "y1": "13", "x2": "15", "y2": "19" } }), _c("line", { attrs: { "x1": "15", "y1": "13", "x2": "9", "y2": "19" } })]), _vm._v(" Exportar Excel ")]), _c("label", { staticClass: "dinc-date" }, [_c("span", [_vm._v("Desde")]), _c("el-date-picker", { staticStyle: { "width": "140px" }, attrs: { "type": "date", "size": "small", "format": "dd/MM/yyyy", "value-format": "yyyy-MM-dd", "clearable": false, "placeholder": "Desde" }, on: { "change": _vm.onFromChange }, model: { value: _vm.dateFrom, callback: function($$v) {
+    _vm.dateFrom = $$v;
+  }, expression: "dateFrom" } })], 1), _c("label", { staticClass: "dinc-date" }, [_c("span", [_vm._v("Hasta")]), _c("el-date-picker", { staticStyle: { "width": "140px" }, attrs: { "type": "date", "size": "small", "format": "dd/MM/yyyy", "value-format": "yyyy-MM-dd", "clearable": false, "placeholder": "Hasta", "picker-options": { disabledDate: _vm.beforeFrom } }, on: { "change": _vm.onToChange }, model: { value: _vm.dateTo, callback: function($$v) {
+    _vm.dateTo = $$v;
+  }, expression: "dateTo" } })], 1)])]), _c("p", { staticClass: "dinc-note" }, [_vm._v(' "Ocupadas" son las habitaciones con huésped ese día y "Cobradas" las que pagaron ese día (una estadía de varias noches pagada al entrar sólo se cobra el primer día). Dinero que entró a caja cada día y en cada turno, por método de pago. Un turno es una apertura de caja hasta su cierre (puede durar varios días); aquí sólo se suman sus pagos dentro del periodo elegido. No depende de los comprobantes: cuenta los pagos registrados (habitaciones, notas de venta, comprobantes y otros ingresos). No descuenta gastos. ')]), _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }] }, [_c("div", { staticClass: "dinc-cards" }, [_c("div", { staticClass: "dinc-card dinc-card-total" }, [_c("span", { staticClass: "dinc-card-label" }, [_vm._v("Total del periodo")]), _c("span", { staticClass: "dinc-card-value" }, [_vm._v("S/ " + _vm._s(_vm.money(_vm.totals.total)))])]), _c("div", { staticClass: "dinc-card dinc-card-click", class: { active: _vm.showRoomsNow }, attrs: { "title": "Ver qué habitaciones están ocupadas ahora" }, on: { "click": function($event) {
+    _vm.showRoomsNow = !_vm.showRoomsNow;
+  } } }, [_c("span", { staticClass: "dinc-card-label" }, [_vm._v("Ocupadas ahora "), _c("span", { staticClass: "dinc-caret", class: { open: _vm.showRoomsNow } }, [_vm._v("▸")])]), _c("span", { staticClass: "dinc-card-value" }, [_vm._v(_vm._s(_vm.roomsNow.occupied) + " "), _c("small", { staticClass: "text-muted" }, [_vm._v("de " + _vm._s(_vm.roomsNow.total))])])]), _vm._l(_vm.methods, function(m) {
+    return _c("div", { key: m.id, staticClass: "dinc-card" }, [_c("span", { staticClass: "dinc-card-label" }, [_vm._v(_vm._s(m.description))]), _c("span", { staticClass: "dinc-card-value" }, [_vm._v("S/ " + _vm._s(_vm.money(_vm.totals.by_method[m.id])))])]);
+  })], 2), _vm.showRoomsNow ? _c("div", { staticClass: "card dinc-block dinc-rooms-now" }, [_c("div", { staticClass: "card-body py-2" }, [_c("b", [_vm._v("Habitaciones ocupadas ahora (" + _vm._s(_vm.roomsNow.occupied) + ")")]), _c("div", { staticClass: "dinc-chips" }, [_vm._l(_vm.roomsNow.names || [], function(r) {
+    return _c("span", { key: r, staticClass: "dinc-chip" }, [_vm._v(_vm._s(r))]);
+  }), !(_vm.roomsNow.names || []).length ? _c("span", { staticClass: "text-muted" }, [_vm._v("Ninguna.")]) : _vm._e()], 2)])]) : _vm._e(), _c("div", { staticClass: "card dinc-block" }, [_vm._m(1), _c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table table-sm mb-0 dinc-table" }, [_c("thead", [_c("tr", [_c("th", [_vm._v("Fecha")]), _c("th", { staticClass: "text-center" }, [_vm._v("Turnos")]), _c("th", { staticClass: "text-center", attrs: { "title": "Habitaciones con huésped ese día, hayan pagado ese día o no" } }, [_vm._v("Ocupadas")]), _c("th", { staticClass: "text-center", attrs: { "title": "Habitaciones que pagaron ese día" } }, [_vm._v("Cobradas")]), _vm._l(_vm.methods, function(m) {
+    return _c("th", { key: m.id, staticClass: "text-end" }, [_vm._v(_vm._s(m.description))]);
+  }), _c("th", { staticClass: "text-end" }, [_vm._v("Total")])], 2)]), _c("tbody", [_vm._l(_vm.days, function(d) {
+    return [_c("tr", { key: d.date, staticClass: "dinc-turn", on: { "click": function($event) {
+      return _vm.toggleDay(d.date);
+    } } }, [_c("td", { staticClass: "text-nowrap" }, [_c("span", { staticClass: "dinc-caret", class: { open: _vm.expandedDays[d.date] } }, [_vm._v("▸")]), _vm._v(" " + _vm._s(_vm.dayLabel(d.date)))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(d.turns))]), _c("td", { staticClass: "text-center fw-bold", attrs: { "title": (d.occupied || []).join(", ") } }, [_vm._v(_vm._s((d.occupied || []).length || "—"))]), _c("td", { staticClass: "text-center", attrs: { "title": (d.rooms || []).join(", ") } }, [_vm._v(_vm._s((d.rooms || []).length || "—"))]), _vm._l(_vm.methods, function(m) {
+      return _c("td", { key: m.id, staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(d.by_method[m.id])))]);
+    }), _c("td", { staticClass: "text-end fw-bold" }, [_vm._v(_vm._s(_vm.money(d.total)))])], 2), _vm.expandedDays[d.date] ? _c("tr", { key: d.date + "-rooms", staticClass: "dinc-detail-row" }, [_c("td", { attrs: { "colspan": _vm.methods.length + 5 } }, [_c("div", { staticClass: "dinc-day-rooms" }, [_c("b", [_vm._v("Ocupadas (" + _vm._s((d.occupied || []).length) + "):")]), _vm._l(d.occupied || [], function(r) {
+      return _c("span", { key: "o" + r, staticClass: "dinc-chip", class: { paid: (d.rooms || []).includes(r) } }, [_vm._v(_vm._s(r))]);
+    }), !(d.occupied || []).length ? _c("span", { staticClass: "text-muted" }, [_vm._v("ninguna")]) : _vm._e()], 2), _c("div", { staticClass: "dinc-day-rooms" }, [_c("b", [_vm._v("Cobradas ese día (" + _vm._s((d.rooms || []).length) + "):")]), _vm._l(d.rooms || [], function(r) {
+      return _c("span", { key: "c" + r, staticClass: "dinc-chip paid" }, [_vm._v(_vm._s(r))]);
+    }), !(d.rooms || []).length ? _c("span", { staticClass: "text-muted" }, [_vm._v("ninguna")]) : _vm._e()], 2)])]) : _vm._e()];
+  }), !_vm.days.length ? _c("tr", [_c("td", { staticClass: "text-center text-muted py-4", attrs: { "colspan": _vm.methods.length + 5 } }, [_vm._v("No hay ingresos en este periodo.")])]) : _vm._e()], 2)])])]), _c("div", { staticClass: "card dinc-block" }, [_vm._m(2), _c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table table-sm mb-0 dinc-table" }, [_c("thead", [_c("tr", [_c("th", { staticStyle: { "width": "28px" } }), _c("th", [_vm._v("Cajero")]), _vm.establishmentId === "all" ? _c("th", [_vm._v("Sucursal")]) : _vm._e(), _c("th", [_vm._v("Apertura")]), _c("th", [_vm._v("Cierre")]), _c("th", { staticClass: "text-end" }, [_vm._v("Abrió con")]), _vm._l(_vm.methods, function(m) {
+    return _c("th", { key: m.id, staticClass: "text-end" }, [_vm._v(_vm._s(m.description))]);
+  }), _c("th", { staticClass: "text-end" }, [_vm._v("Total ingresos")]), _c("th", { staticClass: "text-end", attrs: { "title": "Abrió con + " + _vm.cashLabel } }, [_vm._v("Efectivo en caja")]), _c("th", [_vm._v("Habitaciones")])], 2)]), _c("tbody", [_vm._l(_vm.turns, function(t) {
+    return [_c("tr", { key: t.id, staticClass: "dinc-turn", on: { "click": function($event) {
+      return _vm.toggle(t.id);
+    } } }, [_c("td", { staticClass: "text-center" }, [_c("span", { staticClass: "dinc-caret", class: { open: _vm.expanded[t.id] } }, [_vm._v("▸")])]), _c("td", [_vm._v(_vm._s(t.cashier || "—"))]), _vm.establishmentId === "all" ? _c("td", [_vm._v(_vm._s(t.establishment || "—"))]) : _vm._e(), _c("td", { staticClass: "text-nowrap" }, [_vm._v(_vm._s(_vm.dateTime(t.opened_at)))]), _c("td", { staticClass: "text-nowrap" }, [t.open ? _c("span", { staticClass: "badge bg-success" }, [_vm._v("Abierta")]) : _c("span", [_vm._v(_vm._s(_vm.dateTime(t.closed_at)))])]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(t.beginning_balance)))]), _vm._l(_vm.methods, function(m) {
+      return _c("td", { key: m.id, staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(t.by_method[m.id])))]);
+    }), _c("td", { staticClass: "text-end fw-bold" }, [_vm._v(_vm._s(_vm.money(t.total)))]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(t.beginning_balance + (_vm.cashMethodId ? t.by_method[_vm.cashMethodId] || 0 : 0))))]), _c("td", [t.rooms.length ? _c("span", [_vm._v(_vm._s(t.rooms.length) + " · " + _vm._s(t.rooms.join(", ")))]) : _c("span", { staticClass: "text-muted" }, [_vm._v("—")])])], 2), _vm.expanded[t.id] ? _c("tr", { key: t.id + "-detail", staticClass: "dinc-detail-row" }, [_c("td"), _c("td", { attrs: { "colspan": _vm.methods.length + 7 } }, [_c("table", { staticClass: "table table-sm mb-0 dinc-detail" }, [_vm._m(3, true), _c("tbody", [_vm._l(t.detail, function(d, i) {
+      return _c("tr", { key: i }, [_c("td", { staticClass: "text-nowrap" }, [_vm._v(_vm._s(_vm.dateTime(d.created_at || d.time)))]), _c("td", { staticClass: "fw-bold" }, [_vm._v(_vm._s(d.room || "—"))]), _c("td", [_vm._v(_vm._s(d.concept))]), _c("td", [_vm._v(_vm._s(d.customer || "—"))]), _c("td", [_vm._v(_vm._s(_vm.methodName(d.method_id)))]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(d.amount)))]), _c("td", { staticClass: "text-end", staticStyle: { "width": "70px" } }, [d.removable ? _c("button", { staticClass: "dinc-remove", attrs: { "title": "Quitar este pago (registrado por error)" }, on: { "click": function($event) {
+        $event.stopPropagation();
+        return _vm.removePayment(d);
+      } } }, [_vm._v("Quitar")]) : _vm._e()])]);
+    }), !t.detail.length ? _c("tr", [_c("td", { staticClass: "text-muted text-center", attrs: { "colspan": "7" } }, [_vm._v("Sin ingresos en este turno.")])]) : _vm._e()], 2)])])]) : _vm._e()];
+  }), !_vm.turns.length ? _c("tr", [_c("td", { staticClass: "text-center text-muted py-4", attrs: { "colspan": _vm.methods.length + 8 } }, [_vm._v("No hay turnos de caja en este periodo.")])]) : _vm._e()], 2)])])])])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", [_c("span", [_c("a", { attrs: { "href": "/hotels/reception" } }, [_vm._v("Hoteles")])])]), _c("li", { staticClass: "active" }, [_c("span", [_vm._v("Ingresos diarios")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "card-header" }, [_c("b", [_vm._v("Por día")]), _vm._v(" "), _c("small", { staticClass: "text-muted" }, [_vm._v("· haga clic en un día para ver qué habitaciones estuvieron ocupadas")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "card-header" }, [_c("b", [_vm._v("Por turno de caja")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Hora")]), _c("th", [_vm._v("Habitación")]), _c("th", [_vm._v("Concepto")]), _c("th", [_vm._v("Huésped / cliente")]), _c("th", [_vm._v("Método")]), _c("th", { staticClass: "text-end" }, [_vm._v("Monto")]), _c("th")])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "c7f40235",
+  null,
+  null
+);
+const DailyIncome = __component__.exports;
+export {
+  DailyIncome as default
+};

@@ -1,1 +1,88 @@
-import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const e={data(){return{loading_submit:!1,headers:null,resource:"users",errors:{},form:{}}},created(){this.initForm(),this.$http.get(`/${this.resource}/record/1`).then(t=>{t.data!==""&&(this.form=t.data.data)})},methods:{initForm(){this.errors={},this.form={id:null,name:null,email:null,api_token:null,password:null,password_confirmation:null}},submit(){this.loading_submit=!0,this.$http.post(`/${this.resource}`,this.form).then(t=>{t.data.success?(this.form.password=null,this.form.password_confirmation=null,this.$message.success(t.data.message)):this.$message.error(t.data.message)}).catch(t=>{t.response.status===422?this.errors=t.response.data.errors:console.log(t)}).then(()=>{this.loading_submit=!1})}}};var l=function(){var s=this,a=s._self._c;return a("div",{staticClass:"card"},[s._m(0),a("div",{staticClass:"card-body"},[a("form",{attrs:{autocomplete:"off"},on:{submit:function(r){return r.preventDefault(),s.submit.apply(null,arguments)}}},[a("div",{staticClass:"form-body"},[a("div",{staticClass:"row"},[a("div",{staticClass:"col-md-6"},[a("div",{staticClass:"form-group",class:{"has-danger":s.errors.name}},[a("label",{staticClass:"control-label"},[s._v("Nombre")]),a("el-input",{model:{value:s.form.name,callback:function(r){s.$set(s.form,"name",r)},expression:"form.name"}}),s.errors.name?a("small",{staticClass:"form-control-feedback",domProps:{textContent:s._s(s.errors.name[0])}}):s._e()],1)]),a("div",{staticClass:"col-md-6"},[a("div",{staticClass:"form-group",class:{"has-danger":s.errors.email}},[a("label",{staticClass:"control-label"},[s._v("Correo Electr\xF3nico")]),a("el-input",{attrs:{disabled:!0},model:{value:s.form.email,callback:function(r){s.$set(s.form,"email",r)},expression:"form.email"}}),s.errors.email?a("small",{staticClass:"form-control-feedback",domProps:{textContent:s._s(s.errors.email[0])}}):s._e()],1)])]),a("div",{staticClass:"row"},[a("div",{staticClass:"col-md-12"},[a("div",{staticClass:"form-group",class:{"has-danger":s.errors.api_token}},[a("label",{staticClass:"control-label"},[s._v("Api Token")]),a("el-input",{attrs:{readonly:""},model:{value:s.form.api_token,callback:function(r){s.$set(s.form,"api_token",r)},expression:"form.api_token"}}),s.errors.api_token?a("small",{staticClass:"form-control-feedback",domProps:{textContent:s._s(s.errors.api_token[0])}}):s._e()],1)])]),a("div",{staticClass:"row"},[a("div",{staticClass:"col-md-6"},[a("div",{staticClass:"form-group",class:{"has-danger":s.errors.password}},[a("label",{staticClass:"control-label"},[s._v("Contrase\xF1a")]),a("el-input",{model:{value:s.form.password,callback:function(r){s.$set(s.form,"password",r)},expression:"form.password"}}),s.errors.password?a("small",{staticClass:"form-control-feedback",domProps:{textContent:s._s(s.errors.password[0])}}):s._e()],1)]),a("div",{staticClass:"col-md-6"},[a("div",{staticClass:"form-group",class:{"has-danger":s.errors.password_confirmation}},[a("label",{staticClass:"control-label"},[s._v("Confirmar Contrase\xF1a")]),a("el-input",{model:{value:s.form.password_confirmation,callback:function(r){s.$set(s.form,"password_confirmation",r)},expression:"form.password_confirmation"}}),s.errors.password_confirmation?a("small",{staticClass:"form-control-feedback",domProps:{textContent:s._s(s.errors.password_confirmation[0])}}):s._e()],1)])])]),a("div",{staticClass:"form-actions text-end pt-2"},[a("el-button",{attrs:{type:"primary","native-type":"submit",loading:s.loading_submit}},[s._v("Guardar")])],1)])])])},i=[function(){var t=this,s=t._self._c;return s("div",{staticClass:"card-header bg-info"},[s("h3",{staticClass:"my-0"},[t._v("Datos del Usuario "),s("small",[t._v("Acceso al sistema")])])])}],n=o(e,l,i,!1,null,null,null,null);const c=n.exports;export{c as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  data() {
+    return {
+      loading_submit: false,
+      headers: null,
+      resource: "users",
+      errors: {},
+      form: {}
+    };
+  },
+  created() {
+    this.initForm();
+    this.$http.get(`/${this.resource}/record/1`).then((response) => {
+      if (response.data !== "") {
+        this.form = response.data.data;
+      }
+    });
+  },
+  methods: {
+    initForm() {
+      this.errors = {};
+      this.form = {
+        id: null,
+        name: null,
+        email: null,
+        api_token: null,
+        password: null,
+        password_confirmation: null
+      };
+    },
+    submit() {
+      this.loading_submit = true;
+      this.$http.post(`/${this.resource}`, this.form).then((response) => {
+        if (response.data.success) {
+          this.form.password = null;
+          this.form.password_confirmation = null;
+          this.$message.success(response.data.message);
+        } else {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        if (error.response.status === 422) {
+          this.errors = error.response.data.errors;
+        } else {
+          console.log(error);
+        }
+      }).then(() => {
+        this.loading_submit = false;
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "card" }, [_vm._m(0), _c("div", { staticClass: "card-body" }, [_c("form", { attrs: { "autocomplete": "off" }, on: { "submit": function($event) {
+    $event.preventDefault();
+    return _vm.submit.apply(null, arguments);
+  } } }, [_c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.name } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Nombre")]), _c("el-input", { model: { value: _vm.form.name, callback: function($$v) {
+    _vm.$set(_vm.form, "name", $$v);
+  }, expression: "form.name" } }), _vm.errors.name ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.name[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.email } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Correo Electrónico")]), _c("el-input", { attrs: { "disabled": true }, model: { value: _vm.form.email, callback: function($$v) {
+    _vm.$set(_vm.form, "email", $$v);
+  }, expression: "form.email" } }), _vm.errors.email ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.email[0]) } }) : _vm._e()], 1)])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-12" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.api_token } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Api Token")]), _c("el-input", { attrs: { "readonly": "" }, model: { value: _vm.form.api_token, callback: function($$v) {
+    _vm.$set(_vm.form, "api_token", $$v);
+  }, expression: "form.api_token" } }), _vm.errors.api_token ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.api_token[0]) } }) : _vm._e()], 1)])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.password } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Contraseña")]), _c("el-input", { model: { value: _vm.form.password, callback: function($$v) {
+    _vm.$set(_vm.form, "password", $$v);
+  }, expression: "form.password" } }), _vm.errors.password ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.password[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-md-6" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.password_confirmation } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Confirmar Contraseña")]), _c("el-input", { model: { value: _vm.form.password_confirmation, callback: function($$v) {
+    _vm.$set(_vm.form, "password_confirmation", $$v);
+  }, expression: "form.password_confirmation" } }), _vm.errors.password_confirmation ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.password_confirmation[0]) } }) : _vm._e()], 1)])])]), _c("div", { staticClass: "form-actions text-end pt-2" }, [_c("el-button", { attrs: { "type": "primary", "native-type": "submit", "loading": _vm.loading_submit } }, [_vm._v("Guardar")])], 1)])])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "card-header bg-info" }, [_c("h3", { staticClass: "my-0" }, [_vm._v("Datos del Usuario "), _c("small", [_vm._v("Acceso al sistema")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const form = __component__.exports;
+export {
+  form as default
+};

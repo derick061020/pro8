@@ -1,1 +1,55 @@
-const s=(i,{prop:t="columns",legacyKey:e=null}={})=>({computed:{orderedColumns(){return Object.entries(this[t]).map(([o,r],n)=>({key:o,...r,order:typeof r.order=="number"?r.order:n})).sort((o,r)=>o.order-r.order)}},methods:{saveColumnVisibility(){return this.$http.post(`/column-visibility/${i}`,{columns:this[t]}).catch(()=>{})},loadColumnVisibility(){const o=u(e);return o?(l(this[t],o),this.saveColumnVisibility().then(()=>c(e))):this.$http.get(`/column-visibility/${i}`).then(r=>{const n=r.data.success?r.data.data:null;n&&l(this[t],n)}).catch(()=>{})}}});function l(i,t){Object.keys(i).forEach(e=>{t[e]&&(typeof t[e].visible=="boolean"&&(i[e].visible=t[e].visible),typeof t[e].order=="number"&&(i[e].order=t[e].order))})}function u(i){if(!i)return null;try{const t=JSON.parse(localStorage.getItem(i));return t&&typeof t=="object"?t:null}catch{return null}}function c(i){try{localStorage.removeItem(i)}catch{}}export{s as c};
+const columnVisibility = (module, { prop = "columns", legacyKey = null } = {}) => ({
+  computed: {
+    orderedColumns() {
+      return Object.entries(this[prop]).map(([key, col], index) => ({ key, ...col, order: typeof col.order === "number" ? col.order : index })).sort((a, b) => a.order - b.order);
+    }
+  },
+  methods: {
+    saveColumnVisibility() {
+      return this.$http.post(`/column-visibility/${module}`, { columns: this[prop] }).catch(() => {
+      });
+    },
+    loadColumnVisibility() {
+      const legacy = readLegacyColumns(legacyKey);
+      if (legacy) {
+        applyColumnVisibility(this[prop], legacy);
+        return this.saveColumnVisibility().then(() => removeLegacyColumns(legacyKey));
+      }
+      return this.$http.get(`/column-visibility/${module}`).then((response) => {
+        const saved = response.data.success ? response.data.data : null;
+        if (saved)
+          applyColumnVisibility(this[prop], saved);
+      }).catch(() => {
+      });
+    }
+  }
+});
+function applyColumnVisibility(columns, saved) {
+  Object.keys(columns).forEach((key) => {
+    if (!saved[key])
+      return;
+    if (typeof saved[key].visible === "boolean")
+      columns[key].visible = saved[key].visible;
+    if (typeof saved[key].order === "number")
+      columns[key].order = saved[key].order;
+  });
+}
+function readLegacyColumns(key) {
+  if (!key)
+    return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    return saved && typeof saved === "object" ? saved : null;
+  } catch (e) {
+    return null;
+  }
+}
+function removeLegacyColumns(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch (e) {
+  }
+}
+export {
+  columnVisibility as c
+};

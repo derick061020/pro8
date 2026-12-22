@@ -1,1 +1,116 @@
-import{m as s,a as i}from"./vue-clipboard-4d1accef.js";import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./vue.esm-79369350.js";import"./index-2203e924.js";import"./index-9013fab9.js";const l={props:["item","showDialog"],computed:{...s(["config"]),canShowExtraData:function(){return this.config&&this.config.show_extra_info_to_item!==void 0?this.config.show_extra_info_to_item:!1},hasTotal:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.total!==void 0&&this.item.stock_by_extra.total!==null},hasColors:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.colors!==void 0&&this.item.stock_by_extra.colors!==null&&this.item.stock_by_extra.colors.total!==null},hasCatItemUnitsPerPackage:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.CatItemUnitsPerPackage!==void 0&&this.item.stock_by_extra.CatItemUnitsPerPackage!==null&&this.item.stock_by_extra.CatItemUnitsPerPackage.total!==null},hasCatItemMoldProperty:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.CatItemMoldProperty!==void 0&&this.item.stock_by_extra.CatItemMoldProperty!==null&&this.item.stock_by_extra.CatItemMoldProperty.total!==null},hasCatItemUnitBusiness:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.CatItemUnitBusiness!==void 0&&this.item.stock_by_extra.CatItemUnitBusiness!==null&&this.item.stock_by_extra.CatItemUnitBusiness.total!==null},hasCatItemStatus:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.CatItemStatus!==void 0&&this.item.stock_by_extra.CatItemStatus!==null&&this.item.stock_by_extra.CatItemStatus.total!==null},hasCatItemPackageMeasurement:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.CatItemPackageMeasurement!==void 0&&this.item.stock_by_extra.CatItemPackageMeasurement!==null&&this.item.stock_by_extra.CatItemPackageMeasurement.total!==null},hasCatItemMoldCavity:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.CatItemMoldCavity!==void 0&&this.item.stock_by_extra.CatItemMoldCavity!==null&&this.item.stock_by_extra.CatItemMoldCavity.total!==null},hasCatItemProductFamily:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.CatItemProductFamily!==void 0&&this.item.stock_by_extra.CatItemProductFamily!==null&&this.item.stock_by_extra.CatItemProductFamily.total!==null},hasCatItemSize:function(){return this.item.stock_by_extra!==void 0&&this.item.stock_by_extra.CatItemSize!==void 0&&this.item.stock_by_extra.CatItemSize!==null&&this.item.stock_by_extra.CatItemSize.total!==null}},data(){return{titleDialog:"Stock para item"}},created(){this.loadConfiguration()},mounted(){},methods:{...i(["loadConfiguration"]),close(){this.$emit("update:showDialog",!1)},create(){this.titleDialog="",this.item!==void 0&&(this.titleDialog=`Stock para item: ${this.item.description}`)}}};var _=function(){var t=this,e=t._self._c;return e("el-dialog",{attrs:{"append-to-body":!0,title:t.titleDialog,visible:t.showDialog,center:"",width:"30%"},on:{close:t.close,open:t.create}},[t.config.show_extra_info_to_item&&(t.hasTotal||t.hasColors||t.hasCatItemSize||t.hasCatItemStatus||t.hasCatItemUnitBusiness||t.hasCatItemMoldCavity||t.hasCatItemPackageMeasurement||t.hasCatItemUnitsPerPackage||t.hasCatItemMoldProperty||t.hasCatItemProductFamily)?e("div",{staticClass:"form-body col-12 row"},[t.hasTotal!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.total))]),t._v(" Total")])]:t._e(),t.hasColors!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.colors.total))]),t._v(" Colores")]),e("div",{staticClass:"col-3"},[t._v("\xA0")]),e("div",{staticClass:"col-9"},[t._l(t.item.stock_by_extra.colors.detailed,function(a){return[[t._v(t._s(a.name)+" : "+t._s(a.total))],e("br")]})],2)]:t._e(),t.hasCatItemSize!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.CatItemSize.total))]),t._v(" Talla /Tama\xF1o ")]),e("div",{staticClass:"col-3"},[t._v("\xA0")]),e("div",{staticClass:"col-9"},[t._l(t.item.stock_by_extra.CatItemSize.detailed,function(a){return[[t._v(t._s(a.name)+" : "+t._s(a.total))],e("br")]})],2)]:t._e(),t.hasCatItemStatus!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.CatItemStatus.total))]),t._v(" Status ")]),e("div",{staticClass:"col-3"},[t._v("\xA0")]),e("div",{staticClass:"col-9"},[t._l(t.item.stock_by_extra.CatItemStatus.detailed,function(a){return[[t._v(t._s(a.name)+" : "+t._s(a.total))],e("br")]})],2)]:t._e(),t.hasCatItemUnitBusiness!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.CatItemUnitBusiness.total))]),t._v(" Unidad de negocio ")]),e("div",{staticClass:"col-3"},[t._v("\xA0")]),e("div",{staticClass:"col-9"},[t._l(t.item.stock_by_extra.CatItemUnitBusiness.detailed,function(a){return[[t._v(t._s(a.name)+" : "+t._s(a.total))],e("br")]})],2)]:t._e(),t.hasCatItemMoldCavity!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.CatItemMoldCavity.total))]),t._v(" Cavidades de molde ")]),e("div",{staticClass:"col-3"},[t._v("\xA0")]),e("div",{staticClass:"col-9"},[t._l(t.item.stock_by_extra.CatItemMoldCavity.detailed,function(a){return[[t._v(t._s(a.name)+" : "+t._s(a.total))],e("br")]})],2)]:t._e(),t.hasCatItemPackageMeasurement!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.CatItemPackageMeasurement.total))]),t._v(" Unidades de medida del paquete ")]),e("div",{staticClass:"col-3"},[t._v("\xA0")]),e("div",{staticClass:"col-9"},[t._l(t.item.stock_by_extra.CatItemPackageMeasurement.detailed,function(a){return[[t._v(t._s(a.name)+" : "+t._s(a.total))],e("br")]})],2)]:t._e(),t.hasCatItemUnitsPerPackage!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.CatItemUnitsPerPackage.total))]),t._v(" Unidades por paquete ")]),e("div",{staticClass:"col-3"},[t._v("\xA0")]),e("div",{staticClass:"col-9"},[t._l(t.item.stock_by_extra.CatItemUnitsPerPackage.detailed,function(a){return[[t._v(t._s(a.name)+" : "+t._s(a.total))],e("br")]})],2)]:t._e(),t.hasCatItemMoldProperty!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.CatItemMoldProperty.total))]),t._v(" Propiedades de molde ")]),e("div",{staticClass:"col-3"},[t._v("\xA0")]),e("div",{staticClass:"col-9"},[t._l(t.item.stock_by_extra.CatItemMoldProperty.detailed,function(a){return[[t._v(t._s(a.name)+" : "+t._s(a.total))],e("br")]})],2)]:t._e(),t.hasCatItemProductFamily!==!1?[e("div",{staticClass:"col-12 text-left"},[e("strong",[t._v(t._s(t.item.stock_by_extra.CatItemProductFamily.total))]),t._v(" Familia de producto ")]),e("div",{staticClass:"col-3"},[t._v("\xA0")]),e("div",{staticClass:"col-9"},[t._l(t.item.stock_by_extra.CatItemProductFamily.detailed,function(a){return[[t._v(t._s(a.name)+" : "+t._s(a.total))],e("br")]})],2)]:t._e(),e("div",{staticClass:"col-12"},[e("br"),e("small",[e("strong",[t._v("NOTA:")]),t._v(" El total de los atributos se ve reflejado, solo si se hacen movimientos con el atributo seleccionado ")])])],2):t._e(),e("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[e("el-button",{staticClass:"second-buton",on:{click:function(a){return a.preventDefault(),t.close()}}},[t._v("Cerrar")])],1)])},r=[],c=o(l,_,r,!1,null,null,null,null);const n=c.exports;export{n as default};
+import { m as mapState, a as mapActions } from "./vue-clipboard-4d1accef.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./vue.esm-79369350.js";
+import "./index-2203e924.js";
+import "./index-9013fab9.js";
+const _sfc_main = {
+  props: [
+    "item",
+    "showDialog"
+  ],
+  computed: {
+    ...mapState([
+      "config"
+    ]),
+    canShowExtraData: function() {
+      if (this.config && this.config.show_extra_info_to_item !== void 0) {
+        return this.config.show_extra_info_to_item;
+      }
+      return false;
+    },
+    hasTotal: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.total !== void 0 && this.item.stock_by_extra.total !== null;
+    },
+    hasColors: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.colors !== void 0 && this.item.stock_by_extra.colors !== null && this.item.stock_by_extra.colors.total !== null;
+    },
+    hasCatItemUnitsPerPackage: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.CatItemUnitsPerPackage !== void 0 && this.item.stock_by_extra.CatItemUnitsPerPackage !== null && this.item.stock_by_extra.CatItemUnitsPerPackage.total !== null;
+    },
+    hasCatItemMoldProperty: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.CatItemMoldProperty !== void 0 && this.item.stock_by_extra.CatItemMoldProperty !== null && this.item.stock_by_extra.CatItemMoldProperty.total !== null;
+    },
+    hasCatItemUnitBusiness: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.CatItemUnitBusiness !== void 0 && this.item.stock_by_extra.CatItemUnitBusiness !== null && this.item.stock_by_extra.CatItemUnitBusiness.total !== null;
+    },
+    hasCatItemStatus: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.CatItemStatus !== void 0 && this.item.stock_by_extra.CatItemStatus !== null && this.item.stock_by_extra.CatItemStatus.total !== null;
+    },
+    hasCatItemPackageMeasurement: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.CatItemPackageMeasurement !== void 0 && this.item.stock_by_extra.CatItemPackageMeasurement !== null && this.item.stock_by_extra.CatItemPackageMeasurement.total !== null;
+    },
+    hasCatItemMoldCavity: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.CatItemMoldCavity !== void 0 && this.item.stock_by_extra.CatItemMoldCavity !== null && this.item.stock_by_extra.CatItemMoldCavity.total !== null;
+    },
+    hasCatItemProductFamily: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.CatItemProductFamily !== void 0 && this.item.stock_by_extra.CatItemProductFamily !== null && this.item.stock_by_extra.CatItemProductFamily.total !== null;
+    },
+    hasCatItemSize: function() {
+      return this.item.stock_by_extra !== void 0 && this.item.stock_by_extra.CatItemSize !== void 0 && this.item.stock_by_extra.CatItemSize !== null && this.item.stock_by_extra.CatItemSize.total !== null;
+    }
+  },
+  data() {
+    return {
+      titleDialog: "Stock para item"
+    };
+  },
+  created() {
+    this.loadConfiguration();
+  },
+  mounted() {
+  },
+  methods: {
+    ...mapActions([
+      "loadConfiguration"
+    ]),
+    close() {
+      this.$emit("update:showDialog", false);
+    },
+    create() {
+      this.titleDialog = "";
+      if (this.item !== void 0) {
+        this.titleDialog = `Stock para item: ${this.item.description}`;
+      }
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "append-to-body": true, "title": _vm.titleDialog, "visible": _vm.showDialog, "center": "", "width": "30%" }, on: { "close": _vm.close, "open": _vm.create } }, [_vm.config.show_extra_info_to_item && (_vm.hasTotal || _vm.hasColors || _vm.hasCatItemSize || _vm.hasCatItemStatus || _vm.hasCatItemUnitBusiness || _vm.hasCatItemMoldCavity || _vm.hasCatItemPackageMeasurement || _vm.hasCatItemUnitsPerPackage || _vm.hasCatItemMoldProperty || _vm.hasCatItemProductFamily) ? _c("div", { staticClass: "form-body col-12 row" }, [_vm.hasTotal !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.total))]), _vm._v(" Total")])] : _vm._e(), _vm.hasColors !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.colors.total))]), _vm._v(" Colores")]), _c("div", { staticClass: "col-3" }, [_vm._v(" ")]), _c("div", { staticClass: "col-9" }, [_vm._l(_vm.item.stock_by_extra.colors.detailed, function(detail) {
+    return [[_vm._v(_vm._s(detail.name) + " : " + _vm._s(detail.total))], _c("br")];
+  })], 2)] : _vm._e(), _vm.hasCatItemSize !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.CatItemSize.total))]), _vm._v(" Talla /Tamaño ")]), _c("div", { staticClass: "col-3" }, [_vm._v(" ")]), _c("div", { staticClass: "col-9" }, [_vm._l(_vm.item.stock_by_extra.CatItemSize.detailed, function(detail) {
+    return [[_vm._v(_vm._s(detail.name) + " : " + _vm._s(detail.total))], _c("br")];
+  })], 2)] : _vm._e(), _vm.hasCatItemStatus !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.CatItemStatus.total))]), _vm._v(" Status ")]), _c("div", { staticClass: "col-3" }, [_vm._v(" ")]), _c("div", { staticClass: "col-9" }, [_vm._l(_vm.item.stock_by_extra.CatItemStatus.detailed, function(detail) {
+    return [[_vm._v(_vm._s(detail.name) + " : " + _vm._s(detail.total))], _c("br")];
+  })], 2)] : _vm._e(), _vm.hasCatItemUnitBusiness !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.CatItemUnitBusiness.total))]), _vm._v(" Unidad de negocio ")]), _c("div", { staticClass: "col-3" }, [_vm._v(" ")]), _c("div", { staticClass: "col-9" }, [_vm._l(_vm.item.stock_by_extra.CatItemUnitBusiness.detailed, function(detail) {
+    return [[_vm._v(_vm._s(detail.name) + " : " + _vm._s(detail.total))], _c("br")];
+  })], 2)] : _vm._e(), _vm.hasCatItemMoldCavity !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.CatItemMoldCavity.total))]), _vm._v(" Cavidades de molde ")]), _c("div", { staticClass: "col-3" }, [_vm._v(" ")]), _c("div", { staticClass: "col-9" }, [_vm._l(_vm.item.stock_by_extra.CatItemMoldCavity.detailed, function(detail) {
+    return [[_vm._v(_vm._s(detail.name) + " : " + _vm._s(detail.total))], _c("br")];
+  })], 2)] : _vm._e(), _vm.hasCatItemPackageMeasurement !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.CatItemPackageMeasurement.total))]), _vm._v(" Unidades de medida del paquete ")]), _c("div", { staticClass: "col-3" }, [_vm._v(" ")]), _c("div", { staticClass: "col-9" }, [_vm._l(_vm.item.stock_by_extra.CatItemPackageMeasurement.detailed, function(detail) {
+    return [[_vm._v(_vm._s(detail.name) + " : " + _vm._s(detail.total))], _c("br")];
+  })], 2)] : _vm._e(), _vm.hasCatItemUnitsPerPackage !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.CatItemUnitsPerPackage.total))]), _vm._v(" Unidades por paquete ")]), _c("div", { staticClass: "col-3" }, [_vm._v(" ")]), _c("div", { staticClass: "col-9" }, [_vm._l(_vm.item.stock_by_extra.CatItemUnitsPerPackage.detailed, function(detail) {
+    return [[_vm._v(_vm._s(detail.name) + " : " + _vm._s(detail.total))], _c("br")];
+  })], 2)] : _vm._e(), _vm.hasCatItemMoldProperty !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.CatItemMoldProperty.total))]), _vm._v(" Propiedades de molde ")]), _c("div", { staticClass: "col-3" }, [_vm._v(" ")]), _c("div", { staticClass: "col-9" }, [_vm._l(_vm.item.stock_by_extra.CatItemMoldProperty.detailed, function(detail) {
+    return [[_vm._v(_vm._s(detail.name) + " : " + _vm._s(detail.total))], _c("br")];
+  })], 2)] : _vm._e(), _vm.hasCatItemProductFamily !== false ? [_c("div", { staticClass: "col-12 text-left" }, [_c("strong", [_vm._v(_vm._s(_vm.item.stock_by_extra.CatItemProductFamily.total))]), _vm._v(" Familia de producto ")]), _c("div", { staticClass: "col-3" }, [_vm._v(" ")]), _c("div", { staticClass: "col-9" }, [_vm._l(_vm.item.stock_by_extra.CatItemProductFamily.detailed, function(detail) {
+    return [[_vm._v(_vm._s(detail.name) + " : " + _vm._s(detail.total))], _c("br")];
+  })], 2)] : _vm._e(), _c("div", { staticClass: "col-12" }, [_c("br"), _c("small", [_c("strong", [_vm._v("NOTA:")]), _vm._v(" El total de los atributos se ve reflejado, solo si se hacen movimientos con el atributo seleccionado ")])])], 2) : _vm._e(), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.close();
+  } } }, [_vm._v("Cerrar")])], 1)]);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const modal_item_info_attributes = __component__.exports;
+export {
+  modal_item_info_attributes as default
+};

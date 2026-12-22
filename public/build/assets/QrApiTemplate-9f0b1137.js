@@ -1,1 +1,121 @@
-import{a as i}from"./vuex-5d38ee4a.js";import{n as l}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const c={props:["colClass","wsPhone","wsFile","wsFileA4","wsDocument","wsMessage","wsData","wsConfig"],data(){return{form:{},errors:{},loading_submit:!1,resource:"qrapi"}},computed:{...i(["config"]),effectiveConfig(){return this.wsConfig&&Object.keys(this.wsConfig).length?this.wsConfig:this.config},effectiveInstance(){const t=this.effectiveConfig;return t.qr_api_use_bot_instance?t.evolution_instance:t.qr_api_instance},canSend(){return!!this.effectiveConfig.qr_api_enable_ws&&!!this.effectiveInstance},pdfFormat(){return this.effectiveConfig.qr_api_pdf_format==="a4"?"a4":"ticket"},resolvedWsFile(){return this.pdfFormat==="a4"&&this.wsFileA4?this.wsFileA4:this.wsFile},resolvedWsMessage(){return this.wsMessage?String(this.wsMessage).replace(/\/print\/document\/([^/\s]+)\/(?:ticket(?:_\d+)?|a4|a5)\b/g,`/print/document/$1/${this.pdfFormat}`).replace(/\/sale-notes\/print\/([^/\s]+)\/(?:ticket(?:_\d+)?|a4|a5)\b/g,`/sale-notes/print/$1/${this.pdfFormat}`):this.wsMessage},disabledReason(){return this.effectiveConfig.qr_api_enable_ws?this.effectiveInstance?"Enviar comprobante por WhatsApp":"No hay un WhatsApp conectado para QR Api. Conecta uno en Configuraci\xF3n \u2192 WhatsApp.":"El env\xEDo por QR Api est\xE1 deshabilitado. Act\xEDvalo en Configuraci\xF3n \u2192 WhatsApp."}},methods:{async sendQrChat(){if(this.loading_submit=!0,this.wsPhone=="")return this.$message.error("El n\xFAmero es obligatorio");const{extension_only:t,filename_only:e}=this.wsData;this.convertFileToBase64(this.resolvedWsFile).then(s=>(this.setForm(s,`${e}.${t}`),this.$http.post("/qrapi/send-message",this.form).then(n=>{if(n.status==200)return this.$message.success("Documento enviado con exito")}).catch(n=>{var a,r;const o=((r=(a=n.response)==null?void 0:a.data)==null?void 0:r.message)||"No se puede enviar";return this.$message.error(o)}).finally(()=>{this.loading_submit=!1})))},setForm(t,e){this.form={file:t,number:`51${this.wsPhone}`,message:this.resolvedWsMessage,filename:e}},async convertFileToBase64(t){try{const s=await(await fetch(t)).blob();return await this.blobToBase64(s)}catch(e){return console.error(e),this.$message.error("Error al convertir el archivo a base64:")}},blobToBase64(t){return new Promise((e,s)=>{const n=new FileReader;n.onloadend=()=>{e(n.result.split(",")[1])},n.onerror=s,n.readAsDataURL(t)})}}};var f=function(){var e=this,s=e._self._c;return s("div",{class:e.colClass?e.colClass:"col-12"},[s("el-input",{model:{value:e.wsPhone,callback:function(n){e.wsPhone=n},expression:"wsPhone"}},[s("template",{slot:"prepend"},[e._v("+51")]),s("template",{slot:"append"},[s("el-tooltip",{staticClass:"item",attrs:{content:e.disabledReason,effect:"dark",placement:"top-start",disabled:!!e.canSend}},[s("el-button",{attrs:{disabled:!e.canSend,loading:e.loading_submit},on:{click:e.sendQrChat}},[e._v(" Enviar "),s("i",{staticClass:"fab fa-whatsapp"})])],1)],1)],2),e.errors.customer_telephone?s("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.customer_telephone[0])}}):e._e()],1)},p=[],h=l(c,f,p,!1,null,null,null,null);const d=h.exports;export{d as Q};
+import { a as mapState } from "./vuex-5d38ee4a.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const _sfc_main = {
+  props: ["colClass", "wsPhone", "wsFile", "wsFileA4", "wsDocument", "wsMessage", "wsData", "wsConfig"],
+  data() {
+    return {
+      form: {},
+      errors: {},
+      loading_submit: false,
+      resource: "qrapi"
+    };
+  },
+  computed: {
+    ...mapState(["config"]),
+    effectiveConfig() {
+      return this.wsConfig && Object.keys(this.wsConfig).length ? this.wsConfig : this.config;
+    },
+    effectiveInstance() {
+      const c = this.effectiveConfig;
+      return c.qr_api_use_bot_instance ? c.evolution_instance : c.qr_api_instance;
+    },
+    canSend() {
+      return !!this.effectiveConfig.qr_api_enable_ws && !!this.effectiveInstance;
+    },
+    pdfFormat() {
+      return this.effectiveConfig.qr_api_pdf_format === "a4" ? "a4" : "ticket";
+    },
+    resolvedWsFile() {
+      if (this.pdfFormat === "a4" && this.wsFileA4) {
+        return this.wsFileA4;
+      }
+      return this.wsFile;
+    },
+    resolvedWsMessage() {
+      if (!this.wsMessage)
+        return this.wsMessage;
+      return String(this.wsMessage).replace(/\/print\/document\/([^/\s]+)\/(?:ticket(?:_\d+)?|a4|a5)\b/g, `/print/document/$1/${this.pdfFormat}`).replace(/\/sale-notes\/print\/([^/\s]+)\/(?:ticket(?:_\d+)?|a4|a5)\b/g, `/sale-notes/print/$1/${this.pdfFormat}`);
+    },
+    disabledReason() {
+      if (!this.effectiveConfig.qr_api_enable_ws) {
+        return "El envío por QR Api está deshabilitado. Actívalo en Configuración → WhatsApp.";
+      }
+      if (!this.effectiveInstance) {
+        return "No hay un WhatsApp conectado para QR Api. Conecta uno en Configuración → WhatsApp.";
+      }
+      return "Enviar comprobante por WhatsApp";
+    }
+  },
+  methods: {
+    async sendQrChat() {
+      this.loading_submit = true;
+      if (this.wsPhone == "") {
+        return this.$message.error("El número es obligatorio");
+      }
+      const { extension_only, filename_only } = this.wsData;
+      this.convertFileToBase64(this.resolvedWsFile).then((file_encode64) => {
+        this.setForm(file_encode64, `${filename_only}.${extension_only}`);
+        return this.$http.post("/qrapi/send-message", this.form).then((response) => {
+          if (response.status == 200) {
+            return this.$message.success("Documento enviado con exito");
+          }
+        }).catch((error) => {
+          var _a, _b;
+          const message = ((_b = (_a = error.response) == null ? void 0 : _a.data) == null ? void 0 : _b.message) || "No se puede enviar";
+          return this.$message.error(message);
+        }).finally(() => {
+          this.loading_submit = false;
+        });
+      });
+    },
+    setForm(base64file, full_filename) {
+      this.form = {
+        file: base64file,
+        number: `51${this.wsPhone}`,
+        message: this.resolvedWsMessage,
+        filename: full_filename
+      };
+    },
+    async convertFileToBase64(url) {
+      try {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        return await this.blobToBase64(blob);
+      } catch (error) {
+        console.error(error);
+        return this.$message.error("Error al convertir el archivo a base64:");
+      }
+    },
+    blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          resolve(reader.result.split(",")[1]);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { class: _vm.colClass ? _vm.colClass : "col-12" }, [_c("el-input", { model: { value: _vm.wsPhone, callback: function($$v) {
+    _vm.wsPhone = $$v;
+  }, expression: "wsPhone" } }, [_c("template", { slot: "prepend" }, [_vm._v("+51")]), _c("template", { slot: "append" }, [_c("el-tooltip", { staticClass: "item", attrs: { "content": _vm.disabledReason, "effect": "dark", "placement": "top-start", "disabled": !_vm.canSend ? false : true } }, [_c("el-button", { attrs: { "disabled": !_vm.canSend, "loading": _vm.loading_submit }, on: { "click": _vm.sendQrChat } }, [_vm._v(" Enviar "), _c("i", { staticClass: "fab fa-whatsapp" })])], 1)], 1)], 2), _vm.errors.customer_telephone ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.customer_telephone[0]) } }) : _vm._e()], 1);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const QrApi = __component__.exports;
+export {
+  QrApi as Q
+};
