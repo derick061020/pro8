@@ -14,7 +14,7 @@
                         <span class="pk-chip pk-chip--free"><b>{{ freeCount }}</b> disponibles</span>
                         <span class="pk-chip pk-chip--busy"><b>{{ busyCount }}</b> ocupados</span>
                         <el-tag v-if="shared" type="info" size="small">Compartida por todas las sucursales</el-tag>
-                        <el-select v-if="isAdmin && establishments.length > 1 && !shared" v-model="establishmentId" size="small" style="width: 220px" @change="load">
+                        <el-select v-if="isAdmin && establishments.length > 1" v-model="establishmentId" size="small" style="width: 220px" @change="load">
                             <el-option v-for="e in establishments" :key="e.id" :value="e.id" :label="e.description"></el-option>
                         </el-select>
                     </div>
@@ -75,7 +75,7 @@
             <div v-if="current">
                 <label class="small">Habitación</label>
                 <el-select v-model="assignForm.hotel_rent_id" filterable placeholder="Elija la habitación ocupada" style="width: 100%" @change="onRentChange">
-                    <el-option v-for="r in rents" :key="r.id" :value="r.id" :label="'Hab. ' + r.room + (shared && r.establishment ? ' (' + r.establishment + ')' : '') + ' — ' + r.customer + (r.has_spot ? ' (ya tiene cochera)' : '')"></el-option>
+                    <el-option v-for="r in rents" :key="r.id" :value="r.id" :label="'Hab. ' + r.room + ' — ' + r.customer + (r.has_spot ? ' (ya tiene cochera)' : '')"></el-option>
                 </el-select>
                 <small v-if="!rents.length" class="text-muted d-block mt-1">No hay habitaciones ocupadas en esta sucursal.</small>
                 <div class="row mt-3">

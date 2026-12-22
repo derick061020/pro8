@@ -112,16 +112,15 @@ class HotelParkingController extends Controller
                 return $s;
             });
 
-        // estadías en curso de la sucursal (para asignar)
+        // estadías en curso de la sucursal en la que está (para asignar). Aunque la
+        // cochera sea compartida, cada sucursal solo ve sus habitaciones (Junior, 21/12).
         $assigned = $spots->pluck('hotel_rent_id')->filter()->all();
         $branches = $db->table('establishments')->pluck('description', 'id');
         $rents = HotelRent::with('room:id,name,establishment_id')
             ->where('status', '!=', 'FINALIZADO')
             ->where('is_reserve', false)
-            ->whereHas('room', function ($q) use ($establishmentId, $shared) {
-                if (!$shared) {
-                    $q->where('establishment_id', $establishmentId);
-                }
+            ->whereHas('room', function ($q) use ($establishmentId) {
+                $q->where('establishment_id', $establishmentId);
             })
             ->get(['id', 'hotel_room_id', 'customer', 'license_plate', 'output_date', 'output_time'])
             ->map(function ($r) use ($assigned, $branches) {

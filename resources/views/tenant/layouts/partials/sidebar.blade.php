@@ -218,7 +218,8 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
         </div>
         <div class="nano-content nano-content-mobile pt-0">
             <nav id="menu" class="nav-main" role="navigation">
-                @if(in_array('configuration_menu', $vc_modules))
+                @php($vcShowFavorites = in_array('configuration_menu', $vc_modules) && (optional($vc_configuration ?? null)->enable_sidebar_favorites ?? true))
+                @if($vcShowFavorites)
                     <section id="sidebar-favorites" class="sidebar-favorites" aria-label="Accesos favoritos">
                         <div class="sidebar-favorites-header">
                             <span class="sidebar-favorites-title text-muted">
@@ -2560,7 +2561,8 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
         function applyCompactMode() {
             const hasFavorites = preferences.pinned_items.length > 0;
             if (!hasFavorites) preferences.show_only_active_menu = false;
-            const showOnlyFavorites = hasFavorites && !!preferences.show_only_active_menu;
+            const favoritesEnabled = {{ ($vcShowFavorites ?? true) ? 'true' : 'false' }};
+            const showOnlyFavorites = favoritesEnabled && hasFavorites && !!preferences.show_only_active_menu;
             sidebar.classList.toggle('sidebar-only-active', showOnlyFavorites);
         }
 

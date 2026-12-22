@@ -751,7 +751,7 @@
                                     <span v-if="isEditMode">Guardar cambios</span>
                                     <span v-else>Guardar y registrar Check-in</span>
                                 </el-button>
-                                <el-button v-if="Number(rate_unit_value) > 0 && !isEditMode && !form.is_reservation"
+                                <el-button v-if="showEmitButton && Number(rate_unit_value) > 0 && !isEditMode && !form.is_reservation"
                                     type="success"
                                     :loading="loading"
                                     :disabled="loading"
@@ -876,6 +876,10 @@ export default {
         reservation: {
             type: Object,
             default: null,
+        },
+        showEmitButton: {
+            type: Boolean,
+            default: true,
         },
     },
     data() {

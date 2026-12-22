@@ -61,6 +61,8 @@ class HotelSettingsController extends Controller
         // Agradecimiento al dar salida (con los puntos del cliente)
         'wa_goodbye'              => false,
         'wa_goodbye_message'      => "Gracias por su preferencia, {cliente} 🙏\n\nEn esta estadía ganó {puntos_ganados} puntos y ahora tiene *{puntos} puntos* acumulados. Puede canjearlos con descuento en su próxima estadía en {empresa}.\n\n¡Lo esperamos pronto!",
+        // Botón "Guardar y emitir comprobante" en el registro de ingreso (Junior, 21/12: que se pueda apagar)
+        'rent_emit_button'        => true,
         // Descripciones para elegir al emitir la boleta/factura de la habitación
         'invoice_descriptions'    => [
             'Servicio de hospedaje - Hab. {categoria} ({noches}: {fechas})',
@@ -163,6 +165,7 @@ class HotelSettingsController extends Controller
             'wa_welcome_message'      => 'nullable|string|max:1000',
             'wa_goodbye'              => 'boolean',
             'wa_goodbye_message'      => 'nullable|string|max:1000',
+            'rent_emit_button'        => 'nullable|boolean',
             'invoice_descriptions'    => 'nullable|array|max:15',
             'invoice_descriptions.*'  => 'nullable|string|max:250',
         ], [
@@ -192,7 +195,7 @@ class HotelSettingsController extends Controller
 
         // lo que no venga (pantalla vieja o texto vacío) conserva lo guardado o el valor por defecto
         $current = self::current();
-        foreach (['wa_welcome', 'wifi_user', 'wifi_password', 'wa_welcome_message', 'wa_goodbye', 'wa_goodbye_message', 'invoice_descriptions'] as $key) {
+        foreach (['wa_welcome', 'wifi_user', 'wifi_password', 'wa_welcome_message', 'wa_goodbye', 'wa_goodbye_message', 'invoice_descriptions', 'rent_emit_button'] as $key) {
             if (!array_key_exists($key, $data) || $data[$key] === null || $data[$key] === '') {
                 if (!in_array($key, ['wifi_user', 'wifi_password'], true) || !array_key_exists($key, $data)) {
                     $data[$key] = $current[$key];
@@ -205,7 +208,7 @@ class HotelSettingsController extends Controller
             return trim((string) $t);
         }, (array) ($data['invoice_descriptions'] ?? []))));
 
-        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours', 'wa_occupied', 'wa_cleaning_assign', 'wa_welcome', 'wa_goodbye'] as $flag) {
+        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours', 'wa_occupied', 'wa_cleaning_assign', 'wa_welcome', 'wa_goodbye', 'rent_emit_button'] as $flag) {
             $data[$flag] = (bool) ($data[$flag] ?? false);
         }
 

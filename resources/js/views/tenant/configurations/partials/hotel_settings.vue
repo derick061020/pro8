@@ -163,6 +163,13 @@
                 </div>
             </div>
 
+            <!-- Botón de emitir desde el registro de ingreso -->
+            <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Registro de ingreso</span></h5>
+            <div class="hs-block">
+                <el-switch v-model="form.rent_emit_button" :disabled="!isAdmin" active-text="Mostrar el botón &quot;Guardar y emitir comprobante&quot; al registrar el ingreso"></el-switch>
+                <small class="text-muted d-block mt-1">Apáguelo si prefiere que el comprobante se emita solo desde el Checkout, después de cobrar.</small>
+            </div>
+
             <!-- Descripción en la boleta / factura -->
             <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Descripción de la habitación en el comprobante</span></h5>
             <p class="text-muted mb-2">Opciones que aparecen en el Checkout al generar la boleta o factura, para elegir cómo sale la línea de la habitación.</p>

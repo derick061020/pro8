@@ -3427,7 +3427,7 @@
                                                 <span class="text-primary text-uppercase">Ayuda y Onboarding</span>
                                             </h5>
                                             <span class="text-muted text-uppercase px-2 options-count">
-                                                3 opciones
+                                                4 opciones
                                             </span>
                                         </div>
                                         <div>
@@ -3451,6 +3451,20 @@
                                                 <el-switch v-model="form.enable_help_center" @change="submit"></el-switch>
                                                 <small v-if="errors.enable_help_center" class="form-control-feedback"
                                                     v-text="errors.enable_help_center[0]"></small>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="control-label mt-0 ms-1">
+                                                Favoritos en el menú lateral
+                                                <el-tooltip class="item"
+                                                    content="Muestra u oculta la sección Favoritos arriba del menú lateral"
+                                                    effect="dark" placement="top-start">
+                                                    <i class="fa fa-info-circle"></i>
+                                                </el-tooltip>
+                                            </label>
+                                            <div class="form-group">
+                                                <el-switch v-model="form.enable_sidebar_favorites" @change="submit"></el-switch>
                                             </div>
                                         </div>
 
@@ -4212,6 +4226,7 @@ export default {
                 enable_public_docs: true,
                 enable_interactive_tours: false,
                 enable_guided_tours: false,
+                enable_sidebar_favorites: true,
             };
         },
         UpdateFormPurchase(e) {

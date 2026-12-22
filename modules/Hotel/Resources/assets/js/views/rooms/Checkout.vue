@@ -615,6 +615,14 @@
                                 Historial de Comprobantes ({{ invoicesHistoryCount }})
                             </el-button>
                             <el-button
+                                v-if="canMakePayment && document.document_type_id !== '80'"
+                                :disabled="loading || !canGenerateInvoice"
+                                icon="el-icon-view"
+                                @click="onPreviewInvoice"
+                            >
+                                Vista previa
+                            </el-button>
+                            <el-button
                                 v-if="canMakePayment"
                                 :disabled="loading || !canGenerateInvoice"
                                 :loading="loading"
@@ -656,6 +664,11 @@
                 </div>
             </template>
         </div>
+        <document-form-preview
+            :showDialog.sync="showDialogPreviewDocument"
+            :preview="previewDocumentPdf"
+        ></document-form-preview>
+
         <document-options
             :isContingency="false"
             :recordId="documentNewId"
@@ -1404,6 +1417,7 @@ moment.locale('es')
 
 console.log(moment.locales())
 import DocumentOptions from "@views/documents/partials/options.vue";
+import DocumentFormPreview from "@views/documents/partials/preview.vue";
 import SaleNoteOptions from "@views/sale_notes/partials/options.vue";
 import PersonForm from "@views/persons/form.vue";
 import {calculateRowItem} from "@helpers/functions";
@@ -1413,6 +1427,7 @@ import {mapActions, mapState} from "vuex/dist/vuex.mjs";
 export default {
     components: {
         DocumentOptions,
+        DocumentFormPreview,
         SaleNoteOptions,
         PersonForm,
     },
@@ -1698,6 +1713,7 @@ export default {
             all_document_types: [],
             resource_documents: "documents",
             showDialogDocumentOptions: false,
+            showDialogPreviewDocument: false,
             documentNewId: null,
             form_cash_document: {},
             showDialogSaleNoteOptions: false,
@@ -2773,16 +2789,9 @@ export default {
 
             this.document.items = result;
         },
-        async onGenerateInvoice() {
-            const docNames = { '01': 'una FACTURA', '03': 'una BOLETA', '80': 'una NOTA DE VENTA' };
-            const docName = docNames[this.document && this.document.document_type_id] || 'el comprobante';
-            if (!(await this.confirmAction(
-                `¿Está seguro de generar ${docName}?`,
-                'Generar comprobante',
-                'Sí, generar'
-            ))) {
-                return;
-            }
+        // Arma this.document tal como se envía (solo lo pendiente, pagos ajustados).
+        // Lo usan "Generar Comprobante" y "Vista previa". Devuelve null si no se puede.
+        async prepareDocumentForSend() {
             // Consolidar en una sola línea las noches de la misma habitación que
             // todavía no se han facturado (habitación base + extensiones hechas
             // de forma individual). Sin esto, cada noche/extensión sale como un
@@ -2797,12 +2806,14 @@ export default {
             const pendingItems = allItems.filter(it => !it._invoiced);
 
             if (pendingItems.length === 0) {
-                return this.$message.warning("No hay items pendientes por facturar.");
+                this.$message.warning("No hay items pendientes por facturar.");
+                return null;
             }
 
             const validate_payment_destination = this.validatePaymentDestination();
             if (validate_payment_destination.error_by_item > 0) {
-                return this.$message.error("El destino del pago es obligatorio");
+                this.$message.error("El destino del pago es obligatorio");
+                return null;
             }
 
             this.updateDataForSend();
@@ -2900,6 +2911,66 @@ export default {
             // S/10 + Yape S/2) el comprobante debe mostrar una sola línea con el
             // total (Yape S/12), no una fila por cada pago.
             this.document.payments = this.consolidatePaymentsByMethod(this.document.payments);
+
+            return {pendingItems, savedItems, savedPayments};
+        },
+        // Vista previa del PDF antes de emitir (Junior, 21/12). No guarda nada:
+        // al terminar se restaura el formulario tal como estaba.
+        async onPreviewInvoice() {
+            if (this.document.document_type_id === '80') {
+                return this.$message.info('La vista previa es para boleta o factura.');
+            }
+            this.showDialogPreviewDocument = true;
+        },
+        async previewDocumentPdf(format) {
+            const snapshot = _.cloneDeep(this.document);
+            const resource = this.resource_documents;
+            let url = null;
+            this.loading = true;
+            try {
+                const prepared = await this.prepareDocumentForSend();
+                if (!prepared) return null;
+                const payload = _.cloneDeep(this.document);
+                payload.actions = Object.assign({}, payload.actions || {}, {format_pdf: format});
+                const response = await this.$http.post('/documents/preview', payload, {responseType: 'blob'});
+                if (response.data && response.data.type && response.data.type.indexOf('pdf') === -1) {
+                    const text = await response.data.text();
+                    let msg = 'No se pudo generar la vista previa';
+                    try { msg = JSON.parse(text).message || msg; } catch (e) { /* no es JSON */ }
+                    this.$message.error(msg);
+                    return null;
+                }
+                url = URL.createObjectURL(new Blob([response.data], {type: 'application/pdf'}));
+            } catch (error) {
+                let msg = 'No se pudo generar la vista previa';
+                try {
+                    if (error.response && error.response.data && error.response.data.text) {
+                        const j = JSON.parse(await error.response.data.text());
+                        msg = j.message || msg;
+                    }
+                } catch (e) { /* sin detalle */ }
+                this.$message.error(msg);
+            } finally {
+                this.document = snapshot;
+                this.resource_documents = resource;
+                await this.onCalculateTotals();
+                this.loading = false;
+            }
+            return url;
+        },
+        async onGenerateInvoice() {
+            const docNames = { '01': 'una FACTURA', '03': 'una BOLETA', '80': 'una NOTA DE VENTA' };
+            const docName = docNames[this.document && this.document.document_type_id] || 'el comprobante';
+            if (!(await this.confirmAction(
+                `¿Está seguro de generar ${docName}?`,
+                'Generar comprobante',
+                'Sí, generar'
+            ))) {
+                return;
+            }
+            const prepared = await this.prepareDocumentForSend();
+            if (!prepared) return;
+            const {pendingItems, savedItems, savedPayments} = prepared;
 
             this.loading = true;
             try {
@@ -4520,8 +4591,15 @@ export default {
             // Si solo se facturan las últimas noches (p. ej. una extensión), las fechas son esas
             let start = (type === 'hour' || type === 'month' || qty >= total || !rent.output_date)
                 ? moment(rent.input_date) : end.clone().subtract(qty, 'days');
+            // Ingreso de madrugada (00:00 a 04:59): la salida es ese mismo día y la
+            // noche es la del día anterior → entra el 22 a las 00:40 = "21/12 al 22/12"
+            // (Junior, 22/12). Se cuenta hacia atrás desde la salida.
+            if (type !== 'hour' && type !== 'month' && qty >= total && rent.output_date) {
+                const back = end.clone().subtract(total, 'days');
+                if (back.isBefore(start, 'day')) start = back;
+            }
             const fmt = d => d.isValid() ? d.format('DD/MM/YYYY') : '';
-            const sameDay = qty == 1 || type === 'hour' || fmt(start) === fmt(end);
+            const sameDay = type === 'hour' || fmt(start) === fmt(end);
             const dates = sameDay ? fmt(start) : `${fmt(start)} al ${fmt(end)}`;
             const room = rent.room || {};
             const guest = this.guestNameAndDni();
