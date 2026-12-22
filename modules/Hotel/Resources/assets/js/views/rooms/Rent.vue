@@ -521,7 +521,7 @@
                                     <el-checkbox v-model="isMomentary" border size="small" @change="onMomentaryChange">
                                         Momentáneo ({{ momentaryHours }} {{ momentaryHours === 1 ? 'hora' : 'horas' }})
                                     </el-checkbox>
-                                    <small v-if="isMomentary" class="text-muted ms-2">La salida es a las {{ momentaryHours }} h del ingreso. Escriba el precio en "Precio Personalizado".</small>
+                                    <small v-if="isMomentary" class="text-muted ms-2">La salida es a las {{ momentaryHours }} h del ingreso. Se cobra el "Precio" elegido por las {{ momentaryHours }} horas.</small>
                                 </div>
                                 <div class="col-12 col-md-4 form-group">
                                     <label class="control-label m-0">Tipo de Renta</label>
@@ -1099,6 +1099,9 @@ export default {
                 return rentalPrice;
             }
             const rate = parseFloat(this.form.rate_price) || 0;
+            // Por horas (y momentáneo) el precio elegido es por todo el bloque de horas, no por
+            // hora: 3 horas a 40 = 40 (Junior, 22/12).
+            if (this.form.rental_period_type === 'hour') return rate;
             const duration = parseFloat(this.form.duration) || 0;
             return rate * duration;
         },
@@ -1845,8 +1848,8 @@ export default {
             });
         },
         async onSubmit() {
-            if (this.isMomentary && !(parseFloat(this.form.rental_price) > 0)) {
-                this.$message.warning('Momentáneo: escriba el precio en "Precio Personalizado".');
+            if (this.isMomentary && !(this.liveTotal > 0)) {
+                this.$message.warning('Momentáneo: elija el precio.');
                 return;
             }
             try {
@@ -1885,7 +1888,11 @@ export default {
                 payload.charges = [];
                 payload.attributes = [];
                 payload.item_unit_types = item.item_unit_types;
-                payload.unit_price_value = this.form.rate_price;
+                // Por horas el total es el bloque completo: el precio por hora del item sale de
+                // dividirlo (en el comprobante se consolida en 1 x total).
+                payload.unit_price_value = this.form.rental_period_type === 'hour'
+                    ? _.round(this.liveTotal / (parseFloat(this.form.duration) || 1), 6)
+                    : this.form.rate_price;
                 payload.has_igv = item.has_igv;
                 payload.has_plastic_bag_taxes = item.has_plastic_bag_taxes;
 
@@ -1991,7 +1998,12 @@ export default {
         recomputeTotal() {
             this.applyRateRules();
             // Si hay un precio de renta personalizado, usarlo en lugar del cálculo estándar
-            if (this.form.rental_price) {
+            if (this.form.rental_period_type === 'hour') {
+                // Por horas: el total es el precio elegido (o el personalizado), sin dividirlo
+                // entre las horas ni tocar el campo Precio. El precio unitario del item se arma
+                // al guardar (hourUnitPrice).
+                this.form.total_to_pay = this.liveTotal;
+            } else if (this.form.rental_price) {
                 this.form.total_to_pay = parseFloat(this.form.rental_price);
                 // Actualizar rate_price para reflejar el precio unitario correcto
                 // Esto evita que el sistema siga usando el precio estándar en otros cálculos
@@ -2011,7 +2023,7 @@ export default {
                 this.form.rental_period_type = 'hour';
                 this.form.duration = this.momentaryHours;
                 this.form.rental_price = null;
-                this.$message({message: `Momentáneo: ${this.momentaryHours} h. Escriba el precio.`, type: 'info'});
+                this.$message({message: `Momentáneo: ${this.momentaryHours} h por el precio elegido.`, type: 'info'});
             } else {
                 this.form.rental_period_type = '';
                 this.form.duration = 1;
