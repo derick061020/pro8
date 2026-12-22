@@ -20,7 +20,7 @@ use Modules\Sale\Services\PointSystemService;
  *  - Se acumulan UNA vez, al dar salida, por el total de la estadía (habitación, extensiones y
  *    consumos). Las boletas/facturas/NV del hotel no acumulan por su cuenta
  *    (PointSystemService::isHotelSale), así no se duplican al pasar una NV a factura.
- *  - Se canjean en el checkout: el descuento baja el precio de la habitación (todavía sin
+ *  - Se canjean al registrar el ingreso (Rent.vue) o en el checkout: el descuento baja el precio de la habitación (todavía sin
  *    facturar), así la deuda, el comprobante y los reportes salen con el monto ya descontado.
  */
 class HotelPoints
@@ -84,6 +84,43 @@ class HotelPoints
             // lo que ganaría con el total actual (se registra al dar salida)
             'points_to_earn'   => PointSystemService::earnedPoints($total, PointSystemService::configurationSnapshot($configuration)),
             'finalized'        => $rent->status === 'FINALIZADO',
+            // item de habitación al que se le aplicó el canje y su precio antes del descuento:
+            // el checkout lo muestra en la boleta/factura como "Descuento por puntos"
+            'discount_item_id' => (float) $rent->points_redeemed > 0 ? self::discountedItemId($rent) : null,
+        ];
+    }
+
+    /** Id del item HAB que recibió el descuento del canje vigente. */
+    public static function discountedItemId(HotelRent $rent): ?int
+    {
+        $change = HotelRentChange::where('hotel_rent_id', $rent->id)->where('change_type', 'POINTS')->latest('id')->first();
+        $id = $change ? data_get($change->new_values, 'hotel_rent_item_id') : null;
+
+        return $id ? (int) $id : null;
+    }
+
+    /**
+     * Puntos de un cliente para el registro de ingreso (todavía no hay estadía): saldo y reglas
+     * del canje, para mostrarlos y calcular el descuento antes de guardar.
+     */
+    public static function customerInfo($customerId): array
+    {
+        $configuration = self::configuration();
+        if (!self::enabled($configuration)) {
+            return ['enabled' => false];
+        }
+
+        $customer = $customerId ? Person::find($customerId) : null;
+        $identified = $customer && !$customer->isVariousClients();
+
+        return [
+            'enabled'     => true,
+            'identified'  => $identified,
+            'balance'     => $identified ? (float) $customer->accumulated_points : 0,
+            'point_value' => PointSystemService::pointValue($configuration),
+            'redemption'  => PointSystemService::isRedemptionEnabled($configuration),
+            'minimum'     => (float) $configuration->points_discount_minimum,
+            'max_percent' => (float) $configuration->points_discount_max_percent,
         ];
     }
 

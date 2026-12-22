@@ -57,6 +57,10 @@ class HotelSettingsController extends Controller
         'wa_welcome'              => false,
         'wifi_user'               => '',
         'wifi_password'           => '',
+        // WiFi de cada sucursal {establishment_id: {user, password}}; lo vacío usa el general (Junior, 22/12)
+        'wifi_by_establishment'   => [],
+        // Cochera compartida: ids de las sucursales que la usan ([] = todas). Se guarda desde Cochera.
+        'parking_shared_establishments' => [],
         'wa_welcome_message'      => "Bienvenido(a) a {empresa}, Sr(a). {cliente_completo} 🙌\n\n📶 *WiFi*\nUsuario: {wifi_usuario}\nClave: {wifi_clave}\n\n🕚 La salida de la habitación {habitacion} es el {fecha_salida} a las {hora_salida}.\n\nGracias por su preferencia.",
         // Agradecimiento al dar salida (con los puntos del cliente)
         'wa_goodbye'              => false,
@@ -91,7 +95,11 @@ class HotelSettingsController extends Controller
                 $data['wa_occupied_phones'] = trim($data['wa_occupied_phones']) !== '' ? ['0' => $data['wa_occupied_phones']] : [];
             }
 
-            return array_merge(self::DEFAULTS, array_intersect_key($data, self::DEFAULTS));
+            $data = array_merge(self::DEFAULTS, array_intersect_key($data, self::DEFAULTS));
+            $data['wifi_by_establishment'] = is_array($data['wifi_by_establishment']) ? $data['wifi_by_establishment'] : [];
+            $data['parking_shared_establishments'] = array_values(array_unique(array_filter(array_map('intval', (array) $data['parking_shared_establishments']))));
+
+            return $data;
         } catch (\Throwable $e) {
             return self::DEFAULTS;
         }
@@ -105,10 +113,50 @@ class HotelSettingsController extends Controller
         return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ? $t : '12:00';
     }
 
+    /** Usuario y clave del WiFi de una sucursal; lo que la sucursal no tenga sale del WiFi general. */
+    public static function wifiFor($establishmentId, ?array $settings = null): array
+    {
+        $settings = $settings ?: self::current();
+        $own = ((array) ($settings['wifi_by_establishment'] ?? []))[(string) $establishmentId] ?? [];
+        $own = (array) $own;
+        $user = trim((string) ($own['user'] ?? ''));
+        $password = trim((string) ($own['password'] ?? ''));
+
+        return [
+            'user'     => $user !== '' ? $user : (string) ($settings['wifi_user'] ?? ''),
+            'password' => $password !== '' ? $password : (string) ($settings['wifi_password'] ?? ''),
+        ];
+    }
+
+    /**
+     * Cambia solo algunas claves de hotel_settings sin tocar las demás (p. ej. desde la
+     * Cochera). Se decodifica como objetos para que los mapas {sucursal: ...} no se
+     * vuelvan listas al guardar.
+     */
+    public static function saveKeys(array $values): bool
+    {
+        if (!Schema::connection('tenant')->hasColumn('configurations', 'hotel_settings')) {
+            return false;
+        }
+        $raw = DB::connection('tenant')->table('configurations')->value('hotel_settings');
+        $settings = $raw ? json_decode($raw) : null;
+        if (!is_object($settings)) {
+            $settings = new \stdClass();
+        }
+        foreach ($values as $key => $value) {
+            $settings->{$key} = $value;
+        }
+        DB::connection('tenant')->table('configurations')->update([
+            'hotel_settings' => json_encode($settings, JSON_UNESCAPED_UNICODE),
+        ]);
+
+        return true;
+    }
+
     public function record()
     {
         $settings = self::current();
-        foreach (['wa_cleaning_phones', 'wa_cleaning_groups', 'wa_occupied_phones'] as $map) {
+        foreach (['wa_cleaning_phones', 'wa_cleaning_groups', 'wa_occupied_phones', 'wifi_by_establishment'] as $map) {
             $settings[$map] = (object) (array) ($settings[$map] ?? []);
         }
 
@@ -162,6 +210,9 @@ class HotelSettingsController extends Controller
             'wa_welcome'              => 'boolean',
             'wifi_user'               => 'nullable|string|max:100',
             'wifi_password'           => 'nullable|string|max:100',
+            'wifi_by_establishment'   => 'nullable|array',
+            'wifi_by_establishment.*.user'     => 'nullable|string|max:100',
+            'wifi_by_establishment.*.password' => 'nullable|string|max:100',
             'wa_welcome_message'      => 'nullable|string|max:1000',
             'wa_goodbye'              => 'boolean',
             'wa_goodbye_message'      => 'nullable|string|max:1000',
@@ -202,6 +253,22 @@ class HotelSettingsController extends Controller
                 }
             }
         }
+        // WiFi por sucursal: si no viene (pantalla vieja) se conserva el guardado
+        if (!array_key_exists('wifi_by_establishment', $data) || $data['wifi_by_establishment'] === null) {
+            $data['wifi_by_establishment'] = $current['wifi_by_establishment'];
+        }
+        $wifi = [];
+        foreach ((array) $data['wifi_by_establishment'] as $establishmentId => $row) {
+            $row = (array) $row;
+            $user = trim((string) ($row['user'] ?? ''));
+            $password = trim((string) ($row['password'] ?? ''));
+            if ((int) $establishmentId > 0 && ($user !== '' || $password !== '')) {
+                $wifi[(string) (int) $establishmentId] = ['user' => $user, 'password' => $password];
+            }
+        }
+        $data['wifi_by_establishment'] = $wifi;
+        // Se configura desde la Cochera: aquí siempre se conserva lo guardado
+        $data['parking_shared_establishments'] = $current['parking_shared_establishments'];
         $data['wifi_user'] = trim((string) ($data['wifi_user'] ?? ''));
         $data['wifi_password'] = trim((string) ($data['wifi_password'] ?? ''));
         $data['invoice_descriptions'] = array_values(array_filter(array_map(function ($t) {
@@ -215,7 +282,7 @@ class HotelSettingsController extends Controller
         $settings = array_merge(self::DEFAULTS, $data);
         // Mapas {sucursal: números}: con solo la clave "0" (dueño) PHP los guardaba como
         // lista ["..."] y la pantalla no los reconocía al volver a abrir (Junior, 19/12).
-        foreach (['wa_cleaning_phones', 'wa_cleaning_groups', 'wa_occupied_phones'] as $map) {
+        foreach (['wa_cleaning_phones', 'wa_cleaning_groups', 'wa_occupied_phones', 'wifi_by_establishment'] as $map) {
             $settings[$map] = (object) (array) ($settings[$map] ?? []);
         }
         DB::connection('tenant')->table('configurations')->update([

@@ -397,6 +397,23 @@ class HotelRentController extends Controller
 			$item->hotel_rent_order_id = $order ? $order->id : null;
 			$item->save();
 
+			// Canje de puntos al registrar el ingreso (Junior, 22/12): baja el precio de la
+			// habitación antes de registrar el pago, así lo cobrado ya va con el descuento.
+			// Si el canje no procede la estadía igual queda registrada y se avisa.
+			$pointsWarning = null;
+			$pointsToRedeem = (int) $request->input('points_redeem', 0);
+			if ($pointsToRedeem > 0 && !$rent->is_reserve) {
+				try {
+					DB::connection('tenant')->transaction(function () use ($rent, $pointsToRedeem) {
+						\Modules\Hotel\Services\HotelPoints::redeem(HotelRent::lockForUpdate()->find($rent->id), (float) $pointsToRedeem);
+					});
+					$item->refresh();
+					$product = json_decode(json_encode($item->item), true) ?: $product;
+				} catch (\Throwable $e) {
+					$pointsWarning = 'No se canjearon los puntos: ' . $e->getMessage();
+				}
+			}
+
 			// Check-in de una reserva con adelanto: trasladar los pagos (adelantos)
 			// que ya estaban registrados en la reserva original al nuevo item ANTES
 			// de registrar el pago, para que cuenten como abonado y no se dupliquen
@@ -495,6 +512,7 @@ class HotelRentController extends Controller
 					'message' => 'Habitación rentada como pagada correctamente.',
 					'redirect' => '/hotels/reception',
 					'rent_id' => $rent->id,
+					'points_warning' => $pointsWarning,
 				], 200);
 			}
 
@@ -504,6 +522,7 @@ class HotelRentController extends Controller
 				'success' => true,
 				'message' => 'Habitación rentada de forma correcta.',
 				'rent_id' => $rent->id,
+				'points_warning' => $pointsWarning,
 			], 200);
 		} catch (\Throwable $th) {
 			DB::connection('tenant')->rollBack();
@@ -513,6 +532,12 @@ class HotelRentController extends Controller
 				'message' => 'No se puede procesar su transacción. Detalles: ' . $th->getMessage(),
 			], 500);
 		}
+	}
+
+	/** Puntos del cliente elegido en el registro de ingreso. */
+	public function customerPoints($customerId)
+	{
+		return ['success' => true, 'points' => \Modules\Hotel\Services\HotelPoints::customerInfo($customerId)];
 	}
 
 	private function getOrderNumberHotelRent($establishment_id)

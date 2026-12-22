@@ -527,6 +527,24 @@
                                 </div>
                             </div>
 
+                            <div class="col-md-12">
+                                <div :class="{ 'has-danger': errors.rest_days }" class="form-group">
+                                    <label class="control-label d-block">
+                                        Días de descanso
+                                        <el-tooltip class="item"
+                                                    content="Esos días no se le envía el aviso de limpieza por WhatsApp (se compara con su N° Celular personal o corporativo)."
+                                                    effect="dark"
+                                                    placement="top">
+                                            <i class="fa fa-info-circle"></i>
+                                        </el-tooltip>
+                                    </label>
+                                    <el-checkbox-group v-model="form.rest_days">
+                                        <el-checkbox v-for="day in rest_day_options" :key="day.id" :label="day.id">{{ day.name }}</el-checkbox>
+                                    </el-checkbox-group>
+                                    <small v-if="errors.rest_days" class="form-control-feedback" v-text="errors.rest_days[0]"></small>
+                                </div>
+                            </div>
+
                             <div class="col-md-6">
                                 <div :class="{ 'has-danger': errors.position }" class="form-group">
                                     <label class="control-label">Cargo</label>
@@ -698,6 +716,10 @@ export default {
     data() {
         return {
             headers: headers_token,
+            rest_day_options: [
+                {id: 1, name: 'Lunes'}, {id: 2, name: 'Martes'}, {id: 3, name: 'Miércoles'},
+                {id: 4, name: 'Jueves'}, {id: 5, name: 'Viernes'}, {id: 6, name: 'Sábado'}, {id: 7, name: 'Domingo'},
+            ],
             defaultProps: {
                 children: "childrens",
                 label: "description",
@@ -960,6 +982,7 @@ export default {
                 corporate_email: null,
                 personal_cell_phone: null,
                 bot_enabled: false,
+                rest_days: [],
                 corporate_cell_phone: null,
                 date_of_birth: null,
                 contract_date: null,
@@ -1072,6 +1095,8 @@ export default {
                         // Normalizar bot_enabled (puede venir 1/0/null del backend
                         // y el-switch necesita boolean estricto para reflejar bien).
                         this.form.bot_enabled = !!response.data.data.bot_enabled;
+                        // días de descanso: siempre un arreglo de números (1 = lunes … 7 = domingo)
+                        this.$set(this.form, 'rest_days', (response.data.data.rest_days || []).map(Number));
                         // por si el registro no trae los permisos de la app
                         if (!this.form.app_modules) this.form.app_modules = _.cloneDeep(this.app_modules_default);
 

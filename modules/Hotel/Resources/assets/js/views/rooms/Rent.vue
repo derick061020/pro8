@@ -569,6 +569,34 @@
                                             <b>Saldo a cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
                                         </small>
                                     </div>
+                                    <div v-if="pointsDiscount > 0" class="mt-1">
+                                        <small class="text-success d-block">
+                                            Canje de {{ pointsRedeem }} puntos: - S/ {{ pointsDiscount.toFixed(2) }}
+                                        </small>
+                                        <small class="d-block">
+                                            <b>A cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="col-12 form-group mb-2" v-if="showPointsPanel">
+                                    <div class="rent-points-box">
+                                        <div>
+                                            <i class="el-icon-star-on"></i>
+                                            El cliente tiene <b>{{ fmtPoints(customerPoints.balance) }} puntos</b>
+                                            <span class="text-muted">(valen S/ {{ (customerPoints.balance * customerPoints.point_value).toFixed(2) }})</span>
+                                        </div>
+                                        <div v-if="customerPoints.redemption && maxRedeemPoints >= Math.max(1, customerPoints.minimum)" class="d-flex flex-wrap align-items-center mt-1" style="gap: 8px">
+                                            <span class="small">Canjear</span>
+                                            <el-input-number v-model="pointsRedeem" size="small" :min="0" :max="maxRedeemPoints" :step="1" :precision="0" controls-position="right" style="width: 130px"></el-input-number>
+                                            <span class="small">puntos = <b>S/ {{ pointsDiscount.toFixed(2) }}</b> de descuento</span>
+                                            <small class="text-muted w-100">
+                                                Se descuenta del precio de la habitación y sale como "Descuento por puntos" en la boleta o factura.
+                                                <template v-if="customerPoints.minimum > 1">Mínimo {{ customerPoints.minimum }} puntos.</template>
+                                                <template v-if="customerPoints.max_percent > 0 && customerPoints.max_percent < 100">Tope: {{ customerPoints.max_percent }}% de la estadía.</template>
+                                            </small>
+                                        </div>
+                                        <small v-else-if="customerPoints.redemption" class="text-muted d-block">Necesita al menos {{ Math.max(1, customerPoints.minimum) }} puntos para canjear.</small>
+                                    </div>
                                 </div>
 
                                 <div>
@@ -932,6 +960,9 @@ export default {
             _skipDurationSync: false,
             _skipOutputSync: false,
             advancePaidFromReservation: 0, // Adelanto ya abonado en la reserva (check-in)
+            // Puntos del cliente para canjear al registrar el ingreso (Junior, 22/12)
+            customerPoints: {enabled: false},
+            pointsRedeem: 0,
             loading: false,
             submitted: false,
             submittedMessage: '',
@@ -1063,7 +1094,34 @@ export default {
         {
             const total = this.liveTotal;
             const advance = parseFloat(this.advancePaidFromReservation) || 0;
-            return Math.max(0, total - advance);
+            return Math.max(0, _.round(total - advance - this.pointsDiscount, 2));
+        },
+        // Panel de puntos: solo en un ingreso nuevo (no reservas ni edición) con cliente identificado.
+        showPointsPanel()
+        {
+            const p = this.customerPoints || {};
+            return !!(p.enabled && p.identified && p.balance > 0 && this.form.customer_id
+                && !this.isEditMode && !this.form.is_reservation && !this.form.is_checkin_from_reservation
+                && Number(this.rate_unit_value) > 0);
+        },
+        // Máximo canjeable: saldo del cliente, tope % de la estadía y nunca el 100% del precio.
+        maxRedeemPoints()
+        {
+            const p = this.customerPoints || {};
+            const value = Number(p.point_value) || 0;
+            if (!p.enabled || !p.redemption || value <= 0) return 0;
+            let maxAmount = Math.max(0, this.liveTotal - 0.01);
+            const pct = Number(p.max_percent) || 0;
+            if (pct > 0 && pct < 100) maxAmount = Math.min(maxAmount, this.liveTotal * pct / 100);
+            return Math.max(0, Math.min(Math.floor(Number(p.balance) || 0), Math.floor(_.round(maxAmount / value, 6))));
+        },
+        pointsDiscount()
+        {
+            if (!this.showPointsPanel) return 0;
+            const points = Math.min(parseInt(this.pointsRedeem, 10) || 0, this.maxRedeemPoints);
+            const min = Math.max(1, Number(this.customerPoints.minimum) || 0);
+            if (points < min) return 0;
+            return _.round(points * Number(this.customerPoints.point_value), 2);
         },
         ...mapState([
             'config',
@@ -1227,8 +1285,32 @@ export default {
             },
             immediate: true,
         },
+        'form.customer_id': function (id) {
+            this.pointsRedeem = 0;
+            this.loadCustomerPoints(id);
+        },
+        pointsDiscount: function () {
+            this.setTotalPayment();
+        },
     },
     methods: {
+        async loadCustomerPoints(id) {
+            this.customerPoints = {enabled: false};
+            if (!id) return;
+            try {
+                const {data} = await this.$http.get(`/hotels/reception/points/customer/${id}`);
+                // si mientras tanto cambiaron de cliente, no pisar
+                if (this.form.customer_id === id && data && data.success) {
+                    this.customerPoints = data.points || {enabled: false};
+                }
+            } catch (e) {
+                this.customerPoints = {enabled: false};
+            }
+        },
+        fmtPoints(value) {
+            const n = Number(value) || 0;
+            return Number.isInteger(n) ? n : n.toFixed(2);
+        },
         /**
          * El desplegable de clientes muestra `description`. El cliente guardado en
          * la reserva sólo trae name/number, así que sin esto se veía el id ("456")
@@ -1826,6 +1908,7 @@ export default {
                 }
 
                 this.form.product.quantity = this.form.duration;
+                this.form.points_redeem = this.pointsDiscount > 0 ? (parseInt(this.pointsRedeem, 10) || 0) : 0;
                 const response_reception = await this.$http.post(`/hotels/reception/${this.room.id}/rent/store`, this.form);
 
                 // El backend puede responder 200 con success=false (p. ej. solapamiento detectado).
@@ -1842,6 +1925,9 @@ export default {
                     message: response_reception.data.message || 'Registro guardado correctamente.',
                     type: 'success',
                 });
+                if (response_reception.data.points_warning) {
+                    this.$message({message: response_reception.data.points_warning, type: 'warning', duration: 8000});
+                }
                 this.submitted = true;
                 this.submittedMessage = response_reception.data.message || '';
 
@@ -2534,6 +2620,14 @@ export default {
 </script>
 
 <style>
+.rent-points-box {
+    border: 1px dashed #e6a23c;
+    background: #fdf6ec;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+.rent-points-box .el-icon-star-on { color: #e6a23c; }
 /* Reservar siempre el espacio del label de tarifa para evitar salto visual
    (CHECKIN #1: al seleccionar tarifa "se baja y ocupa más espacio"). */
 .rate-display {

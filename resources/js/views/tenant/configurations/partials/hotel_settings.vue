@@ -39,16 +39,32 @@
                 <el-switch v-model="form.wa_welcome" :disabled="!isAdmin" active-text="Mensaje de bienvenida al registrar el ingreso (WiFi y hora de salida)"></el-switch>
                 <div class="row mt-2" v-if="form.wa_welcome">
                     <div class="col-md-3 mb-2">
-                        <label class="small">Usuario del WiFi</label>
+                        <label class="small">Usuario del WiFi{{ establishments.length > 1 ? ' (general)' : '' }}</label>
                         <el-input v-model="form.wifi_user" maxlength="100" :disabled="!isAdmin"></el-input>
                     </div>
                     <div class="col-md-3 mb-2">
-                        <label class="small">Clave del WiFi</label>
+                        <label class="small">Clave del WiFi{{ establishments.length > 1 ? ' (general)' : '' }}</label>
                         <el-input v-model="form.wifi_password" maxlength="100" :disabled="!isAdmin"></el-input>
                     </div>
                     <div class="col-md-6 mb-2">
                         <small class="text-muted d-block mt-md-4">Si cambia la clave del WiFi, cámbiela solo aquí: el mensaje la toma sola.</small>
                     </div>
+                    <!-- WiFi de cada sucursal: al huésped le llega el de la sucursal de su habitación -->
+                    <template v-if="establishments.length > 1">
+                        <div class="col-12 mb-1">
+                            <small class="text-muted">WiFi de cada sucursal: al huésped le llega el de la sucursal de su habitación. Lo que deje vacío usa el WiFi general.</small>
+                        </div>
+                        <template v-for="e in establishments">
+                            <div class="col-md-3 mb-2" :key="'wu' + e.id">
+                                <label class="small">Usuario WiFi — {{ e.description }}</label>
+                                <el-input v-model="form.wifi_by_establishment[e.id].user" maxlength="100" :placeholder="form.wifi_user || 'Usa el general'" :disabled="!isAdmin"></el-input>
+                            </div>
+                            <div class="col-md-3 mb-2" :key="'wp' + e.id">
+                                <label class="small">Clave WiFi — {{ e.description }}</label>
+                                <el-input v-model="form.wifi_by_establishment[e.id].password" maxlength="100" :placeholder="form.wifi_password || 'Usa la general'" :disabled="!isAdmin"></el-input>
+                            </div>
+                        </template>
+                    </template>
                     <div class="col-12 mb-2">
                         <label class="small">Mensaje</label>
                         <el-input v-model="form.wa_welcome_message" type="textarea" :rows="6" maxlength="1000" :disabled="!isAdmin"></el-input>
@@ -202,7 +218,7 @@ export default {
             isAdmin: false,
             hasColumn: true,
             establishments: [],
-            form: {wa_cleaning_phones: {}, wa_cleaning_groups: {}},
+            form: {wa_cleaning_phones: {}, wa_cleaning_groups: {}, wifi_by_establishment: {}},
             groups: [],
             loadingGroups: false,
             groupsError: '',
@@ -236,6 +252,13 @@ export default {
                 if (occ[e.id] === undefined) occ[e.id] = ''
             })
             settings.wa_occupied_phones = occ
+            // WiFi por sucursal: {id: {user, password}} con una fila para cada sucursal
+            const wifi = Array.isArray(settings.wifi_by_establishment) || !settings.wifi_by_establishment ? {} : {...settings.wifi_by_establishment}
+            data.establishments.forEach(e => {
+                const row = wifi[e.id] || {}
+                wifi[e.id] = {user: row.user || '', password: row.password || ''}
+            })
+            settings.wifi_by_establishment = wifi
             settings.invoice_descriptions = Array.isArray(settings.invoice_descriptions) ? [...settings.invoice_descriptions] : []
             this.form = settings
             this.establishments = data.establishments

@@ -135,6 +135,7 @@ use Illuminate\Support\Facades\Route;
             Route::get('/{id}/rent/checkout', 'HotelRentController@showFormChekout');
             Route::get('/{id}/rent/checkout-data', 'HotelRentController@getCheckoutData');
             Route::post('/{id}/rent/finalized', 'HotelRentController@finalizeRent');
+            Route::get('/points/customer/{customerId}', 'HotelRentController@customerPoints');
             Route::get('/{id}/rent/points', 'HotelParkingController@points');
             Route::post('/{id}/rent/points/redeem', 'HotelParkingController@redeem');
             Route::post('/{id}/rent/points/undo', 'HotelParkingController@undoRedeem');

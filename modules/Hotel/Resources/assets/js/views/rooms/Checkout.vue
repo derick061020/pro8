@@ -615,7 +615,7 @@
                                 Historial de Comprobantes ({{ invoicesHistoryCount }})
                             </el-button>
                             <el-button
-                                v-if="canMakePayment && document.document_type_id !== '80'"
+                                v-if="canMakePayment"
                                 :disabled="loading || !canGenerateInvoice"
                                 icon="el-icon-view"
                                 @click="onPreviewInvoice"
@@ -2917,9 +2917,6 @@ export default {
         // Vista previa del PDF antes de emitir (Junior, 21/12). No guarda nada:
         // al terminar se restaura el formulario tal como estaba.
         async onPreviewInvoice() {
-            if (this.document.document_type_id === '80') {
-                return this.$message.info('La vista previa es para boleta o factura.');
-            }
             this.showDialogPreviewDocument = true;
         },
         async previewDocumentPdf(format) {
@@ -2932,7 +2929,9 @@ export default {
                 if (!prepared) return null;
                 const payload = _.cloneDeep(this.document);
                 payload.actions = Object.assign({}, payload.actions || {}, {format_pdf: format});
-                const response = await this.$http.post('/documents/preview', payload, {responseType: 'blob'});
+                // nota de venta: su propia vista previa (sin guardar)
+                const previewUrl = this.document.document_type_id === '80' ? '/sale-notes/preview' : '/documents/preview';
+                const response = await this.$http.post(previewUrl, payload, {responseType: 'blob'});
                 if (response.data && response.data.type && response.data.type.indexOf('pdf') === -1) {
                     const text = await response.data.text();
                     let msg = 'No se pudo generar la vista previa';
@@ -3185,6 +3184,17 @@ export default {
                 this.showDialogDocumentOptions = true;
             }
         },
+        // Descuento por puntos de la estadía que cae en esta fila (si el item canjeado está en ella y
+        // todavía no se facturó). Sin canje o con la habitación ya facturada: 0.
+        roomPointsDiscountFor(row) {
+            const info = this.pointsInfo || {};
+            const amount = Number(info.points_discount) || 0;
+            if (!info.enabled || amount <= 0 || !info.discount_item_id || row._invoiced) return 0;
+            const ids = Array.isArray(row._rent_item_ids) && row._rent_item_ids.length
+                ? row._rent_item_ids
+                : [row._rent_item_id].filter(Boolean);
+            return ids.map(Number).includes(Number(info.discount_item_id)) ? amount : 0;
+        },
         onUpdateItemsWithExtras() {
             this.document.items = this.document.items.map((it) => {
                 if (it.item_id === this.room.item_id) {
@@ -3209,7 +3219,30 @@ export default {
                     // lo lee de it.item.name_product_pdf, no del externo.
                     it.item.name_product_pdf = name;
                     it.quantity = 1;
-                    const newTotal = parseFloat(it.total) + parseFloat(this.arrears);
+                    let newTotal = parseFloat(it.total) + parseFloat(this.arrears);
+                    // Canje de puntos (Junior, 22/12): el item ya viene con el precio rebajado; en
+                    // la boleta/factura sale el precio original y la línea "Descuento por puntos"
+                    // (descuento 00, como en Comprobantes). No lleva from_points: los puntos ya se
+                    // descontaron al canjear en la estadía y no deben descontarse otra vez.
+                    it.discounts = (it.discounts || []).filter(d => !d.hotel_points);
+                    const pointsDiscount = this.roomPointsDiscountFor(it);
+                    if (pointsDiscount > 0) {
+                        newTotal = _.round(newTotal + pointsDiscount, 2);
+                        const net = it.affectation_igv_type_id === '10' ? pointsDiscount / (1 + this.percentage_igv) : pointsDiscount;
+                        it.discounts.push({
+                            discount_type_id: '00',
+                            discount_type: {id: '00', base: true, active: true, description: 'Descuentos que afectan la base imponible del IGV/IVAP'},
+                            description: 'Descuento por puntos',
+                            percentage: 0,
+                            factor: 0,
+                            amount: _.round(net, 2),
+                            amount_without_rounded: net,
+                            base: 0,
+                            is_amount: true,
+                            use_input_amount: true,
+                            hotel_points: true,
+                        });
+                    }
                     it.input_unit_price_value = parseFloat(newTotal);
                     it.item.unit_price = parseFloat(newTotal);
                     it.unit_value = parseFloat(newTotal);

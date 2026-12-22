@@ -241,6 +241,15 @@ class UserController extends Controller
             $user->bot_enabled = (bool) $request->bot_enabled;
         }
 
+        // Días de descanso (1 = lunes … 7 = domingo): ese día no le llega el aviso de limpieza
+        if ($this->usersTableHasRestDays() && $request->has('rest_days')) {
+            $days = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('rest_days', [])), function ($d) {
+                return $d >= 1 && $d <= 7;
+            })));
+            sort($days);
+            $user->rest_days = $days;
+        }
+
         $user->corporate_cell_phone = $request->corporate_cell_phone;
         $user->date_of_birth = $request->date_of_birth;
         $user->contract_date = $request->contract_date;
@@ -259,6 +268,21 @@ class UserController extends Controller
      *
      * @return bool
      */
+    private function usersTableHasRestDays()
+    {
+        static $has = null;
+
+        if ($has === null) {
+            try {
+                $has = \Illuminate\Support\Facades\Schema::connection('tenant')->hasColumn('users', 'rest_days');
+            } catch (Exception $e) {
+                $has = false;
+            }
+        }
+
+        return $has;
+    }
+
     private function usersTableHasBotEnabled()
     {
         static $has = null;

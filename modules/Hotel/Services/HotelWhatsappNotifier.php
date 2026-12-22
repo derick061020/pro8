@@ -347,9 +347,11 @@ class HotelWhatsappNotifier
                 return;
             }
             $rent = HotelRent::with('room')->find($rent->id) ?: $rent;
+            // WiFi de la sucursal de la habitación (si no tiene, el WiFi general)
+            $wifi = HotelSettingsController::wifiFor(optional($rent->room)->establishment_id ?: $rent->establishment_id, $this->settings);
             $this->sendToCustomer($rent, 'welcome', (string) $this->settings['wa_welcome_message'], [
-                '{wifi_usuario}' => (string) ($this->settings['wifi_user'] ?? ''),
-                '{wifi_clave}'   => (string) ($this->settings['wifi_password'] ?? ''),
+                '{wifi_usuario}' => $wifi['user'],
+                '{wifi_clave}'   => $wifi['password'],
             ]);
         } catch (\Throwable $e) {
             report($e);
@@ -441,7 +443,56 @@ class HotelWhatsappNotifier
             return strlen($digits) >= 9 ? $digits : null;
         }, preg_split('/[,;\/\n]+/', $raw)));
 
+        // Personal en su día de descanso (Usuarios → Datos personales): no se le avisa
+        $resting = $this->restingPhones();
+        if ($resting) {
+            $phones = array_filter($phones, function ($digits) use ($resting) {
+                return !in_array(substr($digits, -9), $resting, true);
+            });
+        }
+
         return array_values(array_unique($phones));
+    }
+
+    /**
+     * Celulares (últimos 9 dígitos) de los usuarios que hoy descansan, según
+     * users.rest_days (1 = lunes … 7 = domingo, fecha de Lima). Se compara con el
+     * N° celular personal, el corporativo y el teléfono del usuario.
+     */
+    private function restingPhones(): array
+    {
+        try {
+            if (!Schema::connection('tenant')->hasColumn('users', 'rest_days')) {
+                return [];
+            }
+            $today = Carbon::now('America/Lima')->dayOfWeekIso;
+            $columns = array_values(array_filter(['personal_cell_phone', 'corporate_cell_phone', 'telephone'], function ($column) {
+                return Schema::connection('tenant')->hasColumn('users', $column);
+            }));
+            $users = DB::connection('tenant')->table('users')
+                ->whereNotNull('rest_days')
+                ->get(array_merge(['rest_days'], $columns));
+
+            $phones = [];
+            foreach ($users as $user) {
+                $days = json_decode((string) $user->rest_days, true);
+                if (!is_array($days) || !in_array($today, array_map('intval', $days), true)) {
+                    continue;
+                }
+                foreach ($columns as $column) {
+                    $digits = preg_replace('/\D/', '', (string) $user->{$column});
+                    if (strlen($digits) >= 9) {
+                        $phones[] = substr($digits, -9);
+                    }
+                }
+            }
+
+            return array_values(array_unique($phones));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [];
+        }
     }
 
     // ------------------------------------------------------------ recordatorios

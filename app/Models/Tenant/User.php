@@ -204,6 +204,7 @@ class User extends Authenticatable
         'corporate_email',
         'personal_cell_phone',
         'bot_enabled',
+        'rest_days',
         'corporate_cell_phone',
         'date_of_birth',
         'contract_date',
@@ -236,6 +237,7 @@ class User extends Authenticatable
 
     protected $casts = [
         'series_id'=> 'int',
+        'rest_days' => 'array',
         'permission_edit_cpe' => 'boolean',
         'recreate_documents' => 'boolean',
         'establishment_id' => 'int',

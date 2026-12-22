@@ -665,6 +665,48 @@ class SaleNoteController extends Controller
     }
 
 
+    /** Vista previa (sin guardar): createPdf deja el PDF en $previewPdf en vez de subirlo. */
+    private $previewMode = false;
+    private $previewPdf = null;
+
+    /**
+     * PDF de una nota de venta antes de emitirla (checkout del hotel). Arma la NV en memoria con
+     * mergeData y lo deshace todo (mergeData marca la serie en uso): no queda nada guardado.
+     */
+    public function preview(SaleNoteRequest $request)
+    {
+        $inputs = $request->all();
+        unset($inputs['id']);
+        $format = data_get($inputs, 'actions.format_pdf', 'a4') ?: 'a4';
+
+        DB::connection('tenant')->beginTransaction();
+        try {
+            $inputs['id'] = false;
+            $data = $this->mergeData($inputs, false);
+            $sale_note = new SaleNote($data);
+            $sale_note->filename = 'vista-previa';
+            $sale_note->setRelation('items', collect($data['items'] ?? [])->map(function ($row) {
+                return new SaleNoteItem($row);
+            }));
+
+            $this->previewMode = true;
+            $this->createPdf($sale_note, $format);
+            DB::connection('tenant')->rollBack();
+        } catch (\Throwable $e) {
+            DB::connection('tenant')->rollBack();
+            Log::error('Vista previa NV: ' . $e->getMessage());
+
+            return response()->json(['success' => false, 'message' => 'No se pudo generar la vista previa: ' . $e->getMessage()], 422);
+        } finally {
+            $this->previewMode = false;
+        }
+
+        return response($this->previewPdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="vista-previa.pdf"',
+        ]);
+    }
+
     public function storeWithData($inputs)
     {
         DB::connection('tenant')->beginTransaction();
@@ -1325,6 +1367,12 @@ class SaleNoteController extends Controller
             ], true);
         }
 
+
+        if ($this->previewMode) {
+            // vista previa: el PDF se devuelve, no se guarda en el storage
+            $this->previewPdf = $pdf->output('', 'S');
+            return;
+        }
 
         $this->uploadFile($this->document->filename, $pdf->output('', 'S'), 'sale_note');
     }

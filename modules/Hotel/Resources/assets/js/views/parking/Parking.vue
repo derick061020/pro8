@@ -13,7 +13,7 @@
                     <div class="d-flex flex-wrap align-items-center" style="gap: 10px">
                         <span class="pk-chip pk-chip--free"><b>{{ freeCount }}</b> disponibles</span>
                         <span class="pk-chip pk-chip--busy"><b>{{ busyCount }}</b> ocupados</span>
-                        <el-tag v-if="shared" type="info" size="small">Compartida por todas las sucursales</el-tag>
+                        <el-tag v-if="shared" type="info" size="small">{{ sharedLabel }}</el-tag>
                         <el-select v-if="isAdmin && establishments.length > 1" v-model="establishmentId" size="small" style="width: 220px" @change="load">
                             <el-option v-for="e in establishments" :key="e.id" :value="e.id" :label="e.description"></el-option>
                         </el-select>
@@ -119,12 +119,23 @@
             <el-input v-model="configForm.prefix" maxlength="10" placeholder="Ej.: E → E1, E2, E3…"></el-input>
             <small class="text-muted d-block mt-2">Si quita espacios, se quitan los últimos (deben estar libres).</small>
             <el-switch v-if="establishments.length > 1" v-model="configForm.shared" class="mt-3"
-                       active-text="Cochera compartida por todas las sucursales"></el-switch>
+                       active-text="Cochera compartida entre sucursales"></el-switch>
             <small class="text-muted d-block mt-1" v-if="establishments.length > 1">
                 {{ configForm.shared
-                    ? 'Una sola cochera: cualquier sucursal puede asignar sus habitaciones a estos espacios.'
+                    ? 'Una sola cochera: las sucursales marcadas asignan sus habitaciones a estos espacios. Las demás tienen su propia cochera.'
                     : 'Cada sucursal tiene su propia cochera.' }}
             </small>
+            <div v-if="establishments.length > 1 && configForm.shared" class="mt-2">
+                <label class="small d-block">¿Qué sucursales comparten la cochera?</label>
+                <el-checkbox-group v-model="configForm.shared_establishments">
+                    <el-checkbox v-for="e in establishments" :key="'pk' + e.id" :label="e.id" class="d-block mb-1">{{ e.description }}</el-checkbox>
+                </el-checkbox-group>
+                <small v-if="!configForm.shared_establishments.length" class="text-danger d-block">Marque al menos una sucursal.</small>
+                <small v-else-if="viewingChanges" class="text-warning d-block">
+                    Esta sucursal {{ configForm.shared_establishments.includes(establishmentId) ? 'pasará a usar la cochera compartida' : 'dejará la cochera compartida y verá solo sus propios espacios' }}:
+                    se guardarán solo las sucursales; luego revise la cantidad de espacios.
+                </small>
+            </div>
             <span slot="footer">
                 <el-button @click="configDialog = false">Cancelar</el-button>
                 <el-button type="primary" :loading="saving" @click="saveConfig">Guardar</el-button>
@@ -150,16 +161,28 @@ export default {
             establishmentId: null,
             isAdmin: false,
             shared: false,
+            sharedExists: false,
+            sharedEstablishments: [],
+            sharedNames: [],
+            sharedAll: true,
             current: null,
             assignDialog: false,
             detailDialog: false,
             configDialog: false,
             assignForm: {hotel_rent_id: null, license_plate: '', vehicle: ''},
-            configForm: {quantity: 10, prefix: '', shared: false},
+            configForm: {quantity: 10, prefix: '', shared: false, shared_establishments: []},
             perRow: 8,
         }
     },
     computed: {
+        sharedLabel() {
+            return this.sharedAll || !this.sharedNames.length ? 'Compartida por todas las sucursales' : 'Compartida por: ' + this.sharedNames.join(', ')
+        },
+        // ¿la sucursal que se ve entra o sale de la cochera compartida con este cambio?
+        viewingChanges() {
+            if (!this.sharedExists || !this.configForm.shared) return false
+            return this.configForm.shared_establishments.includes(this.establishmentId) !== this.shared
+        },
         freeCount() {
             return this.spots.filter(s => !s.hotel_rent_id).length
         },
@@ -204,6 +227,10 @@ export default {
                 this.establishmentId = data.establishment_id
                 this.isAdmin = data.is_admin
                 this.shared = !!data.shared
+                this.sharedExists = !!data.shared_exists
+                this.sharedEstablishments = (data.shared_establishments || []).map(Number)
+                this.sharedNames = data.shared_names || []
+                this.sharedAll = data.shared_all !== false
             }).catch(() => {
                 this.error = 'No se pudo cargar la cochera.'
             }).finally(() => {
@@ -271,12 +298,21 @@ export default {
         openConfig() {
             const first = this.spots[0]
             const prefix = first ? String(first.name).replace(/\d+$/, '') : ''
-            this.configForm = {quantity: this.spots.length || 10, prefix, shared: this.shared}
+            // el interruptor es de toda la cochera compartida, aunque esta sucursal no la use
+            const quantity = this.spots.length || (this.sharedExists && !this.shared ? 0 : 10)
+            const branches = this.sharedExists && this.sharedEstablishments.length
+                ? [...this.sharedEstablishments]
+                : this.establishments.map(e => e.id)
+            this.configForm = {quantity, prefix, shared: this.sharedExists, shared_establishments: branches}
             this.configDialog = true
         },
         saveConfig() {
+            if (this.configForm.shared && this.establishments.length > 1 && !this.configForm.shared_establishments.length) {
+                this.$message.warning('Marque al menos una sucursal que comparta la cochera.')
+                return
+            }
             this.saving = true
-            this.$http.post('/hotels/parking/configure', {...this.configForm, establishment_id: this.establishmentId}).then(({data}) => {
+            this.$http.post('/hotels/parking/configure', {...this.configForm, establishment_id: this.establishmentId, viewing_shared: this.shared}).then(({data}) => {
                 if (!data.success) {
                     this.$message.error(data.message)
                     return

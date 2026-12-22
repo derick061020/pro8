@@ -57,6 +57,7 @@ class UserResource extends JsonResource {
             'corporate_email' => $this->corporate_email,
             'personal_cell_phone' => $this->personal_cell_phone,
             'bot_enabled' => (bool) $this->bot_enabled,
+            'rest_days' => array_values(array_map('intval', (array) ($this->rest_days ?: []))),
             'corporate_cell_phone' => $this->corporate_cell_phone,
             'date_of_birth' => $this->date_of_birth,
             'contract_date' => $this->contract_date,

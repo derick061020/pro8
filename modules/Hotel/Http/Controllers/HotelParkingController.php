@@ -46,6 +46,26 @@ class HotelParkingController extends Controller
             && DB::connection('tenant')->table('hotel_parking_spots')->whereNull('establishment_id')->where('active', true)->exists();
     }
 
+    /**
+     * Sucursales que usan la cochera compartida ([] = todas). Junior (22/12): "¿la cochera
+     * se puede seleccionar con qué sucursal compartirlo?". Se guarda en hotel_settings.
+     */
+    public static function sharedEstablishments(): array
+    {
+        return (array) (HotelSettingsController::current()['parking_shared_establishments'] ?? []);
+    }
+
+    /** ¿Esta sucursal usa la cochera compartida? Las que no, ven solo sus propios espacios. */
+    public static function usesShared($establishmentId, ?bool $isShared = null): bool
+    {
+        if (!($isShared ?? self::isShared())) {
+            return false;
+        }
+        $list = self::sharedEstablishments();
+
+        return !$list || in_array((int) $establishmentId, $list, true);
+    }
+
     /** Espacios de la cochera que se está viendo (compartida o de una sucursal). */
     private function scope($query, bool $shared, $establishmentId, string $column = 'establishment_id')
     {
@@ -89,7 +109,9 @@ class HotelParkingController extends Controller
         $user = auth()->user();
         $establishmentId = $this->establishmentId($request);
 
-        $shared = self::isShared();
+        $sharedExists = self::isShared();
+        // compartida solo para las sucursales elegidas; las demás ven su propia cochera
+        $shared = self::usesShared($establishmentId, $sharedExists);
         $spots = $this->scope($db->table('hotel_parking_spots as s')
             ->leftJoin('hotel_rents as r', 'r.id', '=', 's.hotel_rent_id')
             ->leftJoin('hotel_rooms as h', 'h.id', '=', 'r.hotel_room_id')
@@ -136,15 +158,27 @@ class HotelParkingController extends Controller
             ->sortBy('room', SORT_NATURAL)
             ->values();
 
+        $allBranches = $db->table('establishments')->orderBy('id')->get(['id', 'description']);
+        $sharedList = self::sharedEstablishments();
+        $sharedNames = $allBranches->filter(function ($e) use ($sharedList) {
+            return !$sharedList || in_array((int) $e->id, $sharedList, true);
+        });
+
         return [
             'success'          => true,
             'spots'            => $spots,
             'rents'            => $rents,
             'establishment_id' => $establishmentId,
             'shared'           => $shared,
-            'establishments'   => $user->type === 'admin'
-                ? $db->table('establishments')->orderBy('id')->get(['id', 'description'])
-                : [],
+            // hay cochera compartida (aunque esta sucursal no la use)
+            'shared_exists'    => $sharedExists,
+            // sucursales que la comparten ([] guardado = todas: se mandan todas)
+            'shared_establishments' => $sharedNames->pluck('id')->map(function ($id) {
+                return (int) $id;
+            })->values(),
+            'shared_names'     => $sharedNames->pluck('description')->values(),
+            'shared_all'       => !$sharedList,
+            'establishments'   => $user->type === 'admin' ? $allBranches : [],
             'is_admin'         => $user->type === 'admin',
         ];
     }
@@ -159,6 +193,10 @@ class HotelParkingController extends Controller
             'quantity' => 'required|integer|min:0|max:200',
             'prefix'   => 'nullable|string|max:10',
             'shared'   => 'nullable|boolean',
+            'shared_establishments'   => 'nullable|array',
+            'shared_establishments.*' => 'integer',
+            // ¿la pantalla mostraba la cochera compartida? (para no aplicar la cantidad a otra cochera)
+            'viewing_shared'          => 'nullable|boolean',
         ]);
         $establishmentId = $this->establishmentId($request);
         $db = DB::connection('tenant');
@@ -168,18 +206,70 @@ class HotelParkingController extends Controller
         // que se está viendo pasan a ser de todas (NULL) o vuelven a ella.
         $wasShared = self::isShared();
         $shared = array_key_exists('shared', $data) && $data['shared'] !== null ? (bool) $data['shared'] : $wasShared;
-        if ($shared && !$wasShared) {
-            // se usan los espacios de esta sucursal; si no tiene, los de la que sí tenga
-            $source = $establishmentId;
-            if (!$db->table('hotel_parking_spots')->where('establishment_id', $source)->where('active', true)->exists()) {
-                $source = $db->table('hotel_parking_spots')->where('active', true)->whereNotNull('establishment_id')
-                    ->groupBy('establishment_id')->orderByRaw('count(*) desc')->value('establishment_id') ?: $establishmentId;
+
+        // Sucursales que comparten la cochera (todas = [] para que una sucursal nueva también entre)
+        $allIds = $db->table('establishments')->pluck('id')->map(function ($id) {
+            return (int) $id;
+        })->all();
+        $oldList = self::sharedEstablishments();
+        $viewerUsedShared = $wasShared && (!$oldList || in_array((int) $establishmentId, $oldList, true));
+        $list = $oldList;
+        if ($shared && array_key_exists('shared_establishments', $data) && $data['shared_establishments'] !== null) {
+            $list = array_values(array_intersect($allIds, array_unique(array_map('intval', $data['shared_establishments']))));
+            if (!$list) {
+                return ['success' => false, 'message' => 'Elija al menos una sucursal que use la cochera compartida.'];
             }
-            $db->table('hotel_parking_spots')->where('establishment_id', $source)
-                ->update(['establishment_id' => null, 'updated_at' => now()]);
+            if (!array_diff($allIds, $list)) {
+                $list = [];
+            }
+        }
+        if (!$shared) {
+            $list = [];
+        }
+        if ($list !== $oldList && !HotelSettingsController::saveKeys(['parking_shared_establishments' => $list])) {
+            return ['success' => false, 'message' => 'Falta actualizar la base de datos de esta empresa para elegir las sucursales.'];
+        }
+        $inList = function ($id) use ($list) {
+            return !$list || in_array((int) $id, $list, true);
+        };
+
+        if ($shared && !$wasShared) {
+            // se usan los espacios de esta sucursal (si la comparte); si no tiene, los de
+            // la sucursal de la lista que más espacios tenga
+            $source = $inList($establishmentId) ? $establishmentId : null;
+            if (!$source || !$db->table('hotel_parking_spots')->where('establishment_id', $source)->where('active', true)->exists()) {
+                $query = $db->table('hotel_parking_spots')->where('active', true)->whereNotNull('establishment_id');
+                if ($list) {
+                    $query->whereIn('establishment_id', $list);
+                }
+                $source = $query->groupBy('establishment_id')->orderByRaw('count(*) desc')->value('establishment_id')
+                    ?: ($inList($establishmentId) ? $establishmentId : null);
+            }
+            if ($source) {
+                $db->table('hotel_parking_spots')->where('establishment_id', $source)
+                    ->update(['establishment_id' => null, 'updated_at' => now()]);
+            }
         } elseif (!$shared && $wasShared) {
+            // vuelven a la sucursal que se está viendo si la usaba; si no, a la primera que la compartía
+            $target = $viewerUsedShared ? $establishmentId : ($oldList[0] ?? $establishmentId);
             $db->table('hotel_parking_spots')->whereNull('establishment_id')
-                ->update(['establishment_id' => $establishmentId, 'updated_at' => now()]);
+                ->update(['establishment_id' => $target, 'updated_at' => now()]);
+        }
+
+        // Los espacios que se editan: la compartida si esta sucursal la usa, si no los suyos
+        $editShared = $shared && $inList($establishmentId);
+        if ($shared && !$wasShared && !$editShared && !$db->table('hotel_parking_spots')->whereNull('establishment_id')->where('active', true)->exists()) {
+            // ninguna sucursal de la lista tenía espacios: se crean como compartidos
+            $editShared = true;
+        }
+        // Si la sucursal que se ve entró o salió de la cochera compartida, la cantidad que
+        // estaba en pantalla era de la otra cochera: solo se guardan las sucursales.
+        $viewingShared = array_key_exists('viewing_shared', $data) && $data['viewing_shared'] !== null
+            ? (bool) $data['viewing_shared'] : $viewerUsedShared;
+        $onlyBranches = $wasShared && $shared && $viewingShared !== $editShared;
+        $shared = $editShared;
+        if ($onlyBranches) {
+            return ['success' => true, 'message' => $this->sharedMessage($list) . ' Revise la cantidad de espacios de esta sucursal.'];
         }
 
         $spots = $this->scope($db->table('hotel_parking_spots'), $shared, $establishmentId)
@@ -223,7 +313,14 @@ class HotelParkingController extends Controller
             }
         }
 
-        return ['success' => true, 'message' => $shared ? 'Cochera compartida por todas las sucursales.' : 'Cochera actualizada.'];
+        return ['success' => true, 'message' => $shared || self::isShared() ? $this->sharedMessage($list) : 'Cochera actualizada.'];
+    }
+
+    private function sharedMessage(array $list): string
+    {
+        return $list
+            ? 'Cochera compartida por: ' . DB::connection('tenant')->table('establishments')->whereIn('id', $list)->orderBy('id')->pluck('description')->implode(', ') . '.'
+            : 'Cochera compartida por todas las sucursales.';
     }
 
     public function rename(Request $request, $id)
