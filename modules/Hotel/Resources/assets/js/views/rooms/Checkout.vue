@@ -209,8 +209,8 @@
                                     </tr>
                                     <tr class="bg-light-color">
                                         <td>#</td>
-                                        <td class="text-start">Habitación / Tarifa por día</td>
-                                        <td>Cant. noches</td>
+                                        <td class="text-start">{{ isHourRent ? 'Habitación / Tarifa' : 'Habitación / Tarifa por día' }}</td>
+                                        <td>{{ isHourRent ? 'Cant. horas' : 'Cant. noches' }}</td>
                                         <td>Cargo por salir tarde</td>
                                         <td>Comprobante</td>
                                         <td>Total</td>
@@ -218,7 +218,7 @@
                                     <tr v-for="(r, idx) in roomItems" :key="`hab-${r.id}`">
                                         <td>{{ idx + 1 }}</td>
                                         <td class="text-start">
-                                            <div>{{ getRoomItemUnitPrice(r) | toDecimals }}</div>
+                                            <div>{{ (isHourRent ? getRoomItemTotal(r) : getRoomItemUnitPrice(r)) | toDecimals }}</div>
                                             <small class="text-muted" v-if="r.item && r.item.description">
                                                 {{ r.item.description }}
                                             </small>
@@ -673,6 +673,7 @@
             :isContingency="false"
             :recordId="documentNewId"
             :showClose="true"
+            :fallbackPhone="guestPhone"
             :showDialog.sync="showDialogDocumentOptions"
         ></document-options>
 
@@ -1482,6 +1483,16 @@ export default {
         },
     },
     computed: {
+        // Celular del huésped: para enviarle el PDF aunque el comprobante vaya a otro cliente (RUC)
+        // Renta por horas / momentáneo: el precio es por todo el bloque de horas
+        isHourRent() {
+            return !!(this.currentRent && this.currentRent.rental_period_type === 'hour');
+        },
+        guestPhone() {
+            const c = (this.currentRent && this.currentRent.customer) || {};
+            const digits = String(c.telephone || c.phone || '').replace(/\D/g, '');
+            return digits.length >= 9 ? digits.slice(-9) : '';
+        },
         // data_persons llega como arreglo o como objeto {0:…,1:…} (el modelo lo
         // castea a object). Se excluye al cliente principal si también figura.
         companions() {
@@ -3287,7 +3298,7 @@ export default {
                 const resource = isSaleNote ? 'sale-notes' : 'documents';
                 const {data} = await this.$http.get(`/${resource}/record/${id}`);
                 const rec = (data && data.data) || {};
-                const phone = String(rec.customer_telephone || '').replace(/\D/g, '');
+                const phone = String(rec.customer_telephone || this.guestPhone || '').replace(/\D/g, '');
                 if (phone.length < 9) {
                     this.$message.info('No se envió por WhatsApp: el cliente no tiene celular registrado.');
                     return;

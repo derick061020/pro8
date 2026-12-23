@@ -18,7 +18,7 @@
                                  :precision="0"
                                  :step="1"
                                  controls-position="right"
-                                 size="mini"
+                                 style="width: 150px"
                                  @change="changeGlobal"></el-input-number>
             </div>
 

@@ -233,7 +233,7 @@ import {evolutionState, loadEvolutionState} from '@helpers/whatsappEvolution'
 import QrChatWsapp from '@viewsModuleQrChatBuho/ButtonSend.vue'
 
 export default {
-    props: ['showDialog', 'recordId', 'showClose', 'isContingency', 'generatDispatch', 'dispatchId', 'isUpdate', 'configuration', 'table', 'failsInSend', 'failsMessage'],
+    props: ['showDialog', 'recordId', 'showClose', 'isContingency', 'generatDispatch', 'dispatchId', 'isUpdate', 'configuration', 'table', 'failsInSend', 'failsMessage', 'fallbackPhone'],
     components: {
         Keypress,
         QrApi,
@@ -374,6 +374,11 @@ export default {
             this.loading = true;
             await this.$http.get(`/${this.resource}/record/${this.recordId}`).then(response => {
                 this.form = response.data.data;
+                // Sin celular en el cliente del comprobante (p. ej. factura a un RUC): el del
+                // huésped que pasa quien abre el diálogo (checkout del hotel).
+                if (!this.form.customer_telephone && this.fallbackPhone) {
+                    this.form.customer_telephone = String(this.fallbackPhone).replace(/\D/g, '').slice(-9);
+                }
                 this.titleDialog = 'Comprobante Generado: ' + this.form.number;
                 if (this.generatDispatch) window.open(`/dispatches/create/${this.form.id}/i/${this.dispatchId}`)
             }).finally(() => {

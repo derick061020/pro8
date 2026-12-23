@@ -1342,3 +1342,29 @@ ul.nav-main li.nav-active:not(.nav-parent) > a.dashboard-link {
   justify-content: end;
 }
 }
+
+/* Popups con fondo blanco dentro del sidebar/header oscuros: textos e iconos
+   legibles (Junior, 23/12: "Configurar menú", "Configuraciones Globales" y
+   "Mi cuenta" salían en blanco sobre blanco). */
+html body .sidebar-left .more-config ul.nav.list-config > li > a.nav-link,
+html body .sidebar-left .more-config ul.nav.list-config > li > a.nav-link span {
+    color: #3b4a63 !important;
+}
+html body .sidebar-left .more-config ul.nav.list-config > li > a.nav-link svg {
+    color: #3b4a63 !important;
+    stroke: #3b4a63 !important;
+}
+html body .userbox .dropdown-menu-desktop ul.list-unstyled > li > a.dropdown-item,
+html body .userbox .dropdown-menu-desktop ul.list-unstyled > li > a.dropdown-item span {
+    color: #3b4a63 !important;
+}
+html body .userbox .dropdown-menu-desktop ul.list-unstyled > li > a.dropdown-item svg {
+    color: #3b4a63 !important;
+    stroke: #3b4a63 !important;
+}
+/* Buscador del sidebar oscuro: texto y borde visibles */
+html.sidebarMode-dark .sidebar-search-bar {
+    color: #cfd8dc !important;
+    border-color: rgba(255, 255, 255, .22) !important;
+}
+
