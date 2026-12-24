@@ -18,6 +18,9 @@ export default {
         };
     },
     mounted() {
+        // el permiso de notificaciones del navegador se pide al primer clic (los navegadores no
+        // dejan pedirlo sin interacción)
+        document.addEventListener('click', this.askPermission, {once: true});
         this.poll();
         this.timer = setInterval(this.poll, POLL_MS);
         document.addEventListener('visibilitychange', this.onVisible);
@@ -31,7 +34,8 @@ export default {
             if (!document.hidden) this.poll();
         },
         async poll() {
-            if (this.busy || this.stopped || document.hidden) return;
+            // también en segundo plano (el navegador lo espacia), así avisa aunque estén en otra pestaña
+            if (this.busy || this.stopped) return;
             this.busy = true;
             try {
                 const {data} = await this.$http.get('/hotels/yape/latest', {params: {after: this.lastId}});
@@ -59,20 +63,38 @@ export default {
             }
         },
         show(r) {
-            const app = r.app === 'plin' ? 'Plin' : 'Yape';
+            const app = r.app === 'plin' ? 'Plin' : (r.app === 'prueba' ? 'Prueba' : 'Yape');
             const amount = 'S/ ' + Number(r.amount || 0).toFixed(2);
-            const who = r.payer_name ? ` de ${r.payer_name}` : '';
+            const who = r.payer_name || 'Pago recibido';
             const code = r.code ? ` · Cód. ${r.code}` : '';
+            const title = `${app} recibido: ${amount}`;
+            // arriba a la derecha y por encima de todo: abajo la tapaban los botones flotantes
             this.$notify({
-                title: `${app} recibido: ${amount}`,
-                message: `${who.trim() || 'Pago recibido'}${code}`,
+                title,
+                message: `${who}${code}`,
                 type: 'success',
-                duration: 20000,
-                position: 'bottom-right',
+                duration: 25000,
+                position: 'top-right',
+                offset: 70,
+                customClass: 'hotel-yape-notify',
                 onClick: () => {
                     window.location.href = '/hotels/yape';
                 },
             });
+            // notificación del sistema operativo (Windows/Android) si el navegador lo permite
+            try {
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    const n = new Notification(title, {body: `${who}${code}`, tag: 'yape-' + r.id});
+                    n.onclick = () => { window.focus(); window.location.href = '/hotels/yape'; };
+                }
+            } catch (e) { /* sin notificaciones del sistema */ }
+        },
+        askPermission() {
+            try {
+                if ('Notification' in window && Notification.permission === 'default') {
+                    Notification.requestPermission();
+                }
+            } catch (e) { /* nada */ }
         },
         beep() {
             try {
@@ -98,3 +120,17 @@ export default {
     },
 };
 </script>
+
+<style>
+.el-notification.hotel-yape-notify {
+    z-index: 100000 !important;
+    width: 360px;
+    border-left: 6px solid #742284;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .25);
+    cursor: pointer;
+}
+.el-notification.hotel-yape-notify .el-notification__title {
+    font-size: 18px !important;
+}
+</style>
+

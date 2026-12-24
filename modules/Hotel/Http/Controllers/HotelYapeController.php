@@ -76,6 +76,23 @@ class HotelYapeController extends Controller
         }
 
         $parsed = self::parse($title, $text, $appName);
+        // "Probar acciones" de MacroDroid manda las variables sin reemplazar ([notification]):
+        // se guarda como prueba para que en el sistema se vea que la conexión funciona
+        if (!$parsed['amount'] && preg_match('/\[(not_title|notification|not_app_name)\]/i', $title . ' ' . $text)) {
+            $id = $this->table()->insertGetId([
+                'app'         => 'prueba',
+                'payer_name'  => 'PRUEBA DESDE EL CELULAR',
+                'amount'      => 0,
+                'raw_title'   => Str::limit($title, 1000, ''),
+                'raw_text'    => 'Conexión del celular OK (prueba de MacroDroid)',
+                'device'      => Str::limit((string) $request->input('device', ''), 80, ''),
+                'received_at' => Carbon::now(),
+                'created_at'  => Carbon::now(),
+                'updated_at'  => Carbon::now(),
+            ]);
+
+            return response()->json(['ok' => true, 'test' => true, 'id' => $id]);
+        }
         if (!$parsed['amount']) {
             // no es un abono (p. ej. "Yape actualizado"): se ignora sin error para la app
             return response()->json(['ok' => true, 'ignored' => true]);
