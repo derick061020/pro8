@@ -1368,3 +1368,16 @@ html.sidebarMode-dark .sidebar-search-bar {
     border-color: rgba(255, 255, 255, .22) !important;
 }
 
+
+/* Menú de usuario en el celular (tarjeta blanca "Sistema"): "Mi cuenta" y la
+   última opción salían en blanco (Junior, 24/12). */
+html body .dropdown-menu-mobile .pendingWork-container li,
+html body .dropdown-menu-mobile .pendingWork-container li a,
+html body .dropdown-menu-mobile .pendingWork-container li a span,
+html body .dropdown-menu-mobile .pendingWork-container li .navigation-options {
+    color: #3b4a63 !important;
+}
+html body .dropdown-menu-mobile .pendingWork-container li svg {
+    color: #3b4a63 !important;
+    stroke: #3b4a63 !important;
+}
