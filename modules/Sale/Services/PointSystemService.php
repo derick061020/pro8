@@ -59,7 +59,31 @@ class PointSystemService
      */
     public static function earnedPointsForSale(Model $sale): float
     {
+        // Hotel con "puntos solo por la estadía" (Junior, 23/12): las ventas no acumulan; en las
+        // del hotel solo se muestra lo que da la estadía (DNI y nunca factura).
+        if (self::pointsOnlyCheckin()) {
+            if (!self::isHotelSale($sale)) {
+                return 0;
+            }
+            if (($sale->document_type_id ?? null) === '01' || (string) data_get($sale, 'customer.identity_document_type_id') !== '1') {
+                return 0;
+            }
+        }
+
         return self::earnedPoints(self::totalInPen($sale), $sale->point_system_data);
+    }
+
+    /** ¿Los puntos se ganan solo por la estadía del hotel? (Configuración → Hotel) */
+    public static function pointsOnlyCheckin(): bool
+    {
+        if (!class_exists(\Modules\Hotel\Http\Controllers\HotelSettingsController::class)) {
+            return false;
+        }
+        try {
+            return (bool) (\Modules\Hotel\Http\Controllers\HotelSettingsController::current()['points_only_checkin'] ?? false);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**

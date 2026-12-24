@@ -186,6 +186,12 @@
                 <small class="text-muted d-block mt-1">Apáguelo si prefiere que el comprobante se emita solo desde el Checkout, después de cobrar.</small>
             </div>
 
+            <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Puntos</span></h5>
+            <div class="hs-block">
+                <el-switch v-model="form.points_only_checkin" :disabled="!isAdmin" active-text="Los puntos se ganan solo por la estadía (check-in)"></el-switch>
+                <small class="text-muted d-block mt-1">Encendido: las ventas (boletas, notas de venta, POS) no acumulan puntos; la estadía acumula solo con DNI y nunca si se facturó con factura. El canje sigue en el check-in y en las ventas.</small>
+            </div>
+
             <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Momentáneo</span></h5>
             <div class="hs-block">
                 <div class="d-flex flex-wrap align-items-center" style="gap: 8px">

@@ -1023,6 +1023,9 @@ use Illuminate\Support\Facades\Log;
                 'enable_guided_tours' => (bool)$this->enable_guided_tours,
                 'enable_sidebar_favorites' => $this->enable_sidebar_favorites === null ? true : (bool)$this->enable_sidebar_favorites,
                 'enable_sidebar_search' => $this->enable_sidebar_search === null ? true : (bool)$this->enable_sidebar_search,
+                // ventas sin acumulación de puntos (los da la estadía del hotel); el POS y los
+                // comprobantes muestran 0 en "Puntos por la compra"
+                'points_only_checkin' => \Modules\Sale\Services\PointSystemService::pointsOnlyCheckin(),
                 'smtp_host' => $this->smtp_host,
                 'smtp_port' => $this->smtp_port,
                 'smtp_user' => $this->smtp_user,

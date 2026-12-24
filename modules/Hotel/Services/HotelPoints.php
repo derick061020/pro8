@@ -58,6 +58,25 @@ class HotelPoints
             });
     }
 
+    /**
+     * ¿Esta estadía gana puntos? Con "puntos solo por la estadía" (Configuración → Hotel) solo
+     * los clientes con DNI y nunca si la estadía se facturó con factura (Junior, 23/12).
+     */
+    public static function stayEarnsPoints(HotelRent $rent, ?Person $customer = null): bool
+    {
+        if (!PointSystemService::pointsOnlyCheckin()) {
+            return true;
+        }
+        $customer = $customer ?: Person::find($rent->customer_id);
+        if (!$customer || (string) $customer->identity_document_type_id !== '1') {
+            return false;
+        }
+        $documentIds = HotelRentItem::where('hotel_rent_id', $rent->id)->whereNotNull('document_id')->pluck('document_id');
+
+        return $documentIds->isEmpty()
+            || !\App\Models\Tenant\Document::whereIn('id', $documentIds)->where('document_type_id', '01')->exists();
+    }
+
     /** Resumen para la pantalla de checkout. */
     public static function summary(HotelRent $rent): array
     {
@@ -82,7 +101,9 @@ class HotelPoints
             'points_discount'  => (float) $rent->points_discount,
             'points_earned'    => (float) $rent->points_earned,
             // lo que ganaría con el total actual (se registra al dar salida)
-            'points_to_earn'   => PointSystemService::earnedPoints($total, PointSystemService::configurationSnapshot($configuration)),
+            'points_to_earn'   => self::stayEarnsPoints($rent, $customer)
+                ? PointSystemService::earnedPoints($total, PointSystemService::configurationSnapshot($configuration))
+                : 0,
             'finalized'        => $rent->status === 'FINALIZADO',
             // item de habitación al que se le aplicó el canje y su precio antes del descuento:
             // el checkout lo muestra en la boleta/factura como "Descuento por puntos"
@@ -144,7 +165,7 @@ class HotelPoints
         }
 
         $customer = PointSystemService::lockCustomer($rent->customer_id);
-        if (!$customer) {
+        if (!$customer || !self::stayEarnsPoints($rent, $customer)) {
             return 0;
         }
 

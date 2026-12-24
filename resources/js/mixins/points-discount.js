@@ -26,6 +26,8 @@ export function pointsDiscountEnabled(configuration) {
  */
 export function earnedPoints(total_pen, configuration) {
     if (!configuration || !configuration.enabled_point_system) return 0
+    // hotel: los puntos se ganan solo por la estadía (check-in), no en ventas
+    if (configuration.points_only_checkin) return 0
 
     const sale_amount = Number(configuration.point_system_sale_amount)
     const quantity = Number(configuration.quantity_of_points)

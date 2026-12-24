@@ -531,21 +531,22 @@
                                         @change="onRentalPeriodChange"
                                         clearable
                                     >
+                                        <!-- orden pedido por Junior (23/12): Estándar al final -->
                                         <el-option
-                                            label="Estándar (por día)"
-                                            value=""
+                                            label="Por Día"
+                                            value="day"
                                         ></el-option>
                                         <el-option
                                             label="Por Hora"
                                             value="hour"
                                         ></el-option>
                                         <el-option
-                                            label="Por Día"
-                                            value="day"
-                                        ></el-option>
-                                        <el-option
                                             label="Por Mes"
                                             value="month"
+                                        ></el-option>
+                                        <el-option
+                                            label="Estándar (por día)"
+                                            value=""
                                         ></el-option>
                                     </el-select>
                                 </div>
