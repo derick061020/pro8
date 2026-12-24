@@ -1,1 +1,1545 @@
-import{h as r}from"./index-9013fab9.js";import u from"./form-d777553e.js";import{v as c}from"./vue2Dropzone.min-fc0b4c9a.js";import{m as l,a as n}from"./vue-clipboard-4d1accef.js";import{n as d}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./index-2203e924.js";import"./vue.esm-79369350.js";import"./vuex-5d38ee4a.js";import"./functions-0f200c6c.js";import"./functions-fb58c2e1.js";const m={components:{},props:{visible:{type:Boolean,required:!0,default:!1},editable:{type:Boolean,required:!1,default:!0},guides:{type:Object,required:!1,default:{}}},data(){return{headers:headers_token,dropzoneOptions:{url:"https://httpbin.org/post",headers:{"X-Requested-With":"X-Requested-With","X-CSRF-TOKEN":document.head.querySelector('meta[name="csrf-token"]').content},autoProcessQueue:!1,paramName:function(t){return"file[]"},dictDefaultMessage:"Arrastra y suelta los archivos aqui.",parallelUploads:10,maxFiles:10,uploadMultiple:!0},form_stage:{add:!1,name:""},form_status:{add:!1,name:""},type_calc:" (D\xEDas h\xE1biles)",tabActive:"first",tempAttachments:[],fileList:[],current_files:[],attachments:[],input_person:null,index:0,urlDropzone:null,guide:{id:null,total_day:1,guide:null,by_day:!0,date_take:r().format("YYYY-MM-DD HH:mm"),date_end:r().format("YYYY-MM-DD HH:mm"),created_at:r().format("YYYY-MM-DD HH:mm"),doc_office_id:null,documentary_guides_number_status_id:null,user_id:null,observation:null},title:"",loading:!1,borrando:!1,basePath:"/documentary-procedure/files",showDialogNewPerson:!1,errors:{},nextId:"",currentYear:0,attachFile:null,filename:"",fileCount:0,requirements_in_process:{requirements:[]}}},created(){},mounted(){this.onInitializeForm()},computed:{...l(["offices","files","file","actions","documentTypes","processes","customers","statusDocumentary","sellers"]),disableWhileData:function(){let t=this.guide;return!(t.guide!==null&&t.user_id!==null&&t.doc_office_id!==null&&t.documentary_guides_number_status_id!==null)}},methods:{...n(["loadOffices","loadActions","loadCustomers","loadProcesses","loadDocumentTypes","loadFiles"]),convertRequirementsIntoArray(t){return this.guide.requirements_id},setRequirement(){if(this.requirements_in_process=[],(this.guide!==void 0||this.guide!==null)&&this.guide.documentary_process_id!==void 0&&this.guide.documentary_process_id!==null){let t=this.processes.find(e=>e.id===this.guide.documentary_process_id);if(t.requirements!==void 0&&t.requirements!==null){let e=this.guide.requirements_id;(e===void 0||e==null)&&(e=[]),this.guide.requirements_id=e}this.requirements_in_process=t}this.convertRequirementsIntoArray()},ChangeSelect(){this.setRequirement(),this.convertRequirementsIntoArray()},haveObservation(t){return!(t===null||t===void 0||t.observations===void 0||t.observations==null||t.observations.length==null||t.observations.length<1)},addRow(){this.$emit("addrow",this.guide),this.onClose()},onClose(){this.$emit("update:visible",!1)},calculateDays(){this.guide.by_day?this.type_calc="(D\xEDas h\xE1biles)":this.type_calc="(D\xEDas calendario)",this.$http.post(`${this.basePath}/calculateDays`,this.guide).then(t=>{let e=t.data;e.date_end&&(this.guide.date_end=e.date_end)}).catch(t=>{}).finally(()=>{})},async onGetDataForNewFile(){this.loading=!0,await this.$http.get(`${this.basePath}/create`).then(t=>{const e=t.data.data;this.nextId=e.next_id,this.currentYear=e.current_year}).catch(t=>this.axiosError(t)).finally(()=>this.loading=!1)},onGetFilenameFromPath(t){if(t){const e=t.split("/");if(e.length===4)return e[3]}return""},onInitializeForm(){this.guide={id:null,guide:null,created_at:r().format("YYYY-MM-DD HH:mm:ss"),date_take:r().format("YYYY-MM-DD HH:mm:ss"),doc_office_id:null,by_day:!0,date_end:null,documentary_guides_number_status_id:null,user_id:null,total_day:1,observation:null},this.calculateDays()},onCreate(){this.loading=!0;let t=!0;this.guides!==void 0&&this.guides.id!==void 0&&(t=!1),this.tabActive="first",t===!0?(this.title="Crear Etapa",this.onInitializeForm()):(this.guide=this.guides,(this.guide.by_day===void 0||this.guide.by_day===null)&&this.$set(this.guide,"by_day",!0),this.type_calc=this.guide.by_day?"(D\xEDas h\xE1biles)":"(D\xEDas calendario)",this.title="Editar Etapa"),this.loading=!1},clickAddStep(){this.guide.guides===void 0&&(this.guide.guides=[]),this.guide.guides===null&&(this.guide.guides=[]),this.guide.guides.length<1&&(this.guide.guides=[]),this.guide.guides.push({id:null,guide:null,created_at:r().format("YYYY-MM-DD"),doc_office_id:null,date_take:null,date_end:null,documentary_guides_number_status_id:null,user_id:null,observation:null})},handleRemove(t,e){this.guide.files[this.index_file].filename=null,this.guide.files[this.index_file].temp_path=null,this.fileList=[],this.index_file=null},onSuccess(t,e,s){this.fileList=s,t.success?(this.index_file=t.data.index,this.guide.files[this.index_file].filename=t.data.filename,this.guide.files[this.index_file].temp_path=t.data.temp_path):(this.cleanFileList(),this.$message.error(t.message))},cleanFileList(){this.fileList=[]},downloadFile(t){window.open(t,"_blank")},removeFile(t,e){this.borrando=!0,this.$http.delete(`/documentary-procedure/file/remove/${t}`).then(s=>{this.updateFiles(),this.borrando=!1,this.guide.files.splice(e,1)}).catch(s=>{this.updateFiles()}).finally(()=>{this.borrando=!1})},updateFiles(){this.$emit("updateFiles")},saveStage(){this.form_stage.add=!1,this.$http.post(`${this.basePath}/addStage`,this.form_stage).then(t=>{if(t.data.success){let e=this.offices;this.$message.success(t.data.message),e.push(t.data.data),this.$store.commit("setOffices",e),this.form_stage.name=null}else this.$message.error("No se guardaron los cambios")}).catch(t=>{})},saveStatus(){this.form_status.add=!1,this.$http.post(`${this.basePath}/addStatus`,this.form_status).then(t=>{if(t.data.success){let e=this.statusDocumentary;this.$message.success(t.data.message),e.push(t.data.data),this.$store.commit("setStatusDocumentary",e),this.form_status.name=null}else this.$message.error("No se guardaron los cambios")}).catch(t=>{})}}};var f=function(){var e=this,s=e._self._c;return s("div",[s("el-dialog",{attrs:{closeOnClickModal:!1,title:e.title,visible:e.visible},on:{close:e.onClose,open:e.onCreate}},[s("div",{staticClass:"form-body row"},[s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.guide}},[s("label",[e._v(" N\xFAmero de seguimiento "),s("span",{staticClass:"text-danger"},[e._v("*")])]),s("el-input",{attrs:{placeholder:"N\xFAmero de seguimiento"},model:{value:e.guide.guide,callback:function(i){e.$set(e.guide,"guide",i)},expression:"guide.guide"}}),e.errors.guide?s("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.guide[0])}}):e._e()],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.created_at}},[s("label",[e._v(" Fecha/Hora de registro "),s("span",{staticClass:"text-danger"},[e._v("*")])]),s("el-date-picker",{attrs:{format:"dd/MM/yyyy HH:mm",placeholder:"Fecha/Hora de registro",type:"datetime","value-format":"yyyy-MM-dd HH:mm:ss"},model:{value:e.guide.created_at,callback:function(i){e.$set(e.guide,"created_at",i)},expression:"guide.created_at "}}),e.errors.created_at?s("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.created_at[0])}}):e._e()],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.created_at}},[s("label",[e._v(" Etapa "),s("span",{staticClass:"text-danger"},[e._v("*")])]),e.form_stage.add==!1?s("a",{staticClass:"control-label font-weight-bold text-info",attrs:{href:"#"},on:{click:function(i){e.form_stage.add=!0}}},[e._v(" [ + Nuevo]")]):e._e(),e.form_stage.add==!0?s("a",{staticClass:"control-label font-weight-bold text-info",attrs:{href:"#"},on:{click:function(i){return e.saveStage()}}},[e._v(" [ + Guardar]")]):e._e(),e.form_stage.add==!0?s("a",{staticClass:"control-label font-weight-bold text-danger",attrs:{href:"#"},on:{click:function(i){e.form_stage.add=!1}}},[e._v(" [ Cancelar]")]):e._e(),e.form_stage.add==!0?s("el-input",{staticStyle:{"margin-bottom":"1.5%"},attrs:{dusk:"item_code"},model:{value:e.form_stage.name,callback:function(i){e.$set(e.form_stage,"name",i)},expression:"form_stage.name"}}):e._e(),e.form_stage.add==!1?s("el-select",{attrs:{clearable:"",filterable:"",placeholder:"Etapa"},model:{value:e.guide.doc_office_id,callback:function(i){e.$set(e.guide,"doc_office_id",i)},expression:"guide.doc_office_id"}},e._l(e.offices,function(i){return s("el-option",{key:i.id,attrs:{disabled:!i.active,label:i.name,value:i.id}})}),1):e._e()],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.date_take}},[s("label",[e._v(" Fecha cuando se toma la etapa ")]),s("el-date-picker",{attrs:{format:"dd/MM/yyyy HH:mm",placeholder:"Fecha cuando se toma la etapa",type:"datetime","value-format":"yyyy-MM-dd HH:mm:ss"},on:{change:e.calculateDays},model:{value:e.guide.date_take,callback:function(i){e.$set(e.guide,"date_take",i)},expression:"guide.date_take "}})],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.total_day}},[s("label",[e._v(" D\xEDas que toma la etapa "),s("small",[e._v(" "+e._s(e.type_calc)+" ")])]),s("el-input",{attrs:{type:"number"},on:{keyup:e.calculateDays,change:e.calculateDays},model:{value:e.guide.total_day,callback:function(i){e.$set(e.guide,"total_day",i)},expression:"guide.total_day"}})],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.created_at}},[s("label",[e._v(" Fecha de finalizaci\xF3n ")]),s("el-date-picker",{attrs:{disabled:!0,format:"dd/MM/yyyy HH:mm",placeholder:"Fecha de finalizaci\xF3n",type:"datetime","value-format":"yyyy-MM-dd HH:mm:ss"},on:{keyup:e.calculateDays,change:e.calculateDays},model:{value:e.guide.date_end,callback:function(i){e.$set(e.guide,"date_end",i)},expression:"guide.date_end "}})],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.created_at}},[s("label",[e._v(" Estado de etapa "),s("span",{staticClass:"text-danger"},[e._v("*")])]),e.form_status.add==!1?s("a",{staticClass:"control-label font-weight-bold text-info",attrs:{href:"#"},on:{click:function(i){e.form_status.add=!0}}},[e._v(" [ + Nuevo]")]):e._e(),e.form_status.add==!0?s("a",{staticClass:"control-label font-weight-bold text-info",attrs:{href:"#"},on:{click:function(i){return e.saveStatus()}}},[e._v(" [ + Guardar]")]):e._e(),e.form_status.add==!0?s("a",{staticClass:"control-label font-weight-bold text-danger",attrs:{href:"#"},on:{click:function(i){e.form_status.add=!1}}},[e._v(" [ Cancelar]")]):e._e(),e.form_status.add==!0?s("el-input",{staticStyle:{"margin-bottom":"1.5%"},attrs:{dusk:"item_code"},model:{value:e.form_status.name,callback:function(i){e.$set(e.form_status,"name",i)},expression:"form_status.name"}}):e._e(),e.form_status.add==!1?s("el-select",{attrs:{clearable:"",filterable:"",placeholder:"Estado de etapa"},model:{value:e.guide.documentary_guides_number_status_id,callback:function(i){e.$set(e.guide,"documentary_guides_number_status_id",i)},expression:"guide.documentary_guides_number_status_id"}},e._l(e.statusDocumentary,function(i){return s("el-option",{key:i.id,attrs:{label:i.name,value:i.id}})}),1):e._e()],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.created_at}},[s("label",[e._v(" Responsable "),s("span",{staticClass:"text-danger"},[e._v("*")])]),s("el-select",{attrs:{clearable:"",filterable:"",placeholder:"Responsable","popper-class":"el-select-customers"},model:{value:e.guide.user_id,callback:function(i){e.$set(e.guide,"user_id",i)},expression:"guide.user_id"}},e._l(e.sellers,function(i){return s("el-option",{key:i.id,attrs:{label:i.name,value:i.id}})}),1)],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.created_at}},[s("label",[e._v(" Observaciones ")]),s("el-input",{attrs:{placeholder:"Observaciones"},model:{value:e.guide.observation,callback:function(i){e.$set(e.guide,"observation",i)},expression:"guide.observation"}})],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.total_day}},[s("label",[e._v(" C\xE1lculo por d\xEDas h\xE1biles ")]),s("el-checkbox",{on:{change:e.calculateDays},model:{value:e.guide.by_day,callback:function(i){e.$set(e.guide,"by_day",i)},expression:"guide.by_day"}})],1),e.guide.files!==void 0&&e.guide.files.length>0?[s("div",{staticClass:"col-12 table-responsive"},[s("table",{staticClass:"table"},[s("thead",[s("tr",[s("th",[e._v(" # ")]),s("th",[e._v(" Nombre de archivo ")]),s("th",[e._v(" Accion ")])])]),s("tbody",e._l(e.guide.files,function(i,o){return s("tr",{key:i.id},[s("td",[e._v(" "+e._s(o+1)+" ")]),s("td",[e._v(" "+e._s(i.public_name)+" ")]),s("td",[s("el-button",{staticClass:"me-1",attrs:{type:"primary"},on:{click:function(a){return a.preventDefault(),e.downloadFile(i.public_url)}}},[e._v("Descargar ")]),s("el-button",{attrs:{loading:e.borrando,type:"danger"},on:{click:function(a){return a.preventDefault(),e.removeFile(i.id,o)}}},[e._v("Borrar ")])],1)])}),0)])])]:e._e()],2),s("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[s("el-button",{staticClass:"second-buton",on:{click:e.onClose}},[e._v("Cancelar ")]),e.editable?s("el-button",{attrs:{disabled:e.disableWhileData,loading:e.loading,"native-type":"submit",type:"primary"},on:{click:e.addRow}},[e._v("Guardar ")]):e._e()],1)])],1)},h=[],p=d(m,f,h,!1,null,null,null,null);const g=p.exports,v={components:{vueDropzone:c},props:{visible:{type:Boolean,required:!0,default:!1},stageId:{type:Number,required:!0}},data(){return{urlUpload:"",headers:headers_token,fileList:[],tabActive:"first",tempAttachments:[],current_files:[],attachments:[],input_person:null,urlDropzone:null,form:{requirements_id:[],guides:[{}]},title:"",loading:!1,basePath:"/documentary-procedure/files_simplify/upload",showDialogNewPerson:!1,errors:{},nextId:"",sendFile:!1,currentYear:0,attachFile:null,filename:"",fileCount:0,requirements_in_process:{requirements:[]}}},created(){this.urlUpload=`${this.basePath}/${this.stageId}/update`},mounted(){this.onInitializeForm()},computed:{...l(["offices","files","file","actions","documentTypes","processes","customers","statusDocumentary"]),hasRequiements:function(){return this.requirements_in_process!==void 0&&this.requirements_in_process!==null&&this.requirements_in_process.requirements!==void 0&&this.requirements_in_process.requirements!==null&&this.requirements_in_process.requirements.length>0},showArchives:function(){return this.form===void 0||this.form===null||this.form.documentary_file_archives===void 0||this.form.documentary_file_archives===null?!1:this.form.documentary_file_archives.length>0}},methods:{...n(["loadOffices","loadActions","loadCustomers","loadProcesses","loadDocumentTypes","loadFiles"]),canSubmit(){this.loading=!1;let t=parseInt(this.stageId);isNaN(t)&&(t=0),this.sendFile=t!==0&&!this.loading,this.urlUpload="",this.form&&this.stageId&&(this.urlUpload=`${this.basePath}/${this.stageId}/update`)},updateFiles(){this.$emit("updateFiles")},success(t,e){this.$emit("onUploadComplete",null),this.onClose()},sendingEvent(t,e,s){s.append("stage_id",this.stageId),this.attachFile&&s.append("attachFile",this.attachFile);for(let i in this.$refs.myVueDropzone.dropzone.files)s.append("attachments[]",this.$refs.myVueDropzone.dropzone.files[i])},onGenerateData(){const t=new FormData;t.append("date_register",this.form.date_register),t.append("time_register",this.form.time_register),t.append("offices",this.form.offices),t.append("documentary_process_id",this.form.documentary_process_id),t.append("requirements_id",JSON.stringify(this.form.requirements_id)),t.append("person_id",this.form.person_id),t.append("invoice",this.form.invoice),t.append("year",this.currentYear),this.form.sender&&t.append("person",JSON.stringify(this.form.sender)),this.form.offices&&t.append("offices",JSON.stringify(this.form.offices)),this.attachFile&&t.append("attachFile",this.attachFile);for(let e in this.fileList)t.append("attachments[]",e);return t},onGenerateData2(t,e){const s=new FormData;return s.append("date_register",e.date_register),s.append("time_register",e.time_register),s.append("offices",e.offices),s.append("documentary_process_id",e.documentary_process_id),s.append("person_id",e.person_id),s.append("id",this.stageId),s.append("stage_id",this.stageId),this.urlUpload=`${this.basePath}/${this.stageId}/update`,s.append("invoice",e.invoice),s.append("year",this.currentYear),e.sender&&s.append("person",JSON.stringify(e.sender)),e.offices&&s.append("offices",JSON.stringify(e.offices)),s.append("file",t),s},changeCustomer(){const t=this.customers.filter(e=>this.form.person_id==e.id).reduce(e=>e);this.form.sender={name:t.name,address:t.address,number:t.number,identity_document_type_id:t.identity_document_type_id}},searchRemoteCustomers(t){if(t.length>0){this.loading=!0;let e=`input=${t}&document_type_id=&operation_type_id=`;this.$http.get(`/documents/search/customers?${e}`).then(s=>{this.$store.commit("setCustomers",s.data.customers)}).catch(s=>this.axiosError(s)).finally(()=>this.loading=!1)}},onUpdate(t){const e=this.onGenerateData2(t,this.form);this.loading=!0,this.$http.post(`${this.basePath}/${this.stageId}/update`,e,{headers:{"Content-Type":"multipart/form-data"}}).then(s=>{let i=s.data;i.withStage!==0&&(this.$message({message:i.message,type:"success"}),this.$emit("onUpdateItem",i.data),this.$emit("updateStage",!0))}).finally(()=>{this.loading=!1,this.errors={}}).catch(s=>{console.log(s),s.response.status===500&&this.$message.error(s.response.data.message),s==!0&&s.response!==void 0&&this.axiosError(s)})},onStore(t){this.loading=!0,this.$http.post(`${this.basePath}/store`,t,{headers:{"Content-Type":"multipart/form-data"}}).then(e=>{this.$message({message:e.data.message,type:"success"}),this.$emit("onAddItem",e.data.data),this.$emit("updateStage",!0),this.onClose()}).finally(()=>{this.loading=!1,this.errors={}}).catch(e=>{this.axiosError(e)})},onSubmit(){const t=this.onGenerateData();this.$refs.myVueDropzone.dropzone.files.length>0?(this.form&&this.form.id?this.$refs.myVueDropzone.dropzone.options.url=`${this.basePath}/${this.form.id}/update`:this.$refs.myVueDropzone.dropzone.options.url=`${this.basePath}/store`,this.$refs.myVueDropzone.dropzone.processQueue()):this.form&&this.form.id?this.onUpdate(t):this.onStore(t)},onClose(){this.tabActive="first",this.fileList=[],this.$emit("update:visible",!1),this.$emit("closeElement",!1)},async onGetDocumentNumber(){const t={document_id:this.form.documentary_document_id};this.loading=!0,await this.$http.get(`${this.basePath}/document-number`,{params:t}).then(e=>{const s=e.data.data;this.form.number=s.number}).catch(e=>this.axiosError(e)).finally(()=>this.loading=!1)},async onGetDataForNewFile(){this.loading=!0,await this.$http.get(`${this.basePath}/create`).then(t=>{const e=t.data.data;this.nextId=e.next_id,this.currentYear=e.current_year}).catch(t=>this.axiosError(t)).finally(()=>this.loading=!1)},onGetFilenameFromPath(t){if(t){const e=t.split("/");if(e.length===4)return e[3]}return""},onInitializeForm(){const t=r();this.form={date_register:t.format("YYYY-MM-DD"),time_register:t.format("H:mm:ss"),offices:[],documentary_process_id:null,tempAttachments:[],requirements_id:[],full_stages:[],disable:!1},this.filename="",this.attachFile=null},onCreate(){return this.canSubmit(),null},clickAddStep(){this.form.guides===void 0&&(this.form.guides=[]),this.form.guides===null&&(this.form.guides=[]),this.form.guides.length<1&&(this.form.guides=[]),this.form.guides.push({id:null,guide:null,created_at:r().format("YYYY-MM-DD"),doc_office_id:null,date_take:null,date_end:null,documentary_guides_number_status_id:null,user_id:null,observation:null})}}};var y=function(){var e=this,s=e._self._c;return s("div",[s("el-dialog",{attrs:{title:e.title,visible:e.visible,width:"30%",center:""},on:{close:e.onClose,open:e.onCreate}},[s("div",{staticClass:"form-body text-center"},[s("div",{staticClass:"form-group"},[s("label",[e._v(" Carga de archivos ")]),s("el-upload",{staticClass:"upload-demo",attrs:{drag:"",headers:e.headers,action:e.urlUpload,"file-list":e.fileList,beforeUpload:e.onUpdate,multiple:""}},[s("i",{staticClass:"el-icon-upload"}),s("div",{staticClass:"el-upload__text"},[e._v("Suelta tu archivo aqu\xED o "),s("em",[e._v("haz clic para cargar")])])]),e.errors.documentary_process_id?s("div",{staticClass:"invalid-feedback"},[e._v(" "+e._s(e.errors.documentary_process_id[0])+" ")]):e._e()],1)]),s("span",{staticClass:"dialog-footer",attrs:{slot:"footer"},slot:"footer"},[s("el-button",{staticClass:"second-buton",on:{click:e.onClose}},[e._v(" Cerrar ")])],1)])],1)},b=[],C=d(v,y,b,!1,null,null,null,null);const $=C.exports,D={components:{ModalFileUpload:$,AddProcessModal:g,PersonForm:u,vueDropzone:c},props:{local_files:{type:Array,required:!0},local_offices:{type:Array,required:!0},local_processes:{type:Array,required:!1},local_actions:{type:Array,required:!1},local_customers:{type:Array,required:!1},local_documentTypes:{type:Array,required:!1},local_statusDocumentary:{type:Array,required:!1},recordid:{type:Number,required:!1}},data(){return{dropzoneOptions:{url:"https://httpbin.org/post",headers:{"X-Requested-With":"X-Requested-With","X-CSRF-TOKEN":document.head.querySelector('meta[name="csrf-token"]').content},autoProcessQueue:!1,paramName:function(t){return"file[]"},dictDefaultMessage:"Arrastra y suelta los archivos aqui.",parallelUploads:10,maxFiles:10,uploadMultiple:!0},tabActive:"first",tempAttachments:[],current_files:[],editGuide:{},attachments:[],data_load:!1,input_person:null,color_status:null,showFileUpload:!1,stageId:0,urlDropzone:null,form:{date_register:r().format("YYYY-MM-DD"),time_register:r().format("H:mm:ss"),offices:[],guides:[],documentary_process_id:null,tempAttachments:[],requirements_id:[],full_stages:[],disable:!1},disable:!1,title:"",titleDescription:"",loading:!1,resource:"/documentary-procedure/files_simplify",showDialogNewPerson:!1,showDialogNewProcess:!1,errors:{},nextId:"",currentYear:0,attachFile:null,filename:"",fileCount:0,requirements_in_process:{requirements:[]}}},created(){this.$store.commit("setOffices",this.local_offices),this.$store.commit("setFiles",this.local_files),this.$store.commit("setProcesses",this.local_processes),this.$store.commit("setActions",this.local_actions),this.$store.commit("setCustomers",this.local_customers),this.$store.commit("setDocumentTypes",this.local_documentTypes),this.$store.commit("setStatusDocumentary",this.local_statusDocumentary),this.$store.commit("setFile",null),this.onCreate()},mounted(){},computed:{...l(["offices","files","file","actions","documentTypes","processes","customers","sellers","statusDocumentary"]),onlyShow(){return this.form!==void 0&&this.form.disable!==void 0?this.form.disable:!1},canSubmit(){return!(this.form.documentary_process_id!==null&&this.form.person_id!==null&&this.loading===!1)},hasRequiements:function(){return this.requirements_in_process!==void 0&&this.requirements_in_process!==null&&this.requirements_in_process.requirements!==void 0&&this.requirements_in_process.requirements!==null&&this.requirements_in_process.requirements.length>0},showArchives:function(){return this.form===void 0||this.form===null||this.form.documentary_file_archives===void 0||this.form.documentary_file_archives===null?!1:this.form.documentary_file_archives.length>0}},methods:{...n(["loadOffices","loadActions","loadCustomers","loadProcesses","loadDocumentTypes","loadFiles"]),handleGuideDropdownCommand(t,e,s){switch(t){case"edit":this.clickEditStep(e,s);break;case"remove":this.form.is_completed||this.clickRemoveItem(s,e);break;case"upload":e.id>0&&this.clickFileUpload(e.id);break}},getColorStatusComputed(t){let e=this.statusDocumentary.find(i=>i.id===t),s="#FFFFFF";return e!==void 0&&(s=e.color||"#6c757d"),s},getDiffDay(t){let e="";if(t===void 0||t===null)return e;let s=r().startOf("day");t=r(t,"YYYY-MM-DD HH:mm:ss").startOf("day");let i=t.diff(s,"days");return i>0?e="Faltan "+i+(i===1?" d\xEDa":" d\xEDas"):i<0?e="Venci\xF3 hace "+Math.abs(i)+(Math.abs(i)===1?" d\xEDa":" d\xEDas"):e="Hoy finaliza",e},formatDateTime(t){if(!t)return"";const e=String(t).indexOf("T")>-1?r(t):r(t,"YYYY-MM-DD HH:mm:ss");return e.isValid()?e.format("DD/MM/YYYY HH:mm"):t},convertRequirementsIntoArray(t){return this.form.requirements_id},setRequirement(){if(this.requirements_in_process=[],(this.form!==void 0||this.form!==null)&&this.form.documentary_process_id!==void 0&&this.form.documentary_process_id!==null){let t=this.processes.find(e=>e.id===this.form.documentary_process_id);if(t.requirements!==void 0&&t.requirements!==null){let e=this.form.requirements_id;(e===void 0||e==null)&&(e=[]),this.form.requirements_id=e}this.requirements_in_process=t}this.convertRequirementsIntoArray()},ChangeSelect(){this.setRequirement(),this.convertRequirementsIntoArray(),this.titleDescription=this.getProcessDescription(this.form.documentary_process_id)},haveObservation(t){return!(t===null||t===void 0||t.observations===void 0||t.observations==null||t.observations.length==null||t.observations.length<1)},updateFiles(){this.$emit("updateFiles")},fileAdded(t){let e={};e._id=t.upload.uuid,e.title=t.name,e.type="file",e.extension="."+t.type.split("/")[1],e.user=JSON.parse(localStorage.getItem("user")),e.content="File Upload by Select or Drop",e.thumb=t.dataURL,e.thumb_list=t.dataURL,e.isLoading=!0,e.progress=null,e.size=t.size,this.tempAttachments=[...this.tempAttachments,e]},sendingFiles(t,e,s){this.current_files=t},uploadProgress(t,e,s){this.tempAttachments.map(i=>{i.title===t.name&&(i.progress=`${Math.floor(e)}`)})},error(t,e){e!==void 0&&e.status!==void 0&&this.axiosError(e),e!==void 0&&e.message!==void 0&&(this.errors=e.message);let s=this.$refs.myVueDropzone.dropzone;t.previewTemplate.classList.toggle("dz-error"),t.status==="error"&&(t.status="added"),this.addOnError(s,t)},errormultiple(t,e,s){e.message!==void 0&&(e.status=422,e.data===void 0&&(e.data={message:e.message})),e!==void 0&&e.status!==void 0&&this.axiosError(e)},addOnError(t,e){t.enqueueFile(e)},success(t,e){this.$emit("onUploadComplete",null),this.onClose()},sendingEvent(t,e,s){s.append("date_register",this.form.date_register),s.append("time_register",this.form.time_register),s.append("offices",this.form.offices),s.append("documentary_process_id",this.form.documentary_process_id),s.append("requirements_id",JSON.stringify(this.form.requirements_id)),s.append("person_id",this.form.person_id),s.append("invoice",this.form.invoice),s.append("year",this.currentYear),this.form.sender&&s.append("person",JSON.stringify(this.form.sender)),this.form.offices&&s.append("offices",JSON.stringify(this.form.offices)),s.append("invoice",this.form.invoice||""),s.append("observation",this.form.observation||""),this.attachFile&&s.append("attachFile",this.attachFile);for(let i in this.$refs.myVueDropzone.dropzone.files)s.append("attachments[]",this.$refs.myVueDropzone.dropzone.files[i])},getFileCount(){typeof this.$refs.myVueDropzone.dropzone<"u"?this.fileCount=this.$refs.myVueDropzone.dropzone.files.length:this.fileCount=0},addFile(){var t={size:123,name:"XYZ.pdf"},e="xyz.pdf";this.$refs.myVueDropzone.manuallyAddFile(t,e)},onSearchFile(){this.$refs.inputFile.click()},onSelectFile(t){const e=t.target.files;e.length>0?(this.attachFile=e[0],this.filename=this.attachFile.name):(this.attachFile=null,this.filename="")},onGenerateData(){const t=new FormData;t.append("date_register",this.form.date_register),t.append("time_register",this.form.time_register),t.append("offices",this.form.offices),t.append("documentary_process_id",this.form.documentary_process_id),t.append("requirements_id",JSON.stringify(this.form.requirements_id)),t.append("person_id",this.form.person_id),t.append("invoice",this.form.invoice),t.append("year",this.currentYear),this.form.sender&&t.append("person",JSON.stringify(this.form.sender)),this.form.offices&&t.append("offices",JSON.stringify(this.form.offices)),this.attachFile&&t.append("attachFile",this.attachFile);for(let e in this.$refs.myVueDropzone.dropzone.files){let s=this.$refs.myVueDropzone.dropzone.files[e];t.append("attachments[]",s)}return t},changeCustomer(){const t=this.customers.filter(e=>this.form.person_id==e.id).reduce(e=>e);this.form.sender={name:t.name,address:t.address,number:t.number,identity_document_type_id:t.identity_document_type_id}},searchRemoteCustomers(t){if(t.length>0){this.loading=!0;let e=`input=${t}&document_type_id=&operation_type_id=`;this.$http.get(`/documents/search/customers?${e}`).then(s=>{this.$store.commit("setCustomers",s.data.customers)}).catch(s=>this.axiosError(s)).finally(()=>this.loading=!1)}},onUpdate(t){this.loading=!0,this.$http.post(`${this.resource}/${this.form.id}/update`,this.form).then(e=>{this.$message({message:e.data.message,type:"success"}),this.$emit("onUpdateItem",e.data.data),this.onClose()}).finally(()=>{this.loading=!1,this.errors={}}).catch(e=>{this.axiosError(e)})},onStore(t){this.loading=!0,this.$http.post(`${this.resource}/store`,this.form).then(e=>{this.$message({message:e.data.message,type:"success"}),this.$emit("onAddItem",e.data.data),this.onClose()}).finally(()=>{this.loading=!1,this.errors={}}).catch(e=>{this.axiosError(e)})},onSubmit(){let t="";this.form&&this.form.id?this.onUpdate(t):this.onStore(t)},onClose(){window.location="/documentary-procedure/files_simplify"},onGetDocumentNumber(){const t={document_id:this.form.documentary_document_id};this.loading=!0,this.$http.get(`${this.resource}/document-number`,{params:t}).then(e=>{const s=e.data.data;this.form.number=s.number}).catch(e=>this.axiosError(e)).finally(()=>this.loading=!1)},onGetDataForNewFile(){this.loading=!0,this.$http.get(`${this.resource}/create`).then(t=>{const e=t.data.data;this.nextId=e.next_id,this.currentYear=e.current_year}).catch(t=>this.axiosError(t)).finally(()=>this.loading=!1)},onGetFilenameFromPath(t){if(t){const e=t.split("/");if(e.length===4)return e[3]}return""},onInitializeForm(){const t=r();this.form={date_register:t.format("YYYY-MM-DD"),time_register:t.format("H:mm:ss"),offices:[],guides:[],documentary_process_id:null,tempAttachments:[],requirements_id:[],full_stages:[],disable:!1},this.filename="",this.attachFile=null,this.setRequirement()},onCreate(){this.loading=!0,this.tabActive="first",this.$http.get(`${this.resource}/tables`).then(t=>{const e=t.data.data;this.$store.commit("setCustomers",e.customers),this.$store.commit("setDocumentTypes",e.document_types),this.$store.commit("setActions",e.actions),this.$store.commit("setSellers",e.sellers),this.data_load=!0}).catch(t=>this.axiosError(t)).finally(()=>{if(this.file!==null){let t=this.file;t.offices==null&&(t.offices=[]),t.documentary_process_id==null&&(t.documentary_process_id=null),t.tempAttachments==null&&(t.tempAttachments=[]),t.requirements_id==null&&(t.requirements_id=[]),t.full_stages==null&&(t.full_stages=[]),t.disable==null&&(t.disable=this.disable),t.guides===void 0&&(t.guides=[]),t.guides===null&&(t.guides=[]),this.form=t,this.title="Editar tr\xE1mite",this.filename=this.onGetFilenameFromPath(this.form.attached_file),this.nextId=this.form.id,this.number=this.form.number,this.currentYear=this.form.year,this.attachFile=null,this.ChangeSelect()}else this.recordid!==void 0?(this.title="Editar tr\xE1mite",this.updateData()):this.file==null&&(this.title="Crear tr\xE1mite",this.onInitializeForm());this.loading=!1})},updateData(){this.recordid!==void 0&&this.$http.post(`${this.resource}/ask/${this.recordid}`).then(t=>{this.form=t.data,this.searchCustomer()})},clickAddStep(){this.clearStep(),this.data_load==!0&&(this.showDialogNewProcess=!0)},addStep(t){t.index!==void 0?this.form.guides[t.index]=t:this.form.guides.push(t),this.editGuide={}},clearStep(){this.editGuide={}},getStage(t){if(this.offices===void 0||this.offices.length<1)return"";let e=this.offices.find(i=>i.id===t),s="";return e!==void 0&&(s=e.name),s},getStageDescription(t){if(this.offices===void 0||this.offices.length<1)return"";let e=this.offices.find(i=>i.id===t),s="";return e!==void 0&&(s=e.description),s},getProcessDescription(t){if(this.processes===void 0||this.processes.length<1)return"";let e=this.processes.find(i=>i.id===t),s="";return e!==void 0&&(s=e.name+": "+e.description),s},getUser(t){if(this.sellers===void 0||this.sellers.length<1)return"";let e=this.sellers.find(i=>i.id===t),s="";return e!==void 0&&(s=e.name),s},getStatus(t){if(this.statusDocumentary===void 0||this.statusDocumentary.length<1)return"";let e=this.statusDocumentary.find(i=>i.id===t),s="";return e!==void 0&&(s=e.name),s},clickEditStep(t,e){this.data_load==!0&&(this.showDialogNewProcess=!0,t.index=e,this.editGuide=t)},clickFileUpload(t){this.stageId=t,this.showFileUpload=!0},clickRemoveItem(t,e){this.$confirm("\xBFDeseas eliminar esta etapa?","Atenci\xF3n",{confirmButtonText:"Si, eliminar",cancelButtonText:"No, cerrar",type:"warning"}).then(()=>{e.id>0?this.$http.post(`${this.resource}/removeStage/${e.id}`,{}).then(s=>{this.$message({message:s.data.message,type:"success"}),this.form.guides.splice(t,1)}).finally(()=>{}):this.form.guides.splice(t,1)}).catch(()=>{})},updateStatus(t){let e=`${this.resource}/updateStage/${t.id}`;return this.$http.post(e,{id:t.id,status:t.documentary_guides_number_status_id}).then(s=>{this.$message.success(s.data.message),t.color=this.getColorStatus(t.documentary_guides_number_status_id)}).finally(()=>{t.edited=!1}),t},getColorStatus(t){if(this.statusDocumentary===void 0||this.statusDocumentary.length<1)return"";let e=this.statusDocumentary.find(i=>i.id===t),s="#FFFFFF";return e!==void 0&&(s=e.color||"#6c757d"),s},getColorStage(t){if(this.offices===void 0||this.offices.length<1)return"";let e=this.offices.find(i=>i.id===t),s="#FFFFFF";return e!==void 0&&(s=e.color||"#6c757d"),s},searchCustomer(){_.find(this.customers,{id:this.form.person_id})===void 0&&this.$http.get(`${this.resource}/search/customers/${this.form.person_id}`).then(e=>{let s=e.data.customers;this.customers.push(...s)})}}};var F=function(){var e=this,s=e._self._c;return s("div",[s("div",{staticClass:"page-header pe-0"},[s("h2",[s("a",{attrs:{href:"/documentary-procedure/files_simplify"}},[s("svg",{staticClass:"feather feather-folder",staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[s("path",{attrs:{d:"M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"}})])])]),s("ol",{staticClass:"breadcrumbs"},[s("li",{staticClass:"active"},[s("span",[e._v(" "+e._s(e.title)+" ")])])])]),s("div",{staticClass:"card tab-content tab-content-default row-new mb-0"},[s("div",{staticClass:"card-body invoice p-3"},[s("div",{staticClass:"form-body row"},[s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.person_id}},[s("label",{staticClass:"control-label font-weight-bold"},[e._v(" Cliente "),s("span",{staticClass:"text-danger"},[e._v("*")]),s("a",{attrs:{href:"#"},on:{click:function(i){i.preventDefault(),e.showDialogNewPerson=!0}}},[e._v("[+ Nuevo]")])]),s("el-select",{staticClass:"border-left rounded-left border-info",attrs:{loading:e.loading,"remote-method":e.searchRemoteCustomers,filterable:"",placeholder:"Escriba el nombre o n\xFAmero de documento del cliente","popper-class":"el-select-customers",remote:""},on:{change:e.changeCustomer},model:{value:e.form.person_id,callback:function(i){e.$set(e.form,"person_id",i)},expression:"form.person_id"}},e._l(e.customers,function(i){return s("el-option",{key:i.id,attrs:{label:i.description,value:i.id}})}),1),e.errors.person_id?s("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.person_id[0])}}):e._e()],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.documentary_process_id}},[e._m(0),s("el-select",{attrs:{loading:e.loading,filterable:""},on:{change:e.ChangeSelect},model:{value:e.form.documentary_process_id,callback:function(i){e.$set(e.form,"documentary_process_id",i)},expression:"form.documentary_process_id"}},e._l(e.processes,function(i){return s("el-option",{key:i.id,attrs:{disabled:!i.active,label:i.name_price,value:i.id},on:{change:e.ChangeSelect}})}),1),e.errors.documentary_process_id?s("div",{staticClass:"invalid-feedback"},[e._v(" "+e._s(e.errors.documentary_process_id[0])+" ")]):e._e()],1),s("div",{staticClass:"form-group col-sm-12 col-md-6 col-lg-4",class:{"has-danger":e.errors.number}},[e._m(1),s("el-input",{attrs:{loading:e.loading},model:{value:e.form.invoice,callback:function(i){e.$set(e.form,"invoice",i)},expression:"form.invoice"}}),e.errors.invoice?s("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.invoice[0])}}):e._e()],1),s("div",{staticClass:"form-group col-sm-12 col-md-3 col-lg-3",class:{"has-danger":e.errors.date_register}},[s("label",{staticClass:"control-label"},[e._v("Fecha de registro ")]),s("el-date-picker",{attrs:{loading:e.loading,format:"dd/MM/yyyy",placeholder:"Selecciona una fecha",type:"date","value-format":"yyyy-MM-dd"},model:{value:e.form.date_register,callback:function(i){e.$set(e.form,"date_register",i)},expression:"form.date_register"}}),e.errors.date_register?s("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.date_register[0])}}):e._e()],1),s("div",{staticClass:"form-group col-sm-12 col-md-3 col-lg-3",class:{"has-danger":e.errors.time_register}},[s("label",{staticClass:"control-label"},[e._v("Hora de registro ")]),s("el-input",{attrs:{loading:e.loading,placeholder:"13:30:00"},model:{value:e.form.time_register,callback:function(i){e.$set(e.form,"time_register",i)},expression:"form.time_register"}}),e.errors.time_register?s("small",{staticClass:"form-control-feedback",domProps:{textContent:e._s(e.errors.time_register[0])}}):e._e()],1),s("div",{staticClass:"col-12"},[s("label",[e._v(" Procesos ")]),s("div",{staticClass:"col-12 table-responsive"},[s("table",{staticClass:"table"},[e._m(2),e.form.guides.length>0?s("tbody",e._l(e.form.guides,function(i,o){return s("tr",[i.visible!==!1?[s("td",[e._v(" "+e._s(o+1))]),s("td",[e._v(" "+e._s(i.guide)+" ")]),s("td",[e._v(" "+e._s(e.formatDateTime(i.created_at))+" ")]),s("td",[s("div",{staticClass:"badge",style:"background-color:"+e.getColorStage(i.doc_office_id)+";font-size: 12px;"},[e._v(" "+e._s(e.getStage(i.doc_office_id))+" ")])]),s("td",[e._v(" D\xEDas que toma "+e._s(i.total_day)+" "),s("br"),s("strong",[s("small",[e._v(" "+e._s(e.getDiffDay(i.date_end))+" ")])])]),s("td",[s("span",{class:i.class},[e._v(" "+e._s(e.formatDateTime(i.date_end))+" ")])]),s("td",{staticClass:"row col-12"},[e._l(e.statusDocumentary,function(a){return s("div",{key:a.id,staticClass:"col-1",class:a.id===i.documentary_guides_number_status_id?"badge":"d-none",style:"background-color:"+a.color,attrs:{label:a.name,value:a.id}},[a.id===i.documentary_guides_number_status_id?s("div",{class:a.id===i.documentary_guides_number_status_id?"badge":"d-none"},[e._v(" \xA0 ")]):e._e()])}),s("div",{staticClass:"col-8"},[s("el-select",{attrs:{clearable:"",filterable:"",placeholder:"Estado de tr\xE1mite"},on:{change:function(a){return e.updateStatus(i)}},model:{value:i.documentary_guides_number_status_id,callback:function(a){e.$set(i,"documentary_guides_number_status_id",a)},expression:"row.documentary_guides_number_status_id"}},e._l(e.statusDocumentary,function(a){return s("el-option",{key:a.id,attrs:{label:a.name,value:a.id}},[[s("p",{style:"background-color:"+e.getColorStatus(a.id)},[e._v(" "+e._s(a.name)+" ")])]],2)}),1)],1)],2),s("td",[e._v(" "+e._s(e.getUser(i.user_id))+" ")]),s("td",[e._v(" "+e._s(i.observation)+" ")]),s("td",[s("el-dropdown",{attrs:{trigger:"click"},on:{command:function(a){return e.handleGuideDropdownCommand(a,i,o)}}},[s("el-button",{staticClass:"btn btn-default btn-sm btn-dropdown-toggle",attrs:{size:"mini","native-type":"button"}},[s("i",{staticClass:"fas fa-ellipsis-v"}),s("i",{staticClass:"fas fa-ellipsis-h",staticStyle:{display:"none"}})]),s("el-dropdown-menu",{attrs:{slot:"dropdown"},slot:"dropdown"},[s("el-dropdown-item",{attrs:{command:"edit"}},[e._v(" Editar/Ver ")]),e.form.is_completed?e._e():s("el-dropdown-item",{attrs:{command:"remove"}},[e._v(" Eliminar ")]),i.id>0?s("el-dropdown-item",{attrs:{command:"upload"}},[e._v(" Cargar archivo ")]):e._e()],1)],1)],1)]:e._e()],2)}),0):e._e()])]),e.form.is_completed?e._e():s("div",{directives:[{name:"show",rawName:"v-show",value:e.data_load,expression:"data_load"}],staticClass:"col-12 text-center"},[s("label",{staticClass:"control-label"},[s("a",{staticClass:"btn",attrs:{href:"#"},on:{click:function(i){return i.preventDefault(),e.clickAddStep.apply(null,arguments)}}},[s("i",{staticClass:"fa fa-plus font-weight-bold text-info"}),s("span",{staticStyle:{color:"#777777"}},[e._v("Agregar Etapa")])])])])]),s("div",{staticClass:"col-12 form-actions mt-4 footer-card-default gap-2 d-flex flex-column flex-md-row justify-content-center justify-content-md-between align-items-stretch align-items-md-center"},[s("el-button",{staticClass:"second-buton btn btn-default second-buton-default",on:{click:e.onClose}},[e._v(" Cancelar ")]),e.form.guides.length>0&&!e.form.is_completed?s("el-button",{staticClass:"btn btn-primary btn-submit-default",attrs:{disabled:e.canSubmit,loading:e.loading,"native-type":"submit",type:"primary"},on:{click:function(i){return i.preventDefault(),e.onSubmit.apply(null,arguments)}}},[e._v("Guardar ")]):e._e()],1)]),s("add-process-modal",{attrs:{guides:e.editGuide,visible:e.showDialogNewProcess,editable:!e.form.is_completed},on:{"update:visible":function(i){e.showDialogNewProcess=i},addrow:e.addStep,closeElement:e.clearStep}}),s("person-form",{attrs:{document_type_id:e.form.document_type_id,external:!0,input_person:e.input_person,showDialog:e.showDialogNewPerson,type:"customers"},on:{"update:showDialog":function(i){e.showDialogNewPerson=i},"update:show-dialog":function(i){e.showDialogNewPerson=i}}}),s("modal-file-upload",{attrs:{stageId:e.stageId,visible:e.showFileUpload},on:{"update:visible":function(i){e.showFileUpload=i},updateStage:e.updateData,closeElement:e.updateData}})],1)])])},x=[function(){var t=this,e=t._self._c;return e("label",{staticClass:"control-label"},[t._v("Tipo de tr\xE1mite "),e("span",{staticClass:"text-danger"},[t._v("*")])])},function(){var t=this,e=t._self._c;return e("label",{staticClass:"control-label"},[t._v(" C\xF3digo de expediente (interno) "),e("span",{staticClass:"text-danger"},[t._v("*")])])},function(){var t=this,e=t._self._c;return e("thead",[e("tr",[e("th",[t._v("#")]),e("th",[t._v("Num. De Seguimiento")]),e("th",[t._v("Fecha/Hora De Registro")]),e("th",[t._v("Etapa")]),e("th",[t._v("Tiempo que toma el tr\xE1mite/D\xEDas restantes")]),e("th",[t._v("Fecha Concluida")]),e("th",{staticStyle:{"min-width":"300px"}},[t._v("Estado")]),e("th",[t._v("Responsable")]),e("th",[t._v("Observaciones")]),e("th",[t._v("Acciones")])])])}],k=d(D,F,x,!1,null,null,null,null);const S=k.exports;export{S as default};
+import { h as hooks } from "./index-9013fab9.js";
+import PersonForm from "./form-d777553e.js";
+import { v as vue2Dropzone } from "./vue2Dropzone.min-fc0b4c9a.js";
+import { m as mapState, a as mapActions } from "./vue-clipboard-4d1accef.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./index-2203e924.js";
+import "./vue.esm-79369350.js";
+import "./vuex-5d38ee4a.js";
+import "./functions-0f200c6c.js";
+import "./functions-fb58c2e1.js";
+const _sfc_main$2 = {
+  components: {},
+  props: {
+    visible: {
+      type: Boolean,
+      required: true,
+      default: false
+    },
+    editable: {
+      type: Boolean,
+      required: false,
+      default: true
+    },
+    guides: {
+      type: Object,
+      required: false,
+      default: {}
+    }
+  },
+  data() {
+    return {
+      headers: headers_token,
+      dropzoneOptions: {
+        url: "https://httpbin.org/post",
+        headers: {
+          "X-Requested-With": "X-Requested-With",
+          "X-CSRF-TOKEN": document.head.querySelector('meta[name="csrf-token"]').content
+        },
+        autoProcessQueue: false,
+        paramName: function(n) {
+          return "file[]";
+        },
+        dictDefaultMessage: "Arrastra y suelta los archivos aqui.",
+        parallelUploads: 10,
+        maxFiles: 10,
+        uploadMultiple: true
+      },
+      form_stage: {
+        add: false,
+        name: ""
+      },
+      form_status: {
+        add: false,
+        name: ""
+      },
+      type_calc: " (Días hábiles)",
+      tabActive: "first",
+      tempAttachments: [],
+      fileList: [],
+      current_files: [],
+      attachments: [],
+      input_person: null,
+      index: 0,
+      urlDropzone: null,
+      guide: {
+        id: null,
+        total_day: 1,
+        guide: null,
+        by_day: true,
+        date_take: hooks().format("YYYY-MM-DD HH:mm"),
+        date_end: hooks().format("YYYY-MM-DD HH:mm"),
+        created_at: hooks().format("YYYY-MM-DD HH:mm"),
+        doc_office_id: null,
+        documentary_guides_number_status_id: null,
+        user_id: null,
+        observation: null
+      },
+      title: "",
+      loading: false,
+      borrando: false,
+      basePath: "/documentary-procedure/files",
+      showDialogNewPerson: false,
+      errors: {},
+      nextId: "",
+      currentYear: 0,
+      attachFile: null,
+      filename: "",
+      fileCount: 0,
+      requirements_in_process: {
+        requirements: []
+      }
+    };
+  },
+  created() {
+  },
+  mounted() {
+    this.onInitializeForm();
+  },
+  computed: {
+    ...mapState([
+      "offices",
+      "files",
+      "file",
+      "actions",
+      "documentTypes",
+      "processes",
+      "customers",
+      "statusDocumentary",
+      "sellers"
+    ]),
+    disableWhileData: function() {
+      let guide = this.guide;
+      if (guide.guide !== null && guide.user_id !== null && guide.doc_office_id !== null && guide.documentary_guides_number_status_id !== null) {
+        return false;
+      }
+      return true;
+    }
+  },
+  methods: {
+    ...mapActions([
+      "loadOffices",
+      "loadActions",
+      "loadCustomers",
+      "loadProcesses",
+      "loadDocumentTypes",
+      "loadFiles"
+    ]),
+    convertRequirementsIntoArray(val) {
+      return this.guide.requirements_id;
+    },
+    setRequirement() {
+      this.requirements_in_process = [];
+      if ((this.guide !== void 0 || this.guide !== null) && this.guide.documentary_process_id !== void 0 && this.guide.documentary_process_id !== null) {
+        let temp = this.processes.find((it) => {
+          return it.id === this.guide.documentary_process_id;
+        });
+        if (temp.requirements !== void 0) {
+          if (temp.requirements !== null) {
+            let wo = this.guide.requirements_id;
+            if (wo === void 0 || wo == null) {
+              wo = [];
+            }
+            this.guide.requirements_id = wo;
+          }
+        }
+        this.requirements_in_process = temp;
+      }
+      this.convertRequirementsIntoArray();
+    },
+    ChangeSelect() {
+      this.setRequirement();
+      this.convertRequirementsIntoArray();
+    },
+    haveObservation(file) {
+      if (file === null)
+        return false;
+      if (file === void 0)
+        return false;
+      if (file.observations === void 0)
+        return false;
+      if (file.observations == null)
+        return false;
+      if (file.observations.length == null)
+        return false;
+      if (file.observations.length < 1)
+        return false;
+      return true;
+    },
+    addRow() {
+      this.$emit("addrow", this.guide);
+      this.onClose();
+    },
+    onClose() {
+      this.$emit("update:visible", false);
+    },
+    calculateDays() {
+      if (this.guide.by_day) {
+        this.type_calc = "(Días hábiles)";
+      } else {
+        this.type_calc = "(Días calendario)";
+      }
+      this.$http.post(`${this.basePath}/calculateDays`, this.guide).then((response) => {
+        let data = response.data;
+        if (data.date_end) {
+          this.guide.date_end = data.date_end;
+        }
+      }).catch((error) => {
+      }).finally(() => {
+      });
+    },
+    async onGetDataForNewFile() {
+      this.loading = true;
+      await this.$http.get(`${this.basePath}/create`).then((response) => {
+        const data = response.data.data;
+        this.nextId = data.next_id;
+        this.currentYear = data.current_year;
+      }).catch((error) => this.axiosError(error)).finally(() => this.loading = false);
+    },
+    onGetFilenameFromPath(path) {
+      if (path) {
+        const parts = path.split("/");
+        if (parts.length === 4) {
+          return parts[3];
+        }
+      }
+      return "";
+    },
+    onInitializeForm() {
+      this.guide = {
+        id: null,
+        guide: null,
+        created_at: hooks().format("YYYY-MM-DD HH:mm:ss"),
+        date_take: hooks().format("YYYY-MM-DD HH:mm:ss"),
+        doc_office_id: null,
+        by_day: true,
+        date_end: null,
+        documentary_guides_number_status_id: null,
+        user_id: null,
+        total_day: 1,
+        observation: null
+      };
+      this.calculateDays();
+    },
+    onCreate() {
+      this.loading = true;
+      let newItem = true;
+      if (this.guides !== void 0) {
+        if (this.guides.id !== void 0) {
+          newItem = false;
+        }
+      }
+      this.tabActive = "first";
+      if (newItem === true) {
+        this.title = "Crear Etapa";
+        this.onInitializeForm();
+      } else {
+        this.guide = this.guides;
+        if (this.guide.by_day === void 0 || this.guide.by_day === null) {
+          this.$set(this.guide, "by_day", true);
+        }
+        this.type_calc = this.guide.by_day ? "(Días hábiles)" : "(Días calendario)";
+        this.title = "Editar Etapa";
+      }
+      this.loading = false;
+    },
+    clickAddStep() {
+      if (this.guide.guides === void 0)
+        this.guide.guides = [];
+      if (this.guide.guides === null)
+        this.guide.guides = [];
+      if (this.guide.guides.length < 1)
+        this.guide.guides = [];
+      this.guide.guides.push({
+        id: null,
+        guide: null,
+        created_at: hooks().format("YYYY-MM-DD"),
+        doc_office_id: null,
+        date_take: null,
+        date_end: null,
+        documentary_guides_number_status_id: null,
+        user_id: null,
+        observation: null
+      });
+    },
+    handleRemove(file, fileList) {
+      this.guide.files[this.index_file].filename = null;
+      this.guide.files[this.index_file].temp_path = null;
+      this.fileList = [];
+      this.index_file = null;
+    },
+    onSuccess(response, file, fileList) {
+      this.fileList = fileList;
+      if (response.success) {
+        this.index_file = response.data.index;
+        this.guide.files[this.index_file].filename = response.data.filename;
+        this.guide.files[this.index_file].temp_path = response.data.temp_path;
+      } else {
+        this.cleanFileList();
+        this.$message.error(response.message);
+      }
+    },
+    cleanFileList() {
+      this.fileList = [];
+    },
+    downloadFile(url) {
+      window.open(url, "_blank");
+    },
+    removeFile(id, index) {
+      this.borrando = true;
+      this.$http.delete(`/documentary-procedure/file/remove/${id}`).then((result) => {
+        this.updateFiles();
+        this.borrando = false;
+        this.guide.files.splice(index, 1);
+      }).catch((err) => {
+        this.updateFiles();
+      }).finally(() => {
+        this.borrando = false;
+      });
+    },
+    updateFiles() {
+      this.$emit("updateFiles");
+    },
+    saveStage() {
+      this.form_stage.add = false;
+      this.$http.post(`${this.basePath}/addStage`, this.form_stage).then((response) => {
+        if (response.data.success) {
+          let off = this.offices;
+          this.$message.success(response.data.message);
+          off.push(response.data.data);
+          this.$store.commit("setOffices", off);
+          this.form_stage.name = null;
+        } else {
+          this.$message.error("No se guardaron los cambios");
+        }
+      }).catch((error) => {
+      });
+    },
+    saveStatus() {
+      this.form_status.add = false;
+      this.$http.post(`${this.basePath}/addStatus`, this.form_status).then((response) => {
+        if (response.data.success) {
+          let off = this.statusDocumentary;
+          this.$message.success(response.data.message);
+          off.push(response.data.data);
+          this.$store.commit("setStatusDocumentary", off);
+          this.form_status.name = null;
+        } else {
+          this.$message.error("No se guardaron los cambios");
+        }
+      }).catch((error) => {
+      });
+    }
+  }
+};
+var _sfc_render$2 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("el-dialog", { attrs: { "closeOnClickModal": false, "title": _vm.title, "visible": _vm.visible }, on: { "close": _vm.onClose, "open": _vm.onCreate } }, [_c("div", { staticClass: "form-body row" }, [_c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.guide } }, [_c("label", [_vm._v(" Número de seguimiento "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _c("el-input", { attrs: { "placeholder": "Número de seguimiento" }, model: { value: _vm.guide.guide, callback: function($$v) {
+    _vm.$set(_vm.guide, "guide", $$v);
+  }, expression: "guide.guide" } }), _vm.errors.guide ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.guide[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.created_at } }, [_c("label", [_vm._v(" Fecha/Hora de registro "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _c("el-date-picker", { attrs: { "format": "dd/MM/yyyy HH:mm", "placeholder": "Fecha/Hora de registro", "type": "datetime", "value-format": "yyyy-MM-dd HH:mm:ss" }, model: { value: _vm.guide.created_at, callback: function($$v) {
+    _vm.$set(_vm.guide, "created_at", $$v);
+  }, expression: "guide.created_at " } }), _vm.errors.created_at ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.created_at[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.created_at } }, [_c("label", [_vm._v(" Etapa "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _vm.form_stage.add == false ? _c("a", { staticClass: "control-label font-weight-bold text-info", attrs: { "href": "#" }, on: { "click": function($event) {
+    _vm.form_stage.add = true;
+  } } }, [_vm._v(" [ + Nuevo]")]) : _vm._e(), _vm.form_stage.add == true ? _c("a", { staticClass: "control-label font-weight-bold text-info", attrs: { "href": "#" }, on: { "click": function($event) {
+    return _vm.saveStage();
+  } } }, [_vm._v(" [ + Guardar]")]) : _vm._e(), _vm.form_stage.add == true ? _c("a", { staticClass: "control-label font-weight-bold text-danger", attrs: { "href": "#" }, on: { "click": function($event) {
+    _vm.form_stage.add = false;
+  } } }, [_vm._v(" [ Cancelar]")]) : _vm._e(), _vm.form_stage.add == true ? _c("el-input", { staticStyle: { "margin-bottom": "1.5%" }, attrs: { "dusk": "item_code" }, model: { value: _vm.form_stage.name, callback: function($$v) {
+    _vm.$set(_vm.form_stage, "name", $$v);
+  }, expression: "form_stage.name" } }) : _vm._e(), _vm.form_stage.add == false ? _c("el-select", { attrs: { "clearable": "", "filterable": "", "placeholder": "Etapa" }, model: { value: _vm.guide.doc_office_id, callback: function($$v) {
+    _vm.$set(_vm.guide, "doc_office_id", $$v);
+  }, expression: "guide.doc_office_id" } }, _vm._l(_vm.offices, function(of) {
+    return _c("el-option", { key: of.id, attrs: { "disabled": !of.active, "label": of.name, "value": of.id } });
+  }), 1) : _vm._e()], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.date_take } }, [_c("label", [_vm._v(" Fecha cuando se toma la etapa ")]), _c("el-date-picker", { attrs: { "format": "dd/MM/yyyy HH:mm", "placeholder": "Fecha cuando se toma la etapa", "type": "datetime", "value-format": "yyyy-MM-dd HH:mm:ss" }, on: { "change": _vm.calculateDays }, model: { value: _vm.guide.date_take, callback: function($$v) {
+    _vm.$set(_vm.guide, "date_take", $$v);
+  }, expression: "guide.date_take " } })], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.total_day } }, [_c("label", [_vm._v(" Días que toma la etapa "), _c("small", [_vm._v(" " + _vm._s(_vm.type_calc) + " ")])]), _c("el-input", { attrs: { "type": "number" }, on: { "keyup": _vm.calculateDays, "change": _vm.calculateDays }, model: { value: _vm.guide.total_day, callback: function($$v) {
+    _vm.$set(_vm.guide, "total_day", $$v);
+  }, expression: "guide.total_day" } })], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.created_at } }, [_c("label", [_vm._v(" Fecha de finalización ")]), _c("el-date-picker", { attrs: { "disabled": true, "format": "dd/MM/yyyy HH:mm", "placeholder": "Fecha de finalización", "type": "datetime", "value-format": "yyyy-MM-dd HH:mm:ss" }, on: { "keyup": _vm.calculateDays, "change": _vm.calculateDays }, model: { value: _vm.guide.date_end, callback: function($$v) {
+    _vm.$set(_vm.guide, "date_end", $$v);
+  }, expression: "guide.date_end " } })], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.created_at } }, [_c("label", [_vm._v(" Estado de etapa "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _vm.form_status.add == false ? _c("a", { staticClass: "control-label font-weight-bold text-info", attrs: { "href": "#" }, on: { "click": function($event) {
+    _vm.form_status.add = true;
+  } } }, [_vm._v(" [ + Nuevo]")]) : _vm._e(), _vm.form_status.add == true ? _c("a", { staticClass: "control-label font-weight-bold text-info", attrs: { "href": "#" }, on: { "click": function($event) {
+    return _vm.saveStatus();
+  } } }, [_vm._v(" [ + Guardar]")]) : _vm._e(), _vm.form_status.add == true ? _c("a", { staticClass: "control-label font-weight-bold text-danger", attrs: { "href": "#" }, on: { "click": function($event) {
+    _vm.form_status.add = false;
+  } } }, [_vm._v(" [ Cancelar]")]) : _vm._e(), _vm.form_status.add == true ? _c("el-input", { staticStyle: { "margin-bottom": "1.5%" }, attrs: { "dusk": "item_code" }, model: { value: _vm.form_status.name, callback: function($$v) {
+    _vm.$set(_vm.form_status, "name", $$v);
+  }, expression: "form_status.name" } }) : _vm._e(), _vm.form_status.add == false ? _c("el-select", { attrs: { "clearable": "", "filterable": "", "placeholder": "Estado de etapa" }, model: { value: _vm.guide.documentary_guides_number_status_id, callback: function($$v) {
+    _vm.$set(_vm.guide, "documentary_guides_number_status_id", $$v);
+  }, expression: "guide.documentary_guides_number_status_id" } }, _vm._l(_vm.statusDocumentary, function(of) {
+    return _c("el-option", { key: of.id, attrs: { "label": of.name, "value": of.id } });
+  }), 1) : _vm._e()], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.created_at } }, [_c("label", [_vm._v(" Responsable "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]), _c("el-select", { attrs: { "clearable": "", "filterable": "", "placeholder": "Responsable", "popper-class": "el-select-customers" }, model: { value: _vm.guide.user_id, callback: function($$v) {
+    _vm.$set(_vm.guide, "user_id", $$v);
+  }, expression: "guide.user_id" } }, _vm._l(_vm.sellers, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.name, "value": option.id } });
+  }), 1)], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.created_at } }, [_c("label", [_vm._v(" Observaciones ")]), _c("el-input", { attrs: { "placeholder": "Observaciones" }, model: { value: _vm.guide.observation, callback: function($$v) {
+    _vm.$set(_vm.guide, "observation", $$v);
+  }, expression: "guide.observation" } })], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.total_day } }, [_c("label", [_vm._v(" Cálculo por días hábiles ")]), _c("el-checkbox", { on: { "change": _vm.calculateDays }, model: { value: _vm.guide.by_day, callback: function($$v) {
+    _vm.$set(_vm.guide, "by_day", $$v);
+  }, expression: "guide.by_day" } })], 1), _vm.guide.files !== void 0 && _vm.guide.files.length > 0 ? [_c("div", { staticClass: "col-12 table-responsive" }, [_c("table", { staticClass: "table" }, [_c("thead", [_c("tr", [_c("th", [_vm._v(" # ")]), _c("th", [_vm._v(" Nombre de archivo ")]), _c("th", [_vm._v(" Accion ")])])]), _c("tbody", _vm._l(_vm.guide.files, function(archive, index) {
+    return _c("tr", { key: archive.id }, [_c("td", [_vm._v(" " + _vm._s(index + 1) + " ")]), _c("td", [_vm._v(" " + _vm._s(archive.public_name) + " ")]), _c("td", [_c("el-button", { staticClass: "me-1", attrs: { "type": "primary" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.downloadFile(archive.public_url);
+    } } }, [_vm._v("Descargar ")]), _c("el-button", { attrs: { "loading": _vm.borrando, "type": "danger" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.removeFile(archive.id, index);
+    } } }, [_vm._v("Borrar ")])], 1)]);
+  }), 0)])])] : _vm._e()], 2), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": _vm.onClose } }, [_vm._v("Cancelar ")]), _vm.editable ? _c("el-button", { attrs: { "disabled": _vm.disableWhileData, "loading": _vm.loading, "native-type": "submit", "type": "primary" }, on: { "click": _vm.addRow } }, [_vm._v("Guardar ")]) : _vm._e()], 1)])], 1);
+};
+var _sfc_staticRenderFns$2 = [];
+var __component__$2 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$2,
+  _sfc_render$2,
+  _sfc_staticRenderFns$2,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const AddProcessModal = __component__$2.exports;
+const _sfc_main$1 = {
+  components: {
+    vueDropzone: vue2Dropzone
+  },
+  props: {
+    visible: {
+      type: Boolean,
+      required: true,
+      default: false
+    },
+    stageId: {
+      type: Number,
+      required: true
+    }
+  },
+  data() {
+    return {
+      urlUpload: "",
+      headers: headers_token,
+      fileList: [],
+      tabActive: "first",
+      tempAttachments: [],
+      current_files: [],
+      attachments: [],
+      input_person: null,
+      urlDropzone: null,
+      form: {
+        requirements_id: [],
+        guides: [{}]
+      },
+      title: "",
+      loading: false,
+      basePath: "/documentary-procedure/files_simplify/upload",
+      showDialogNewPerson: false,
+      errors: {},
+      nextId: "",
+      sendFile: false,
+      currentYear: 0,
+      attachFile: null,
+      filename: "",
+      fileCount: 0,
+      requirements_in_process: {
+        requirements: []
+      }
+    };
+  },
+  created() {
+    this.urlUpload = `${this.basePath}/${this.stageId}/update`;
+  },
+  mounted() {
+    this.onInitializeForm();
+  },
+  computed: {
+    ...mapState([
+      "offices",
+      "files",
+      "file",
+      "actions",
+      "documentTypes",
+      "processes",
+      "customers",
+      "statusDocumentary"
+    ]),
+    hasRequiements: function() {
+      if (this.requirements_in_process !== void 0 && this.requirements_in_process !== null && this.requirements_in_process.requirements !== void 0 && this.requirements_in_process.requirements !== null && this.requirements_in_process.requirements.length > 0) {
+        return true;
+      }
+      return false;
+    },
+    showArchives: function() {
+      if (this.form === void 0)
+        return false;
+      if (this.form === null)
+        return false;
+      if (this.form.documentary_file_archives === void 0)
+        return false;
+      if (this.form.documentary_file_archives === null)
+        return false;
+      if (this.form.documentary_file_archives.length > 0)
+        return true;
+      return false;
+    }
+  },
+  methods: {
+    ...mapActions([
+      "loadOffices",
+      "loadActions",
+      "loadCustomers",
+      "loadProcesses",
+      "loadDocumentTypes",
+      "loadFiles"
+    ]),
+    canSubmit() {
+      this.loading = false;
+      let id = parseInt(this.stageId);
+      if (isNaN(id))
+        id = 0;
+      this.sendFile = id !== 0 && !this.loading;
+      this.urlUpload = "";
+      if (this.form && this.stageId) {
+        this.urlUpload = `${this.basePath}/${this.stageId}/update`;
+      }
+    },
+    updateFiles() {
+      this.$emit("updateFiles");
+    },
+    success(file, response) {
+      this.$emit("onUploadComplete", null);
+      this.onClose();
+    },
+    sendingEvent(file, xhr, formData) {
+      formData.append("stage_id", this.stageId);
+      if (this.attachFile) {
+        formData.append("attachFile", this.attachFile);
+      }
+      for (let files in this.$refs.myVueDropzone.dropzone.files) {
+        formData.append("attachments[]", this.$refs.myVueDropzone.dropzone.files[files]);
+      }
+    },
+    onGenerateData() {
+      const data = new FormData();
+      data.append("date_register", this.form.date_register);
+      data.append("time_register", this.form.time_register);
+      data.append("offices", this.form.offices);
+      data.append("documentary_process_id", this.form.documentary_process_id);
+      data.append("requirements_id", JSON.stringify(this.form.requirements_id));
+      data.append("person_id", this.form.person_id);
+      data.append("invoice", this.form.invoice);
+      data.append("year", this.currentYear);
+      if (this.form.sender) {
+        data.append("person", JSON.stringify(this.form.sender));
+      }
+      if (this.form.offices) {
+        data.append("offices", JSON.stringify(this.form.offices));
+      }
+      if (this.attachFile) {
+        data.append("attachFile", this.attachFile);
+      }
+      for (let files in this.fileList) {
+        data.append("attachments[]", files);
+      }
+      return data;
+    },
+    onGenerateData2(File, form) {
+      const data = new FormData();
+      data.append("date_register", form.date_register);
+      data.append("time_register", form.time_register);
+      data.append("offices", form.offices);
+      data.append("documentary_process_id", form.documentary_process_id);
+      data.append("person_id", form.person_id);
+      data.append("id", this.stageId);
+      data.append("stage_id", this.stageId);
+      this.urlUpload = `${this.basePath}/${this.stageId}/update`;
+      data.append("invoice", form.invoice);
+      data.append("year", this.currentYear);
+      if (form.sender) {
+        data.append("person", JSON.stringify(form.sender));
+      }
+      if (form.offices) {
+        data.append("offices", JSON.stringify(form.offices));
+      }
+      data.append("file", File);
+      return data;
+    },
+    changeCustomer() {
+      const customer = this.customers.filter((c) => this.form.person_id == c.id).reduce((c) => c);
+      this.form.sender = {
+        name: customer.name,
+        address: customer.address,
+        number: customer.number,
+        identity_document_type_id: customer.identity_document_type_id
+      };
+    },
+    searchRemoteCustomers(input) {
+      if (input.length > 0) {
+        this.loading = true;
+        let parameters = `input=${input}&document_type_id=&operation_type_id=`;
+        this.$http.get(`/documents/search/customers?${parameters}`).then((response) => {
+          this.$store.commit("setCustomers", response.data.customers);
+        }).catch((error) => this.axiosError(error)).finally(() => this.loading = false);
+      }
+    },
+    onUpdate(file) {
+      const data = this.onGenerateData2(file, this.form);
+      this.loading = true;
+      this.$http.post(`${this.basePath}/${this.stageId}/update`, data, {
+        headers: {
+          "Content-Type": "multipart/form-data"
+        }
+      }).then((response) => {
+        let data2 = response.data;
+        if (data2.withStage !== 0) {
+          this.$message({
+            message: data2.message,
+            type: "success"
+          });
+          this.$emit("onUpdateItem", data2.data);
+          this.$emit("updateStage", true);
+        }
+      }).finally(() => {
+        this.loading = false;
+        this.errors = {};
+      }).catch((error) => {
+        console.log(error);
+        if (error.response.status === 500) {
+          this.$message.error(error.response.data.message);
+        }
+        if (error == true && error.response !== void 0) {
+          this.axiosError(error);
+        }
+      });
+    },
+    onStore(data) {
+      this.loading = true;
+      this.$http.post(`${this.basePath}/store`, data, {
+        headers: {
+          "Content-Type": "multipart/form-data"
+        }
+      }).then((response) => {
+        this.$message({
+          message: response.data.message,
+          type: "success"
+        });
+        this.$emit("onAddItem", response.data.data);
+        this.$emit("updateStage", true);
+        this.onClose();
+      }).finally(() => {
+        this.loading = false;
+        this.errors = {};
+      }).catch((error) => {
+        this.axiosError(error);
+      });
+    },
+    onSubmit() {
+      const data = this.onGenerateData();
+      let dropfile = this.$refs.myVueDropzone.dropzone.files.length;
+      if (dropfile > 0) {
+        if (this.form && this.form.id) {
+          this.$refs.myVueDropzone.dropzone.options.url = `${this.basePath}/${this.form.id}/update`;
+        } else {
+          this.$refs.myVueDropzone.dropzone.options.url = `${this.basePath}/store`;
+        }
+        this.$refs.myVueDropzone.dropzone.processQueue();
+      } else {
+        if (this.form && this.form.id) {
+          this.onUpdate(data);
+        } else {
+          this.onStore(data);
+        }
+      }
+    },
+    onClose() {
+      this.tabActive = "first";
+      this.fileList = [];
+      this.$emit("update:visible", false);
+      this.$emit("closeElement", false);
+    },
+    async onGetDocumentNumber() {
+      const params = {
+        document_id: this.form.documentary_document_id
+      };
+      this.loading = true;
+      await this.$http.get(`${this.basePath}/document-number`, { params }).then((response) => {
+        const data = response.data.data;
+        this.form.number = data.number;
+      }).catch((error) => this.axiosError(error)).finally(() => this.loading = false);
+    },
+    async onGetDataForNewFile() {
+      this.loading = true;
+      await this.$http.get(`${this.basePath}/create`).then((response) => {
+        const data = response.data.data;
+        this.nextId = data.next_id;
+        this.currentYear = data.current_year;
+      }).catch((error) => this.axiosError(error)).finally(() => this.loading = false);
+    },
+    onGetFilenameFromPath(path) {
+      if (path) {
+        const parts = path.split("/");
+        if (parts.length === 4) {
+          return parts[3];
+        }
+      }
+      return "";
+    },
+    onInitializeForm() {
+      const date = hooks();
+      this.form = {
+        date_register: date.format("YYYY-MM-DD"),
+        time_register: date.format("H:mm:ss"),
+        offices: [],
+        documentary_process_id: null,
+        tempAttachments: [],
+        requirements_id: [],
+        full_stages: [],
+        disable: false
+      };
+      this.filename = "";
+      this.attachFile = null;
+    },
+    onCreate() {
+      this.canSubmit();
+      return null;
+    },
+    clickAddStep() {
+      if (this.form.guides === void 0)
+        this.form.guides = [];
+      if (this.form.guides === null)
+        this.form.guides = [];
+      if (this.form.guides.length < 1)
+        this.form.guides = [];
+      this.form.guides.push({
+        id: null,
+        guide: null,
+        created_at: hooks().format("YYYY-MM-DD"),
+        doc_office_id: null,
+        date_take: null,
+        date_end: null,
+        documentary_guides_number_status_id: null,
+        user_id: null,
+        observation: null
+      });
+    }
+  }
+};
+var _sfc_render$1 = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("el-dialog", { attrs: { "title": _vm.title, "visible": _vm.visible, "width": "30%", "center": "" }, on: { "close": _vm.onClose, "open": _vm.onCreate } }, [_c("div", { staticClass: "form-body text-center" }, [_c("div", { staticClass: "form-group" }, [_c("label", [_vm._v(" Carga de archivos ")]), _c("el-upload", { staticClass: "upload-demo", attrs: { "drag": "", "headers": _vm.headers, "action": _vm.urlUpload, "file-list": _vm.fileList, "beforeUpload": _vm.onUpdate, "multiple": "" } }, [_c("i", { staticClass: "el-icon-upload" }), _c("div", { staticClass: "el-upload__text" }, [_vm._v("Suelta tu archivo aquí o "), _c("em", [_vm._v("haz clic para cargar")])])]), _vm.errors.documentary_process_id ? _c("div", { staticClass: "invalid-feedback" }, [_vm._v(" " + _vm._s(_vm.errors.documentary_process_id[0]) + " ")]) : _vm._e()], 1)]), _c("span", { staticClass: "dialog-footer", attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { staticClass: "second-buton", on: { "click": _vm.onClose } }, [_vm._v(" Cerrar ")])], 1)])], 1);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const ModalFileUpload = __component__$1.exports;
+const _sfc_main = {
+  components: {
+    // TableObservation,
+    ModalFileUpload,
+    AddProcessModal,
+    // TableArchives,
+    PersonForm,
+    // OfficesRows,
+    vueDropzone: vue2Dropzone
+  },
+  props: {
+    /*
+    visible: {
+        type: Boolean,
+        required: true,
+        default: false,
+    },
+    */
+    local_files: {
+      type: Array,
+      required: true
+    },
+    local_offices: {
+      type: Array,
+      required: true
+    },
+    local_processes: {
+      type: Array,
+      required: false
+    },
+    local_actions: {
+      type: Array,
+      required: false
+    },
+    local_customers: {
+      type: Array,
+      required: false
+    },
+    local_documentTypes: {
+      type: Array,
+      required: false
+    },
+    local_statusDocumentary: {
+      type: Array,
+      required: false
+    },
+    recordid: {
+      type: Number,
+      required: false
+    }
+  },
+  data() {
+    return {
+      dropzoneOptions: {
+        url: "https://httpbin.org/post",
+        headers: {
+          "X-Requested-With": "X-Requested-With",
+          "X-CSRF-TOKEN": document.head.querySelector('meta[name="csrf-token"]').content
+        },
+        autoProcessQueue: false,
+        paramName: function(n) {
+          return "file[]";
+        },
+        dictDefaultMessage: "Arrastra y suelta los archivos aqui.",
+        parallelUploads: 10,
+        maxFiles: 10,
+        uploadMultiple: true
+      },
+      tabActive: "first",
+      tempAttachments: [],
+      current_files: [],
+      editGuide: {},
+      attachments: [],
+      data_load: false,
+      input_person: null,
+      color_status: null,
+      showFileUpload: false,
+      stageId: 0,
+      urlDropzone: null,
+      form: {
+        date_register: hooks().format("YYYY-MM-DD"),
+        time_register: hooks().format("H:mm:ss"),
+        offices: [],
+        guides: [],
+        documentary_process_id: null,
+        tempAttachments: [],
+        requirements_id: [],
+        full_stages: [],
+        disable: false
+      },
+      disable: false,
+      title: "",
+      titleDescription: "",
+      loading: false,
+      resource: "/documentary-procedure/files_simplify",
+      showDialogNewPerson: false,
+      showDialogNewProcess: false,
+      errors: {},
+      nextId: "",
+      currentYear: 0,
+      attachFile: null,
+      filename: "",
+      fileCount: 0,
+      requirements_in_process: {
+        requirements: []
+      }
+    };
+  },
+  created() {
+    this.$store.commit("setOffices", this.local_offices);
+    this.$store.commit("setFiles", this.local_files);
+    this.$store.commit("setProcesses", this.local_processes);
+    this.$store.commit("setActions", this.local_actions);
+    this.$store.commit("setCustomers", this.local_customers);
+    this.$store.commit("setDocumentTypes", this.local_documentTypes);
+    this.$store.commit("setStatusDocumentary", this.local_statusDocumentary);
+    this.$store.commit("setFile", null);
+    this.onCreate();
+  },
+  mounted() {
+  },
+  computed: {
+    ...mapState([
+      "offices",
+      "files",
+      "file",
+      "actions",
+      "documentTypes",
+      "processes",
+      "customers",
+      "sellers",
+      "statusDocumentary"
+    ]),
+    onlyShow() {
+      if (this.form !== void 0 && this.form.disable !== void 0)
+        return this.form.disable;
+      return false;
+    },
+    canSubmit() {
+      if (this.form.documentary_process_id !== null && this.form.person_id !== null && this.loading === false) {
+        return false;
+      }
+      return true;
+    },
+    hasRequiements: function() {
+      if (this.requirements_in_process !== void 0 && this.requirements_in_process !== null && this.requirements_in_process.requirements !== void 0 && this.requirements_in_process.requirements !== null && this.requirements_in_process.requirements.length > 0) {
+        return true;
+      }
+      return false;
+    },
+    showArchives: function() {
+      if (this.form === void 0)
+        return false;
+      if (this.form === null)
+        return false;
+      if (this.form.documentary_file_archives === void 0)
+        return false;
+      if (this.form.documentary_file_archives === null)
+        return false;
+      if (this.form.documentary_file_archives.length > 0)
+        return true;
+      return false;
+    }
+  },
+  methods: {
+    ...mapActions([
+      "loadOffices",
+      "loadActions",
+      "loadCustomers",
+      "loadProcesses",
+      "loadDocumentTypes",
+      "loadFiles"
+    ]),
+    handleGuideDropdownCommand(command, row, index) {
+      switch (command) {
+        case "edit":
+          this.clickEditStep(row, index);
+          break;
+        case "remove":
+          if (!this.form.is_completed) {
+            this.clickRemoveItem(index, row);
+          }
+          break;
+        case "upload":
+          if (row.id > 0) {
+            this.clickFileUpload(row.id);
+          }
+          break;
+      }
+    },
+    getColorStatusComputed(id) {
+      let stageT = this.statusDocumentary.find((it) => {
+        return it.id === id;
+      });
+      let retu = "#FFFFFF";
+      if (stageT !== void 0) {
+        retu = stageT.color || "#6c757d";
+      }
+      return retu;
+    },
+    getDiffDay(dateEnd) {
+      let str = "";
+      if (dateEnd === void 0)
+        return str;
+      if (dateEnd === null)
+        return str;
+      let now = hooks().startOf("day");
+      dateEnd = hooks(dateEnd, "YYYY-MM-DD HH:mm:ss").startOf("day");
+      let total = dateEnd.diff(now, "days");
+      if (total > 0) {
+        str = "Faltan " + total + (total === 1 ? " día" : " días");
+      } else if (total < 0) {
+        str = "Venció hace " + Math.abs(total) + (Math.abs(total) === 1 ? " día" : " días");
+      } else {
+        str = "Hoy finaliza";
+      }
+      return str;
+    },
+    formatDateTime(value) {
+      if (!value)
+        return "";
+      const date = String(value).indexOf("T") > -1 ? hooks(value) : hooks(value, "YYYY-MM-DD HH:mm:ss");
+      return date.isValid() ? date.format("DD/MM/YYYY HH:mm") : value;
+    },
+    convertRequirementsIntoArray(val) {
+      return this.form.requirements_id;
+    },
+    setRequirement() {
+      this.requirements_in_process = [];
+      if ((this.form !== void 0 || this.form !== null) && this.form.documentary_process_id !== void 0 && this.form.documentary_process_id !== null) {
+        let temp = this.processes.find((it) => {
+          return it.id === this.form.documentary_process_id;
+        });
+        if (temp.requirements !== void 0) {
+          if (temp.requirements !== null) {
+            let wo = this.form.requirements_id;
+            if (wo === void 0 || wo == null) {
+              wo = [];
+            }
+            this.form.requirements_id = wo;
+          }
+        }
+        this.requirements_in_process = temp;
+      }
+      this.convertRequirementsIntoArray();
+    },
+    ChangeSelect() {
+      this.setRequirement();
+      this.convertRequirementsIntoArray();
+      this.titleDescription = this.getProcessDescription(this.form.documentary_process_id);
+    },
+    haveObservation(file) {
+      if (file === null)
+        return false;
+      if (file === void 0)
+        return false;
+      if (file.observations === void 0)
+        return false;
+      if (file.observations == null)
+        return false;
+      if (file.observations.length == null)
+        return false;
+      if (file.observations.length < 1)
+        return false;
+      return true;
+    },
+    updateFiles() {
+      this.$emit("updateFiles");
+    },
+    fileAdded(file) {
+      let attachment = {};
+      attachment._id = file.upload.uuid;
+      attachment.title = file.name;
+      attachment.type = "file";
+      attachment.extension = "." + file.type.split("/")[1];
+      attachment.user = JSON.parse(localStorage.getItem("user"));
+      attachment.content = "File Upload by Select or Drop";
+      attachment.thumb = file.dataURL;
+      attachment.thumb_list = file.dataURL;
+      attachment.isLoading = true;
+      attachment.progress = null;
+      attachment.size = file.size;
+      this.tempAttachments = [...this.tempAttachments, attachment];
+    },
+    sendingFiles(files, xhr, formData) {
+      this.current_files = files;
+    },
+    uploadProgress(file, progress, bytesSent) {
+      this.tempAttachments.map((attachment) => {
+        if (attachment.title === file.name) {
+          attachment.progress = `${Math.floor(progress)}`;
+        }
+      });
+    },
+    error(file, response) {
+      if (response !== void 0 && response.status !== void 0) {
+        this.axiosError(response);
+      }
+      if (response !== void 0 && response.message !== void 0) {
+        this.errors = response.message;
+      }
+      let dropzone = this.$refs.myVueDropzone.dropzone;
+      file.previewTemplate.classList.toggle("dz-error");
+      if (file.status === "error")
+        file.status = "added";
+      this.addOnError(dropzone, file);
+    },
+    errormultiple(file, response, other) {
+      if (response.message !== void 0) {
+        response.status = 422;
+        if (response.data === void 0) {
+          response.data = {
+            message: response.message
+          };
+        }
+      }
+      if (response !== void 0 && response.status !== void 0) {
+        this.axiosError(response);
+      }
+    },
+    addOnError(dropzone, file) {
+      dropzone.enqueueFile(file);
+    },
+    // called on successful upload of a file
+    success(file, response) {
+      this.$emit("onUploadComplete", null);
+      this.onClose();
+    },
+    sendingEvent(file, xhr, formData) {
+      formData.append("date_register", this.form.date_register);
+      formData.append("time_register", this.form.time_register);
+      formData.append("offices", this.form.offices);
+      formData.append("documentary_process_id", this.form.documentary_process_id);
+      formData.append("requirements_id", JSON.stringify(this.form.requirements_id));
+      formData.append("person_id", this.form.person_id);
+      formData.append("invoice", this.form.invoice);
+      formData.append("year", this.currentYear);
+      if (this.form.sender) {
+        formData.append("person", JSON.stringify(this.form.sender));
+      }
+      if (this.form.offices) {
+        formData.append("offices", JSON.stringify(this.form.offices));
+      }
+      formData.append("invoice", this.form.invoice || "");
+      formData.append("observation", this.form.observation || "");
+      if (this.attachFile) {
+        formData.append("attachFile", this.attachFile);
+      }
+      for (let files in this.$refs.myVueDropzone.dropzone.files) {
+        formData.append("attachments[]", this.$refs.myVueDropzone.dropzone.files[files]);
+      }
+    },
+    getFileCount() {
+      if ("undefined" !== typeof this.$refs.myVueDropzone.dropzone) {
+        this.fileCount = this.$refs.myVueDropzone.dropzone.files.length;
+      } else {
+        this.fileCount = 0;
+      }
+    },
+    addFile() {
+      var file = { size: 123, name: "XYZ.pdf" };
+      var url = "xyz.pdf";
+      this.$refs.myVueDropzone.manuallyAddFile(file, url);
+    },
+    onSearchFile() {
+      this.$refs.inputFile.click();
+    },
+    onSelectFile(event) {
+      const files = event.target.files;
+      if (files.length > 0) {
+        this.attachFile = files[0];
+        this.filename = this.attachFile.name;
+      } else {
+        this.attachFile = null;
+        this.filename = "";
+      }
+    },
+    onGenerateData() {
+      const data = new FormData();
+      data.append("date_register", this.form.date_register);
+      data.append("time_register", this.form.time_register);
+      data.append("offices", this.form.offices);
+      data.append("documentary_process_id", this.form.documentary_process_id);
+      data.append("requirements_id", JSON.stringify(this.form.requirements_id));
+      data.append("person_id", this.form.person_id);
+      data.append("invoice", this.form.invoice);
+      data.append("year", this.currentYear);
+      if (this.form.sender) {
+        data.append("person", JSON.stringify(this.form.sender));
+      }
+      if (this.form.offices) {
+        data.append("offices", JSON.stringify(this.form.offices));
+      }
+      if (this.attachFile) {
+        data.append("attachFile", this.attachFile);
+      }
+      for (let files in this.$refs.myVueDropzone.dropzone.files) {
+        let cor = this.$refs.myVueDropzone.dropzone.files[files];
+        data.append("attachments[]", cor);
+      }
+      return data;
+    },
+    changeCustomer() {
+      const customer = this.customers.filter((c) => this.form.person_id == c.id).reduce((c) => c);
+      this.form.sender = {
+        name: customer.name,
+        address: customer.address,
+        number: customer.number,
+        identity_document_type_id: customer.identity_document_type_id
+      };
+    },
+    searchRemoteCustomers(input) {
+      if (input.length > 0) {
+        this.loading = true;
+        let parameters = `input=${input}&document_type_id=&operation_type_id=`;
+        this.$http.get(`/documents/search/customers?${parameters}`).then((response) => {
+          this.$store.commit("setCustomers", response.data.customers);
+        }).catch((error) => this.axiosError(error)).finally(() => this.loading = false);
+      }
+    },
+    onUpdate(data) {
+      this.loading = true;
+      this.$http.post(`${this.resource}/${this.form.id}/update`, this.form).then((response) => {
+        this.$message({
+          message: response.data.message,
+          type: "success"
+        });
+        this.$emit("onUpdateItem", response.data.data);
+        this.onClose();
+      }).finally(() => {
+        this.loading = false;
+        this.errors = {};
+      }).catch((error) => {
+        this.axiosError(error);
+      });
+    },
+    onStore(data) {
+      this.loading = true;
+      this.$http.post(`${this.resource}/store`, this.form).then((response) => {
+        this.$message({
+          message: response.data.message,
+          type: "success"
+        });
+        this.$emit("onAddItem", response.data.data);
+        this.onClose();
+      }).finally(() => {
+        this.loading = false;
+        this.errors = {};
+      }).catch((error) => {
+        this.axiosError(error);
+      });
+    },
+    onSubmit() {
+      let data = "";
+      if (this.form && this.form.id) {
+        this.onUpdate(data);
+      } else {
+        this.onStore(data);
+      }
+    },
+    onClose() {
+      window.location = "/documentary-procedure/files_simplify";
+    },
+    onGetDocumentNumber() {
+      const params = {
+        document_id: this.form.documentary_document_id
+      };
+      this.loading = true;
+      this.$http.get(`${this.resource}/document-number`, { params }).then((response) => {
+        const data = response.data.data;
+        this.form.number = data.number;
+      }).catch((error) => this.axiosError(error)).finally(() => this.loading = false);
+    },
+    onGetDataForNewFile() {
+      this.loading = true;
+      this.$http.get(`${this.resource}/create`).then((response) => {
+        const data = response.data.data;
+        this.nextId = data.next_id;
+        this.currentYear = data.current_year;
+      }).catch((error) => this.axiosError(error)).finally(() => this.loading = false);
+    },
+    onGetFilenameFromPath(path) {
+      if (path) {
+        const parts = path.split("/");
+        if (parts.length === 4) {
+          return parts[3];
+        }
+      }
+      return "";
+    },
+    onInitializeForm() {
+      const date = hooks();
+      this.form = {
+        date_register: date.format("YYYY-MM-DD"),
+        time_register: date.format("H:mm:ss"),
+        offices: [],
+        guides: [],
+        documentary_process_id: null,
+        tempAttachments: [],
+        requirements_id: [],
+        full_stages: [],
+        disable: false
+      };
+      this.filename = "";
+      this.attachFile = null;
+      this.setRequirement();
+    },
+    onCreate() {
+      this.loading = true;
+      this.tabActive = "first";
+      this.$http.get(`${this.resource}/tables`).then((response) => {
+        const data = response.data.data;
+        this.$store.commit("setCustomers", data.customers);
+        this.$store.commit("setDocumentTypes", data.document_types);
+        this.$store.commit("setActions", data.actions);
+        this.$store.commit("setSellers", data.sellers);
+        this.data_load = true;
+      }).catch((error) => this.axiosError(error)).finally(() => {
+        if (this.file !== null) {
+          let f = this.file;
+          if (f.offices == null)
+            f.offices = [];
+          if (f.documentary_process_id == null)
+            f.documentary_process_id = null;
+          if (f.tempAttachments == null)
+            f.tempAttachments = [];
+          if (f.requirements_id == null)
+            f.requirements_id = [];
+          if (f.full_stages == null)
+            f.full_stages = [];
+          if (f.disable == null)
+            f.disable = this.disable;
+          if (f.guides === void 0)
+            f.guides = [];
+          if (f.guides === null)
+            f.guides = [];
+          this.form = f;
+          this.title = "Editar trámite";
+          this.filename = this.onGetFilenameFromPath(this.form.attached_file);
+          this.nextId = this.form.id;
+          this.number = this.form.number;
+          this.currentYear = this.form.year;
+          this.attachFile = null;
+          this.ChangeSelect();
+        } else if (this.recordid !== void 0) {
+          this.title = "Editar trámite";
+          this.updateData();
+        } else if (this.file == null) {
+          this.title = "Crear trámite";
+          this.onInitializeForm();
+        }
+        this.loading = false;
+      });
+    },
+    updateData() {
+      if (this.recordid !== void 0) {
+        this.$http.post(`${this.resource}/ask/${this.recordid}`).then((response) => {
+          this.form = response.data;
+          this.searchCustomer();
+        });
+      }
+    },
+    clickAddStep() {
+      this.clearStep();
+      if (this.data_load == true) {
+        this.showDialogNewProcess = true;
+      }
+    },
+    addStep(row) {
+      if (row.index !== void 0) {
+        this.form.guides[row.index] = row;
+      } else {
+        this.form.guides.push(row);
+      }
+      this.editGuide = {};
+    },
+    clearStep() {
+      this.editGuide = {};
+    },
+    getStage(doc_office_id) {
+      if (this.offices === void 0)
+        return "";
+      if (this.offices.length < 1)
+        return "";
+      let stageT = this.offices.find((it) => {
+        return it.id === doc_office_id;
+      });
+      let retu = "";
+      if (stageT !== void 0) {
+        retu = stageT.name;
+      }
+      return retu;
+    },
+    getStageDescription(doc_office_id) {
+      if (this.offices === void 0)
+        return "";
+      if (this.offices.length < 1)
+        return "";
+      let stageT = this.offices.find((it) => {
+        return it.id === doc_office_id;
+      });
+      let retu = "";
+      if (stageT !== void 0) {
+        retu = stageT.description;
+      }
+      return retu;
+    },
+    getProcessDescription(documentary_process_id) {
+      if (this.processes === void 0)
+        return "";
+      if (this.processes.length < 1)
+        return "";
+      let stageT = this.processes.find((it) => {
+        return it.id === documentary_process_id;
+      });
+      let retu = "";
+      if (stageT !== void 0) {
+        retu = stageT.name + ": " + stageT.description;
+      }
+      return retu;
+    },
+    getUser(user_id) {
+      if (this.sellers === void 0)
+        return "";
+      if (this.sellers.length < 1)
+        return "";
+      let stageT = this.sellers.find((it) => {
+        return it.id === user_id;
+      });
+      let retu = "";
+      if (stageT !== void 0) {
+        retu = stageT.name;
+      }
+      return retu;
+    },
+    getStatus(documentary_guides_number_status_id) {
+      if (this.statusDocumentary === void 0)
+        return "";
+      if (this.statusDocumentary.length < 1)
+        return "";
+      let stageT = this.statusDocumentary.find((it) => {
+        return it.id === documentary_guides_number_status_id;
+      });
+      let retu = "";
+      if (stageT !== void 0) {
+        retu = stageT.name;
+      }
+      return retu;
+    },
+    clickEditStep(row, index) {
+      if (this.data_load == true) {
+        this.showDialogNewProcess = true;
+        row.index = index;
+        this.editGuide = row;
+      }
+    },
+    clickFileUpload(id) {
+      this.stageId = id;
+      this.showFileUpload = true;
+    },
+    clickRemoveItem(index, row) {
+      this.$confirm(
+        "¿Deseas eliminar esta etapa?",
+        "Atención",
+        {
+          confirmButtonText: "Si, eliminar",
+          cancelButtonText: "No, cerrar",
+          type: "warning"
+        }
+      ).then(() => {
+        if (row.id > 0) {
+          this.$http.post(`${this.resource}/removeStage/${row.id}`, {}).then((response) => {
+            this.$message({
+              message: response.data.message,
+              type: "success"
+            });
+            this.form.guides.splice(index, 1);
+          }).finally(() => {
+          });
+        } else {
+          this.form.guides.splice(index, 1);
+        }
+      }).catch(() => {
+      });
+    },
+    updateStatus(row) {
+      let url = `${this.resource}/updateStage/${row.id}`;
+      this.$http.post(url, { "id": row.id, "status": row.documentary_guides_number_status_id }).then((response) => {
+        this.$message.success(response.data.message);
+        row.color = this.getColorStatus(row.documentary_guides_number_status_id);
+      }).finally(() => {
+        row.edited = false;
+      });
+      return row;
+    },
+    getColorStatus(documentary_guides_number_status_id) {
+      if (this.statusDocumentary === void 0)
+        return "";
+      if (this.statusDocumentary.length < 1)
+        return "";
+      let stageT = this.statusDocumentary.find((it) => {
+        return it.id === documentary_guides_number_status_id;
+      });
+      let retu = "#FFFFFF";
+      if (stageT !== void 0) {
+        retu = stageT.color || "#6c757d";
+      }
+      return retu;
+    },
+    getColorStage(doc_office_id) {
+      if (this.offices === void 0)
+        return "";
+      if (this.offices.length < 1)
+        return "";
+      let stageT = this.offices.find((it) => {
+        return it.id === doc_office_id;
+      });
+      let retu = "#FFFFFF";
+      if (stageT !== void 0) {
+        retu = stageT.color || "#6c757d";
+      }
+      return retu;
+    },
+    searchCustomer() {
+      let alt = _.find(this.customers, { "id": this.form.person_id });
+      if (alt === void 0) {
+        this.$http.get(`${this.resource}/search/customers/${this.form.person_id}`).then((response) => {
+          let data_customer = response.data.customers;
+          this.customers.push(...data_customer);
+        });
+      }
+    }
+  }
+};
+var _sfc_render = function render3() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/documentary-procedure/files_simplify" } }, [_c("svg", { staticClass: "feather feather-folder", staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "d": "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" } })])])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v(" " + _vm._s(_vm.title) + " ")])])])]), _c("div", { staticClass: "card tab-content tab-content-default row-new mb-0" }, [_c("div", { staticClass: "card-body invoice p-3" }, [_c("div", { staticClass: "form-body row" }, [_c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.person_id } }, [_c("label", { staticClass: "control-label font-weight-bold" }, [_vm._v(" Cliente "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")]), _c("a", { attrs: { "href": "#" }, on: { "click": function($event) {
+    $event.preventDefault();
+    _vm.showDialogNewPerson = true;
+  } } }, [_vm._v("[+ Nuevo]")])]), _c("el-select", { staticClass: "border-left rounded-left border-info", attrs: { "loading": _vm.loading, "remote-method": _vm.searchRemoteCustomers, "filterable": "", "placeholder": "Escriba el nombre o número de documento del cliente", "popper-class": "el-select-customers", "remote": "" }, on: { "change": _vm.changeCustomer }, model: { value: _vm.form.person_id, callback: function($$v) {
+    _vm.$set(_vm.form, "person_id", $$v);
+  }, expression: "form.person_id" } }, _vm._l(_vm.customers, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.description, "value": option.id } });
+  }), 1), _vm.errors.person_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.person_id[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.documentary_process_id } }, [_vm._m(0), _c("el-select", { attrs: { "loading": _vm.loading, "filterable": "" }, on: { "change": _vm.ChangeSelect }, model: { value: _vm.form.documentary_process_id, callback: function($$v) {
+    _vm.$set(_vm.form, "documentary_process_id", $$v);
+  }, expression: "form.documentary_process_id" } }, _vm._l(_vm.processes, function(item) {
+    return _c("el-option", { key: item.id, attrs: { "disabled": !item.active, "label": item.name_price, "value": item.id }, on: { "change": _vm.ChangeSelect } });
+  }), 1), _vm.errors.documentary_process_id ? _c("div", { staticClass: "invalid-feedback" }, [_vm._v(" " + _vm._s(_vm.errors.documentary_process_id[0]) + " ")]) : _vm._e()], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-6 col-lg-4", class: { "has-danger": _vm.errors.number } }, [_vm._m(1), _c("el-input", { attrs: { "loading": _vm.loading }, model: { value: _vm.form.invoice, callback: function($$v) {
+    _vm.$set(_vm.form, "invoice", $$v);
+  }, expression: "form.invoice" } }), _vm.errors.invoice ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.invoice[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-3 col-lg-3", class: { "has-danger": _vm.errors.date_register } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Fecha de registro ")]), _c("el-date-picker", { attrs: { "loading": _vm.loading, "format": "dd/MM/yyyy", "placeholder": "Selecciona una fecha", "type": "date", "value-format": "yyyy-MM-dd" }, model: { value: _vm.form.date_register, callback: function($$v) {
+    _vm.$set(_vm.form, "date_register", $$v);
+  }, expression: "form.date_register" } }), _vm.errors.date_register ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.date_register[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-sm-12 col-md-3 col-lg-3", class: { "has-danger": _vm.errors.time_register } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Hora de registro ")]), _c("el-input", { attrs: { "loading": _vm.loading, "placeholder": "13:30:00" }, model: { value: _vm.form.time_register, callback: function($$v) {
+    _vm.$set(_vm.form, "time_register", $$v);
+  }, expression: "form.time_register" } }), _vm.errors.time_register ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.time_register[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "col-12" }, [_c("label", [_vm._v(" Procesos ")]), _c("div", { staticClass: "col-12 table-responsive" }, [_c("table", { staticClass: "table" }, [_vm._m(2), _vm.form.guides.length > 0 ? _c("tbody", _vm._l(_vm.form.guides, function(row, index) {
+    return _c("tr", [row.visible !== false ? [_c("td", [_vm._v(" " + _vm._s(index + 1))]), _c("td", [_vm._v(" " + _vm._s(row.guide) + " ")]), _c("td", [_vm._v(" " + _vm._s(_vm.formatDateTime(row.created_at)) + " ")]), _c("td", [_c("div", { staticClass: "badge", style: "background-color:" + _vm.getColorStage(row.doc_office_id) + ";font-size: 12px;" }, [_vm._v(" " + _vm._s(_vm.getStage(row.doc_office_id)) + " ")])]), _c("td", [_vm._v(" Días que toma " + _vm._s(row.total_day) + " "), _c("br"), _c("strong", [_c("small", [_vm._v(" " + _vm._s(_vm.getDiffDay(row.date_end)) + " ")])])]), _c("td", [_c("span", { class: row.class }, [_vm._v(" " + _vm._s(_vm.formatDateTime(row.date_end)) + " ")])]), _c("td", { staticClass: "row col-12" }, [_vm._l(_vm.statusDocumentary, function(of) {
+      return _c("div", { key: of.id, staticClass: "col-1", class: of.id === row.documentary_guides_number_status_id ? "badge" : "d-none", style: "background-color:" + of.color, attrs: { "label": of.name, "value": of.id } }, [of.id === row.documentary_guides_number_status_id ? _c("div", { class: of.id === row.documentary_guides_number_status_id ? "badge" : "d-none" }, [_vm._v("   ")]) : _vm._e()]);
+    }), _c("div", { staticClass: "col-8" }, [_c("el-select", { attrs: { "clearable": "", "filterable": "", "placeholder": "Estado de trámite" }, on: { "change": function($event) {
+      return _vm.updateStatus(row);
+    } }, model: { value: row.documentary_guides_number_status_id, callback: function($$v) {
+      _vm.$set(row, "documentary_guides_number_status_id", $$v);
+    }, expression: "row.documentary_guides_number_status_id" } }, _vm._l(_vm.statusDocumentary, function(of) {
+      return _c("el-option", { key: of.id, attrs: { "label": of.name, "value": of.id } }, [[_c("p", { style: "background-color:" + _vm.getColorStatus(of.id) }, [_vm._v(" " + _vm._s(of.name) + " ")])]], 2);
+    }), 1)], 1)], 2), _c("td", [_vm._v(" " + _vm._s(_vm.getUser(row.user_id)) + " ")]), _c("td", [_vm._v(" " + _vm._s(row.observation) + " ")]), _c("td", [_c("el-dropdown", { attrs: { "trigger": "click" }, on: { "command": function($event) {
+      return _vm.handleGuideDropdownCommand($event, row, index);
+    } } }, [_c("el-button", { staticClass: "btn btn-default btn-sm btn-dropdown-toggle", attrs: { "size": "mini", "native-type": "button" } }, [_c("i", { staticClass: "fas fa-ellipsis-v" }), _c("i", { staticClass: "fas fa-ellipsis-h", staticStyle: { "display": "none" } })]), _c("el-dropdown-menu", { attrs: { "slot": "dropdown" }, slot: "dropdown" }, [_c("el-dropdown-item", { attrs: { "command": "edit" } }, [_vm._v(" Editar/Ver ")]), !_vm.form.is_completed ? _c("el-dropdown-item", { attrs: { "command": "remove" } }, [_vm._v(" Eliminar ")]) : _vm._e(), row.id > 0 ? _c("el-dropdown-item", { attrs: { "command": "upload" } }, [_vm._v(" Cargar archivo ")]) : _vm._e()], 1)], 1)], 1)] : _vm._e()], 2);
+  }), 0) : _vm._e()])]), !_vm.form.is_completed ? _c("div", { directives: [{ name: "show", rawName: "v-show", value: _vm.data_load, expression: "data_load" }], staticClass: "col-12 text-center" }, [_c("label", { staticClass: "control-label" }, [_c("a", { staticClass: "btn", attrs: { "href": "#" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddStep.apply(null, arguments);
+  } } }, [_c("i", { staticClass: "fa fa-plus font-weight-bold text-info" }), _c("span", { staticStyle: { "color": "#777777" } }, [_vm._v("Agregar Etapa")])])])]) : _vm._e()]), _c("div", { staticClass: "col-12 form-actions mt-4 footer-card-default gap-2 d-flex flex-column flex-md-row justify-content-center justify-content-md-between align-items-stretch align-items-md-center" }, [_c("el-button", { staticClass: "second-buton btn btn-default second-buton-default", on: { "click": _vm.onClose } }, [_vm._v(" Cancelar ")]), _vm.form.guides.length > 0 && !_vm.form.is_completed ? _c("el-button", { staticClass: "btn btn-primary btn-submit-default", attrs: { "disabled": _vm.canSubmit, "loading": _vm.loading, "native-type": "submit", "type": "primary" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.onSubmit.apply(null, arguments);
+  } } }, [_vm._v("Guardar ")]) : _vm._e()], 1)]), _c("add-process-modal", { attrs: { "guides": _vm.editGuide, "visible": _vm.showDialogNewProcess, "editable": !_vm.form.is_completed }, on: { "update:visible": function($event) {
+    _vm.showDialogNewProcess = $event;
+  }, "addrow": _vm.addStep, "closeElement": _vm.clearStep } }), _c("person-form", { attrs: { "document_type_id": _vm.form.document_type_id, "external": true, "input_person": _vm.input_person, "showDialog": _vm.showDialogNewPerson, "type": "customers" }, on: { "update:showDialog": function($event) {
+    _vm.showDialogNewPerson = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogNewPerson = $event;
+  } } }), _c("modal-file-upload", { attrs: { "stageId": _vm.stageId, "visible": _vm.showFileUpload }, on: { "update:visible": function($event) {
+    _vm.showFileUpload = $event;
+  }, "updateStage": _vm.updateData, "closeElement": _vm.updateData } })], 1)])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("label", { staticClass: "control-label" }, [_vm._v("Tipo de trámite "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("label", { staticClass: "control-label" }, [_vm._v(" Código de expediente (interno) "), _c("span", { staticClass: "text-danger" }, [_vm._v("*")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Num. De Seguimiento")]), _c("th", [_vm._v("Fecha/Hora De Registro")]), _c("th", [_vm._v("Etapa")]), _c("th", [_vm._v("Tiempo que toma el trámite/Días restantes")]), _c("th", [_vm._v("Fecha Concluida")]), _c("th", { staticStyle: { "min-width": "300px" } }, [_vm._v("Estado")]), _c("th", [_vm._v("Responsable")]), _c("th", [_vm._v("Observaciones")]), _c("th", [_vm._v("Acciones")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const FilesNew = __component__.exports;
+export {
+  FilesNew as default
+};
