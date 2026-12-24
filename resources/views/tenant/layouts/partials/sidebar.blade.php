@@ -251,7 +251,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                         </div>
                     </section>
                 @else
-                    <section id="sidebar-favorites" class="sidebar-favorites sidebar-favorites--search-only" style="background-color: transparent !important" aria-label="Buscar opciones">
+                    <section id="sidebar-favorites" class="sidebar-favorites sidebar-favorites--search-only" style="background-color: transparent !important;@if(!$vcShowSearch) display: none !important;@endif" aria-label="Buscar opciones">
                         <button type="button" class="sidebar-search-bar text-muted js-sidebar-search-open" @if(!$vcShowSearch) style="display:none !important" @endif title="Buscar opciones (Ctrl + K)" aria-label="Abrir buscador de opciones">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-search" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
                             <span class="sidebar-search-bar-label">Buscar</span>
