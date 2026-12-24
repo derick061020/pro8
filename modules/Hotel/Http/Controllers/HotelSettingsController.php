@@ -71,6 +71,9 @@ class HotelSettingsController extends Controller
         'momentary_hours'         => 3,
         // Puntos solo por la estadía (check-in) con DNI y nunca en factura; las ventas no acumulan
         'points_only_checkin'     => true,
+        // Avisos de Yape (app del celular → webhook con token). Junior, 24/12
+        'yape_alerts'             => true,
+        'yape_token'              => '',
         // Descripciones para elegir al emitir la boleta/factura de la habitación
         'invoice_descriptions'    => [
             'Servicio de hospedaje - Hab. {categoria} ({noches}: {fechas})',
@@ -223,6 +226,7 @@ class HotelSettingsController extends Controller
             'rent_emit_button'        => 'nullable|boolean',
             'momentary_hours'         => 'nullable|integer|min:0|max:24',
             'points_only_checkin'     => 'nullable|boolean',
+            'yape_alerts'             => 'nullable|boolean',
             'invoice_descriptions'    => 'nullable|array|max:15',
             'invoice_descriptions.*'  => 'nullable|string|max:250',
         ], [
@@ -252,7 +256,7 @@ class HotelSettingsController extends Controller
 
         // lo que no venga (pantalla vieja o texto vacío) conserva lo guardado o el valor por defecto
         $current = self::current();
-        foreach (['wa_welcome', 'wifi_user', 'wifi_password', 'wa_welcome_message', 'wa_goodbye', 'wa_goodbye_message', 'invoice_descriptions', 'rent_emit_button', 'momentary_hours', 'points_only_checkin'] as $key) {
+        foreach (['wa_welcome', 'wifi_user', 'wifi_password', 'wa_welcome_message', 'wa_goodbye', 'wa_goodbye_message', 'invoice_descriptions', 'rent_emit_button', 'momentary_hours', 'points_only_checkin', 'yape_alerts'] as $key) {
             if (!array_key_exists($key, $data) || $data[$key] === null || $data[$key] === '') {
                 if (!in_array($key, ['wifi_user', 'wifi_password'], true) || !array_key_exists($key, $data)) {
                     $data[$key] = $current[$key];
@@ -275,6 +279,8 @@ class HotelSettingsController extends Controller
         $data['wifi_by_establishment'] = $wifi;
         // Se configura desde la Cochera: aquí siempre se conserva lo guardado
         $data['parking_shared_establishments'] = $current['parking_shared_establishments'];
+        // El token del webhook de Yape solo se cambia desde Avisos de Yape
+        $data['yape_token'] = $current['yape_token'];
         $data['wifi_user'] = trim((string) ($data['wifi_user'] ?? ''));
         $data['wifi_password'] = trim((string) ($data['wifi_password'] ?? ''));
         $data['invoice_descriptions'] = array_values(array_filter(array_map(function ($t) {
@@ -283,7 +289,7 @@ class HotelSettingsController extends Controller
 
         $data['momentary_hours'] = max(0, min(24, (int) $data['momentary_hours']));
 
-        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours', 'wa_occupied', 'wa_cleaning_assign', 'wa_welcome', 'wa_goodbye', 'rent_emit_button', 'points_only_checkin'] as $flag) {
+        foreach (['cash_alert_enabled', 'wa_checkout_document', 'wa_reservation_reminder', 'wa_checkout_reminder', 'wa_cleaning', 'wa_cleaning_hours', 'wa_occupied', 'wa_cleaning_assign', 'wa_welcome', 'wa_goodbye', 'rent_emit_button', 'points_only_checkin', 'yape_alerts'] as $flag) {
             $data[$flag] = (bool) ($data[$flag] ?? false);
         }
 

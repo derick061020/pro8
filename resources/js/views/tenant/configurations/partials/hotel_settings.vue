@@ -186,6 +186,12 @@
                 <small class="text-muted d-block mt-1">Apáguelo si prefiere que el comprobante se emita solo desde el Checkout, después de cobrar.</small>
             </div>
 
+            <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Avisos de Yape</span></h5>
+            <div class="hs-block">
+                <el-switch v-model="form.yape_alerts" :disabled="!isAdmin" active-text="Mostrar aviso con sonido cuando llega un Yape o Plin"></el-switch>
+                <small class="text-muted d-block mt-1">El celular que recibe los Yape manda cada notificación al sistema. La lista y los pasos para configurar el celular están en Hoteles → Avisos de Yape.</small>
+            </div>
+
             <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Puntos</span></h5>
             <div class="hs-block">
                 <el-switch v-model="form.points_only_checkin" :disabled="!isAdmin" active-text="Los puntos se ganan solo por la estadía (check-in)"></el-switch>

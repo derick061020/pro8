@@ -69,6 +69,10 @@
     </div>
     <div class="header-right">
         <tenant-global-help-button :configuration="{{\App\Models\Tenant\Configuration::getPublicConfig()}}"></tenant-global-help-button>
+        @if(in_array('hotels', $vc_modules ?? []) && in_array('hotels_reception', $vc_module_levels ?? []))
+            {{-- aviso de Yape recibido en cualquier pantalla (Hoteles → Avisos de Yape) --}}
+            <tenant-hotel-yape-notifier></tenant-hotel-yape-notifier>
+        @endif
         <div class="dropdown-menu-mobile" style="display: none;">
             <div class="user-content">
                 <div class="close-container-user">

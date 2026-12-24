@@ -316,6 +316,10 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                         class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'parking')) ? 'nav-active' : '' }}">
                                         <a class="nav-link" href="{{ url('hotels/parking') }}">Cochera</a>
                                     </li>
+                                    <li
+                                        class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'yape')) ? 'nav-active' : '' }}">
+                                        <a class="nav-link" href="{{ url('hotels/yape') }}">Avisos de Yape</a>
+                                    </li>
                                 @endif
                                 @if(in_array('hotels_rooms', $vc_module_levels))
                                     <li

@@ -26,6 +26,11 @@ use Illuminate\Support\Facades\Route;
     Route::post('hotel-bot/webhook/{token}', 'HotelGuestBotController@webhook')
       ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
 
+    // Avisos de Yape: el celular del hotel manda aquí las notificaciones (token en la URL)
+    Route::post('hotel-yape/webhook/{token}', 'HotelYapeController@webhook')
+      ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])
+      ->middleware('throttle:60,1');
+
     // Direcciones antiguas (/reservas...) -> raíz, para no romper los enlaces
     // ya compartidos ni lo que tenga indexado el buscador.
     Route::get('reservas', function () { return redirect('/', 301); })->name('tenant.hotels.landing');
@@ -181,6 +186,12 @@ use Illuminate\Support\Facades\Route;
 
         // Ingresos diarios por turno de caja y método de pago (sólo administradores)
         // Cochera (estacionamientos asignados a una estadía)
+        Route::get('yape', 'HotelYapeController@index')->name('tenant.hotels.yape');
+        Route::get('yape/data', 'HotelYapeController@data');
+        Route::get('yape/latest', 'HotelYapeController@latest');
+        Route::post('yape/{id}/check', 'HotelYapeController@check');
+        Route::post('yape/regenerate', 'HotelYapeController@regenerate');
+        Route::post('yape/test', 'HotelYapeController@test');
         Route::get('parking', 'HotelParkingController@index')->name('tenant.hotels.parking');
         Route::get('parking/data', 'HotelParkingController@data');
         Route::post('parking/configure', 'HotelParkingController@configure');
