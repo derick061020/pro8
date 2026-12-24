@@ -60,6 +60,8 @@ class HotelYapeController extends Controller
     public function webhook(Request $request, $token)
     {
         $stored = (string) (HotelSettingsController::current()['yape_token'] ?? '');
+        // si en MacroDroid pegaron algo más detrás de la URL (p. ej. {not_title}), se usa solo el token
+        $token = substr((string) $token, 0, strlen($stored) ?: 40);
         if (strlen($stored) < 20 || !hash_equals($stored, (string) $token)) {
             return response()->json(['ok' => false], 401);
         }
@@ -78,7 +80,7 @@ class HotelYapeController extends Controller
         $parsed = self::parse($title, $text, $appName);
         // "Probar acciones" de MacroDroid manda las variables sin reemplazar ([notification]):
         // se guarda como prueba para que en el sistema se vea que la conexión funciona
-        if (!$parsed['amount'] && preg_match('/\[(not_title|notification|not_app_name)\]/i', $title . ' ' . $text)) {
+        if (!$parsed['amount'] && preg_match('/[\[{](not_title|notification|not_app_name|not_text)[\]}]/i', $title . ' ' . $text)) {
             $id = $this->table()->insertGetId([
                 'app'         => 'prueba',
                 'payer_name'  => 'PRUEBA DESDE EL CELULAR',
