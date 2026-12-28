@@ -310,7 +310,7 @@
                                         <td>{{ i + 1 }}</td>
                                         <td class="text-start">
                                             {{ ((row.it.item && row.it.item.item) || row.it.item || {}).description || row.it.description || "Producto" }}
-                                            <span v-if="row.it.document" class="badge badge-light border ms-1" style="font-weight: 500">{{ row.it.document }}</span>
+                                            <span v-if="row.it.document" class="ms-1" style="font-size: 11px; font-weight: 600; color: #334155 !important; background: #e2e8f0; border-radius: 6px; padding: 1px 6px;">{{ row.it.document }}</span>
                                         </td>
                                         <td>{{ (row.it.item || {}).input_unit_price_value | toDecimals }}</td>
                                         <td>{{ (row.it.item || {}).quantity | toDecimals }}</td>
