@@ -266,11 +266,11 @@
                                             <span>{{ getRawItemTotal(r) | toDecimals }}</span>
                                         </td>
                                     </tr>
-                                    <tr class="text-start" v-if="rentPaidItems.length > 0">
+                                    <tr class="text-start" v-if="displayPaidItems.length > 0">
                                         <td colspan="6"><b class="h6">
                                             <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-receipt-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2" /><path d="M14 8h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5m2 0v1.5m0 -9v1.5" /></svg> Servicio a la habitación (Pagado)</b></td>
                                     </tr>
-                                    <tr class="bg-light-color" v-if="rentPaidItems.length > 0">
+                                    <tr class="bg-light-color" v-if="displayPaidItems.length > 0">
                                         <td>#</td>
                                         <td class="text-start">Descripción</td>
                                         <td>Precio unitario</td>
@@ -279,7 +279,7 @@
                                         <td>Total</td>
                                     </tr>
                                     <tr
-                                        v-for="(it, i) in rentPaidItems"
+                                        v-for="(it, i) in displayPaidItems"
                                         :key="i"
                                     >
                                         <td>{{ i + 1 }}</td>
@@ -290,11 +290,11 @@
                                         <td>{{ it.item.total | toDecimals }}</td>
                                     </tr>
                                     <tr><td></td></tr>
-                                    <tr class="text-start" v-if="rentDebtItems.length > 0">
+                                    <tr class="text-start" v-if="debtRows.length > 0">
                                         <td colspan="6"><b class="h6 text-danger">
                                             <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-receipt-off"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 21v-16m2 -2h10a2 2 0 0 1 2 2v10m0 4.01v1.99l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2" /><path d="M11 7l4 0" /><path d="M9 11l2 0" /><path d="M13 15l2 0" /><path d="M15 11l0 .01" /><path d="M3 3l18 18" /></svg> Servicio a la habitación (Cargo Pendiente)</b></td>
                                     </tr>
-                                    <tr class="bg-light-color" v-if="rentDebtItems.length > 0">
+                                    <tr class="bg-light-color" v-if="debtRows.length > 0">
                                         <td>#</td>
                                         <td class="text-start">Descripción</td>
                                         <td>Precio unitario</td>
@@ -303,23 +303,22 @@
                                         <td>Falta</td>
                                     </tr>
                                     <tr
-                                        v-for="(it, i) in rentDebtItems"
+                                        v-for="(row, i) in debtRows"
                                         :key="i"
-                                        :class="debtAllocation[i] && debtAllocation[i].pending <= 0.005 ? 'text-success' : 'text-danger'"
+                                        :class="row.pending <= 0.005 ? 'text-success' : 'text-danger'"
                                     >
                                         <td>{{ i + 1 }}</td>
-                                        <td class="text-start">{{ ((it.item && it.item.item) || it.item || {}).description || it.description || "Producto" }}</td>
-                                        <td>{{ (it.item || {}).input_unit_price_value | toDecimals }}</td>
-                                        <td>{{ (it.item || {}).quantity | toDecimals }}</td>
+                                        <td class="text-start">{{ ((row.it.item && row.it.item.item) || row.it.item || {}).description || row.it.description || "Producto" }}</td>
+                                        <td>{{ (row.it.item || {}).input_unit_price_value | toDecimals }}</td>
+                                        <td>{{ (row.it.item || {}).quantity | toDecimals }}</td>
                                         <td>
-                                            <template v-if="debtAllocation[i] && debtAllocation[i].paid > 0.005 && debtAllocation[i].pending > 0.005">
-                                                Pagado {{ debtAllocation[i].paid | toDecimals }} de {{ (it.item || {}).total | toDecimals }}
-                                            </template>
-                                            <template v-else-if="debtAllocation[i] && debtAllocation[i].pending <= 0.005">PAGADO</template>
+                                            <span v-if="row.it.document" class="text-muted small d-block">{{ row.it.document }}</span>
+                                            <template v-if="row.paid > 0.005 && row.pending > 0.005">Pagado {{ row.paid | toDecimals }} de {{ row.total | toDecimals }}</template>
+                                            <template v-else-if="row.pending <= 0.005">PAGADO</template>
                                             <template v-else>DEBE</template>
                                         </td>
-                                        <!-- Total = lo que falta de ese cargo: la columna suma lo mismo que "Falta pagar" (Junior 28/12) -->
-                                        <td><b>{{ (debtAllocation[i] ? debtAllocation[i].pending : (it.item || {}).total) | toDecimals }}</b></td>
+                                        <!-- Falta de ese cargo: la columna suma lo mismo que "Falta pagar" (Junior 28/12) -->
+                                        <td><b>{{ row.pending | toDecimals }}</b></td>
                                     </tr>
                                     </tbody>
                                     <tfoot>
@@ -1642,21 +1641,48 @@ export default {
             });
             return this.groupSimilarRentItems(items);
         },
-        // Reparte el pago que sobró (lo pagado de más sobre los cargos ya pagados) entre los cargos
-        // pendientes, en orden, para mostrar en cada uno cuánto se pagó y cuánto falta. Así la suma de
-        // lo que falta cuadra con "Falta pagar" (Junior 28/12: consumo 139, pagado 90, debe 49, pero los
-        // pendientes sumaban 59).
-        debtAllocation() {
-            const items = this.rentDebtItems || [];
-            const totals = items.map(it => Number((it.item || {}).total) || 0);
-            const pendingSum = totals.reduce((a, b) => a + b, 0);
+        // Cargos pendientes para mostrar (Junior 28/12):
+        //  - los de deuda, repartiendo entre ellos lo pagado de más (cuánto se pagó y cuánto falta);
+        //  - si aun así falta más (p. ej. se emitió una NV sin cobrar todo y los productos se marcaron
+        //    pagados por tener comprobante), los productos más recientes vuelven a pendientes con lo
+        //    que falta. Así la columna "Falta" siempre suma lo mismo que "Falta pagar".
+        debtSplit() {
+            const totalOf = it => Number((it.item || {}).total) || 0;
             const falta = Math.max(0, Number(this.totalDebt) || 0);
-            let surplus = Math.max(0, _.round(pendingSum - falta, 2));
-            return totals.map(total => {
-                const paid = Math.min(total, surplus);
+            const debt = (this.rentDebtItems || []).map(it => ({it, total: totalOf(it)}));
+            const debtSum = debt.reduce((a, r) => a + r.total, 0);
+            const moved = [];
+            let shortfall = _.round(falta - debtSum, 2);
+            if (shortfall > 0.005) {
+                // primero los productos más recientes, después la habitación (sigue en su tabla)
+                const roomRows = [...(this.roomItems || [])].reverse().map(r => Object.assign({}, r, {
+                    item: Object.assign({}, r.item || {}, {total: this.getRoomItemTotal ? Number(this.getRoomItemTotal(r)) || 0 : Number((r.item || {}).total) || 0}),
+                }));
+                const paid = [...(this.rentPaidItems || [])].reverse().concat(roomRows);
+                for (const it of paid) {
+                    if (shortfall <= 0.005) break;
+                    const t = totalOf(it);
+                    if (t <= 0) continue;
+                    const pending = _.round(Math.min(t, shortfall), 2);
+                    moved.unshift({it, total: t, paid: _.round(t - pending, 2), pending});
+                    shortfall = _.round(shortfall - pending, 2);
+                }
+            }
+            // lo pagado de más se reparte entre los cargos de deuda (no entre los movidos)
+            let surplus = Math.max(0, _.round(debtSum - Math.max(0, falta - moved.reduce((a, r) => a + r.pending, 0)), 2));
+            const rows = debt.map(r => {
+                const paid = Math.min(r.total, surplus);
                 surplus = _.round(surplus - paid, 2);
-                return {paid: _.round(paid, 2), pending: _.round(total - paid, 2)};
+                return {it: r.it, total: r.total, paid: _.round(paid, 2), pending: _.round(r.total - paid, 2)};
             });
+            return {rows: rows.concat(moved), movedIds: moved.map(r => r.it)};
+        },
+        debtRows() {
+            return this.debtSplit.rows;
+        },
+        displayPaidItems() {
+            const moved = this.debtSplit.movedIds;
+            return (this.rentPaidItems || []).filter(it => !moved.includes(it));
         },
         rentDebtItems()
         {
