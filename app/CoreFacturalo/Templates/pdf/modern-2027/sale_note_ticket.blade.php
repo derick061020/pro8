@@ -185,7 +185,7 @@
             <td class="m27-value">{{ $document->reference_data }}</td>
         </tr>
     @endif
-    @if ($document->isPointSystem())
+    @if ($document->showPointsInPdf())
         <tr>
             <td class="m27-label">P. Acumulados:</td>
             <td class="m27-value">{{ $document->person->accumulated_points }}</td>

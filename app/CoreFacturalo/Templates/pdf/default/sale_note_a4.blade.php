@@ -187,7 +187,7 @@
     @endif
 </table>
 
-@if ($document->isPointSystem())
+@if ($document->showPointsInPdf())
     <table class="full-width mt-3">
         <tr>
             <td width="15%">P. ACUMULADOS</td>

@@ -2038,6 +2038,15 @@ use Modules\Sale\Models\Agent;
          *
          * @return bool
          */
+        /**
+         * ¿Mostrar "P. acumulados / Puntos por la compra" en el PDF? No cuando los puntos se ganan
+         * solo por la estadía del hotel (Junior 28/12: que no salga en boletas ni facturas).
+         */
+        public function showPointsInPdf()
+        {
+            return $this->isPointSystem() && !\Modules\Sale\Services\PointSystemService::pointsOnlyCheckin();
+        }
+
         public function isPointSystem()
         {
             return $this->point_system;

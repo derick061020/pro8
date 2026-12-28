@@ -424,7 +424,7 @@ $showColumns = $columnsConfig ? $columnsConfig->columns_config : [
     {{--@endif--}}
 
 
-    @if ($document->isPointSystem())
+    @if ($document->showPointsInPdf())
     <table class="full-width mt-3">
         <tr>
             <td width="120px">P. ACUMULADOS</td>

@@ -155,7 +155,7 @@
         </tr>
     @endif
 
-    @if ($document->isPointSystem())
+    @if ($document->showPointsInPdf())
         <tr>
             <td><p class="desc">P. Acumulados:</p></td>
             <td><p class="desc">{{ $document->person->accumulated_points }}</p></td>

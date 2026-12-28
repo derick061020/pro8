@@ -413,7 +413,7 @@ $exists_logo = \App\CoreFacturalo\Helpers\Template\TemplateHelper::existsFileInU
     {{--@endif--}}
 
 
-    @if ($document->isPointSystem())
+    @if ($document->showPointsInPdf())
     <table class="full-width mt-3">
         <tr>
             <td width="120px">P. ACUMULADOS</td>
