@@ -1254,10 +1254,12 @@ class HotelRentController extends Controller
     // (habitación 16, Junior 27/12)
     $rent->loadMissing('room.category', 'room.rates.rate');
 
+	// "Comprobante" del item: si la NV ya se pasó a boleta/factura se muestra esa (como en el pro8, Junior 28/12)
 	$items = HotelRentItem::select(
 			'hotel_rent_items.*',
 			DB::raw("COALESCE(
 				CASE WHEN documents.id IS NOT NULL THEN CONCAT(documents.series, '-', documents.number) END,
+				CASE WHEN sale_notes.id IS NOT NULL THEN (SELECT CONCAT(dn.series, '-', dn.number) FROM documents dn WHERE dn.sale_note_id = sale_notes.id AND dn.state_type_id NOT IN ('09', '11') ORDER BY dn.id DESC LIMIT 1) END,
 				CASE WHEN sale_notes.id IS NOT NULL THEN CONCAT(sale_notes.series, '-', sale_notes.number) END,
 				''
 			) as document"),
@@ -1310,10 +1312,12 @@ class HotelRentController extends Controller
     $rent = HotelRent::with('room', 'room.category', 'room.rates.rate', 'items')
       ->findOrFail($rentId);
 
+	// "Comprobante" del item: si la NV ya se pasó a boleta/factura se muestra esa (como en el pro8, Junior 28/12)
 	$items = HotelRentItem::select(
 			'hotel_rent_items.*',
 			DB::raw("COALESCE(
 				CASE WHEN documents.id IS NOT NULL THEN CONCAT(documents.series, '-', documents.number) END,
+				CASE WHEN sale_notes.id IS NOT NULL THEN (SELECT CONCAT(dn.series, '-', dn.number) FROM documents dn WHERE dn.sale_note_id = sale_notes.id AND dn.state_type_id NOT IN ('09', '11') ORDER BY dn.id DESC LIMIT 1) END,
 				CASE WHEN sale_notes.id IS NOT NULL THEN CONCAT(sale_notes.series, '-', sale_notes.number) END,
 				''
 			) as document"),

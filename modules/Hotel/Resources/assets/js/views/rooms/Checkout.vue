@@ -308,11 +308,13 @@
                                         :class="row.pending <= 0.005 ? 'text-success' : 'text-danger'"
                                     >
                                         <td>{{ i + 1 }}</td>
-                                        <td class="text-start">{{ ((row.it.item && row.it.item.item) || row.it.item || {}).description || row.it.description || "Producto" }}</td>
+                                        <td class="text-start">
+                                            {{ ((row.it.item && row.it.item.item) || row.it.item || {}).description || row.it.description || "Producto" }}
+                                            <span v-if="row.it.document" class="badge badge-light border ms-1" style="font-weight: 500">{{ row.it.document }}</span>
+                                        </td>
                                         <td>{{ (row.it.item || {}).input_unit_price_value | toDecimals }}</td>
                                         <td>{{ (row.it.item || {}).quantity | toDecimals }}</td>
                                         <td>
-                                            <span v-if="row.it.document" class="text-muted small d-block">{{ row.it.document }}</span>
                                             <template v-if="row.paid > 0.005 && row.pending > 0.005">Pagado {{ row.paid | toDecimals }} de {{ row.total | toDecimals }}</template>
                                             <template v-else-if="row.pending <= 0.005">PAGADO</template>
                                             <template v-else>DEBE</template>
@@ -1934,6 +1936,10 @@ export default {
         console.log('Items:', this.document.items);
         console.log('Total items:', this.document.items.reduce((sum, item) => sum + (parseFloat(item.total) || 0), 0));
 
+        // pagos que ya vienen en la página: base por si la recarga falla
+        if (!this.savedPayments.length && Array.isArray(this.payments) && this.payments.length) {
+            this.savedPayments = this.mapSavedPayments(this.payments);
+        }
         await this.onCalculateTotals();
         await this.onCalculatePaidAndDebts();
         
@@ -3491,6 +3497,16 @@ export default {
             );
             return Math.max(0, _.round(net - invoiced, 2));
         },
+        mapSavedPayments(list) {
+            return (list || []).map(payment => ({
+                id: payment.id,
+                amount: payment.payment,
+                payment_method_type_id: payment.payment_method_type_id,
+                reference: payment.reference,
+                created_at: payment.date_of_payment,
+                change: payment.change,
+            }));
+        },
         async loadRentData() {
             try {
                 console.log('Cargando datos del rent ID:', this.currentRent.id);
@@ -3510,8 +3526,17 @@ export default {
                     // IMPORTANTE: Actualizar los items con los estados más recientes
                     this.currentRent.items = response.data.data.items || [];
                     this.room = response.data.data.room || this.room;
-                    this.rebuildDocumentItemsFromRent();
-                    this.syncActiveRoomTotal();
+                    // Los pagos primero: si algo de abajo falla, "Total pagado" igual sale bien
+                    // (hab. 8, Junior 28/12: salía pagado 0.00 y falta 848.50 debiendo S/ 6)
+                    if (Array.isArray(response.data.data.payments)) {
+                        this.savedPayments = this.mapSavedPayments(response.data.data.payments);
+                    }
+                    try {
+                        this.rebuildDocumentItemsFromRent();
+                        this.syncActiveRoomTotal();
+                    } catch (e) {
+                        console.error('No se pudo rearmar el comprobante:', e);
+                    }
                     
                     // Debug extendido para pagos del backend
                     console.log('=== DEBUG BACKEND PAYMENTS ===');
