@@ -1153,6 +1153,9 @@ class HotelRentController extends Controller
     } catch (\Throwable $th) {
         // No bloquear la carga del checkout si la reconciliación falla.
     }
+    // refresh() recarga 'room' sin su categoría: sin esto el checkout quedaba en blanco
+    // (habitación 16, Junior 27/12)
+    $rent->loadMissing('room.category');
 
 	$items = HotelRentItem::select(
 			'hotel_rent_items.*',
