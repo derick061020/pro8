@@ -34,6 +34,8 @@ class RequireDeletePassword
         // Historial de la habitación (revertir) y pagos (revertir pago).
         '#^hotels/reception/\d+/history/\d+/revert$#',
         '#^hotels/reception/\d+/reverse-payment$#',
+        // Cambio de tarifa desde el checkout (Junior, 26/12): con clave y motivo.
+        '#^hotels/reception/\d+/rent/change-rate$#',
     ];
 
     public function handle($request, Closure $next)

@@ -74,10 +74,10 @@
         <el-dialog :visible.sync="assignDialog" :title="'Asignar cochera ' + (current ? current.name : '')" width="440px" append-to-body>
             <div v-if="current">
                 <label class="small">Habitación</label>
-                <el-select v-model="assignForm.hotel_rent_id" filterable placeholder="Elija la habitación ocupada" style="width: 100%" @change="onRentChange">
+                <el-select v-model="assignForm.hotel_rent_id" filterable placeholder="Elija la habitación ocupada o reservada" style="width: 100%" @change="onRentChange">
                     <el-option v-for="r in rents" :key="r.id" :value="r.id" :label="'Hab. ' + r.room + ' — ' + r.customer + (r.has_spot ? ' (ya tiene cochera)' : '')"></el-option>
                 </el-select>
-                <small v-if="!rents.length" class="text-muted d-block mt-1">No hay habitaciones ocupadas en esta sucursal.</small>
+                <small v-if="!rents.length" class="text-muted d-block mt-1">No hay habitaciones ocupadas ni reservadas en esta sucursal.</small>
                 <div class="row mt-3">
                     <div class="col-6">
                         <label class="small">Placa</label>

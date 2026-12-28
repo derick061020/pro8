@@ -493,6 +493,14 @@ class HotelRentController extends Controller
 				}
 			}
 
+			// Cochera guardada en la reserva: pasa a la estadía nueva (si no se reutilizó la misma)
+			if ($isCheckinFromReservation && $sourceReservationId && (int) $sourceReservationId !== (int) $rent->id
+				&& \Illuminate\Support\Facades\Schema::connection('tenant')->hasTable('hotel_parking_spots')) {
+				DB::connection('tenant')->table('hotel_parking_spots')
+					->where('hotel_rent_id', $sourceReservationId)
+					->update(['hotel_rent_id' => $rent->id, 'updated_at' => now()]);
+			}
+
 			// Si el adelanto cubre el total del item, marcarlo como pagado.
 			if ($isCheckinFromReservation && $sourceReservationId) {
 				$this->applyAdvanceCreditToDebtItems($rent);
@@ -532,6 +540,81 @@ class HotelRentController extends Controller
 				'message' => 'No se puede procesar su transacción. Detalles: ' . $th->getMessage(),
 			], 500);
 		}
+	}
+
+	/**
+	 * Cambio de tarifa desde el checkout (Junior, 26/12): solo sin comprobante emitido, con
+	 * motivo, y protegido por la clave de eliminación (RequireDeletePassword, lista ALSO).
+	 * Por día/mes la tarifa es por noche/mes (total = tarifa x cantidad de cada cargo); por
+	 * horas es el precio del bloque (cargo base).
+	 */
+	public function changeRate(Request $request, $id)
+	{
+		$request->validate([
+			'price'  => 'required|numeric|min:0.01',
+			'reason' => 'required|string|min:3|max:255',
+		], [
+			'reason.required' => 'Escriba el motivo del cambio.',
+			'reason.min'      => 'Escriba el motivo del cambio.',
+		]);
+
+		try {
+			$result = DB::connection('tenant')->transaction(function () use ($request, $id) {
+				$rent = HotelRent::lockForUpdate()->findOrFail($id);
+				if ($rent->status === 'FINALIZADO') {
+					throw new \Exception('La estadía ya terminó.');
+				}
+				$invoiced = HotelRentItem::where('hotel_rent_id', $rent->id)
+					->where(function ($q) {
+						$q->whereNotNull('document_id')->orWhereNotNull('sale_note_id');
+					})->exists();
+				if ($invoiced) {
+					throw new \Exception('Ya hay un comprobante emitido en esta estadía: la tarifa no se puede cambiar.');
+				}
+				if ((float) $rent->points_redeemed > 0) {
+					throw new \Exception('Esta estadía tiene un canje de puntos: quítelo antes de cambiar la tarifa.');
+				}
+
+				$price = round((float) $request->input('price'), 2);
+				$items = HotelRentItem::where('hotel_rent_id', $rent->id)->where('type', 'HAB')->orderBy('id')->get();
+				if ($items->isEmpty()) {
+					throw new \Exception('La estadía no tiene cargo de habitación.');
+				}
+				$isHour = $rent->rental_period_type === 'hour';
+				$old = [];
+				$new = [];
+				foreach ($items as $index => $item) {
+					if ($isHour && $index > 0) {
+						continue; // por horas el precio es del bloque base
+					}
+					$json = json_decode(json_encode($item->item), true) ?: [];
+					$qty = (float) ($json['quantity'] ?? $item->quantity ?? 1) ?: 1;
+					$before = round((float) ($json['total'] ?? $item->total ?? 0), 2);
+					$after = $isHour ? $price : round($price * $qty, 2);
+					\Modules\Hotel\Services\HotelPoints::setItemTotal($item, $after);
+					$old[] = ['id' => $item->id, 'total' => $before];
+					$new[] = ['id' => $item->id, 'total' => $after];
+				}
+
+				$diff = round(collect($new)->sum('total') - collect($old)->sum('total'), 2);
+				HotelRentChange::create([
+					'hotel_rent_id'    => $rent->id,
+					'change_type'      => 'PRICE_CHANGE',
+					'old_values'       => ['items' => $old],
+					'new_values'       => ['items' => $new, 'price' => $price],
+					'notes'            => 'Cambio de tarifa a S/ ' . number_format($price, 2) . ($isHour ? '' : ' por ' . ($rent->rental_period_type === 'month' ? 'mes' : 'noche'))
+						. '. Motivo: ' . trim((string) $request->input('reason')),
+					'price_difference' => $diff,
+					'user_id'          => auth()->id(),
+				]);
+
+				return $diff;
+			});
+		} catch (\Throwable $e) {
+			return ['success' => false, 'message' => $e->getMessage()];
+		}
+
+		return ['success' => true, 'message' => 'Tarifa cambiada (' . ($result >= 0 ? '+' : '') . 'S/ ' . number_format($result, 2) . ').'];
 	}
 
 	/** Puntos del cliente elegido en el registro de ingreso. */

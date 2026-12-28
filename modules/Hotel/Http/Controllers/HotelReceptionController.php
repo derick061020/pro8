@@ -971,6 +971,17 @@ class HotelReceptionController extends Controller
                 case 'DATE_EDIT':
                     $this->revertDateEdit($rent, $old);
                     break;
+                case 'PRICE_CHANGE':
+                    // vuelve cada cargo de habitación a su total anterior (si no tiene comprobante)
+                    foreach ((array) ($old['items'] ?? []) as $row) {
+                        $item = \Modules\Hotel\Models\HotelRentItem::where('hotel_rent_id', $rent->id)->find($row['id'] ?? 0);
+                        if (!$item) {
+                            continue;
+                        }
+                        $this->assertItemNotInvoiced($item);
+                        \Modules\Hotel\Services\HotelPoints::setItemTotal($item, round((float) ($row['total'] ?? 0), 2));
+                    }
+                    break;
                 default:
                     DB::connection('tenant')->rollBack();
                     return response()->json([

@@ -205,7 +205,9 @@
                                     <tbody>
                                     <tr class="text-start">
                                         <td colspan="6"><b class="h6">
-                                            <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-coins"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg> Alojamiento: Tarifas y Cargos Adicionales</b></td>
+                                            <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-coins"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg> Alojamiento: Tarifas y Cargos Adicionales</b>
+                                            <el-button v-if="canChangeRate" size="mini" type="warning" plain icon="el-icon-edit" class="ms-2" @click="openChangeRate">Cambiar tarifa</el-button>
+                                        </td>
                                     </tr>
                                     <tr class="bg-light-color">
                                         <td>#</td>
@@ -668,6 +670,18 @@
             :showDialog.sync="showDialogPreviewDocument"
             :preview="previewDocumentPdf"
         ></document-form-preview>
+
+        <el-dialog title="Cambiar tarifa" :visible.sync="showChangeRate" width="420px" append-to-body>
+            <p class="text-muted small mb-2">Solo se puede mientras no haya boleta, factura ni nota de venta emitida. Pide la clave de eliminación y queda en el historial con el motivo.</p>
+            <label class="control-label m-0">{{ isHourRent ? 'Nuevo precio (todo el bloque de horas)' : (currentRent.rental_period_type === 'month' ? 'Nuevo precio por mes' : 'Nuevo precio por noche') }}</label>
+            <el-input-number v-model="changeRateForm.price" :min="0.01" :precision="2" :step="1" controls-position="right" style="width: 100%"></el-input-number>
+            <label class="control-label mt-3 mb-0">Motivo del cambio</label>
+            <el-input v-model="changeRateForm.reason" type="textarea" :rows="2" maxlength="255" placeholder="Ej.: tarifa corporativa, promoción, error al registrar"></el-input>
+            <span slot="footer">
+                <el-button @click="showChangeRate = false">Cancelar</el-button>
+                <el-button type="primary" :loading="changeRateLoading" @click="submitChangeRate">Guardar</el-button>
+            </span>
+        </el-dialog>
 
         <document-options
             :isContingency="false"
@@ -1484,6 +1498,14 @@ export default {
     },
     computed: {
         // Celular del huésped: para enviarle el PDF aunque el comprobante vaya a otro cliente (RUC)
+        // Cambio de tarifa (Junior, 26/12): solo sin comprobantes y sin canje de puntos
+        canChangeRate() {
+            if (!this.canMakePayment || !this.currentRent || this.currentRent.status === 'FINALIZADO') return false;
+            const items = Array.isArray(this.rentItems) ? this.rentItems : [];
+            const invoiced = items.some(it => it && (it.document_id || it.sale_note_id));
+            const redeemed = this.pointsInfo && Number(this.pointsInfo.points_redeemed) > 0;
+            return !invoiced && !redeemed;
+        },
         // Renta por horas / momentáneo: el precio es por todo el bloque de horas
         isHourRent() {
             return !!(this.currentRent && this.currentRent.rental_period_type === 'hour');
@@ -1709,6 +1731,9 @@ export default {
             newDocumentCustomerInput: {},
             roomDescriptionIndex: -1,
             pointsInfo: {enabled: false},
+            showChangeRate: false,
+            changeRateLoading: false,
+            changeRateForm: {price: null, reason: ''},
             parkingSpot: null,
             redeemPoints: null,
             loadingPoints: false,
@@ -3197,6 +3222,38 @@ export default {
         },
         // Descuento por puntos de la estadía que cae en esta fila (si el item canjeado está en ella y
         // todavía no se facturó). Sin canje o con la habitación ya facturada: 0.
+        openChangeRate() {
+            const first = (this.roomItems || [])[0];
+            let current = null;
+            try {
+                current = first ? (this.isHourRent ? this.getRoomItemTotal(first) : this.getRoomItemUnitPrice(first)) : null;
+            } catch (e) { current = null; }
+            this.changeRateForm = {price: Number(current) > 0 ? Number(current) : null, reason: ''};
+            this.showChangeRate = true;
+        },
+        async submitChangeRate() {
+            const price = Number(this.changeRateForm.price);
+            const reason = String(this.changeRateForm.reason || '').trim();
+            if (!(price > 0)) return this.$message.warning('Escriba el nuevo precio.');
+            if (reason.length < 3) return this.$message.warning('Escriba el motivo del cambio.');
+            this.changeRateLoading = true;
+            try {
+                // la clave de eliminación la pide el interceptor (403 delete_password_required)
+                const {data} = await this.$http.post(`/hotels/reception/${this.currentRent.id}/rent/change-rate`, {price, reason});
+                if (data && data.success) {
+                    this.$message.success(data.message || 'Tarifa cambiada.');
+                    this.showChangeRate = false;
+                    setTimeout(() => window.location.reload(), 600);
+                } else if (data && data.message) {
+                    this.$message.error(data.message);
+                }
+            } catch (e) {
+                const msg = e && e.response && e.response.data && (e.response.data.message || (e.response.data.errors && Object.values(e.response.data.errors)[0][0]));
+                if (msg) this.$message.error(msg);
+            } finally {
+                this.changeRateLoading = false;
+            }
+        },
         roomPointsDiscountFor(row) {
             const info = this.pointsInfo || {};
             const amount = Number(info.points_discount) || 0;

@@ -45,7 +45,9 @@ class PersonController extends Controller
             'name' => 'Nombre',
             'barcode' => 'Código de barras',
             'number' => 'Número',
-            'document_type' => 'Tipo de documento'
+            'document_type' => 'Tipo de documento',
+            // Junior 26/12: clientes con más puntos primero (el valor, si es número, es el mínimo)
+            'accumulated_points' => 'Puntos (de mayor a menor)',
         ];
     }
 
@@ -57,6 +59,13 @@ class PersonController extends Controller
             $records = Person::whereHas('identity_document_type', function($query) use($value){
                 $query->where('description', 'like', "%{$value}%");
             });
+        } elseif ($request->column == 'accumulated_points') {
+            $records = Person::where('accumulated_points', '>', 0);
+            if (is_numeric($value)) {
+                $records->where('accumulated_points', '>=', (float) $value);
+            } elseif (trim((string) $value) !== '') {
+                $records->where('name', 'like', "%{$value}%");
+            }
         } else {
             $records = Person::where($request->column, 'like', "%{$request->value}%");
         }
@@ -71,7 +80,9 @@ class PersonController extends Controller
             $records = $records->where('enabled', false);
         }
 
-        $records = $records->orderBy('id','desc');
+        $records = $request->column == 'accumulated_points'
+            ? $records->orderBy('accumulated_points', 'desc')->orderBy('id', 'desc')
+            : $records->orderBy('id','desc');
 
         return new PersonCollection($records->paginate(config('tenant.items_per_page')));
     }

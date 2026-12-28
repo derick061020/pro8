@@ -317,7 +317,7 @@ class HotelPoints
     }
 
     /** Cambia el total del item (JSON `item`, que es lo que leen el checkout y el comprobante). */
-    private static function setItemTotal(HotelRentItem $roomItem, float $newTotal): void
+    public static function setItemTotal(HotelRentItem $roomItem, float $newTotal): void
     {
         $json = json_decode(json_encode($roomItem->item), true) ?: [];
         $quantity = (float) ($json['quantity'] ?? $roomItem->quantity ?? 1) ?: 1;

@@ -138,17 +138,22 @@ class HotelParkingController extends Controller
         // cochera sea compartida, cada sucursal solo ve sus habitaciones (Junior, 21/12).
         $assigned = $spots->pluck('hotel_rent_id')->filter()->all();
         $branches = $db->table('establishments')->pluck('description', 'id');
+        // también las reservas (Junior, 26/12): se les puede guardar la cochera antes de llegar
         $rents = HotelRent::with('room:id,name,establishment_id')
             ->where('status', '!=', 'FINALIZADO')
-            ->where('is_reserve', false)
             ->whereHas('room', function ($q) use ($establishmentId) {
                 $q->where('establishment_id', $establishmentId);
             })
-            ->get(['id', 'hotel_room_id', 'customer', 'license_plate', 'output_date', 'output_time'])
+            ->get(['id', 'hotel_room_id', 'customer', 'license_plate', 'input_date', 'output_date', 'output_time', 'is_reserve'])
             ->map(function ($r) use ($assigned, $branches) {
+                $room = optional($r->room)->name;
+                if ($r->is_reserve) {
+                    $room .= ' (reserva ' . ($r->input_date ? Carbon::parse($r->input_date)->format('d/m') : '') . ')';
+                }
                 return [
                     'id'            => $r->id,
-                    'room'          => optional($r->room)->name,
+                    'room'          => $room,
+                    'is_reserve'    => (bool) $r->is_reserve,
                     'establishment' => $branches[optional($r->room)->establishment_id] ?? '',
                     'customer'      => $r->customer->name ?? '',
                     'license_plate' => $r->license_plate,
@@ -350,8 +355,8 @@ class HotelParkingController extends Controller
             return ['success' => false, 'message' => 'Ese espacio ya está ocupado.'];
         }
         $rent = HotelRent::with('room')->find($data['hotel_rent_id']);
-        if (!$rent || $rent->status === 'FINALIZADO' || $rent->is_reserve) {
-            return ['success' => false, 'message' => 'La habitación ya no está ocupada.'];
+        if (!$rent || $rent->status === 'FINALIZADO') {
+            return ['success' => false, 'message' => 'La habitación ya no está ocupada ni reservada.'];
         }
 
         $plate = mb_strtoupper(trim((string) ($data['license_plate'] ?? '')));
