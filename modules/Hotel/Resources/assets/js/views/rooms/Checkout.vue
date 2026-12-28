@@ -305,16 +305,20 @@
                                     <tr
                                         v-for="(it, i) in rentDebtItems"
                                         :key="i"
-                                        class="text-danger"
+                                        :class="debtAllocation[i] && debtAllocation[i].pending <= 0.005 ? 'text-success' : 'text-danger'"
                                     >
                                         <td>{{ i + 1 }}</td>
                                         <td class="text-start">{{ ((it.item && it.item.item) || it.item || {}).description || it.description || "Producto" }}</td>
                                         <td>{{ (it.item || {}).input_unit_price_value | toDecimals }}</td>
                                         <td>{{ (it.item || {}).quantity | toDecimals }}</td>
                                         <td>
-                                            {{ it.payment_status === "PAID" ? "PAGADO" : "DEBE" }}
+                                            <template v-if="debtAllocation[i] && debtAllocation[i].paid > 0.005 && debtAllocation[i].pending > 0.005">
+                                                Pagado {{ debtAllocation[i].paid | toDecimals }} · <b>falta {{ debtAllocation[i].pending | toDecimals }}</b>
+                                            </template>
+                                            <template v-else-if="debtAllocation[i] && debtAllocation[i].pending <= 0.005">PAGADO</template>
+                                            <template v-else>DEBE</template>
                                         </td>
-                                        <td>{{ it.item.total | toDecimals }}</td>
+                                        <td>{{ (it.item || {}).total | toDecimals }}</td>
                                     </tr>
                                     </tbody>
                                     <tfoot>
@@ -1636,6 +1640,22 @@ export default {
                 return it.type === 'PRO' && it.item;
             });
             return this.groupSimilarRentItems(items);
+        },
+        // Reparte el pago que sobró (lo pagado de más sobre los cargos ya pagados) entre los cargos
+        // pendientes, en orden, para mostrar en cada uno cuánto se pagó y cuánto falta. Así la suma de
+        // lo que falta cuadra con "Falta pagar" (Junior 28/12: consumo 139, pagado 90, debe 49, pero los
+        // pendientes sumaban 59).
+        debtAllocation() {
+            const items = this.rentDebtItems || [];
+            const totals = items.map(it => Number((it.item || {}).total) || 0);
+            const pendingSum = totals.reduce((a, b) => a + b, 0);
+            const falta = Math.max(0, Number(this.totalDebt) || 0);
+            let surplus = Math.max(0, _.round(pendingSum - falta, 2));
+            return totals.map(total => {
+                const paid = Math.min(total, surplus);
+                surplus = _.round(surplus - paid, 2);
+                return {paid: _.round(paid, 2), pending: _.round(total - paid, 2)};
+            });
         },
         rentDebtItems()
         {

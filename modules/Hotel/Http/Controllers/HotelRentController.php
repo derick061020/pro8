@@ -350,8 +350,9 @@ class HotelRentController extends Controller
 				// La habitación ya está marcada como ocupada por el flujo normal
 			}
 			
-			// Guardar cambios en la base de datos
-			DB::connection('tenant')->commit();
+			// (Antes aquí se confirmaba la transacción y el cargo de la habitación y su pago se
+			// guardaban fuera de ella: si el cobro fallaba quedaba la estadía sin cargo o sin
+			// pago. Ahora todo se confirma junto más abajo — Junior 28/12, cobros todo o nada.)
 
 			// Agregando la habitación a la lista de productos
 			$item = new HotelRentItem();
@@ -505,6 +506,9 @@ class HotelRentController extends Controller
 			if ($isCheckinFromReservation && $sourceReservationId) {
 				$this->applyAdvanceCreditToDebtItems($rent);
 			}
+
+			// Todo guardado (estadía, cargo, pagos): se confirma de una vez antes de avisar
+			DB::connection('tenant')->commit();
 
 			// Aviso por WhatsApp de habitación ocupada (Configuración → Hotel)
 			if (!$rent->is_reserve) {
@@ -823,7 +827,7 @@ class HotelRentController extends Controller
   public function extendTime(Request $request, $rentId)
   {
     try {
-      DB::beginTransaction();
+      DB::connection('tenant')->beginTransaction(); // la conexión por defecto es 'system'
 
       $rent = HotelRent::findOrFail($rentId);
 
@@ -957,7 +961,7 @@ class HotelRentController extends Controller
         }
       }
 
-      DB::commit();
+      DB::connection('tenant')->commit();
 
       return response()->json([
         'success' => true,
@@ -965,7 +969,7 @@ class HotelRentController extends Controller
       ], 200);
 
     } catch (\Exception $e) {
-      DB::rollBack();
+      DB::connection('tenant')->rollBack();
 
       return response()->json([
         'success' => false,
@@ -1008,7 +1012,7 @@ class HotelRentController extends Controller
   public function destroy($rentId)
   {
     try {
-      DB::beginTransaction();
+      DB::connection('tenant')->beginTransaction();
       
       $rent = HotelRent::findOrFail($rentId);
       
@@ -1031,7 +1035,7 @@ class HotelRentController extends Controller
       // Eliminar la rent
       $rent->delete();
       
-      DB::commit();
+      DB::connection('tenant')->commit();
       
       return response()->json([
         'success' => true,
@@ -1039,7 +1043,7 @@ class HotelRentController extends Controller
       ], 200);
       
     } catch (\Exception $e) {
-      DB::rollBack();
+      DB::connection('tenant')->rollBack();
       
       return response()->json([
         'success' => false,

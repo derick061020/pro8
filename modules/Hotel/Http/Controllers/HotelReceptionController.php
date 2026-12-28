@@ -586,7 +586,7 @@ class HotelReceptionController extends Controller
     public function editDates($id, Request $request)
     {
         try {
-            DB::beginTransaction();
+            DB::connection('tenant')->beginTransaction();
 
             $rent = HotelRent::with(['room', 'items'])->findOrFail($id);
             
@@ -722,7 +722,7 @@ class HotelReceptionController extends Controller
                 'output_time' => $editOutput ? $outputTime : $rent->output_time
             ], $editInput ? 'Edición de fecha de ingreso' : 'Edición de fecha de salida', $request->input('price_difference', 0));
 
-            DB::commit();
+            DB::connection('tenant')->commit();
 
             return response()->json([
                 'success' => true,
@@ -732,7 +732,7 @@ class HotelReceptionController extends Controller
             ], 200);
 
         } catch (\Exception $e) {
-            DB::rollBack();
+            DB::connection('tenant')->rollBack();
             
             return response()->json([
                 'success' => false,
