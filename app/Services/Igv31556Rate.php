@@ -23,6 +23,12 @@ class Igv31556Rate
     {
         $date = $date ? Carbon::parse($date)->format('Y-m-d') : now()->format('Y-m-d');
 
+        // Tasa manual del hotel (Configuración → Hotel): manda desde su fecha (Junior, 27/12)
+        $manual = self::manual();
+        if ($manual && $date >= $manual['from']) {
+            return $manual['rate'];
+        }
+
         foreach (config('tenant.igv_31556_rates', []) as $tranche) {
             if ($date >= $tranche['start'] && $date <= $tranche['end']) {
                 return (float) $tranche['rate'];
@@ -30,5 +36,25 @@ class Igv31556Rate
         }
 
         return self::GENERAL_RATE;
+    }
+
+    /** ['rate' => 0.15, 'from' => 'Y-m-d'] o null. */
+    public static function manual(): ?array
+    {
+        if (!class_exists(\Modules\Hotel\Http\Controllers\HotelSettingsController::class)) {
+            return null;
+        }
+        try {
+            $s = \Modules\Hotel\Http\Controllers\HotelSettingsController::current();
+            $rate = $s['igv_31556_manual_rate'] ?? null;
+            $from = $s['igv_31556_manual_from'] ?? null;
+            if ($rate === null || $rate === '' || !$from || (float) $rate <= 0) {
+                return null;
+            }
+
+            return ['rate' => round((float) $rate / 100, 4), 'from' => Carbon::parse($from)->format('Y-m-d')];
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 }

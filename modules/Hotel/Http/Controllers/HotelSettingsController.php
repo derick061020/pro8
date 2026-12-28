@@ -74,6 +74,9 @@ class HotelSettingsController extends Controller
         // Avisos de Yape (app del celular → webhook con token). Junior, 24/12
         'yape_alerts'             => true,
         'yape_token'              => '',
+        // IGV Ley 31556 manual (en %, p. ej. 15) desde una fecha; vacío = tabla automática por fecha
+        'igv_31556_manual_rate'   => '',
+        'igv_31556_manual_from'   => '',
         // Descripciones para elegir al emitir la boleta/factura de la habitación
         'invoice_descriptions'    => [
             'Servicio de hospedaje - Hab. {categoria} ({noches}: {fechas})',
@@ -168,6 +171,13 @@ class HotelSettingsController extends Controller
         }
 
         return [
+            // tramos automáticos de la Ley 31556 y sucursales acogidas (para la pantalla)
+            'igv_31556'      => [
+                'rates'          => config('tenant.igv_31556_rates', []),
+                'today'          => \App\Services\Igv31556Rate::forDate(),
+                'establishments' => Schema::connection('tenant')->hasColumn('establishments', 'has_igv_31556')
+                    ? DB::connection('tenant')->table('establishments')->where('has_igv_31556', true)->pluck('description') : [],
+            ],
             'settings'       => $settings,
             'defaults'       => self::DEFAULTS,
             'is_admin'       => optional(auth()->user())->type === 'admin',
@@ -227,6 +237,8 @@ class HotelSettingsController extends Controller
             'momentary_hours'         => 'nullable|integer|min:0|max:24',
             'points_only_checkin'     => 'nullable|boolean',
             'yape_alerts'             => 'nullable|boolean',
+            'igv_31556_manual_rate'   => 'nullable|numeric|min:0|max:18',
+            'igv_31556_manual_from'   => 'nullable|date',
             'invoice_descriptions'    => 'nullable|array|max:15',
             'invoice_descriptions.*'  => 'nullable|string|max:250',
         ], [
@@ -279,6 +291,14 @@ class HotelSettingsController extends Controller
         $data['wifi_by_establishment'] = $wifi;
         // Se configura desde la Cochera: aquí siempre se conserva lo guardado
         $data['parking_shared_establishments'] = $current['parking_shared_establishments'];
+        foreach (['igv_31556_manual_rate', 'igv_31556_manual_from'] as $key) {
+            if (!array_key_exists($key, $data)) {
+                $data[$key] = $current[$key]; // pantalla vieja: se conserva
+            }
+        }
+        $data['igv_31556_manual_rate'] = isset($data['igv_31556_manual_rate']) && $data['igv_31556_manual_rate'] !== '' && $data['igv_31556_manual_rate'] !== null
+            ? round((float) $data['igv_31556_manual_rate'], 2) : '';
+        $data['igv_31556_manual_from'] = !empty($data['igv_31556_manual_from']) ? substr((string) $data['igv_31556_manual_from'], 0, 10) : '';
         // El token del webhook de Yape solo se cambia desde Avisos de Yape
         $data['yape_token'] = $current['yape_token'];
         $data['wifi_user'] = trim((string) ($data['wifi_user'] ?? ''));

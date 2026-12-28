@@ -186,6 +186,26 @@
                 <small class="text-muted d-block mt-1">Apáguelo si prefiere que el comprobante se emita solo desde el Checkout, después de cobrar.</small>
             </div>
 
+            <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">IGV para hospedaje (Ley 31556)</span></h5>
+            <div class="hs-block">
+                <div v-if="igvInfo" class="small mb-2">
+                    Sucursales acogidas: <b>{{ (igvInfo.establishments || []).length ? igvInfo.establishments.join(', ') : 'ninguna' }}</b>
+                    <span class="text-muted">(se marca en Sucursales → editar → "Sujeto al IGV - Ley 31556")</span>.
+                    Hoy se aplica <b>{{ (Number(igvInfo.today) * 100).toFixed(1) }}%</b>.
+                    <div class="text-muted">Tabla automática por fecha:
+                        <span v-for="(r, i) in igvInfo.rates" :key="'igv' + i">{{ r.start.slice(0, 4) }}: {{ (r.rate * 100).toFixed(1) }}%<span v-if="i < igvInfo.rates.length - 1"> · </span></span>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center" style="gap: 8px">
+                    <span>Tasa manual:</span>
+                    <el-input-number v-model="form.igv_31556_manual_rate" :min="0" :max="18" :step="0.5" :precision="2" size="small" controls-position="right" :disabled="!isAdmin" style="width: 130px"></el-input-number>
+                    <span>% desde</span>
+                    <el-date-picker v-model="form.igv_31556_manual_from" type="date" value-format="yyyy-MM-dd" size="small" :disabled="!isAdmin" placeholder="Fecha" style="width: 150px"></el-date-picker>
+                    <el-button v-if="isAdmin && (form.igv_31556_manual_rate || form.igv_31556_manual_from)" size="mini" type="text" @click="form.igv_31556_manual_rate = undefined; form.igv_31556_manual_from = ''">Quitar (volver a automático)</el-button>
+                </div>
+                <small class="text-muted d-block mt-1">Solo si la ley cambia la tasa o la fecha: desde esa fecha los comprobantes de las sucursales acogidas usan esta tasa en vez de la tabla automática. Déjelo vacío para usar la tabla automática.</small>
+            </div>
+
             <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Avisos de Yape</span></h5>
             <div class="hs-block">
                 <el-switch v-model="form.yape_alerts" :disabled="!isAdmin" active-text="Mostrar aviso con sonido cuando llega un Yape o Plin"></el-switch>
@@ -235,6 +255,7 @@ export default {
     name: 'HotelSettingsConfig',
     data() {
         return {
+            igvInfo: null,
             loaded: false,
             saving: false,
             isAdmin: false,
@@ -255,6 +276,7 @@ export default {
         loadEvolutionState(this.$http)
         this.$http.get('/hotels/settings/general').then(({data}) => {
             const settings = {...data.settings}
+            this.igvInfo = data.igv_31556 || null
             // PHP manda [] cuando no hay celulares: se usa un objeto por sucursal
             const phones = Array.isArray(settings.wa_cleaning_phones) ? {} : {...settings.wa_cleaning_phones}
             data.establishments.forEach(e => {
