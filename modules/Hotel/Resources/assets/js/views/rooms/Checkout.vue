@@ -283,9 +283,9 @@
                                         :key="i"
                                     >
                                         <td>{{ i + 1 }}</td>
-                                        <td class="text-start">{{ it.item.item.description }}</td>
-                                        <td>{{ it.item.input_unit_price_value | toDecimals }}</td>
-                                        <td>{{ it.item.quantity | toDecimals }}</td>
+                                        <td class="text-start">{{ ((it.item && it.item.item) || it.item || {}).description || it.description || "Producto" }}</td>
+                                        <td>{{ (it.item || {}).input_unit_price_value | toDecimals }}</td>
+                                        <td>{{ (it.item || {}).quantity | toDecimals }}</td>
                                         <td>{{ it.document}}</td>
                                         <td>{{ it.item.total | toDecimals }}</td>
                                     </tr>
@@ -308,9 +308,9 @@
                                         class="text-danger"
                                     >
                                         <td>{{ i + 1 }}</td>
-                                        <td class="text-start">{{ it.item.item.description }}</td>
-                                        <td>{{ it.item.input_unit_price_value | toDecimals }}</td>
-                                        <td>{{ it.item.quantity | toDecimals }}</td>
+                                        <td class="text-start">{{ ((it.item && it.item.item) || it.item || {}).description || it.description || "Producto" }}</td>
+                                        <td>{{ (it.item || {}).input_unit_price_value | toDecimals }}</td>
+                                        <td>{{ (it.item || {}).quantity | toDecimals }}</td>
                                         <td>
                                             {{ it.payment_status === "PAID" ? "PAGADO" : "DEBE" }}
                                         </td>
@@ -1614,7 +1614,8 @@ export default {
             // fila de habitación principal.
             const items = (this.currentRent.items || []).filter(it => {
                 if (it.payment_status !== 'PAID') return false;
-                return it.type === 'PRO';
+                // un producto sin datos (operación cortada a medias) no debe romper la pantalla
+                return it.type === 'PRO' && it.item;
             });
             return this.groupSimilarRentItems(items);
         },

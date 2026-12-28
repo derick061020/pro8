@@ -1091,6 +1091,15 @@ class HotelRentController extends Controller
 	 */
 	public function addProductsToRoom(HotelRentItemRequest $request, $rentId)
 	{
+		// Todo o nada: si el cobro falla (p. ej. "abre una caja"), no debe quedar un producto
+		// a medias sin datos que deja el checkout en blanco (hab. 16, 27/12).
+		return DB::connection('tenant')->transaction(function () use ($request, $rentId) {
+			return $this->addProductsToRoomTx($request, $rentId);
+		});
+	}
+
+	private function addProductsToRoomTx(HotelRentItemRequest $request, $rentId)
+	{
 		$rent = HotelRent::findOrFail($rentId);
 
 		if( isset($request->sale_note_id) && $request->sale_note_id !=null) {
@@ -1118,6 +1127,7 @@ class HotelRentController extends Controller
 				$item->hotel_rent_id = $rentId;
 				$item->item_id = $product['item_id'];
 				$item->payment_status = $product['payment_status'];
+				$item->item = $product;
 				$item->save();
 
 				$this->saveHotelRentItemPayment($product['rent_payment'], $item);
