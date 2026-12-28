@@ -1248,7 +1248,7 @@ class HotelRentController extends Controller
     }
     // refresh() recarga 'room' sin su categoría: sin esto el checkout quedaba en blanco
     // (habitación 16, Junior 27/12)
-    $rent->loadMissing('room.category');
+    $rent->loadMissing('room.category', 'room.rates.rate');
 
 	$items = HotelRentItem::select(
 			'hotel_rent_items.*',

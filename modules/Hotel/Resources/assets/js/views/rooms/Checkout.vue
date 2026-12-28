@@ -673,6 +673,12 @@
 
         <el-dialog title="Cambiar tarifa" :visible.sync="showChangeRate" width="420px" append-to-body>
             <p class="text-muted small mb-2">Solo se puede mientras no haya boleta, factura ni nota de venta emitida. Pide la clave de eliminación y queda en el historial con el motivo.</p>
+            <template v-if="roomRates.length">
+                <label class="control-label m-0">Tarifa</label>
+                <el-select v-model="changeRateForm.rateId" placeholder="Elija una tarifa" style="width: 100%" class="mb-2" @change="onPickRate">
+                    <el-option v-for="r in roomRates" :key="r.id" :value="r.id" :label="r.label"></el-option>
+                </el-select>
+            </template>
             <label class="control-label m-0">{{ isHourRent ? 'Nuevo precio (todo el bloque de horas)' : (currentRent.rental_period_type === 'month' ? 'Nuevo precio por mes' : 'Nuevo precio por noche') }}</label>
             <el-input-number v-model="changeRateForm.price" :min="0.01" :precision="2" :step="1" controls-position="right" style="width: 100%"></el-input-number>
             <label class="control-label mt-3 mb-0">Motivo del cambio</label>
@@ -1499,6 +1505,18 @@ export default {
     computed: {
         // Celular del huésped: para enviarle el PDF aunque el comprobante vaya a otro cliente (RUC)
         // Cambio de tarifa (Junior, 26/12): solo sin comprobantes y sin canje de puntos
+        // Tarifas de la habitación (las mismas del registro de ingreso) para elegir en "Cambiar tarifa"
+        roomRates() {
+            const rates = (this.currentRent && this.currentRent.room && this.currentRent.room.rates) || [];
+            return rates
+                .filter(r => r && Number(r.price) > 0)
+                .map(r => ({
+                    id: r.id,
+                    price: Number(r.price),
+                    label: `${(r.rate && r.rate.description) || 'Tarifa'} — S/ ${Number(r.price).toFixed(2)}`,
+                }))
+                .sort((a, b) => a.price - b.price);
+        },
         canChangeRate() {
             if (!this.canMakePayment || !this.currentRent || this.currentRent.status === 'FINALIZADO') return false;
             const items = Array.isArray(this.rentItems) ? this.rentItems : [];
@@ -1734,7 +1752,7 @@ export default {
             pointsInfo: {enabled: false},
             showChangeRate: false,
             changeRateLoading: false,
-            changeRateForm: {price: null, reason: ''},
+            changeRateForm: {price: null, reason: '', rateId: null},
             parkingSpot: null,
             redeemPoints: null,
             loadingPoints: false,
@@ -3229,8 +3247,13 @@ export default {
             try {
                 current = first ? (this.isHourRent ? this.getRoomItemTotal(first) : this.getRoomItemUnitPrice(first)) : null;
             } catch (e) { current = null; }
-            this.changeRateForm = {price: Number(current) > 0 ? Number(current) : null, reason: ''};
+            const match = this.roomRates.find(r => Math.abs(r.price - Number(current)) < 0.01);
+            this.changeRateForm = {price: Number(current) > 0 ? Number(current) : null, reason: '', rateId: match ? match.id : null};
             this.showChangeRate = true;
+        },
+        onPickRate(id) {
+            const r = this.roomRates.find(x => x.id === id);
+            if (r) this.changeRateForm.price = r.price;
         },
         async submitChangeRate() {
             const price = Number(this.changeRateForm.price);
