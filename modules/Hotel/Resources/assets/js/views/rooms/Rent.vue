@@ -2026,7 +2026,9 @@ export default {
                 this.form.rental_price = null;
                 this.$message({message: `Momentáneo: ${this.momentaryHours} h por el precio elegido.`, type: 'info'});
             } else {
-                this.form.rental_period_type = '';
+                // al quitar momentáneo vuelve a "Por Día" (salida a la hora configurada, 11:00),
+                // no a Estándar, que dejaba la salida a la misma hora del ingreso (Junior 27/12)
+                this.form.rental_period_type = 'day';
                 this.form.duration = 1;
                 this.form.rental_price = null;
             }
