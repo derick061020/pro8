@@ -72,6 +72,8 @@
         @if(in_array('hotels', $vc_modules ?? []) && in_array('hotels_reception', $vc_module_levels ?? []))
             {{-- aviso de Yape recibido en cualquier pantalla (Hoteles → Avisos de Yape) --}}
             <tenant-hotel-yape-notifier></tenant-hotel-yape-notifier>
+            {{-- caja cerrada: bloqueo con "Abrir caja" (Configuración → Hotel → Caja cerrada) --}}
+            <tenant-hotel-cash-guard></tenant-hotel-cash-guard>
         @endif
         <div class="dropdown-menu-mobile" style="display: none;">
             <div class="user-content">

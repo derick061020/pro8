@@ -196,14 +196,27 @@
                         <span v-for="(r, i) in igvInfo.rates" :key="'igv' + i">{{ r.start.slice(0, 4) }}: {{ (r.rate * 100).toFixed(1) }}%<span v-if="i < igvInfo.rates.length - 1"> · </span></span>
                     </div>
                 </div>
-                <div class="d-flex flex-wrap align-items-center" style="gap: 8px">
-                    <span>Tasa manual:</span>
+                <el-switch v-model="form.igv_31556_auto" :disabled="!isAdmin" active-text="Cambiar la tasa sola según la tabla de la ley (por fecha)"></el-switch>
+                <div v-if="!form.igv_31556_auto" class="d-flex flex-wrap align-items-center mt-2" style="gap: 8px">
+                    <span>Tasa actual:</span>
+                    <el-input-number v-model="form.igv_31556_base_rate" :min="0" :max="18" :step="0.5" :precision="2" size="small" controls-position="right" :disabled="!isAdmin" style="width: 130px"></el-input-number>
+                    <span>%</span>
+                    <small class="text-muted">Se mantiene hasta que usted la cambie (cuando SUNAT disponga la nueva tasa).</small>
+                </div>
+                <div class="d-flex flex-wrap align-items-center mt-2" style="gap: 8px">
+                    <span>Nueva tasa programada:</span>
                     <el-input-number v-model="form.igv_31556_manual_rate" :min="0" :max="18" :step="0.5" :precision="2" size="small" controls-position="right" :disabled="!isAdmin" style="width: 130px"></el-input-number>
                     <span>% desde</span>
                     <el-date-picker v-model="form.igv_31556_manual_from" type="date" value-format="yyyy-MM-dd" size="small" :disabled="!isAdmin" placeholder="Fecha" style="width: 150px"></el-date-picker>
                     <el-button v-if="isAdmin && (form.igv_31556_manual_rate || form.igv_31556_manual_from)" size="mini" type="text" @click="form.igv_31556_manual_rate = undefined; form.igv_31556_manual_from = ''">Quitar (volver a automático)</el-button>
                 </div>
-                <small class="text-muted d-block mt-1">Solo si la ley cambia la tasa o la fecha: desde esa fecha los comprobantes de las sucursales acogidas usan esta tasa en vez de la tabla automática. Déjelo vacío para usar la tabla automática.</small>
+                <small class="text-muted d-block mt-1">Opcional: desde esa fecha los comprobantes de las sucursales acogidas usan la nueva tasa. Así puede dejarla lista antes del día.</small>
+            </div>
+
+            <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Caja cerrada</span></h5>
+            <div class="hs-block">
+                <el-switch v-model="form.cash_block" :disabled="!isAdmin" active-text="Bloquear la pantalla si el usuario no tiene la caja abierta"></el-switch>
+                <small class="text-muted d-block mt-1">Sale un aviso a pantalla completa con el botón "Abrir caja". Evita registrar cobros o productos sin caja (no aparecerían en ningún cierre). No bloquea Caja ni Configuración.</small>
             </div>
 
             <h5 class="fw-semibold mb-1 mt-3"><span class="text-primary text-uppercase">Avisos de Yape</span></h5>

@@ -187,6 +187,7 @@ use Illuminate\Support\Facades\Route;
 
         // Ingresos diarios por turno de caja y método de pago (sólo administradores)
         // Cochera (estacionamientos asignados a una estadía)
+        Route::get('cash-status', 'HotelSettingsController@cashStatus');
         Route::get('yape', 'HotelYapeController@index')->name('tenant.hotels.yape');
         Route::get('yape/data', 'HotelYapeController@data');
         Route::get('yape/latest', 'HotelYapeController@latest');

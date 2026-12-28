@@ -77,6 +77,11 @@ class HotelSettingsController extends Controller
         // IGV Ley 31556 manual (en %, p. ej. 15) desde una fecha; vacío = tabla automática por fecha
         'igv_31556_manual_rate'   => '',
         'igv_31556_manual_from'   => '',
+        // Junior 27/12: la tasa NO cambia sola por fecha; él la cambia cuando SUNAT lo disponga
+        'igv_31556_auto'          => false,
+        'igv_31556_base_rate'     => 10.5,
+        // Caja cerrada: bloquea la pantalla con opción "Abrir caja" (Junior 27/12)
+        'cash_block'              => true,
         // Descripciones para elegir al emitir la boleta/factura de la habitación
         'invoice_descriptions'    => [
             'Servicio de hospedaje - Hab. {categoria} ({noches}: {fechas})',
@@ -163,6 +168,15 @@ class HotelSettingsController extends Controller
         return true;
     }
 
+    /** ¿Debe bloquearse la pantalla por caja cerrada? (CashGuard.vue en el header) */
+    public function cashStatus()
+    {
+        $required = (bool) (self::current()['cash_block'] ?? true);
+        $open = \App\Models\Tenant\Cash::query()->where('user_id', auth()->id())->where('state', true)->exists();
+
+        return ['success' => true, 'required' => $required, 'open' => $open];
+    }
+
     public function record()
     {
         $settings = self::current();
@@ -239,6 +253,9 @@ class HotelSettingsController extends Controller
             'yape_alerts'             => 'nullable|boolean',
             'igv_31556_manual_rate'   => 'nullable|numeric|min:0|max:18',
             'igv_31556_manual_from'   => 'nullable|date',
+            'igv_31556_auto'          => 'nullable|boolean',
+            'igv_31556_base_rate'     => 'nullable|numeric|min:0|max:18',
+            'cash_block'              => 'nullable|boolean',
             'invoice_descriptions'    => 'nullable|array|max:15',
             'invoice_descriptions.*'  => 'nullable|string|max:250',
         ], [
@@ -291,11 +308,15 @@ class HotelSettingsController extends Controller
         $data['wifi_by_establishment'] = $wifi;
         // Se configura desde la Cochera: aquí siempre se conserva lo guardado
         $data['parking_shared_establishments'] = $current['parking_shared_establishments'];
-        foreach (['igv_31556_manual_rate', 'igv_31556_manual_from'] as $key) {
+        foreach (['igv_31556_manual_rate', 'igv_31556_manual_from', 'igv_31556_auto', 'igv_31556_base_rate', 'cash_block'] as $key) {
             if (!array_key_exists($key, $data)) {
                 $data[$key] = $current[$key]; // pantalla vieja: se conserva
             }
         }
+        $data['igv_31556_auto'] = (bool) $data['igv_31556_auto'];
+        $data['cash_block'] = (bool) $data['cash_block'];
+        $data['igv_31556_base_rate'] = ($data['igv_31556_base_rate'] === '' || $data['igv_31556_base_rate'] === null)
+            ? 10.5 : round((float) $data['igv_31556_base_rate'], 2);
         $data['igv_31556_manual_rate'] = isset($data['igv_31556_manual_rate']) && $data['igv_31556_manual_rate'] !== '' && $data['igv_31556_manual_rate'] !== null
             ? round((float) $data['igv_31556_manual_rate'], 2) : '';
         $data['igv_31556_manual_from'] = !empty($data['igv_31556_manual_from']) ? substr((string) $data['igv_31556_manual_from'], 0, 10) : '';

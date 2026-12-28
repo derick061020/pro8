@@ -244,6 +244,7 @@ Vue.component('tenant-hotel-rent', () => import('@viewsModuleHotel/rooms/Rent.vu
 Vue.component('tenant-hotel-parking', () => import('@viewsModuleHotel/parking/Parking.vue'))
 Vue.component('tenant-hotel-yape', () => import('@viewsModuleHotel/yape/YapeAlerts.vue'))
 Vue.component('tenant-hotel-yape-notifier', () => import('@viewsModuleHotel/yape/YapeNotifier.vue'))
+Vue.component('tenant-hotel-cash-guard', () => import('@viewsModuleHotel/cash/CashGuard.vue'))
 Vue.component('tenant-hotel-rent-add-product', () => import('@viewsModuleHotel/rooms/AddProductToRoom.vue'))
 Vue.component('tenant-hotel-rent-checkout', () => import('@viewsModuleHotel/rooms/Checkout.vue'))
 // Propios: calendario, reportes y relación de reservas, ingresos diarios

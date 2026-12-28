@@ -28,6 +28,12 @@ class Igv31556Rate
         if ($manual && $date >= $manual['from']) {
             return $manual['rate'];
         }
+        // Sin cambio automático por fecha: desde 2026 rige la tasa base que puso el hotel
+        // (el 1-1-2027 NO pasa sola a 15%); lo anterior a 2026 sigue la tabla.
+        $base = self::baseWhenManual();
+        if ($base !== null && $date >= '2026-01-01') {
+            return $base;
+        }
 
         foreach (config('tenant.igv_31556_rates', []) as $tranche) {
             if ($date >= $tranche['start'] && $date <= $tranche['end']) {
@@ -36,6 +42,25 @@ class Igv31556Rate
         }
 
         return self::GENERAL_RATE;
+    }
+
+    /** Tasa base cuando el hotel desactivó el cambio automático; null = usar la tabla. */
+    public static function baseWhenManual(): ?float
+    {
+        if (!class_exists(\Modules\Hotel\Http\Controllers\HotelSettingsController::class)) {
+            return null;
+        }
+        try {
+            $s = \Modules\Hotel\Http\Controllers\HotelSettingsController::current();
+            if (!empty($s['igv_31556_auto'])) {
+                return null;
+            }
+            $rate = (float) ($s['igv_31556_base_rate'] ?? 10.5);
+
+            return $rate > 0 ? round($rate / 100, 4) : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** ['rate' => 0.15, 'from' => 'Y-m-d'] o null. */
