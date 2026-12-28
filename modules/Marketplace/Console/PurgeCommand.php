@@ -27,6 +27,14 @@ class PurgeCommand extends Command
 
     public function handle(): int
     {
+        // Instalaciones sin el módulo migrado (p. ej. hotelbuendia): no hay nada que purgar y
+        // antes fallaba todas las noches a las 3:30 por la tabla que no existe.
+        if (!\Illuminate\Support\Facades\Schema::connection('system')->hasTable('marketplace_settings')) {
+            $this->info('Marketplace no instalado: nada que purgar.');
+
+            return self::SUCCESS;
+        }
+
         $days = max(1, (int) Settings::get('contact_retention_days', 365));
         $cutoff = now()->subDays($days);
 
