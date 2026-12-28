@@ -1301,7 +1301,9 @@ class HotelRentController extends Controller
    */
   public function getCheckoutData($rentId)
   {
-    $rent = HotelRent::with('room', 'room.category', 'items')
+    // con las tarifas de la habitación: el checkout recarga la estadía con esto y sin ellas
+    // la lista de "Cambiar tarifa" aparecía y desaparecía (Junior 27/12)
+    $rent = HotelRent::with('room', 'room.category', 'room.rates.rate', 'items')
       ->findOrFail($rentId);
 
 	$items = HotelRentItem::select(
