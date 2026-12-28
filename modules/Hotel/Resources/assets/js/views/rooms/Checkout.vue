@@ -300,7 +300,7 @@
                                         <td>Precio unitario</td>
                                         <td>Cantidad</td>
                                         <td>Estado</td>
-                                        <td>Total</td>
+                                        <td>Falta</td>
                                     </tr>
                                     <tr
                                         v-for="(it, i) in rentDebtItems"
@@ -313,12 +313,13 @@
                                         <td>{{ (it.item || {}).quantity | toDecimals }}</td>
                                         <td>
                                             <template v-if="debtAllocation[i] && debtAllocation[i].paid > 0.005 && debtAllocation[i].pending > 0.005">
-                                                Pagado {{ debtAllocation[i].paid | toDecimals }} · <b>falta {{ debtAllocation[i].pending | toDecimals }}</b>
+                                                Pagado {{ debtAllocation[i].paid | toDecimals }} de {{ (it.item || {}).total | toDecimals }}
                                             </template>
                                             <template v-else-if="debtAllocation[i] && debtAllocation[i].pending <= 0.005">PAGADO</template>
                                             <template v-else>DEBE</template>
                                         </td>
-                                        <td>{{ (it.item || {}).total | toDecimals }}</td>
+                                        <!-- Total = lo que falta de ese cargo: la columna suma lo mismo que "Falta pagar" (Junior 28/12) -->
+                                        <td><b>{{ (debtAllocation[i] ? debtAllocation[i].pending : (it.item || {}).total) | toDecimals }}</b></td>
                                     </tr>
                                     </tbody>
                                     <tfoot>

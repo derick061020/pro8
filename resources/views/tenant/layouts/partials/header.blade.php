@@ -67,14 +67,16 @@
             <i class="fas fa-bars"></i>
         </div>
     </div>
+    @if(in_array('hotels', $vc_modules ?? []) && in_array('hotels_reception', $vc_module_levels ?? []))
+        {{-- Avisos de Yape y bloqueo por caja cerrada: fuera de header-right y sin ocupar
+             espacio (dentro descuadraban el encabezado con "Ayuda" activo — Junior 28/12) --}}
+        <div class="hotel-header-widgets" style="position:absolute;width:0;height:0;overflow:visible;">
+            <tenant-hotel-yape-notifier></tenant-hotel-yape-notifier>
+            <tenant-hotel-cash-guard></tenant-hotel-cash-guard>
+        </div>
+    @endif
     <div class="header-right">
         <tenant-global-help-button :configuration="{{\App\Models\Tenant\Configuration::getPublicConfig()}}"></tenant-global-help-button>
-        @if(in_array('hotels', $vc_modules ?? []) && in_array('hotels_reception', $vc_module_levels ?? []))
-            {{-- aviso de Yape recibido en cualquier pantalla (Hoteles → Avisos de Yape) --}}
-            <tenant-hotel-yape-notifier></tenant-hotel-yape-notifier>
-            {{-- caja cerrada: bloqueo con "Abrir caja" (Configuración → Hotel → Caja cerrada) --}}
-            <tenant-hotel-cash-guard></tenant-hotel-cash-guard>
-        @endif
         <div class="dropdown-menu-mobile" style="display: none;">
             <div class="user-content">
                 <div class="close-container-user">

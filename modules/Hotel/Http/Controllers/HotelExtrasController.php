@@ -188,7 +188,7 @@ class HotelExtrasController extends Controller
             ->orderBy('input_date')->orderBy('input_time')->orderBy('id')
             ->get();
 
-        $persons = Person::with('identity_document_type')
+        $persons = Person::with('identity_document_type', 'nationality', 'country')
             ->whereIn('id', $rents->pluck('customer_id')->filter()->unique()->all() ?: [0])
             ->get()->keyBy('id');
         $relation = app(HotelReservationRelationController::class);
@@ -207,6 +207,10 @@ class HotelExtrasController extends Controller
                     'number'     => $guest['number'],
                     'is_main'    => $guest['is_main'],
                     'address'    => $guest['is_main'] && $person ? (string) $person->address : '',
+                    // Nacionalidad (Junior 28/12): la del cliente; acompañante con DNI = Perú
+                    'nationality'=> $guest['is_main'] && $person
+                        ? mb_strtoupper((string) (optional($person->nationality)->description ?: optional($person->country)->description ?: ''))
+                        : (preg_match('/DNI/i', (string) $guest['doc']) ? 'PERÚ' : ''),
                     'phone'      => $guest['is_main'] && $person ? (string) $person->telephone : '',
                     'reason'     => $reasons[strtolower((string) $rent->travel_reason)] ?? (string) $rent->travel_reason,
                     'room'       => optional($rent->room)->name,
