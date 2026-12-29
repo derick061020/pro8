@@ -1267,13 +1267,14 @@
     border: 0 !important;
     box-shadow: 0 4px 14px rgba(107, 33, 168, 0.38) !important;
 }
-/* Próxima a vencer (≤ 1h). Necesita la misma especificidad que .occupied,
-   si no el rojo base gana y la tarjeta nunca se pinta morada. */
+/* Próxima a vencer (≤ 1h): degradado de morado a rojo (Junior 29/12); al vencer
+   queda morada entera (.occupied-last). Necesita la misma especificidad que
+   .occupied, si no el rojo base gana. */
 .room-container .room-el-card.occupied-soon,
 .hotel-rooms .room-el-card.occupied-soon.el-card {
-    background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%) !important;
+    background: linear-gradient(135deg, #a855f7 0%, #c026d3 35%, #e11d48 70%, #e00020 100%) !important;
     border: 0 !important;
-    box-shadow: 0 4px 14px rgba(109, 40, 217, 0.38) !important;
+    box-shadow: 0 4px 16px rgba(225, 29, 72, 0.42) !important;
 }
 .room-container .room-el-card.cleaning,
 .hotel-rooms .room-el-card.cleaning.el-card {
