@@ -26,10 +26,14 @@
             @if($logoPath)
                 <img src="{{ $logoPath }}" style="max-height: 50px; max-width: 190px;"><br>
             @endif
-            <span class="hotel">{{ $hotelName }}</span><br>
-            <span class="small muted">
-                @if(optional($company)->number) RUC {{ $company->number }} @endif
-                @if($establishment && $establishment->address && $establishment->address !== '-') · {{ $establishment->address }} @endif
+            <span class="hotel">{{ optional($company)->trade_name ?: $hotelName }}</span><br>
+            <span class="small">
+                @if(optional($company)->number) <b>RUC {{ $company->number }}</b><br> @endif
+                @foreach($branches as $b)
+                    <b>{{ $b['label'] }}:</b> {{ $b['address'] }} <span class="muted">({{ $b['name'] }})</span><br>
+                @endforeach
+                @if($establishment && $establishment->telephone && $establishment->telephone !== '-') Tel.: {{ $establishment->telephone }} @endif
+                @if($establishment && $establishment->email && $establishment->email !== '-') · {{ $establishment->email }} @endif
             </span>
         </td>
         <td width="35%" style="vertical-align: top; text-align: right;">

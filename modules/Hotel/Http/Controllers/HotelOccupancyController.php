@@ -71,7 +71,22 @@ class HotelOccupancyController extends Controller
         $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->get('month')) ? $request->get('month') : Carbon::today()->format('Y-m');
         $from = Carbon::parse($month . '-01')->startOfDay();
         $to = $from->copy()->endOfMonth()->startOfDay();
-        $daysInMonth = $from->daysInMonth;
+        $periodText = null;
+        // Entre fechas (Junior 29/12): date_start/date_end en lugar del mes, hasta 93 días
+        $isDate = function ($v) { return is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v); };
+        if ($isDate($request->get('date_start')) && $isDate($request->get('date_end'))) {
+            $from = Carbon::parse($request->get('date_start'))->startOfDay();
+            $to = Carbon::parse($request->get('date_end'))->startOfDay();
+            if ($from->gt($to)) {
+                [$from, $to] = [$to, $from];
+            }
+            if ($from->diffInDays($to) > 92) {
+                $to = $from->copy()->addDays(92);
+            }
+            $month = $from->format('Y-m-d') . '_' . $to->format('Y-m-d');
+            $periodText = $from->format('d/m/Y') . ' al ' . $to->format('d/m/Y');
+        }
+        $daysInMonth = $from->diffInDays($to) + 1;
         $db = DB::connection('tenant');
 
         // ----------------------------------------------------------- estadías
@@ -242,7 +257,10 @@ class HotelOccupancyController extends Controller
         return $this->header($establishmentId) + [
             'title'            => 'Reporte de ocupación',
             'month'            => $month,
-            'monthText'        => ucfirst(self::MONTHS[$from->month - 1]) . ' ' . $from->year,
+            'monthText'        => $periodText ?: ucfirst(self::MONTHS[$from->month - 1]) . ' ' . $from->year,
+            'is_range'         => $periodText !== null,
+            'date_start'       => $from->format('Y-m-d'),
+            'date_end'         => $to->format('Y-m-d'),
             'is_admin'         => $isAdmin,
             'establishment_id' => $establishmentId,
             'establishments'   => $isAdmin

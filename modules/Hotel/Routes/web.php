@@ -216,6 +216,10 @@ use Illuminate\Support\Facades\Route;
         Route::get('occupancy-report', 'HotelOccupancyController@index')->name('tenant.hotels.occupancy_report');
         Route::get('occupancy-report/data', 'HotelOccupancyController@data');
         Route::get('occupancy-report/export', 'HotelOccupancyController@export');
+        // Facturas a empresas (Junior 29/12)
+        Route::get('company-invoices', 'HotelCompanyInvoiceController@index')->name('tenant.hotels.company_invoices');
+        Route::get('company-invoices/data', 'HotelCompanyInvoiceController@data');
+        Route::get('company-invoices/export', 'HotelCompanyInvoiceController@export');
 
         // Calendario de Reservas
         Route::prefix('reservations')->group(function () {

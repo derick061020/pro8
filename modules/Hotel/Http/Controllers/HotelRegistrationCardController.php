@@ -77,6 +77,30 @@ class HotelRegistrationCardController extends Controller
         $logoPath = (!empty($company->logo) && file_exists(public_path('storage/uploads/logos/' . $company->logo)))
             ? public_path('storage/uploads/logos/' . $company->logo) : null;
 
+        // Encabezado como en la factura: casa principal y sucursales (Junior 29/12)
+        $place = function ($e) {
+            $parts = array_filter([
+                optional($e->district)->description,
+                optional($e->province)->description,
+                optional($e->department)->description,
+            ]);
+
+            return $parts ? ' - ' . implode(', ', $parts) : '';
+        };
+        $branches = [];
+        foreach (Establishment::with(['district', 'province', 'department'])->orderBy('code')->get() as $e) {
+            $isMain = (string) $e->code === '0000';
+            $address = $isMain ? $e->address : ($e->trade_address && $e->trade_address !== '-' ? $e->trade_address : $e->address);
+            if (!$address || $address === '-') {
+                continue;
+            }
+            $branches[] = [
+                'label'   => $isMain ? 'Principal' : 'Sucursal',
+                'name'    => $e->description,
+                'address' => $address . $place($e),
+            ];
+        }
+
         $code = 'F-' . str_pad((string) $rent->id, 6, '0', STR_PAD_LEFT);
         $html = view('hotel::rent.registration_card_pdf', [
             'card'          => $info,
@@ -85,6 +109,7 @@ class HotelRegistrationCardController extends Controller
             'establishment' => $establishment,
             'hotelName'     => optional($establishment)->description ?: (optional($company)->trade_name ?: optional($company)->name),
             'logoPath'      => $logoPath,
+            'branches'      => $branches,
             'signaturePath' => $signaturePath,
             'signedAt'      => $this->hasColumns() && $rent->registration_signed_at
                 ? Carbon::parse($rent->registration_signed_at)->format('d/m/Y H:i') : null,
