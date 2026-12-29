@@ -227,7 +227,7 @@ class HotelSettingsController extends Controller
             'wa_cleaning'             => 'boolean',
             'wa_cleaning_phones'      => 'nullable|array',
             'wa_cleaning_phones.*'    => 'nullable|string|max:200',
-            'wa_cleaning_message'     => 'required|string|max:500',
+            'wa_cleaning_message'     => 'required|string|max:1000',
             'wa_cleaning_hours'       => 'boolean',
             'wa_cleaning_from'        => $time,
             'wa_cleaning_to'          => $time,
