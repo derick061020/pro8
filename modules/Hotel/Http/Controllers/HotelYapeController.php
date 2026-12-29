@@ -230,6 +230,230 @@ class HotelYapeController extends Controller
             'pending'   => $records->where('checked', false)->count(),
             'is_admin'  => $this->isAdmin(),
             'webhook'   => $this->isAdmin() ? $this->webhookUrl() : null,
+            // cuadre Yape ↔ cobros del hotel (si falla, la lista de avisos sigue funcionando)
+            'reconcile' => $this->safeReconcile($date),
+        ];
+    }
+
+    // ------------------------------------------------------------ cuadre Yape ↔ cobros
+
+    /** Minutos de tolerancia entre la hora del aviso y la hora del cobro. */
+    private const MATCH_MINUTES = 30;
+
+    /**
+     * Cuadre del día: cruza cada aviso de Yape/Plin con un cobro del hotel registrado con
+     * método Yape/Plin, mismo monto y hora cercana (±30 min). Uno a uno, primero los más cercanos.
+     * Devuelve: cuadrados, Yape recibidos sin registrar y cobros "Yape" sin aviso (posible captura falsa).
+     */
+    public function reconcile(Request $request)
+    {
+        $date = $request->input('date') ?: Carbon::now()->toDateString();
+        try {
+            $date = Carbon::parse($date)->toDateString();
+        } catch (\Throwable $e) {
+            $date = Carbon::now()->toDateString();
+        }
+
+        return array_merge(['success' => true, 'date' => $date], $this->buildReconcile($date));
+    }
+
+    private function safeReconcile(string $date): array
+    {
+        try {
+            return $this->buildReconcile(Carbon::parse($date)->toDateString());
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $this->emptyReconcile(false);
+        }
+    }
+
+    private function emptyReconcile(bool $ready): array
+    {
+        return [
+            'ready'            => $ready,
+            'minutes'          => self::MATCH_MINUTES,
+            'matched'          => [],
+            'unregistered'     => [],
+            'without_notice'   => [],
+            'totals'           => ['matched' => 0, 'unregistered' => 0, 'without_notice' => 0],
+            'counts'           => ['matched' => 0, 'unregistered' => 0, 'without_notice' => 0],
+            'matched_by_notice' => (object) [],
+        ];
+    }
+
+    private function buildReconcile(string $date): array
+    {
+        $schema = Schema::connection('tenant');
+        if (!$this->hasTable() || !$schema->hasTable('hotel_rent_item_payments') || !$schema->hasTable('hotel_rent_items')
+            || !$schema->hasTable('hotel_rents') || !$schema->hasTable('payment_method_types')) {
+            return $this->emptyReconcile(false);
+        }
+
+        $db = DB::connection('tenant');
+
+        // métodos de pago Yape / Plin (por descripción, el id cambia entre empresas)
+        $methods = $db->table('payment_method_types')
+            ->where(function ($q) {
+                $q->where('description', 'like', '%yape%')->orWhere('description', 'like', '%plin%');
+            })
+            ->pluck('description', 'id');
+        if ($methods->isEmpty()) {
+            return $this->emptyReconcile(true);
+        }
+
+        // avisos del día (sin las pruebas)
+        $notices = $this->table()
+            ->whereDate('received_at', $date)
+            ->where('app', '!=', 'prueba')
+            ->orderBy('received_at')
+            ->get(['id', 'app', 'payer_name', 'amount', 'security_code', 'received_at']);
+
+        // cobros del día (+ media hora a cada lado para los que caen cerca de medianoche)
+        $from = Carbon::parse($date)->startOfDay()->subMinutes(self::MATCH_MINUTES);
+        $to = Carbon::parse($date)->endOfDay()->addMinutes(self::MATCH_MINUTES);
+        $hasRooms = $schema->hasTable('hotel_rooms');
+        $q = $db->table('hotel_rent_item_payments as p')
+            ->join('hotel_rent_items as i', 'i.id', '=', 'p.hotel_rent_item_id')
+            ->join('hotel_rents as r', 'r.id', '=', 'i.hotel_rent_id')
+            ->whereIn('p.payment_method_type_id', $methods->keys()->all())
+            ->whereBetween('p.date_of_payment', [$from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')])
+            ->orderBy('p.date_of_payment');
+        $cols = ['p.id', 'p.date_of_payment', 'p.payment_method_type_id', 'p.reference', 'p.change', 'p.payment',
+            'i.hotel_rent_id', 'r.customer'];
+        if ($hasRooms) {
+            $q->leftJoin('hotel_rooms as h', 'h.id', '=', 'r.hotel_room_id');
+            $cols[] = 'h.name as room_name';
+        }
+        $payments = $q->get($cols)->map(function ($p) use ($methods, $date) {
+            $at = Carbon::parse($p->date_of_payment);
+            $customer = is_string($p->customer) ? json_decode($p->customer) : $p->customer;
+            $amount = round((float) $p->payment - (float) ($p->change ?? 0), 2);
+
+            return (object) [
+                'id'          => (int) $p->id,
+                'at'          => $at,
+                // algunos cobros se guardan solo con fecha (00:00:00): la hora no se conoce
+                'no_time'     => $at->format('H:i:s') === '00:00:00',
+                'on_date'     => $at->toDateString() === $date,
+                'amount'      => $amount,
+                'gross'       => round((float) $p->payment, 2),
+                'method'      => $methods[$p->payment_method_type_id] ?? '',
+                'reference'   => $p->reference,
+                'rent_id'     => (int) $p->hotel_rent_id,
+                'room'        => $p->room_name ?? null,
+                'customer'    => $customer->name ?? null,
+            ];
+        });
+
+        $sameAmount = function ($n, $p) {
+            $a = (float) $n->amount;
+
+            return abs($a - $p->amount) < 0.01 || abs($a - $p->gross) < 0.01;
+        };
+
+        // pares candidatos: mismo monto y hora dentro de la tolerancia
+        $pairs = [];
+        foreach ($notices as $n) {
+            $nAt = Carbon::parse($n->received_at);
+            foreach ($payments as $p) {
+                if (!$sameAmount($n, $p)) {
+                    continue;
+                }
+                if ($p->no_time) {
+                    // sin hora: solo si es del mismo día; va después de los que sí tienen hora
+                    if ($p->on_date) {
+                        $pairs[] = [$n, $p, 100000 + abs($nAt->diffInSeconds($p->at, false))];
+                    }
+                    continue;
+                }
+                $diff = abs($nAt->diffInSeconds($p->at, false));
+                if ($diff <= self::MATCH_MINUTES * 60) {
+                    $pairs[] = [$n, $p, $diff];
+                }
+            }
+        }
+        usort($pairs, function ($a, $b) {
+            return $a[2] <=> $b[2];
+        });
+
+        $usedN = [];
+        $usedP = [];
+        $matched = [];
+        $byNotice = [];
+        foreach ($pairs as [$n, $p, $diff]) {
+            if (isset($usedN[$n->id]) || isset($usedP[$p->id])) {
+                continue;
+            }
+            $usedN[$n->id] = true;
+            $usedP[$p->id] = true;
+            $matched[] = [
+                'notice'       => $this->noticeRow($n),
+                'payment'      => $this->paymentRow($p),
+                'diff_minutes' => $p->no_time ? null : (int) round(abs(Carbon::parse($n->received_at)->diffInSeconds($p->at, false)) / 60),
+            ];
+            $byNotice[$n->id] = $p->room ?: ('reserva #' . $p->rent_id);
+        }
+
+        $unregistered = $notices->filter(function ($n) use ($usedN) {
+            return !isset($usedN[$n->id]);
+        })->map(function ($n) {
+            return $this->noticeRow($n);
+        })->values();
+
+        // solo los cobros del propio día (los de la media hora extra son para cruzar, no para reclamar)
+        $withoutNotice = $payments->filter(function ($p) use ($usedP) {
+            return $p->on_date && !isset($usedP[$p->id]);
+        })->map(function ($p) {
+            return $this->paymentRow($p);
+        })->values();
+
+        return [
+            'ready'             => true,
+            'minutes'           => self::MATCH_MINUTES,
+            'matched'           => $matched,
+            'unregistered'      => $unregistered,
+            'without_notice'    => $withoutNotice,
+            'totals'            => [
+                'matched'        => round(array_sum(array_map(function ($m) {
+                    return $m['notice']['amount'];
+                }, $matched)), 2),
+                'unregistered'   => round($unregistered->sum('amount'), 2),
+                'without_notice' => round($withoutNotice->sum('amount'), 2),
+            ],
+            'counts'            => [
+                'matched'        => count($matched),
+                'unregistered'   => $unregistered->count(),
+                'without_notice' => $withoutNotice->count(),
+            ],
+            'matched_by_notice' => (object) $byNotice,
+        ];
+    }
+
+    private function noticeRow($n): array
+    {
+        return [
+            'id'          => (int) $n->id,
+            'app'         => $n->app,
+            'payer_name'  => $n->payer_name,
+            'amount'      => (float) $n->amount,
+            'code'        => $n->security_code,
+            'received_at' => $n->received_at ? Carbon::parse($n->received_at)->format('Y-m-d H:i:s') : null,
+        ];
+    }
+
+    private function paymentRow($p): array
+    {
+        return [
+            'id'       => $p->id,
+            'at'       => $p->at->format('Y-m-d H:i:s'),
+            'no_time'  => $p->no_time,
+            'amount'   => $p->amount,
+            'method'   => $p->method,
+            'reference' => $p->reference,
+            'rent_id'  => $p->rent_id,
+            'room'     => $p->room,
+            'customer' => $p->customer,
         ];
     }
 

@@ -191,6 +191,7 @@ use Illuminate\Support\Facades\Route;
         Route::get('yape', 'HotelYapeController@index')->name('tenant.hotels.yape');
         Route::get('yape/data', 'HotelYapeController@data');
         Route::get('yape/latest', 'HotelYapeController@latest');
+        Route::get('yape/reconcile', 'HotelYapeController@reconcile');
         Route::post('yape/{id}/check', 'HotelYapeController@check');
         Route::post('yape/regenerate', 'HotelYapeController@regenerate');
         Route::post('yape/test', 'HotelYapeController@test');
@@ -205,6 +206,11 @@ use Illuminate\Support\Facades\Route;
         Route::get('income-report/data', 'HotelIncomeReportController@data');
         Route::get('income-report/export', 'HotelIncomeReportController@export');
         Route::post('income-report/payments/{globalId}/remove', 'HotelIncomeReportController@removePayment');
+
+        // Reporte de ocupación por mes (estadías: % ocupación, ADR, RevPAR, ranking)
+        Route::get('occupancy-report', 'HotelOccupancyController@index')->name('tenant.hotels.occupancy_report');
+        Route::get('occupancy-report/data', 'HotelOccupancyController@data');
+        Route::get('occupancy-report/export', 'HotelOccupancyController@export');
 
         // Calendario de Reservas
         Route::prefix('reservations')->group(function () {
