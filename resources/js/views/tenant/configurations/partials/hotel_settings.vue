@@ -94,7 +94,7 @@
                     </div>
                     <div class="col-md-9 mb-2">
                         <label class="small">Mensaje</label>
-                        <el-input v-model="form.wa_reservation_message" type="textarea" :rows="2" maxlength="1000" :disabled="!isAdmin"></el-input>
+                        <el-input v-model="form.wa_reservation_message" type="textarea" :rows="4" maxlength="1000" :disabled="!isAdmin"></el-input>
                         <small class="text-muted">{cliente} {empresa} {fecha} {hora_ingreso} {habitacion}</small>
                     </div>
                 </div>
@@ -109,7 +109,7 @@
                     </div>
                     <div class="col-md-9 mb-2">
                         <label class="small">Mensaje</label>
-                        <el-input v-model="form.wa_checkout_message" type="textarea" :rows="2" maxlength="1000" :disabled="!isAdmin"></el-input>
+                        <el-input v-model="form.wa_checkout_message" type="textarea" :rows="4" maxlength="1000" :disabled="!isAdmin"></el-input>
                         <small class="text-muted">{cliente} {empresa} {habitacion} {hora_salida} {fecha_salida}</small>
                     </div>
                 </div>
@@ -150,7 +150,7 @@
                     </div>
                     <div class="col-12 mb-2">
                         <label class="small">Mensaje</label>
-                        <el-input v-model="form.wa_cleaning_message" maxlength="500" :disabled="!isAdmin"></el-input>
+                        <el-input v-model="form.wa_cleaning_message" type="textarea" :rows="4" maxlength="1000" :disabled="!isAdmin"></el-input>
                         <el-switch v-model="form.wa_cleaning_assign" :disabled="!isAdmin" active-text="Avisar también quién hará la limpieza cuando se asigna" class="d-block mb-1"></el-switch>
                         <small class="text-muted d-block">{habitacion} {sucursal} {hora} {limpiador}</small>
                         <small class="text-muted d-block">Al dar salida el aviso espera unos minutos: si en ese tiempo se asigna la limpieza, llega un solo mensaje con el nombre de quien limpia. Si el huésped sigue alojado (limpieza sin salida) el mensaje lo indica con su fecha de salida.</small>

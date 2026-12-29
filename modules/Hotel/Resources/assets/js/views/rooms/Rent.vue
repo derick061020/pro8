@@ -295,6 +295,41 @@
                                     ></small>
                                 </div>
                             </div>
+                            <!-- Factura a empresa: debajo de los datos del cliente (Junior 29/12) -->
+                            <div class="row">
+                                <div class="col-12 form-group mb-2">
+                                    <el-checkbox v-model="form.company_invoice.enabled" border size="small">
+                                        Factura a empresa (RUC)
+                                    </el-checkbox>
+                                    <small v-if="form.company_invoice.enabled" class="text-muted ms-2">Queda anotada en la estadía y al dar salida la empresa sale como cliente del comprobante.</small>
+                                </div>
+                                <div v-if="form.company_invoice.enabled" class="col-12 mb-2">
+                                    <div class="row" style="background:#f6f8fb;border:1px solid #e3e8ef;border-radius:6px;padding:8px 4px 0;margin:0">
+                                        <div class="col-12 col-md-4 form-group mb-2">
+                                            <label class="control-label m-0">RUC</label>
+                                            <el-input v-model="form.company_invoice.ruc" maxlength="11" placeholder="20xxxxxxxxx" @keyup.enter.native="searchCompanyRuc">
+                                                <el-button slot="append" icon="el-icon-search" :loading="loadingCompanyRuc" @click="searchCompanyRuc"></el-button>
+                                            </el-input>
+                                        </div>
+                                        <div class="col-12 col-md-8 form-group mb-2">
+                                            <label class="control-label m-0">Razón social</label>
+                                            <el-input v-model="form.company_invoice.name" placeholder="Se llena al buscar el RUC"></el-input>
+                                        </div>
+                                        <div class="col-6 col-md-3 form-group mb-2">
+                                            <label class="control-label m-0">Monto S/</label>
+                                            <el-input v-model="form.company_invoice.amount" type="number" min="0" step="0.01"></el-input>
+                                        </div>
+                                        <div class="col-6 col-md-3 form-group mb-2">
+                                            <label class="control-label m-0">Celular</label>
+                                            <el-input v-model="form.company_invoice.phone" maxlength="20"></el-input>
+                                        </div>
+                                        <div class="col-12 col-md-6 form-group mb-2">
+                                            <label class="control-label m-0">Observación</label>
+                                            <el-input v-model="form.company_invoice.note" placeholder="Ej.: lunes a viernes"></el-input>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="row">
                                 <div
                                     class="form-group col-12 col-md-4"
@@ -537,38 +572,6 @@
                                         Momentáneo ({{ momentaryHours }} {{ momentaryHours === 1 ? 'hora' : 'horas' }})
                                     </el-checkbox>
                                     <small v-if="isMomentary" class="text-muted ms-2">La salida es a las {{ momentaryHours }} h del ingreso. Se cobra el "Precio" elegido por las {{ momentaryHours }} horas.</small>
-                                </div>
-                                <div class="col-12 form-group mb-2">
-                                    <el-checkbox v-model="form.company_invoice.enabled" border size="small">
-                                        Factura a empresa (RUC)
-                                    </el-checkbox>
-                                    <small v-if="form.company_invoice.enabled" class="text-muted ms-2">Queda anotada en la estadía y al dar salida la empresa sale como cliente del comprobante.</small>
-                                </div>
-                                <div v-if="form.company_invoice.enabled" class="col-12 mb-2">
-                                    <div class="row" style="background:#f6f8fb;border:1px solid #e3e8ef;border-radius:6px;padding:8px 4px 0;margin:0">
-                                        <div class="col-12 col-md-4 form-group mb-2">
-                                            <label class="control-label m-0">RUC</label>
-                                            <el-input v-model="form.company_invoice.ruc" maxlength="11" placeholder="20xxxxxxxxx" @keyup.enter.native="searchCompanyRuc">
-                                                <el-button slot="append" icon="el-icon-search" :loading="loadingCompanyRuc" @click="searchCompanyRuc"></el-button>
-                                            </el-input>
-                                        </div>
-                                        <div class="col-12 col-md-8 form-group mb-2">
-                                            <label class="control-label m-0">Razón social</label>
-                                            <el-input v-model="form.company_invoice.name" placeholder="Se llena al buscar el RUC"></el-input>
-                                        </div>
-                                        <div class="col-6 col-md-3 form-group mb-2">
-                                            <label class="control-label m-0">Monto acordado (S/)</label>
-                                            <el-input v-model="form.company_invoice.amount" type="number" min="0" step="0.01"></el-input>
-                                        </div>
-                                        <div class="col-6 col-md-3 form-group mb-2">
-                                            <label class="control-label m-0">Celular</label>
-                                            <el-input v-model="form.company_invoice.phone" maxlength="20"></el-input>
-                                        </div>
-                                        <div class="col-12 col-md-6 form-group mb-2">
-                                            <label class="control-label m-0">Observación</label>
-                                            <el-input v-model="form.company_invoice.note" placeholder="Ej.: lunes a viernes"></el-input>
-                                        </div>
-                                    </div>
                                 </div>
                                 <div class="col-12 col-md-4 form-group">
                                     <label class="control-label m-0">Tipo de Renta</label>
@@ -1367,7 +1370,8 @@ export default {
             this.customerHistory = null;
             if (!id) return;
             try {
-                const exclude = this.form.reservation_id || (this.reservation && this.reservation.id) || '';
+                const urlRent = new URLSearchParams(window.location.search).get('reservation_id');
+                const exclude = this.form.reservation_id || (this.reservation && this.reservation.id) || urlRent || '';
                 const {data} = await this.$http.get(`/hotels/reception/customer-history/${id}`, {params: {exclude}});
                 if (this.form.customer_id === id && data && data.success) {
                     this.customerHistory = data;
