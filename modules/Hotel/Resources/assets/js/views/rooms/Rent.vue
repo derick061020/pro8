@@ -824,7 +824,7 @@
                         </div>
                     </div>
                     <div class="card mb-0">
-                        <div class="d-flex justify-content-between">
+                        <div class="d-flex flex-wrap justify-content-between rent-actions">
                             <template v-if="canMakePayment">
                                 <el-button class="btn btn-default" @click="onToBackPage">Cancelar</el-button>
                                 <el-button v-if="Number(rate_unit_value) > 0"
@@ -2791,4 +2791,11 @@ export default {
 .rent-frequent { margin-top: 6px; padding: 6px 10px; border-radius: 6px; font-size: 12.5px; line-height: 1.45; }
 .rent-frequent.is-frequent { background: #fff7e6; border: 1px solid #f5c26b; color: #7a4b00; }
 .rent-frequent.is-new { background: #f1f5f9; border: 1px solid #dbe2ea; color: #475569; }
+/* Botones del pie: en el celular bajan uno debajo del otro (Junior 29/12: la fila
+   ensanchaba toda la página y se veía cortada a la izquierda). */
+.rent-actions { gap: 8px; }
+.rent-actions .el-button + .el-button { margin-left: 0; }
+@media (max-width: 767px) {
+    .rent-actions .el-button { flex: 1 1 100%; white-space: normal; }
+}
 </style>
