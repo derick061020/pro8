@@ -596,6 +596,7 @@ class HotelReservationCalendarController extends Controller
             'license_plate'       => $reservation->license_plate,
             'travel_reason'       => $reservation->travel_reason,
             'reservation_origin'  => $reservation->reservation_origin,
+            'company_invoice'     => $reservation->company_invoice,
             'notes'               => $reservation->notes,
             'is_reserve'          => (bool) $reservation->is_reserve,
             'rental_period_type'  => $reservation->rental_period_type,
@@ -1455,6 +1456,12 @@ class HotelReservationCalendarController extends Controller
                 'rental_price', 'duration', 'quantity_persons', 'data_persons', 'input_date', 'input_time',
                 'output_date', 'output_time', 'status',
             ]));
+
+            // "Factura a empresa" anotada en la reserva
+            if ($request->has('company_invoice')) {
+                $updatable['company_invoice'] = app(\Modules\Hotel\Http\Controllers\HotelRentController::class)
+                    ->companyInvoiceData($request->input('company_invoice'));
+            }
 
             // Si se actualiza customer pero falta id, intentar conservar el original
             if (isset($updatable['customer']) && empty($updatable['customer']['id'])) {

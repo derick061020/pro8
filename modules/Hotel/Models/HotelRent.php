@@ -71,6 +71,7 @@
             'license_plate',
             'travel_reason',
             'reservation_origin',
+            'company_invoice',
             'adults',
             'children',
             'towels',
@@ -106,6 +107,7 @@
             'is_reserve' => 'boolean',
             'rental_date_time' => 'datetime',
             'rental_price' => 'decimal:2',
+            'company_invoice' => 'array',
         ];
 
         public function getCustomerAttribute($value)

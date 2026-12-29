@@ -106,6 +106,52 @@ class HotelRentController extends Controller
 		return view('hotel::rooms.rent', compact('room', 'affectation_igv_types','series', 'reservation'));
 	}
 
+	/**
+	 * "Factura a empresa" del ingreso: deja la empresa como cliente (RUC) para que el
+	 * checkout la proponga como cliente del comprobante. Null si no se marcó.
+	 */
+	public function companyInvoiceData($data)
+	{
+		if (!is_array($data) || empty($data['enabled'])) {
+			return null;
+		}
+		$ruc = preg_replace('/\D/', '', (string) ($data['ruc'] ?? ''));
+		$name = trim((string) ($data['name'] ?? ''));
+		if (strlen($ruc) !== 11) {
+			return null;
+		}
+		$personId = null;
+		try {
+			$person = Person::where('type', 'customers')->where('number', $ruc)->first();
+			if (!$person && $name !== '') {
+				$person = new Person();
+				$person->type = 'customers';
+				$person->identity_document_type_id = '6';
+				$person->number = $ruc;
+				$person->name = $name;
+				$person->country_id = 'PE';
+				$person->address = trim((string) ($data['address'] ?? '')) ?: null;
+				$person->telephone = trim((string) ($data['phone'] ?? '')) ?: null;
+				$person->save();
+			}
+			if ($person) {
+				$personId = $person->id;
+				$name = $name ?: $person->name;
+			}
+		} catch (\Throwable $e) {
+			report($e);
+		}
+
+		return [
+			'person_id' => $personId,
+			'ruc'       => $ruc,
+			'name'      => $name,
+			'amount'    => is_numeric($data['amount'] ?? null) ? round((float) $data['amount'], 2) : null,
+			'phone'     => trim((string) ($data['phone'] ?? '')) ?: null,
+			'note'      => trim((string) ($data['note'] ?? '')) ?: null,
+		];
+	}
+
 	public function store(HotelRentRequest $request, $roomId)
 	{
 		DB::connection('tenant')->beginTransaction();
@@ -247,6 +293,9 @@ class HotelRentController extends Controller
 			$rentData = $request->only('customer_id', 'customer', 'notes', 'license_plate', 'travel_reason', 'reservation_origin', 'adults', 'children', 'towels', 'hotel_room_id', 'hotel_rate_id', 'duration', 'quantity_persons', 'payment_status', 'output_date', 'output_time', 'input_date', 'input_time','data_persons','establishment_id','is_reserve');
 			$rentData['rental_date_time'] = $rentalDateTime;
 			$rentData['rental_price'] = $rentalPrice;
+			if ($request->has('company_invoice')) {
+				$rentData['company_invoice'] = $this->companyInvoiceData($request->input('company_invoice'));
+			}
 			$rentData['rental_period_type'] = $rentalPeriodType;
 
 			// La tarifa siempre se guarda con el id del catálogo (`hotel_rates`);
