@@ -466,6 +466,14 @@
                                 <span v-if="companyInvoice.amount !== null && companyInvoice.amount !== undefined && companyInvoice.amount !== ''"> · Monto acordado: <b>S/ {{ Number(companyInvoice.amount).toFixed(2) }}</b></span>
                                 <span v-if="companyInvoice.phone"> · Cel. {{ companyInvoice.phone }}</span>
                                 <span v-if="companyInvoice.note"> · {{ companyInvoice.note }}</span>
+                                <div v-if="agreedAmountValue > 0" class="d-flex flex-wrap align-items-center mt-1" style="gap: 10px">
+                                    <el-checkbox v-model="useAgreedAmount">Facturar la habitación por el monto acordado</el-checkbox>
+                                    <el-radio-group v-if="useAgreedAmount" v-model="agreedAmountMode" size="mini">
+                                        <el-radio-button label="total">S/ {{ agreedAmountValue.toFixed(2) }} en total</el-radio-button>
+                                        <el-radio-button label="night">S/ {{ agreedAmountValue.toFixed(2) }} por {{ currentRent.rental_period_type === 'hour' ? 'hora' : (currentRent.rental_period_type === 'month' ? 'mes' : 'noche') }}</el-radio-button>
+                                    </el-radio-group>
+                                    <small v-if="useAgreedAmount" class="text-muted">Solo para boleta/factura; el cobro de la estadía no cambia.</small>
+                                </div>
                             </div>
                         </div>
                         <div class="col-12">
@@ -1518,6 +1526,10 @@ export default {
         },
     },
     computed: {
+        agreedAmountValue() {
+            const n = parseFloat(this.companyInvoice && this.companyInvoice.amount);
+            return n > 0 ? n : 0;
+        },
         companyInvoice() {
             let ci = this.currentRent && this.currentRent.company_invoice;
             if (typeof ci === 'string') {
@@ -1808,6 +1820,9 @@ export default {
             autoWhatsappDocument: false,
             roomDescriptions: [],
             documentCustomerId: null,
+            // Monto acordado con la empresa (Junior 29/12): la habitación sale en la factura por ese monto
+            useAgreedAmount: true,
+            agreedAmountMode: 'total',
             documentCustomers: [],
             loadingDocumentCustomers: false,
             showDialogNewDocumentCustomer: false,
@@ -3385,12 +3400,20 @@ export default {
                     it.item.name_product_pdf = name;
                     it.quantity = 1;
                     let newTotal = parseFloat(it.total) + parseFloat(this.arrears);
+                    // Factura a empresa con monto acordado: la habitación pendiente sale por ese monto
+                    const agreed = !it._invoiced && this.useAgreedAmount && this.agreedAmountValue > 0
+                        && ['01', '03'].includes(this.document.document_type_id);
+                    if (agreed) {
+                        newTotal = _.round(this.agreedAmountMode === 'night'
+                            ? this.agreedAmountValue * (parseFloat(dayQuantity) || 1)
+                            : this.agreedAmountValue, 2);
+                    }
                     // Canje de puntos (Junior, 22/12): el item ya viene con el precio rebajado; en
                     // la boleta/factura sale el precio original y la línea "Descuento por puntos"
                     // (descuento 00, como en Comprobantes). No lleva from_points: los puntos ya se
                     // descontaron al canjear en la estadía y no deben descontarse otra vez.
                     it.discounts = (it.discounts || []).filter(d => !d.hotel_points);
-                    const pointsDiscount = this.roomPointsDiscountFor(it);
+                    const pointsDiscount = agreed ? 0 : this.roomPointsDiscountFor(it);
                     if (pointsDiscount > 0) {
                         newTotal = _.round(newTotal + pointsDiscount, 2);
                         const net = it.affectation_igv_type_id === '10' ? pointsDiscount / (1 + this.percentage_igv) : pointsDiscount;

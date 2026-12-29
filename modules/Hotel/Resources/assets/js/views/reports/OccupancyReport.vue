@@ -18,7 +18,12 @@
                 <label class="occ-field">
                     <span>Mes</span>
                     <el-date-picker v-model="month" type="month" size="small" format="MMMM yyyy" value-format="yyyy-MM"
-                        :clearable="false" placeholder="Mes" style="width:160px" @change="load"></el-date-picker>
+                        :clearable="false" placeholder="Mes" style="width:160px" @change="onMonth"></el-date-picker>
+                </label>
+                <label class="occ-field">
+                    <span>o entre fechas</span>
+                    <el-date-picker v-model="range" type="daterange" size="small" format="dd/MM/yyyy" value-format="yyyy-MM-dd"
+                        range-separator="–" start-placeholder="Desde" end-placeholder="Hasta" style="width:250px" @change="load"></el-date-picker>
                 </label>
                 <label class="occ-field" v-if="isAdmin && establishments.length > 1">
                     <span>Sucursal</span>
@@ -43,7 +48,7 @@
         <div v-loading="loading">
             <div class="occ-cards">
                 <div class="occ-card occ-card-main">
-                    <span class="occ-card-label">% Ocupación del mes</span>
+                    <span class="occ-card-label">% Ocupación del periodo</span>
                     <span class="occ-card-value">{{ fmtPct(totals.percent) }}</span>
                     <span class="occ-card-sub">{{ totals.nights || 0 }} de {{ totals.available || 0 }} noches · {{ totalRooms }} hab.</span>
                 </div>
@@ -70,7 +75,7 @@
                 <div class="occ-card">
                     <span class="occ-card-label">Ingreso productos</span>
                     <span class="occ-card-value">S/ {{ money(totals.product_revenue) }}</span>
-                    <span class="occ-card-sub">Consumos cargados en el mes</span>
+                    <span class="occ-card-sub">Consumos cargados en el periodo</span>
                 </div>
             </div>
 
@@ -203,6 +208,7 @@ export default {
             loading: false,
             month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
             monthText: '',
+            range: null,
             isAdmin: false,
             establishments: [],
             establishmentId: null,
@@ -225,8 +231,16 @@ export default {
     methods: {
         params() {
             const p = { month: this.month };
+            if (Array.isArray(this.range) && this.range.length === 2) {
+                p.date_start = this.range[0];
+                p.date_end = this.range[1];
+            }
             if (this.establishmentId) p.establishment_id = this.establishmentId;
             return p;
+        },
+        onMonth() {
+            this.range = null;
+            this.load();
         },
         async load() {
             this.loading = true;
