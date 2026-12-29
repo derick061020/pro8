@@ -676,6 +676,52 @@ class HotelRentController extends Controller
 		return ['success' => true, 'points' => \Modules\Hotel\Services\HotelPoints::customerInfo($customerId)];
 	}
 
+	/**
+	 * Cliente frecuente (Junior 29/12): visitas anteriores, noches, gasto y última visita,
+	 * para mostrarlo al registrar el ingreso. ?exclude= deja fuera la reserva que se está
+	 * convirtiendo en ingreso.
+	 */
+	public function customerHistory(Request $request, $customerId)
+	{
+		$db = DB::connection('tenant');
+		$exclude = (int) $request->get('exclude');
+		$rents = $db->table('hotel_rents as r')
+			->leftJoin('hotel_rooms as h', 'h.id', '=', 'r.hotel_room_id')
+			->where('r.customer_id', (int) $customerId)
+			->where(function ($q) {
+				$q->where('r.is_reserve', false)->orWhereNull('r.is_reserve');
+			})
+			->when($exclude, function ($q) use ($exclude) {
+				$q->where('r.id', '!=', $exclude);
+			})
+			->whereIn('r.status', ['INICIADO', 'FINALIZADO'])
+			->orderByDesc('r.input_date')
+			->get(['r.id', 'r.input_date', 'r.duration', 'r.rental_period_type', 'h.name as room']);
+
+		$spent = 0.0;
+		if ($rents->isNotEmpty()) {
+			// el importe real va en el JSON del ítem; los PAY son adelantos y no suman
+			foreach ($db->table('hotel_rent_items')->whereIn('hotel_rent_id', $rents->pluck('id')->all())
+				->where('type', '!=', 'PAY')->get(['item', 'total']) as $row) {
+				$json = is_string($row->item) ? json_decode($row->item) : $row->item;
+				$spent += isset($json->total) && is_numeric($json->total) ? (float) $json->total : (float) $row->total;
+			}
+		}
+		$last = $rents->first();
+		$rooms = $rents->pluck('room')->filter()->countBy()->sortDesc();
+
+		return [
+			'success'    => true,
+			'visits'     => $rents->count(),
+			'nights'     => (int) $rents->where('rental_period_type', '!=', 'hour')->sum('duration'),
+			'spent'      => round($spent, 2),
+			'last_visit' => $last ? \Carbon\Carbon::parse($last->input_date)->format('d/m/Y') : null,
+			'last_room'  => $last ? $last->room : null,
+			'first_visit'=> $rents->isNotEmpty() ? \Carbon\Carbon::parse($rents->last()->input_date)->format('d/m/Y') : null,
+			'top_room'   => $rooms->keys()->first(),
+		];
+	}
+
 	private function getOrderNumberHotelRent($establishment_id)
 	{
 		

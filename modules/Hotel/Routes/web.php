@@ -141,7 +141,12 @@ use Illuminate\Support\Facades\Route;
             Route::get('/{id}/rent/checkout-data', 'HotelRentController@getCheckoutData');
             Route::post('/{id}/rent/finalized', 'HotelRentController@finalizeRent');
             Route::get('/points/customer/{customerId}', 'HotelRentController@customerPoints');
+            Route::get('/customer-history/{customerId}', 'HotelRentController@customerHistory');
             Route::post('/{id}/rent/change-rate', 'HotelRentController@changeRate');
+            // Ficha de registro firmada con el dedo (Junior 29/12)
+            Route::get('/{id}/registration-card', 'HotelRegistrationCardController@data');
+            Route::post('/{id}/registration-card/sign', 'HotelRegistrationCardController@sign');
+            Route::get('/{id}/registration-card/pdf', 'HotelRegistrationCardController@pdf');
             Route::get('/{id}/rent/points', 'HotelParkingController@points');
             Route::post('/{id}/rent/points/redeem', 'HotelParkingController@redeem');
             Route::post('/{id}/rent/points/undo', 'HotelParkingController@undoRedeem');
