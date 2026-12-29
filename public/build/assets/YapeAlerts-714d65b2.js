@@ -1,1 +1,170 @@
-import{h as i}from"./index-9013fab9.js";import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import"./index-2203e924.js";import"./vue.esm-79369350.js";const h="",r={name:"HotelYapeAlerts",data(){return{loading:!1,ready:!0,enabled:!0,isAdmin:!1,date:i().format("YYYY-MM-DD"),records:[],total:0,pending:0,webhook:"",timer:null,rec:null,open:{matched:!1,unregistered:!0,without_notice:!0}}},mounted(){this.load(),this.timer=setInterval(()=>{!document.hidden&&this.date===i().format("YYYY-MM-DD")&&this.load(!0)},15e3)},beforeDestroy(){clearInterval(this.timer)},methods:{money(t){return Number(t||0).toFixed(2)},time(t){return(t||"").slice(11,16)},appName(t){return t==="plin"?"Plin":"Yape"},count(t){return this.rec&&this.rec.counts&&this.rec.counts[t]||0},toggle(t){this.open[t]=!this.open[t]},matchedRoom(t){const e=this.rec&&this.rec.matched_by_notice;return e&&e[t.id]?e[t.id]:""},async load(t=!1){t||(this.loading=!0);try{const{data:e}=await this.$http.get("/hotels/yape/data",{params:{date:this.date}});this.ready=e.ready!==!1,this.enabled=e.enabled!==!1,this.records=e.records||[],this.total=e.total||0,this.pending=e.pending||0,this.isAdmin=!!e.is_admin,e.webhook&&(this.webhook=e.webhook),this.rec=e.reconcile||null}catch{t||this.$message.error("No se pudieron cargar los avisos.")}finally{this.loading=!1}},async check(t){const{data:e}=await this.$http.post(`/hotels/yape/${t.id}/check`);e.success?this.load(!0):this.$message.error(e.message||"No se pudo marcar.")},async copy(){try{await navigator.clipboard.writeText(this.webhook),this.$message.success("URL copiada")}catch{this.$message.info(this.webhook)}},async test(){const{data:t}=await this.$http.post("/hotels/yape/test");t.success?(this.$message.success("Aviso de prueba creado: en unos segundos sale la notificaci\xF3n con sonido."),this.load(!0)):this.$message.error(t.message||"No se pudo crear la prueba.")},async regenerate(){try{await this.$confirm("La URL actual dejar\xE1 de funcionar y tendr\xE1s que poner la nueva en MacroDroid. \xBFContinuar?","Cambiar URL",{confirmButtonText:"S\xED, cambiar",cancelButtonText:"Cancelar",type:"warning"})}catch{return}const{data:t}=await this.$http.post("/hotels/yape/regenerate");t.success?(this.webhook=t.webhook,this.$message.success("URL cambiada. Ponla en MacroDroid.")):this.$message.error(t.message||"No se pudo cambiar.")}}};var n=function(){var e=this,a=e._self._c;return a("div",[e._m(0),a("div",{staticClass:"card mb-3"},[a("div",{staticClass:"card-body"},[e.ready?[e.enabled?e._e():a("div",{staticClass:"alert alert-info"},[e._v(" Los avisos est\xE1n apagados en Configuraci\xF3n \u2192 Hotel \u2192 Avisos de Yape. Se siguen guardando, pero no suena el aviso. ")]),a("div",{staticClass:"d-flex flex-wrap align-items-center mb-3",staticStyle:{gap:"12px"}},[a("el-date-picker",{staticStyle:{width:"170px"},attrs:{type:"date","value-format":"yyyy-MM-dd",clearable:!1},on:{change:e.load},model:{value:e.date,callback:function(s){e.date=s},expression:"date"}}),a("el-button",{attrs:{icon:"el-icon-refresh",loading:e.loading},on:{click:e.load}},[e._v("Actualizar")]),a("div",{staticClass:"ms-auto text-end"},[a("div",{staticClass:"text-muted small"},[e._v("Total recibido")]),a("div",{staticClass:"h4 mb-0 text-success"},[e._v("S/ "+e._s(Number(e.total).toFixed(2)))]),a("small",{staticClass:"text-muted"},[e._v(e._s(e.records.length)+" aviso(s) \xB7 "+e._s(e.pending)+" sin revisar")])])],1),e.rec&&e.rec.ready?a("div",{staticClass:"yape-cuadre mb-3"},[a("div",{staticClass:"d-flex flex-wrap align-items-center mb-2",staticStyle:{gap:"8px"}},[a("h5",{staticClass:"mb-0"},[e._v("Cuadre del d\xEDa")]),a("small",{staticClass:"text-muted"},[e._v("Mismo monto y hora con \xB1"+e._s(e.rec.minutes||30)+" min entre el aviso y el cobro registrado con Yape/Plin.")])]),a("div",{staticClass:"row g-2 mb-2"},[a("div",{staticClass:"col-md-4"},[a("div",{staticClass:"cuadre-box cuadre-ok",on:{click:function(s){return e.toggle("matched")}}},[a("div",{staticClass:"small"},[e._v("Cuadrados")]),a("div",{staticClass:"h5 mb-0"},[e._v(e._s(e.count("matched"))+" \xB7 S/ "+e._s(e.money(e.rec.totals&&e.rec.totals.matched)))])])]),a("div",{staticClass:"col-md-4"},[a("div",{staticClass:"cuadre-box cuadre-bad",on:{click:function(s){return e.toggle("unregistered")}}},[a("div",{staticClass:"small"},[e._v("Yape recibidos sin registrar")]),a("div",{staticClass:"h5 mb-0"},[e._v(e._s(e.count("unregistered"))+" \xB7 S/ "+e._s(e.money(e.rec.totals&&e.rec.totals.unregistered)))])])]),a("div",{staticClass:"col-md-4"},[a("div",{staticClass:"cuadre-box cuadre-warn",on:{click:function(s){return e.toggle("without_notice")}}},[a("div",{staticClass:"small"},[e._v("Cobros marcados como Yape sin aviso")]),a("div",{staticClass:"h5 mb-0"},[e._v(e._s(e.count("without_notice"))+" \xB7 S/ "+e._s(e.money(e.rec.totals&&e.rec.totals.without_notice)))])])])]),e.open.unregistered&&e.count("unregistered")?a("div",{staticClass:"cuadre-list cuadre-list-bad mb-2"},[a("b",[e._v("Yape recibidos sin registrar")]),e._v(" "),a("small",[e._v("(lleg\xF3 el dinero pero no hay cobro con Yape/Plin por ese monto a esa hora)")]),e._l(e.rec.unregistered,function(s){return a("div",{key:"u"+s.id,staticClass:"cuadre-line"},[a("span",[e._v(e._s(e.time(s.received_at)))]),a("span",[e._v(e._s(e.appName(s.app)))]),a("span",{staticClass:"flex-grow-1"},[e._v(e._s(s.payer_name||"\u2014"))]),a("b",[e._v("S/ "+e._s(e.money(s.amount)))])])})],2):e._e(),e.open.without_notice&&e.count("without_notice")?a("div",{staticClass:"cuadre-list cuadre-list-warn mb-2"},[a("b",[e._v("Cobros marcados como Yape sin aviso")]),e._v(" "),a("small",[e._v("(no lleg\xF3 notificaci\xF3n por ese monto: revisa que no sea una captura falsa)")]),e._l(e.rec.without_notice,function(s){return a("div",{key:"w"+s.id,staticClass:"cuadre-line"},[a("span",[e._v(e._s(s.no_time?"sin hora":e.time(s.at)))]),a("span",[e._v(e._s(s.method))]),a("span",{staticClass:"flex-grow-1"},[e._v("Hab. "+e._s(s.room||"\u2014")+" \xB7 "+e._s(s.customer||"\u2014")),s.reference?[e._v(" \xB7 Ref. "+e._s(s.reference))]:e._e()],2),a("b",[e._v("S/ "+e._s(e.money(s.amount)))])])})],2):e._e(),e.open.matched&&e.count("matched")?a("div",{staticClass:"cuadre-list cuadre-list-ok mb-2"},[a("b",[e._v("Cuadrados")]),e._l(e.rec.matched,function(s){return a("div",{key:"m"+s.notice.id+"-"+s.payment.id,staticClass:"cuadre-line"},[a("span",[e._v(e._s(e.time(s.notice.received_at)))]),a("span",{staticClass:"flex-grow-1"},[e._v(e._s(s.notice.payer_name||"\u2014")+" \u2192 Hab. "+e._s(s.payment.room||"\u2014")+" \xB7 "+e._s(s.payment.customer||"\u2014"))]),a("small",{staticClass:"text-muted"},[e._v(e._s(s.diff_minutes===null?"cobro sin hora":"cobro "+e.time(s.payment.at)))]),a("b",[e._v("S/ "+e._s(e.money(s.notice.amount)))])])})],2):e._e()]):e._e(),a("el-table",{directives:[{name:"loading",rawName:"v-loading",value:e.loading,expression:"loading"}],attrs:{data:e.records,"empty-text":"Sin avisos este d\xEDa",size:"small"}},[a("el-table-column",{attrs:{label:"Hora",width:"90"},scopedSlots:e._u([{key:"default",fn:function({row:s}){return[e._v(e._s((s.received_at||"").slice(11,16)))]}}])}),a("el-table-column",{attrs:{label:"Medio",width:"90"},scopedSlots:e._u([{key:"default",fn:function({row:s}){return[a("el-tag",{attrs:{size:"mini",type:s.app==="plin"?"warning":s.app==="prueba"?"info":"success"}},[e._v(e._s(s.app==="plin"?"Plin":s.app==="prueba"?"Prueba":"Yape"))])]}}])}),a("el-table-column",{attrs:{label:"De","min-width":"180"},scopedSlots:e._u([{key:"default",fn:function({row:s}){return[a("b",[e._v(e._s(s.payer_name||"\u2014"))]),e.matchedRoom(s)?a("el-tag",{staticClass:"ms-1",attrs:{size:"mini",type:"success"}},[e._v("\u2705 Cuadrado con hab. "+e._s(e.matchedRoom(s)))]):e.rec&&e.rec.ready&&s.app!=="prueba"?a("el-tag",{staticClass:"ms-1",attrs:{size:"mini",type:"danger"}},[e._v("Sin cobro registrado")]):e._e(),a("div",{staticClass:"text-muted small",attrs:{title:s.text}},[e._v(e._s(s.text))])]}}])}),a("el-table-column",{attrs:{label:"C\xF3d.",width:"80",prop:"code"}}),a("el-table-column",{attrs:{label:"Monto",width:"110",align:"right"},scopedSlots:e._u([{key:"default",fn:function({row:s}){return[a("b",[e._v("S/ "+e._s(Number(s.amount||0).toFixed(2)))])]}}])}),a("el-table-column",{attrs:{label:"Revisado",width:"190"},scopedSlots:e._u([{key:"default",fn:function({row:s}){return[s.checked?a("span",{staticClass:"text-success small"},[a("i",{staticClass:"el-icon-check"}),e._v(" "+e._s(s.checked_by||"")+" "+e._s(s.checked_at||""))]):a("el-button",{attrs:{size:"mini",type:"primary",plain:""},on:{click:function(u){return e.check(s)}}},[e._v("Marcar revisado")])]}}])})],1)]:a("div",{staticClass:"alert alert-warning mb-0"},[e._v("Falta actualizar la base de datos de esta empresa.")])],2)]),e.isAdmin&&e.ready?a("div",{staticClass:"card"},[a("div",{staticClass:"card-body"},[a("h5",{staticClass:"mb-2"},[e._v("Configurar el celular que recibe los Yape")]),e._m(1),a("div",{staticClass:"d-flex flex-wrap align-items-center",staticStyle:{gap:"8px"}},[a("el-input",{staticStyle:{"max-width":"620px"},attrs:{value:e.webhook,readonly:""}}),a("el-button",{attrs:{icon:"el-icon-document-copy"},on:{click:e.copy}},[e._v("Copiar URL")]),a("el-button",{attrs:{icon:"el-icon-bell"},on:{click:e.test}},[e._v("Probar aviso")]),a("el-button",{attrs:{icon:"el-icon-refresh-right",type:"danger",plain:""},on:{click:e.regenerate}},[e._v("Cambiar URL")])],1),a("small",{staticClass:"text-muted d-block mt-2"},[e._v('La URL es secreta: quien la tenga puede registrar avisos. Si se filtra, usa "Cambiar URL" y pon la nueva en MacroDroid. El aviso solo lee la notificaci\xF3n: no necesita tu clave de Yape.')])])]):e._e()])},l=[function(){var t=this,e=t._self._c;return e("div",{staticClass:"page-header pr-0"},[e("h2",[t._v("Avisos de Yape")])])},function(){var t=this,e=t._self._c;return e("ol",{staticClass:"mb-3 ps-3"},[e("li",[t._v("En el celular "),e("b",[t._v("Android")]),t._v(" donde llegan los Yape, instala "),e("b",[t._v("MacroDroid")]),t._v(" (gratis, Play Store).")]),e("li",[t._v("Crea una macro \u2192 "),e("b",[t._v("Disparador")]),t._v(": "),e("i",[t._v("Notificaci\xF3n recibida")]),t._v(" \u2192 elige las apps "),e("b",[t._v("Yape")]),t._v(' (y la del banco si usas Plin) \u2192 "Cualquier contenido".')]),e("li",[e("b",[t._v("Acci\xF3n")]),t._v(": "),e("i",[t._v("Solicitud HTTP")]),t._v(" \u2192 m\xE9todo "),e("b",[t._v("POST")]),t._v(" \u2192 URL: la de abajo \u2192 Contenido (cuerpo) tipo "),e("b",[t._v("JSON")]),t._v(": "),e("pre",{staticClass:"mt-1 mb-1 p-2 bg-light border rounded small"},[t._v('{"title": "[not_title]", "text": "[notification]", "app": "[not_app_name]"}')])]),e("li",[t._v("Guarda la macro y en MacroDroid dale permiso de "),e("b",[t._v("Acceso a notificaciones")]),t._v(" y qu\xEDtale la optimizaci\xF3n de bater\xEDa.")]),e("li",[t._v("Pide un Yape de prueba de S/ 1: aqu\xED debe salir el aviso con sonido.")])])}],c=o(r,n,l,!1,null,"31f7500a",null,null);const d=c.exports;export{d as default};
+import { h as hooks } from "./index-9013fab9.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import "./index-2203e924.js";
+import "./vue.esm-79369350.js";
+const YapeAlerts_vue_vue_type_style_index_0_scoped_31f7500a_lang = "";
+const _sfc_main = {
+  name: "HotelYapeAlerts",
+  data() {
+    return {
+      loading: false,
+      ready: true,
+      enabled: true,
+      isAdmin: false,
+      date: hooks().format("YYYY-MM-DD"),
+      records: [],
+      total: 0,
+      pending: 0,
+      webhook: "",
+      timer: null,
+      rec: null,
+      // qué listas del cuadre están abiertas (las que tienen problemas, abiertas por defecto)
+      open: { matched: false, unregistered: true, without_notice: true }
+    };
+  },
+  mounted() {
+    this.load();
+    this.timer = setInterval(() => {
+      if (!document.hidden && this.date === hooks().format("YYYY-MM-DD"))
+        this.load(true);
+    }, 15e3);
+  },
+  beforeDestroy() {
+    clearInterval(this.timer);
+  },
+  methods: {
+    money(v) {
+      return Number(v || 0).toFixed(2);
+    },
+    time(v) {
+      return (v || "").slice(11, 16);
+    },
+    appName(app) {
+      return app === "plin" ? "Plin" : "Yape";
+    },
+    count(key) {
+      return this.rec && this.rec.counts && this.rec.counts[key] || 0;
+    },
+    toggle(key) {
+      this.open[key] = !this.open[key];
+    },
+    matchedRoom(row) {
+      const map = this.rec && this.rec.matched_by_notice;
+      return map && map[row.id] ? map[row.id] : "";
+    },
+    async load(silent = false) {
+      if (!silent)
+        this.loading = true;
+      try {
+        const { data } = await this.$http.get("/hotels/yape/data", { params: { date: this.date } });
+        this.ready = data.ready !== false;
+        this.enabled = data.enabled !== false;
+        this.records = data.records || [];
+        this.total = data.total || 0;
+        this.pending = data.pending || 0;
+        this.isAdmin = !!data.is_admin;
+        if (data.webhook)
+          this.webhook = data.webhook;
+        this.rec = data.reconcile || null;
+      } catch (e) {
+        if (!silent)
+          this.$message.error("No se pudieron cargar los avisos.");
+      } finally {
+        this.loading = false;
+      }
+    },
+    async check(row) {
+      const { data } = await this.$http.post(`/hotels/yape/${row.id}/check`);
+      if (data.success)
+        this.load(true);
+      else
+        this.$message.error(data.message || "No se pudo marcar.");
+    },
+    async copy() {
+      try {
+        await navigator.clipboard.writeText(this.webhook);
+        this.$message.success("URL copiada");
+      } catch (e) {
+        this.$message.info(this.webhook);
+      }
+    },
+    async test() {
+      const { data } = await this.$http.post("/hotels/yape/test");
+      if (data.success) {
+        this.$message.success("Aviso de prueba creado: en unos segundos sale la notificación con sonido.");
+        this.load(true);
+      } else {
+        this.$message.error(data.message || "No se pudo crear la prueba.");
+      }
+    },
+    async regenerate() {
+      try {
+        await this.$confirm("La URL actual dejará de funcionar y tendrás que poner la nueva en MacroDroid. ¿Continuar?", "Cambiar URL", {
+          confirmButtonText: "Sí, cambiar",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        });
+      } catch (e) {
+        return;
+      }
+      const { data } = await this.$http.post("/hotels/yape/regenerate");
+      if (data.success) {
+        this.webhook = data.webhook;
+        this.$message.success("URL cambiada. Ponla en MacroDroid.");
+      } else {
+        this.$message.error(data.message || "No se pudo cambiar.");
+      }
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_vm._m(0), _c("div", { staticClass: "card mb-3" }, [_c("div", { staticClass: "card-body" }, [!_vm.ready ? _c("div", { staticClass: "alert alert-warning mb-0" }, [_vm._v("Falta actualizar la base de datos de esta empresa.")]) : [!_vm.enabled ? _c("div", { staticClass: "alert alert-info" }, [_vm._v(" Los avisos están apagados en Configuración → Hotel → Avisos de Yape. Se siguen guardando, pero no suena el aviso. ")]) : _vm._e(), _c("div", { staticClass: "d-flex flex-wrap align-items-center mb-3", staticStyle: { "gap": "12px" } }, [_c("el-date-picker", { staticStyle: { "width": "170px" }, attrs: { "type": "date", "value-format": "yyyy-MM-dd", "clearable": false }, on: { "change": _vm.load }, model: { value: _vm.date, callback: function($$v) {
+    _vm.date = $$v;
+  }, expression: "date" } }), _c("el-button", { attrs: { "icon": "el-icon-refresh", "loading": _vm.loading }, on: { "click": _vm.load } }, [_vm._v("Actualizar")]), _c("div", { staticClass: "ms-auto text-end" }, [_c("div", { staticClass: "text-muted small" }, [_vm._v("Total recibido")]), _c("div", { staticClass: "h4 mb-0 text-success" }, [_vm._v("S/ " + _vm._s(Number(_vm.total).toFixed(2)))]), _c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(_vm.records.length) + " aviso(s) · " + _vm._s(_vm.pending) + " sin revisar")])])], 1), _vm.rec && _vm.rec.ready ? _c("div", { staticClass: "yape-cuadre mb-3" }, [_c("div", { staticClass: "d-flex flex-wrap align-items-center mb-2", staticStyle: { "gap": "8px" } }, [_c("h5", { staticClass: "mb-0" }, [_vm._v("Cuadre del día")]), _c("small", { staticClass: "text-muted" }, [_vm._v("Mismo monto y hora con ±" + _vm._s(_vm.rec.minutes || 30) + " min entre el aviso y el cobro registrado con Yape/Plin.")])]), _c("div", { staticClass: "row g-2 mb-2" }, [_c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "cuadre-box cuadre-ok", on: { "click": function($event) {
+    return _vm.toggle("matched");
+  } } }, [_c("div", { staticClass: "small" }, [_vm._v("Cuadrados")]), _c("div", { staticClass: "h5 mb-0" }, [_vm._v(_vm._s(_vm.count("matched")) + " · S/ " + _vm._s(_vm.money(_vm.rec.totals && _vm.rec.totals.matched)))])])]), _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "cuadre-box cuadre-bad", on: { "click": function($event) {
+    return _vm.toggle("unregistered");
+  } } }, [_c("div", { staticClass: "small" }, [_vm._v("Yape recibidos sin registrar")]), _c("div", { staticClass: "h5 mb-0" }, [_vm._v(_vm._s(_vm.count("unregistered")) + " · S/ " + _vm._s(_vm.money(_vm.rec.totals && _vm.rec.totals.unregistered)))])])]), _c("div", { staticClass: "col-md-4" }, [_c("div", { staticClass: "cuadre-box cuadre-warn", on: { "click": function($event) {
+    return _vm.toggle("without_notice");
+  } } }, [_c("div", { staticClass: "small" }, [_vm._v("Cobros marcados como Yape sin aviso")]), _c("div", { staticClass: "h5 mb-0" }, [_vm._v(_vm._s(_vm.count("without_notice")) + " · S/ " + _vm._s(_vm.money(_vm.rec.totals && _vm.rec.totals.without_notice)))])])])]), _vm.open.unregistered && _vm.count("unregistered") ? _c("div", { staticClass: "cuadre-list cuadre-list-bad mb-2" }, [_c("b", [_vm._v("Yape recibidos sin registrar")]), _vm._v(" "), _c("small", [_vm._v("(llegó el dinero pero no hay cobro con Yape/Plin por ese monto a esa hora)")]), _vm._l(_vm.rec.unregistered, function(n) {
+    return _c("div", { key: "u" + n.id, staticClass: "cuadre-line" }, [_c("span", [_vm._v(_vm._s(_vm.time(n.received_at)))]), _c("span", [_vm._v(_vm._s(_vm.appName(n.app)))]), _c("span", { staticClass: "flex-grow-1" }, [_vm._v(_vm._s(n.payer_name || "—"))]), _c("b", [_vm._v("S/ " + _vm._s(_vm.money(n.amount)))])]);
+  })], 2) : _vm._e(), _vm.open.without_notice && _vm.count("without_notice") ? _c("div", { staticClass: "cuadre-list cuadre-list-warn mb-2" }, [_c("b", [_vm._v("Cobros marcados como Yape sin aviso")]), _vm._v(" "), _c("small", [_vm._v("(no llegó notificación por ese monto: revisa que no sea una captura falsa)")]), _vm._l(_vm.rec.without_notice, function(p) {
+    return _c("div", { key: "w" + p.id, staticClass: "cuadre-line" }, [_c("span", [_vm._v(_vm._s(p.no_time ? "sin hora" : _vm.time(p.at)))]), _c("span", [_vm._v(_vm._s(p.method))]), _c("span", { staticClass: "flex-grow-1" }, [_vm._v("Hab. " + _vm._s(p.room || "—") + " · " + _vm._s(p.customer || "—")), p.reference ? [_vm._v(" · Ref. " + _vm._s(p.reference))] : _vm._e()], 2), _c("b", [_vm._v("S/ " + _vm._s(_vm.money(p.amount)))])]);
+  })], 2) : _vm._e(), _vm.open.matched && _vm.count("matched") ? _c("div", { staticClass: "cuadre-list cuadre-list-ok mb-2" }, [_c("b", [_vm._v("Cuadrados")]), _vm._l(_vm.rec.matched, function(m) {
+    return _c("div", { key: "m" + m.notice.id + "-" + m.payment.id, staticClass: "cuadre-line" }, [_c("span", [_vm._v(_vm._s(_vm.time(m.notice.received_at)))]), _c("span", { staticClass: "flex-grow-1" }, [_vm._v(_vm._s(m.notice.payer_name || "—") + " → Hab. " + _vm._s(m.payment.room || "—") + " · " + _vm._s(m.payment.customer || "—"))]), _c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(m.diff_minutes === null ? "cobro sin hora" : "cobro " + _vm.time(m.payment.at)))]), _c("b", [_vm._v("S/ " + _vm._s(_vm.money(m.notice.amount)))])]);
+  })], 2) : _vm._e()]) : _vm._e(), _c("el-table", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }], attrs: { "data": _vm.records, "empty-text": "Sin avisos este día", "size": "small" } }, [_c("el-table-column", { attrs: { "label": "Hora", "width": "90" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_vm._v(_vm._s((row.received_at || "").slice(11, 16)))];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Medio", "width": "90" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("el-tag", { attrs: { "size": "mini", "type": row.app === "plin" ? "warning" : row.app === "prueba" ? "info" : "success" } }, [_vm._v(_vm._s(row.app === "plin" ? "Plin" : row.app === "prueba" ? "Prueba" : "Yape"))])];
+  } }]) }), _c("el-table-column", { attrs: { "label": "De", "min-width": "180" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("b", [_vm._v(_vm._s(row.payer_name || "—"))]), _vm.matchedRoom(row) ? _c("el-tag", { staticClass: "ms-1", attrs: { "size": "mini", "type": "success" } }, [_vm._v("✅ Cuadrado con hab. " + _vm._s(_vm.matchedRoom(row)))]) : _vm.rec && _vm.rec.ready && row.app !== "prueba" ? _c("el-tag", { staticClass: "ms-1", attrs: { "size": "mini", "type": "danger" } }, [_vm._v("Sin cobro registrado")]) : _vm._e(), _c("div", { staticClass: "text-muted small", attrs: { "title": row.text } }, [_vm._v(_vm._s(row.text))])];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Cód.", "width": "80", "prop": "code" } }), _c("el-table-column", { attrs: { "label": "Monto", "width": "110", "align": "right" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("b", [_vm._v("S/ " + _vm._s(Number(row.amount || 0).toFixed(2)))])];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Revisado", "width": "190" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [row.checked ? _c("span", { staticClass: "text-success small" }, [_c("i", { staticClass: "el-icon-check" }), _vm._v(" " + _vm._s(row.checked_by || "") + " " + _vm._s(row.checked_at || ""))]) : _c("el-button", { attrs: { "size": "mini", "type": "primary", "plain": "" }, on: { "click": function($event) {
+      return _vm.check(row);
+    } } }, [_vm._v("Marcar revisado")])];
+  } }]) })], 1)]], 2)]), _vm.isAdmin && _vm.ready ? _c("div", { staticClass: "card" }, [_c("div", { staticClass: "card-body" }, [_c("h5", { staticClass: "mb-2" }, [_vm._v("Configurar el celular que recibe los Yape")]), _vm._m(1), _c("div", { staticClass: "d-flex flex-wrap align-items-center", staticStyle: { "gap": "8px" } }, [_c("el-input", { staticStyle: { "max-width": "620px" }, attrs: { "value": _vm.webhook, "readonly": "" } }), _c("el-button", { attrs: { "icon": "el-icon-document-copy" }, on: { "click": _vm.copy } }, [_vm._v("Copiar URL")]), _c("el-button", { attrs: { "icon": "el-icon-bell" }, on: { "click": _vm.test } }, [_vm._v("Probar aviso")]), _c("el-button", { attrs: { "icon": "el-icon-refresh-right", "type": "danger", "plain": "" }, on: { "click": _vm.regenerate } }, [_vm._v("Cambiar URL")])], 1), _c("small", { staticClass: "text-muted d-block mt-2" }, [_vm._v('La URL es secreta: quien la tenga puede registrar avisos. Si se filtra, usa "Cambiar URL" y pon la nueva en MacroDroid. El aviso solo lee la notificación: no necesita tu clave de Yape.')])])]) : _vm._e()]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "page-header pr-0" }, [_c("h2", [_vm._v("Avisos de Yape")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "mb-3 ps-3" }, [_c("li", [_vm._v("En el celular "), _c("b", [_vm._v("Android")]), _vm._v(" donde llegan los Yape, instala "), _c("b", [_vm._v("MacroDroid")]), _vm._v(" (gratis, Play Store).")]), _c("li", [_vm._v("Crea una macro → "), _c("b", [_vm._v("Disparador")]), _vm._v(": "), _c("i", [_vm._v("Notificación recibida")]), _vm._v(" → elige las apps "), _c("b", [_vm._v("Yape")]), _vm._v(' (y la del banco si usas Plin) → "Cualquier contenido".')]), _c("li", [_c("b", [_vm._v("Acción")]), _vm._v(": "), _c("i", [_vm._v("Solicitud HTTP")]), _vm._v(" → método "), _c("b", [_vm._v("POST")]), _vm._v(" → URL: la de abajo → Contenido (cuerpo) tipo "), _c("b", [_vm._v("JSON")]), _vm._v(": "), _c("pre", { staticClass: "mt-1 mb-1 p-2 bg-light border rounded small" }, [_vm._v('{"title": "[not_title]", "text": "[notification]", "app": "[not_app_name]"}')])]), _c("li", [_vm._v("Guarda la macro y en MacroDroid dale permiso de "), _c("b", [_vm._v("Acceso a notificaciones")]), _vm._v(" y quítale la optimización de batería.")]), _c("li", [_vm._v("Pide un Yape de prueba de S/ 1: aquí debe salir el aviso con sonido.")])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "31f7500a",
+  null,
+  null
+);
+const YapeAlerts = __component__.exports;
+export {
+  YapeAlerts as default
+};
