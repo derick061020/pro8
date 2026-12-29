@@ -335,6 +335,11 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                         class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'reservations') && ($thridLevel === 'relation')) ? 'nav-active' : '' }}">
                                         <a class="nav-link" href="{{ url('hotels/reservations/relation') }}">Relación de reservas</a>
                                     </li>
+                                    {{-- Reporte de ocupación (% ocupación, ADR, RevPAR): mismo permiso que los reportes de reservas. --}}
+                                    <li
+                                        class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'occupancy-report')) ? 'nav-active' : '' }}">
+                                        <a class="nav-link" href="{{ url('hotels/occupancy-report') }}">Reporte de ocupación</a>
+                                    </li>
                                 @endif
                                 @if(in_array('hotels_rates', $vc_module_levels))
                                     <li

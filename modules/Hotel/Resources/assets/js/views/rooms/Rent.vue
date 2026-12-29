@@ -523,6 +523,38 @@
                                     </el-checkbox>
                                     <small v-if="isMomentary" class="text-muted ms-2">La salida es a las {{ momentaryHours }} h del ingreso. Se cobra el "Precio" elegido por las {{ momentaryHours }} horas.</small>
                                 </div>
+                                <div class="col-12 form-group mb-2">
+                                    <el-checkbox v-model="form.company_invoice.enabled" border size="small">
+                                        Factura a empresa (RUC)
+                                    </el-checkbox>
+                                    <small v-if="form.company_invoice.enabled" class="text-muted ms-2">Queda anotada en la estadía y al dar salida la empresa sale como cliente del comprobante.</small>
+                                </div>
+                                <div v-if="form.company_invoice.enabled" class="col-12 mb-2">
+                                    <div class="row" style="background:#f6f8fb;border:1px solid #e3e8ef;border-radius:6px;padding:8px 4px 0;margin:0">
+                                        <div class="col-12 col-md-4 form-group mb-2">
+                                            <label class="control-label m-0">RUC</label>
+                                            <el-input v-model="form.company_invoice.ruc" maxlength="11" placeholder="20xxxxxxxxx" @keyup.enter.native="searchCompanyRuc">
+                                                <el-button slot="append" icon="el-icon-search" :loading="loadingCompanyRuc" @click="searchCompanyRuc"></el-button>
+                                            </el-input>
+                                        </div>
+                                        <div class="col-12 col-md-8 form-group mb-2">
+                                            <label class="control-label m-0">Razón social</label>
+                                            <el-input v-model="form.company_invoice.name" placeholder="Se llena al buscar el RUC"></el-input>
+                                        </div>
+                                        <div class="col-6 col-md-3 form-group mb-2">
+                                            <label class="control-label m-0">Monto acordado (S/)</label>
+                                            <el-input v-model="form.company_invoice.amount" type="number" min="0" step="0.01"></el-input>
+                                        </div>
+                                        <div class="col-6 col-md-3 form-group mb-2">
+                                            <label class="control-label m-0">Celular</label>
+                                            <el-input v-model="form.company_invoice.phone" maxlength="20"></el-input>
+                                        </div>
+                                        <div class="col-12 col-md-6 form-group mb-2">
+                                            <label class="control-label m-0">Observación</label>
+                                            <el-input v-model="form.company_invoice.note" placeholder="Ej.: lunes a viernes"></el-input>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="col-12 col-md-4 form-group">
                                     <label class="control-label m-0">Tipo de Renta</label>
                                     <el-select 
@@ -943,6 +975,8 @@ export default {
                 license_plate: null,
                 travel_reason: null,
                 reservation_origin: null,
+                // Factura a empresa (Junior, 29/12): reemplaza el cuaderno de RUC/monto/celular
+                company_invoice: {enabled: false, ruc: '', name: '', address: '', amount: null, phone: '', note: ''},
                 notes: null,
                 hotel_rate_id: null,
                 rate_price: 10,
@@ -976,6 +1010,7 @@ export default {
             // Puntos del cliente para canjear al registrar el ingreso (Junior, 22/12)
             customerPoints: {enabled: false},
             isMomentary: false,
+            loadingCompanyRuc: false,
             pointsRedeem: 0,
             loading: false,
             submitted: false,
@@ -1714,6 +1749,7 @@ export default {
                 this.form.license_plate = reservationData.license_plate || '';
                 this.form.travel_reason = reservationData.travel_reason || '';
                 this.form.reservation_origin = reservationData.reservation_origin || null;
+                this.setCompanyInvoice(reservationData.company_invoice);
                 this.form.notes = reservationData.notes || '';
                 
                 // Estado de pago real de la reserva. Sin esto el selector abría
@@ -1795,6 +1831,7 @@ export default {
                     license_plate: this.form.license_plate || null,
                     travel_reason: this.form.travel_reason || null,
                     reservation_origin: this.form.reservation_origin || null,
+                    company_invoice: this.form.company_invoice,
                     notes: this.form.notes || null,
                     // Precio unitario (por noche) real que se está mostrando. Se
                     // envía siempre para que el item de la reserva conserve el
@@ -2019,6 +2056,36 @@ export default {
             this.onUpdateOutputDate();
         },
         // Momentáneo: renta por horas con la cantidad fija de Configuración → Hotel y precio libre.
+        setCompanyInvoice(ci) {
+            if (typeof ci === 'string') {
+                try { ci = JSON.parse(ci); } catch (e) { ci = null; }
+            }
+            this.form.company_invoice = ci && ci.ruc
+                ? {enabled: true, ruc: ci.ruc || '', name: ci.name || '', address: '', amount: ci.amount, phone: ci.phone || '', note: ci.note || ''}
+                : {enabled: false, ruc: '', name: '', address: '', amount: null, phone: '', note: ''};
+        },
+        async searchCompanyRuc() {
+            const ruc = String(this.form.company_invoice.ruc || '').replace(/\D/g, '');
+            if (ruc.length !== 11) {
+                this.$message.warning('El RUC debe tener 11 dígitos.');
+                return;
+            }
+            this.loadingCompanyRuc = true;
+            try {
+                const {data} = await this.$http.get(`/service/ruc/${ruc}`);
+                if (data && data.success && data.data) {
+                    this.form.company_invoice.name = data.data.name || this.form.company_invoice.name;
+                    this.form.company_invoice.address = data.data.address || '';
+                    if (!this.form.company_invoice.phone && data.data.phone) this.form.company_invoice.phone = data.data.phone;
+                } else {
+                    this.$message.error((data && data.message) || 'No se encontró el RUC; escriba la razón social.');
+                }
+            } catch (e) {
+                this.$message.error('No se pudo consultar el RUC; escriba la razón social.');
+            } finally {
+                this.loadingCompanyRuc = false;
+            }
+        },
         onMomentaryChange(on) {
             if (on) {
                 this.form.rental_period_type = 'hour';

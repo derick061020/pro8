@@ -252,6 +252,7 @@ Vue.component('tenant-hotel-reservation-calendar', () => import('@viewsModuleHot
 Vue.component('tenant-hotel-reservation-report', () => import('@viewsModuleHotel/reservations/Report.vue'))
 Vue.component('tenant-hotel-reservation-relation', () => import('@viewsModuleHotel/reservations/Relation.vue'))
 Vue.component('tenant-hotel-daily-income', () => import('@viewsModuleHotel/reports/DailyIncome.vue'))
+Vue.component('tenant-hotel-occupancy-report', () => import('@viewsModuleHotel/reports/OccupancyReport.vue'))
 Vue.component('tenant-documentary-offices', () => import('@viewsModuleDocumentary/offices/Offices.vue'))
 Vue.component('tenant-documentary-status', () => import('@viewsModuleDocumentary/status/Status.vue'))
 Vue.component('tenant-documentary-processes', () => import('@viewsModuleDocumentary/processes/Processes.vue'))

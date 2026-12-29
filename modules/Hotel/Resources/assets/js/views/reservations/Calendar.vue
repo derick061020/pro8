@@ -54,6 +54,22 @@
                     <button class="rcal-pbtn" :class="{ active: periodMode === 'fortnight' }" @click="applyPeriod('fortnight')">Quincena</button>
                     <button class="rcal-pbtn" :class="{ active: periodMode === 'month' }" @click="applyPeriod('month')">Mes</button>
                 </div>
+
+                <!-- Filtro por fechas (Junior 28/12): muestra exactamente el rango elegido -->
+                <el-date-picker
+                    v-model="dateRange"
+                    type="daterange"
+                    size="small"
+                    value-format="yyyy-MM-dd"
+                    format="dd/MM/yyyy"
+                    range-separator="a"
+                    start-placeholder="Desde"
+                    end-placeholder="Hasta"
+                    :clearable="true"
+                    class="rcal-range-picker"
+                    style="width: 240px; margin-left: 8px"
+                    @change="applyDateRange"
+                ></el-date-picker>
             </div>
 
             <div class="rcal-tb-center">
@@ -693,6 +709,7 @@ export default {
             hourCellWidth: 80,
             roomColWidth: 160,
             startDate: null,
+            dateRange: null,
             days: [],
             // Data
             rooms: [],
@@ -1109,14 +1126,37 @@ export default {
                 this.startDate = s
             }
         },
+        // Rango de fechas elegido: desde..hasta (máx. 62 días para que el calendario no se trabe)
+        applyDateRange(range) {
+            if (!range || !range[0] || !range[1]) {
+                this.dateRange = null
+                this.applyPeriod('fortnight')
+                return
+            }
+            const from = new Date(range[0] + 'T00:00:00')
+            let to = new Date(range[1] + 'T00:00:00')
+            let days = Math.round((to - from) / 86400000) + 1
+            if (days > 62) {
+                days = 62
+                this.$message.info('Se muestran como máximo 62 días.')
+            }
+            this.periodMode = 'range'
+            this.startDate = from
+            this.visibleDays = Math.max(1, days)
+            this.dayCellWidth = days <= 1 ? 320 : (days <= 7 ? 150 : (days <= 15 ? 90 : 48))
+            this.buildDays()
+            this.loadReservations()
+        },
         applyPeriod(mode) {
+            this.dateRange = null
             this.computePeriod(mode, this.startDate)
             this.buildDays()
             this.loadReservations()
             this.scrollToToday()
         },
         goToday() {
-            this.computePeriod(this.periodMode, new Date())
+            this.dateRange = null
+            this.computePeriod(this.periodMode === 'range' ? 'fortnight' : this.periodMode, new Date())
             this.buildDays()
             this.loadReservations()
             this.scrollToToday()
@@ -1130,9 +1170,15 @@ export default {
                 this.startDate = m
                 this.visibleDays = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()
             } else {
-                const step = this.periodMode === 'day' ? 1 : (this.periodMode === 'week' ? 7 : 15)
+                const step = this.periodMode === 'range' ? this.visibleDays
+                    : (this.periodMode === 'day' ? 1 : (this.periodMode === 'week' ? 7 : 15))
                 s.setDate(s.getDate() + dir * step)
                 this.startDate = s
+                if (this.periodMode === 'range') {
+                    const e = new Date(s); e.setDate(s.getDate() + this.visibleDays - 1)
+                    const f = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+                    this.dateRange = [f(s), f(e)]
+                }
             }
             this.buildDays()
             this.loadReservations()

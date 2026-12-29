@@ -174,7 +174,7 @@
                     <div class="col-12 mb-2">
                         <label class="small">Mensaje</label>
                         <el-input type="textarea" :rows="5" v-model="form.wa_occupied_message" maxlength="1000" :disabled="!isAdmin"></el-input>
-                        <small class="text-muted">{habitacion} {sucursal} {hora} {cliente} {duracion} {fecha_salida} {hora_salida} {total} {pagado} {usuario}</small>
+                        <small class="text-muted">{habitacion} {sucursal} {hora} {cliente} {duracion} {fecha_salida} {hora_salida} {total} {pagado} {metodo} {falta} {usuario}</small>
                     </div>
                 </div>
             </div>
