@@ -186,6 +186,21 @@
                                         v-if="errors.customer_id"
                                         v-text="errors.customer_id[0]"
                                     ></small>
+                                    <!-- Cliente frecuente (Junior 29/12) -->
+                                    <div v-if="customerHistory" class="rent-frequent" :class="customerHistory.visits > 0 ? 'is-frequent' : 'is-new'">
+                                        <template v-if="customerHistory.visits > 0">
+                                            <b><i class="el-icon-star-on"></i> {{ customerHistory.visits >= 3 ? 'Cliente frecuente' : 'Ya se hospedó antes' }}</b>
+                                            · {{ customerHistory.visits }} {{ customerHistory.visits === 1 ? 'visita' : 'visitas' }}
+                                            <span v-if="customerHistory.nights"> · {{ customerHistory.nights }} {{ customerHistory.nights === 1 ? 'noche' : 'noches' }}</span>
+                                            · gastó S/ {{ Number(customerHistory.spent).toFixed(2) }}
+                                            <span v-if="customerPoints && customerPoints.enabled"> · {{ fmtPoints(customerPoints.balance) }} puntos</span>
+                                            <br>
+                                            <small>Última vez: {{ customerHistory.last_visit }}<span v-if="customerHistory.last_room"> (hab. {{ customerHistory.last_room }})</span><span v-if="customerHistory.top_room && customerHistory.visits > 1"> · Su habitación habitual: {{ customerHistory.top_room }}</span></small>
+                                        </template>
+                                        <template v-else>
+                                            <i class="el-icon-user"></i> Cliente nuevo: primera vez que se hospeda.
+                                        </template>
+                                    </div>
                                 </div>
                                 <div
                                     class="form-group col-12 col-md-3"
@@ -1009,6 +1024,7 @@ export default {
             advancePaidFromReservation: 0, // Adelanto ya abonado en la reserva (check-in)
             // Puntos del cliente para canjear al registrar el ingreso (Junior, 22/12)
             customerPoints: {enabled: false},
+            customerHistory: null,
             isMomentary: false,
             loadingCompanyRuc: false,
             pointsRedeem: 0,
@@ -1340,12 +1356,26 @@ export default {
         'form.customer_id': function (id) {
             this.pointsRedeem = 0;
             this.loadCustomerPoints(id);
+            this.loadCustomerHistory(id);
         },
         pointsDiscount: function () {
             this.setTotalPayment();
         },
     },
     methods: {
+        async loadCustomerHistory(id) {
+            this.customerHistory = null;
+            if (!id) return;
+            try {
+                const exclude = this.form.reservation_id || (this.reservation && this.reservation.id) || '';
+                const {data} = await this.$http.get(`/hotels/reception/customer-history/${id}`, {params: {exclude}});
+                if (this.form.customer_id === id && data && data.success) {
+                    this.customerHistory = data;
+                }
+            } catch (e) {
+                this.customerHistory = null;
+            }
+        },
         async loadCustomerPoints(id) {
             this.customerPoints = {enabled: false};
             if (!id) return;
@@ -2754,4 +2784,7 @@ export default {
     justify-content: center;
     margin-top: 8px !important;
 }
+.rent-frequent { margin-top: 6px; padding: 6px 10px; border-radius: 6px; font-size: 12.5px; line-height: 1.45; }
+.rent-frequent.is-frequent { background: #fff7e6; border: 1px solid #f5c26b; color: #7a4b00; }
+.rent-frequent.is-new { background: #f1f5f9; border: 1px solid #dbe2ea; color: #475569; }
 </style>
