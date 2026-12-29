@@ -272,11 +272,33 @@ class HotelWhatsappNotifier
                 return;
             }
             $customer = $rent->customer ?: (object) [];
-            $total = (float) $db->table('hotel_rent_items')->where('hotel_rent_id', $rent->id)
-                ->where('type', '!=', 'PAY')->sum('total');
-            $paid = (float) $db->table('hotel_rent_item_payments as p')
+            // El importe real está en el JSON del ítem (la columna `total` suele quedar en 0;
+            // Junior 29/12: el aviso salía "total: S/ 0.00"). Los PAY son adelantos, no suman.
+            $total = 0.0;
+            foreach ($db->table('hotel_rent_items')->where('hotel_rent_id', $rent->id)
+                ->where('type', '!=', 'PAY')->get(['item', 'total']) as $row) {
+                $json = is_string($row->item) ? json_decode($row->item) : $row->item;
+                $value = isset($json->total) && is_numeric($json->total) ? (float) $json->total : null;
+                $total += $value !== null ? $value : (float) $row->total;
+            }
+            $total = round($total, 2);
+            // Pagado neto (sin el vuelto) y por método: "Yape S/ 10 + Efectivo S/ 30"
+            $byMethod = $db->table('hotel_rent_item_payments as p')
                 ->join('hotel_rent_items as i', 'i.id', '=', 'p.hotel_rent_item_id')
-                ->where('i.hotel_rent_id', $rent->id)->sum('p.payment');
+                ->leftJoin('payment_method_types as m', 'm.id', '=', 'p.payment_method_type_id')
+                ->where('i.hotel_rent_id', $rent->id)
+                ->groupBy('m.description')
+                ->selectRaw('m.description as method, SUM(p.payment - COALESCE(p.`change`, 0)) as amount')
+                ->get();
+            $paid = round((float) $byMethod->sum('amount'), 2);
+            $methods = $byMethod->filter(function ($r) {
+                return (float) $r->amount > 0;
+            })->map(function ($r) {
+                $amount = (float) $r->amount;
+                $amount = fmod($amount, 1) == 0 ? number_format($amount, 0) : number_format($amount, 2);
+
+                return trim(($r->method ?: 'Otro') . ' S/ ' . $amount);
+            })->implode(' + ');
             $unit = ['hour' => 'hora(s)', 'month' => 'mes(es)'][$rent->rental_period_type] ?? 'noche(s)';
 
             $text = $this->fill((string) $this->settings['wa_occupied_message'], [
@@ -289,6 +311,8 @@ class HotelWhatsappNotifier
                 '{hora_salida}'  => substr((string) $rent->output_time, 0, 5),
                 '{total}'        => number_format($total, 2),
                 '{pagado}'       => number_format(min($paid, $total ?: $paid), 2),
+                '{metodo}'       => $methods ?: 'sin pago',
+                '{falta}'        => number_format(max(0, $total - $paid), 2),
                 '{usuario}'      => (string) optional(auth()->user())->name,
             ]);
 

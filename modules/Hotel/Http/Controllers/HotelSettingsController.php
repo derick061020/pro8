@@ -90,7 +90,7 @@ class HotelSettingsController extends Controller
             'Servicio de alojamiento por {noches} {fechas}',
         ],
 
-        'wa_occupied_message'     => "🛎️ Habitación {habitacion} ({sucursal}) OCUPADA a las {hora}.\n👤 {cliente}\n🛏️ {duracion}, sale el {fecha_salida} a las {hora_salida}\n💰 Total S/ {total} · Pagado S/ {pagado}\n🧑‍💼 Registró: {usuario}",
+        'wa_occupied_message'     => "🛎️ Habitación {habitacion} ({sucursal}) OCUPADA a las {hora}.\n👤 {cliente}\n🛏️ {duracion}, sale el {fecha_salida} a las {hora_salida}\n💰 Total S/ {total} · Pagado S/ {pagado} ({metodo}) · Falta S/ {falta}\n🧑‍💼 Registró: {usuario}",
     ];
 
     public static function current(): array
