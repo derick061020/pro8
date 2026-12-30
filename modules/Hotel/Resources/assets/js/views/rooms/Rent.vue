@@ -1891,8 +1891,12 @@ export default {
             }
         },
         openCheckinProducts() {
+            if (this.productsDialogReady) {
+                this.showDialogAddProduct = true;
+                return;
+            }
             this.productsDialogReady = true;
-            this.$nextTick(() => { this.showDialogAddProduct = true; });
+            setTimeout(() => { this.showDialogAddProduct = true; }, 800);
         },
         // Mismo armado que AddProductToRoom.vue (onAddItem) para que el checkout los trate igual.
         onAddCheckinProduct(product) {
@@ -2414,6 +2418,9 @@ export default {
                     }
                     this.customers = response.data.customers;
                     this.configuration = response.data.configuration
+                    // El buscador de productos se monta con la página: si se montaba al primer clic,
+                    // abría antes de cargar sus listas y salía vacío (Junior 30/12).
+                    this.productsDialogReady = true
 
                     this.payment_method_types = response.data.payment_method_types
                     this.payment_destinations = response.data.payment_destinations
