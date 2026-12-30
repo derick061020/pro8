@@ -291,11 +291,6 @@
                                         v-text="errors.travel_reason[0]"
                                     ></small>
                                 </div>
-                                <div class="form-group col-6 col-md-3 d-flex">
-                                    <el-checkbox v-model="form.company_invoice.enabled" border class="w-100 rent-company-check">
-                                        Factura a empresa (RUC)
-                                    </el-checkbox>
-                                </div>
                                 <div
                                     class="form-group col-6 col-md-3"
                                     :class="{ 'has-danger': errors.license_plate }"
@@ -313,7 +308,7 @@
                                     :class="{ 'has-danger': errors.towels }"
                                 >
                                     <label class="control-label" for="towels">Toallas</label>
-                                    <el-input v-model="form.towels" type="number" min="1"></el-input>
+                                    <el-input-number v-model="form.towels" controls-position="right" :min="0" :step="1" :precision="0" class="w-100"></el-input-number>
                                     <small
                                         class="form-control-feedback"
                                         v-if="errors.towels"
@@ -342,6 +337,12 @@
                                         v-if="errors.reservation_origin"
                                         v-text="errors.reservation_origin[0]"
                                     ></small>
+                                </div>
+                                <div class="form-group col-6 col-md-3">
+                                    <label class="control-label">Comprobante</label>
+                                    <el-checkbox v-model="form.company_invoice.enabled" class="rent-company-check">
+                                        Factura a empresa (RUC)
+                                    </el-checkbox>
                                 </div>
                             </div>
                             <div class="row">
@@ -2703,7 +2704,7 @@ export default {
 .rent-room-info b { font-size: 16px; }
 .rent-family-btn { position: relative; }
 .rent-family-badge { display: inline-block; min-width: 20px; margin-left: 6px; padding: 1px 6px; border-radius: 10px; background: #16a34a; color: #fff; font-size: 11px; }
-.rent-company-check { margin-right: 0 !important; height: auto !important; min-height: 48px; align-self: stretch; display: flex !important; align-items: center; border-radius: 8px !important; background: #fff; }
+.rent-company-check { margin: 4px 0 0 !important; display: flex !important; align-items: center; }
 .rent-points-card { border: 1px solid #f5d48a; background: #fffaeb; border-radius: 10px; padding: 10px 14px; font-size: 13px; }
 .rent-points-card .el-icon-star-on { color: #e6a23c; }
 .rent-points-top { display: flex; justify-content: space-between; align-items: center; }
