@@ -1877,9 +1877,11 @@ export default {
                 if (response.data?.success) {
                     this.$message.success(response.data.message || 'Reserva actualizada exitosamente');
                     
-                    // Redirigir de vuelta al calendario
+                    // Volver a donde se abrió: recepción (Editar / agregar familiares)
+                    // o el calendario. Antes siempre iba al calendario (Junior 30/12).
+                    const fromReception = new URLSearchParams(window.location.search).get('source') === 'reception_edit';
                     setTimeout(() => {
-                        window.location.href = '/hotels/reservations/calendar';
+                        window.location.href = fromReception ? '/hotels/reception' : '/hotels/reservations/calendar';
                     }, 1500);
                 } else {
                     this.$message.error(response.data?.message || 'No se pudo actualizar la reserva');

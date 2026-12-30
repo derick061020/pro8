@@ -2972,7 +2972,7 @@ export default {
             const params = new URLSearchParams({
                 reservation_id: String(room.rent.id),
                 edit_mode: 'true',
-                source: 'calendar_edit',
+                source: 'reception_edit',
                 t: String(Date.now()),
             });
             window.location.href = `/hotels/reception/${room.id}/rent?${params.toString()}`;
