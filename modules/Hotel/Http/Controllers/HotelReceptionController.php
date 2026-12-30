@@ -622,8 +622,21 @@ class HotelReceptionController extends Controller
                 'input_date' => $rent->input_date,
                 'input_time' => $rent->input_time,
                 'output_date' => $rent->output_date,
-                'output_time' => $rent->output_time
+                'output_time' => $rent->output_time,
+                'duration' => $rent->duration,
             ];
+            // Para poder revertir también el precio (Junior 30/12, hab. 6): se guarda
+            // el cargo de habitación tal como estaba.
+            $firstHab = $rent->items()->where('type', 'HAB')->orderBy('id')->first();
+            if ($firstHab) {
+                $oldValues['hab_item'] = [
+                    'id'         => $firstHab->id,
+                    'item'       => $firstHab->item,
+                    'total'      => $firstHab->total,
+                    'unit_price' => $firstHab->unit_price,
+                    'quantity'   => $firstHab->quantity,
+                ];
+            }
 
             // Actualizar fechas
             if ($editInput) {
@@ -665,8 +678,24 @@ class HotelReceptionController extends Controller
             // el cambio de precio/duración no se reflejaría en el checkout.
             $newItemPrice = null;
             if ($newPrice !== null && $newPrice > 0) {
-                $roomItem = $rent->items()->where('type', 'HAB')->first();
+                $roomItem = $rent->items()->where('type', 'HAB')->orderBy('id')->first();
                 if ($roomItem) {
+                    // El precio nuevo es el de TODA la estadía. Si hay otros cargos de
+                    // habitación (extensiones), ya cobran sus noches: al primero solo le
+                    // toca el resto. Antes se le ponía el total completo y la extensión
+                    // se cobraba dos veces (hab. 6, 30/12).
+                    $others = $rent->items()->where('type', 'HAB')->where('id', '!=', $roomItem->id)->get();
+                    $othersTotal = 0.0;
+                    $othersQty = 0;
+                    foreach ($others as $o) {
+                        $oj = is_object($o->item) ? (array) $o->item : ($o->item ?: []);
+                        $othersTotal += (float) ($oj['total'] ?? $o->total ?? 0);
+                        $othersQty += (int) round((float) ($oj['quantity'] ?? $o->quantity ?? 0));
+                    }
+                    if ($othersQty > 0 && $othersQty < $quantity && $othersTotal < $newPrice) {
+                        $newPrice = round($newPrice - $othersTotal, 2);
+                        $quantity = $quantity - $othersQty;
+                    }
                     $unitPrice = $newPrice / $quantity;
 
                     // Regex para reemplazar el sufijo " x N noche(s)/hora(s)/mes(es)"
@@ -1203,6 +1232,18 @@ class HotelReceptionController extends Controller
 
     private function revertDateEdit(HotelRent $rent, array $old)
     {
+        if (array_key_exists('duration', $old) && $old['duration']) $rent->duration = $old['duration'];
+        if (!empty($old['hab_item']['id'])) {
+            $item = \Modules\Hotel\Models\HotelRentItem::where('hotel_rent_id', $rent->id)->find($old['hab_item']['id']);
+            if ($item) {
+                $this->assertItemNotInvoiced($item);
+                $item->item       = $old['hab_item']['item'];
+                $item->total      = $old['hab_item']['total'];
+                $item->unit_price = $old['hab_item']['unit_price'];
+                $item->quantity   = $old['hab_item']['quantity'];
+                $item->save();
+            }
+        }
         if (array_key_exists('input_date', $old))  $rent->input_date  = $old['input_date'];
         if (array_key_exists('input_time', $old))  $rent->input_time  = $old['input_time'];
         if (array_key_exists('output_date', $old)) $rent->output_date = $old['output_date'];
