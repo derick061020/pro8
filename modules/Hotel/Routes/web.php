@@ -229,6 +229,7 @@ use Illuminate\Support\Facades\Route;
             Route::get('calendar/categories', 'HotelReservationCalendarController@getCategories');
             Route::get('calendar/{id}/details', 'HotelReservationCalendarController@getReservationDetails');
             Route::get('calendar/{id}/voucher', 'HotelReservationCalendarController@reservationVoucher');
+            Route::post('calendar/{id}/voucher/whatsapp', 'HotelReservationCalendarController@sendVoucherWhatsapp');
             Route::put('calendar/{id}/status', 'HotelReservationCalendarController@updateReservationStatus');
             Route::get('calendar/range', 'HotelReservationCalendarController@getReservationsByDateRange');
             // Página del reporte de reservas (filtros + tabla en pantalla) y sus

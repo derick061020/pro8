@@ -448,12 +448,17 @@
                     <el-dropdown v-if="detail && detail.id"
                                  split-button size="small" type="primary"
                                  @click="openReservationVoucher(true)"
-                                 @command="openReservationVoucher(false)">
+                                 @command="onVoucherCommand">
                         Constancia PDF
                         <el-dropdown-menu slot="dropdown">
                             <el-dropdown-item command="no-prices">Sin precios</el-dropdown-item>
+                            <el-dropdown-item command="wa-no-prices">Enviar por WhatsApp sin precios</el-dropdown-item>
                         </el-dropdown-menu>
                     </el-dropdown>
+                    <el-button v-if="detail && detail.id" size="small" type="success" icon="el-icon-chat-dot-round"
+                               :loading="sendingVoucherWa" @click="sendVoucherWhatsapp(true)">
+                        Enviar por WhatsApp
+                    </el-button>
                     <el-button size="small" type="danger"
                                v-if="isEditableStatus(detail && detail.status)"
                                @click="deleteReservation(detail)"
@@ -723,6 +728,7 @@ export default {
             // Filters
             selectedCategory: null,
             searchOpen: false,
+            sendingVoucherWa: false,
             searchQuery: '',
             collapsedCategories: {},
             // Detail
@@ -1702,6 +1708,33 @@ export default {
         // (el mismo del checkout: formatos, envío por correo/WhatsApp).
         // Constancia de reserva en PDF para enviar al huésped (se abre en otra
         // pestaña; desde ahí se descarga o se comparte).
+        onVoucherCommand(cmd) {
+            if (cmd === 'wa-no-prices') return this.sendVoucherWhatsapp(false)
+            this.openReservationVoucher(false)
+        },
+        // Envía la constancia en PDF al WhatsApp del huésped (como las notas de venta).
+        async sendVoucherWhatsapp(withPrices = true) {
+            if (!this.detail || !this.detail.id) return
+            const current = String((this.detail.customer && this.detail.customer.telephone) || this.detail.customer_telephone || '').replace(/\D/g, '')
+            let phone
+            try {
+                const res = await this.$prompt('Celular del huésped (se le enviará la constancia en PDF):', 'Enviar constancia por WhatsApp', {
+                    confirmButtonText: 'Enviar', cancelButtonText: 'Cancelar',
+                    inputValue: current, inputPlaceholder: '9xxxxxxxx',
+                    inputValidator: v => String(v || '').replace(/\D/g, '').length >= 9 || 'Ingrese un celular válido',
+                })
+                phone = res.value
+            } catch (e) { return }
+            this.sendingVoucherWa = true
+            try {
+                const { data } = await this.$http.post(`/hotels/reservations/calendar/${this.detail.id}/voucher/whatsapp`, { phone, prices: withPrices ? '1' : '0' })
+                this.$message[data.success ? 'success' : 'error'](data.message || (data.success ? 'Enviado' : 'No se pudo enviar'))
+            } catch (e) {
+                this.$message.error((e.response && e.response.data && e.response.data.message) || 'No se pudo enviar por WhatsApp')
+            } finally {
+                this.sendingVoucherWa = false
+            }
+        },
         openReservationVoucher(withPrices = true) {
             if (!this.detail || !this.detail.id) return
             const query = withPrices ? '' : '?prices=0'

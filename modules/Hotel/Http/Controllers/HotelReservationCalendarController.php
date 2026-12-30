@@ -990,6 +990,46 @@ class HotelReservationCalendarController extends Controller
      * código + QR, titular, habitación, fechas, importes, acompañantes,
      * detalle de la habitación y condiciones. Pedido de Junior (2026-11-14).
      */
+    /**
+     * Envía la constancia de reserva (PDF) al WhatsApp del huésped por el
+     * WhatsApp conectado del hotel, igual que las notas de venta. Pedido de
+     * Junior (2026-12-29): antes había que descargarla y adjuntarla a mano.
+     */
+    public function sendVoucherWhatsapp(Request $request, $id)
+    {
+        $phone = preg_replace('/\D/', '', (string) $request->input('phone'));
+        if (strlen($phone) < 9) {
+            return response()->json(['success' => false, 'message' => 'Ingrese un número de celular válido.'], 422);
+        }
+
+        $wa = app(\App\Http\Controllers\Tenant\WhatsappEvolutionController::class);
+        if (!$wa->isReady()) {
+            return response()->json(['success' => false, 'message' => 'El WhatsApp del sistema no está conectado (Configuración → WhatsApp).'], 422);
+        }
+
+        $rent = HotelRent::findOrFail($id);
+        request()->merge(['prices' => (string) $request->input('prices', '1') === '0' ? '0' : '1']);
+        $response = $this->reservationVoucher($id);
+        $content = method_exists($response, 'getContent') ? $response->getContent() : null;
+        if (!$content || substr($content, 0, 4) !== '%PDF') {
+            return response()->json(['success' => false, 'message' => 'No se pudo generar la constancia.'], 500);
+        }
+
+        $code = 'R-' . str_pad($rent->id, 6, '0', STR_PAD_LEFT);
+        $customer = $rent->customer ?: (object) [];
+        $name = trim((string) ($customer->name ?? ''));
+        $company = Company::first();
+        $hotel = $company->trade_name ?: $company->name;
+        $caption = trim($request->input('message') ?: ('Hola' . ($name ? ' ' . $name : '') . ', te enviamos la constancia de tu reserva *' . $code . '* en ' . $hotel . '. ¡Te esperamos!'));
+
+        $result = $wa->sendMediaToChat($phone, 'document', base64_encode($content), 'application/pdf', 'Reserva-' . $code . '.pdf', $caption, 90);
+
+        return response()->json([
+            'success' => (bool) ($result['success'] ?? false),
+            'message' => ($result['success'] ?? false) ? 'Constancia enviada por WhatsApp.' : ($result['message'] ?? 'No se pudo enviar.'),
+        ], ($result['success'] ?? false) ? 200 : 422);
+    }
+
     public function reservationVoucher($id)
     {
         $rent = HotelRent::with(['room.category', 'items'])->findOrFail($id);
