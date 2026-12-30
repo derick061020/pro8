@@ -512,136 +512,6 @@
                         </div>
                     </div>
 
-                            <div class="row pt-3">
-                                <h4 class="col-12 my-0">
-                                    <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-cash-register"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M21 15h-2.5c-.398 0 -.779 .158 -1.061 .439c-.281 .281 -.439 .663 -.439 1.061c0 .398 .158 .779 .439 1.061c.281 .281 .663 .439 1.061 .439h1c.398 0 .779 .158 1.061 .439c.281 .281 .439 .663 .439 1.061c0 .398 -.158 .779 -.439 1.061c-.281 .281 -.663 .439 -1.061 .439h-2.5" /><path d="M19 21v1m0 -8v1" /><path d="M13 21h-7c-.53 0 -1.039 -.211 -1.414 -.586c-.375 -.375 -.586 -.884 -.586 -1.414v-10c0 -.53 .211 -1.039 .586 -1.414c.375 -.375 .884 -.586 1.414 -.586h2m12 3.12v-1.12c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-2" /><path d="M16 10v-6c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-4c-.53 0 -1.039 .211 -1.414 .586c-.375 .375 -.586 .884 -.586 1.414v6m8 0h-8m8 0h1m-9 0h-1" /><path d="M8 14v.01" /><path d="M8 17v.01" /><path d="M12 13.99v.01" /><path d="M12 17v.01" /></svg> Opciones de pago</h4>
-
-                                <div
-                                    class="col-6 col-md-3 form-group mb-3"
-                                    :class="{ 'has-danger': errors.payment_status }"
-                                >
-                                    <label class="control-label mt-0">Estado de pago</label>
-                                    <el-select
-                                        v-model="form.payment_status"
-                                        @change="onChangeStatusPayment"
-                                    >
-                                        <el-option value="PAID" label="Pagado"></el-option>
-                                        <el-option value="ADVANCE" label="Adelanto de pago"></el-option>
-                                        <el-option value="DEBT" label="Falta pagar"></el-option>
-                                    </el-select>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.payment_status"
-                                        v-text="errors.payment_status[0]"
-                                    ></small>
-                                </div>
-
-                                <!-- Monto del adelanto (sólo cuando es ADVANCE) -->
-                                <div
-                                    v-if="isAdvance"
-                                    class="col-6 col-md-3 form-group mb-3"
-                                >
-                                    <label class="control-label mt-0">{{ form.is_checkin_from_reservation ? 'Monto por pagar' : 'Monto del adelanto' }}</label>
-                                    <el-input
-                                        v-model="form.rent_payment.payment"
-                                        type="number"
-                                        step="0.01"
-                                        min="0.01"
-                                        :max="saldoPendiente"
-                                        placeholder="0.00"
-                                    >
-                                        <template slot="prepend">S/</template>
-                                    </el-input>
-                                    <small class="text-muted">
-                                        Falta pagar: S/ {{ Math.max(0, saldoPendiente - (parseFloat(form.rent_payment.payment) || 0)).toFixed(2) }}
-                                    </small>
-                                </div>
-
-                                <!-- mostrar campos adicionales para pago, si tiene estado pagado -->
-                                <template v-if="isPaid">
-                                    <div class="col-12 col-md-2 form-group">
-                                        <div :class="{ 'has-danger': errors.series_id }"
-                                            class="form-group">
-                                            <label class="control-label mt-0">Serie</label>
-                                            <el-select v-model="document.series_id">
-                                                <el-option
-                                                    v-for="option in series"
-                                                    :key="option.id"
-                                                    :label="option.number"
-                                                    :value="option.id"
-                                                ></el-option>
-                                            </el-select>
-                                            <small
-                                                v-if="errors.series_id"
-                                                class="form-control-feedback"
-                                                v-text="errors.series_id[0]"
-                                            ></small>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-12 col-md-2 form-group"
-                                        :class="{ 'has-danger': errors['rent_payment.payment_method_type_id'] }"
-                                    >
-                                        <label class="control-label mt-0" for="rate">Método de pago</label>
-
-                                        <el-select
-                                            v-model="form.rent_payment.payment_method_type_id"
-                                            filterable
-                                        >
-                                            <el-option
-                                                v-for="option in payment_method_types"
-                                                :key="option.id"
-                                                :value="option.id"
-                                                :label="option.description"
-                                            >
-                                                <span class="pm-badge">
-                                                    <img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo">
-                                                    <span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color || '#64748b' }">{{ option.initials }}</span>
-                                                    <span>{{ option.description }}</span>
-                                                </span>
-                                            </el-option>
-                                        </el-select>
-
-                                        <small
-                                            class="form-control-feedback"
-                                            v-if="errors['rent_payment.payment_method_type_id']"
-                                            v-text="errors['rent_payment.payment_method_type_id'][0]"
-                                        ></small>
-                                    </div>
-
-                                    <div class="col-12 col-md-3 form-group"
-                                        :class="{ 'has-danger': errors['rent_payment.payment_destination_id'] }"
-                                    >
-                                        <label class="control-label mt-0" for="rate">Destino</label>
-
-                                        <el-select
-                                            v-model="form.rent_payment.payment_destination_id"
-                                            filterable
-                                        >
-                                            <el-option
-                                                v-for="option in payment_destinations"
-                                                :key="option.id"
-                                                :value="option.id"
-                                                :label="option.description"
-                                            ></el-option>
-                                        </el-select>
-
-                                        <small
-                                            class="form-control-feedback"
-                                            v-if="errors['rent_payment.payment_destination_id']"
-                                            v-text="errors['rent_payment.payment_destination_id'][0]"
-                                        ></small>
-                                    </div>
-
-                                    <div class="col-12 col-md-2 form-group">
-                                        <label class="control-label mt-0" for="rate">Referencia</label>
-                                        <el-input
-                                            v-model="form.rent_payment.reference"
-                                        ></el-input>
-                                    </div>
-                                </template>
-
-                            </div>
 
                         </div>
                     </div>
@@ -730,6 +600,138 @@
                                     >
                                         <template slot="prepend">S/</template>
                                     </el-input>
+                                </div>
+                                <div class="col-12">
+                            <div class="row rent-summary-pay">
+                                <h4 class="col-12 my-0 rent-sec-title rent-pay-title">
+                                    <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-cash-register"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M21 15h-2.5c-.398 0 -.779 .158 -1.061 .439c-.281 .281 -.439 .663 -.439 1.061c0 .398 .158 .779 .439 1.061c.281 .281 .663 .439 1.061 .439h1c.398 0 .779 .158 1.061 .439c.281 .281 .439 .663 .439 1.061c0 .398 -.158 .779 -.439 1.061c-.281 .281 -.663 .439 -1.061 .439h-2.5" /><path d="M19 21v1m0 -8v1" /><path d="M13 21h-7c-.53 0 -1.039 -.211 -1.414 -.586c-.375 -.375 -.586 -.884 -.586 -1.414v-10c0 -.53 .211 -1.039 .586 -1.414c.375 -.375 .884 -.586 1.414 -.586h2m12 3.12v-1.12c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-2" /><path d="M16 10v-6c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-4c-.53 0 -1.039 .211 -1.414 .586c-.375 .375 -.586 .884 -.586 1.414v6m8 0h-8m8 0h1m-9 0h-1" /><path d="M8 14v.01" /><path d="M8 17v.01" /><path d="M12 13.99v.01" /><path d="M12 17v.01" /></svg> Opciones de pago</h4>
+
+                                <div
+                                    class="col-6 form-group mb-2"
+                                    :class="{ 'has-danger': errors.payment_status }"
+                                >
+                                    <label class="control-label mt-0">Estado de pago</label>
+                                    <el-select
+                                        v-model="form.payment_status"
+                                        @change="onChangeStatusPayment"
+                                    >
+                                        <el-option value="PAID" label="Pagado"></el-option>
+                                        <el-option value="ADVANCE" label="Adelanto de pago"></el-option>
+                                        <el-option value="DEBT" label="Falta pagar"></el-option>
+                                    </el-select>
+                                    <small
+                                        class="form-control-feedback"
+                                        v-if="errors.payment_status"
+                                        v-text="errors.payment_status[0]"
+                                    ></small>
+                                </div>
+
+                                <!-- Monto del adelanto (sólo cuando es ADVANCE) -->
+                                <div
+                                    v-if="isAdvance"
+                                    class="col-6 form-group mb-2"
+                                >
+                                    <label class="control-label mt-0">{{ form.is_checkin_from_reservation ? 'Monto por pagar' : 'Monto del adelanto' }}</label>
+                                    <el-input
+                                        v-model="form.rent_payment.payment"
+                                        type="number"
+                                        step="0.01"
+                                        min="0.01"
+                                        :max="saldoPendiente"
+                                        placeholder="0.00"
+                                    >
+                                        <template slot="prepend">S/</template>
+                                    </el-input>
+                                    <small class="text-muted">
+                                        Falta pagar: S/ {{ Math.max(0, saldoPendiente - (parseFloat(form.rent_payment.payment) || 0)).toFixed(2) }}
+                                    </small>
+                                </div>
+
+                                <!-- mostrar campos adicionales para pago, si tiene estado pagado -->
+                                <template v-if="isPaid">
+                                    <div class="col-6 form-group mb-2">
+                                        <div :class="{ 'has-danger': errors.series_id }"
+                                            class="form-group">
+                                            <label class="control-label mt-0">Serie</label>
+                                            <el-select v-model="document.series_id">
+                                                <el-option
+                                                    v-for="option in series"
+                                                    :key="option.id"
+                                                    :label="option.number"
+                                                    :value="option.id"
+                                                ></el-option>
+                                            </el-select>
+                                            <small
+                                                v-if="errors.series_id"
+                                                class="form-control-feedback"
+                                                v-text="errors.series_id[0]"
+                                            ></small>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-6 form-group mb-2"
+                                        :class="{ 'has-danger': errors['rent_payment.payment_method_type_id'] }"
+                                    >
+                                        <label class="control-label mt-0" for="rate">Método de pago</label>
+
+                                        <el-select
+                                            v-model="form.rent_payment.payment_method_type_id"
+                                            filterable
+                                        >
+                                            <el-option
+                                                v-for="option in payment_method_types"
+                                                :key="option.id"
+                                                :value="option.id"
+                                                :label="option.description"
+                                            >
+                                                <span class="pm-badge">
+                                                    <img v-if="option.logo_url" :src="option.logo_url" alt="" class="pm-badge__logo">
+                                                    <span v-else class="pm-badge__monogram" :style="{ backgroundColor: option.monogram_color || '#64748b' }">{{ option.initials }}</span>
+                                                    <span>{{ option.description }}</span>
+                                                </span>
+                                            </el-option>
+                                        </el-select>
+
+                                        <small
+                                            class="form-control-feedback"
+                                            v-if="errors['rent_payment.payment_method_type_id']"
+                                            v-text="errors['rent_payment.payment_method_type_id'][0]"
+                                        ></small>
+                                    </div>
+
+                                    <div class="col-6 form-group mb-2"
+                                        :class="{ 'has-danger': errors['rent_payment.payment_destination_id'] }"
+                                    >
+                                        <label class="control-label mt-0" for="rate">Destino</label>
+
+                                        <el-select
+                                            v-model="form.rent_payment.payment_destination_id"
+                                            filterable
+                                        >
+                                            <el-option
+                                                v-for="option in payment_destinations"
+                                                :key="option.id"
+                                                :value="option.id"
+                                                :label="option.description"
+                                            ></el-option>
+                                        </el-select>
+
+                                        <small
+                                            class="form-control-feedback"
+                                            v-if="errors['rent_payment.payment_destination_id']"
+                                            v-text="errors['rent_payment.payment_destination_id'][0]"
+                                        ></small>
+                                    </div>
+
+                                    <div class="col-6 form-group mb-2">
+                                        <label class="control-label mt-0" for="rate">Referencia</label>
+                                        <el-input
+                                            v-model="form.rent_payment.reference"
+                                        ></el-input>
+                                    </div>
+                                </template>
+
+                            </div>
                                 </div>
                                 <div class="col-12 rent-calc" v-if="!(Number(form.rental_price) > 0) && Number(form.rate_price) > 0">
                                     {{ form.duration }} {{ form.rental_period_type === 'hour' ? (form.duration == 1 ? 'hora' : 'horas') : form.rental_period_type === 'month' ? (form.duration == 1 ? 'mes' : 'meses') : (form.duration == 1 ? 'noche' : 'noches') }}
@@ -2811,6 +2813,9 @@ export default {
 .rent-points-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
 .rent-products-table th { font-size: 12px; color: #6b7280; font-weight: 600; border-top: 0; }
 .rent-products-table td { vertical-align: middle; }
+.rent-summary-pay { margin-top: 4px; }
+.rent-summary-pay .rent-pay-title { font-size: 15px; margin: 4px 0 8px !important; }
+.rent-summary-pay .form-group .el-select, .rent-summary-pay .form-group .el-input { width: 100%; }
 .rent-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .rent-sec-head .rent-sec-title { margin-bottom: 0 !important; }
 .rent-sec-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
