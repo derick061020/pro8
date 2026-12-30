@@ -13,6 +13,8 @@
         <div class="card mb-0 tab-content-default row-new">
             <div class="card-body invoice p-3">
                 <template v-if="canMakePayment">
+                    <div class="row rent-layout">
+                    <div class="col-12 col-xl-8">
                     <div class="card">
                         <div class="card-body">
                             <div class="row">
@@ -235,7 +237,7 @@
                                             v-show="form.customer_id"
                                         >
                                             {{ form.quantity_persons }}</label>
-                                        Huéspedes<br>Registrados
+                                        Registrar<br>Familiares
                                     </el-button>
                                     <small
                                         class="form-control-feedback"
@@ -423,9 +425,9 @@
                     <div class="card my-0" v-if="Number(rate_unit_value) > 0">
                         <div class="card-body p-4">
                     <div class="row">
-                        <!-- Estadía en una fila y tarifa en otra (rediseño pedido por Junior 30/12) -->
-                        <h4 class="col-12 my-0 rent-sec-title">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-door-enter">
+                        <!-- Rediseño pedido por Junior (30/12): estadía y pago a la izquierda, tarifa y total en el resumen de la derecha -->
+                        <div class="col-12 rent-sec-head">
+                            <h4 class="my-0 rent-sec-title"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-door-enter">
                                         <g transform="scale(-1 1) translate(-24 0)">
                                             <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
                                             <path d="M13 12v.01" />
@@ -434,8 +436,23 @@
                                             <path d="M21 7h-7m3 -3l-3 3l3 3" />
                                         </g>
                                     </svg> Estadía</h4>
+                            <div class="rent-sec-tools">
+                                <span class="text-muted small">Tipo de renta</span>
+                                <el-select v-model="form.rental_period_type" placeholder="Seleccionar" size="small" style="width: 150px" @change="onRentalPeriodChange" clearable>
+                                    <!-- orden pedido por Junior (23/12): Estándar al final -->
+                                    <el-option label="Por Día" value="day"></el-option>
+                                    <el-option label="Por Hora" value="hour"></el-option>
+                                    <el-option label="Por Mes" value="month"></el-option>
+                                    <el-option label="Estándar (por día)" value=""></el-option>
+                                </el-select>
+                                <el-checkbox v-if="momentaryHours > 0 && !isEditMode && !form.is_reservation && !form.is_checkin_from_reservation"
+                                             v-model="isMomentary" @change="onMomentaryChange">
+                                    Momentáneo ({{ momentaryHours }} {{ momentaryHours === 1 ? 'hora' : 'horas' }})
+                                </el-checkbox>
+                            </div>
+                        </div>
                                 <div
-                                    class="col-6 col-md-4 col-xl-2 form-group"
+                                    class="col-6 col-md-3 form-group"
                                     :class="{ 'has-danger': errors.input_date }"
                                 >
                                     <label class="control-label m-0">Fecha de entrada</label>
@@ -452,7 +469,7 @@
                                     ></small>
                                 </div>
                                 <div
-                                    class="col-6 col-md-4 col-xl-2 form-group"
+                                    class="col-6 col-md-3 form-group"
                                     :class="{ 'has-danger': errors.input_time }"
                                 >
                                     <label class="control-label m-0">Hora de entrada</label>
@@ -471,7 +488,7 @@
                                     ></small>
                                 </div>
                                     <div
-                                    class="col-6 col-md-4 col-xl-2 form-group"
+                                    class="col-6 col-md-3 form-group"
                                     :class="{ 'has-danger': errors.output_date }"
                                 >
                                     <label class="control-label m-0">Fecha de salida</label>
@@ -488,7 +505,7 @@
                                     ></small>
                                 </div>
                                 <div
-                                    class="col-6 col-md-4 col-xl-2 form-group"
+                                    class="col-6 col-md-3 form-group"
                                     :class="{ 'has-danger': errors.output_time }"
                                 >
                                     <label class="control-label m-0">Hora de salida</label>
@@ -506,143 +523,10 @@
                                         v-text="errors.output_time[0]"
                                     ></small>
                                 </div>
-                                <div class="col-6 col-md-4 col-xl-2 form-group">
-                                    <label class="control-label m-0">Tipo de Renta</label>
-                                    <el-select 
-                                        v-model="form.rental_period_type" 
-                                        placeholder="Seleccionar tipo"
-                                        @change="onRentalPeriodChange"
-                                        clearable
-                                    >
-                                        <!-- orden pedido por Junior (23/12): Estándar al final -->
-                                        <el-option
-                                            label="Por Día"
-                                            value="day"
-                                        ></el-option>
-                                        <el-option
-                                            label="Por Hora"
-                                            value="hour"
-                                        ></el-option>
-                                        <el-option
-                                            label="Por Mes"
-                                            value="month"
-                                        ></el-option>
-                                        <el-option
-                                            label="Estándar (por día)"
-                                            value=""
-                                        ></el-option>
-                                    </el-select>
-                                </div>
-                                <div class="col-6 col-md-4 col-xl-2 form-group d-flex align-items-end" v-if="momentaryHours > 0 && !isEditMode && !form.is_reservation && !form.is_checkin_from_reservation">
-                                    <el-checkbox v-model="isMomentary" border class="w-100 rent-momentary" @change="onMomentaryChange">
-                                        Momentáneo ({{ momentaryHours }} {{ momentaryHours === 1 ? 'hora' : 'horas' }})
-                                    </el-checkbox>
-                                </div>
                                 <div class="col-12 mt-n2 mb-2" v-if="isMomentary">
                                     <small class="text-muted">La salida es a las {{ momentaryHours }} h del ingreso. Se cobra el "Precio" elegido por las {{ momentaryHours }} horas.</small>
                                 </div>
-
-                        <h4 class="col-12 my-0 rent-sec-title">
-                                        <svg  xmlns="http://www.w3.org/2000/svg"  width="20"  height="20"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-coins"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg> Tarifa final</h4>
-                                    <div
-                                    class="col-6 col-md-3 form-group"
-                                    :class="{ 'has-danger': errors.rate_price }"
-                                    v-if="rate"
-                                >
-                                    <label class="control-label m-0" for="rate">Precio</label>
-                                    <el-input-number
-                                        v-model="form.rate_price"
-                                        controls-position="right"
-                                        :min="0"
-                                        @change="onManualRatePrice"
-                                    ></el-input-number>
-                                    <small v-if="seasonNights.length" class="d-block text-success" style="line-height:1.2">
-                                        <i class="el-icon-date"></i> Tarifa automática:
-                                        <span v-for="(n, i) in seasonNights" :key="i">{{ i ? ' · ' : '' }}{{ n.label }} S/ {{ n.price.toFixed(2) }}<template v-if="n.rule"> ({{ n.rule }})</template></span>
-                                    </small>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.rate_price"
-                                        v-text="errors.rate_price[0]"
-                                    ></small>
-                                </div>
-                                <div
-                                    class="col-6 col-md-2 form-group"
-                                    :class="{ 'has-danger': errors.duration }"
-                                    v-if="rate"
-                                >
-                                    <label class="control-label m-0" for="rate">
-                                        {{ form.rental_period_type === 'hour' ? 'Cant. horas' : 
-                                           form.rental_period_type === 'month' ? 'Cant. meses' : 'Cant. noches' }}
-                                    </label>
-                                    <el-input-number
-                                        v-model="form.duration"
-                                        controls-position="right"
-                                        @change="onUpdateTotalToPay"
-                                        :disabled="isMomentary"
-                                        :min="1"
-                                        :step="form.rental_period_type === 'hour' ? 1 : 1"
-                                    ></el-input-number>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.duration"
-                                        v-text="errors.duration[0]"
-                                    ></small>
-                                </div>
-                                <div class="col-12 col-md-3 form-group" v-if="form.rental_period_type">
-                                    <label class="control-label m-0">Precio Personalizado</label>
-                                    <el-input
-                                        v-model="form.rental_price"
-                                        placeholder="0.00"
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        @change="onUpdateTotalToPay"
-                                    >
-                                        <template slot="prepend">S/</template>
-                                    </el-input>
-                                </div>
-                                <div class="col-12 form-group" :class="form.rental_period_type ? 'col-md-4' : 'col-md-7'">
-                                    <div class="rent-total-box">
-                                        <small>Total a pagar</small>
-                                        <b>S/ {{ liveTotal.toFixed(2) }}</b>
-                                        <div v-if="advancePaidFromReservation > 0" class="rent-total-extra">
-                                            Adelanto de la reserva: - S/ {{ advancePaidFromReservation.toFixed(2) }} · <b>Saldo a cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
-                                        </div>
-                                        <div v-if="pointsDiscount > 0" class="rent-total-extra">
-                                            Canje de {{ pointsRedeem }} puntos: - S/ {{ pointsDiscount.toFixed(2) }} · <b>A cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-12 form-group mb-2" v-if="showPointsPanel">
-                                    <div class="rent-points-box rent-points-strip">
-                                        <span>
-                                            <i class="el-icon-star-on"></i>
-                                            El cliente tiene <b>{{ fmtPoints(customerPoints.balance) }} puntos</b>
-                                            <span class="text-muted">(valen S/ {{ (customerPoints.balance * customerPoints.point_value).toFixed(2) }})</span>
-                                        </span>
-                                        <template v-if="customerPoints.redemption && maxRedeemPoints >= Math.max(1, customerPoints.minimum)">
-                                            <span class="small">Canjear</span>
-                                            <el-input-number v-model="pointsRedeem" size="small" :min="0" :max="maxRedeemPoints" :step="1" :precision="0" controls-position="right" style="width: 120px"></el-input-number>
-                                            <span class="small">= <b>S/ {{ pointsDiscount.toFixed(2) }}</b> de descuento</span>
-                                            <small class="text-muted ml-auto" title='Se descuenta del precio de la habitación y sale como "Descuento por puntos" en la boleta o factura.'>
-                                                <template v-if="customerPoints.minimum > 1">Mínimo {{ customerPoints.minimum }} puntos. </template>
-                                                <template v-if="customerPoints.max_percent > 0 && customerPoints.max_percent < 100">Tope {{ customerPoints.max_percent }}% de la estadía</template>
-                                            </small>
-                                        </template>
-                                        <small v-else-if="customerPoints.redemption" class="text-muted ml-auto">Necesita al menos {{ Math.max(1, customerPoints.minimum) }} puntos para canjear.</small>
-                                    </div>
-                                </div>
-                                <div>
-                                    <div :class="{'has-danger': errors.lot_code}"
-                                            class="form-group">
-                                        <small v-if="errors.lot_code"
-                                                class="form-control-feedback"
-                                                v-text="errors.lot_code[0]"></small>
-                                    </div>
-                                </div>
                     </div>
-
 
                             <div class="row pt-3">
                                 <h4 class="col-12 my-0">
@@ -797,32 +681,143 @@
                             </div>
                         </div>
                     </div>
-                    <div class="card mb-0">
-                        <div class="d-flex flex-wrap justify-content-between rent-actions">
-                            <template v-if="canMakePayment">
-                                <el-button class="btn btn-default" @click="onToBackPage">Cancelar</el-button>
-                                <el-button v-if="Number(rate_unit_value) > 0"
-                                    type="primary"
-                                    :loading="loading"
-                                    :disabled="loading"
-                                    @click="onSubmit"
-                                    class="btn btn-primary"
+                    </div>
+
+                    <!-- Resumen fijo a la derecha -->
+                    <div class="col-12 col-xl-4">
+                        <div class="card rent-summary">
+                            <div class="card-body p-4">
+                                <h4 class="my-0 rent-sec-title"><svg  xmlns="http://www.w3.org/2000/svg"  width="20"  height="20"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-coins"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg> Tarifa final y resumen</h4>
+                                <div class="row" v-if="Number(rate_unit_value) > 0">
+                                    <div
+                                    class="col-6 form-group"
+                                    :class="{ 'has-danger': errors.rate_price }"
+                                    v-if="rate"
                                 >
-                                    <span v-if="isEditMode">Guardar cambios</span>
-                                    <span v-else>Guardar y registrar Check-in</span>
-                                </el-button>
-                                <el-button v-if="showEmitButton && Number(rate_unit_value) > 0 && !isEditMode && !form.is_reservation"
+                                    <label class="control-label m-0" for="rate">Precio</label>
+                                    <el-input-number
+                                        v-model="form.rate_price"
+                                        controls-position="right"
+                                        :min="0"
+                                        @change="onManualRatePrice"
+                                    ></el-input-number>
+                                    <small v-if="seasonNights.length" class="d-block text-success" style="line-height:1.2">
+                                        <i class="el-icon-date"></i> Tarifa automática:
+                                        <span v-for="(n, i) in seasonNights" :key="i">{{ i ? ' · ' : '' }}{{ n.label }} S/ {{ n.price.toFixed(2) }}<template v-if="n.rule"> ({{ n.rule }})</template></span>
+                                    </small>
+                                    <small
+                                        class="form-control-feedback"
+                                        v-if="errors.rate_price"
+                                        v-text="errors.rate_price[0]"
+                                    ></small>
+                                </div>
+                                <div
+                                    class="col-6 form-group"
+                                    :class="{ 'has-danger': errors.duration }"
+                                    v-if="rate"
+                                >
+                                    <label class="control-label m-0" for="rate">
+                                        {{ form.rental_period_type === 'hour' ? 'Cant. horas' : 
+                                           form.rental_period_type === 'month' ? 'Cant. meses' : 'Cant. noches' }}
+                                    </label>
+                                    <el-input-number
+                                        v-model="form.duration"
+                                        controls-position="right"
+                                        @change="onUpdateTotalToPay"
+                                        :disabled="isMomentary"
+                                        :min="1"
+                                        :step="form.rental_period_type === 'hour' ? 1 : 1"
+                                    ></el-input-number>
+                                    <small
+                                        class="form-control-feedback"
+                                        v-if="errors.duration"
+                                        v-text="errors.duration[0]"
+                                    ></small>
+                                </div>
+                                <div class="col-12 form-group" v-if="form.rental_period_type">
+                                    <label class="control-label m-0">Precio Personalizado</label>
+                                    <el-input
+                                        v-model="form.rental_price"
+                                        placeholder="0.00"
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        @change="onUpdateTotalToPay"
+                                    >
+                                        <template slot="prepend">S/</template>
+                                    </el-input>
+                                </div>
+                                <div class="col-12 rent-calc" v-if="!(Number(form.rental_price) > 0) && Number(form.rate_price) > 0">
+                                    {{ form.duration }} {{ form.rental_period_type === 'hour' ? (form.duration == 1 ? 'hora' : 'horas') : form.rental_period_type === 'month' ? (form.duration == 1 ? 'mes' : 'meses') : (form.duration == 1 ? 'noche' : 'noches') }}
+                                    × S/ {{ Number(form.rate_price).toFixed(2) }} = <b>S/ {{ liveTotal.toFixed(2) }}</b>
+                                </div>
+                                <div class="col-12 form-group">
+                                    <div class="rent-total-box">
+                                        <small>Total a pagar</small>
+                                        <b>S/ {{ liveTotal.toFixed(2) }}</b>
+                                        <div v-if="advancePaidFromReservation > 0" class="rent-total-extra">
+                                            Adelanto de la reserva: - S/ {{ advancePaidFromReservation.toFixed(2) }} · <b>Saldo a cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
+                                        </div>
+                                        <div v-if="pointsDiscount > 0" class="rent-total-extra">
+                                            Canje de {{ pointsRedeem }} puntos: - S/ {{ pointsDiscount.toFixed(2) }} · <b>A cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 form-group mb-2" v-if="showPointsPanel">
+                                    <div class="rent-points-box rent-points-strip">
+                                        <span>
+                                            <i class="el-icon-star-on"></i>
+                                            El cliente tiene <b>{{ fmtPoints(customerPoints.balance) }} puntos</b>
+                                            <span class="text-muted">(valen S/ {{ (customerPoints.balance * customerPoints.point_value).toFixed(2) }})</span>
+                                        </span>
+                                        <template v-if="customerPoints.redemption && maxRedeemPoints >= Math.max(1, customerPoints.minimum)">
+                                            <span class="small">Canjear</span>
+                                            <el-input-number v-model="pointsRedeem" size="small" :min="0" :max="maxRedeemPoints" :step="1" :precision="0" controls-position="right" style="width: 120px"></el-input-number>
+                                            <span class="small">= <b>S/ {{ pointsDiscount.toFixed(2) }}</b> de descuento</span>
+                                            <small class="text-muted ml-auto" title='Se descuenta del precio de la habitación y sale como "Descuento por puntos" en la boleta o factura.'>
+                                                <template v-if="customerPoints.minimum > 1">Mínimo {{ customerPoints.minimum }} puntos. </template>
+                                                <template v-if="customerPoints.max_percent > 0 && customerPoints.max_percent < 100">Tope {{ customerPoints.max_percent }}% de la estadía</template>
+                                            </small>
+                                        </template>
+                                        <small v-else-if="customerPoints.redemption" class="text-muted ml-auto">Necesita al menos {{ Math.max(1, customerPoints.minimum) }} puntos para canjear.</small>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div :class="{'has-danger': errors.lot_code}"
+                                            class="form-group">
+                                        <small v-if="errors.lot_code"
+                                                class="form-control-feedback"
+                                                v-text="errors.lot_code[0]"></small>
+                                    </div>
+                                </div>
+                                </div>
+                                <p v-else class="text-muted my-3">Seleccione una tarifa para ver el total.</p>
+                                <div class="rent-summary-actions">
+                                    <el-button v-if="showEmitButton && Number(rate_unit_value) > 0 && !isEditMode && !form.is_reservation"
                                     type="success"
                                     :loading="loading"
                                     :disabled="loading"
                                     @click="onSubmitAndEmit"
-                                    class="btn btn-success"
+                                    class="btn btn-success w-100 m-0"
                                     title="Registra el ingreso y abre la pantalla para emitir la boleta o factura (el huésped sigue alojado)"
                                 >
                                     Guardar y emitir comprobante
                                 </el-button>
-                            </template>
+                                    <el-button v-if="Number(rate_unit_value) > 0"
+                                    type="primary"
+                                    :loading="loading"
+                                    :disabled="loading"
+                                    @click="onSubmit"
+                                    class="btn btn-primary w-100 m-0"
+                                >
+                                    <span v-if="isEditMode">Guardar cambios</span>
+                                    <span v-else>Guardar y registrar Check-in</span>
+                                </el-button>
+                                    <el-button class="btn btn-default w-100 m-0" @click="onToBackPage">Cancelar</el-button>
+                                </div>
+                            </div>
                         </div>
+                    </div>
                     </div>
                 </template>
                 <template v-else-if="submitted">
@@ -2745,6 +2740,19 @@ export default {
 </script>
 
 <style>
+.rent-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.rent-sec-head .rent-sec-title { margin-bottom: 0 !important; }
+.rent-sec-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rent-sec-tools .el-checkbox { margin: 0; }
+.rent-summary { position: sticky; top: 70px; }
+.rent-summary .rent-sec-title { margin-bottom: 14px !important; }
+.rent-summary .el-input-number { width: 100%; }
+.rent-calc { border-top: 1px dashed #e5e7eb; padding-top: 10px; margin-bottom: 10px; font-size: 13px; color: #6b7280; text-align: center; }
+.rent-calc b { color: #111827; }
+.rent-summary .rent-total-box { min-height: 76px; }
+.rent-summary-actions { display: grid; gap: 8px; margin-top: 6px; }
+.rent-summary-actions .el-button + .el-button { margin-left: 0; }
+.rent-summary-actions .el-button { white-space: normal; }
 .rent-sec-title { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 10px !important; }
 .rent-sec-title + .form-group, .rent-sec-title ~ .form-group { margin-bottom: 14px; }
 .rent-total-box { background: #111827; color: #fff; border-radius: 10px; padding: 8px 16px; min-height: 58px; height: 100%;
