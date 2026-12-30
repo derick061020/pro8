@@ -99,6 +99,8 @@
                         <el-input
                             v-model="hotel_name_room"
                             clearable
+                            autocomplete="off"
+                            name="room-search"
                             placeholder="Buscar habitación"
                             prefix-icon="el-icon-search"
                             style="width: 100%;"
@@ -2779,6 +2781,14 @@ export default {
     },
     /*
     watch: {
+        // Si el navegador mete el usuario (correo) en el buscador, se borra: si no, se
+        // ocultaban todas las habitaciones (Junior 30/12).
+        hotel_name_room(v) {
+            if (v && String(v).includes('@')) {
+                this.hotel_name_room = '';
+                this.searchRooms();
+            }
+        },
         'paymentForm.payment_method_type_id'(id) {
             // Efectivo → caja; Yape/Plin/transferencia → su cuenta (reglas de pro9)
             const m = findMethod(this.paymentMethodTypes, id)

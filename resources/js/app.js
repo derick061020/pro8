@@ -67,6 +67,15 @@ if (Vue.prototype.$http) {
                 && error.response.data.delete_password_required && error.config) {
                 const config = error.config;
                 const wrong = !!(config.headers && config.headers['X-Delete-Password']);
+                // Chrome tomaba este campo de contraseña como un inicio de sesión y rellenaba
+                // el buscador de la página con el usuario, ocultando todas las habitaciones
+                // (Junior 30/12). Se marca como "new-password" para que no autocompletee.
+                const noAutofill = () => document.querySelectorAll('.el-message-box__input input').forEach(el => {
+                    el.setAttribute('autocomplete', 'new-password');
+                    el.setAttribute('name', 'delete-password-' + Date.now());
+                });
+                setTimeout(noAutofill, 0);
+                setTimeout(noAutofill, 150);
                 return ElementUI.MessageBox.prompt(
                     wrong ? 'Clave incorrecta, inténtelo de nuevo.' : 'Para eliminar ingrese la clave de eliminación.',
                     'Clave de eliminación',
