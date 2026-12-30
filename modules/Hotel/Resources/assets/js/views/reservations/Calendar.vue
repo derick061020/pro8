@@ -171,7 +171,7 @@
                                     <!-- Reservation bars -->
                                     <div v-for="bar in getRoomBars(room.id)" :key="'bar'+bar.id+'-'+bar.start_date"
                                          class="rcal-bar"
-                                         :class="getBarClass(bar)"
+                                         :class="[getBarClass(bar), { 'rcal-bar-stacked': bar.isStacked, 'rcal-bar-match': isSearchMatch(bar) }]"
                                          :style="bar.style"
                                          :draggable="canMoveRoom(bar) ? 'true' : 'false'"
                                          @dragstart="onBarDragStart(bar, $event)"
@@ -951,7 +951,38 @@ export default {
                     colorClass,
                     isMultiGuest: false,
                     style: { left: leftPx + 'px', width: widthPx + 'px' },
+                    _s: startIdx, _e: startIdx + span - 1,
                 })
+            })
+            // Dos estadías que caen en el mismo día (p. ej. una de madrugada y
+            // otra en la noche) se dibujaban una encima de otra y la de abajo
+            // quedaba tapada. Se apilan en carriles dentro de la fila.
+            Object.keys(map).forEach(roomId => {
+                const bars = map[roomId].sort((a, b) => a._s - b._s || a._e - b._e)
+                let cluster = [], clusterEnd = -1
+                const flush = () => {
+                    const laneEnds = []
+                    cluster.forEach(b => {
+                        let lane = laneEnds.findIndex(e => e < b._s)
+                        if (lane === -1) { lane = laneEnds.length; laneEnds.push(b._e) } else laneEnds[lane] = b._e
+                        b._lane = lane
+                    })
+                    const n = laneEnds.length
+                    if (n > 1) {
+                        const h = Math.floor(32 / n)
+                        cluster.forEach(b => {
+                            b.style = { ...b.style, top: (3 + b._lane * h) + 'px', bottom: 'auto', height: (h - 1) + 'px' }
+                            b.isStacked = true
+                        })
+                    }
+                    cluster = []
+                }
+                bars.forEach(b => {
+                    if (cluster.length && b._s > clusterEnd) flush()
+                    cluster.push(b)
+                    clusterEnd = Math.max(clusterEnd, b._e)
+                })
+                if (cluster.length) flush()
             })
             return map
         },
@@ -1397,6 +1428,10 @@ export default {
                 t: Date.now().toString(),
             })
             window.location.href = `/hotels/reception/${room.id}/rent?${params.toString()}`
+        },
+        isSearchMatch(bar) {
+            const q = (this.searchQuery || '').trim().toLowerCase()
+            return !!q && String(bar.customer_name || '').toLowerCase().includes(q)
         },
         getBarClass(bar) {
             // Guía de colores del calendario (simplificada). Dos grupos:
@@ -2320,6 +2355,9 @@ export default {
     box-shadow: 0 3px 12px rgba(0,0,0,.15);
     z-index: 6;
 }
+.rcal-bar-stacked { padding: 0 6px; }
+.rcal-bar-stacked .rcal-bar-text { font-size: 10px; line-height: 1; }
+.rcal-bar-match { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2563eb; z-index: 7; }
 .rcal-bar-text {
     font-size: 11px; font-weight: 600; color: #fff;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
