@@ -1416,6 +1416,19 @@ class CashLedger
             }
         }
 
+        // Pagos borrados sin eventos (p. ej. el hotel borra los pagos de un
+        // producto con un delete masivo): su movimiento seguia sumando en la
+        // caja abierta. Hotel Buendía 30/12: un producto de S/ 80 000 cargado por
+        // error y eliminado dejó la caja en S/ 81 258.
+        try {
+            $this->purgeOrphans($cash->id);
+        } catch (\Throwable $e) {
+            Log::error('CashLedger: no se pudieron limpiar movimientos huerfanos', [
+                'cash_id' => $cash->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         if ($written) {
             Log::warning('CashLedger: movimientos repuestos al conciliar la caja', [
                 'cash_id' => $cash->id,
@@ -1967,11 +1980,15 @@ class CashLedger
      *
      * @return int
      */
-    public function purgeOrphans()
+    public function purgeOrphans($cash_id = null)
     {
         $deleted = 0;
 
-        foreach (CashMovement::query()->distinct()->pluck('source_type') as $source_type) {
+        $types = CashMovement::query()
+            ->when($cash_id, function ($q) use ($cash_id) { $q->where('cash_id', $cash_id); })
+            ->distinct()->pluck('source_type');
+
+        foreach ($types as $source_type) {
             $class = $source_type;
 
             foreach ([self::REVERSAL_PREFIX, self::REENTRY_PREFIX] as $prefix) {
@@ -1991,6 +2008,7 @@ class CashLedger
             $table = (new $class)->getTable();
 
             $deleted += CashMovement::where('source_type', $source_type)
+                ->when($cash_id, function ($q) use ($cash_id) { $q->where('cash_id', $cash_id); })
                 ->whereNotExists(function ($query) use ($table) {
                     $query->select(\Illuminate\Support\Facades\DB::raw(1))
                         ->from($table)
