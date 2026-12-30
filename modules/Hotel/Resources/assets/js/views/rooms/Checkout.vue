@@ -469,8 +469,8 @@
                                 <div v-if="agreedAmountValue > 0" class="d-flex flex-wrap align-items-center mt-1" style="gap: 10px">
                                     <el-checkbox v-model="useAgreedAmount">Facturar la habitación por el monto acordado</el-checkbox>
                                     <el-radio-group v-if="useAgreedAmount" v-model="agreedAmountMode" size="mini">
-                                        <el-radio-button label="total">S/ {{ agreedAmountValue.toFixed(2) }} en total</el-radio-button>
                                         <el-radio-button label="night">S/ {{ agreedAmountValue.toFixed(2) }} por {{ currentRent.rental_period_type === 'hour' ? 'hora' : (currentRent.rental_period_type === 'month' ? 'mes' : 'noche') }}</el-radio-button>
+                                        <el-radio-button label="total">S/ {{ agreedAmountValue.toFixed(2) }} en total</el-radio-button>
                                     </el-radio-group>
                                     <small v-if="useAgreedAmount" class="text-muted">Solo para boleta/factura; el cobro de la estadía no cambia.</small>
                                 </div>
@@ -1822,7 +1822,7 @@ export default {
             documentCustomerId: null,
             // Monto acordado con la empresa (Junior 29/12): la habitación sale en la factura por ese monto
             useAgreedAmount: true,
-            agreedAmountMode: 'total',
+            agreedAmountMode: 'night',
             documentCustomers: [],
             loadingDocumentCustomers: false,
             showDialogNewDocumentCustomer: false,
