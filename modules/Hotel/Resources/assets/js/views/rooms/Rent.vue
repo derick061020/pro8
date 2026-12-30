@@ -117,7 +117,7 @@
                     </div>
 
                     <div class="card">
-                        <h4 class="px-3 my-0">
+                        <h4 class="px-3 mt-3 mb-2 rent-sec-title">
                             <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-user-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h3.5" /><path d="M18.42 15.61a2.1 2.1 0 0 1 2.97 2.97l-3.39 3.42h-3v-3l3.42 -3.39z" /></svg> Datos del cliente y huéspedes</h4>
                             <div class="card-body py-0">
                             <div class="row">
@@ -176,7 +176,7 @@
                                           title="Agregar nuevo cliente">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-user-plus"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M16 19h6" /><path d="M19 16v6" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4" /></svg>
                                     </span>
-                                    <el-checkbox v-model="search_item_by_barcode"
+                                    <el-checkbox v-model="search_item_by_barcode" class="d-none"
                                                 :disabled="recordItem != null">Buscar por
                                         código de
                                         barras
@@ -332,7 +332,7 @@
                             </div>
                             <div class="row">
                                 <div
-                                    class="form-group col-12 col-md-4"
+                                    class="form-group col-6 col-md-2"
                                     :class="{ 'has-danger': errors.towels }"
                                 >
                                     <label class="control-label" for="towels">Toallas</label>
@@ -344,7 +344,7 @@
                                     ></small>
                                 </div>
                                 <div
-                                    class="form-group col-12 col-md-4"
+                                    class="form-group col-6 col-md-3"
                                     :class="{ 'has-danger': errors.license_plate }"
                                 >
                                     <label class="control-label" for="license_plate">Matrícula del vehículo</label>
@@ -356,7 +356,7 @@
                                     ></small>
                                 </div>
                                 <div
-                                    class="form-group col-12 col-md-4"
+                                    class="form-group col-6 col-md-3"
                                     :class="{ 'has-danger': errors.travel_reason }"
                                 >
                                     <label class="control-label" for="travel_reason">Motivo de viaje</label>
@@ -381,7 +381,7 @@
                                 </div>
                                 <div
                                     v-if="isReservationContext"
-                                    class="form-group col-12 col-md-4"
+                                    class="form-group col-6 col-md-4"
                                     :class="{ 'has-danger': errors.reservation_origin }"
                                 >
                                     <label class="control-label" for="reservation_origin">Origen de la reserva</label>
@@ -423,9 +423,8 @@
                     <div class="card my-0" v-if="Number(rate_unit_value) > 0">
                         <div class="card-body p-4">
                     <div class="row">
-                        <div class="col-12 col-lg-4" >
-                            <div class="row">
-                                <h4 class="col-12 my-0">
+                        <!-- Estadía en una fila y tarifa en otra (rediseño pedido por Junior 30/12) -->
+                        <h4 class="col-12 my-0 rent-sec-title">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-door-enter">
                                         <g transform="scale(-1 1) translate(-24 0)">
                                             <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
@@ -434,9 +433,9 @@
                                             <path d="M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5" />
                                             <path d="M21 7h-7m3 -3l-3 3l3 3" />
                                         </g>
-                                    </svg> Check-in</h4>
+                                    </svg> Estadía</h4>
                                 <div
-                                    class="col-6 col-md-7 form-group"
+                                    class="col-6 col-md-4 col-xl-2 form-group"
                                     :class="{ 'has-danger': errors.input_date }"
                                 >
                                     <label class="control-label m-0">Fecha de entrada</label>
@@ -453,7 +452,7 @@
                                     ></small>
                                 </div>
                                 <div
-                                    class="col-6 col-md-5 form-group"
+                                    class="col-6 col-md-4 col-xl-2 form-group"
                                     :class="{ 'has-danger': errors.input_time }"
                                 >
                                     <label class="control-label m-0">Hora de entrada</label>
@@ -471,14 +470,8 @@
                                         v-text="errors.input_time[0]"
                                     ></small>
                                 </div>
-                            </div>
-                        </div>
-                            <div class="col-12 col-lg-4" >
-                                <div class="row">
-                                    <h4 class="col-12 my-0">
-                                        <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-door-exit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M13 12v.01" /><path d="M3 21h18" /><path d="M5 21v-16a2 2 0 0 1 2 -2h7.5m2.5 10.5v7.5" /><path d="M14 7h7m-3 -3l3 3l-3 3" /></svg> Check-out</h4>
                                     <div
-                                    class="col-6 col-md-7 form-group"
+                                    class="col-6 col-md-4 col-xl-2 form-group"
                                     :class="{ 'has-danger': errors.output_date }"
                                 >
                                     <label class="control-label m-0">Fecha de salida</label>
@@ -495,7 +488,7 @@
                                     ></small>
                                 </div>
                                 <div
-                                    class="col-6 col-md-5 form-group"
+                                    class="col-6 col-md-4 col-xl-2 form-group"
                                     :class="{ 'has-danger': errors.output_time }"
                                 >
                                     <label class="control-label m-0">Hora de salida</label>
@@ -513,67 +506,7 @@
                                         v-text="errors.output_time[0]"
                                     ></small>
                                 </div>
-
-                                </div>
-                            </div>
-                            <div class="col-12 col-lg-4" >
-                                <div class="row">
-                                    <h4 class="col-12 my-0">
-                                        <svg  xmlns="http://www.w3.org/2000/svg"  width="20"  height="20"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-coins"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg> Tarifa final</h4>
-                                    <div
-                                    class="col-12 col-md-4 form-group"
-                                    :class="{ 'has-danger': errors.rate_price }"
-                                    v-if="rate"
-                                >
-                                    <label class="control-label m-0" for="rate">Precio</label>
-                                    <el-input-number
-                                        v-model="form.rate_price"
-                                        controls-position="right"
-                                        :min="0"
-                                        @change="onManualRatePrice"
-                                    ></el-input-number>
-                                    <small v-if="seasonNights.length" class="d-block text-success" style="line-height:1.2">
-                                        <i class="el-icon-date"></i> Tarifa automática:
-                                        <span v-for="(n, i) in seasonNights" :key="i">{{ i ? ' · ' : '' }}{{ n.label }} S/ {{ n.price.toFixed(2) }}<template v-if="n.rule"> ({{ n.rule }})</template></span>
-                                    </small>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.rate_price"
-                                        v-text="errors.rate_price[0]"
-                                    ></small>
-                                </div>
-
-
-                                <div
-                                    class="col-12 col-md-4 form-group"
-                                    :class="{ 'has-danger': errors.duration }"
-                                    v-if="rate"
-                                >
-                                    <label class="control-label m-0" for="rate">
-                                        {{ form.rental_period_type === 'hour' ? 'Cant. horas' : 
-                                           form.rental_period_type === 'month' ? 'Cant. meses' : 'Cant. noches' }}
-                                    </label>
-                                    <el-input-number
-                                        v-model="form.duration"
-                                        controls-position="right"
-                                        @change="onUpdateTotalToPay"
-                                        :disabled="isMomentary"
-                                        :min="1"
-                                        :step="form.rental_period_type === 'hour' ? 1 : 1"
-                                    ></el-input-number>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.duration"
-                                        v-text="errors.duration[0]"
-                                    ></small>
-                                </div>
-                                <div class="col-12 form-group mb-2" v-if="momentaryHours > 0 && !isEditMode && !form.is_reservation && !form.is_checkin_from_reservation">
-                                    <el-checkbox v-model="isMomentary" border size="small" @change="onMomentaryChange">
-                                        Momentáneo ({{ momentaryHours }} {{ momentaryHours === 1 ? 'hora' : 'horas' }})
-                                    </el-checkbox>
-                                    <small v-if="isMomentary" class="text-muted ms-2">La salida es a las {{ momentaryHours }} h del ingreso. Se cobra el "Precio" elegido por las {{ momentaryHours }} horas.</small>
-                                </div>
-                                <div class="col-12 col-md-4 form-group">
+                                <div class="col-6 col-md-4 col-xl-2 form-group">
                                     <label class="control-label m-0">Tipo de Renta</label>
                                     <el-select 
                                         v-model="form.rental_period_type" 
@@ -600,7 +533,63 @@
                                         ></el-option>
                                     </el-select>
                                 </div>
-                                <div class="col-12 col-md-4 form-group" v-if="form.rental_period_type">
+                                <div class="col-6 col-md-4 col-xl-2 form-group d-flex align-items-end" v-if="momentaryHours > 0 && !isEditMode && !form.is_reservation && !form.is_checkin_from_reservation">
+                                    <el-checkbox v-model="isMomentary" border class="w-100 rent-momentary" @change="onMomentaryChange">
+                                        Momentáneo ({{ momentaryHours }} {{ momentaryHours === 1 ? 'hora' : 'horas' }})
+                                    </el-checkbox>
+                                </div>
+                                <div class="col-12 mt-n2 mb-2" v-if="isMomentary">
+                                    <small class="text-muted">La salida es a las {{ momentaryHours }} h del ingreso. Se cobra el "Precio" elegido por las {{ momentaryHours }} horas.</small>
+                                </div>
+
+                        <h4 class="col-12 my-0 rent-sec-title">
+                                        <svg  xmlns="http://www.w3.org/2000/svg"  width="20"  height="20"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-coins"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg> Tarifa</h4>
+                                    <div
+                                    class="col-6 col-md-3 form-group"
+                                    :class="{ 'has-danger': errors.rate_price }"
+                                    v-if="rate"
+                                >
+                                    <label class="control-label m-0" for="rate">Precio</label>
+                                    <el-input-number
+                                        v-model="form.rate_price"
+                                        controls-position="right"
+                                        :min="0"
+                                        @change="onManualRatePrice"
+                                    ></el-input-number>
+                                    <small v-if="seasonNights.length" class="d-block text-success" style="line-height:1.2">
+                                        <i class="el-icon-date"></i> Tarifa automática:
+                                        <span v-for="(n, i) in seasonNights" :key="i">{{ i ? ' · ' : '' }}{{ n.label }} S/ {{ n.price.toFixed(2) }}<template v-if="n.rule"> ({{ n.rule }})</template></span>
+                                    </small>
+                                    <small
+                                        class="form-control-feedback"
+                                        v-if="errors.rate_price"
+                                        v-text="errors.rate_price[0]"
+                                    ></small>
+                                </div>
+                                <div
+                                    class="col-6 col-md-2 form-group"
+                                    :class="{ 'has-danger': errors.duration }"
+                                    v-if="rate"
+                                >
+                                    <label class="control-label m-0" for="rate">
+                                        {{ form.rental_period_type === 'hour' ? 'Cant. horas' : 
+                                           form.rental_period_type === 'month' ? 'Cant. meses' : 'Cant. noches' }}
+                                    </label>
+                                    <el-input-number
+                                        v-model="form.duration"
+                                        controls-position="right"
+                                        @change="onUpdateTotalToPay"
+                                        :disabled="isMomentary"
+                                        :min="1"
+                                        :step="form.rental_period_type === 'hour' ? 1 : 1"
+                                    ></el-input-number>
+                                    <small
+                                        class="form-control-feedback"
+                                        v-if="errors.duration"
+                                        v-text="errors.duration[0]"
+                                    ></small>
+                                </div>
+                                <div class="col-12 col-md-3 form-group" v-if="form.rental_period_type">
                                     <label class="control-label m-0">Precio Personalizado</label>
                                     <el-input
                                         v-model="form.rental_price"
@@ -613,50 +602,37 @@
                                         <template slot="prepend">S/</template>
                                     </el-input>
                                 </div>
-                                <div class="col-12 col-md-4 text-center">
-                                    <h6>
-                                        Total a pagar:
-                                        <br/>
-                                        <b class="h5">{{ liveTotal.toFixed(2) }}</b>
-                                    </h6>
-                                    <div v-if="advancePaidFromReservation > 0" class="mt-1">
-                                        <small class="text-success d-block">
-                                            Adelanto de la reserva: - S/ {{ advancePaidFromReservation.toFixed(2) }}
-                                        </small>
-                                        <small class="d-block">
-                                            <b>Saldo a cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
-                                        </small>
-                                    </div>
-                                    <div v-if="pointsDiscount > 0" class="mt-1">
-                                        <small class="text-success d-block">
-                                            Canje de {{ pointsRedeem }} puntos: - S/ {{ pointsDiscount.toFixed(2) }}
-                                        </small>
-                                        <small class="d-block">
-                                            <b>A cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
-                                        </small>
+                                <div class="col-12 form-group" :class="form.rental_period_type ? 'col-md-4' : 'col-md-7'">
+                                    <div class="rent-total-box">
+                                        <small>Total a pagar</small>
+                                        <b>S/ {{ liveTotal.toFixed(2) }}</b>
+                                        <div v-if="advancePaidFromReservation > 0" class="rent-total-extra">
+                                            Adelanto de la reserva: - S/ {{ advancePaidFromReservation.toFixed(2) }} · <b>Saldo a cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
+                                        </div>
+                                        <div v-if="pointsDiscount > 0" class="rent-total-extra">
+                                            Canje de {{ pointsRedeem }} puntos: - S/ {{ pointsDiscount.toFixed(2) }} · <b>A cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="col-12 form-group mb-2" v-if="showPointsPanel">
-                                    <div class="rent-points-box">
-                                        <div>
+                                    <div class="rent-points-box rent-points-strip">
+                                        <span>
                                             <i class="el-icon-star-on"></i>
                                             El cliente tiene <b>{{ fmtPoints(customerPoints.balance) }} puntos</b>
                                             <span class="text-muted">(valen S/ {{ (customerPoints.balance * customerPoints.point_value).toFixed(2) }})</span>
-                                        </div>
-                                        <div v-if="customerPoints.redemption && maxRedeemPoints >= Math.max(1, customerPoints.minimum)" class="d-flex flex-wrap align-items-center mt-1" style="gap: 8px">
+                                        </span>
+                                        <template v-if="customerPoints.redemption && maxRedeemPoints >= Math.max(1, customerPoints.minimum)">
                                             <span class="small">Canjear</span>
-                                            <el-input-number v-model="pointsRedeem" size="small" :min="0" :max="maxRedeemPoints" :step="1" :precision="0" controls-position="right" style="width: 130px"></el-input-number>
-                                            <span class="small">puntos = <b>S/ {{ pointsDiscount.toFixed(2) }}</b> de descuento</span>
-                                            <small class="text-muted w-100">
-                                                Se descuenta del precio de la habitación y sale como "Descuento por puntos" en la boleta o factura.
-                                                <template v-if="customerPoints.minimum > 1">Mínimo {{ customerPoints.minimum }} puntos.</template>
-                                                <template v-if="customerPoints.max_percent > 0 && customerPoints.max_percent < 100">Tope: {{ customerPoints.max_percent }}% de la estadía.</template>
+                                            <el-input-number v-model="pointsRedeem" size="small" :min="0" :max="maxRedeemPoints" :step="1" :precision="0" controls-position="right" style="width: 120px"></el-input-number>
+                                            <span class="small">= <b>S/ {{ pointsDiscount.toFixed(2) }}</b> de descuento</span>
+                                            <small class="text-muted ml-auto" title='Se descuenta del precio de la habitación y sale como "Descuento por puntos" en la boleta o factura.'>
+                                                <template v-if="customerPoints.minimum > 1">Mínimo {{ customerPoints.minimum }} puntos. </template>
+                                                <template v-if="customerPoints.max_percent > 0 && customerPoints.max_percent < 100">Tope {{ customerPoints.max_percent }}% de la estadía</template>
                                             </small>
-                                        </div>
-                                        <small v-else-if="customerPoints.redemption" class="text-muted d-block">Necesita al menos {{ Math.max(1, customerPoints.minimum) }} puntos para canjear.</small>
+                                        </template>
+                                        <small v-else-if="customerPoints.redemption" class="text-muted ml-auto">Necesita al menos {{ Math.max(1, customerPoints.minimum) }} puntos para canjear.</small>
                                     </div>
                                 </div>
-
                                 <div>
                                     <div :class="{'has-danger': errors.lot_code}"
                                             class="form-group">
@@ -665,10 +641,8 @@
                                                 v-text="errors.lot_code[0]"></small>
                                     </div>
                                 </div>
+                    </div>
 
-                                </div>
-                            </div>
-                        </div>
 
                             <div class="row pt-3">
                                 <h4 class="col-12 my-0">
@@ -2771,6 +2745,16 @@ export default {
 </script>
 
 <style>
+.rent-sec-title { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 10px !important; }
+.rent-sec-title + .form-group, .rent-sec-title ~ .form-group { margin-bottom: 14px; }
+.rent-total-box { background: #111827; color: #fff; border-radius: 10px; padding: 8px 16px; min-height: 58px; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-end; text-align: right; }
+.rent-total-box > small { font-size: 11px; opacity: .8; }
+.rent-total-box > b { font-size: 26px; line-height: 1.1; }
+.rent-total-extra { font-size: 11.5px; color: #a7f3d0; }
+.rent-total-extra b { color: #fff; }
+.rent-points-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px !important; }
+.rent-momentary { margin-right: 0 !important; height: 40px; display: flex !important; align-items: center; }
 .rent-points-box {
     border: 1px dashed #e6a23c;
     background: #fdf6ec;
