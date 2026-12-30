@@ -476,6 +476,23 @@
                                 </div>
                             </div>
                         </div>
+                        <!-- Elegir qué cargos van en este comprobante (Junior 30/12: una empresa
+                             quería la factura solo con la habitación, sin el agua). Lo que se
+                             desmarca queda pendiente para otro comprobante. -->
+                        <div class="col-12" v-if="invoiceChoiceRows.length > 1">
+                            <div class="checkout-invoice-pick">
+                                <b>¿Qué va en este comprobante?</b>
+                                <div class="d-flex flex-wrap mt-1" style="gap: 6px 18px">
+                                    <el-checkbox
+                                        v-for="row in invoiceChoiceRows"
+                                        :key="row.key"
+                                        :value="!isRowExcluded(row.it)"
+                                        @change="toggleRowExcluded(row.it, $event)"
+                                    >{{ row.label }} <span class="text-muted">S/ {{ row.total.toFixed(2) }}</span></el-checkbox>
+                                </div>
+                                <small v-if="excludedRentItemIds.length" class="text-muted d-block mt-1">Lo que no marques queda pendiente: después de emitir puedes sacarle su boleta o nota de venta aparte.</small>
+                            </div>
+                        </div>
                         <div class="col-12">
                             <div class="form-group mb-2">
                                 <label class="control-label">
@@ -1644,7 +1661,23 @@ export default {
         },
         canGenerateInvoice() {
             if (!this.document || !Array.isArray(this.document.items)) return false;
-            return this.document.items.some(it => !it._invoiced);
+            return this.document.items.some(it => !it._invoiced && !this.isRowExcluded(it));
+        },
+        invoiceChoiceRows() {
+            const items = (this.document && Array.isArray(this.document.items)) ? this.document.items : [];
+            return items
+                .filter(it => it && !it._invoiced)
+                .map((it, i) => {
+                    const ids = (Array.isArray(it._rent_item_ids) ? it._rent_item_ids : [it._rent_item_id]).filter(Boolean);
+                    const desc = (it.item && (it.item.description || it.item.name)) || it.description || 'Cargo';
+                    const qty = parseFloat(it.quantity) || 0;
+                    return {
+                        key: ids.join('-') || ('r' + i),
+                        it,
+                        label: it._source_type === 'HAB' ? 'Habitación' : (qty > 1 ? `${desc} x ${qty}` : desc),
+                        total: parseFloat(it.total) || 0,
+                    };
+                });
         },
         invoicesHistoryCount() {
             return Array.isArray(this.invoicesHistory) ? this.invoicesHistory.length : 0;
@@ -1822,6 +1855,7 @@ export default {
             documentCustomerId: null,
             // Monto acordado con la empresa (Junior 29/12): la habitación sale en la factura por ese monto
             useAgreedAmount: true,
+            excludedRentItemIds: [],
             agreedAmountMode: 'night',
             documentCustomers: [],
             loadingDocumentCustomers: false,
@@ -2946,10 +2980,12 @@ export default {
             await this.onUpdateItemsWithExtras();
 
             const allItems = this.document.items || [];
-            const pendingItems = allItems.filter(it => !it._invoiced);
+            const pendingItems = allItems.filter(it => !it._invoiced && !this.isRowExcluded(it));
 
             if (pendingItems.length === 0) {
-                this.$message.warning("No hay items pendientes por facturar.");
+                this.$message.warning(allItems.some(it => !it._invoiced)
+                    ? "Marca al menos un cargo para el comprobante."
+                    : "No hay items pendientes por facturar.");
                 return null;
             }
 
@@ -3100,6 +3136,22 @@ export default {
             }
             return url;
         },
+        rowRentIds(it) {
+            return (Array.isArray(it._rent_item_ids) ? it._rent_item_ids : [it._rent_item_id]).filter(Boolean);
+        },
+        isRowExcluded(it) {
+            if (!it || !this.excludedRentItemIds.length) return false;
+            const ids = this.rowRentIds(it);
+            return ids.length > 0 && ids.every(id => this.excludedRentItemIds.includes(id));
+        },
+        toggleRowExcluded(it, checked) {
+            const ids = this.rowRentIds(it);
+            if (checked) {
+                this.excludedRentItemIds = this.excludedRentItemIds.filter(id => !ids.includes(id));
+            } else {
+                this.excludedRentItemIds = _.uniq(this.excludedRentItemIds.concat(ids));
+            }
+        },
         async onGenerateInvoice() {
             const docNames = { '01': 'una FACTURA', '03': 'una BOLETA', '80': 'una NOTA DE VENTA' };
             const docName = docNames[this.document && this.document.document_type_id] || 'el comprobante';
@@ -3190,6 +3242,7 @@ export default {
                 }
 
                 pendingItems.forEach(it => { this.$set(it, '_invoiced', true); });
+                this.excludedRentItemIds = [];
 
                 await this.refreshRentItemsFromServer();
                 await this.loadInvoicesHistory();
@@ -5667,4 +5720,5 @@ td{
     margin-bottom: 20px;
     font-size: 16px;
 }
+.checkout-invoice-pick { background:#f1f8ff; border:1px solid #b6d4fe; border-radius:6px; padding:8px 12px; margin-bottom:8px; }
 </style>
