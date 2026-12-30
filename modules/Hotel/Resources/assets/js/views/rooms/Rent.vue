@@ -304,7 +304,7 @@
                                     <small v-if="form.company_invoice.enabled" class="text-muted ms-2">Queda anotada en la estadía y al dar salida la empresa sale como cliente del comprobante.</small>
                                 </div>
                                 <div v-if="form.company_invoice.enabled" class="col-12 mb-2">
-                                    <div class="row" style="background:#f6f8fb;border:1px solid #e3e8ef;border-radius:6px;padding:8px 4px 0;margin:0">
+                                    <div class="row rent-company-box">
                                         <div class="col-12 col-md-4 form-group mb-2">
                                             <label class="control-label m-0">RUC</label>
                                             <el-input v-model="form.company_invoice.ruc" maxlength="11" placeholder="20xxxxxxxxx" @keyup.enter.native="searchCompanyRuc">
@@ -543,7 +543,7 @@
                                 </div>
 
                         <h4 class="col-12 my-0 rent-sec-title">
-                                        <svg  xmlns="http://www.w3.org/2000/svg"  width="20"  height="20"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-coins"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg> Tarifa</h4>
+                                        <svg  xmlns="http://www.w3.org/2000/svg"  width="20"  height="20"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-coins"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg> Tarifa final</h4>
                                     <div
                                     class="col-6 col-md-3 form-group"
                                     :class="{ 'has-danger': errors.rate_price }"
@@ -2755,6 +2755,9 @@ export default {
 .rent-total-extra b { color: #fff; }
 .rent-points-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px !important; }
 .rent-momentary { margin-right: 0 !important; height: 40px; display: flex !important; align-items: center; }
+.rent-company-box { background: #fdf6e3; border: 1px solid #f0dca8; border-radius: 8px; padding: 10px 6px 2px; margin: 0; }
+.rent-company-box .el-input__inner, .rent-company-box .el-input-group__append { background: #fff !important; }
+.rent-company-box .control-label { color: #8a6d1f; font-weight: 600; }
 .rent-points-box {
     border: 1px dashed #e6a23c;
     background: #fdf6ec;
