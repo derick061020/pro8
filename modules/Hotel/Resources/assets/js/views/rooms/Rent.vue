@@ -14,42 +14,26 @@
             <div class="card-body invoice p-3">
                 <template v-if="canMakePayment">
                     <div class="row rent-layout">
-                    <div class="col-12 col-xl-8">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-12 col-md-6">
-                                    <div class="row">
-                                        <div class="col-12 h1 mt-0">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-door-exit" style="transform: translateY(-4px);"><g transform="scale(-1 1) translate(-24 0)"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path> <path d="M13 12v.01"></path> <path d="M3 21h18"></path> <path d="M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5"></path> <path d="M21 7h-7m3 -3l-3 3l3 3"></path></g></svg> Entrada
-                                        </div>
-                                        <div class="col-4">
-                                            <span class="text-muted"><svg  xmlns="http://www.w3.org/2000/svg"  width="16"  height="16"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-door"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 12v.01" /><path d="M3 21h18" /><path d="M6 21v-16a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v16" /></svg> Nombre</span>
-                                            <h4 class="mt-0"><b>
-                                                {{ room.name }}</b></h4>
-                                        </div>
-                                        <div class="col-4">
-                                            <span class="text-muted"><svg  xmlns="http://www.w3.org/2000/svg"  width="16"  height="16"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-category-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 4h6v6h-6z" /><path d="M4 14h6v6h-6z" /><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M7 7m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /></svg> Categoria</span>
-                                            <h4 class="mt-0"><b>
-                                                {{ (room.category || {}).description || '' }}</b></h4>
-                                        </div>
-                                        <div class="col-4">
-                                            <span class="text-muted"><svg  xmlns="http://www.w3.org/2000/svg"  width="16"  height="16"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-checkbox"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 11l3 3l8 -8" /><path d="M20 12v6a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h9" /></svg> Estado</span>
-                                            <h4 class="mt-0">
-                                                <b
-                                                    :class="onGetStatus(room.status)"
-                                                >
-                                                {{ room.status }}</b>
-                                            </h4>
-                                        </div>
-                                        <div class="col-12">
-                                            <p>{{ room.description }}</p>
-                                        </div>
-                                    </div>
+                    <!-- Encabezado: habitación y tarifas lado a lado (diseño de Junior 30/12) -->
+                    <div class="col-12 col-lg-6">
+                        <div class="card rent-head-card">
+                            <div class="card-body p-4">
+                                <h4 class="my-0 rent-sec-title">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="scale(-1 1) translate(-24 0)"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M13 12v.01"></path><path d="M3 21h18"></path><path d="M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5"></path><path d="M21 7h-7m3 -3l-3 3l3 3"></path></g></svg>
+                                    Entrada · Datos de habitación
+                                </h4>
+                                <div class="row rent-room-info">
+                                    <div class="col-4"><small>Número</small><b>{{ room.name }}</b></div>
+                                    <div class="col-4"><small>Categoría</small><b>{{ (room.category || {}).description || '' }}</b></div>
+                                    <div class="col-4"><small>Estado</small><b :class="onGetStatus(room.status)">{{ room.status }}</b></div>
+                                    <div class="col-12 mt-2" v-if="room.description"><small class="text-muted">{{ room.description }}</small></div>
                                 </div>
-
-                                <div class="col-12 col-md-6">
-                                    <div class="card-body bg-accent-color p-3 h-100">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <div class="card rent-head-card">
+                            <div class="card-body p-4">
                                     <p class="m-0">
                                     <svg  xmlns="http://www.w3.org/2000/svg"  width="20"  height="20"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-coins"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg> <b class="text-xs"> Tarifas disponibles</b> <span class="text-muted">(Seleccione una tarifa para esta habitación)</span>
                                 </p>
@@ -111,20 +95,24 @@
                                             </template>
                                         </h3>
                                     </div>
-                                    </div>
-                                </div>
-
                             </div>
                         </div>
                     </div>
 
+                    <div class="col-12 col-xl-8">
                     <div class="card">
-                        <h4 class="px-3 mt-3 mb-2 rent-sec-title">
-                            <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-user-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h3.5" /><path d="M18.42 15.61a2.1 2.1 0 0 1 2.97 2.97l-3.39 3.42h-3v-3l3.42 -3.39z" /></svg> Datos del cliente y huéspedes</h4>
-                            <div class="card-body py-0">
+                        <div class="card-body p-4">
+                            <div class="rent-sec-head">
+                                <h4 class="my-0 rent-sec-title"><svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-user-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h3.5" /><path d="M18.42 15.61a2.1 2.1 0 0 1 2.97 2.97l-3.39 3.42h-3v-3l3.42 -3.39z" /></svg> Datos del cliente y huéspedes</h4>
+                                <el-button size="small" plain type="success" class="rent-family-btn" @click.prevent="clickAddPerson">
+                                    <i class="el-icon-plus"></i> Registrar Familiares
+                                    <span v-show="form.customer_id" class="rent-family-badge">{{ form.quantity_persons }}</span>
+                                </el-button>
+                            </div>
+                                <small class="form-control-feedback d-block" v-if="errors.quantity_persons" v-text="errors.quantity_persons[0]"></small>
                             <div class="row">
                                 <div
-                                    class="form-group col-12 col-md-5 position-relative"
+                                    class="form-group col-12 col-md-6 position-relative"
                                     :class="{ 'has-danger': errors.customer_id }"
                                 >
                                     <label class="control-label font-weight-bold text-info">
@@ -216,37 +204,13 @@
                                         v-text="errors['customer.address'][0]"
                                     ></small>
                                 </div>
-                                <!-- Celular del titular: lo usan los avisos por WhatsApp (hora de salida, recordatorio, comprobante) -->
-                                <div class="form-group col-12 col-md-2">
+                                <div class="form-group col-12 col-md-3">
                                     <label class="control-label">Celular (WhatsApp)</label>
                                     <el-input v-model="form.customer.telephone" placeholder="999 111 222" maxlength="20"
                                               @input="$set(form.customer, 'telephone', $event)"></el-input>
                                 </div>
-                                
-                                    <div
-                                    class="form-group col-12 col-md-2 pt-3"
-                                    :class="{ 'has-danger': errors.quantity_persons }"
-                                    >
-
-                                    <el-button
-                                        class="btn btn-success btn-block position-relative"
-                                        @click.prevent="clickAddPerson">
-                                        <label
-                                            class="badge badge-secondary"
-                                            style="position: absolute; top: -13px; right: 0; transform: scale(1.5); padding: 4px !important; background-color: #7e7676;"
-                                            v-show="form.customer_id"
-                                        >
-                                            {{ form.quantity_persons }}</label>
-                                        Registrar<br>Familiares
-                                    </el-button>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.quantity_persons"
-                                        v-text="errors.quantity_persons[0]"
-                                    ></small>
-                                </div>
                                 <div
-                                    class="form-group col-12 col-md-6"
+                                    class="form-group col-12"
                                     v-if="form.customer && form.customer.observation"
                                 >
                                     <div class="alert alert-danger mb-2 py-2" style="font-size: 0.85em;">
@@ -257,7 +221,6 @@
                                         <p class="mb-0 mt-1">{{ form.customer.observation }}</p>
                                     </div>
                                 </div>
-
                             </div>
                             <div class="row d-none">
                                 <div
@@ -297,13 +260,88 @@
                                     ></small>
                                 </div>
                             </div>
-                            <!-- Factura a empresa: debajo de los datos del cliente (Junior 29/12) -->
+                            <!-- Factura a empresa al costado de "Motivo de viaje" (Junior 30/12) -->
                             <div class="row">
-                                <div class="col-12 form-group mb-2">
-                                    <el-checkbox v-model="form.company_invoice.enabled" border size="small">
+                                <div
+                                    class="form-group col-6 col-md-3"
+                                    :class="{ 'has-danger': errors.travel_reason }"
+                                >
+                                    <label class="control-label" for="travel_reason">Motivo de viaje</label>
+                                    <el-select
+                                        v-model="form.travel_reason"
+                                        placeholder="Seleccione motivo"
+                                        clearable
+                                    >
+                                        <el-option label="Visita" value="visita"></el-option>
+                                        <el-option label="Trabajo" value="trabajo"></el-option>
+                                        <el-option label="Estudio" value="estudio"></el-option>
+                                        <el-option label="Religión" value="religion"></el-option>
+                                        <el-option label="Salud" value="salud"></el-option>
+                                        <el-option label="Compras" value="compras"></el-option>
+                                        <el-option label="Otros" value="otros"></el-option>
+                                    </el-select>
+                                    <small
+                                        class="form-control-feedback"
+                                        v-if="errors.travel_reason"
+                                        v-text="errors.travel_reason[0]"
+                                    ></small>
+                                </div>
+                                <div class="form-group col-6 col-md-3 d-flex align-items-end">
+                                    <el-checkbox v-model="form.company_invoice.enabled" border class="w-100 rent-company-check">
                                         Factura a empresa (RUC)
                                     </el-checkbox>
-                                    <small v-if="form.company_invoice.enabled" class="text-muted ms-2">Queda anotada en la estadía y al dar salida la empresa sale como cliente del comprobante.</small>
+                                </div>
+                                <div
+                                    class="form-group col-6 col-md-3"
+                                    :class="{ 'has-danger': errors.license_plate }"
+                                >
+                                    <label class="control-label" for="license_plate">Matrícula del vehículo</label>
+                                    <el-input v-model="form.license_plate" placeholder="Ej: ABC-123"></el-input>
+                                    <small
+                                        class="form-control-feedback"
+                                        v-if="errors.license_plate"
+                                        v-text="errors.license_plate[0]"
+                                    ></small>
+                                </div>
+                                <div
+                                    class="form-group col-6 col-md-3"
+                                    :class="{ 'has-danger': errors.towels }"
+                                >
+                                    <label class="control-label" for="towels">Toallas</label>
+                                    <el-input v-model="form.towels" type="number" min="1"></el-input>
+                                    <small
+                                        class="form-control-feedback"
+                                        v-if="errors.towels"
+                                        v-text="errors.towels[0]"
+                                    ></small>
+                                </div>
+                                <div
+                                    v-if="isReservationContext"
+                                    class="form-group col-6 col-md-3"
+                                    :class="{ 'has-danger': errors.reservation_origin }"
+                                >
+                                    <label class="control-label" for="reservation_origin">Origen de la reserva</label>
+                                    <el-select
+                                        v-model="form.reservation_origin"
+                                        placeholder="¿Por qué medio se reservó?"
+                                        clearable
+                                        style="width: 100%"
+                                    >
+                                        <el-option label="WhatsApp" value="whatsapp"></el-option>
+                                        <el-option label="Correo" value="correo"></el-option>
+                                        <el-option label="Celular" value="celular"></el-option>
+                                        <el-option label="Presencial" value="presencial"></el-option>
+                                    </el-select>
+                                    <small
+                                        class="form-control-feedback"
+                                        v-if="errors.reservation_origin"
+                                        v-text="errors.reservation_origin[0]"
+                                    ></small>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12 mb-1" v-if="form.company_invoice.enabled">
+                                    <small class="text-muted">Queda anotada en la estadía y al dar salida la empresa sale como cliente del comprobante.</small>
                                 </div>
                                 <div v-if="form.company_invoice.enabled" class="col-12 mb-2">
                                     <div class="row rent-company-box">
@@ -332,95 +370,9 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="row">
-                                <div
-                                    class="form-group col-6 col-md-2"
-                                    :class="{ 'has-danger': errors.towels }"
-                                >
-                                    <label class="control-label" for="towels">Toallas</label>
-                                    <el-input v-model="form.towels" type="number" min="1"></el-input>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.towels"
-                                        v-text="errors.towels[0]"
-                                    ></small>
-                                </div>
-                                <div
-                                    class="form-group col-6 col-md-3"
-                                    :class="{ 'has-danger': errors.license_plate }"
-                                >
-                                    <label class="control-label" for="license_plate">Matrícula del vehículo</label>
-                                    <el-input v-model="form.license_plate" placeholder="Ej: ABC-123"></el-input>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.license_plate"
-                                        v-text="errors.license_plate[0]"
-                                    ></small>
-                                </div>
-                                <div
-                                    class="form-group col-6 col-md-3"
-                                    :class="{ 'has-danger': errors.travel_reason }"
-                                >
-                                    <label class="control-label" for="travel_reason">Motivo de viaje</label>
-                                    <el-select
-                                        v-model="form.travel_reason"
-                                        placeholder="Seleccione motivo"
-                                        clearable
-                                    >
-                                        <el-option label="Visita" value="visita"></el-option>
-                                        <el-option label="Trabajo" value="trabajo"></el-option>
-                                        <el-option label="Estudio" value="estudio"></el-option>
-                                        <el-option label="Religión" value="religion"></el-option>
-                                        <el-option label="Salud" value="salud"></el-option>
-                                        <el-option label="Compras" value="compras"></el-option>
-                                        <el-option label="Otros" value="otros"></el-option>
-                                    </el-select>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.travel_reason"
-                                        v-text="errors.travel_reason[0]"
-                                    ></small>
-                                </div>
-                                <div
-                                    v-if="isReservationContext"
-                                    class="form-group col-6 col-md-4"
-                                    :class="{ 'has-danger': errors.reservation_origin }"
-                                >
-                                    <label class="control-label" for="reservation_origin">Origen de la reserva</label>
-                                    <el-select
-                                        v-model="form.reservation_origin"
-                                        placeholder="¿Por qué medio se reservó?"
-                                        clearable
-                                        style="width: 100%"
-                                    >
-                                        <el-option label="WhatsApp" value="whatsapp"></el-option>
-                                        <el-option label="Correo" value="correo"></el-option>
-                                        <el-option label="Celular" value="celular"></el-option>
-                                        <el-option label="Presencial" value="presencial"></el-option>
-                                    </el-select>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.reservation_origin"
-                                        v-text="errors.reservation_origin[0]"
-                                    ></small>
-                                </div>
-                            </div>
-                            <!-- <div class="row">
-                                <div
-                                    class="form-group col-12 col-md-2"
-                                    :class="{ 'has-danger': errors.towels }"
-                                >
-                                    <label class="control-label" for="notes">Toallas</label>
-                                    <el-input v-model="form.towels" type="number"></el-input>
-                                    <small
-                                        class="form-control-feedback"
-                                        v-if="errors.towels"
-                                        v-text="errors.towels[0]"
-                                    ></small>
-                                </div>
-                            </div> -->
                         </div>
                     </div>
+
 
                     <div class="card my-0" v-if="Number(rate_unit_value) > 0">
                         <div class="card-body p-4">
@@ -764,22 +716,23 @@
                                     </div>
                                 </div>
                                 <div class="col-12 form-group mb-2" v-if="showPointsPanel">
-                                    <div class="rent-points-box rent-points-strip">
-                                        <span>
-                                            <i class="el-icon-star-on"></i>
-                                            El cliente tiene <b>{{ fmtPoints(customerPoints.balance) }} puntos</b>
-                                            <span class="text-muted">(valen S/ {{ (customerPoints.balance * customerPoints.point_value).toFixed(2) }})</span>
-                                        </span>
+                                    <div class="rent-points-card">
+                                        <div class="rent-points-top">
+                                            <span><i class="el-icon-star-on"></i> <b>{{ fmtPoints(customerPoints.balance) }} puntos</b></span>
+                                            <span class="text-muted">valen S/ {{ (customerPoints.balance * customerPoints.point_value).toFixed(2) }}</span>
+                                        </div>
                                         <template v-if="customerPoints.redemption && maxRedeemPoints >= Math.max(1, customerPoints.minimum)">
-                                            <span class="small">Canjear</span>
-                                            <el-input-number v-model="pointsRedeem" size="small" :min="0" :max="maxRedeemPoints" :step="1" :precision="0" controls-position="right" style="width: 120px"></el-input-number>
-                                            <span class="small">= <b>S/ {{ pointsDiscount.toFixed(2) }}</b> de descuento</span>
-                                            <small class="text-muted ml-auto" title='Se descuenta del precio de la habitación y sale como "Descuento por puntos" en la boleta o factura.'>
+                                            <div class="rent-points-row">
+                                                <span>Canjear</span>
+                                                <el-input-number v-model="pointsRedeem" size="small" :min="0" :max="maxRedeemPoints" :step="1" :precision="0" controls-position="right" style="width: 110px"></el-input-number>
+                                                <span class="ml-auto">Descuento <b>S/ {{ pointsDiscount.toFixed(2) }}</b></span>
+                                            </div>
+                                            <small class="text-muted d-block" title='Se descuenta del precio de la habitación y sale como "Descuento por puntos" en la boleta o factura.'>
                                                 <template v-if="customerPoints.minimum > 1">Mínimo {{ customerPoints.minimum }} puntos. </template>
-                                                <template v-if="customerPoints.max_percent > 0 && customerPoints.max_percent < 100">Tope {{ customerPoints.max_percent }}% de la estadía</template>
+                                                <template v-if="customerPoints.max_percent > 0 && customerPoints.max_percent < 100">Tope {{ customerPoints.max_percent }}% de la estadía.</template>
                                             </small>
                                         </template>
-                                        <small v-else-if="customerPoints.redemption" class="text-muted ml-auto">Necesita al menos {{ Math.max(1, customerPoints.minimum) }} puntos para canjear.</small>
+                                        <small v-else-if="customerPoints.redemption" class="text-muted d-block">Necesita al menos {{ Math.max(1, customerPoints.minimum) }} puntos para canjear.</small>
                                     </div>
                                 </div>
                                 <div>
@@ -2740,6 +2693,16 @@ export default {
 </script>
 
 <style>
+.rent-head-card { height: calc(100% - 20px); }
+.rent-room-info small { display: block; font-size: 11px; color: #6b7280; }
+.rent-room-info b { font-size: 16px; }
+.rent-family-btn { position: relative; }
+.rent-family-badge { display: inline-block; min-width: 20px; margin-left: 6px; padding: 1px 6px; border-radius: 10px; background: #16a34a; color: #fff; font-size: 11px; }
+.rent-company-check { margin-right: 0 !important; height: 40px; display: flex !important; align-items: center; }
+.rent-points-card { border: 1px solid #f5d48a; background: #fffaeb; border-radius: 10px; padding: 10px 14px; font-size: 13px; }
+.rent-points-card .el-icon-star-on { color: #e6a23c; }
+.rent-points-top { display: flex; justify-content: space-between; align-items: center; }
+.rent-points-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
 .rent-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .rent-sec-head .rent-sec-title { margin-bottom: 0 !important; }
 .rent-sec-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
