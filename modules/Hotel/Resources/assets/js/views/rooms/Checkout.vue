@@ -3905,9 +3905,17 @@ export default {
                 return (parseInt(item.id, 10) || 0) >= (parseInt(latest.id, 10) || 0) ? item : latest;
             }, null);
 
-            this.extendForm.pricePerDay = (roomItem && roomItem.item)
+            let pricePerDay = (roomItem && roomItem.item)
                 ? parseFloat(roomItem.item.unit_price) || parseFloat(this.currentRent.rental_price) || 0
                 : parseFloat(this.currentRent.rental_price) || 0;
+            // El canje de puntos rebajó el cargo del ingreso: la extensión va a
+            // precio normal (solo se canjea una vez).
+            const pointsDiscount = parseFloat(this.currentRent.points_discount) || 0;
+            if (pointsDiscount > 0 && roomItem && habItems.length === 1 && roomItem.item) {
+                const qty = parseFloat(roomItem.item.quantity) || 1;
+                pricePerDay = _.round(pricePerDay + pointsDiscount / qty, 2);
+            }
+            this.extendForm.pricePerDay = pricePerDay;
             
             // Inicializar campos de pago
             this.extendForm.includePayment = false;

@@ -376,11 +376,23 @@ export default {
         return (parseInt(it.id, 10) || 0) >= (parseInt(latest.id, 10) || 0) ? it : latest;
       }, null);
     },
+    // El canje de puntos rebaja el precio del cargo del ingreso (40 → 35). La
+    // extensión no debe heredar ese descuento: solo se canjea una vez.
+    withoutPointsDiscount(item, price) {
+      const rent = (this.room && this.room.rent) || {};
+      const discount = parseFloat(rent.points_discount) || 0;
+      if (discount <= 0 || !item) return price;
+      const habs = (rent.items || []).filter(it => it && it.type === 'HAB');
+      const first = habs.reduce((a, it) => (!a || (parseInt(it.id, 10) || 0) < (parseInt(a.id, 10) || 0)) ? it : a, null);
+      if (!first || first.id !== item.id) return price;
+      const qty = parseFloat((item.item || {}).quantity) || parseFloat(item.quantity) || 1;
+      return _.round(price + discount / qty, 2);
+    },
     getCurrentRoomPrice() {
       const mainItem = this.getCurrentRoomItem();
       if (mainItem && mainItem.item) {
         const price = parseFloat(mainItem.item.unit_price) || parseFloat(mainItem.item.unit_value) || 0;
-        if (price > 0) return price;
+        if (price > 0) return this.withoutPointsDiscount(mainItem, price);
       }
 
       // Fallbacks: la tarifa vigente guardada en el alquiler.
