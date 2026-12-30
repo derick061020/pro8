@@ -16,15 +16,23 @@
                         </el-button>
                         <thead>
                             <tr width="100%">
-                                <th width="17%">Tipo de documento</th>
+                                <th width="13%">Adulto / Niño</th>
+                                <th width="15%">Tipo de documento</th>
                                 <th>N° documento</th>
                                 <th>Apellidos y nombres</th>
-                                <th width="15%">Tipo</th>
                                 <th width="15%"><a href="#" @click.prevent="clickAddPerson" class="text-center font-weight-bold text-info">[+ Agregar]</a></th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-for="(row, index) in persons" :key="index" width="100%" >
+                                <td>
+                                    <div class="form-group mb-2 me-2" >
+                                        <el-select v-model="row.type" placeholder="Seleccionar tipo">
+                                            <el-option label="Adulto" value="adult"></el-option>
+                                            <el-option label="Niño" value="child"></el-option>
+                                        </el-select>
+                                    </div>
+                                </td>
                                 <td>
                                     <div class="form-group mb-2 me-2">
                                         <el-select v-model="row.identity_document_type_id" placeholder="Tipo">
@@ -34,20 +42,12 @@
                                 </td>
                                 <td>
                                     <div class="form-group mb-2 me-2"  >
-                                        <el-input @change="searchPerson(row,index)" @blur="duplicateDocument(row.number, index)" v-model="row.number" placeholder="Número de documento"></el-input>
+                                        <el-input @change="searchPerson(row,index)" @blur="duplicateDocument(row.number, index)" v-model="row.number" :placeholder="row.type === 'child' ? 'Opcional para niños' : 'Número de documento'"></el-input>
                                     </div>
                                 </td>
                                 <td>
                                     <div class="form-group mb-2 me-2" >
                                         <el-input v-model="row.name" placeholder="Nombre completo"></el-input>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="form-group mb-2 me-2" >
-                                        <el-select v-model="row.type" placeholder="Seleccionar tipo">
-                                            <el-option label="Adulto" value="adult"></el-option>
-                                            <el-option label="Niño" value="child"></el-option>
-                                        </el-select>
                                     </div>
                                 </td>
                                 <td class="series-table-actions text-center">
@@ -149,14 +149,18 @@
 
                 let error = 0
 
-                await this.persons.forEach(element => {
-                    if(element.number == null){
-                        error++
-                    }
+                // El documento es obligatorio solo para adultos; a los niños basta con el nombre (Junior 30/12).
+                let noName = 0
+                this.persons.forEach(element => {
+                    const number = String(element.number || '').trim()
+                    if (element.type !== 'child' && number === '') error++
+                    if (String(element.name || '').trim() === '') noName++
                 });
 
                 if(error>0)
-                    return {success:false, message:'El campo número es obligatorio'}
+                    return {success:false, message:'El número de documento es obligatorio para los adultos'}
+                if(noName>0)
+                    return {success:false, message:'Ingrese el nombre de cada persona'}
 
                 return {success:true}
 
