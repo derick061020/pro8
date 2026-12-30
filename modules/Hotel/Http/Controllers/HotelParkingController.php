@@ -98,6 +98,47 @@ class HotelParkingController extends Controller
             ->update(['hotel_rent_id' => null, 'license_plate' => null, 'vehicle' => null, 'assigned_at' => null, 'assigned_by' => null, 'updated_at' => now()]);
     }
 
+    /**
+     * Junior (30/12): si en el check-in se escribe la placa, se le asigna solo el primer
+     * espacio libre de la cochera (la de su sucursal o la compartida). Si ya tiene uno
+     * (p. ej. heredado de la reserva) o no hay libres, no hace nada. Devuelve el nombre.
+     */
+    public static function autoAssign(HotelRent $rent): ?string
+    {
+        try {
+            $plate = mb_strtoupper(trim((string) $rent->license_plate));
+            if ($plate === '' || $rent->is_reserve || !Schema::connection('tenant')->hasTable('hotel_parking_spots')) {
+                return null;
+            }
+            $db = DB::connection('tenant');
+            if ($db->table('hotel_parking_spots')->where('hotel_rent_id', $rent->id)->exists()) {
+                return null;
+            }
+            self::releaseFinished();
+            $establishmentId = (int) ($rent->establishment_id ?: optional($rent->room)->establishment_id ?: optional(auth()->user())->establishment_id);
+            $shared = self::usesShared($establishmentId);
+            $query = $db->table('hotel_parking_spots')->where('active', true)->whereNull('hotel_rent_id');
+            $query = $shared ? $query->whereNull('establishment_id') : $query->where('establishment_id', $establishmentId);
+            $spot = $query->orderBy('position')->orderBy('id')->first();
+            if (!$spot) {
+                return null;
+            }
+            $updated = $db->table('hotel_parking_spots')->where('id', $spot->id)->whereNull('hotel_rent_id')->update([
+                'hotel_rent_id' => $rent->id,
+                'license_plate' => $plate,
+                'assigned_at'   => now(),
+                'assigned_by'   => auth()->id(),
+                'updated_at'    => now(),
+            ]);
+
+            return $updated ? $spot->name : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     public function data(Request $request)
     {
         if (!$this->hasTable()) {

@@ -486,6 +486,32 @@
                                 </div>
                     </div>
 
+                    <!-- Productos al ingresar (Junior 30/12): se cargan a la habitación y suman al total -->
+                    <div class="row" v-if="!isEditMode && (!isReservationContext || form.is_checkin_from_reservation)">
+                        <div class="col-12 rent-sec-head mt-2">
+                            <h4 class="my-0 rent-sec-title"><i class="el-icon-shopping-cart-2"></i> Productos <small class="text-muted font-weight-normal">(opcional)</small></h4>
+                            <el-button size="small" type="primary" plain icon="el-icon-plus" @click="openCheckinProducts">Agregar producto</el-button>
+                        </div>
+                        <div class="col-12 mb-2" v-if="checkinProducts.length">
+                            <table class="table table-sm rent-products-table mb-1">
+                                <thead><tr><th>Producto</th><th class="text-center" width="90">Cant.</th><th class="text-right" width="110">P. unit.</th><th class="text-right" width="110">Total</th><th width="40"></th></tr></thead>
+                                <tbody>
+                                    <tr v-for="(p, i) in checkinProducts" :key="i">
+                                        <td>{{ (p.item && (p.item.description || p.item.name)) || p.name_product_pdf || 'Producto' }}</td>
+                                        <td class="text-center">{{ Number(p.quantity) }}</td>
+                                        <td class="text-right">S/ {{ Number(p.unit_price).toFixed(2) }}</td>
+                                        <td class="text-right"><b>S/ {{ Number(p.total).toFixed(2) }}</b></td>
+                                        <td class="text-center"><el-button type="danger" icon="el-icon-delete" size="mini" circle @click="checkinProducts.splice(i, 1)"></el-button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <small class="text-muted">Se cobran con el mismo estado y método de pago de la habitación (Opciones de pago).</small>
+                        </div>
+                        <div class="col-12 mb-2" v-else>
+                            <small class="text-muted">Gaseosas, agua, snacks… se cargan a la habitación desde el ingreso y suman al total a pagar.</small>
+                        </div>
+                    </div>
+
                             <div class="row pt-3">
                                 <h4 class="col-12 my-0">
                                     <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-cash-register"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M21 15h-2.5c-.398 0 -.779 .158 -1.061 .439c-.281 .281 -.439 .663 -.439 1.061c0 .398 .158 .779 .439 1.061c.281 .281 .663 .439 1.061 .439h1c.398 0 .779 .158 1.061 .439c.281 .281 .439 .663 .439 1.061c0 .398 -.158 .779 -.439 1.061c-.281 .281 -.663 .439 -1.061 .439h-2.5" /><path d="M19 21v1m0 -8v1" /><path d="M13 21h-7c-.53 0 -1.039 -.211 -1.414 -.586c-.375 -.375 -.586 -.884 -.586 -1.414v-10c0 -.53 .211 -1.039 .586 -1.414c.375 -.375 .884 -.586 1.414 -.586h2m12 3.12v-1.12c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-2" /><path d="M16 10v-6c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-4c-.53 0 -1.039 .211 -1.414 .586c-.375 .375 -.586 .884 -.586 1.414v6m8 0h-8m8 0h1m-9 0h-1" /><path d="M8 14v.01" /><path d="M8 17v.01" /><path d="M12 13.99v.01" /><path d="M12 17v.01" /></svg> Opciones de pago</h4>
@@ -712,7 +738,10 @@
                                 <div class="col-12 form-group">
                                     <div class="rent-total-box">
                                         <small>Total a pagar</small>
-                                        <b>S/ {{ liveTotal.toFixed(2) }}</b>
+                                        <b>S/ {{ (liveTotal + checkinProductsTotal).toFixed(2) }}</b>
+                                        <div v-if="checkinProductsTotal > 0" class="rent-total-extra">
+                                            Habitación S/ {{ liveTotal.toFixed(2) }} · Productos S/ {{ checkinProductsTotal.toFixed(2) }}
+                                        </div>
                                         <div v-if="advancePaidFromReservation > 0" class="rent-total-extra">
                                             Adelanto de la reserva: - S/ {{ advancePaidFromReservation.toFixed(2) }} · <b>Saldo a cobrar: S/ {{ saldoPendiente.toFixed(2) }}</b>
                                         </div>
@@ -819,6 +848,20 @@
                 </template>
             </div>
         </div>
+        <tenant-documents-items-list
+            v-if="productsDialogReady"
+            :configuration="configuration"
+            :editNameProduct="configuration.edit_name_product"
+            :exchange-rate-sale="0"
+            :isEditItemNote="false"
+            :recordItem="null"
+            :showDialog.sync="showDialogAddProduct"
+            typeUser="admin"
+            :percentageIgv="percentage_igv"
+            currency-type-id-active="PEN"
+            operation-type-id="0101"
+            @add="onAddCheckinProduct"
+        ></tenant-documents-items-list>
         <person-form
             :showDialog.sync="showDialogNewPerson"
             type="customers"
@@ -963,6 +1006,9 @@ export default {
             submitted: false,
             submittedMessage: '',
             showDialogNewPerson: false,
+            showDialogAddProduct: false,
+            productsDialogReady: false,
+            checkinProducts: [],
             editPerson: false,
             showDialogPersons: false,
             search_item_by_barcode: false,
@@ -1075,6 +1121,9 @@ export default {
         // "Falta pagar" se actualizan solos al cambiar las noches, sin depender
         // de que algún handler recuerde recalcular form.total_to_pay (que era lo
         // que dejaba el monto pegado en, p. ej., 2 noches = 80 en el adelanto).
+        checkinProductsTotal() {
+            return _.round(this.checkinProducts.reduce((a, p) => a + (parseFloat(p.total) || 0), 0), 2);
+        },
         liveTotal()
         {
             const rentalPrice = parseFloat(this.form.rental_price);
@@ -1841,6 +1890,46 @@ export default {
                 this.loading = false;
             }
         },
+        openCheckinProducts() {
+            this.productsDialogReady = true;
+            this.$nextTick(() => { this.showDialogAddProduct = true; });
+        },
+        // Mismo armado que AddProductToRoom.vue (onAddItem) para que el checkout los trate igual.
+        onAddCheckinProduct(product) {
+            const fields = ['affectation_igv_type_id', 'attributes', 'charges', 'discounts', 'item_id', 'name_product_pdf',
+                'percentage_igv', 'percentage_isc', 'percentage_other_taxes', 'price_type_id', 'quantity', 'system_isc_type_id',
+                'total', 'total_base_igv', 'total_base_isc', 'total_base_other_taxes', 'total_charge', 'total_discount',
+                'total_igv', 'total_isc', 'total_other_taxes', 'total_plastic_bag_taxes', 'total_taxes', 'total_value',
+                'unit_price', 'unit_value', 'warehouse_id', 'input_unit_price_value'];
+            const row = {id: null, payment_status: 'DEBT', item: product.item, is_registered: false, document: '', is_various_item: product.various_item};
+            fields.forEach(f => { row[f] = product[f]; });
+            const i = this.checkinProducts.findIndex(p => !p.is_various_item && !product.various_item && p.item_id === row.item_id);
+            if (i >= 0) this.checkinProducts.splice(i, 1, row); else this.checkinProducts.push(row);
+        },
+        // Se guardan con el endpoint de "Agregar productos" una vez creada la estadía.
+        async saveCheckinProducts(rentId) {
+            if (!this.checkinProducts.length || !rentId) return true;
+            const paid = this.isPaid;
+            const products = this.checkinProducts.map(p => ({
+                ...p,
+                payment_status: paid ? 'PAID' : 'DEBT',
+                rent_payment: {
+                    payment_method_type_id: paid ? this.form.rent_payment.payment_method_type_id : null,
+                    payment_destination_id: paid ? this.form.rent_payment.payment_destination_id : null,
+                    reference: paid ? (this.form.rent_payment.reference || null) : null,
+                    payment: paid ? p.total : 0,
+                },
+            }));
+            products.forEach(p => { if (p.item) p.item.payment_status = p.payment_status; });
+            try {
+                await this.$http.post(`/hotels/reception/${rentId}/rent/products/store`, {products});
+                return true;
+            } catch (e) {
+                const msg = (e.response && e.response.data && e.response.data.message) || e.message;
+                this.$message({type: 'error', duration: 10000, message: 'La habitación se registró, pero los productos no se guardaron (' + msg + '). Agréguelos desde Recepción → Productos.'});
+                return false;
+            }
+        },
         onSubmitAndEmit() {
             this.emitAfterSave = true;
             return this.onSubmit().finally(() => {
@@ -1945,6 +2034,8 @@ export default {
                     return; // No marcar submitted; permitir al usuario corregir.
                 }
 
+                const productsOk = this.form.is_reservation ? true : await this.saveCheckinProducts(response_reception.data.rent_id);
+
                 this.$message({
                     message: response_reception.data.message || 'Registro guardado correctamente.',
                     type: 'success',
@@ -1960,6 +2051,8 @@ export default {
                     setTimeout(() => {
                         if (!this.isPaid) window.location.href = '/hotels/reservations/calendar';
                     }, 500);
+                } else if (!productsOk) {
+                    this.submittedMessage = (this.submittedMessage ? this.submittedMessage + ' ' : '') + 'Los productos no se guardaron: agréguelos desde Recepción.';
                 } else if (this.emitAfterSave && response_reception.data.rent_id) {
                     // "Guardar y emitir comprobante": al checkout, sin dar salida
                     window.location.href = `/hotels/reception/${response_reception.data.rent_id}/rent/checkout?emit=1`;
@@ -2709,6 +2802,8 @@ export default {
 .rent-points-card .el-icon-star-on { color: #e6a23c; }
 .rent-points-top { display: flex; justify-content: space-between; align-items: center; }
 .rent-points-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.rent-products-table th { font-size: 12px; color: #6b7280; font-weight: 600; border-top: 0; }
+.rent-products-table td { vertical-align: middle; }
 .rent-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .rent-sec-head .rent-sec-title { margin-bottom: 0 !important; }
 .rent-sec-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

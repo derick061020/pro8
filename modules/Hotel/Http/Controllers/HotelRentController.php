@@ -559,6 +559,9 @@ class HotelRentController extends Controller
 			// Todo guardado (estadía, cargo, pagos): se confirma de una vez antes de avisar
 			DB::connection('tenant')->commit();
 
+			// Cochera automática si se escribió la placa (Junior 30/12)
+			$parkingName = \Modules\Hotel\Http\Controllers\HotelParkingController::autoAssign($rent);
+
 			// Aviso por WhatsApp de habitación ocupada (Configuración → Hotel)
 			if (!$rent->is_reserve) {
 				\Modules\Hotel\Services\HotelWhatsappNotifier::notifyOccupied($rent);
@@ -570,7 +573,8 @@ class HotelRentController extends Controller
 			if ($request->payment_status === 'PAID') {
 				return response()->json([
 					'success' => true,
-					'message' => 'Habitación rentada como pagada correctamente.',
+					'message' => 'Habitación rentada como pagada correctamente.' . ($parkingName ? ' Cochera asignada: ' . $parkingName . '.' : ''),
+					'parking' => $parkingName,
 					'redirect' => '/hotels/reception',
 					'rent_id' => $rent->id,
 					'points_warning' => $pointsWarning,
@@ -581,7 +585,8 @@ class HotelRentController extends Controller
 
 			return response()->json([
 				'success' => true,
-				'message' => 'Habitación rentada de forma correcta.',
+				'message' => 'Habitación rentada de forma correcta.' . ($parkingName ? ' Cochera asignada: ' . $parkingName . '.' : ''),
+				'parking' => $parkingName,
 				'rent_id' => $rent->id,
 				'points_warning' => $pointsWarning,
 			], 200);
