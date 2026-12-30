@@ -7,7 +7,7 @@
                 </a>
             </h2>
             <ol class="breadcrumbs">
-                <li class="active"><span>CHECK-IN (Asignar habitación)</span></li>
+                <li class="active"><span>CHECK-IN (Asignar habitación<template v-if="room && room.name"> {{ room.name }}</template>)</span></li>
             </ol>
         </div>
         <div class="card mb-0 tab-content-default row-new">
@@ -176,21 +176,7 @@
                                         v-if="errors.customer_id"
                                         v-text="errors.customer_id[0]"
                                     ></small>
-                                    <!-- Cliente frecuente (Junior 29/12) -->
-                                    <div v-if="customerHistory" class="rent-frequent" :class="customerHistory.visits > 0 ? 'is-frequent' : 'is-new'">
-                                        <template v-if="customerHistory.visits > 0">
-                                            <b><i class="el-icon-star-on"></i> {{ customerHistory.visits >= 3 ? 'Cliente frecuente' : 'Ya se hospedó antes' }}</b>
-                                            · {{ customerHistory.visits }} {{ customerHistory.visits === 1 ? 'visita' : 'visitas' }}
-                                            <span v-if="customerHistory.nights"> · {{ customerHistory.nights }} {{ customerHistory.nights === 1 ? 'noche' : 'noches' }}</span>
-                                            · gastó S/ {{ Number(customerHistory.spent).toFixed(2) }}
-                                            <span v-if="customerPoints && customerPoints.enabled"> · {{ fmtPoints(customerPoints.balance) }} puntos</span>
-                                            <br>
-                                            <small>Última vez: {{ customerHistory.last_visit }}<span v-if="customerHistory.last_room"> (hab. {{ customerHistory.last_room }})</span><span v-if="customerHistory.top_room && customerHistory.visits > 1"> · Su habitación habitual: {{ customerHistory.top_room }}</span></small>
-                                        </template>
-                                        <template v-else>
-                                            <i class="el-icon-user"></i> Cliente nuevo: primera vez que se hospeda.
-                                        </template>
-                                    </div>
+                                    
                                 </div>
                                 <div
                                     class="form-group col-12 col-md-3"
@@ -260,6 +246,25 @@
                                     ></small>
                                 </div>
                             </div>
+                            <div class="row" v-if="customerHistory">
+                                <div class="col-12 form-group">
+                                    <!-- Cliente frecuente (Junior 29/12) -->
+                                    <div class="rent-frequent mt-0" :class="customerHistory.visits > 0 ? 'is-frequent' : 'is-new'">
+                                        <template v-if="customerHistory.visits > 0">
+                                            <b><i class="el-icon-star-on"></i> {{ customerHistory.visits >= 3 ? 'Cliente frecuente' : 'Ya se hospedó antes' }}</b>
+                                            · {{ customerHistory.visits }} {{ customerHistory.visits === 1 ? 'visita' : 'visitas' }}
+                                            <span v-if="customerHistory.nights"> · {{ customerHistory.nights }} {{ customerHistory.nights === 1 ? 'noche' : 'noches' }}</span>
+                                            · gastó S/ {{ Number(customerHistory.spent).toFixed(2) }}
+                                            <span v-if="customerPoints && customerPoints.enabled"> · {{ fmtPoints(customerPoints.balance) }} puntos</span>
+                                            <br>
+                                            <small>Última vez: {{ customerHistory.last_visit }}<span v-if="customerHistory.last_room"> (hab. {{ customerHistory.last_room }})</span><span v-if="customerHistory.top_room && customerHistory.visits > 1"> · Su habitación habitual: {{ customerHistory.top_room }}</span></small>
+                                        </template>
+                                        <template v-else>
+                                            <i class="el-icon-user"></i> Cliente nuevo: primera vez que se hospeda.
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
                             <!-- Factura a empresa al costado de "Motivo de viaje" (Junior 30/12) -->
                             <div class="row">
                                 <div
@@ -286,7 +291,7 @@
                                         v-text="errors.travel_reason[0]"
                                     ></small>
                                 </div>
-                                <div class="form-group col-6 col-md-3 d-flex align-items-end">
+                                <div class="form-group col-6 col-md-3 d-flex">
                                     <el-checkbox v-model="form.company_invoice.enabled" border class="w-100 rent-company-check">
                                         Factura a empresa (RUC)
                                     </el-checkbox>
@@ -2698,7 +2703,7 @@ export default {
 .rent-room-info b { font-size: 16px; }
 .rent-family-btn { position: relative; }
 .rent-family-badge { display: inline-block; min-width: 20px; margin-left: 6px; padding: 1px 6px; border-radius: 10px; background: #16a34a; color: #fff; font-size: 11px; }
-.rent-company-check { margin-right: 0 !important; height: 40px; display: flex !important; align-items: center; }
+.rent-company-check { margin-right: 0 !important; height: auto !important; min-height: 48px; align-self: stretch; display: flex !important; align-items: center; border-radius: 8px !important; background: #fff; }
 .rent-points-card { border: 1px solid #f5d48a; background: #fffaeb; border-radius: 10px; padding: 10px 14px; font-size: 13px; }
 .rent-points-card .el-icon-star-on { color: #e6a23c; }
 .rent-points-top { display: flex; justify-content: space-between; align-items: center; }
