@@ -1,1 +1,135 @@
-import{n as o}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const v="",l={data(){const a=new Date;return{loading:!1,month:`${a.getFullYear()}-${String(a.getMonth()+1).padStart(2,"0")}`,monthText:"",range:null,isAdmin:!1,establishments:[],establishmentId:null,totalRooms:0,totals:{},days:[],rooms:[],categories:[]}},computed:{establishmentName(){const a=this.establishments.find(t=>t.id===this.establishmentId);return a?a.description:""}},mounted(){this.load()},methods:{params(){const a={month:this.month};return Array.isArray(this.range)&&this.range.length===2&&(a.date_start=this.range[0],a.date_end=this.range[1]),this.establishmentId&&(a.establishment_id=this.establishmentId),a},onMonth(){this.range=null,this.load()},async load(){this.loading=!0;try{const{data:a}=await this.$http.get("/hotels/occupancy-report/data",{params:this.params()});this.monthText=a.monthText,this.isAdmin=!!a.is_admin,this.establishments=a.establishments||[],this.establishmentId=a.establishment_id,this.totalRooms=a.total_rooms||0,this.totals=a.totals||{},this.days=a.days||[],this.rooms=a.rooms||[],this.categories=a.categories||[]}catch(a){this.$message.error(a.response&&a.response.data&&a.response.data.message||"No se pudo cargar el reporte")}finally{this.loading=!1}},download(a){const t=new URLSearchParams(Object.assign({format:a},this.params()));window.open(`/hotels/occupancy-report/export?${t.toString()}`,"_blank")},money(a){return Number(a||0).toFixed(2)},fmtPct(a){return`${Number(a||0).toFixed(1)}%`},barClass(a){return a>=70?"high":a>=40?"mid":"low"}}};var i=function(){var t=this,s=t._self._c;return s("div",{staticClass:"occ"},[s("div",{staticClass:"page-header pe-0"},[s("h2",[s("a",{attrs:{href:"/hotels/reception"}},[s("svg",{staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[s("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),s("path",{attrs:{d:"M3 3v18h18"}}),s("path",{attrs:{d:"M7 16v-4"}}),s("path",{attrs:{d:"M11 16v-8"}}),s("path",{attrs:{d:"M15 16v-6"}}),s("path",{attrs:{d:"M19 16v-10"}})])]),t._v(" Reporte de ocupaci\xF3n ")]),t._m(0)]),s("div",{staticClass:"occ-filters"},[s("div",{staticClass:"occ-filter-group"},[s("label",{staticClass:"occ-field"},[s("span",[t._v("Mes")]),s("el-date-picker",{staticStyle:{width:"160px"},attrs:{type:"month",size:"small",format:"MMMM yyyy","value-format":"yyyy-MM",clearable:!1,placeholder:"Mes"},on:{change:t.onMonth},model:{value:t.month,callback:function(e){t.month=e},expression:"month"}})],1),s("label",{staticClass:"occ-field"},[s("span",[t._v("o entre fechas")]),s("el-date-picker",{staticStyle:{width:"250px"},attrs:{type:"daterange",size:"small",format:"dd/MM/yyyy","value-format":"yyyy-MM-dd","range-separator":"\u2013","start-placeholder":"Desde","end-placeholder":"Hasta"},on:{change:t.load},model:{value:t.range,callback:function(e){t.range=e},expression:"range"}})],1),t.isAdmin&&t.establishments.length>1?s("label",{staticClass:"occ-field"},[s("span",[t._v("Sucursal")]),s("el-select",{staticStyle:{width:"220px"},attrs:{size:"small"},on:{change:t.load},model:{value:t.establishmentId,callback:function(e){t.establishmentId=e},expression:"establishmentId"}},t._l(t.establishments,function(e){return s("el-option",{key:e.id,attrs:{value:e.id,label:e.description}})}),1)],1):t.establishmentName?s("span",{staticClass:"occ-branch"},[t._v(t._s(t.establishmentName))]):t._e()]),s("div",{staticClass:"occ-filter-group"},[s("button",{staticClass:"occ-btn occ-btn-pdf",attrs:{disabled:t.loading},on:{click:function(e){return t.download("pdf")}}},[t._v("Exportar PDF")]),s("button",{staticClass:"occ-btn occ-btn-xls",attrs:{disabled:t.loading},on:{click:function(e){return t.download("xlsx")}}},[t._v("Exportar Excel")])])]),s("p",{staticClass:"occ-note"},[t._v(" Cuenta las estad\xEDas (no las reservas pendientes). Una habitaci\xF3n ocupa la noche de cada d\xEDa desde su ingreso hasta el d\xEDa anterior a su salida; los alquileres por horas cuentan una vez el d\xEDa de ingreso. El ingreso de habitaciones de cada estad\xEDa se reparte en partes iguales por noche, as\xED una estad\xEDa entre dos meses se divide entre ambos. Los adelantos no se suman. ")]),s("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading,expression:"loading"}]},[s("div",{staticClass:"occ-cards"},[s("div",{staticClass:"occ-card occ-card-main"},[s("span",{staticClass:"occ-card-label"},[t._v("% Ocupaci\xF3n del periodo")]),s("span",{staticClass:"occ-card-value"},[t._v(t._s(t.fmtPct(t.totals.percent)))]),s("span",{staticClass:"occ-card-sub"},[t._v(t._s(t.totals.nights||0)+" de "+t._s(t.totals.available||0)+" noches \xB7 "+t._s(t.totalRooms)+" hab.")])]),s("div",{staticClass:"occ-card"},[s("span",{staticClass:"occ-card-label"},[t._v("Noches vendidas")]),s("span",{staticClass:"occ-card-value"},[t._v(t._s(t.totals.nights||0))]),s("span",{staticClass:"occ-card-sub"},[t._v(t._s(t.totals.avg_rooms||0)+" hab. por d\xEDa \xB7 "+t._s(t.totals.stays||0)+" ingresos")])]),s("div",{staticClass:"occ-card"},[s("span",{staticClass:"occ-card-label"},[t._v("Tarifa promedio (ADR)")]),s("span",{staticClass:"occ-card-value"},[t._v("S/ "+t._s(t.money(t.totals.adr)))]),s("span",{staticClass:"occ-card-sub"},[t._v("Ingreso hab. / noches vendidas")])]),s("div",{staticClass:"occ-card"},[s("span",{staticClass:"occ-card-label"},[t._v("RevPAR")]),s("span",{staticClass:"occ-card-value"},[t._v("S/ "+t._s(t.money(t.totals.revpar)))]),s("span",{staticClass:"occ-card-sub"},[t._v("Ingreso hab. / noches disponibles")])]),s("div",{staticClass:"occ-card"},[s("span",{staticClass:"occ-card-label"},[t._v("Ingreso habitaciones")]),s("span",{staticClass:"occ-card-value"},[t._v("S/ "+t._s(t.money(t.totals.room_revenue)))]),s("span",{staticClass:"occ-card-sub"},[t._v("Mejor d\xEDa: "+t._s(t.totals.best||"-"))])]),s("div",{staticClass:"occ-card"},[s("span",{staticClass:"occ-card-label"},[t._v("Ingreso productos")]),s("span",{staticClass:"occ-card-value"},[t._v("S/ "+t._s(t.money(t.totals.product_revenue)))]),s("span",{staticClass:"occ-card-sub"},[t._v("Consumos cargados en el periodo")])])]),s("div",{staticClass:"card occ-block"},[s("div",{staticClass:"card-body"},[s("h5",{staticClass:"occ-title"},[t._v("Ocupaci\xF3n por d\xEDa \xB7 "+t._s(t.monthText))]),t.days.length?s("div",{staticClass:"occ-chart"},[t._m(1),s("div",{staticClass:"occ-chart-bars"},t._l(t.days,function(e){return s("div",{key:e.date,staticClass:"occ-bar-col",attrs:{title:`${e.weekday} ${e.label}: ${e.occupied} de ${t.totalRooms} hab. (${t.fmtPct(e.percent)}) \xB7 S/ ${t.money(e.revenue)}`}},[s("div",{staticClass:"occ-bar-track"},[s("div",{staticClass:"occ-bar",class:t.barClass(e.percent),style:{height:e.percent+"%"}})]),s("span",{staticClass:"occ-bar-label",class:{weekend:e.weekday==="S\xE1b"||e.weekday==="Dom"}},[t._v(t._s(e.day))])])}),0)]):t._e(),t._m(2)])]),s("div",{staticClass:"row"},[s("div",{staticClass:"col-lg-5 occ-block"},[s("div",{staticClass:"card"},[s("div",{staticClass:"card-body"},[s("h5",{staticClass:"occ-title"},[t._v("Por categor\xEDa")]),s("div",{staticClass:"table-responsive"},[s("table",{staticClass:"table table-sm table-bordered occ-table mb-0"},[t._m(3),s("tbody",[t._l(t.categories,function(e){return s("tr",{key:e.category},[s("td",[t._v(t._s(e.category))]),s("td",{staticClass:"text-center"},[t._v(t._s(e.rooms))]),s("td",{staticClass:"text-center"},[t._v(t._s(e.nights))]),s("td",{staticClass:"text-center"},[t._v(t._s(t.fmtPct(e.percent)))]),s("td",{staticClass:"text-end"},[t._v(t._s(t.money(e.revenue)))]),s("td",{staticClass:"text-end"},[t._v(t._s(t.money(e.adr)))]),s("td",{staticClass:"text-end"},[t._v(t._s(t.money(e.revpar)))])])}),t.categories.length?t._e():s("tr",[s("td",{staticClass:"text-center text-muted",attrs:{colspan:"7"}},[t._v("Sin habitaciones")])])],2)])])])])]),s("div",{staticClass:"col-lg-7 occ-block"},[s("div",{staticClass:"card"},[s("div",{staticClass:"card-body"},[s("h5",{staticClass:"occ-title"},[t._v("Ranking por habitaci\xF3n")]),s("div",{staticClass:"table-responsive occ-scroll"},[s("table",{staticClass:"table table-sm table-bordered occ-table mb-0"},[t._m(4),s("tbody",[t._l(t.rooms,function(e,c){return s("tr",{key:e.id},[s("td",{staticClass:"text-center"},[t._v(t._s(c+1))]),s("td",[s("b",[t._v(t._s(e.name))])]),s("td",[t._v(t._s(e.category))]),s("td",{staticClass:"text-center"},[t._v(t._s(e.stays))]),s("td",{staticClass:"text-center"},[t._v(t._s(e.nights))]),s("td",[s("div",{staticClass:"occ-mini"},[s("div",{staticClass:"occ-mini-fill",class:t.barClass(e.percent),style:{width:e.percent+"%"}})]),s("small",[t._v(t._s(t.fmtPct(e.percent)))])]),s("td",{staticClass:"text-end"},[t._v(t._s(t.money(e.revenue)))]),s("td",{staticClass:"text-end"},[t._v(t._s(t.money(e.adr)))]),s("td",{staticClass:"text-end"},[t._v(t._s(t.money(e.products)))])])}),t.rooms.length?t._e():s("tr",[s("td",{staticClass:"text-center text-muted",attrs:{colspan:"9"}},[t._v("Sin habitaciones")])])],2)])])])])])]),s("div",{staticClass:"card occ-block"},[s("div",{staticClass:"card-body"},[s("h5",{staticClass:"occ-title"},[t._v("Detalle por d\xEDa")]),s("div",{staticClass:"table-responsive occ-scroll"},[s("table",{staticClass:"table table-sm table-bordered occ-table mb-0"},[t._m(5),s("tbody",t._l(t.days,function(e){return s("tr",{key:e.date},[s("td",[t._v(t._s(e.weekday)+" "+t._s(e.label))]),s("td",{staticClass:"text-center"},[s("b",[t._v(t._s(e.occupied))])]),s("td",{staticClass:"text-center"},[t._v(t._s(e.free))]),s("td",{staticClass:"text-center"},[t._v(t._s(t.fmtPct(e.percent)))]),s("td",{staticClass:"text-end"},[t._v(t._s(t.money(e.revenue)))])])}),0)])])])])])])},n=[function(){var a=this,t=a._self._c;return t("ol",{staticClass:"breadcrumbs"},[t("li",[t("span",[t("a",{attrs:{href:"/hotels/reception"}},[a._v("Hoteles")])])]),t("li",{staticClass:"active"},[t("span",[a._v("Reporte de ocupaci\xF3n")])])])},function(){var a=this,t=a._self._c;return t("div",{staticClass:"occ-chart-axis"},[t("span",[a._v("100%")]),t("span",[a._v("50%")]),t("span",[a._v("0%")])])},function(){var a=this,t=a._self._c;return t("div",{staticClass:"occ-legend"},[t("span",[t("i",{staticClass:"occ-dot high"}),a._v(" 70% o m\xE1s")]),t("span",[t("i",{staticClass:"occ-dot mid"}),a._v(" 40% a 69%")]),t("span",[t("i",{staticClass:"occ-dot low"}),a._v(" menos de 40%")])])},function(){var a=this,t=a._self._c;return t("thead",[t("tr",[t("th",[a._v("Categor\xEDa")]),t("th",{staticClass:"text-center"},[a._v("Hab.")]),t("th",{staticClass:"text-center"},[a._v("Noches")]),t("th",{staticClass:"text-center"},[a._v("% Ocup.")]),t("th",{staticClass:"text-end"},[a._v("Ingreso")]),t("th",{staticClass:"text-end"},[a._v("ADR")]),t("th",{staticClass:"text-end"},[a._v("RevPAR")])])])},function(){var a=this,t=a._self._c;return t("thead",[t("tr",[t("th",{staticClass:"text-center"},[a._v("#")]),t("th",[a._v("Habitaci\xF3n")]),t("th",[a._v("Categor\xEDa")]),t("th",{staticClass:"text-center"},[a._v("Estad\xEDas")]),t("th",{staticClass:"text-center"},[a._v("Noches")]),t("th",[a._v("% Ocup.")]),t("th",{staticClass:"text-end"},[a._v("Ingreso")]),t("th",{staticClass:"text-end"},[a._v("ADR")]),t("th",{staticClass:"text-end"},[a._v("Productos")])])])},function(){var a=this,t=a._self._c;return t("thead",[t("tr",[t("th",[a._v("D\xEDa")]),t("th",{staticClass:"text-center"},[a._v("Ocupadas")]),t("th",{staticClass:"text-center"},[a._v("Libres")]),t("th",{staticClass:"text-center"},[a._v("% Ocup.")]),t("th",{staticClass:"text-end"},[a._v("Ingreso hab. S/")])])])}],r=o(l,i,n,!1,null,"2718ec72",null,null);const d=r.exports;export{d as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const OccupancyReport_vue_vue_type_style_index_0_scoped_2718ec72_lang = "";
+const _sfc_main = {
+  data() {
+    const now = /* @__PURE__ */ new Date();
+    return {
+      loading: false,
+      month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+      monthText: "",
+      range: null,
+      isAdmin: false,
+      establishments: [],
+      establishmentId: null,
+      totalRooms: 0,
+      totals: {},
+      days: [],
+      rooms: [],
+      categories: []
+    };
+  },
+  computed: {
+    establishmentName() {
+      const e = this.establishments.find((x) => x.id === this.establishmentId);
+      return e ? e.description : "";
+    }
+  },
+  mounted() {
+    this.load();
+  },
+  methods: {
+    params() {
+      const p = { month: this.month };
+      if (Array.isArray(this.range) && this.range.length === 2) {
+        p.date_start = this.range[0];
+        p.date_end = this.range[1];
+      }
+      if (this.establishmentId)
+        p.establishment_id = this.establishmentId;
+      return p;
+    },
+    onMonth() {
+      this.range = null;
+      this.load();
+    },
+    async load() {
+      this.loading = true;
+      try {
+        const { data } = await this.$http.get("/hotels/occupancy-report/data", { params: this.params() });
+        this.monthText = data.monthText;
+        this.isAdmin = !!data.is_admin;
+        this.establishments = data.establishments || [];
+        this.establishmentId = data.establishment_id;
+        this.totalRooms = data.total_rooms || 0;
+        this.totals = data.totals || {};
+        this.days = data.days || [];
+        this.rooms = data.rooms || [];
+        this.categories = data.categories || [];
+      } catch (e) {
+        this.$message.error(e.response && e.response.data && e.response.data.message || "No se pudo cargar el reporte");
+      } finally {
+        this.loading = false;
+      }
+    },
+    download(format) {
+      const q = new URLSearchParams(Object.assign({ format }, this.params()));
+      window.open(`/hotels/occupancy-report/export?${q.toString()}`, "_blank");
+    },
+    money(v) {
+      return Number(v || 0).toFixed(2);
+    },
+    fmtPct(v) {
+      return `${Number(v || 0).toFixed(1)}%`;
+    },
+    barClass(p) {
+      return p >= 70 ? "high" : p >= 40 ? "mid" : "low";
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "occ" }, [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/hotels/reception" } }, [_c("svg", { staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M3 3v18h18" } }), _c("path", { attrs: { "d": "M7 16v-4" } }), _c("path", { attrs: { "d": "M11 16v-8" } }), _c("path", { attrs: { "d": "M15 16v-6" } }), _c("path", { attrs: { "d": "M19 16v-10" } })])]), _vm._v(" Reporte de ocupación ")]), _vm._m(0)]), _c("div", { staticClass: "occ-filters" }, [_c("div", { staticClass: "occ-filter-group" }, [_c("label", { staticClass: "occ-field" }, [_c("span", [_vm._v("Mes")]), _c("el-date-picker", { staticStyle: { "width": "160px" }, attrs: { "type": "month", "size": "small", "format": "MMMM yyyy", "value-format": "yyyy-MM", "clearable": false, "placeholder": "Mes" }, on: { "change": _vm.onMonth }, model: { value: _vm.month, callback: function($$v) {
+    _vm.month = $$v;
+  }, expression: "month" } })], 1), _c("label", { staticClass: "occ-field" }, [_c("span", [_vm._v("o entre fechas")]), _c("el-date-picker", { staticStyle: { "width": "250px" }, attrs: { "type": "daterange", "size": "small", "format": "dd/MM/yyyy", "value-format": "yyyy-MM-dd", "range-separator": "–", "start-placeholder": "Desde", "end-placeholder": "Hasta" }, on: { "change": _vm.load }, model: { value: _vm.range, callback: function($$v) {
+    _vm.range = $$v;
+  }, expression: "range" } })], 1), _vm.isAdmin && _vm.establishments.length > 1 ? _c("label", { staticClass: "occ-field" }, [_c("span", [_vm._v("Sucursal")]), _c("el-select", { staticStyle: { "width": "220px" }, attrs: { "size": "small" }, on: { "change": _vm.load }, model: { value: _vm.establishmentId, callback: function($$v) {
+    _vm.establishmentId = $$v;
+  }, expression: "establishmentId" } }, _vm._l(_vm.establishments, function(e) {
+    return _c("el-option", { key: e.id, attrs: { "value": e.id, "label": e.description } });
+  }), 1)], 1) : _vm.establishmentName ? _c("span", { staticClass: "occ-branch" }, [_vm._v(_vm._s(_vm.establishmentName))]) : _vm._e()]), _c("div", { staticClass: "occ-filter-group" }, [_c("button", { staticClass: "occ-btn occ-btn-pdf", attrs: { "disabled": _vm.loading }, on: { "click": function($event) {
+    return _vm.download("pdf");
+  } } }, [_vm._v("Exportar PDF")]), _c("button", { staticClass: "occ-btn occ-btn-xls", attrs: { "disabled": _vm.loading }, on: { "click": function($event) {
+    return _vm.download("xlsx");
+  } } }, [_vm._v("Exportar Excel")])])]), _c("p", { staticClass: "occ-note" }, [_vm._v(" Cuenta las estadías (no las reservas pendientes). Una habitación ocupa la noche de cada día desde su ingreso hasta el día anterior a su salida; los alquileres por horas cuentan una vez el día de ingreso. El ingreso de habitaciones de cada estadía se reparte en partes iguales por noche, así una estadía entre dos meses se divide entre ambos. Los adelantos no se suman. ")]), _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }] }, [_c("div", { staticClass: "occ-cards" }, [_c("div", { staticClass: "occ-card occ-card-main" }, [_c("span", { staticClass: "occ-card-label" }, [_vm._v("% Ocupación del periodo")]), _c("span", { staticClass: "occ-card-value" }, [_vm._v(_vm._s(_vm.fmtPct(_vm.totals.percent)))]), _c("span", { staticClass: "occ-card-sub" }, [_vm._v(_vm._s(_vm.totals.nights || 0) + " de " + _vm._s(_vm.totals.available || 0) + " noches · " + _vm._s(_vm.totalRooms) + " hab.")])]), _c("div", { staticClass: "occ-card" }, [_c("span", { staticClass: "occ-card-label" }, [_vm._v("Noches vendidas")]), _c("span", { staticClass: "occ-card-value" }, [_vm._v(_vm._s(_vm.totals.nights || 0))]), _c("span", { staticClass: "occ-card-sub" }, [_vm._v(_vm._s(_vm.totals.avg_rooms || 0) + " hab. por día · " + _vm._s(_vm.totals.stays || 0) + " ingresos")])]), _c("div", { staticClass: "occ-card" }, [_c("span", { staticClass: "occ-card-label" }, [_vm._v("Tarifa promedio (ADR)")]), _c("span", { staticClass: "occ-card-value" }, [_vm._v("S/ " + _vm._s(_vm.money(_vm.totals.adr)))]), _c("span", { staticClass: "occ-card-sub" }, [_vm._v("Ingreso hab. / noches vendidas")])]), _c("div", { staticClass: "occ-card" }, [_c("span", { staticClass: "occ-card-label" }, [_vm._v("RevPAR")]), _c("span", { staticClass: "occ-card-value" }, [_vm._v("S/ " + _vm._s(_vm.money(_vm.totals.revpar)))]), _c("span", { staticClass: "occ-card-sub" }, [_vm._v("Ingreso hab. / noches disponibles")])]), _c("div", { staticClass: "occ-card" }, [_c("span", { staticClass: "occ-card-label" }, [_vm._v("Ingreso habitaciones")]), _c("span", { staticClass: "occ-card-value" }, [_vm._v("S/ " + _vm._s(_vm.money(_vm.totals.room_revenue)))]), _c("span", { staticClass: "occ-card-sub" }, [_vm._v("Mejor día: " + _vm._s(_vm.totals.best || "-"))])]), _c("div", { staticClass: "occ-card" }, [_c("span", { staticClass: "occ-card-label" }, [_vm._v("Ingreso productos")]), _c("span", { staticClass: "occ-card-value" }, [_vm._v("S/ " + _vm._s(_vm.money(_vm.totals.product_revenue)))]), _c("span", { staticClass: "occ-card-sub" }, [_vm._v("Consumos cargados en el periodo")])])]), _c("div", { staticClass: "card occ-block" }, [_c("div", { staticClass: "card-body" }, [_c("h5", { staticClass: "occ-title" }, [_vm._v("Ocupación por día · " + _vm._s(_vm.monthText))]), _vm.days.length ? _c("div", { staticClass: "occ-chart" }, [_vm._m(1), _c("div", { staticClass: "occ-chart-bars" }, _vm._l(_vm.days, function(d) {
+    return _c("div", { key: d.date, staticClass: "occ-bar-col", attrs: { "title": `${d.weekday} ${d.label}: ${d.occupied} de ${_vm.totalRooms} hab. (${_vm.fmtPct(d.percent)}) · S/ ${_vm.money(d.revenue)}` } }, [_c("div", { staticClass: "occ-bar-track" }, [_c("div", { staticClass: "occ-bar", class: _vm.barClass(d.percent), style: { height: d.percent + "%" } })]), _c("span", { staticClass: "occ-bar-label", class: { weekend: d.weekday === "Sáb" || d.weekday === "Dom" } }, [_vm._v(_vm._s(d.day))])]);
+  }), 0)]) : _vm._e(), _vm._m(2)])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-lg-5 occ-block" }, [_c("div", { staticClass: "card" }, [_c("div", { staticClass: "card-body" }, [_c("h5", { staticClass: "occ-title" }, [_vm._v("Por categoría")]), _c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table table-sm table-bordered occ-table mb-0" }, [_vm._m(3), _c("tbody", [_vm._l(_vm.categories, function(c) {
+    return _c("tr", { key: c.category }, [_c("td", [_vm._v(_vm._s(c.category))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(c.rooms))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(c.nights))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(_vm.fmtPct(c.percent)))]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(c.revenue)))]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(c.adr)))]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(c.revpar)))])]);
+  }), !_vm.categories.length ? _c("tr", [_c("td", { staticClass: "text-center text-muted", attrs: { "colspan": "7" } }, [_vm._v("Sin habitaciones")])]) : _vm._e()], 2)])])])])]), _c("div", { staticClass: "col-lg-7 occ-block" }, [_c("div", { staticClass: "card" }, [_c("div", { staticClass: "card-body" }, [_c("h5", { staticClass: "occ-title" }, [_vm._v("Ranking por habitación")]), _c("div", { staticClass: "table-responsive occ-scroll" }, [_c("table", { staticClass: "table table-sm table-bordered occ-table mb-0" }, [_vm._m(4), _c("tbody", [_vm._l(_vm.rooms, function(r, i) {
+    return _c("tr", { key: r.id }, [_c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(i + 1))]), _c("td", [_c("b", [_vm._v(_vm._s(r.name))])]), _c("td", [_vm._v(_vm._s(r.category))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(r.stays))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(r.nights))]), _c("td", [_c("div", { staticClass: "occ-mini" }, [_c("div", { staticClass: "occ-mini-fill", class: _vm.barClass(r.percent), style: { width: r.percent + "%" } })]), _c("small", [_vm._v(_vm._s(_vm.fmtPct(r.percent)))])]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(r.revenue)))]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(r.adr)))]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(r.products)))])]);
+  }), !_vm.rooms.length ? _c("tr", [_c("td", { staticClass: "text-center text-muted", attrs: { "colspan": "9" } }, [_vm._v("Sin habitaciones")])]) : _vm._e()], 2)])])])])])]), _c("div", { staticClass: "card occ-block" }, [_c("div", { staticClass: "card-body" }, [_c("h5", { staticClass: "occ-title" }, [_vm._v("Detalle por día")]), _c("div", { staticClass: "table-responsive occ-scroll" }, [_c("table", { staticClass: "table table-sm table-bordered occ-table mb-0" }, [_vm._m(5), _c("tbody", _vm._l(_vm.days, function(d) {
+    return _c("tr", { key: d.date }, [_c("td", [_vm._v(_vm._s(d.weekday) + " " + _vm._s(d.label))]), _c("td", { staticClass: "text-center" }, [_c("b", [_vm._v(_vm._s(d.occupied))])]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(d.free))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(_vm.fmtPct(d.percent)))]), _c("td", { staticClass: "text-end" }, [_vm._v(_vm._s(_vm.money(d.revenue)))])]);
+  }), 0)])])])])])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("ol", { staticClass: "breadcrumbs" }, [_c("li", [_c("span", [_c("a", { attrs: { "href": "/hotels/reception" } }, [_vm._v("Hoteles")])])]), _c("li", { staticClass: "active" }, [_c("span", [_vm._v("Reporte de ocupación")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "occ-chart-axis" }, [_c("span", [_vm._v("100%")]), _c("span", [_vm._v("50%")]), _c("span", [_vm._v("0%")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "occ-legend" }, [_c("span", [_c("i", { staticClass: "occ-dot high" }), _vm._v(" 70% o más")]), _c("span", [_c("i", { staticClass: "occ-dot mid" }), _vm._v(" 40% a 69%")]), _c("span", [_c("i", { staticClass: "occ-dot low" }), _vm._v(" menos de 40%")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Categoría")]), _c("th", { staticClass: "text-center" }, [_vm._v("Hab.")]), _c("th", { staticClass: "text-center" }, [_vm._v("Noches")]), _c("th", { staticClass: "text-center" }, [_vm._v("% Ocup.")]), _c("th", { staticClass: "text-end" }, [_vm._v("Ingreso")]), _c("th", { staticClass: "text-end" }, [_vm._v("ADR")]), _c("th", { staticClass: "text-end" }, [_vm._v("RevPAR")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", { staticClass: "text-center" }, [_vm._v("#")]), _c("th", [_vm._v("Habitación")]), _c("th", [_vm._v("Categoría")]), _c("th", { staticClass: "text-center" }, [_vm._v("Estadías")]), _c("th", { staticClass: "text-center" }, [_vm._v("Noches")]), _c("th", [_vm._v("% Ocup.")]), _c("th", { staticClass: "text-end" }, [_vm._v("Ingreso")]), _c("th", { staticClass: "text-end" }, [_vm._v("ADR")]), _c("th", { staticClass: "text-end" }, [_vm._v("Productos")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Día")]), _c("th", { staticClass: "text-center" }, [_vm._v("Ocupadas")]), _c("th", { staticClass: "text-center" }, [_vm._v("Libres")]), _c("th", { staticClass: "text-center" }, [_vm._v("% Ocup.")]), _c("th", { staticClass: "text-end" }, [_vm._v("Ingreso hab. S/")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "2718ec72",
+  null,
+  null
+);
+const OccupancyReport = __component__.exports;
+export {
+  OccupancyReport as default
+};

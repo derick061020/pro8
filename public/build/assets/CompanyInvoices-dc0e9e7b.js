@@ -1,1 +1,100 @@
-import{n}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const v="",l={name:"CompanyInvoices",data(){const a=new Date,t=i=>String(i).padStart(2,"0"),s=`${a.getFullYear()}-${t(a.getMonth()+1)}-01`,e=new Date(a.getFullYear(),a.getMonth()+1,0);return{loading:!1,range:[s,`${e.getFullYear()}-${t(e.getMonth()+1)}-${t(e.getDate())}`],status:"all",establishmentId:null,establishments:[],isAdmin:!1,rows:[],byCompany:[],totals:{}}},mounted(){this.load()},methods:{params(){const a={date_start:this.range[0],date_end:this.range[1],status:this.status};return this.establishmentId!==null&&(a.establishment_id=this.establishmentId),a},async load(){this.loading=!0;try{const{data:a}=await this.$http.get("/hotels/company-invoices/data",{params:this.params()});this.rows=a.rows||[],this.byCompany=a.by_company||[],this.totals=a.totals||{},this.isAdmin=!!a.is_admin,this.establishments=a.establishments||[],this.establishmentId=a.establishment_id}catch{this.$message.error("No se pudo cargar el reporte.")}finally{this.loading=!1}},download(a){const t=new URLSearchParams(Object.assign({format:a},this.params()));window.open(`/hotels/company-invoices/export?${t.toString()}`,"_blank")},money(a){return Number(a||0).toFixed(2)}}};var o=function(){var t=this,s=t._self._c;return s("div",{staticClass:"ci-page"},[t._m(0),s("div",{staticClass:"card mb-3"},[s("div",{staticClass:"card-body"},[s("div",{staticClass:"d-flex flex-wrap align-items-end",staticStyle:{gap:"12px"}},[s("div",[s("small",{staticClass:"d-block text-muted"},[t._v("Ingresos entre")]),s("el-date-picker",{staticStyle:{width:"250px"},attrs:{type:"daterange",size:"small",format:"dd/MM/yyyy","value-format":"yyyy-MM-dd","range-separator":"\u2013","start-placeholder":"Desde","end-placeholder":"Hasta",clearable:!1},on:{change:t.load},model:{value:t.range,callback:function(e){t.range=e},expression:"range"}})],1),t.isAdmin&&t.establishments.length>1?s("div",[s("small",{staticClass:"d-block text-muted"},[t._v("Sucursal")]),s("el-select",{staticStyle:{width:"220px"},attrs:{size:"small"},on:{change:t.load},model:{value:t.establishmentId,callback:function(e){t.establishmentId=e},expression:"establishmentId"}},[s("el-option",{attrs:{value:0,label:"Todas"}}),t._l(t.establishments,function(e){return s("el-option",{key:e.id,attrs:{value:e.id,label:e.description}})})],2)],1):t._e(),s("div",[s("small",{staticClass:"d-block text-muted"},[t._v("Estado")]),s("el-radio-group",{attrs:{size:"small"},on:{change:t.load},model:{value:t.status,callback:function(e){t.status=e},expression:"status"}},[s("el-radio-button",{attrs:{label:"all"}},[t._v("Todas")]),s("el-radio-button",{attrs:{label:"pending"}},[t._v("Pendientes")]),s("el-radio-button",{attrs:{label:"invoiced"}},[t._v("Facturadas")])],1)],1),s("div",{staticClass:"ml-auto"},[s("el-button",{attrs:{size:"small",type:"danger",plain:"",icon:"el-icon-document"},on:{click:function(e){return t.download("pdf")}}},[t._v("PDF")]),s("el-button",{attrs:{size:"small",type:"success",plain:"",icon:"el-icon-download"},on:{click:function(e){return t.download("xlsx")}}},[t._v("Excel")])],1)]),s("div",{staticClass:"ci-cards"},[s("div",{staticClass:"ci-card"},[s("span",[t._v("Estad\xEDas")]),s("b",[t._v(t._s(t.totals.stays||0))])]),s("div",{staticClass:"ci-card is-warn"},[s("span",[t._v("Pendientes de facturar")]),s("b",[t._v(t._s(t.totals.pending||0))])]),s("div",{staticClass:"ci-card is-ok"},[s("span",[t._v("Facturadas")]),s("b",[t._v(t._s(t.totals.invoiced||0))])]),s("div",{staticClass:"ci-card"},[s("span",[t._v("Monto acordado")]),s("b",[t._v("S/ "+t._s(t.money(t.totals.amount)))])]),s("div",{staticClass:"ci-card"},[s("span",[t._v("Facturado")]),s("b",[t._v("S/ "+t._s(t.money(t.totals.invoiced_total)))])])])])]),s("div",{directives:[{name:"loading",rawName:"v-loading",value:t.loading,expression:"loading"}],staticClass:"card mb-3"},[s("div",{staticClass:"card-body p-0"},[s("div",{staticClass:"table-responsive"},[s("table",{staticClass:"table table-sm mb-0 ci-table"},[t._m(1),s("tbody",[t._l(t.rows,function(e){return s("tr",{key:e.rent_id},[s("td",[t._v(t._s(e.n))]),s("td",[s("b",[t._v(t._s(e.room))]),s("br"),s("small",{staticClass:"text-muted"},[t._v(t._s(e.branch))])]),s("td",[t._v(t._s(e.input)),s("br"),s("small",{staticClass:"text-muted"},[t._v(t._s(e.output)+" \xB7 "+t._s(e.stay))])]),s("td",[t._v(t._s(e.guest))]),s("td",[t._v(t._s(e.company))]),s("td",[t._v(t._s(e.ruc))]),s("td",{staticClass:"text-right"},[t._v(t._s(e.amount!==null?t.money(e.amount):"-"))]),s("td",[t._v(t._s(e.phone))]),s("td",[t._v(t._s(e.note))]),s("td",[e.invoiced?s("el-tag",{attrs:{type:"success",size:"mini"}},[t._v("Facturado")]):s("el-tag",{attrs:{type:"warning",size:"mini"}},[t._v("Pendiente")]),e.documents?s("div",[s("small",{staticClass:"text-muted"},[t._v(t._s(e.documents))])]):t._e()],1)])}),!t.rows.length&&!t.loading?s("tr",[s("td",{staticClass:"text-center text-muted py-4",attrs:{colspan:"10"}},[t._v('No hay estad\xEDas con "Factura a empresa" en este periodo.')])]):t._e()],2)])])])]),t.byCompany.length?s("div",{staticClass:"card"},[s("div",{staticClass:"card-body"},[s("h5",{staticClass:"mb-2"},[t._v("Resumen por empresa")]),s("table",{staticClass:"table table-sm mb-0 ci-table"},[t._m(2),s("tbody",t._l(t.byCompany,function(e){return s("tr",{key:e.ruc},[s("td",[t._v(t._s(e.company))]),s("td",[t._v(t._s(e.ruc))]),s("td",{staticClass:"text-right"},[t._v(t._s(e.stays))]),s("td",{staticClass:"text-right"},[t._v(t._s(t.money(e.amount)))]),s("td",{staticClass:"text-right"},[t._v(t._s(t.money(e.invoiced)))]),s("td",{staticClass:"text-right"},[s("b",{class:e.pending?"text-warning":""},[t._v(t._s(e.pending))])])])}),0)])])]):t._e()])},d=[function(){var a=this,t=a._self._c;return t("div",{staticClass:"page-header pr-0"},[t("h2",[t("i",{staticClass:"el-icon-office-building"}),a._v(" Facturas a empresas")]),t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[a._v("Hoteles")])]),t("li",[t("span",{staticClass:"text-muted"},[a._v("Facturas a empresas")])])])])},function(){var a=this,t=a._self._c;return t("thead",[t("tr",[t("th",[a._v("#")]),t("th",[a._v("Hab.")]),t("th",[a._v("Ingreso / salida")]),t("th",[a._v("Hu\xE9sped")]),t("th",[a._v("Empresa")]),t("th",[a._v("RUC")]),t("th",{staticClass:"text-right"},[a._v("Monto S/")]),t("th",[a._v("Celular")]),t("th",[a._v("Observaci\xF3n")]),t("th",[a._v("Estado")])])])},function(){var a=this,t=a._self._c;return t("thead",[t("tr",[t("th",[a._v("Empresa")]),t("th",[a._v("RUC")]),t("th",{staticClass:"text-right"},[a._v("Estad\xEDas")]),t("th",{staticClass:"text-right"},[a._v("Monto acordado S/")]),t("th",{staticClass:"text-right"},[a._v("Facturado S/")]),t("th",{staticClass:"text-right"},[a._v("Pendientes")])])])}],c=n(l,o,d,!1,null,"9d68c43a",null,null);const r=c.exports;export{r as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const CompanyInvoices_vue_vue_type_style_index_0_scoped_9d68c43a_lang = "";
+const _sfc_main = {
+  name: "CompanyInvoices",
+  data() {
+    const now = /* @__PURE__ */ new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const first = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    return {
+      loading: false,
+      range: [first, `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`],
+      status: "all",
+      establishmentId: null,
+      establishments: [],
+      isAdmin: false,
+      rows: [],
+      byCompany: [],
+      totals: {}
+    };
+  },
+  mounted() {
+    this.load();
+  },
+  methods: {
+    params() {
+      const p = { date_start: this.range[0], date_end: this.range[1], status: this.status };
+      if (this.establishmentId !== null)
+        p.establishment_id = this.establishmentId;
+      return p;
+    },
+    async load() {
+      this.loading = true;
+      try {
+        const { data } = await this.$http.get("/hotels/company-invoices/data", { params: this.params() });
+        this.rows = data.rows || [];
+        this.byCompany = data.by_company || [];
+        this.totals = data.totals || {};
+        this.isAdmin = !!data.is_admin;
+        this.establishments = data.establishments || [];
+        this.establishmentId = data.establishment_id;
+      } catch (e) {
+        this.$message.error("No se pudo cargar el reporte.");
+      } finally {
+        this.loading = false;
+      }
+    },
+    download(format) {
+      const q = new URLSearchParams(Object.assign({ format }, this.params()));
+      window.open(`/hotels/company-invoices/export?${q.toString()}`, "_blank");
+    },
+    money(v) {
+      return Number(v || 0).toFixed(2);
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "ci-page" }, [_vm._m(0), _c("div", { staticClass: "card mb-3" }, [_c("div", { staticClass: "card-body" }, [_c("div", { staticClass: "d-flex flex-wrap align-items-end", staticStyle: { "gap": "12px" } }, [_c("div", [_c("small", { staticClass: "d-block text-muted" }, [_vm._v("Ingresos entre")]), _c("el-date-picker", { staticStyle: { "width": "250px" }, attrs: { "type": "daterange", "size": "small", "format": "dd/MM/yyyy", "value-format": "yyyy-MM-dd", "range-separator": "–", "start-placeholder": "Desde", "end-placeholder": "Hasta", "clearable": false }, on: { "change": _vm.load }, model: { value: _vm.range, callback: function($$v) {
+    _vm.range = $$v;
+  }, expression: "range" } })], 1), _vm.isAdmin && _vm.establishments.length > 1 ? _c("div", [_c("small", { staticClass: "d-block text-muted" }, [_vm._v("Sucursal")]), _c("el-select", { staticStyle: { "width": "220px" }, attrs: { "size": "small" }, on: { "change": _vm.load }, model: { value: _vm.establishmentId, callback: function($$v) {
+    _vm.establishmentId = $$v;
+  }, expression: "establishmentId" } }, [_c("el-option", { attrs: { "value": 0, "label": "Todas" } }), _vm._l(_vm.establishments, function(e) {
+    return _c("el-option", { key: e.id, attrs: { "value": e.id, "label": e.description } });
+  })], 2)], 1) : _vm._e(), _c("div", [_c("small", { staticClass: "d-block text-muted" }, [_vm._v("Estado")]), _c("el-radio-group", { attrs: { "size": "small" }, on: { "change": _vm.load }, model: { value: _vm.status, callback: function($$v) {
+    _vm.status = $$v;
+  }, expression: "status" } }, [_c("el-radio-button", { attrs: { "label": "all" } }, [_vm._v("Todas")]), _c("el-radio-button", { attrs: { "label": "pending" } }, [_vm._v("Pendientes")]), _c("el-radio-button", { attrs: { "label": "invoiced" } }, [_vm._v("Facturadas")])], 1)], 1), _c("div", { staticClass: "ml-auto" }, [_c("el-button", { attrs: { "size": "small", "type": "danger", "plain": "", "icon": "el-icon-document" }, on: { "click": function($event) {
+    return _vm.download("pdf");
+  } } }, [_vm._v("PDF")]), _c("el-button", { attrs: { "size": "small", "type": "success", "plain": "", "icon": "el-icon-download" }, on: { "click": function($event) {
+    return _vm.download("xlsx");
+  } } }, [_vm._v("Excel")])], 1)]), _c("div", { staticClass: "ci-cards" }, [_c("div", { staticClass: "ci-card" }, [_c("span", [_vm._v("Estadías")]), _c("b", [_vm._v(_vm._s(_vm.totals.stays || 0))])]), _c("div", { staticClass: "ci-card is-warn" }, [_c("span", [_vm._v("Pendientes de facturar")]), _c("b", [_vm._v(_vm._s(_vm.totals.pending || 0))])]), _c("div", { staticClass: "ci-card is-ok" }, [_c("span", [_vm._v("Facturadas")]), _c("b", [_vm._v(_vm._s(_vm.totals.invoiced || 0))])]), _c("div", { staticClass: "ci-card" }, [_c("span", [_vm._v("Monto acordado")]), _c("b", [_vm._v("S/ " + _vm._s(_vm.money(_vm.totals.amount)))])]), _c("div", { staticClass: "ci-card" }, [_c("span", [_vm._v("Facturado")]), _c("b", [_vm._v("S/ " + _vm._s(_vm.money(_vm.totals.invoiced_total)))])])])])]), _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loading, expression: "loading" }], staticClass: "card mb-3" }, [_c("div", { staticClass: "card-body p-0" }, [_c("div", { staticClass: "table-responsive" }, [_c("table", { staticClass: "table table-sm mb-0 ci-table" }, [_vm._m(1), _c("tbody", [_vm._l(_vm.rows, function(r) {
+    return _c("tr", { key: r.rent_id }, [_c("td", [_vm._v(_vm._s(r.n))]), _c("td", [_c("b", [_vm._v(_vm._s(r.room))]), _c("br"), _c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(r.branch))])]), _c("td", [_vm._v(_vm._s(r.input)), _c("br"), _c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(r.output) + " · " + _vm._s(r.stay))])]), _c("td", [_vm._v(_vm._s(r.guest))]), _c("td", [_vm._v(_vm._s(r.company))]), _c("td", [_vm._v(_vm._s(r.ruc))]), _c("td", { staticClass: "text-right" }, [_vm._v(_vm._s(r.amount !== null ? _vm.money(r.amount) : "-"))]), _c("td", [_vm._v(_vm._s(r.phone))]), _c("td", [_vm._v(_vm._s(r.note))]), _c("td", [r.invoiced ? _c("el-tag", { attrs: { "type": "success", "size": "mini" } }, [_vm._v("Facturado")]) : _c("el-tag", { attrs: { "type": "warning", "size": "mini" } }, [_vm._v("Pendiente")]), r.documents ? _c("div", [_c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(r.documents))])]) : _vm._e()], 1)]);
+  }), !_vm.rows.length && !_vm.loading ? _c("tr", [_c("td", { staticClass: "text-center text-muted py-4", attrs: { "colspan": "10" } }, [_vm._v('No hay estadías con "Factura a empresa" en este periodo.')])]) : _vm._e()], 2)])])])]), _vm.byCompany.length ? _c("div", { staticClass: "card" }, [_c("div", { staticClass: "card-body" }, [_c("h5", { staticClass: "mb-2" }, [_vm._v("Resumen por empresa")]), _c("table", { staticClass: "table table-sm mb-0 ci-table" }, [_vm._m(2), _c("tbody", _vm._l(_vm.byCompany, function(c) {
+    return _c("tr", { key: c.ruc }, [_c("td", [_vm._v(_vm._s(c.company))]), _c("td", [_vm._v(_vm._s(c.ruc))]), _c("td", { staticClass: "text-right" }, [_vm._v(_vm._s(c.stays))]), _c("td", { staticClass: "text-right" }, [_vm._v(_vm._s(_vm.money(c.amount)))]), _c("td", { staticClass: "text-right" }, [_vm._v(_vm._s(_vm.money(c.invoiced)))]), _c("td", { staticClass: "text-right" }, [_c("b", { class: c.pending ? "text-warning" : "" }, [_vm._v(_vm._s(c.pending))])])]);
+  }), 0)])])]) : _vm._e()]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "page-header pr-0" }, [_c("h2", [_c("i", { staticClass: "el-icon-office-building" }), _vm._v(" Facturas a empresas")]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Hoteles")])]), _c("li", [_c("span", { staticClass: "text-muted" }, [_vm._v("Facturas a empresas")])])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("#")]), _c("th", [_vm._v("Hab.")]), _c("th", [_vm._v("Ingreso / salida")]), _c("th", [_vm._v("Huésped")]), _c("th", [_vm._v("Empresa")]), _c("th", [_vm._v("RUC")]), _c("th", { staticClass: "text-right" }, [_vm._v("Monto S/")]), _c("th", [_vm._v("Celular")]), _c("th", [_vm._v("Observación")]), _c("th", [_vm._v("Estado")])])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Empresa")]), _c("th", [_vm._v("RUC")]), _c("th", { staticClass: "text-right" }, [_vm._v("Estadías")]), _c("th", { staticClass: "text-right" }, [_vm._v("Monto acordado S/")]), _c("th", { staticClass: "text-right" }, [_vm._v("Facturado S/")]), _c("th", { staticClass: "text-right" }, [_vm._v("Pendientes")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "9d68c43a",
+  null,
+  null
+);
+const CompanyInvoices = __component__.exports;
+export {
+  CompanyInvoices as default
+};
