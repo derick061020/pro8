@@ -311,6 +311,13 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                         <a class="nav-link" href="{{ url('hotels/reception') }}">Recepción</a>
                                     </li>
                                 @endif
+                                {{-- Junior 30/12: después de Recepción van Reservas, Cochera y Yape --}}
+                                @if(in_array('hotels_rooms', $vc_module_levels))
+                                    <li
+                                        class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'reservations') && !in_array($thridLevel, ['report', 'relation'])) ? 'nav-active' : '' }}">
+                                        <a class="nav-link" href="{{ url('hotels/reservations/calendar') }}">Reservas</a>
+                                    </li>
+                                @endif
                                 @if(in_array('hotels_reception', $vc_module_levels))
                                     <li
                                         class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'parking')) ? 'nav-active' : '' }}">
@@ -322,10 +329,6 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                     </li>
                                 @endif
                                 @if(in_array('hotels_rooms', $vc_module_levels))
-                                    <li
-                                        class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'reservations') && !in_array($thridLevel, ['report', 'relation'])) ? 'nav-active' : '' }}">
-                                        <a class="nav-link" href="{{ url('hotels/reservations/calendar') }}">Reservas</a>
-                                    </li>
                                     {{-- Reporte de reservas: misma llave de permiso que el calendario. --}}
                                     <li
                                         class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'reservations') && ($thridLevel === 'report')) ? 'nav-active' : '' }}">
