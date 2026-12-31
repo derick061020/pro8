@@ -527,7 +527,9 @@ export default {
       
       // Establecer precio por día si está disponible
       if(this.item && this.item.item) {
-        this.form.price_per_day = parseFloat(this.item.item.unit_price) || 0;
+        // Mismo precio que getItem (sin el descuento por puntos del ingreso).
+        // Antes esta línea lo volvía a pisar con el precio rebajado (Junior 30/12).
+        this.form.price_per_day = this.withoutPointsDiscount(this.item, parseFloat(this.item.item.unit_price) || 0);
       } else if(this.room.rent && this.room.rent.price_per_day) {
         // Usar precio del rent como fallback
         this.form.price_per_day = parseFloat(this.room.rent.price_per_day) || 0;

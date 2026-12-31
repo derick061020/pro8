@@ -1875,14 +1875,13 @@ export default {
                 const response = await this.$http.put(`/hotels/reservations/calendar/${this.form.reservation_id}/update`, payload);
 
                 if (response.data?.success) {
-                    this.$message.success(response.data.message || 'Reserva actualizada exitosamente');
-                    
                     // Volver a donde se abrió: recepción (Editar / agregar familiares)
                     // o el calendario. Antes siempre iba al calendario (Junior 30/12).
                     const fromReception = new URLSearchParams(window.location.search).get('source') === 'reception_edit';
+                    this.$message.success(fromReception ? 'Datos guardados' : (response.data.message || 'Reserva actualizada exitosamente'));
                     setTimeout(() => {
                         window.location.href = fromReception ? '/hotels/reception' : '/hotels/reservations/calendar';
-                    }, 1500);
+                    }, fromReception ? 400 : 1500);
                 } else {
                     this.$message.error(response.data?.message || 'No se pudo actualizar la reserva');
                 }
