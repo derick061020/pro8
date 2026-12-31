@@ -115,6 +115,13 @@
             return (is_null($value)) ? null : (object)json_decode($value);
         }
 
+        /** Placa siempre en mayúsculas (Junior 31/12), aunque el sistema tenga activadas las minúsculas. */
+        public function setLicensePlateAttribute($value)
+        {
+            $value = is_string($value) ? trim($value) : $value;
+            $this->attributes['license_plate'] = ($value === '' || $value === null) ? null : mb_strtoupper((string) $value);
+        }
+
         public function setCustomerAttribute($value)
         {
             $this->attributes['customer'] = (is_null($value)) ? null : json_encode($value);

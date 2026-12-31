@@ -415,7 +415,7 @@
                                 <el-input-number v-model="editForm.towels" :min="0" size="small" controls-position="right" style="width:100%"></el-input-number>
                             </el-form-item>
                             <el-form-item label="Placa" class="rcal-edit-field">
-                                <el-input v-model="editForm.license_plate" size="small" placeholder="—"></el-input>
+                                <el-input v-model="editForm.license_plate" size="small" placeholder="—" @input="v => editForm.license_plate = (v || '').toUpperCase()"></el-input>
                             </el-form-item>
                             <el-form-item label="Motivo del viaje" class="rcal-edit-field">
                                 <el-select v-model="editForm.travel_reason" size="small" clearable style="width:100%">

@@ -288,17 +288,20 @@
                                     v-if="ro.rent && (ro.rent.output_date || ro.rent.license_plate)"
                                     class="stay-dates-row"
                                 >
-                                    <span class="stay-date" v-if="ro.rent.output_date">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /></svg>
-                                        Salida: <b>{{ formatStayDate(ro.rent.output_date) }}</b>
-                                    </span>
+                                    <!-- placa a la izquierda (con un carrito de verdad) y salida a la derecha (Junior 31/12) -->
                                     <span class="license-plate-display" v-if="ro.rent.license_plate">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M5 17a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"></path>
-                                            <path d="M7 9v0a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v0"></path>
-                                            <circle cx="12" cy="15" r="1"></circle>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                            <circle cx="7" cy="17" r="2"></circle>
+                                            <circle cx="17" cy="17" r="2"></circle>
+                                            <path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5"></path>
                                         </svg>
-                                        {{ ro.rent.license_plate }}
+                                        {{ String(ro.rent.license_plate).toUpperCase() }}
+                                    </span>
+                                    <span v-if="ro.rent.output_date" :class="['stay-date', 'stay-out', 'stay-out--' + stayOut(ro.rent).kind]"
+                                          :title="'Salida: ' + formatStayDate(ro.rent.output_date) + (ro.rent.output_time ? ' ' + String(ro.rent.output_time).slice(0, 5) : '')">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /></svg>
+                                        <b>{{ stayOut(ro.rent).text }}</b>
                                     </span>
                                 </div>
                                 <div class="row" style="margin-right:0px;margin-left:0px;margin-top: auto;">
@@ -1493,6 +1496,21 @@
     white-space: nowrap;
 }
 
+.room-container .room-el-card .stay-out {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.18);
+}
+.room-container .room-el-card .stay-out--today {
+    background: #16a34a;
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+.room-container .room-el-card .stay-out--tomorrow {
+    background: rgba(255, 255, 255, 0.92);
+    color: #b45309;
+}
 .room-container .room-el-card .stay-date svg {
     flex-shrink: 0;
     opacity: 0.85;
@@ -3235,6 +3253,26 @@ export default {
             return `${day}/${month}`;
         },
         // Fecha de entrada/salida de la estadía en formato d/m/aaaa (14/9/2026)
+        // "Sale hoy" (verde), "Sale mañana", "Sale el jueves" (esta semana); si ya pasó o
+        // falta más de una semana, la fecha (Junior 31/12).
+        stayOut(rent) {
+            const raw = String((rent && rent.output_date) || '').split('T')[0].split(' ')[0];
+            const [y, m, d] = raw.split('-').map(n => parseInt(n, 10));
+            if (!y || !m || !d) return {kind: 'date', text: 'Salida: ' + this.formatStayDate(raw)};
+            const out = new Date(y, m - 1, d);
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const days = Math.round((out - today) / 86400000);
+            const hour = rent.output_time ? ' ' + String(rent.output_time).slice(0, 5) : '';
+            if (days === 0) return {kind: 'today', text: 'Sale hoy' + hour};
+            if (days === 1) return {kind: 'tomorrow', text: 'Sale mañana' + hour};
+            if (days > 1 && days < 7) {
+                const names = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+                return {kind: 'week', text: 'Sale el ' + names[out.getDay()]};
+            }
+            if (days < 0) return {kind: 'past', text: 'Salida: ' + this.formatStayDate(raw)};
+            return {kind: 'date', text: 'Salida: ' + this.formatStayDate(raw)};
+        },
         formatStayDate(dateString) {
             if (!dateString) return "—";
             const [year, month, day] = String(dateString).split("T")[0].split(" ")[0].split("-");

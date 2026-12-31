@@ -296,7 +296,7 @@
                                     :class="{ 'has-danger': errors.license_plate }"
                                 >
                                     <label class="control-label" for="license_plate">Matrícula del vehículo</label>
-                                    <el-input v-model="form.license_plate" placeholder="Ej: ABC-123"></el-input>
+                                    <el-input v-model="form.license_plate" placeholder="Ej: ABC-123" class="input-plate" @input="v => form.license_plate = (v || '').toUpperCase()"></el-input>
                                     <small
                                         class="form-control-feedback"
                                         v-if="errors.license_plate"
