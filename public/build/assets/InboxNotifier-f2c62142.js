@@ -1,1 +1,236 @@
-import{n as c}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const k="",l=15e3,u={name:"HotelWhatsappInboxNotifier",data(){return{lastId:0,timer:null,busy:!1,stopped:!1,quick:{visible:!1,chatId:null,title:"",room:null,output:null,messages:[],text:"",loading:!1,sending:!1},quickTimer:null,notices:{}}},mounted(){window.location.pathname.indexOf("/hotels/whatsapp-inbox")!==0&&(this.poll(),this.timer=setInterval(this.poll,l))},beforeDestroy(){clearInterval(this.timer),this.stopQuickTimer()},methods:{async poll(){if(!(this.busy||this.stopped)){this.busy=!0;try{const{data:e}=await this.$http.get("/hotels/whatsapp-inbox/unread",{params:{after:this.lastId}});if(!e||e.enabled===!1){this.stopped=!0,clearInterval(this.timer);return}const t=e.records||[];if(this.lastId>0&&t.length){const s={};t.forEach(i=>{s[i.chat_id]=i}),Object.values(s).forEach(i=>{this.quick.visible&&this.quick.chatId===i.chat_id?this.loadQuick(!0):this.show(i)}),this.beep()}this.lastId=Math.max(this.lastId,Number(e.last_id)||0)}catch(e){const t=e&&e.response&&e.response.status;(t===401||t===403||t===404)&&(this.stopped=!0,clearInterval(this.timer))}finally{this.busy=!1}}},escape(e){const t=document.createElement("div");return t.textContent=e==null?"":String(e),t.innerHTML},show(e){const t=e.room?`Hab. ${e.room} \xB7 ${e.name||"Cliente"}`:`WhatsApp de ${e.name||"un cliente"}`,s=this.notices[e.chat_id];s&&s.close&&s.close();const i=e.room?`<div class="hwn-room"><i class="fas fa-bed"></i> Habitaci\xF3n ${this.escape(e.room)}${e.output?" \xB7 sale "+this.escape(e.output):""}</div>`:"";this.notices[e.chat_id]=this.$notify({title:t,dangerouslyUseHTMLString:!0,message:i+`<div>${this.escape(e.text||"Nuevo mensaje")}</div>`,type:"info",duration:0,position:"top-right",offset:70,customClass:"hotel-wa-notify",onClick:()=>{const a=this.notices[e.chat_id];a&&a.close&&a.close(),delete this.notices[e.chat_id],this.openQuick(e)},onClose:()=>{delete this.notices[e.chat_id]}});try{if("Notification"in window&&Notification.permission==="granted"){const a=new Notification(t,{body:e.text||"Nuevo mensaje",tag:"wa-"+e.chat_id});a.onclick=()=>{window.focus(),this.openQuick(e)}}}catch{}},async openQuick(e){this.quick.chatId=e.chat_id,this.quick.title=`WhatsApp \xB7 ${e.name||"Cliente"}`,this.quick.room=e.room||null,this.quick.output=e.output||null,this.quick.text="",this.quick.messages=[],this.quick.visible=!0,await this.loadQuick(),this.stopQuickTimer(),this.quickTimer=setInterval(()=>this.loadQuick(!0),4e3)},stopQuickTimer(){clearInterval(this.quickTimer),this.quickTimer=null},async loadQuick(e=!1){if(!this.quick.chatId)return;const t=this.quick.chatId;e||(this.quick.loading=!0);try{const{data:s}=await this.$http.get(`/hotels/whatsapp-inbox/${t}/messages`);if(t!==this.quick.chatId)return;const i=this.quick.messages.length?this.quick.messages[this.quick.messages.length-1].id:0;this.quick.messages=(s.messages||[]).slice(-40);const a=this.quick.messages.length?this.quick.messages[this.quick.messages.length-1].id:0,n=s.chat||{};this.quick.title=`WhatsApp \xB7 ${n.customer||n.name||"Cliente"}`,this.quick.room=n.room||null,this.quick.output=n.output||null,a!==i&&this.$nextTick(()=>{const o=this.$refs.quickMsgs;o&&(o.scrollTop=o.scrollHeight)})}catch{e||this.$message.error("No se pudieron cargar los mensajes")}finally{this.quick.loading=!1}},whoLabel(e){return{staff:"Recepci\xF3n",system:"Aviso autom\xE1tico",out:"Asistente",human:"Desde el celular"}[e]||""},onQuickKey(e){e.key==="Enter"&&!e.shiftKey&&(e.preventDefault(),this.sendQuick())},async sendQuick(){const e=this.quick.text.trim();if(!(!e||this.quick.sending)){this.quick.sending=!0;try{const{data:t}=await this.$http.post(`/hotels/whatsapp-inbox/${this.quick.chatId}/send`,{text:e});t.success?(this.quick.text="",await this.loadQuick(!0)):this.$message.error(t.message||"No se pudo enviar")}catch(t){this.$message.error(t.response&&t.response.data&&t.response.data.message||"No se pudo enviar")}finally{this.quick.sending=!1}}},beep(){try{const e=window.AudioContext||window.webkitAudioContext;if(!e)return;const t=new e,s=t.createOscillator(),i=t.createGain();s.type="sine",s.frequency.value=990,i.gain.setValueAtTime(1e-4,t.currentTime),i.gain.exponentialRampToValueAtTime(.2,t.currentTime+.02),i.gain.exponentialRampToValueAtTime(1e-4,t.currentTime+.25),s.connect(i),i.connect(t.destination),s.start(),s.stop(t.currentTime+.26),setTimeout(()=>t.close&&t.close(),600)}catch{}}}};var r=function(){var t=this,s=t._self._c;return s("span",[s("el-dialog",{attrs:{visible:t.quick.visible,width:"480px","append-to-body":"","custom-class":"hotel-wa-quick",title:t.quick.title},on:{"update:visible":function(i){return t.$set(t.quick,"visible",i)},close:t.stopQuickTimer}},[t.quick.room?s("div",{staticClass:"hwq-room"},[s("i",{staticClass:"fas fa-bed"}),t._v(" Hospedado en la "),s("b",[t._v("Habitaci\xF3n "+t._s(t.quick.room))]),t.quick.output?s("span",[t._v(" \xB7 sale "+t._s(t.quick.output))]):t._e()]):t._e(),s("div",{directives:[{name:"loading",rawName:"v-loading",value:t.quick.loading&&!t.quick.messages.length,expression:"quick.loading && !quick.messages.length"}],ref:"quickMsgs",staticClass:"hwq-messages"},t._l(t.quick.messages,function(i){return s("div",{key:i.id,staticClass:"hwq-msg",class:i.direction==="in"?"in":"out"},[i.direction!=="in"?s("small",{staticClass:"hwq-who"},[t._v(t._s(t.whoLabel(i.direction)))]):t._e(),s("div",{staticClass:"hwq-text"},[t._v(t._s(i.body||"(sin texto)"))]),s("small",{staticClass:"hwq-time"},[t._v(t._s((i.at||"").substr(11,5)))])])}),0),s("el-input",{staticClass:"mt-2",attrs:{type:"textarea",autosize:{minRows:2,maxRows:5},placeholder:"Escriba su respuesta (Enter env\xEDa)"},nativeOn:{keydown:function(i){return t.onQuickKey.apply(null,arguments)}},model:{value:t.quick.text,callback:function(i){t.$set(t.quick,"text",i)},expression:"quick.text"}}),s("span",{attrs:{slot:"footer"},slot:"footer"},[s("a",{staticClass:"mr-3",attrs:{href:"/hotels/whatsapp-inbox?chat="+t.quick.chatId}},[t._v("Abrir bandeja")]),s("el-button",{on:{click:function(i){t.quick.visible=!1}}},[t._v("Cerrar")]),s("el-button",{attrs:{type:"success",loading:t.quick.sending,disabled:!t.quick.text.trim()},on:{click:t.sendQuick}},[t._v("Enviar")])],1)],1)],1)},h=[],d=c(u,r,h,!1,null,null,null,null);const p=d.exports;export{p as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const InboxNotifier_vue_vue_type_style_index_0_lang = "";
+const POLL_MS = 15e3;
+const _sfc_main = {
+  name: "HotelWhatsappInboxNotifier",
+  data() {
+    return {
+      lastId: 0,
+      timer: null,
+      busy: false,
+      stopped: false,
+      quick: { visible: false, chatId: null, title: "", room: null, output: null, messages: [], text: "", loading: false, sending: false },
+      quickTimer: null,
+      // un solo aviso por chat: si vuelve a escribir se reemplaza el anterior
+      notices: {}
+    };
+  },
+  mounted() {
+    if (window.location.pathname.indexOf("/hotels/whatsapp-inbox") === 0) {
+      return;
+    }
+    this.poll();
+    this.timer = setInterval(this.poll, POLL_MS);
+  },
+  beforeDestroy() {
+    clearInterval(this.timer);
+    this.stopQuickTimer();
+  },
+  methods: {
+    async poll() {
+      if (this.busy || this.stopped)
+        return;
+      this.busy = true;
+      try {
+        const { data } = await this.$http.get("/hotels/whatsapp-inbox/unread", { params: { after: this.lastId } });
+        if (!data || data.enabled === false) {
+          this.stopped = true;
+          clearInterval(this.timer);
+          return;
+        }
+        const records = data.records || [];
+        if (this.lastId > 0 && records.length) {
+          const byChat = {};
+          records.forEach((r) => {
+            byChat[r.chat_id] = r;
+          });
+          Object.values(byChat).forEach((r) => {
+            if (this.quick.visible && this.quick.chatId === r.chat_id) {
+              this.loadQuick(true);
+            } else {
+              this.show(r);
+            }
+          });
+          this.beep();
+        }
+        this.lastId = Math.max(this.lastId, Number(data.last_id) || 0);
+      } catch (e) {
+        const status = e && e.response && e.response.status;
+        if (status === 401 || status === 403 || status === 404) {
+          this.stopped = true;
+          clearInterval(this.timer);
+        }
+      } finally {
+        this.busy = false;
+      }
+    },
+    escape(text) {
+      const div = document.createElement("div");
+      div.textContent = text == null ? "" : String(text);
+      return div.innerHTML;
+    },
+    show(r) {
+      const title = r.room ? `Hab. ${r.room} · ${r.name || "Cliente"}` : `WhatsApp de ${r.name || "un cliente"}`;
+      const old = this.notices[r.chat_id];
+      if (old && old.close)
+        old.close();
+      const room = r.room ? `<div class="hwn-room"><i class="fas fa-bed"></i> Habitación ${this.escape(r.room)}${r.output ? " · sale " + this.escape(r.output) : ""}</div>` : "";
+      this.notices[r.chat_id] = this.$notify({
+        title,
+        dangerouslyUseHTMLString: true,
+        message: room + `<div>${this.escape(r.text || "Nuevo mensaje")}</div>`,
+        type: "info",
+        // se queda hasta que lo cierren o le den clic (Junior 31/12: "un popup por cliente")
+        duration: 0,
+        position: "top-right",
+        offset: 70,
+        customClass: "hotel-wa-notify",
+        onClick: () => {
+          const n = this.notices[r.chat_id];
+          if (n && n.close)
+            n.close();
+          delete this.notices[r.chat_id];
+          this.openQuick(r);
+        },
+        onClose: () => {
+          delete this.notices[r.chat_id];
+        }
+      });
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          const n = new Notification(title, { body: r.text || "Nuevo mensaje", tag: "wa-" + r.chat_id });
+          n.onclick = () => {
+            window.focus();
+            this.openQuick(r);
+          };
+        }
+      } catch (e) {
+      }
+    },
+    async openQuick(r) {
+      this.quick.chatId = r.chat_id;
+      this.quick.title = `WhatsApp · ${r.name || "Cliente"}`;
+      this.quick.room = r.room || null;
+      this.quick.output = r.output || null;
+      this.quick.text = "";
+      this.quick.messages = [];
+      this.quick.visible = true;
+      await this.loadQuick();
+      this.stopQuickTimer();
+      this.quickTimer = setInterval(() => this.loadQuick(true), 4e3);
+    },
+    stopQuickTimer() {
+      clearInterval(this.quickTimer);
+      this.quickTimer = null;
+    },
+    async loadQuick(silent = false) {
+      if (!this.quick.chatId)
+        return;
+      const chatId = this.quick.chatId;
+      if (!silent)
+        this.quick.loading = true;
+      try {
+        const { data } = await this.$http.get(`/hotels/whatsapp-inbox/${chatId}/messages`);
+        if (chatId !== this.quick.chatId)
+          return;
+        const before = this.quick.messages.length ? this.quick.messages[this.quick.messages.length - 1].id : 0;
+        this.quick.messages = (data.messages || []).slice(-40);
+        const after = this.quick.messages.length ? this.quick.messages[this.quick.messages.length - 1].id : 0;
+        const chat = data.chat || {};
+        this.quick.title = `WhatsApp · ${chat.customer || chat.name || "Cliente"}`;
+        this.quick.room = chat.room || null;
+        this.quick.output = chat.output || null;
+        if (after !== before) {
+          this.$nextTick(() => {
+            const el = this.$refs.quickMsgs;
+            if (el)
+              el.scrollTop = el.scrollHeight;
+          });
+        }
+      } catch (e) {
+        if (!silent)
+          this.$message.error("No se pudieron cargar los mensajes");
+      } finally {
+        this.quick.loading = false;
+      }
+    },
+    whoLabel(direction) {
+      return { staff: "Recepción", system: "Aviso automático", out: "Asistente", human: "Desde el celular" }[direction] || "";
+    },
+    onQuickKey(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        this.sendQuick();
+      }
+    },
+    async sendQuick() {
+      const text = this.quick.text.trim();
+      if (!text || this.quick.sending)
+        return;
+      this.quick.sending = true;
+      try {
+        const { data } = await this.$http.post(`/hotels/whatsapp-inbox/${this.quick.chatId}/send`, { text });
+        if (data.success) {
+          this.quick.text = "";
+          await this.loadQuick(true);
+        } else {
+          this.$message.error(data.message || "No se pudo enviar");
+        }
+      } catch (e) {
+        this.$message.error(e.response && e.response.data && e.response.data.message || "No se pudo enviar");
+      } finally {
+        this.quick.sending = false;
+      }
+    },
+    beep() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx)
+          return;
+        const ctx = new Ctx();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = 990;
+        g.gain.setValueAtTime(1e-4, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
+        g.gain.exponentialRampToValueAtTime(1e-4, ctx.currentTime + 0.25);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start();
+        o.stop(ctx.currentTime + 0.26);
+        setTimeout(() => ctx.close && ctx.close(), 600);
+      } catch (e) {
+      }
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("span", [_c("el-dialog", { attrs: { "visible": _vm.quick.visible, "width": "480px", "append-to-body": "", "custom-class": "hotel-wa-quick", "title": _vm.quick.title }, on: { "update:visible": function($event) {
+    return _vm.$set(_vm.quick, "visible", $event);
+  }, "close": _vm.stopQuickTimer } }, [_vm.quick.room ? _c("div", { staticClass: "hwq-room" }, [_c("i", { staticClass: "fas fa-bed" }), _vm._v(" Hospedado en la "), _c("b", [_vm._v("Habitación " + _vm._s(_vm.quick.room))]), _vm.quick.output ? _c("span", [_vm._v(" · sale " + _vm._s(_vm.quick.output))]) : _vm._e()]) : _vm._e(), _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.quick.loading && !_vm.quick.messages.length, expression: "quick.loading && !quick.messages.length" }], ref: "quickMsgs", staticClass: "hwq-messages" }, _vm._l(_vm.quick.messages, function(m) {
+    return _c("div", { key: m.id, staticClass: "hwq-msg", class: m.direction === "in" ? "in" : "out" }, [m.direction !== "in" ? _c("small", { staticClass: "hwq-who" }, [_vm._v(_vm._s(_vm.whoLabel(m.direction)))]) : _vm._e(), _c("div", { staticClass: "hwq-text" }, [_vm._v(_vm._s(m.body || "(sin texto)"))]), _c("small", { staticClass: "hwq-time" }, [_vm._v(_vm._s((m.at || "").substr(11, 5)))])]);
+  }), 0), _c("el-input", { staticClass: "mt-2", attrs: { "type": "textarea", "autosize": { minRows: 2, maxRows: 5 }, "placeholder": "Escriba su respuesta (Enter envía)" }, nativeOn: { "keydown": function($event) {
+    return _vm.onQuickKey.apply(null, arguments);
+  } }, model: { value: _vm.quick.text, callback: function($$v) {
+    _vm.$set(_vm.quick, "text", $$v);
+  }, expression: "quick.text" } }), _c("span", { attrs: { "slot": "footer" }, slot: "footer" }, [_c("a", { staticClass: "mr-3", attrs: { "href": "/hotels/whatsapp-inbox?chat=" + _vm.quick.chatId } }, [_vm._v("Abrir bandeja")]), _c("el-button", { on: { "click": function($event) {
+    _vm.quick.visible = false;
+  } } }, [_vm._v("Cerrar")]), _c("el-button", { attrs: { "type": "success", "loading": _vm.quick.sending, "disabled": !_vm.quick.text.trim() }, on: { "click": _vm.sendQuick } }, [_vm._v("Enviar")])], 1)], 1)], 1);
+};
+var _sfc_staticRenderFns = [];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const InboxNotifier = __component__.exports;
+export {
+  InboxNotifier as default
+};
