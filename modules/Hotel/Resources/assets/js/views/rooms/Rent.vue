@@ -1191,6 +1191,9 @@ export default {
                 return href.includes('is_reservation=true')
                     || search.includes('is_reservation=true')
                     || search.includes('source=calendar')
+                    // Editar / agregar familiares desde recepción (antes llegaba como
+                    // source=calendar_edit y entraba por la línea de arriba).
+                    || search.includes('source=reception_edit')
                     // Check-in de una reserva: se detecta por la URL para que el
                     // formulario esté disponible desde el primer render. Con solo
                     // form.is_checkin_from_reservation (que se marca al terminar
