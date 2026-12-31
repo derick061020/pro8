@@ -1508,8 +1508,10 @@
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 .room-container .room-el-card .stay-out--tomorrow {
-    background: rgba(255, 255, 255, 0.92);
-    color: #b45309;
+    /* fondo oscuro: el texto de la tarjeta siempre es blanco (Junior 31/12: blanco no se veía) */
+    background: rgba(17, 24, 39, 0.55);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 .room-container .room-el-card .stay-date svg {
     flex-shrink: 0;
