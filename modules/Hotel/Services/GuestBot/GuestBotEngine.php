@@ -228,7 +228,8 @@ class GuestBotEngine
             return ['ok' => true, 'ignored' => $reason];
         }
         $chat = self::findChat($jid, $phone);
-        if (!$chat && !empty($config['inbox_only_customers']) && !self::isCustomerPhone($phone)) {
+        // También para chats ya abiertos: si quitan el número del cliente, deja de entrar.
+        if (!empty($config['inbox_only_customers']) && !self::isCustomerPhone($phone)) {
             return ['ok' => true, 'ignored' => 'not_customer'];
         }
         if ($messageId && DB::connection('tenant')->table('hotel_bot_messages')->where('message_id', $messageId)->exists()) {
