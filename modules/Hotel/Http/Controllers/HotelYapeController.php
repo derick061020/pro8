@@ -395,6 +395,39 @@ class HotelYapeController extends Controller
             $byNotice[$n->id] = $p->room ?: ('reserva #' . $p->rent_id);
         }
 
+        // Un solo Yape que paga varias habitaciones (Junior 31/12: S/ 80 = hab. 5 + hab. 7):
+        // si el aviso no cuadró con un cobro, se busca una combinación de 2 a 4 cobros sueltos
+        // dentro de la misma media hora que sumen exactamente el monto.
+        foreach ($notices as $n) {
+            if (isset($usedN[$n->id])) {
+                continue;
+            }
+            $nAt = Carbon::parse($n->received_at);
+            $cands = $payments->filter(function ($p) use ($usedP, $nAt, $n) {
+                return !isset($usedP[$p->id]) && !$p->no_time && $p->amount > 0 && $p->amount < (float) $n->amount
+                    && abs($nAt->diffInSeconds($p->at, false)) <= self::MATCH_MINUTES * 60;
+            })->sortBy(function ($p) use ($nAt) {
+                return abs($nAt->diffInSeconds($p->at, false));
+            })->take(12)->values()->all();
+            $combo = $this->findCombo($cands, (float) $n->amount);
+            if (!$combo) {
+                continue;
+            }
+            $usedN[$n->id] = true;
+            $rooms = [];
+            foreach ($combo as $p) {
+                $usedP[$p->id] = true;
+                $matched[] = [
+                    'notice'       => $this->noticeRow($n),
+                    'payment'      => $this->paymentRow($p),
+                    'diff_minutes' => (int) round(abs($nAt->diffInSeconds($p->at, false)) / 60),
+                    'split'        => count($combo),
+                ];
+                $rooms[] = $p->room ?: ('reserva #' . $p->rent_id);
+            }
+            $byNotice[$n->id] = implode(' y ', array_unique($rooms));
+        }
+
         $unregistered = $notices->filter(function ($n) use ($usedN) {
             return !isset($usedN[$n->id]);
         })->map(function ($n) {
@@ -415,19 +448,45 @@ class HotelYapeController extends Controller
             'unregistered'      => $unregistered,
             'without_notice'    => $withoutNotice,
             'totals'            => [
-                'matched'        => round(array_sum(array_map(function ($m) {
+                'matched'        => round(collect($matched)->unique(function ($m) {
+                    return $m['notice']['id'];
+                })->sum(function ($m) {
                     return $m['notice']['amount'];
-                }, $matched)), 2),
+                }), 2),
                 'unregistered'   => round($unregistered->sum('amount'), 2),
                 'without_notice' => round($withoutNotice->sum('amount'), 2),
             ],
             'counts'            => [
-                'matched'        => count($matched),
+                'matched'        => collect($matched)->pluck('notice.id')->unique()->count(),
                 'unregistered'   => $unregistered->count(),
                 'without_notice' => $withoutNotice->count(),
             ],
             'matched_by_notice' => (object) $byNotice,
         ];
+    }
+
+    /** Combinación de 2 a 4 cobros que suma exactamente $target (o null). */
+    private function findCombo(array $cands, float $target): ?array
+    {
+        $n = count($cands);
+        $best = null;
+        $walk = function ($start, $picked, $sum) use (&$walk, $cands, $n, $target, &$best) {
+            if (count($picked) >= 2 && abs($sum - $target) < 0.01) {
+                if ($best === null || count($picked) < count($best)) {
+                    $best = $picked;
+                }
+                return;
+            }
+            if (count($picked) >= 4 || $sum > $target + 0.01 || ($best !== null && count($picked) + 1 >= count($best))) {
+                return;
+            }
+            for ($i = $start; $i < $n; $i++) {
+                $walk($i + 1, array_merge($picked, [$cands[$i]]), $sum + $cands[$i]->amount);
+            }
+        };
+        $walk(0, [], 0.0);
+
+        return $best;
     }
 
     private function noticeRow($n): array
