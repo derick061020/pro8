@@ -61,7 +61,8 @@ export default {
                 title,
                 message: r.text || 'Nuevo mensaje',
                 type: 'info',
-                duration: 20000,
+                // se queda hasta que lo cierren o le den clic (Junior 31/12: "un popup por cliente")
+                duration: 0,
                 position: 'top-right',
                 offset: 70,
                 customClass: 'hotel-wa-notify',

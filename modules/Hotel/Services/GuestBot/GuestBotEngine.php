@@ -213,6 +213,11 @@ class GuestBotEngine
     private static function inboxStore(string $jid, ?string $phone, array $data, string $messageId, array $config): array
     {
         $reason = self::excludedReason($jid, $phone, $config);
+        // Un cliente registrado cuenta aunque esté guardado en los contactos del celular
+        // del hotel (ahí se guardan muchos clientes); los contactos sueltos siguen fuera.
+        if ($reason === 'contact' && self::isCustomerPhone($phone)) {
+            $reason = null;
+        }
         if ($reason && !in_array($reason, ['paused'], true)) {
             return ['ok' => true, 'ignored' => $reason];
         }
