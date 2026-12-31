@@ -1,6 +1,6062 @@
-import{f as No,d as Ro}from"./paymentDestination-94e46bd8.js";import Fo from"./form-b908990b.js";import{l as Eo,_ as Io,h as R}from"./index-9013fab9.js";import{c as Ps}from"./index-2203e924.js";import{c as Ys}from"./_commonjs-dynamic-modules-58f2b0ec.js";import{c as Ts}from"./functions-fb58c2e1.js";import{f as Ao}from"./functions-0f200c6c.js";import{a as Ho}from"./vuex-5d38ee4a.js";import{n as Os}from"./_plugin-vue2_normalizer-9c6b8b3d.js";import{S as $o}from"./options-60c378da.js";import"./vue-clipboard-4d1accef.js";import"./vue.esm-79369350.js";import"./QrApiTemplate-9f0b1137.js";import"./WhatsappEvolutionSend-28af4a51.js";import"./whatsappEvolution-04beb65a.js";var Ft={exports:{}},Ns;function Wo(){return Ns||(Ns=1,function(l,t){(function(r,n){l.exports=n()})(Ps,function(){var r;function n(){return r.apply(null,arguments)}function p(e){r=e}function h(e){return e instanceof Array||Object.prototype.toString.call(e)==="[object Array]"}function S(e){return e!=null&&Object.prototype.toString.call(e)==="[object Object]"}function v(e,s){return Object.prototype.hasOwnProperty.call(e,s)}function H(e){if(Object.getOwnPropertyNames)return Object.getOwnPropertyNames(e).length===0;var s;for(s in e)if(v(e,s))return!1;return!0}function P(e){return e===void 0}function F(e){return typeof e=="number"||Object.prototype.toString.call(e)==="[object Number]"}function w(e){return e instanceof Date||Object.prototype.toString.call(e)==="[object Date]"}function de(e,s){var a=[],i,o=e.length;for(i=0;i<o;++i)a.push(s(e[i],i));return a}function W(e,s){for(var a in s)v(s,a)&&(e[a]=s[a]);return v(s,"toString")&&(e.toString=s.toString),v(s,"valueOf")&&(e.valueOf=s.valueOf),e}function U(e,s,a,i){return is(e,s,a,i,!0).utc()}function $e(){return{empty:!1,unusedTokens:[],unusedInput:[],overflow:-2,charsLeftOver:0,nullInput:!1,invalidEra:null,invalidMonth:null,invalidFormat:!1,userInvalidated:!1,iso:!1,parsedDateParts:[],era:null,meridiem:null,rfc2822:!1,weekdayMismatch:!1}}function k(e){return e._pf==null&&(e._pf=$e()),e._pf}var ue;Array.prototype.some?ue=Array.prototype.some:ue=function(e){var s=Object(this),a=s.length>>>0,i;for(i=0;i<a;i++)if(i in s&&e.call(this,s[i],i,s))return!0;return!1};function Ye(e){var s=null,a=!1,i=e._d&&!isNaN(e._d.getTime());if(i&&(s=k(e),a=ue.call(s.parsedDateParts,function(o){return o!=null}),i=s.overflow<0&&!s.empty&&!s.invalidEra&&!s.invalidMonth&&!s.invalidWeekday&&!s.weekdayMismatch&&!s.nullInput&&!s.invalidFormat&&!s.userInvalidated&&(!s.meridiem||s.meridiem&&a),e._strict&&(i=i&&s.charsLeftOver===0&&s.unusedTokens.length===0&&s.bigHour===void 0)),Object.isFrozen==null||!Object.isFrozen(e))e._isValid=i;else return i;return e._isValid}function V(e){var s=U(NaN);return e!=null?W(k(s),e):k(s).userInvalidated=!0,s}var g=n.momentProperties=[],_e=!1;function J(e,s){var a,i,o,c=g.length;if(P(s._isAMomentObject)||(e._isAMomentObject=s._isAMomentObject),P(s._i)||(e._i=s._i),P(s._f)||(e._f=s._f),P(s._l)||(e._l=s._l),P(s._strict)||(e._strict=s._strict),P(s._tzm)||(e._tzm=s._tzm),P(s._isUTC)||(e._isUTC=s._isUTC),P(s._offset)||(e._offset=s._offset),P(s._pf)||(e._pf=k(s)),P(s._locale)||(e._locale=s._locale),c>0)for(a=0;a<c;a++)i=g[a],o=s[i],P(o)||(e[i]=o);return e}function Q(e){J(this,e),this._d=new Date(e._d!=null?e._d.getTime():NaN),this.isValid()||(this._d=new Date(NaN)),_e===!1&&(_e=!0,n.updateOffset(this),_e=!1)}function I(e){return e instanceof Q||e!=null&&e._isAMomentObject!=null}function pe(e){n.suppressDeprecationWarnings===!1&&typeof console<"u"&&console.warn&&console.warn("Deprecation warning: "+e)}function z(e,s){var a=!0;return W(function(){if(n.deprecationHandler!=null&&n.deprecationHandler(null,e),a){var i=[],o,c,d,m=arguments.length;for(c=0;c<m;c++){if(o="",typeof arguments[c]=="object"){o+=`
-[`+c+"] ";for(d in arguments[0])v(arguments[0],d)&&(o+=d+": "+arguments[0][d]+", ");o=o.slice(0,-2)}else o=arguments[c];i.push(o)}pe(e+`
-Arguments: `+Array.prototype.slice.call(i).join("")+`
-`+new Error().stack),a=!1}return s.apply(this,arguments)},s)}var Et={};function It(e,s){n.deprecationHandler!=null&&n.deprecationHandler(e,s),Et[e]||(pe(s),Et[e]=!0)}n.suppressDeprecationWarnings=!1,n.deprecationHandler=null;function X(e){return typeof Function<"u"&&e instanceof Function||Object.prototype.toString.call(e)==="[object Function]"}function Rs(e){var s,a;for(a in e)v(e,a)&&(s=e[a],X(s)?this[a]=s:this["_"+a]=s);this._config=e,this._dayOfMonthOrdinalParseLenient=new RegExp((this._dayOfMonthOrdinalParse.source||this._ordinalParse.source)+"|"+/\d{1,2}/.source)}function ot(e,s){var a=W({},e),i;for(i in s)v(s,i)&&(S(e[i])&&S(s[i])?(a[i]={},W(a[i],e[i]),W(a[i],s[i])):s[i]!=null?a[i]=s[i]:delete a[i]);for(i in e)v(e,i)&&!v(s,i)&&S(e[i])&&(a[i]=W({},a[i]));return a}function nt(e){e!=null&&this.set(e)}var lt;Object.keys?lt=Object.keys:lt=function(e){var s,a=[];for(s in e)v(e,s)&&a.push(s);return a};var Fs={sameDay:"[Today at] LT",nextDay:"[Tomorrow at] LT",nextWeek:"dddd [at] LT",lastDay:"[Yesterday at] LT",lastWeek:"[Last] dddd [at] LT",sameElse:"L"};function Es(e,s,a){var i=this._calendar[e]||this._calendar.sameElse;return X(i)?i.call(s,a):i}function K(e,s,a){var i=""+Math.abs(e),o=s-i.length,c=e>=0;return(c?a?"+":"":"-")+Math.pow(10,Math.max(0,o)).toString().substr(1)+i}var ct=/(\[[^\[]*\])|(\\)?([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|.)/g,We=/(\[[^\[]*\])|(\\)?(LTS|LT|LL?L?L?|l{1,4})/g,dt={},be={};function y(e,s,a,i){var o=i;typeof i=="string"&&(o=function(){return this[i]()}),e&&(be[e]=o),s&&(be[s[0]]=function(){return K(o.apply(this,arguments),s[1],s[2])}),a&&(be[a]=function(){return this.localeData().ordinal(o.apply(this,arguments),e)})}function Is(e){return e.match(/\[[\s\S]/)?e.replace(/^\[|\]$/g,""):e.replace(/\\/g,"")}function As(e){var s=e.match(ct),a,i;for(a=0,i=s.length;a<i;a++)be[s[a]]?s[a]=be[s[a]]:s[a]=Is(s[a]);return function(o){var c="",d;for(d=0;d<i;d++)c+=X(s[d])?s[d].call(o,e):s[d];return c}}function Le(e,s){return e.isValid()?(s=At(s,e.localeData()),dt[s]=dt[s]||As(s),dt[s](e)):e.localeData().invalidDate()}function At(e,s){var a=5;function i(o){return s.longDateFormat(o)||o}for(We.lastIndex=0;a>=0&&We.test(e);)e=e.replace(We,i),We.lastIndex=0,a-=1;return e}var Hs={LTS:"h:mm:ss A",LT:"h:mm A",L:"MM/DD/YYYY",LL:"MMMM D, YYYY",LLL:"MMMM D, YYYY h:mm A",LLLL:"dddd, MMMM D, YYYY h:mm A"};function $s(e){var s=this._longDateFormat[e],a=this._longDateFormat[e.toUpperCase()];return s||!a?s:(this._longDateFormat[e]=a.match(ct).map(function(i){return i==="MMMM"||i==="MM"||i==="DD"||i==="dddd"?i.slice(1):i}).join(""),this._longDateFormat[e])}var Ws="Invalid date";function Ls(){return this._invalidDate}var Us="%d",js=/\d{1,2}/;function Vs(e){return this._ordinal.replace("%d",e)}var zs={future:"in %s",past:"%s ago",s:"a few seconds",ss:"%d seconds",m:"a minute",mm:"%d minutes",h:"an hour",hh:"%d hours",d:"a day",dd:"%d days",w:"a week",ww:"%d weeks",M:"a month",MM:"%d months",y:"a year",yy:"%d years"};function Gs(e,s,a,i){var o=this._relativeTime[a];return X(o)?o(e,s,a,i):o.replace(/%d/i,e)}function qs(e,s){var a=this._relativeTime[e>0?"future":"past"];return X(a)?a(s):a.replace(/%s/i,s)}var Ht={D:"date",dates:"date",date:"date",d:"day",days:"day",day:"day",e:"weekday",weekdays:"weekday",weekday:"weekday",E:"isoWeekday",isoweekdays:"isoWeekday",isoweekday:"isoWeekday",DDD:"dayOfYear",dayofyears:"dayOfYear",dayofyear:"dayOfYear",h:"hour",hours:"hour",hour:"hour",ms:"millisecond",milliseconds:"millisecond",millisecond:"millisecond",m:"minute",minutes:"minute",minute:"minute",M:"month",months:"month",month:"month",Q:"quarter",quarters:"quarter",quarter:"quarter",s:"second",seconds:"second",second:"second",gg:"weekYear",weekyears:"weekYear",weekyear:"weekYear",GG:"isoWeekYear",isoweekyears:"isoWeekYear",isoweekyear:"isoWeekYear",w:"week",weeks:"week",week:"week",W:"isoWeek",isoweeks:"isoWeek",isoweek:"isoWeek",y:"year",years:"year",year:"year"};function G(e){return typeof e=="string"?Ht[e]||Ht[e.toLowerCase()]:void 0}function ut(e){var s={},a,i;for(i in e)v(e,i)&&(a=G(i),a&&(s[a]=e[i]));return s}var Bs={date:9,day:11,weekday:11,isoWeekday:11,dayOfYear:4,hour:13,millisecond:16,minute:14,month:8,quarter:7,second:15,weekYear:1,isoWeekYear:1,week:5,isoWeek:5,year:1};function Zs(e){var s=[],a;for(a in e)v(e,a)&&s.push({unit:a,priority:Bs[a]});return s.sort(function(i,o){return i.priority-o.priority}),s}var $t=/\d/,j=/\d\d/,Wt=/\d{3}/,ht=/\d{4}/,Ue=/[+-]?\d{6}/,T=/\d\d?/,Lt=/\d\d\d\d?/,Ut=/\d\d\d\d\d\d?/,je=/\d{1,3}/,mt=/\d{1,4}/,Ve=/[+-]?\d{1,6}/,we=/\d+/,ze=/[+-]?\d+/,Js=/Z|[+-]\d\d:?\d\d/gi,Ge=/Z|[+-]\d\d(?::?\d\d)?/gi,Qs=/[+-]?\d+(\.\d{1,3})?/,Te=/[0-9]{0,256}['a-z\u00A0-\u05FF\u0700-\uD7FF\uF900-\uFDCF\uFDF0-\uFF07\uFF10-\uFFEF]{1,256}|[\u0600-\u06FF\/]{1,256}(\s*?[\u0600-\u06FF]{1,256}){1,2}/i,ke=/^[1-9]\d?/,ft=/^([1-9]\d|\d)/,qe;qe={};function f(e,s,a){qe[e]=X(s)?s:function(i,o){return i&&a?a:s}}function Xs(e,s){return v(qe,e)?qe[e](s._strict,s._locale):new RegExp(Ks(e))}function Ks(e){return te(e.replace("\\","").replace(/\\(\[)|\\(\])|\[([^\]\[]*)\]|\\(.)/g,function(s,a,i,o,c){return a||i||o||c}))}function te(e){return e.replace(/[-\/\\^$*+?.()|[\]{}]/g,"\\$&")}function q(e){return e<0?Math.ceil(e)||0:Math.floor(e)}function M(e){var s=+e,a=0;return s!==0&&isFinite(s)&&(a=q(s)),a}var _t={};function Y(e,s){var a,i=s,o;for(typeof e=="string"&&(e=[e]),F(s)&&(i=function(c,d){d[s]=M(c)}),o=e.length,a=0;a<o;a++)_t[e[a]]=i}function Oe(e,s){Y(e,function(a,i,o,c){o._w=o._w||{},s(a,o._w,o,c)})}function ea(e,s,a){s!=null&&v(_t,e)&&_t[e](s,a._a,a,e)}function Be(e){return e%4===0&&e%100!==0||e%400===0}var $=0,se=1,ee=2,A=3,B=4,ae=5,ye=6,ta=7,sa=8;y("Y",0,0,function(){var e=this.year();return e<=9999?K(e,4):"+"+e}),y(0,["YY",2],0,function(){return this.year()%100}),y(0,["YYYY",4],0,"year"),y(0,["YYYYY",5],0,"year"),y(0,["YYYYYY",6,!0],0,"year"),f("Y",ze),f("YY",T,j),f("YYYY",mt,ht),f("YYYYY",Ve,Ue),f("YYYYYY",Ve,Ue),Y(["YYYYY","YYYYYY"],$),Y("YYYY",function(e,s){s[$]=e.length===2?n.parseTwoDigitYear(e):M(e)}),Y("YY",function(e,s){s[$]=n.parseTwoDigitYear(e)}),Y("Y",function(e,s){s[$]=parseInt(e,10)});function Ne(e){return Be(e)?366:365}n.parseTwoDigitYear=function(e){return M(e)+(M(e)>68?1900:2e3)};var jt=Me("FullYear",!0);function aa(){return Be(this.year())}function Me(e,s){return function(a){return a!=null?(Vt(this,e,a),n.updateOffset(this,s),this):Re(this,e)}}function Re(e,s){if(!e.isValid())return NaN;var a=e._d,i=e._isUTC;switch(s){case"Milliseconds":return i?a.getUTCMilliseconds():a.getMilliseconds();case"Seconds":return i?a.getUTCSeconds():a.getSeconds();case"Minutes":return i?a.getUTCMinutes():a.getMinutes();case"Hours":return i?a.getUTCHours():a.getHours();case"Date":return i?a.getUTCDate():a.getDate();case"Day":return i?a.getUTCDay():a.getDay();case"Month":return i?a.getUTCMonth():a.getMonth();case"FullYear":return i?a.getUTCFullYear():a.getFullYear();default:return NaN}}function Vt(e,s,a){var i,o,c,d,m;if(!(!e.isValid()||isNaN(a))){switch(i=e._d,o=e._isUTC,s){case"Milliseconds":return void(o?i.setUTCMilliseconds(a):i.setMilliseconds(a));case"Seconds":return void(o?i.setUTCSeconds(a):i.setSeconds(a));case"Minutes":return void(o?i.setUTCMinutes(a):i.setMinutes(a));case"Hours":return void(o?i.setUTCHours(a):i.setHours(a));case"Date":return void(o?i.setUTCDate(a):i.setDate(a));case"FullYear":break;default:return}c=a,d=e.month(),m=e.date(),m=m===29&&d===1&&!Be(c)?28:m,o?i.setUTCFullYear(c,d,m):i.setFullYear(c,d,m)}}function ra(e){return e=G(e),X(this[e])?this[e]():this}function ia(e,s){if(typeof e=="object"){e=ut(e);var a=Zs(e),i,o=a.length;for(i=0;i<o;i++)this[a[i].unit](e[a[i].unit])}else if(e=G(e),X(this[e]))return this[e](s);return this}function oa(e,s){return(e%s+s)%s}var E;Array.prototype.indexOf?E=Array.prototype.indexOf:E=function(e){var s;for(s=0;s<this.length;++s)if(this[s]===e)return s;return-1};function pt(e,s){if(isNaN(e)||isNaN(s))return NaN;var a=oa(s,12);return e+=(s-a)/12,a===1?Be(e)?29:28:31-a%7%2}y("M",["MM",2],"Mo",function(){return this.month()+1}),y("MMM",0,0,function(e){return this.localeData().monthsShort(this,e)}),y("MMMM",0,0,function(e){return this.localeData().months(this,e)}),f("M",T,ke),f("MM",T,j),f("MMM",function(e,s){return s.monthsShortRegex(e)}),f("MMMM",function(e,s){return s.monthsRegex(e)}),Y(["M","MM"],function(e,s){s[se]=M(e)-1}),Y(["MMM","MMMM"],function(e,s,a,i){var o=a._locale.monthsParse(e,i,a._strict);o!=null?s[se]=o:k(a).invalidMonth=e});var na="January_February_March_April_May_June_July_August_September_October_November_December".split("_"),zt="Jan_Feb_Mar_Apr_May_Jun_Jul_Aug_Sep_Oct_Nov_Dec".split("_"),Gt=/D[oD]?(\[[^\[\]]*\]|\s)+MMMM?/,la=Te,ca=Te;function da(e,s){return e?h(this._months)?this._months[e.month()]:this._months[(this._months.isFormat||Gt).test(s)?"format":"standalone"][e.month()]:h(this._months)?this._months:this._months.standalone}function ua(e,s){return e?h(this._monthsShort)?this._monthsShort[e.month()]:this._monthsShort[Gt.test(s)?"format":"standalone"][e.month()]:h(this._monthsShort)?this._monthsShort:this._monthsShort.standalone}function ha(e,s,a){var i,o,c,d=e.toLocaleLowerCase();if(!this._monthsParse)for(this._monthsParse=[],this._longMonthsParse=[],this._shortMonthsParse=[],i=0;i<12;++i)c=U([2e3,i]),this._shortMonthsParse[i]=this.monthsShort(c,"").toLocaleLowerCase(),this._longMonthsParse[i]=this.months(c,"").toLocaleLowerCase();return a?s==="MMM"?(o=E.call(this._shortMonthsParse,d),o!==-1?o:null):(o=E.call(this._longMonthsParse,d),o!==-1?o:null):s==="MMM"?(o=E.call(this._shortMonthsParse,d),o!==-1?o:(o=E.call(this._longMonthsParse,d),o!==-1?o:null)):(o=E.call(this._longMonthsParse,d),o!==-1?o:(o=E.call(this._shortMonthsParse,d),o!==-1?o:null))}function ma(e,s,a){var i,o,c;if(this._monthsParseExact)return ha.call(this,e,s,a);for(this._monthsParse||(this._monthsParse=[],this._longMonthsParse=[],this._shortMonthsParse=[]),i=0;i<12;i++){if(o=U([2e3,i]),a&&!this._longMonthsParse[i]&&(this._longMonthsParse[i]=new RegExp("^"+this.months(o,"").replace(".","")+"$","i"),this._shortMonthsParse[i]=new RegExp("^"+this.monthsShort(o,"").replace(".","")+"$","i")),!a&&!this._monthsParse[i]&&(c="^"+this.months(o,"")+"|^"+this.monthsShort(o,""),this._monthsParse[i]=new RegExp(c.replace(".",""),"i")),a&&s==="MMMM"&&this._longMonthsParse[i].test(e))return i;if(a&&s==="MMM"&&this._shortMonthsParse[i].test(e))return i;if(!a&&this._monthsParse[i].test(e))return i}}function qt(e,s){if(!e.isValid())return e;if(typeof s=="string"){if(/^\d+$/.test(s))s=M(s);else if(s=e.localeData().monthsParse(s),!F(s))return e}var a=s,i=e.date();return i=i<29?i:Math.min(i,pt(e.year(),a)),e._isUTC?e._d.setUTCMonth(a,i):e._d.setMonth(a,i),e}function Bt(e){return e!=null?(qt(this,e),n.updateOffset(this,!0),this):Re(this,"Month")}function fa(){return pt(this.year(),this.month())}function _a(e){return this._monthsParseExact?(v(this,"_monthsRegex")||Zt.call(this),e?this._monthsShortStrictRegex:this._monthsShortRegex):(v(this,"_monthsShortRegex")||(this._monthsShortRegex=la),this._monthsShortStrictRegex&&e?this._monthsShortStrictRegex:this._monthsShortRegex)}function pa(e){return this._monthsParseExact?(v(this,"_monthsRegex")||Zt.call(this),e?this._monthsStrictRegex:this._monthsRegex):(v(this,"_monthsRegex")||(this._monthsRegex=ca),this._monthsStrictRegex&&e?this._monthsStrictRegex:this._monthsRegex)}function Zt(){function e(b,D){return D.length-b.length}var s=[],a=[],i=[],o,c,d,m;for(o=0;o<12;o++)c=U([2e3,o]),d=te(this.monthsShort(c,"")),m=te(this.months(c,"")),s.push(d),a.push(m),i.push(m),i.push(d);s.sort(e),a.sort(e),i.sort(e),this._monthsRegex=new RegExp("^("+i.join("|")+")","i"),this._monthsShortRegex=this._monthsRegex,this._monthsStrictRegex=new RegExp("^("+a.join("|")+")","i"),this._monthsShortStrictRegex=new RegExp("^("+s.join("|")+")","i")}function ya(e,s,a,i,o,c,d){var m;return e<100&&e>=0?(m=new Date(e+400,s,a,i,o,c,d),isFinite(m.getFullYear())&&m.setFullYear(e)):m=new Date(e,s,a,i,o,c,d),m}function Fe(e){var s,a;return e<100&&e>=0?(a=Array.prototype.slice.call(arguments),a[0]=e+400,s=new Date(Date.UTC.apply(null,a)),isFinite(s.getUTCFullYear())&&s.setUTCFullYear(e)):s=new Date(Date.UTC.apply(null,arguments)),s}function Ze(e,s,a){var i=7+s-a,o=(7+Fe(e,0,i).getUTCDay()-s)%7;return-o+i-1}function Jt(e,s,a,i,o){var c=(7+a-i)%7,d=Ze(e,i,o),m=1+7*(s-1)+c+d,b,D;return m<=0?(b=e-1,D=Ne(b)+m):m>Ne(e)?(b=e+1,D=m-Ne(e)):(b=e,D=m),{year:b,dayOfYear:D}}function Ee(e,s,a){var i=Ze(e.year(),s,a),o=Math.floor((e.dayOfYear()-i-1)/7)+1,c,d;return o<1?(d=e.year()-1,c=o+re(d,s,a)):o>re(e.year(),s,a)?(c=o-re(e.year(),s,a),d=e.year()+1):(d=e.year(),c=o),{week:c,year:d}}function re(e,s,a){var i=Ze(e,s,a),o=Ze(e+1,s,a);return(Ne(e)-i+o)/7}y("w",["ww",2],"wo","week"),y("W",["WW",2],"Wo","isoWeek"),f("w",T,ke),f("ww",T,j),f("W",T,ke),f("WW",T,j),Oe(["w","ww","W","WW"],function(e,s,a,i){s[i.substr(0,1)]=M(e)});function va(e){return Ee(e,this._week.dow,this._week.doy).week}var ga={dow:0,doy:6};function ba(){return this._week.dow}function wa(){return this._week.doy}function ka(e){var s=this.localeData().week(this);return e==null?s:this.add((e-s)*7,"d")}function Ma(e){var s=Ee(this,1,4).week;return e==null?s:this.add((e-s)*7,"d")}y("d",0,"do","day"),y("dd",0,0,function(e){return this.localeData().weekdaysMin(this,e)}),y("ddd",0,0,function(e){return this.localeData().weekdaysShort(this,e)}),y("dddd",0,0,function(e){return this.localeData().weekdays(this,e)}),y("e",0,0,"weekday"),y("E",0,0,"isoWeekday"),f("d",T),f("e",T),f("E",T),f("dd",function(e,s){return s.weekdaysMinRegex(e)}),f("ddd",function(e,s){return s.weekdaysShortRegex(e)}),f("dddd",function(e,s){return s.weekdaysRegex(e)}),Oe(["dd","ddd","dddd"],function(e,s,a,i){var o=a._locale.weekdaysParse(e,i,a._strict);o!=null?s.d=o:k(a).invalidWeekday=e}),Oe(["d","e","E"],function(e,s,a,i){s[i]=M(e)});function Da(e,s){return typeof e!="string"?e:isNaN(e)?(e=s.weekdaysParse(e),typeof e=="number"?e:null):parseInt(e,10)}function Ca(e,s){return typeof e=="string"?s.weekdaysParse(e)%7||7:isNaN(e)?null:e}function yt(e,s){return e.slice(s,7).concat(e.slice(0,s))}var Sa="Sunday_Monday_Tuesday_Wednesday_Thursday_Friday_Saturday".split("_"),Qt="Sun_Mon_Tue_Wed_Thu_Fri_Sat".split("_"),xa="Su_Mo_Tu_We_Th_Fr_Sa".split("_"),Pa=Te,Ya=Te,Ta=Te;function Oa(e,s){var a=h(this._weekdays)?this._weekdays:this._weekdays[e&&e!==!0&&this._weekdays.isFormat.test(s)?"format":"standalone"];return e===!0?yt(a,this._week.dow):e?a[e.day()]:a}function Na(e){return e===!0?yt(this._weekdaysShort,this._week.dow):e?this._weekdaysShort[e.day()]:this._weekdaysShort}function Ra(e){return e===!0?yt(this._weekdaysMin,this._week.dow):e?this._weekdaysMin[e.day()]:this._weekdaysMin}function Fa(e,s,a){var i,o,c,d=e.toLocaleLowerCase();if(!this._weekdaysParse)for(this._weekdaysParse=[],this._shortWeekdaysParse=[],this._minWeekdaysParse=[],i=0;i<7;++i)c=U([2e3,1]).day(i),this._minWeekdaysParse[i]=this.weekdaysMin(c,"").toLocaleLowerCase(),this._shortWeekdaysParse[i]=this.weekdaysShort(c,"").toLocaleLowerCase(),this._weekdaysParse[i]=this.weekdays(c,"").toLocaleLowerCase();return a?s==="dddd"?(o=E.call(this._weekdaysParse,d),o!==-1?o:null):s==="ddd"?(o=E.call(this._shortWeekdaysParse,d),o!==-1?o:null):(o=E.call(this._minWeekdaysParse,d),o!==-1?o:null):s==="dddd"?(o=E.call(this._weekdaysParse,d),o!==-1||(o=E.call(this._shortWeekdaysParse,d),o!==-1)?o:(o=E.call(this._minWeekdaysParse,d),o!==-1?o:null)):s==="ddd"?(o=E.call(this._shortWeekdaysParse,d),o!==-1||(o=E.call(this._weekdaysParse,d),o!==-1)?o:(o=E.call(this._minWeekdaysParse,d),o!==-1?o:null)):(o=E.call(this._minWeekdaysParse,d),o!==-1||(o=E.call(this._weekdaysParse,d),o!==-1)?o:(o=E.call(this._shortWeekdaysParse,d),o!==-1?o:null))}function Ea(e,s,a){var i,o,c;if(this._weekdaysParseExact)return Fa.call(this,e,s,a);for(this._weekdaysParse||(this._weekdaysParse=[],this._minWeekdaysParse=[],this._shortWeekdaysParse=[],this._fullWeekdaysParse=[]),i=0;i<7;i++){if(o=U([2e3,1]).day(i),a&&!this._fullWeekdaysParse[i]&&(this._fullWeekdaysParse[i]=new RegExp("^"+this.weekdays(o,"").replace(".","\\.?")+"$","i"),this._shortWeekdaysParse[i]=new RegExp("^"+this.weekdaysShort(o,"").replace(".","\\.?")+"$","i"),this._minWeekdaysParse[i]=new RegExp("^"+this.weekdaysMin(o,"").replace(".","\\.?")+"$","i")),this._weekdaysParse[i]||(c="^"+this.weekdays(o,"")+"|^"+this.weekdaysShort(o,"")+"|^"+this.weekdaysMin(o,""),this._weekdaysParse[i]=new RegExp(c.replace(".",""),"i")),a&&s==="dddd"&&this._fullWeekdaysParse[i].test(e))return i;if(a&&s==="ddd"&&this._shortWeekdaysParse[i].test(e))return i;if(a&&s==="dd"&&this._minWeekdaysParse[i].test(e))return i;if(!a&&this._weekdaysParse[i].test(e))return i}}function Ia(e){if(!this.isValid())return e!=null?this:NaN;var s=Re(this,"Day");return e!=null?(e=Da(e,this.localeData()),this.add(e-s,"d")):s}function Aa(e){if(!this.isValid())return e!=null?this:NaN;var s=(this.day()+7-this.localeData()._week.dow)%7;return e==null?s:this.add(e-s,"d")}function Ha(e){if(!this.isValid())return e!=null?this:NaN;if(e!=null){var s=Ca(e,this.localeData());return this.day(this.day()%7?s:s-7)}else return this.day()||7}function $a(e){return this._weekdaysParseExact?(v(this,"_weekdaysRegex")||vt.call(this),e?this._weekdaysStrictRegex:this._weekdaysRegex):(v(this,"_weekdaysRegex")||(this._weekdaysRegex=Pa),this._weekdaysStrictRegex&&e?this._weekdaysStrictRegex:this._weekdaysRegex)}function Wa(e){return this._weekdaysParseExact?(v(this,"_weekdaysRegex")||vt.call(this),e?this._weekdaysShortStrictRegex:this._weekdaysShortRegex):(v(this,"_weekdaysShortRegex")||(this._weekdaysShortRegex=Ya),this._weekdaysShortStrictRegex&&e?this._weekdaysShortStrictRegex:this._weekdaysShortRegex)}function La(e){return this._weekdaysParseExact?(v(this,"_weekdaysRegex")||vt.call(this),e?this._weekdaysMinStrictRegex:this._weekdaysMinRegex):(v(this,"_weekdaysMinRegex")||(this._weekdaysMinRegex=Ta),this._weekdaysMinStrictRegex&&e?this._weekdaysMinStrictRegex:this._weekdaysMinRegex)}function vt(){function e(L,ce){return ce.length-L.length}var s=[],a=[],i=[],o=[],c,d,m,b,D;for(c=0;c<7;c++)d=U([2e3,1]).day(c),m=te(this.weekdaysMin(d,"")),b=te(this.weekdaysShort(d,"")),D=te(this.weekdays(d,"")),s.push(m),a.push(b),i.push(D),o.push(m),o.push(b),o.push(D);s.sort(e),a.sort(e),i.sort(e),o.sort(e),this._weekdaysRegex=new RegExp("^("+o.join("|")+")","i"),this._weekdaysShortRegex=this._weekdaysRegex,this._weekdaysMinRegex=this._weekdaysRegex,this._weekdaysStrictRegex=new RegExp("^("+i.join("|")+")","i"),this._weekdaysShortStrictRegex=new RegExp("^("+a.join("|")+")","i"),this._weekdaysMinStrictRegex=new RegExp("^("+s.join("|")+")","i")}function gt(){return this.hours()%12||12}function Ua(){return this.hours()||24}y("H",["HH",2],0,"hour"),y("h",["hh",2],0,gt),y("k",["kk",2],0,Ua),y("hmm",0,0,function(){return""+gt.apply(this)+K(this.minutes(),2)}),y("hmmss",0,0,function(){return""+gt.apply(this)+K(this.minutes(),2)+K(this.seconds(),2)}),y("Hmm",0,0,function(){return""+this.hours()+K(this.minutes(),2)}),y("Hmmss",0,0,function(){return""+this.hours()+K(this.minutes(),2)+K(this.seconds(),2)});function Xt(e,s){y(e,0,0,function(){return this.localeData().meridiem(this.hours(),this.minutes(),s)})}Xt("a",!0),Xt("A",!1);function Kt(e,s){return s._meridiemParse}f("a",Kt),f("A",Kt),f("H",T,ft),f("h",T,ke),f("k",T,ke),f("HH",T,j),f("hh",T,j),f("kk",T,j),f("hmm",Lt),f("hmmss",Ut),f("Hmm",Lt),f("Hmmss",Ut),Y(["H","HH"],A),Y(["k","kk"],function(e,s,a){var i=M(e);s[A]=i===24?0:i}),Y(["a","A"],function(e,s,a){a._isPm=a._locale.isPM(e),a._meridiem=e}),Y(["h","hh"],function(e,s,a){s[A]=M(e),k(a).bigHour=!0}),Y("hmm",function(e,s,a){var i=e.length-2;s[A]=M(e.substr(0,i)),s[B]=M(e.substr(i)),k(a).bigHour=!0}),Y("hmmss",function(e,s,a){var i=e.length-4,o=e.length-2;s[A]=M(e.substr(0,i)),s[B]=M(e.substr(i,2)),s[ae]=M(e.substr(o)),k(a).bigHour=!0}),Y("Hmm",function(e,s,a){var i=e.length-2;s[A]=M(e.substr(0,i)),s[B]=M(e.substr(i))}),Y("Hmmss",function(e,s,a){var i=e.length-4,o=e.length-2;s[A]=M(e.substr(0,i)),s[B]=M(e.substr(i,2)),s[ae]=M(e.substr(o))});function ja(e){return(e+"").toLowerCase().charAt(0)==="p"}var Va=/[ap]\.?m?\.?/i,za=Me("Hours",!0);function Ga(e,s,a){return e>11?a?"pm":"PM":a?"am":"AM"}var es={calendar:Fs,longDateFormat:Hs,invalidDate:Ws,ordinal:Us,dayOfMonthOrdinalParse:js,relativeTime:zs,months:na,monthsShort:zt,week:ga,weekdays:Sa,weekdaysMin:xa,weekdaysShort:Qt,meridiemParse:Va},N={},Ie={},Ae;function qa(e,s){var a,i=Math.min(e.length,s.length);for(a=0;a<i;a+=1)if(e[a]!==s[a])return a;return i}function ts(e){return e&&e.toLowerCase().replace("_","-")}function Ba(e){for(var s=0,a,i,o,c;s<e.length;){for(c=ts(e[s]).split("-"),a=c.length,i=ts(e[s+1]),i=i?i.split("-"):null;a>0;){if(o=Je(c.slice(0,a).join("-")),o)return o;if(i&&i.length>=a&&qa(c,i)>=a-1)break;a--}s++}return Ae}function Za(e){return!!(e&&e.match("^[^/\\\\]*$"))}function Je(e){var s=null,a;if(N[e]===void 0&&l&&l.exports&&Za(e))try{s=Ae._abbr,a=Ys,a("./locale/"+e),he(s)}catch{N[e]=null}return N[e]}function he(e,s){var a;return e&&(P(s)?a=ie(e):a=bt(e,s),a?Ae=a:typeof console<"u"&&console.warn&&console.warn("Locale "+e+" not found. Did you forget to load it?")),Ae._abbr}function bt(e,s){if(s!==null){var a,i=es;if(s.abbr=e,N[e]!=null)It("defineLocaleOverride","use moment.updateLocale(localeName, config) to change an existing locale. moment.defineLocale(localeName, config) should only be used for creating a new locale See http://momentjs.com/guides/#/warnings/define-locale/ for more info."),i=N[e]._config;else if(s.parentLocale!=null)if(N[s.parentLocale]!=null)i=N[s.parentLocale]._config;else if(a=Je(s.parentLocale),a!=null)i=a._config;else return Ie[s.parentLocale]||(Ie[s.parentLocale]=[]),Ie[s.parentLocale].push({name:e,config:s}),null;return N[e]=new nt(ot(i,s)),Ie[e]&&Ie[e].forEach(function(o){bt(o.name,o.config)}),he(e),N[e]}else return delete N[e],null}function Ja(e,s){if(s!=null){var a,i,o=es;N[e]!=null&&N[e].parentLocale!=null?N[e].set(ot(N[e]._config,s)):(i=Je(e),i!=null&&(o=i._config),s=ot(o,s),i==null&&(s.abbr=e),a=new nt(s),a.parentLocale=N[e],N[e]=a),he(e)}else N[e]!=null&&(N[e].parentLocale!=null?(N[e]=N[e].parentLocale,e===he()&&he(e)):N[e]!=null&&delete N[e]);return N[e]}function ie(e){var s;if(e&&e._locale&&e._locale._abbr&&(e=e._locale._abbr),!e)return Ae;if(!h(e)){if(s=Je(e),s)return s;e=[e]}return Ba(e)}function Qa(){return lt(N)}function wt(e){var s,a=e._a;return a&&k(e).overflow===-2&&(s=a[se]<0||a[se]>11?se:a[ee]<1||a[ee]>pt(a[$],a[se])?ee:a[A]<0||a[A]>24||a[A]===24&&(a[B]!==0||a[ae]!==0||a[ye]!==0)?A:a[B]<0||a[B]>59?B:a[ae]<0||a[ae]>59?ae:a[ye]<0||a[ye]>999?ye:-1,k(e)._overflowDayOfYear&&(s<$||s>ee)&&(s=ee),k(e)._overflowWeeks&&s===-1&&(s=ta),k(e)._overflowWeekday&&s===-1&&(s=sa),k(e).overflow=s),e}var Xa=/^\s*((?:[+-]\d{6}|\d{4})-(?:\d\d-\d\d|W\d\d-\d|W\d\d|\d\d\d|\d\d))(?:(T| )(\d\d(?::\d\d(?::\d\d(?:[.,]\d+)?)?)?)([+-]\d\d(?::?\d\d)?|\s*Z)?)?$/,Ka=/^\s*((?:[+-]\d{6}|\d{4})(?:\d\d\d\d|W\d\d\d|W\d\d|\d\d\d|\d\d|))(?:(T| )(\d\d(?:\d\d(?:\d\d(?:[.,]\d+)?)?)?)([+-]\d\d(?::?\d\d)?|\s*Z)?)?$/,er=/Z|[+-]\d\d(?::?\d\d)?/,Qe=[["YYYYYY-MM-DD",/[+-]\d{6}-\d\d-\d\d/],["YYYY-MM-DD",/\d{4}-\d\d-\d\d/],["GGGG-[W]WW-E",/\d{4}-W\d\d-\d/],["GGGG-[W]WW",/\d{4}-W\d\d/,!1],["YYYY-DDD",/\d{4}-\d{3}/],["YYYY-MM",/\d{4}-\d\d/,!1],["YYYYYYMMDD",/[+-]\d{10}/],["YYYYMMDD",/\d{8}/],["GGGG[W]WWE",/\d{4}W\d{3}/],["GGGG[W]WW",/\d{4}W\d{2}/,!1],["YYYYDDD",/\d{7}/],["YYYYMM",/\d{6}/,!1],["YYYY",/\d{4}/,!1]],kt=[["HH:mm:ss.SSSS",/\d\d:\d\d:\d\d\.\d+/],["HH:mm:ss,SSSS",/\d\d:\d\d:\d\d,\d+/],["HH:mm:ss",/\d\d:\d\d:\d\d/],["HH:mm",/\d\d:\d\d/],["HHmmss.SSSS",/\d\d\d\d\d\d\.\d+/],["HHmmss,SSSS",/\d\d\d\d\d\d,\d+/],["HHmmss",/\d\d\d\d\d\d/],["HHmm",/\d\d\d\d/],["HH",/\d\d/]],tr=/^\/?Date\((-?\d+)/i,sr=/^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s)?(\d{1,2})\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s(\d{2,4})\s(\d\d):(\d\d)(?::(\d\d))?\s(?:(UT|GMT|[ECMP][SD]T)|([Zz])|([+-]\d{4}))$/,ar={UT:0,GMT:0,EDT:-4*60,EST:-5*60,CDT:-5*60,CST:-6*60,MDT:-6*60,MST:-7*60,PDT:-7*60,PST:-8*60};function ss(e){var s,a,i=e._i,o=Xa.exec(i)||Ka.exec(i),c,d,m,b,D=Qe.length,L=kt.length;if(o){for(k(e).iso=!0,s=0,a=D;s<a;s++)if(Qe[s][1].exec(o[1])){d=Qe[s][0],c=Qe[s][2]!==!1;break}if(d==null){e._isValid=!1;return}if(o[3]){for(s=0,a=L;s<a;s++)if(kt[s][1].exec(o[3])){m=(o[2]||" ")+kt[s][0];break}if(m==null){e._isValid=!1;return}}if(!c&&m!=null){e._isValid=!1;return}if(o[4])if(er.exec(o[4]))b="Z";else{e._isValid=!1;return}e._f=d+(m||"")+(b||""),Dt(e)}else e._isValid=!1}function rr(e,s,a,i,o,c){var d=[ir(e),zt.indexOf(s),parseInt(a,10),parseInt(i,10),parseInt(o,10)];return c&&d.push(parseInt(c,10)),d}function ir(e){var s=parseInt(e,10);return s<=49?2e3+s:s<=999?1900+s:s}function or(e){return e.replace(/\([^()]*\)|[\n\t]/g," ").replace(/(\s\s+)/g," ").replace(/^\s\s*/,"").replace(/\s\s*$/,"")}function nr(e,s,a){if(e){var i=Qt.indexOf(e),o=new Date(s[0],s[1],s[2]).getDay();if(i!==o)return k(a).weekdayMismatch=!0,a._isValid=!1,!1}return!0}function lr(e,s,a){if(e)return ar[e];if(s)return 0;var i=parseInt(a,10),o=i%100,c=(i-o)/100;return c*60+o}function as(e){var s=sr.exec(or(e._i)),a;if(s){if(a=rr(s[4],s[3],s[2],s[5],s[6],s[7]),!nr(s[1],a,e))return;e._a=a,e._tzm=lr(s[8],s[9],s[10]),e._d=Fe.apply(null,e._a),e._d.setUTCMinutes(e._d.getUTCMinutes()-e._tzm),k(e).rfc2822=!0}else e._isValid=!1}function cr(e){var s=tr.exec(e._i);if(s!==null){e._d=new Date(+s[1]);return}if(ss(e),e._isValid===!1)delete e._isValid;else return;if(as(e),e._isValid===!1)delete e._isValid;else return;e._strict?e._isValid=!1:n.createFromInputFallback(e)}n.createFromInputFallback=z("value provided is not in a recognized RFC2822 or ISO format. moment construction falls back to js Date(), which is not reliable across all browsers and versions. Non RFC2822/ISO date formats are discouraged. Please refer to http://momentjs.com/guides/#/warnings/js-date/ for more info.",function(e){e._d=new Date(e._i+(e._useUTC?" UTC":""))});function De(e,s,a){return e??s??a}function dr(e){var s=new Date(n.now());return e._useUTC?[s.getUTCFullYear(),s.getUTCMonth(),s.getUTCDate()]:[s.getFullYear(),s.getMonth(),s.getDate()]}function Mt(e){var s,a,i=[],o,c,d;if(!e._d){for(o=dr(e),e._w&&e._a[ee]==null&&e._a[se]==null&&ur(e),e._dayOfYear!=null&&(d=De(e._a[$],o[$]),(e._dayOfYear>Ne(d)||e._dayOfYear===0)&&(k(e)._overflowDayOfYear=!0),a=Fe(d,0,e._dayOfYear),e._a[se]=a.getUTCMonth(),e._a[ee]=a.getUTCDate()),s=0;s<3&&e._a[s]==null;++s)e._a[s]=i[s]=o[s];for(;s<7;s++)e._a[s]=i[s]=e._a[s]==null?s===2?1:0:e._a[s];e._a[A]===24&&e._a[B]===0&&e._a[ae]===0&&e._a[ye]===0&&(e._nextDay=!0,e._a[A]=0),e._d=(e._useUTC?Fe:ya).apply(null,i),c=e._useUTC?e._d.getUTCDay():e._d.getDay(),e._tzm!=null&&e._d.setUTCMinutes(e._d.getUTCMinutes()-e._tzm),e._nextDay&&(e._a[A]=24),e._w&&typeof e._w.d<"u"&&e._w.d!==c&&(k(e).weekdayMismatch=!0)}}function ur(e){var s,a,i,o,c,d,m,b,D;s=e._w,s.GG!=null||s.W!=null||s.E!=null?(c=1,d=4,a=De(s.GG,e._a[$],Ee(O(),1,4).year),i=De(s.W,1),o=De(s.E,1),(o<1||o>7)&&(b=!0)):(c=e._locale._week.dow,d=e._locale._week.doy,D=Ee(O(),c,d),a=De(s.gg,e._a[$],D.year),i=De(s.w,D.week),s.d!=null?(o=s.d,(o<0||o>6)&&(b=!0)):s.e!=null?(o=s.e+c,(s.e<0||s.e>6)&&(b=!0)):o=c),i<1||i>re(a,c,d)?k(e)._overflowWeeks=!0:b!=null?k(e)._overflowWeekday=!0:(m=Jt(a,i,o,c,d),e._a[$]=m.year,e._dayOfYear=m.dayOfYear)}n.ISO_8601=function(){},n.RFC_2822=function(){};function Dt(e){if(e._f===n.ISO_8601){ss(e);return}if(e._f===n.RFC_2822){as(e);return}e._a=[],k(e).empty=!0;var s=""+e._i,a,i,o,c,d,m=s.length,b=0,D,L;for(o=At(e._f,e._locale).match(ct)||[],L=o.length,a=0;a<L;a++)c=o[a],i=(s.match(Xs(c,e))||[])[0],i&&(d=s.substr(0,s.indexOf(i)),d.length>0&&k(e).unusedInput.push(d),s=s.slice(s.indexOf(i)+i.length),b+=i.length),be[c]?(i?k(e).empty=!1:k(e).unusedTokens.push(c),ea(c,i,e)):e._strict&&!i&&k(e).unusedTokens.push(c);k(e).charsLeftOver=m-b,s.length>0&&k(e).unusedInput.push(s),e._a[A]<=12&&k(e).bigHour===!0&&e._a[A]>0&&(k(e).bigHour=void 0),k(e).parsedDateParts=e._a.slice(0),k(e).meridiem=e._meridiem,e._a[A]=hr(e._locale,e._a[A],e._meridiem),D=k(e).era,D!==null&&(e._a[$]=e._locale.erasConvertYear(D,e._a[$])),Mt(e),wt(e)}function hr(e,s,a){var i;return a==null?s:e.meridiemHour!=null?e.meridiemHour(s,a):(e.isPM!=null&&(i=e.isPM(a),i&&s<12&&(s+=12),!i&&s===12&&(s=0)),s)}function mr(e){var s,a,i,o,c,d,m=!1,b=e._f.length;if(b===0){k(e).invalidFormat=!0,e._d=new Date(NaN);return}for(o=0;o<b;o++)c=0,d=!1,s=J({},e),e._useUTC!=null&&(s._useUTC=e._useUTC),s._f=e._f[o],Dt(s),Ye(s)&&(d=!0),c+=k(s).charsLeftOver,c+=k(s).unusedTokens.length*10,k(s).score=c,m?c<i&&(i=c,a=s):(i==null||c<i||d)&&(i=c,a=s,d&&(m=!0));W(e,a||s)}function fr(e){if(!e._d){var s=ut(e._i),a=s.day===void 0?s.date:s.day;e._a=de([s.year,s.month,a,s.hour,s.minute,s.second,s.millisecond],function(i){return i&&parseInt(i,10)}),Mt(e)}}function _r(e){var s=new Q(wt(rs(e)));return s._nextDay&&(s.add(1,"d"),s._nextDay=void 0),s}function rs(e){var s=e._i,a=e._f;return e._locale=e._locale||ie(e._l),s===null||a===void 0&&s===""?V({nullInput:!0}):(typeof s=="string"&&(e._i=s=e._locale.preparse(s)),I(s)?new Q(wt(s)):(w(s)?e._d=s:h(a)?mr(e):a?Dt(e):pr(e),Ye(e)||(e._d=null),e))}function pr(e){var s=e._i;P(s)?e._d=new Date(n.now()):w(s)?e._d=new Date(s.valueOf()):typeof s=="string"?cr(e):h(s)?(e._a=de(s.slice(0),function(a){return parseInt(a,10)}),Mt(e)):S(s)?fr(e):F(s)?e._d=new Date(s):n.createFromInputFallback(e)}function is(e,s,a,i,o){var c={};return(s===!0||s===!1)&&(i=s,s=void 0),(a===!0||a===!1)&&(i=a,a=void 0),(S(e)&&H(e)||h(e)&&e.length===0)&&(e=void 0),c._isAMomentObject=!0,c._useUTC=c._isUTC=o,c._l=a,c._i=e,c._f=s,c._strict=i,_r(c)}function O(e,s,a,i){return is(e,s,a,i,!1)}var yr=z("moment().min is deprecated, use moment.max instead. http://momentjs.com/guides/#/warnings/min-max/",function(){var e=O.apply(null,arguments);return this.isValid()&&e.isValid()?e<this?this:e:V()}),vr=z("moment().max is deprecated, use moment.min instead. http://momentjs.com/guides/#/warnings/min-max/",function(){var e=O.apply(null,arguments);return this.isValid()&&e.isValid()?e>this?this:e:V()});function os(e,s){var a,i;if(s.length===1&&h(s[0])&&(s=s[0]),!s.length)return O();for(a=s[0],i=1;i<s.length;++i)(!s[i].isValid()||s[i][e](a))&&(a=s[i]);return a}function gr(){var e=[].slice.call(arguments,0);return os("isBefore",e)}function br(){var e=[].slice.call(arguments,0);return os("isAfter",e)}var wr=function(){return Date.now?Date.now():+new Date},He=["year","quarter","month","week","day","hour","minute","second","millisecond"];function kr(e){var s,a=!1,i,o=He.length;for(s in e)if(v(e,s)&&!(E.call(He,s)!==-1&&(e[s]==null||!isNaN(e[s]))))return!1;for(i=0;i<o;++i)if(e[He[i]]){if(a)return!1;parseFloat(e[He[i]])!==M(e[He[i]])&&(a=!0)}return!0}function Mr(){return this._isValid}function Dr(){return Z(NaN)}function Xe(e){var s=ut(e),a=s.year||0,i=s.quarter||0,o=s.month||0,c=s.week||s.isoWeek||0,d=s.day||0,m=s.hour||0,b=s.minute||0,D=s.second||0,L=s.millisecond||0;this._isValid=kr(s),this._milliseconds=+L+D*1e3+b*6e4+m*1e3*60*60,this._days=+d+c*7,this._months=+o+i*3+a*12,this._data={},this._locale=ie(),this._bubble()}function Ke(e){return e instanceof Xe}function Ct(e){return e<0?Math.round(-1*e)*-1:Math.round(e)}function Cr(e,s,a){var i=Math.min(e.length,s.length),o=Math.abs(e.length-s.length),c=0,d;for(d=0;d<i;d++)(a&&e[d]!==s[d]||!a&&M(e[d])!==M(s[d]))&&c++;return c+o}function ns(e,s){y(e,0,0,function(){var a=this.utcOffset(),i="+";return a<0&&(a=-a,i="-"),i+K(~~(a/60),2)+s+K(~~a%60,2)})}ns("Z",":"),ns("ZZ",""),f("Z",Ge),f("ZZ",Ge),Y(["Z","ZZ"],function(e,s,a){a._useUTC=!0,a._tzm=St(Ge,e)});var Sr=/([\+\-]|\d\d)/gi;function St(e,s){var a=(s||"").match(e),i,o,c;return a===null?null:(i=a[a.length-1]||[],o=(i+"").match(Sr)||["-",0,0],c=+(o[1]*60)+M(o[2]),c===0?0:o[0]==="+"?c:-c)}function xt(e,s){var a,i;return s._isUTC?(a=s.clone(),i=(I(e)||w(e)?e.valueOf():O(e).valueOf())-a.valueOf(),a._d.setTime(a._d.valueOf()+i),n.updateOffset(a,!1),a):O(e).local()}function Pt(e){return-Math.round(e._d.getTimezoneOffset())}n.updateOffset=function(){};function xr(e,s,a){var i=this._offset||0,o;if(!this.isValid())return e!=null?this:NaN;if(e!=null){if(typeof e=="string"){if(e=St(Ge,e),e===null)return this}else Math.abs(e)<16&&!a&&(e=e*60);return!this._isUTC&&s&&(o=Pt(this)),this._offset=e,this._isUTC=!0,o!=null&&this.add(o,"m"),i!==e&&(!s||this._changeInProgress?us(this,Z(e-i,"m"),1,!1):this._changeInProgress||(this._changeInProgress=!0,n.updateOffset(this,!0),this._changeInProgress=null)),this}else return this._isUTC?i:Pt(this)}function Pr(e,s){return e!=null?(typeof e!="string"&&(e=-e),this.utcOffset(e,s),this):-this.utcOffset()}function Yr(e){return this.utcOffset(0,e)}function Tr(e){return this._isUTC&&(this.utcOffset(0,e),this._isUTC=!1,e&&this.subtract(Pt(this),"m")),this}function Or(){if(this._tzm!=null)this.utcOffset(this._tzm,!1,!0);else if(typeof this._i=="string"){var e=St(Js,this._i);e!=null?this.utcOffset(e):this.utcOffset(0,!0)}return this}function Nr(e){return this.isValid()?(e=e?O(e).utcOffset():0,(this.utcOffset()-e)%60===0):!1}function Rr(){return this.utcOffset()>this.clone().month(0).utcOffset()||this.utcOffset()>this.clone().month(5).utcOffset()}function Fr(){if(!P(this._isDSTShifted))return this._isDSTShifted;var e={},s;return J(e,this),e=rs(e),e._a?(s=e._isUTC?U(e._a):O(e._a),this._isDSTShifted=this.isValid()&&Cr(e._a,s.toArray())>0):this._isDSTShifted=!1,this._isDSTShifted}function Er(){return this.isValid()?!this._isUTC:!1}function Ir(){return this.isValid()?this._isUTC:!1}function ls(){return this.isValid()?this._isUTC&&this._offset===0:!1}var Ar=/^(-|\+)?(?:(\d*)[. ])?(\d+):(\d+)(?::(\d+)(\.\d*)?)?$/,Hr=/^(-|\+)?P(?:([-+]?[0-9,.]*)Y)?(?:([-+]?[0-9,.]*)M)?(?:([-+]?[0-9,.]*)W)?(?:([-+]?[0-9,.]*)D)?(?:T(?:([-+]?[0-9,.]*)H)?(?:([-+]?[0-9,.]*)M)?(?:([-+]?[0-9,.]*)S)?)?$/;function Z(e,s){var a=e,i=null,o,c,d;return Ke(e)?a={ms:e._milliseconds,d:e._days,M:e._months}:F(e)||!isNaN(+e)?(a={},s?a[s]=+e:a.milliseconds=+e):(i=Ar.exec(e))?(o=i[1]==="-"?-1:1,a={y:0,d:M(i[ee])*o,h:M(i[A])*o,m:M(i[B])*o,s:M(i[ae])*o,ms:M(Ct(i[ye]*1e3))*o}):(i=Hr.exec(e))?(o=i[1]==="-"?-1:1,a={y:ve(i[2],o),M:ve(i[3],o),w:ve(i[4],o),d:ve(i[5],o),h:ve(i[6],o),m:ve(i[7],o),s:ve(i[8],o)}):a==null?a={}:typeof a=="object"&&("from"in a||"to"in a)&&(d=$r(O(a.from),O(a.to)),a={},a.ms=d.milliseconds,a.M=d.months),c=new Xe(a),Ke(e)&&v(e,"_locale")&&(c._locale=e._locale),Ke(e)&&v(e,"_isValid")&&(c._isValid=e._isValid),c}Z.fn=Xe.prototype,Z.invalid=Dr;function ve(e,s){var a=e&&parseFloat(e.replace(",","."));return(isNaN(a)?0:a)*s}function cs(e,s){var a={};return a.months=s.month()-e.month()+(s.year()-e.year())*12,e.clone().add(a.months,"M").isAfter(s)&&--a.months,a.milliseconds=+s-+e.clone().add(a.months,"M"),a}function $r(e,s){var a;return e.isValid()&&s.isValid()?(s=xt(s,e),e.isBefore(s)?a=cs(e,s):(a=cs(s,e),a.milliseconds=-a.milliseconds,a.months=-a.months),a):{milliseconds:0,months:0}}function ds(e,s){return function(a,i){var o,c;return i!==null&&!isNaN(+i)&&(It(s,"moment()."+s+"(period, number) is deprecated. Please use moment()."+s+"(number, period). See http://momentjs.com/guides/#/warnings/add-inverted-param/ for more info."),c=a,a=i,i=c),o=Z(a,i),us(this,o,e),this}}function us(e,s,a,i){var o=s._milliseconds,c=Ct(s._days),d=Ct(s._months);e.isValid()&&(i=i??!0,d&&qt(e,Re(e,"Month")+d*a),c&&Vt(e,"Date",Re(e,"Date")+c*a),o&&e._d.setTime(e._d.valueOf()+o*a),i&&n.updateOffset(e,c||d))}var Wr=ds(1,"add"),Lr=ds(-1,"subtract");function hs(e){return typeof e=="string"||e instanceof String}function Ur(e){return I(e)||w(e)||hs(e)||F(e)||Vr(e)||jr(e)||e===null||e===void 0}function jr(e){var s=S(e)&&!H(e),a=!1,i=["years","year","y","months","month","M","days","day","d","dates","date","D","hours","hour","h","minutes","minute","m","seconds","second","s","milliseconds","millisecond","ms"],o,c,d=i.length;for(o=0;o<d;o+=1)c=i[o],a=a||v(e,c);return s&&a}function Vr(e){var s=h(e),a=!1;return s&&(a=e.filter(function(i){return!F(i)&&hs(e)}).length===0),s&&a}function zr(e){var s=S(e)&&!H(e),a=!1,i=["sameDay","nextDay","lastDay","nextWeek","lastWeek","sameElse"],o,c;for(o=0;o<i.length;o+=1)c=i[o],a=a||v(e,c);return s&&a}function Gr(e,s){var a=e.diff(s,"days",!0);return a<-6?"sameElse":a<-1?"lastWeek":a<0?"lastDay":a<1?"sameDay":a<2?"nextDay":a<7?"nextWeek":"sameElse"}function qr(e,s){arguments.length===1&&(arguments[0]?Ur(arguments[0])?(e=arguments[0],s=void 0):zr(arguments[0])&&(s=arguments[0],e=void 0):(e=void 0,s=void 0));var a=e||O(),i=xt(a,this).startOf("day"),o=n.calendarFormat(this,i)||"sameElse",c=s&&(X(s[o])?s[o].call(this,a):s[o]);return this.format(c||this.localeData().calendar(o,this,O(a)))}function Br(){return new Q(this)}function Zr(e,s){var a=I(e)?e:O(e);return this.isValid()&&a.isValid()?(s=G(s)||"millisecond",s==="millisecond"?this.valueOf()>a.valueOf():a.valueOf()<this.clone().startOf(s).valueOf()):!1}function Jr(e,s){var a=I(e)?e:O(e);return this.isValid()&&a.isValid()?(s=G(s)||"millisecond",s==="millisecond"?this.valueOf()<a.valueOf():this.clone().endOf(s).valueOf()<a.valueOf()):!1}function Qr(e,s,a,i){var o=I(e)?e:O(e),c=I(s)?s:O(s);return this.isValid()&&o.isValid()&&c.isValid()?(i=i||"()",(i[0]==="("?this.isAfter(o,a):!this.isBefore(o,a))&&(i[1]===")"?this.isBefore(c,a):!this.isAfter(c,a))):!1}function Xr(e,s){var a=I(e)?e:O(e),i;return this.isValid()&&a.isValid()?(s=G(s)||"millisecond",s==="millisecond"?this.valueOf()===a.valueOf():(i=a.valueOf(),this.clone().startOf(s).valueOf()<=i&&i<=this.clone().endOf(s).valueOf())):!1}function Kr(e,s){return this.isSame(e,s)||this.isAfter(e,s)}function ei(e,s){return this.isSame(e,s)||this.isBefore(e,s)}function ti(e,s,a){var i,o,c;if(!this.isValid())return NaN;if(i=xt(e,this),!i.isValid())return NaN;switch(o=(i.utcOffset()-this.utcOffset())*6e4,s=G(s),s){case"year":c=et(this,i)/12;break;case"month":c=et(this,i);break;case"quarter":c=et(this,i)/3;break;case"second":c=(this-i)/1e3;break;case"minute":c=(this-i)/6e4;break;case"hour":c=(this-i)/36e5;break;case"day":c=(this-i-o)/864e5;break;case"week":c=(this-i-o)/6048e5;break;default:c=this-i}return a?c:q(c)}function et(e,s){if(e.date()<s.date())return-et(s,e);var a=(s.year()-e.year())*12+(s.month()-e.month()),i=e.clone().add(a,"months"),o,c;return s-i<0?(o=e.clone().add(a-1,"months"),c=(s-i)/(i-o)):(o=e.clone().add(a+1,"months"),c=(s-i)/(o-i)),-(a+c)||0}n.defaultFormat="YYYY-MM-DDTHH:mm:ssZ",n.defaultFormatUtc="YYYY-MM-DDTHH:mm:ss[Z]";function si(){return this.clone().locale("en").format("ddd MMM DD YYYY HH:mm:ss [GMT]ZZ")}function ai(e){if(!this.isValid())return null;var s=e!==!0,a=s?this.clone().utc():this;return a.year()<0||a.year()>9999?Le(a,s?"YYYYYY-MM-DD[T]HH:mm:ss.SSS[Z]":"YYYYYY-MM-DD[T]HH:mm:ss.SSSZ"):X(Date.prototype.toISOString)?s?this.toDate().toISOString():new Date(this.valueOf()+this.utcOffset()*60*1e3).toISOString().replace("Z",Le(a,"Z")):Le(a,s?"YYYY-MM-DD[T]HH:mm:ss.SSS[Z]":"YYYY-MM-DD[T]HH:mm:ss.SSSZ")}function ri(){if(!this.isValid())return"moment.invalid(/* "+this._i+" */)";var e="moment",s="",a,i,o,c;return this.isLocal()||(e=this.utcOffset()===0?"moment.utc":"moment.parseZone",s="Z"),a="["+e+'("]',i=0<=this.year()&&this.year()<=9999?"YYYY":"YYYYYY",o="-MM-DD[T]HH:mm:ss.SSS",c=s+'[")]',this.format(a+i+o+c)}function ii(e){e||(e=this.isUtc()?n.defaultFormatUtc:n.defaultFormat);var s=Le(this,e);return this.localeData().postformat(s)}function oi(e,s){return this.isValid()&&(I(e)&&e.isValid()||O(e).isValid())?Z({to:this,from:e}).locale(this.locale()).humanize(!s):this.localeData().invalidDate()}function ni(e){return this.from(O(),e)}function li(e,s){return this.isValid()&&(I(e)&&e.isValid()||O(e).isValid())?Z({from:this,to:e}).locale(this.locale()).humanize(!s):this.localeData().invalidDate()}function ci(e){return this.to(O(),e)}function ms(e){var s;return e===void 0?this._locale._abbr:(s=ie(e),s!=null&&(this._locale=s),this)}var fs=z("moment().lang() is deprecated. Instead, use moment().localeData() to get the language configuration. Use moment().locale() to change languages.",function(e){return e===void 0?this.localeData():this.locale(e)});function _s(){return this._locale}var tt=1e3,Ce=60*tt,st=60*Ce,ps=(365*400+97)*24*st;function Se(e,s){return(e%s+s)%s}function ys(e,s,a){return e<100&&e>=0?new Date(e+400,s,a)-ps:new Date(e,s,a).valueOf()}function vs(e,s,a){return e<100&&e>=0?Date.UTC(e+400,s,a)-ps:Date.UTC(e,s,a)}function di(e){var s,a;if(e=G(e),e===void 0||e==="millisecond"||!this.isValid())return this;switch(a=this._isUTC?vs:ys,e){case"year":s=a(this.year(),0,1);break;case"quarter":s=a(this.year(),this.month()-this.month()%3,1);break;case"month":s=a(this.year(),this.month(),1);break;case"week":s=a(this.year(),this.month(),this.date()-this.weekday());break;case"isoWeek":s=a(this.year(),this.month(),this.date()-(this.isoWeekday()-1));break;case"day":case"date":s=a(this.year(),this.month(),this.date());break;case"hour":s=this._d.valueOf(),s-=Se(s+(this._isUTC?0:this.utcOffset()*Ce),st);break;case"minute":s=this._d.valueOf(),s-=Se(s,Ce);break;case"second":s=this._d.valueOf(),s-=Se(s,tt);break}return this._d.setTime(s),n.updateOffset(this,!0),this}function ui(e){var s,a;if(e=G(e),e===void 0||e==="millisecond"||!this.isValid())return this;switch(a=this._isUTC?vs:ys,e){case"year":s=a(this.year()+1,0,1)-1;break;case"quarter":s=a(this.year(),this.month()-this.month()%3+3,1)-1;break;case"month":s=a(this.year(),this.month()+1,1)-1;break;case"week":s=a(this.year(),this.month(),this.date()-this.weekday()+7)-1;break;case"isoWeek":s=a(this.year(),this.month(),this.date()-(this.isoWeekday()-1)+7)-1;break;case"day":case"date":s=a(this.year(),this.month(),this.date()+1)-1;break;case"hour":s=this._d.valueOf(),s+=st-Se(s+(this._isUTC?0:this.utcOffset()*Ce),st)-1;break;case"minute":s=this._d.valueOf(),s+=Ce-Se(s,Ce)-1;break;case"second":s=this._d.valueOf(),s+=tt-Se(s,tt)-1;break}return this._d.setTime(s),n.updateOffset(this,!0),this}function hi(){return this._d.valueOf()-(this._offset||0)*6e4}function mi(){return Math.floor(this.valueOf()/1e3)}function fi(){return new Date(this.valueOf())}function _i(){var e=this;return[e.year(),e.month(),e.date(),e.hour(),e.minute(),e.second(),e.millisecond()]}function pi(){var e=this;return{years:e.year(),months:e.month(),date:e.date(),hours:e.hours(),minutes:e.minutes(),seconds:e.seconds(),milliseconds:e.milliseconds()}}function yi(){return this.isValid()?this.toISOString():null}function vi(){return Ye(this)}function gi(){return W({},k(this))}function bi(){return k(this).overflow}function wi(){return{input:this._i,format:this._f,locale:this._locale,isUTC:this._isUTC,strict:this._strict}}y("N",0,0,"eraAbbr"),y("NN",0,0,"eraAbbr"),y("NNN",0,0,"eraAbbr"),y("NNNN",0,0,"eraName"),y("NNNNN",0,0,"eraNarrow"),y("y",["y",1],"yo","eraYear"),y("y",["yy",2],0,"eraYear"),y("y",["yyy",3],0,"eraYear"),y("y",["yyyy",4],0,"eraYear"),f("N",Yt),f("NN",Yt),f("NNN",Yt),f("NNNN",Ni),f("NNNNN",Ri),Y(["N","NN","NNN","NNNN","NNNNN"],function(e,s,a,i){var o=a._locale.erasParse(e,i,a._strict);o?k(a).era=o:k(a).invalidEra=e}),f("y",we),f("yy",we),f("yyy",we),f("yyyy",we),f("yo",Fi),Y(["y","yy","yyy","yyyy"],$),Y(["yo"],function(e,s,a,i){var o;a._locale._eraYearOrdinalRegex&&(o=e.match(a._locale._eraYearOrdinalRegex)),a._locale.eraYearOrdinalParse?s[$]=a._locale.eraYearOrdinalParse(e,o):s[$]=parseInt(e,10)});function ki(e,s){var a,i,o,c=this._eras||ie("en")._eras;for(a=0,i=c.length;a<i;++a){switch(typeof c[a].since){case"string":o=n(c[a].since).startOf("day"),c[a].since=o.valueOf();break}switch(typeof c[a].until){case"undefined":c[a].until=1/0;break;case"string":o=n(c[a].until).startOf("day").valueOf(),c[a].until=o.valueOf();break}}return c}function Mi(e,s,a){var i,o,c=this.eras(),d,m,b;for(e=e.toUpperCase(),i=0,o=c.length;i<o;++i)if(d=c[i].name.toUpperCase(),m=c[i].abbr.toUpperCase(),b=c[i].narrow.toUpperCase(),a)switch(s){case"N":case"NN":case"NNN":if(m===e)return c[i];break;case"NNNN":if(d===e)return c[i];break;case"NNNNN":if(b===e)return c[i];break}else if([d,m,b].indexOf(e)>=0)return c[i]}function Di(e,s){var a=e.since<=e.until?1:-1;return s===void 0?n(e.since).year():n(e.since).year()+(s-e.offset)*a}function Ci(){var e,s,a,i=this.localeData().eras();for(e=0,s=i.length;e<s;++e)if(a=this.clone().startOf("day").valueOf(),i[e].since<=a&&a<=i[e].until||i[e].until<=a&&a<=i[e].since)return i[e].name;return""}function Si(){var e,s,a,i=this.localeData().eras();for(e=0,s=i.length;e<s;++e)if(a=this.clone().startOf("day").valueOf(),i[e].since<=a&&a<=i[e].until||i[e].until<=a&&a<=i[e].since)return i[e].narrow;return""}function xi(){var e,s,a,i=this.localeData().eras();for(e=0,s=i.length;e<s;++e)if(a=this.clone().startOf("day").valueOf(),i[e].since<=a&&a<=i[e].until||i[e].until<=a&&a<=i[e].since)return i[e].abbr;return""}function Pi(){var e,s,a,i,o=this.localeData().eras();for(e=0,s=o.length;e<s;++e)if(a=o[e].since<=o[e].until?1:-1,i=this.clone().startOf("day").valueOf(),o[e].since<=i&&i<=o[e].until||o[e].until<=i&&i<=o[e].since)return(this.year()-n(o[e].since).year())*a+o[e].offset;return this.year()}function Yi(e){return v(this,"_erasNameRegex")||Tt.call(this),e?this._erasNameRegex:this._erasRegex}function Ti(e){return v(this,"_erasAbbrRegex")||Tt.call(this),e?this._erasAbbrRegex:this._erasRegex}function Oi(e){return v(this,"_erasNarrowRegex")||Tt.call(this),e?this._erasNarrowRegex:this._erasRegex}function Yt(e,s){return s.erasAbbrRegex(e)}function Ni(e,s){return s.erasNameRegex(e)}function Ri(e,s){return s.erasNarrowRegex(e)}function Fi(e,s){return s._eraYearOrdinalRegex||we}function Tt(){var e=[],s=[],a=[],i=[],o,c,d,m,b,D=this.eras();for(o=0,c=D.length;o<c;++o)d=te(D[o].name),m=te(D[o].abbr),b=te(D[o].narrow),s.push(d),e.push(m),a.push(b),i.push(d),i.push(m),i.push(b);this._erasRegex=new RegExp("^("+i.join("|")+")","i"),this._erasNameRegex=new RegExp("^("+s.join("|")+")","i"),this._erasAbbrRegex=new RegExp("^("+e.join("|")+")","i"),this._erasNarrowRegex=new RegExp("^("+a.join("|")+")","i")}y(0,["gg",2],0,function(){return this.weekYear()%100}),y(0,["GG",2],0,function(){return this.isoWeekYear()%100});function at(e,s){y(0,[e,e.length],0,s)}at("gggg","weekYear"),at("ggggg","weekYear"),at("GGGG","isoWeekYear"),at("GGGGG","isoWeekYear"),f("G",ze),f("g",ze),f("GG",T,j),f("gg",T,j),f("GGGG",mt,ht),f("gggg",mt,ht),f("GGGGG",Ve,Ue),f("ggggg",Ve,Ue),Oe(["gggg","ggggg","GGGG","GGGGG"],function(e,s,a,i){s[i.substr(0,2)]=M(e)}),Oe(["gg","GG"],function(e,s,a,i){s[i]=n.parseTwoDigitYear(e)});function Ei(e){return gs.call(this,e,this.week(),this.weekday()+this.localeData()._week.dow,this.localeData()._week.dow,this.localeData()._week.doy)}function Ii(e){return gs.call(this,e,this.isoWeek(),this.isoWeekday(),1,4)}function Ai(){return re(this.year(),1,4)}function Hi(){return re(this.isoWeekYear(),1,4)}function $i(){var e=this.localeData()._week;return re(this.year(),e.dow,e.doy)}function Wi(){var e=this.localeData()._week;return re(this.weekYear(),e.dow,e.doy)}function gs(e,s,a,i,o){var c;return e==null?Ee(this,i,o).year:(c=re(e,i,o),s>c&&(s=c),Li.call(this,e,s,a,i,o))}function Li(e,s,a,i,o){var c=Jt(e,s,a,i,o),d=Fe(c.year,0,c.dayOfYear);return this.year(d.getUTCFullYear()),this.month(d.getUTCMonth()),this.date(d.getUTCDate()),this}y("Q",0,"Qo","quarter"),f("Q",$t),Y("Q",function(e,s){s[se]=(M(e)-1)*3});function Ui(e){return e==null?Math.ceil((this.month()+1)/3):this.month((e-1)*3+this.month()%3)}y("D",["DD",2],"Do","date"),f("D",T,ke),f("DD",T,j),f("Do",function(e,s){return e?s._dayOfMonthOrdinalParse||s._ordinalParse:s._dayOfMonthOrdinalParseLenient}),Y(["D","DD"],ee),Y("Do",function(e,s){s[ee]=M(e.match(T)[0])});var bs=Me("Date",!0);y("DDD",["DDDD",3],"DDDo","dayOfYear"),f("DDD",je),f("DDDD",Wt),Y(["DDD","DDDD"],function(e,s,a){a._dayOfYear=M(e)});function ji(e){var s=Math.round((this.clone().startOf("day")-this.clone().startOf("year"))/864e5)+1;return e==null?s:this.add(e-s,"d")}y("m",["mm",2],0,"minute"),f("m",T,ft),f("mm",T,j),Y(["m","mm"],B);var Vi=Me("Minutes",!1);y("s",["ss",2],0,"second"),f("s",T,ft),f("ss",T,j),Y(["s","ss"],ae);var zi=Me("Seconds",!1);y("S",0,0,function(){return~~(this.millisecond()/100)}),y(0,["SS",2],0,function(){return~~(this.millisecond()/10)}),y(0,["SSS",3],0,"millisecond"),y(0,["SSSS",4],0,function(){return this.millisecond()*10}),y(0,["SSSSS",5],0,function(){return this.millisecond()*100}),y(0,["SSSSSS",6],0,function(){return this.millisecond()*1e3}),y(0,["SSSSSSS",7],0,function(){return this.millisecond()*1e4}),y(0,["SSSSSSSS",8],0,function(){return this.millisecond()*1e5}),y(0,["SSSSSSSSS",9],0,function(){return this.millisecond()*1e6}),f("S",je,$t),f("SS",je,j),f("SSS",je,Wt);var me,ws;for(me="SSSS";me.length<=9;me+="S")f(me,we);function Gi(e,s){s[ye]=M(("0."+e)*1e3)}for(me="S";me.length<=9;me+="S")Y(me,Gi);ws=Me("Milliseconds",!1),y("z",0,0,"zoneAbbr"),y("zz",0,0,"zoneName");function qi(){return this._isUTC?"UTC":""}function Bi(){return this._isUTC?"Coordinated Universal Time":""}var u=Q.prototype;u.add=Wr,u.calendar=qr,u.clone=Br,u.diff=ti,u.endOf=ui,u.format=ii,u.from=oi,u.fromNow=ni,u.to=li,u.toNow=ci,u.get=ra,u.invalidAt=bi,u.isAfter=Zr,u.isBefore=Jr,u.isBetween=Qr,u.isSame=Xr,u.isSameOrAfter=Kr,u.isSameOrBefore=ei,u.isValid=vi,u.lang=fs,u.locale=ms,u.localeData=_s,u.max=vr,u.min=yr,u.parsingFlags=gi,u.set=ia,u.startOf=di,u.subtract=Lr,u.toArray=_i,u.toObject=pi,u.toDate=fi,u.toISOString=ai,u.inspect=ri,typeof Symbol<"u"&&Symbol.for!=null&&(u[Symbol.for("nodejs.util.inspect.custom")]=function(){return"Moment<"+this.format()+">"}),u.toJSON=yi,u.toString=si,u.unix=mi,u.valueOf=hi,u.creationData=wi,u.eraName=Ci,u.eraNarrow=Si,u.eraAbbr=xi,u.eraYear=Pi,u.year=jt,u.isLeapYear=aa,u.weekYear=Ei,u.isoWeekYear=Ii,u.quarter=u.quarters=Ui,u.month=Bt,u.daysInMonth=fa,u.week=u.weeks=ka,u.isoWeek=u.isoWeeks=Ma,u.weeksInYear=$i,u.weeksInWeekYear=Wi,u.isoWeeksInYear=Ai,u.isoWeeksInISOWeekYear=Hi,u.date=bs,u.day=u.days=Ia,u.weekday=Aa,u.isoWeekday=Ha,u.dayOfYear=ji,u.hour=u.hours=za,u.minute=u.minutes=Vi,u.second=u.seconds=zi,u.millisecond=u.milliseconds=ws,u.utcOffset=xr,u.utc=Yr,u.local=Tr,u.parseZone=Or,u.hasAlignedHourOffset=Nr,u.isDST=Rr,u.isLocal=Er,u.isUtcOffset=Ir,u.isUtc=ls,u.isUTC=ls,u.zoneAbbr=qi,u.zoneName=Bi,u.dates=z("dates accessor is deprecated. Use date instead.",bs),u.months=z("months accessor is deprecated. Use month instead",Bt),u.years=z("years accessor is deprecated. Use year instead",jt),u.zone=z("moment().zone is deprecated, use moment().utcOffset instead. http://momentjs.com/guides/#/warnings/zone/",Pr),u.isDSTShifted=z("isDSTShifted is deprecated. See http://momentjs.com/guides/#/warnings/dst-shifted/ for more information",Fr);function Zi(e){return O(e*1e3)}function Ji(){return O.apply(null,arguments).parseZone()}function ks(e){return e}var x=nt.prototype;x.calendar=Es,x.longDateFormat=$s,x.invalidDate=Ls,x.ordinal=Vs,x.preparse=ks,x.postformat=ks,x.relativeTime=Gs,x.pastFuture=qs,x.set=Rs,x.eras=ki,x.erasParse=Mi,x.erasConvertYear=Di,x.erasAbbrRegex=Ti,x.erasNameRegex=Yi,x.erasNarrowRegex=Oi,x.months=da,x.monthsShort=ua,x.monthsParse=ma,x.monthsRegex=pa,x.monthsShortRegex=_a,x.week=va,x.firstDayOfYear=wa,x.firstDayOfWeek=ba,x.weekdays=Oa,x.weekdaysMin=Ra,x.weekdaysShort=Na,x.weekdaysParse=Ea,x.weekdaysRegex=$a,x.weekdaysShortRegex=Wa,x.weekdaysMinRegex=La,x.isPM=ja,x.meridiem=Ga;function rt(e,s,a,i){var o=ie(),c=U().set(i,s);return o[a](c,e)}function Ms(e,s,a){if(F(e)&&(s=e,e=void 0),e=e||"",s!=null)return rt(e,s,a,"month");var i,o=[];for(i=0;i<12;i++)o[i]=rt(e,i,a,"month");return o}function Ot(e,s,a,i){typeof e=="boolean"?(F(s)&&(a=s,s=void 0),s=s||""):(s=e,a=s,e=!1,F(s)&&(a=s,s=void 0),s=s||"");var o=ie(),c=e?o._week.dow:0,d,m=[];if(a!=null)return rt(s,(a+c)%7,i,"day");for(d=0;d<7;d++)m[d]=rt(s,(d+c)%7,i,"day");return m}function Qi(e,s){return Ms(e,s,"months")}function Xi(e,s){return Ms(e,s,"monthsShort")}function Ki(e,s,a){return Ot(e,s,a,"weekdays")}function eo(e,s,a){return Ot(e,s,a,"weekdaysShort")}function to(e,s,a){return Ot(e,s,a,"weekdaysMin")}he("en",{eras:[{since:"0001-01-01",until:1/0,offset:1,name:"Anno Domini",narrow:"AD",abbr:"AD"},{since:"0000-12-31",until:-1/0,offset:1,name:"Before Christ",narrow:"BC",abbr:"BC"}],dayOfMonthOrdinalParse:/\d{1,2}(th|st|nd|rd)/,ordinal:function(e){var s=e%10,a=M(e%100/10)===1?"th":s===1?"st":s===2?"nd":s===3?"rd":"th";return e+a}}),n.lang=z("moment.lang is deprecated. Use moment.locale instead.",he),n.langData=z("moment.langData is deprecated. Use moment.localeData instead.",ie);var oe=Math.abs;function so(){var e=this._data;return this._milliseconds=oe(this._milliseconds),this._days=oe(this._days),this._months=oe(this._months),e.milliseconds=oe(e.milliseconds),e.seconds=oe(e.seconds),e.minutes=oe(e.minutes),e.hours=oe(e.hours),e.months=oe(e.months),e.years=oe(e.years),this}function Ds(e,s,a,i){var o=Z(s,a);return e._milliseconds+=i*o._milliseconds,e._days+=i*o._days,e._months+=i*o._months,e._bubble()}function ao(e,s){return Ds(this,e,s,1)}function ro(e,s){return Ds(this,e,s,-1)}function Cs(e){return e<0?Math.floor(e):Math.ceil(e)}function io(){var e=this._milliseconds,s=this._days,a=this._months,i=this._data,o,c,d,m,b;return e>=0&&s>=0&&a>=0||e<=0&&s<=0&&a<=0||(e+=Cs(Nt(a)+s)*864e5,s=0,a=0),i.milliseconds=e%1e3,o=q(e/1e3),i.seconds=o%60,c=q(o/60),i.minutes=c%60,d=q(c/60),i.hours=d%24,s+=q(d/24),b=q(Ss(s)),a+=b,s-=Cs(Nt(b)),m=q(a/12),a%=12,i.days=s,i.months=a,i.years=m,this}function Ss(e){return e*4800/146097}function Nt(e){return e*146097/4800}function oo(e){if(!this.isValid())return NaN;var s,a,i=this._milliseconds;if(e=G(e),e==="month"||e==="quarter"||e==="year")switch(s=this._days+i/864e5,a=this._months+Ss(s),e){case"month":return a;case"quarter":return a/3;case"year":return a/12}else switch(s=this._days+Math.round(Nt(this._months)),e){case"week":return s/7+i/6048e5;case"day":return s+i/864e5;case"hour":return s*24+i/36e5;case"minute":return s*1440+i/6e4;case"second":return s*86400+i/1e3;case"millisecond":return Math.floor(s*864e5)+i;default:throw new Error("Unknown unit "+e)}}function ne(e){return function(){return this.as(e)}}var xs=ne("ms"),no=ne("s"),lo=ne("m"),co=ne("h"),uo=ne("d"),ho=ne("w"),mo=ne("M"),fo=ne("Q"),_o=ne("y"),po=xs;function yo(){return Z(this)}function vo(e){return e=G(e),this.isValid()?this[e+"s"]():NaN}function ge(e){return function(){return this.isValid()?this._data[e]:NaN}}var go=ge("milliseconds"),bo=ge("seconds"),wo=ge("minutes"),ko=ge("hours"),Mo=ge("days"),Do=ge("months"),Co=ge("years");function So(){return q(this.days()/7)}var le=Math.round,xe={ss:44,s:45,m:45,h:22,d:26,w:null,M:11};function xo(e,s,a,i,o){return o.relativeTime(s||1,!!a,e,i)}function Po(e,s,a,i){var o=Z(e).abs(),c=le(o.as("s")),d=le(o.as("m")),m=le(o.as("h")),b=le(o.as("d")),D=le(o.as("M")),L=le(o.as("w")),ce=le(o.as("y")),fe=c<=a.ss&&["s",c]||c<a.s&&["ss",c]||d<=1&&["m"]||d<a.m&&["mm",d]||m<=1&&["h"]||m<a.h&&["hh",m]||b<=1&&["d"]||b<a.d&&["dd",b];return a.w!=null&&(fe=fe||L<=1&&["w"]||L<a.w&&["ww",L]),fe=fe||D<=1&&["M"]||D<a.M&&["MM",D]||ce<=1&&["y"]||["yy",ce],fe[2]=s,fe[3]=+e>0,fe[4]=i,xo.apply(null,fe)}function Yo(e){return e===void 0?le:typeof e=="function"?(le=e,!0):!1}function To(e,s){return xe[e]===void 0?!1:s===void 0?xe[e]:(xe[e]=s,e==="s"&&(xe.ss=s-1),!0)}function Oo(e,s){if(!this.isValid())return this.localeData().invalidDate();var a=!1,i=xe,o,c;return typeof e=="object"&&(s=e,e=!1),typeof e=="boolean"&&(a=e),typeof s=="object"&&(i=Object.assign({},xe,s),s.s!=null&&s.ss==null&&(i.ss=s.s-1)),o=this.localeData(),c=Po(this,!a,i,o),a&&(c=o.pastFuture(+this,c)),o.postformat(c)}var Rt=Math.abs;function Pe(e){return(e>0)-(e<0)||+e}function it(){if(!this.isValid())return this.localeData().invalidDate();var e=Rt(this._milliseconds)/1e3,s=Rt(this._days),a=Rt(this._months),i,o,c,d,m=this.asSeconds(),b,D,L,ce;return m?(i=q(e/60),o=q(i/60),e%=60,i%=60,c=q(a/12),a%=12,d=e?e.toFixed(3).replace(/\.?0+$/,""):"",b=m<0?"-":"",D=Pe(this._months)!==Pe(m)?"-":"",L=Pe(this._days)!==Pe(m)?"-":"",ce=Pe(this._milliseconds)!==Pe(m)?"-":"",b+"P"+(c?D+c+"Y":"")+(a?D+a+"M":"")+(s?L+s+"D":"")+(o||i||e?"T":"")+(o?ce+o+"H":"")+(i?ce+i+"M":"")+(e?ce+d+"S":"")):"P0D"}var C=Xe.prototype;C.isValid=Mr,C.abs=so,C.add=ao,C.subtract=ro,C.as=oo,C.asMilliseconds=xs,C.asSeconds=no,C.asMinutes=lo,C.asHours=co,C.asDays=uo,C.asWeeks=ho,C.asMonths=mo,C.asQuarters=fo,C.asYears=_o,C.valueOf=po,C._bubble=io,C.clone=yo,C.get=vo,C.milliseconds=go,C.seconds=bo,C.minutes=wo,C.hours=ko,C.days=Mo,C.weeks=So,C.months=Do,C.years=Co,C.humanize=Oo,C.toISOString=it,C.toString=it,C.toJSON=it,C.locale=ms,C.localeData=_s,C.toIsoString=z("toIsoString() is deprecated. Please use toISOString() instead (notice the capitals)",it),C.lang=fs,y("X",0,0,"unix"),y("x",0,0,"valueOf"),f("x",ze),f("X",Qs),Y("X",function(e,s,a){a._d=new Date(parseFloat(e)*1e3)}),Y("x",function(e,s,a){a._d=new Date(M(e))});//! moment.js
-return n.version="2.30.1",p(O),n.fn=u,n.min=gr,n.max=br,n.now=wr,n.utc=U,n.unix=Zi,n.months=Qi,n.isDate=w,n.locale=he,n.invalid=V,n.duration=Z,n.isMoment=I,n.weekdays=Ki,n.parseZone=Ji,n.localeData=ie,n.isDuration=Ke,n.monthsShort=Xi,n.weekdaysMin=to,n.defineLocale=bt,n.updateLocale=Ja,n.locales=Qa,n.weekdaysShort=eo,n.normalizeUnits=G,n.relativeTimeRounding=Yo,n.relativeTimeThreshold=To,n.calendarFormat=Gr,n.prototype=u,n.HTML5_FMT={DATETIME_LOCAL:"YYYY-MM-DDTHH:mm",DATETIME_LOCAL_SECONDS:"YYYY-MM-DDTHH:mm:ss",DATETIME_LOCAL_MS:"YYYY-MM-DDTHH:mm:ss.SSS",DATE:"YYYY-MM-DD",TIME:"HH:mm",TIME_SECONDS:"HH:mm:ss",TIME_MS:"HH:mm:ss.SSS",WEEK:"GGGG-[W]WW",MONTH:"YYYY-MM"},n})}(Ft)),Ft.exports}(function(l,t){(function(r,n){n(typeof Ys=="function"?Wo():r.moment)})(Ps,function(r){//! moment.js locale configuration
-var n="ene._feb._mar._abr._may._jun._jul._ago._sep._oct._nov._dic.".split("_"),p="ene_feb_mar_abr_may_jun_jul_ago_sep_oct_nov_dic".split("_"),h=[/^ene/i,/^feb/i,/^mar/i,/^abr/i,/^may/i,/^jun/i,/^jul/i,/^ago/i,/^sep/i,/^oct/i,/^nov/i,/^dic/i],S=/^(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|ene\.?|feb\.?|mar\.?|abr\.?|may\.?|jun\.?|jul\.?|ago\.?|sep\.?|oct\.?|nov\.?|dic\.?)/i,v=r.defineLocale("es",{months:"enero_febrero_marzo_abril_mayo_junio_julio_agosto_septiembre_octubre_noviembre_diciembre".split("_"),monthsShort:function(H,P){return H?/-MMM-/.test(P)?p[H.month()]:n[H.month()]:n},monthsRegex:S,monthsShortRegex:S,monthsStrictRegex:/^(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i,monthsShortStrictRegex:/^(ene\.?|feb\.?|mar\.?|abr\.?|may\.?|jun\.?|jul\.?|ago\.?|sep\.?|oct\.?|nov\.?|dic\.?)/i,monthsParse:h,longMonthsParse:h,shortMonthsParse:h,weekdays:"domingo_lunes_martes_mi\xE9rcoles_jueves_viernes_s\xE1bado".split("_"),weekdaysShort:"dom._lun._mar._mi\xE9._jue._vie._s\xE1b.".split("_"),weekdaysMin:"do_lu_ma_mi_ju_vi_s\xE1".split("_"),weekdaysParseExact:!0,longDateFormat:{LT:"H:mm",LTS:"H:mm:ss",L:"DD/MM/YYYY",LL:"D [de] MMMM [de] YYYY",LLL:"D [de] MMMM [de] YYYY H:mm",LLLL:"dddd, D [de] MMMM [de] YYYY H:mm"},calendar:{sameDay:function(){return"[hoy a la"+(this.hours()!==1?"s":"")+"] LT"},nextDay:function(){return"[ma\xF1ana a la"+(this.hours()!==1?"s":"")+"] LT"},nextWeek:function(){return"dddd [a la"+(this.hours()!==1?"s":"")+"] LT"},lastDay:function(){return"[ayer a la"+(this.hours()!==1?"s":"")+"] LT"},lastWeek:function(){return"[el] dddd [pasado a la"+(this.hours()!==1?"s":"")+"] LT"},sameElse:"L"},relativeTime:{future:"en %s",past:"hace %s",s:"unos segundos",ss:"%d segundos",m:"un minuto",mm:"%d minutos",h:"una hora",hh:"%d horas",d:"un d\xEDa",dd:"%d d\xEDas",w:"una semana",ww:"%d semanas",M:"un mes",MM:"%d meses",y:"un a\xF1o",yy:"%d a\xF1os"},dayOfMonthOrdinalParse:/\d{1,2}º/,ordinal:"%d\xBA",week:{dow:1,doy:4},invalidDate:"Fecha inv\xE1lida"});return v})})();const Lo={props:["showDialog","persons","quantity"],data(){return{titleDialog:"Personas en la habitaci\xF3n",documentTypes:[{id:"1",label:"DNI"},{id:"7",label:"Pasaporte"},{id:"4",label:"Carnet de extranjer\xEDa"},{id:"6",label:"RUC"},{id:"0",label:"Otro"}],loading:!1,errors:{},form:{},loading_search:!1}},async created(){},watch:{persons:{handler:function(l){this.calculatePersonCounts()},deep:!0}},methods:{async duplicateDocument(l,t){(await _.filter(this.persons,{number:l})).length>1&&(this.persons[t].number="")},create(){this.persons.length==0&&this.clickAddPerson(),this.persons.forEach(l=>{this.fixSwapped(l),l.identity_document_type_id||this.$set(l,"identity_document_type_id",this.guessDocType(l.number))})},fixSwapped(l){const t=p=>/^[A-Za-z0-9-]{5,15}$/.test(p)&&/\d/.test(p),r=String(l.number||"").trim(),n=String(l.name||"").trim();t(n)&&r&&!/\d/.test(r)&&(l.number=n,l.name=r)},guessDocType(l){const t=String(l||"").trim();return/^\d{8}$/.test(t)?"1":/^\d{11}$/.test(t)?"6":/[A-Za-z]/.test(t)&&/\d/.test(t)?"7":t?"0":"1"},async validatePersons(){let l=0,t=0;return this.persons.forEach(r=>{const n=String(r.number||"").trim();r.type!=="child"&&n===""&&l++,String(r.name||"").trim()===""&&t++}),l>0?{success:!1,message:"El n\xFAmero de documento es obligatorio para los adultos"}:t>0?{success:!1,message:"Ingrese el nombre de cada persona"}:{success:!0}},calculatePersonCounts(){const l=this.persons.filter(r=>r.type==="adult").length,t=this.persons.filter(r=>r.type==="child").length;this.$emit("updatePersonCounts",{adults:l,children:t})},async submit(){let l=await this.validatePersons();if(!l.success)return this.$message.error(l.message);this.persons.forEach(r=>{this.fixSwapped(r),r.identity_document_type_id||this.$set(r,"identity_document_type_id",this.guessDocType(r.number))});const t=this.persons.map(r=>({...r}));await this.$emit("addRowPerson",t),this.calculatePersonCounts(),await this.$emit("update:showDialog",!1)},clickAddPerson(){this.persons.push({identity_document_type_id:"1",number:null,name:"",type:"adult"}),this.calculatePersonCounts()},close(){this.$emit("update:showDialog",!1)},clickCancel(l){this.persons.splice(l,1),this.calculatePersonCounts()},async clickCancelSubmit(){await this.$emit("update:showDialog",!1)},close(){this.$emit("update:showDialog",!1)},searchPerson(l,t){const r=l.identity_document_type_id||this.guessDocType(l.number);r==="1"&&/^\d{8}$/.test(l.number||"")?this.searchServiceNumberByType("dni",l):r==="6"&&/^\d{11}$/.test(l.number||"")&&this.searchServiceNumberByType("ruc",l)},async searchServiceNumberByType(l,t){this.loading_search=!0;let r=await this.$http.get(`/service/${l}/${t.number}`);if(r.data.success){let n=r.data.data;t.name=n.name}else this.$message.error(r.data.message);this.loading_search=!1}}};var Uo=function(){var t=this,r=t._self._c;return r("el-dialog",{attrs:{title:t.titleDialog,width:"65%",visible:t.showDialog,"close-on-click-modal":!1,"close-on-press-escape":!1,"append-to-body":"","show-close":!1},on:{open:t.create}},[t.persons?r("div",{staticClass:"form-body"},[r("div",{staticClass:"row"},[r("div",{staticClass:"col-lg-12 col-md-12"},[r("table",{attrs:{width:"100%"}},[t.loading_search?r("el-button",{attrs:{slot:"append",type:"primary",loading:t.loading_search,icon:"el-icon-search"},slot:"append"}):t._e(),r("thead",[r("tr",{attrs:{width:"100%"}},[r("th",{attrs:{width:"13%"}},[t._v("Adulto / Ni\xF1o")]),r("th",{attrs:{width:"15%"}},[t._v("Tipo de documento")]),r("th",[t._v("N\xB0 documento")]),r("th",[t._v("Apellidos y nombres")]),r("th",{attrs:{width:"15%"}},[r("a",{staticClass:"text-center font-weight-bold text-info",attrs:{href:"#"},on:{click:function(n){return n.preventDefault(),t.clickAddPerson.apply(null,arguments)}}},[t._v("[+ Agregar]")])])])]),r("tbody",t._l(t.persons,function(n,p){return r("tr",{key:p,attrs:{width:"100%"}},[r("td",[r("div",{staticClass:"form-group mb-2 me-2"},[r("el-select",{attrs:{placeholder:"Seleccionar tipo"},model:{value:n.type,callback:function(h){t.$set(n,"type",h)},expression:"row.type"}},[r("el-option",{attrs:{label:"Adulto",value:"adult"}}),r("el-option",{attrs:{label:"Ni\xF1o",value:"child"}})],1)],1)]),r("td",[r("div",{staticClass:"form-group mb-2 me-2"},[r("el-select",{attrs:{placeholder:"Tipo"},model:{value:n.identity_document_type_id,callback:function(h){t.$set(n,"identity_document_type_id",h)},expression:"row.identity_document_type_id"}},t._l(t.documentTypes,function(h){return r("el-option",{key:h.id,attrs:{label:h.label,value:h.id}})}),1)],1)]),r("td",[r("div",{staticClass:"form-group mb-2 me-2"},[r("el-input",{attrs:{placeholder:n.type==="child"?"Opcional para ni\xF1os":"N\xFAmero de documento"},on:{change:function(h){return t.searchPerson(n,p)},blur:function(h){return t.duplicateDocument(n.number,p)}},model:{value:n.number,callback:function(h){t.$set(n,"number",h)},expression:"row.number"}})],1)]),r("td",[r("div",{staticClass:"form-group mb-2 me-2"},[r("el-input",{attrs:{placeholder:"Nombre completo"},model:{value:n.name,callback:function(h){t.$set(n,"name",h)},expression:"row.name"}})],1)]),r("td",{staticClass:"series-table-actions text-center"},[r("button",{staticClass:"btn waves-effect waves-light btn-xs btn-danger",attrs:{type:"button"},on:{click:function(h){return h.preventDefault(),t.clickCancel(p)}}},[r("i",{staticClass:"fa fa-trash"})])]),r("br")])}),0)],1)])])]):t._e(),r("div",{staticClass:"form-actions text-end pt-2"},[r("el-button",{staticClass:"me-2",on:{click:function(n){return n.preventDefault(),t.clickCancelSubmit()}}},[t._v("Cancelar")]),r("el-button",{attrs:{type:"primary"},on:{click:t.submit}},[t._v("Guardar")])],1)])},jo=[],Vo=Os(Lo,Uo,jo,!1,null,null,null,null);const zo=Vo.exports,mn="";Eo.use(Io),R.locale("es");const Go={components:{PersonForm:Fo,QuantityPersons:zo,SaleNoteOptions:$o},mixins:[Ao],props:{room:{type:Object,required:!0,default:{}},affectationIgvTypes:{type:Array,required:!0},allSeries:{type:Array,required:!0},reservation:{type:Object,default:null},momentaryHours:{type:Number,default:0},showEmitButton:{type:Boolean,default:!0}},data(){return{emitAfterSave:!1,customers:[],customer:{},customerId:null,customer_barcode:null,form:{customer:{},towels:1,adults:1,children:0,quantity_persons:1,data_persons:[],license_plate:null,travel_reason:null,reservation_origin:null,company_invoice:{enabled:!1,ruc:"",name:"",address:"",amount:null,phone:"",note:""},notes:null,hotel_rate_id:null,rate_price:10,duration:1,total_to_pay:0,payment_status:"DEBT",input_date:R().format("YYYY-MM-DD"),input_time:R().format("HH:mm"),output_date:R().add(1,"days").format("YYYY-MM-DD"),output_time:"12:00",affectation_igv_type_id:"10",rental_period_type:"day",date_of_issue:R().format("YYYY-MM-DD"),rental_price:null,is_reservation:!1,sale_note_id:null,rent_payment:{payment_method_type_id:null,payment_destination_id:null,reference:null,payment:0}},rate:null,rate_unit_value:0,_skipDurationSync:!1,_skipOutputSync:!1,advancePaidFromReservation:0,customerPoints:{enabled:!1},customerHistory:null,isMomentary:!1,loadingCompanyRuc:!1,pointsRedeem:0,loading:!1,submitted:!1,submittedMessage:"",showDialogNewPerson:!1,showDialogAddProduct:!1,productsDialogReady:!1,checkinProducts:[],editPerson:!1,showDialogPersons:!1,search_item_by_barcode:!1,input_person:{},configuration:{},errors:{customer:{}},recordItem:null,payment_method_types:[],payment_destinations:[],dawn_checkin:null,checkout_time:"12:00",rate_rules:[],seasonNights:[],priceTouched:!1,resource_documents:"sale-notes",document:{payments:[],items:[]},series:[],form_cash_document:{},showDialogSaleNoteOptions:!1,customerSearchTerm:""}},async mounted(){console.log("=== MOUNTED - INICIO ==="),console.log("output_time inicial:",this.form.output_time),console.log("rental_period_type inicial:",this.form.rental_period_type),await this.onFetchTables(),console.log("output_time despu\xE9s de onFetchTables:",this.form.output_time),this.onUpdateOutputDate(),console.log("output_time despu\xE9s de onUpdateOutputDate:",this.form.output_time),await this.initDocument(),console.log("output_time despu\xE9s de initDocument:",this.form.output_time);const l=new URLSearchParams(window.location.search);l.get("edit_mode")==="true"&&l.get("reservation_id")&&(console.log("Detectado modo edici\xF3n desde calendario..."),await this.loadReservationForEdit(l.get("reservation_id")));const t=l.get("input_date");if(t&&R(t,"YYYY-MM-DD",!0).isValid()){this.form.input_date=t,l.get("is_reservation")==="true"&&(this.form.is_reservation=!0);const r=l.get("input_time");r&&/^\d{1,2}:\d{2}$/.test(r)&&(this.form.input_time=r);const n=l.get("output_date");if(n&&R(n,"YYYY-MM-DD",!0).isValid()){const p=R(n,"YYYY-MM-DD").diff(R(t,"YYYY-MM-DD"),"days");p>=1&&(this.form.duration=p,this.form.output_date=n)}}this.reservation&&(console.log("Cargando datos de reserva..."),await this.loadReservationData(),console.log("output_time despu\xE9s de loadReservationData:",this.form.output_time)),console.log("=== MOUNTED - FIN ==="),console.log("output_time final:",this.form.output_time)},async created(){this.$eventHub.$on("reloadDataPersons",l=>{this.reloadDataCustomers(l),this.customerSearchTerm=""}),this.updateDuration()},computed:{isPaid(){return this.form.payment_status==="PAID"||this.form.payment_status==="ACCOUNT"||this.form.payment_status==="ADVANCE"},isAdvance(){return this.form.payment_status==="ADVANCE"},checkinProductsTotal(){return _.round(this.checkinProducts.reduce((l,t)=>l+(parseFloat(t.total)||0),0),2)},liveTotal(){const l=parseFloat(this.form.rental_price);if(this.form.rental_price!==null&&this.form.rental_price!==""&&!isNaN(l))return l;const t=parseFloat(this.form.rate_price)||0;if(this.form.rental_period_type==="hour")return t;const r=parseFloat(this.form.duration)||0;return t*r},saldoPendiente(){const l=this.liveTotal,t=parseFloat(this.advancePaidFromReservation)||0;return Math.max(0,_.round(l-t-this.pointsDiscount,2))},showPointsPanel(){const l=this.customerPoints||{};return!!(l.enabled&&l.identified&&l.balance>0&&this.form.customer_id&&!this.isEditMode&&!this.form.is_reservation&&!this.form.is_checkin_from_reservation&&Number(this.rate_unit_value)>0)},maxRedeemPoints(){const l=this.customerPoints||{},t=Number(l.point_value)||0;if(!l.enabled||!l.redemption||t<=0)return 0;let r=Math.max(0,this.liveTotal-.01);const n=Number(l.max_percent)||0;return n>0&&n<100&&(r=Math.min(r,this.liveTotal*n/100)),Math.max(0,Math.min(Math.floor(Number(l.balance)||0),Math.floor(_.round(r/t,6))))},pointsDiscount(){if(!this.showPointsPanel)return 0;const l=Math.min(parseInt(this.pointsRedeem,10)||0,this.maxRedeemPoints),t=Math.max(1,Number(this.customerPoints.minimum)||0);return l<t?0:_.round(l*Number(this.customerPoints.point_value),2)},...Ho(["config"]),getAllowedAffectationIgvTypes:function(){return this.affectationIgvTypes.filter(l=>["10","20"].includes(l.id))},isReservationContext:function(){try{if(this.form.is_reservation||this.form.is_checkin_from_reservation)return!0;const l=window.location.href||"",t=window.location.search||"",r=document.referrer||"";return l.includes("is_reservation=true")||t.includes("is_reservation=true")||t.includes("source=calendar")||t.includes("source=reception_edit")||t.includes("checkin=true")||r.includes("reservations/calendar")}catch{return!1}},isEditMode:function(){try{const l=window.location.href||"";return(window.location.search||"").includes("edit_mode=true")||this.form.is_edit_from_reservation}catch{return!1}},canMakePayment:function(){return this.submitted||this.form.sale_note_id!=null||this.room.status==="MANTENIMIENTO"?!1:this.isReservationContext?!0:this.room.status==="DISPONIBLE"},roomUnavailableMessage:function(){return this.form.sale_note_id!=null?"Esta habitaci\xF3n ya tiene un registro asociado a una nota de venta.":this.room.status==="MANTENIMIENTO"?"La habitaci\xF3n est\xE1 en mantenimiento y no puede recibir reservas.":this.room.status==="LIMPIEZA"?"La habitaci\xF3n est\xE1 en limpieza. Asigne un limpiador o espere a que se libere.":this.room.status==="OCUPADO"?"La habitaci\xF3n est\xE1 ocupada por otra reserva. No es posible registrar un check-in en este momento.":"La habitaci\xF3n no est\xE1 disponible en este momento."}},watch:{"form.rent_payment.payment_method_type_id"(l){const t=No(this.payment_method_types,l);this.form.rent_payment.payment_destination_id=Ro(t,this.payment_destinations,this.form.rent_payment.payment_destination_id)},showDialogNewPerson(l){l||(this.editPerson=!1)},"form.adults":{handler:function(l){this.updateTotalPersons()},immediate:!0},"form.children":{handler:function(l){this.updateTotalPersons()},immediate:!0},"form.input_date":{handler:function(l,t){l!==t&&(this.onUpdateOutputDate(),(this.rate_rules||[]).length&&this.recomputeTotal())}},"form.output_date":{handler:function(l,t){l!==t&&!this._skipDurationSync&&this.updateDuration()}},"form.input_time":{handler:function(l,t){l!==t&&this.onUpdateOutputDate()}},"form.output_time":{handler:function(l,t){l!==t&&!this._skipDurationSync&&this.updateDuration()}},"form.duration":{handler:function(l,t){l!==t&&(this.form.input_date&&!this._skipOutputSync&&this.onUpdateOutputDate(),this.recomputeTotal())}},liveTotal:{handler:function(l){this.form.total_to_pay=l,this.setTotalPayment()},immediate:!0},"form.customer_id":function(l){this.pointsRedeem=0,this.loadCustomerPoints(l),this.loadCustomerHistory(l)},pointsDiscount:function(){this.setTotalPayment()}},methods:{async loadCustomerHistory(l){if(this.customerHistory=null,!!l)try{const t=new URLSearchParams(window.location.search).get("reservation_id"),r=this.form.reservation_id||this.reservation&&this.reservation.id||t||"",{data:n}=await this.$http.get(`/hotels/reception/customer-history/${l}`,{params:{exclude:r}});this.form.customer_id===l&&n&&n.success&&(this.customerHistory=n)}catch{this.customerHistory=null}},async loadCustomerPoints(l){if(this.customerPoints={enabled:!1},!!l)try{const{data:t}=await this.$http.get(`/hotels/reception/points/customer/${l}`);this.form.customer_id===l&&t&&t.success&&(this.customerPoints=t.points||{enabled:!1})}catch{this.customerPoints={enabled:!1}}},fmtPoints(l){const t=Number(l)||0;return Number.isInteger(t)?t:t.toFixed(2)},asCustomerOption(l){if(!l||l.description)return l;const t=[l.number,l.name].filter(Boolean).join(" - ");return{...l,description:t||String(l.id)}},openNewPersonDialog(){this.clickNewPerson()},clickNewPerson(){this.editPerson=!1,this.input_person={...this.input_person||{},identity_document_type_id:this.input_person&&this.input_person.number&&this.input_person.number.length===11?"6":"1"},this.showDialogNewPerson=!0},clickEditPerson(){this.form.customer_id&&(this.editPerson=!0,this.showDialogNewPerson=!0)},updateTotalPersons(){const l=parseInt(this.form.adults)||0,t=parseInt(this.form.children)||0;this.form.quantity_persons=l+t},updateDuration(){if(!this.form.input_date||!this.form.output_date)return;let l;if(this.form.rental_period_type==="hour"){const t=R(`${this.form.input_date} ${this.form.input_time||"12:00"}`,"YYYY-MM-DD HH:mm"),r=R(`${this.form.output_date} ${this.form.output_time||"12:00"}`,"YYYY-MM-DD HH:mm");if(!t.isValid()||!r.isValid())return;const n=r.diff(t,"minutes");l=Math.max(1,Math.ceil(n/60))}else if(this.form.rental_period_type==="month"){const t=R(this.form.input_date,"YYYY-MM-DD"),r=R(this.form.output_date,"YYYY-MM-DD");let n=r.diff(t,"months");r.isAfter(t.clone().add(n,"months"))&&(n+=1),l=Math.max(1,n)}else{const t=R(this.form.input_date,"YYYY-MM-DD").startOf("day");let n=R(this.form.output_date,"YYYY-MM-DD").startOf("day").diff(t,"days");this.isDawnCheckin()&&(n+=1),l=Math.max(1,n)}this.form.duration!==l&&(this._skipOutputSync=!0,this.form.duration=l,this.$nextTick(()=>{this._skipOutputSync=!1}))},async loadReservationData(){if(this.reservation){if(console.log("Cargando datos de reserva:",this.reservation),console.log("=== DEBUG RESERVATION CUSTOMER ==="),console.log("this.reservation:",this.reservation),console.log("this.reservation.customer:",this.reservation.customer),console.log("typeof this.reservation.customer:",typeof this.reservation.customer),this.reservation.customer)if(typeof this.reservation.customer=="number"||typeof this.reservation.customer=="object"&&!this.reservation.customer.name){const l=typeof this.reservation.customer=="number"?this.reservation.customer:this.reservation.customer.id;console.log("=== DETECTADO SOLO ID - Buscando cliente en lista cargada ID:",l),console.log("Clientes disponibles:",this.customers);const t=this.customers.find(r=>r.id==l);if(t)console.log("Cliente encontrado en lista cargada:",t),this.form.customer=t,this.form.customer_id=t.id;else{console.log("Cliente no encontrado en lista, cargando desde API...");try{const r=await this.$http.get(`/persons/search/${l}`);if(console.log("Respuesta de API cliente:",r.data),console.log("response.data.customers:",r.data.customers),r.data.customers&&r.data.customers.length>0){const n=r.data.customers[0];console.log("Cliente encontrado:",n),this.form.customer=n,this.form.customer_id=n.id,this.customers.push(this.asCustomerOption(n)),console.log("=== FORM ACTUALIZADO ==="),console.log("this.form.customer:",this.form.customer)}else console.log("No se encontr\xF3 cliente con ID:",l)}catch(r){console.error("Error al cargar cliente:",r)}}}else console.log("=== USANDO DATOS EXISTENTES ==="),console.log("this.reservation.customer:",this.reservation.customer),this.form.customer=this.reservation.customer,this.form.customer_id=this.reservation.customer.id,this.customers.find(l=>l.id===this.reservation.customer.id)||this.customers.push(this.asCustomerOption(this.reservation.customer)),console.log("=== FORM ACTUALIZADO CON DATOS EXISTENTES ==="),console.log("this.form.customer:",this.form.customer);else console.log("=== NO HAY CUSTOMER EN RESERVATION ===");this.form.input_date=this.reservation.input_date,this.form.input_time=this.reservation.input_time||"12:00",this.form.output_date=this.reservation.output_date,this.form.output_time=this.reservation.output_time||"12:00",this.updateDuration(),this.advancePaidFromReservation=parseFloat(this.reservation.advance_paid)||0,this.reservation.hotel_rate_id&&(this.form.hotel_rate_id=this.reservation.hotel_rate_id,this.onSelectedRate()),this.reservation.data_persons&&(this.form.data_persons=this.normalizePersons(this.reservation.data_persons)),this.form.adults=this.reservation.adults||this.form.adults,this.form.children=this.reservation.children||this.form.children,this.form.towels=this.reservation.towels||this.form.towels,this.form.license_plate=this.reservation.license_plate||"",this.form.travel_reason=this.reservation.travel_reason||"",this.form.notes=this.reservation.notes||"",this.form.is_checkin_from_reservation=!0,this.form.reservation_id=this.reservation.id,this.updateDuration(),this.advancePaidFromReservation>0&&this.saldoPendiente<=0&&(this.form.payment_status="PAID"),this.applyRealCheckinTime(),console.log("Datos de reserva cargados en el formulario")}},applyRealCheckinTime(){const l=this.form.output_date,t=this.form.output_time,r=this.form.duration,n=this.form.rental_period_type==="hour",p=R();this.form.input_date&&p.isAfter(R(this.form.input_date,"YYYY-MM-DD"),"day")&&(this.form.input_date=p.format("YYYY-MM-DD")),this.form.input_time=p.format("HH:mm"),!n&&setTimeout(()=>{this.form.output_date===l&&this.form.output_time===t&&this.form.duration===r||(this._skipDurationSync=!0,this._skipOutputSync=!0,this.form.output_date=l,this.form.output_time=t,this.form.duration=r,setTimeout(()=>{this._skipDurationSync=!1,this._skipOutputSync=!1}))})},async loadReservationForEdit(l){var t,r,n,p,h,S,v,H,P,F,w,de,W,U,$e,k;try{console.log("Cargando reserva para edici\xF3n ID:",l);const g=(t=(await this.$http.get(`/hotels/reservations/calendar/${l}/details`)).data)==null?void 0:t.data;if(!g){this.$message.error("No se encontraron datos de la reserva");return}if(console.log("Datos de reserva obtenidos:",g),g.customer)if(typeof g.customer=="number"||typeof g.customer=="object"&&!g.customer.name){const J=typeof g.customer=="number"?g.customer:g.customer.id;console.log("=== DETECTADO SOLO ID - Buscando cliente en lista cargada ID:",J),console.log("Clientes disponibles:",this.customers);const Q=this.customers.find(I=>I.id==J);if(Q)console.log("Cliente encontrado en lista cargada:",Q),this.form.customer=Q,this.form.customer_id=Q.id;else{console.log("Cliente no encontrado en lista, cargando desde API...");try{const I=await this.$http.get(`/persons/search/${J}`);if(console.log("Respuesta de API cliente:",I.data),I.data.customers&&I.data.customers.length>0){const pe=I.data.customers[0];console.log("Cliente encontrado:",pe),this.form.customer=pe,this.form.customer_id=pe.id,this.customers.push(this.asCustomerOption(pe))}else console.log("No se encontr\xF3 cliente con ID:",J)}catch(I){console.error("Error al cargar cliente:",I)}}}else console.log("=== USANDO DATOS EXISTENTES ==="),console.log("reservationData.customer:",g.customer),this.form.customer=g.customer,this.form.customer_id=g.customer.id,this.customers.find(J=>J.id===g.customer.id)||this.customers.push(this.asCustomerOption(g.customer));const _e=((r=g.room)==null?void 0:r.id)||g.hotel_room_id;_e&&(this.form.hotel_room_id=_e,console.log("Habitaci\xF3n asignada:",_e)),this.form.input_date=((n=g.dates)==null?void 0:n.input_date)||g.input_date,this.form.input_time=(((p=g.dates)==null?void 0:p.input_time)||g.input_time||"12:00").slice(0,5),this.form.output_date=((h=g.dates)==null?void 0:h.output_date)||g.output_date,this.form.output_time=(((S=g.dates)==null?void 0:S.output_time)||g.output_time||"12:00").slice(0,5),this.updateDuration(),((v=g.rate)!=null&&v.hotel_rate_id||g.hotel_rate_id)&&(console.log("Cargando tarifa:",((H=g.rate)==null?void 0:H.hotel_rate_id)||g.hotel_rate_id),console.log("Tarifas disponibles en room.rates:",this.room.rates),this.form.hotel_rate_id=((P=g.rate)==null?void 0:P.hotel_rate_id)||g.hotel_rate_id,this.onSelectedRate());var ue=parseFloat(((F=g.rate)==null?void 0:F.unit_price)??((w=g.rate)==null?void 0:w.rental_price)??0),Ye=parseFloat(this.form.rate_price)||0;ue>0&&Math.abs(ue-Ye)>.009&&(this.form.rate_price=ue,this.form.rental_price=ue*(parseFloat(this.form.duration)||1),this.recomputeTotal()),g.data_persons&&(this.form.data_persons=this.normalizePersons(g.data_persons),this.form.quantity_persons=this.form.data_persons.length||g.quantity_persons||1),this.form.adults=g.adults||1,this.form.children=g.children||0,this.form.towels=g.towels||1,this.form.license_plate=g.license_plate||"",this.form.travel_reason=g.travel_reason||"",this.form.reservation_origin=g.reservation_origin||null,this.setCompanyInvoice(g.company_invoice),this.form.notes=g.notes||"",this.form.payment_status=((de=g.totals)==null?void 0:de.payment_state)==="paid"?"PAID":"DEBT",this.applyLastPayment(g.last_payment),this.form.is_edit_from_reservation=!0,this.form.reservation_id=l,this.form.is_reservation=!0,this.updateDuration(),console.log("Reserva cargada para edici\xF3n exitosamente"),this.$message.success("Reserva cargada para edici\xF3n")}catch(V){console.error("Error al cargar reserva para edici\xF3n:",V),console.error("Error response:",V.response),console.error("Error status:",(W=V.response)==null?void 0:W.status),console.error("Error data:",(U=V.response)==null?void 0:U.data),this.$message.error("Error al cargar los datos de la reserva: "+(((k=($e=V.response)==null?void 0:$e.data)==null?void 0:k.message)||V.message))}},async updateReservation(){var l,t,r,n;try{if(!this.form.reservation_id){this.$message.error("No se encontr\xF3 el ID de la reserva");return}if(console.log("=== VALIDACI\xD3N UPDATE RESERVATION ==="),console.log("form.customer_id:",this.form.customer_id),console.log("form.hotel_room_id:",this.form.hotel_room_id),console.log("form.hotel_rate_id:",this.form.hotel_rate_id),console.log("form.input_date:",this.form.input_date),console.log("form.output_date:",this.form.output_date),!this.form.customer_id){this.$message.error("Debe seleccionar un cliente");return}if(!this.form.hotel_room_id||!this.form.hotel_rate_id){console.log("Error - habitaci\xF3n o tarifa faltante"),console.log("hotel_room_id:",this.form.hotel_room_id),console.log("hotel_rate_id:",this.form.hotel_rate_id),this.$message.error("Seleccione habitaci\xF3n y tarifa");return}if(!this.form.input_date||!this.form.output_date){this.$message.error("Seleccione fechas de ingreso y salida");return}const p={customer_id:this.form.customer_id,customer:{...this.form.customer},hotel_room_id:this.form.hotel_room_id,hotel_rate_id:this.form.hotel_rate_id,input_date:this.form.input_date,input_time:this.form.input_time||"14:00",output_date:this.form.output_date,output_time:this.form.output_time||"12:00",duration:parseInt(this.form.duration,10)||1,adults:parseInt(this.form.adults,10)||0,children:parseInt(this.form.children,10)||0,quantity_persons:Math.max(1,(parseInt(this.form.adults,10)||0)+(parseInt(this.form.children,10)||0)),towels:parseInt(this.form.towels,10)||0,license_plate:this.form.license_plate||null,travel_reason:this.form.travel_reason||null,reservation_origin:this.form.reservation_origin||null,company_invoice:this.form.company_invoice,notes:this.form.notes||null,rental_price:parseFloat(this.form.rate_price)||0,payment_status:this.form.payment_status,rent_payment:{payment_method_type_id:this.form.rent_payment.payment_method_type_id,payment_destination_id:this.form.rent_payment.payment_destination_id,reference:this.form.rent_payment.reference,payment:parseFloat(this.form.rent_payment.payment)||0}},h=this.normalizePersons(this.form.data_persons).filter(v=>String(v.number||"").trim()||String(v.name||"").trim());h.length&&(p.data_persons=h),console.log("Actualizando reserva con payload:",p);const S=await this.$http.put(`/hotels/reservations/calendar/${this.form.reservation_id}/update`,p);if((l=S.data)!=null&&l.success){const v=new URLSearchParams(window.location.search).get("source")==="reception_edit";this.$message.success(v?"Datos guardados":S.data.message||"Reserva actualizada exitosamente"),setTimeout(()=>{window.location.href=v?"/hotels/reception":"/hotels/reservations/calendar"},v?400:1500)}else this.$message.error(((t=S.data)==null?void 0:t.message)||"No se pudo actualizar la reserva")}catch(p){console.error("Error al actualizar reserva:",p);const h=((n=(r=p?.response)==null?void 0:r.data)==null?void 0:n.message)||"Error al actualizar la reserva";this.$message.error(h)}finally{this.loading=!1}},openCheckinProducts(){if(this.productsDialogReady){this.showDialogAddProduct=!0;return}this.productsDialogReady=!0,setTimeout(()=>{this.showDialogAddProduct=!0},800)},onAddCheckinProduct(l){const t=["affectation_igv_type_id","attributes","charges","discounts","item_id","name_product_pdf","percentage_igv","percentage_isc","percentage_other_taxes","price_type_id","quantity","system_isc_type_id","total","total_base_igv","total_base_isc","total_base_other_taxes","total_charge","total_discount","total_igv","total_isc","total_other_taxes","total_plastic_bag_taxes","total_taxes","total_value","unit_price","unit_value","warehouse_id","input_unit_price_value"],r={id:null,payment_status:"DEBT",item:l.item,is_registered:!1,document:"",is_various_item:l.various_item};t.forEach(p=>{r[p]=l[p]});const n=this.checkinProducts.findIndex(p=>!p.is_various_item&&!l.various_item&&p.item_id===r.item_id);n>=0?this.checkinProducts.splice(n,1,r):this.checkinProducts.push(r)},async saveCheckinProducts(l){if(!this.checkinProducts.length||!l)return!0;const t=this.isPaid,r=this.checkinProducts.map(n=>({...n,payment_status:t?"PAID":"DEBT",rent_payment:{payment_method_type_id:t?this.form.rent_payment.payment_method_type_id:null,payment_destination_id:t?this.form.rent_payment.payment_destination_id:null,reference:t&&this.form.rent_payment.reference||null,payment:t?n.total:0}}));r.forEach(n=>{n.item&&(n.item.payment_status=n.payment_status)});try{return await this.$http.post(`/hotels/reception/${l}/rent/products/store`,{products:r}),!0}catch(n){const p=n.response&&n.response.data&&n.response.data.message||n.message;return this.$message({type:"error",duration:1e4,message:"La habitaci\xF3n se registr\xF3, pero los productos no se guardaron ("+p+"). Agr\xE9guelos desde Recepci\xF3n \u2192 Productos."}),!1}},onSubmitAndEmit(){return this.emitAfterSave=!0,this.onSubmit().finally(()=>{this.submitted||(this.emitAfterSave=!1)})},async onSubmit(){var l,t,r;if(this.isMomentary&&!(this.liveTotal>0)){this.$message.warning("Moment\xE1neo: elija el precio.");return}try{if(this.loading=!0,this.isEditMode){console.log("Modo edici\xF3n detectado, actualizando reserva..."),await this.updateReservation();return}const n=window.location.href.includes("is_reservation=true")||window.location.search.includes("is_reservation=true")||document.referrer.includes("reservations/calendar")||this.form.is_checkin_from_reservation;console.log("Rent.vue - isReservation detected:",n),this.form.is_checkin_from_reservation?(this.form.is_reservation=!1,console.log("Convirtiendo reserva en renta normal, reservation_id:",this.form.reservation_id)):this.form.is_reservation=n;const p=await this.$http.get(`/documents/search/item/${this.room.item_id}`),h={},S=p.data.items[0];h.item=S,h.discounts=[],h.charges=[],h.attributes=[],h.item_unit_types=S.item_unit_types,h.unit_price_value=this.form.rental_period_type==="hour"?_.round(this.liveTotal/(parseFloat(this.form.duration)||1),6):this.form.rate_price,h.has_igv=S.has_igv,h.has_plastic_bag_taxes=S.has_plastic_bag_taxes,h.affectation_igv_type_id=this.form.affectation_igv_type_id,h.affectation_igv_type=_.find(this.affectationIgvTypes,{id:h.affectation_igv_type_id}),h.quantity=this.form.duration;const v=S.has_igv?h.unit_price_value:h.unit_price_value*(1+this.percentage_igv);h.input_unit_price_value=h.unit_price_value,h.unit_price=v,h.item.unit_price=v;const F=Ts(h,"PEN",0,this.percentage_igv);this.form.product=F,this.isPaid&&(this.document.items.push(F),console.log("PAYMENTS"),this.isPaid||await this.onGoToInvoice()),this.form.product.quantity=this.form.duration,this.form.points_redeem=this.pointsDiscount>0&&parseInt(this.pointsRedeem,10)||0;const w=await this.$http.post(`/hotels/reception/${this.room.id}/rent/store`,this.form);if(w&&w.data&&w.data.success===!1){this.$message({message:w.data.message||"No se pudo registrar la reserva.",type:"error",duration:5e3});return}const de=this.form.is_reservation?!0:await this.saveCheckinProducts(w.data.rent_id);this.$message({message:w.data.message||"Registro guardado correctamente.",type:"success"}),w.data.points_warning&&this.$message({message:w.data.points_warning,type:"warning",duration:8e3}),this.submitted=!0,this.submittedMessage=w.data.message||"",this.form.is_reservation?setTimeout(()=>{this.isPaid||(window.location.href="/hotels/reservations/calendar")},500):de?this.emitAfterSave&&w.data.rent_id?window.location.href=`/hotels/reception/${w.data.rent_id}/rent/checkout?emit=1`:this.onToBackPage():this.submittedMessage=(this.submittedMessage?this.submittedMessage+" ":"")+"Los productos no se guardaron: agr\xE9guelos desde Recepci\xF3n."}catch(n){const p=(l=n?.response)==null?void 0:l.status,h=(r=(t=n?.response)==null?void 0:t.data)==null?void 0:r.message;(p===422||p===400)&&h?this.$message({message:h,type:"error",duration:5e3}):this.axiosError(n)}finally{this.loading=!1}},onToBackPage(){window.location.href="/hotels/reception"},onChangeStatusPayment(){this.form.payment_status==="DEBT"&&(this.form.payment_type="CASH")},recomputeTotal(){this.applyRateRules(),this.form.rental_period_type==="hour"?this.form.total_to_pay=this.liveTotal:this.form.rental_price?(this.form.total_to_pay=parseFloat(this.form.rental_price),this.form.rate_price=parseFloat(this.form.rental_price)/this.form.duration):this.form.total_to_pay=this.form.rate_price*this.form.duration,this.setTotalPayment()},onUpdateTotalToPay(){this.recomputeTotal(),this.onUpdateOutputDate()},setCompanyInvoice(l){if(typeof l=="string")try{l=JSON.parse(l)}catch{l=null}this.form.company_invoice=l&&l.ruc?{enabled:!0,ruc:l.ruc||"",name:l.name||"",address:"",amount:l.amount,phone:l.phone||"",note:l.note||""}:{enabled:!1,ruc:"",name:"",address:"",amount:null,phone:"",note:""}},async searchCompanyRuc(){const l=String(this.form.company_invoice.ruc||"").replace(/\D/g,"");if(l.length!==11){this.$message.warning("El RUC debe tener 11 d\xEDgitos.");return}this.loadingCompanyRuc=!0;try{const{data:t}=await this.$http.get(`/service/ruc/${l}`);t&&t.success&&t.data?(this.form.company_invoice.name=t.data.name||this.form.company_invoice.name,this.form.company_invoice.address=t.data.address||"",!this.form.company_invoice.phone&&t.data.phone&&(this.form.company_invoice.phone=t.data.phone)):this.$message.error(t&&t.message||"No se encontr\xF3 el RUC; escriba la raz\xF3n social.")}catch{this.$message.error("No se pudo consultar el RUC; escriba la raz\xF3n social.")}finally{this.loadingCompanyRuc=!1}},onMomentaryChange(l){l?(this.form.rental_period_type="hour",this.form.duration=this.momentaryHours,this.form.rental_price=null,this.$message({message:`Moment\xE1neo: ${this.momentaryHours} h por el precio elegido.`,type:"info"})):(this.form.rental_period_type="day",this.form.duration=1,this.form.rental_price=null),this.onUpdateTotalToPay()},onRentalPeriodChange(l){this.isMomentary&&l!=="hour"&&(this.isMomentary=!1),l||(this.form.rental_price=null);const t={hour:"Modo renta por hora activado. La cantidad se interpreta en horas.",month:"Modo renta por mes activado. La cantidad se interpreta en meses.",day:"Modo renta por d\xEDa activado. La cantidad se interpreta en d\xEDas."};this.$message({message:t[l]||"Modo est\xE1ndar por d\xEDa activado.",type:"info"}),this.onUpdateTotalToPay()},setTotalPayment(){if(this.form.payment_status==="ADVANCE"){const l=parseFloat(this.form.rent_payment.payment)||0;this.form.rent_payment.payment=Math.min(l,this.saldoPendiente);return}this.form.rent_payment.payment=this.saldoPendiente},isDawnCheckin(){const l=this.dawn_checkin;if(!l||!l.enabled||this.form.rental_period_type!=="day")return!1;const t=String(this.form.input_time||"").slice(0,5);return/^\d{2}:\d{2}$/.test(t)?t>=l.from&&t<=l.to:!1},onManualRatePrice(){this.priceTouched=!0,this.seasonNights=[],this.onUpdateTotalToPay()},rateRuleFor(l){const t=l.day(),r=l.format("YYYY-MM-DD"),n=this.room?this.room.hotel_category_id||this.room.category&&this.room.category.id:null,p=(this.rate_rules||[]).filter(h=>!h.active||h.hotel_category_id&&Number(h.hotel_category_id)!==Number(n)||h.hotel_rate_id&&Number(h.hotel_rate_id)!==Number(this.form.hotel_rate_id)?!1:h.type==="season"?h.date_from&&h.date_to&&r>=h.date_from&&r<=h.date_to:(h.weekdays||[]).includes(t));return p.sort((h,S)=>S.priority-h.priority||(S.type==="season")-(h.type==="season")),p[0]||null},applyRateRules(){const l=parseFloat(this.rate_unit_value)||0;if(!((this.rate_rules||[]).length&&l>0&&!this.priceTouched&&!this.reservation&&!this.isEditMode&&(!this.form.rental_period_type||this.form.rental_period_type==="day")&&!(this.form.rental_price!==null&&this.form.rental_price!==""&&!isNaN(parseFloat(this.form.rental_price))))||!this.form.input_date){this.seasonNights.length&&!this.priceTouched&&l>0&&(this.form.rate_price=l),this.seasonNights=[];return}const r=Math.max(1,parseInt(this.form.duration)||1),n=["Dom","Lun","Mar","Mi\xE9","Jue","Vie","S\xE1b"],p=[];let h=!1;for(let v=0;v<r;v++){const H=R(this.form.input_date,"YYYY-MM-DD").add(v,"days"),P=this.rateRuleFor(H);let F=l;P&&(h=!0,P.mode==="fixed"?F=P.value:P.mode==="amount"?F=l+P.value:F=l*(1+P.value/100)),p.push({label:`${n[H.day()]} ${H.format("DD/MM")}`,price:Math.max(0,_.round(F,2)),rule:P?P.name:null})}if(!h){this.seasonNights.length&&(this.form.rate_price=l),this.seasonNights=[];return}const S=_.sumBy(p,"price");this.form.rate_price=_.round(S/r,2),this.seasonNights=r<=7?p:[{label:`${r} noches, total`,price:S,rule:null}]},onUpdateOutputDate(){if(!this.form.input_date)return;const l=R(`${this.form.input_date} ${this.form.input_time||"12:00"}`,"YYYY-MM-DD HH:mm");if(!l.isValid())return;const t=Math.max(1,this.form.duration||1);let r;this.form.rental_period_type==="hour"?r=l.clone().add(t,"hours"):this.form.rental_period_type==="month"?r=l.clone().add(t,"months"):this.isDawnCheckin()?r=l.clone().add(t-1,"days"):r=l.clone().add(t,"days"),this._skipDurationSync=!0,this.form.output_date=r.format("YYYY-MM-DD"),this.form.output_time=this.form.rental_period_type==="day"?this.isDawnCheckin()?this.dawn_checkin.checkout:this.checkout_time||"12:00":r.format("HH:mm"),this.$nextTick(()=>{this._skipDurationSync=!1})},onSelectedRate(){const l=this.room.rates.filter(t=>t.hotel_rate_id===this.form.hotel_rate_id).reduce(t=>t);this.rate=l.rate,this.rate.price=l.price,this.rate_unit_value=l.price,this.form.rate_price=l.price,this.priceTouched=!1,this.onUpdateTotalToPay()},asCustomerOption(l){if(!l||l.description)return l;const t=[l.number,l.name].filter(Boolean).join(" - ");return{...l,description:t||String(l.id)}},clickNewPerson(){this.editPerson=!1,this.input_person={...this.input_person||{},identity_document_type_id:this.input_person&&this.input_person.number&&this.input_person.number.length===11?"6":"1"},this.showDialogNewPerson=!0},clickEditPerson(){this.form.customer_id&&(this.editPerson=!0,this.showDialogNewPerson=!0)},async reloadDataCustomers(l){const r=this.editPerson&&this.form.customer_id===l&&this.form.data_persons&&this.form.data_persons.length>0?[...this.form.data_persons]:null;await this.$http.get(`/persons/search/${l}`).then(n=>{this.customers=n.data.customers,this.form.customer_id=l,this.changeCustomer(),r&&(r[0]={...r[0],number:this.form.customer.number,name:this.form.customer.name},this.form.data_persons=r)})},keyupCustomer(){if(this.input_person.number&&!isNaN(parseInt(this.input_person.number)))switch(this.editPerson=!1,this.input_person.number.length){case 8:this.input_person.identity_document_type_id="1",this.showDialogNewPerson=!0;break;case 11:this.input_person.identity_document_type_id="6",this.showDialogNewPerson=!0;break;default:this.input_person.identity_document_type_id="1",this.showDialogNewPerson=!0;break}},async onFetchTables(){this.loading=!0,await this.$http.get("/hotels/reception/tables").then(l=>{this.dawn_checkin=l.data.dawn_checkin||null,this.checkout_time=l.data.checkout_time||"12:00",this.rate_rules=l.data.rate_rules||[],!this.reservation&&!this.isEditMode&&this.$nextTick(()=>{this.onUpdateOutputDate(),this.recomputeTotal()}),this.customers=l.data.customers,this.configuration=l.data.configuration,this.productsDialogReady=!0,this.payment_method_types=l.data.payment_method_types,this.payment_destinations=l.data.payment_destinations,this.setDefaultDataPayments(),this.setAffectationIgvType()}).finally(()=>{this.loading=!1}),this.form.establishment_id=this.room.establishment_id,this.series=_.filter(this.allSeries,{document_type_id:"80"}),await this.getPercentageIgv()},applyLastPayment(l){if(!l)return;const t=(p,h)=>String(p)===String(h),r=(this.payment_method_types||[]).find(p=>t(p.id,l.payment_method_type_id));r&&(this.form.rent_payment.payment_method_type_id=r.id);const n=(this.payment_destinations||[]).find(p=>t(p.id,l.payment_destination_id));n&&(this.form.rent_payment.payment_destination_id=n.id)},setDefaultDataPayments(){this.form.rent_payment.payment_method_type_id=this.payment_method_types.length>0?this.payment_method_types[0].id:null,this.form.rent_payment.payment_destination_id=this.payment_destinations.length>0?this.payment_destinations[0].id:null},setAffectationIgvType(){let l=_.find(this.getAllowedAffectationIgvTypes,{id:this.configuration.affectation_igv_type_id});this.form.affectation_igv_type_id=l?l.id:"10"},onCustomerDropdownOpen(l){l&&(!this.customers||this.customers.length===0)&&this.searchRemoteCustomers("")},searchRemoteCustomers(l){this.customerSearchTerm=l,this.loading=!0;const t={input:l||"",search_by_barcode:this.search_item_by_barcode?1:0};this.$http.get("/hotels/reception/tables/customers",{params:t}).then(r=>{this.customers=r.data.customers,this.input_person.number=null,this.customers.length==0&&l&&l.length>0&&(this.input_person.number=l)}).finally(()=>{this.loading=!1}),(!l||l.length===0)&&(this.input_person.number=null)},changeCustomer(){this.customerSearchTerm="",this.customer=this.customers.filter(l=>l.id===this.form.customer_id).reduce(l=>l),this.form.customer={...this.customer},this.form.data_persons=[],this.form.data_persons.push({identity_document_type_id:this.form.customer.identity_document_type_id?String(this.form.customer.identity_document_type_id):void 0,number:this.form.customer.number,name:this.form.customer.name,type:"adult"})},onGetStatus(l){if(l==="DISPONIBLE")return"text-success";if(l==="OCUPADO")return"text-danger";if(l==="MANTENIMIENTO")return"text-warning";if(l==="LIMPIEZA")return"text-info"},clickAddPerson(){this.showDialogPersons=!0},normalizePersons(l){return l?(Array.isArray(l)?l:Object.values(l)).filter(r=>r&&typeof r=="object").map(r=>({...r})):[]},addRowPerson(l){this.form.data_persons=Array.isArray(l)?[...l]:[],this.form.quantity_persons=this.form.data_persons.length;const t=this.form.data_persons.filter(n=>n.type==="adult").length,r=this.form.data_persons.filter(n=>n.type==="child").length;this.form.adults=t,this.form.children=r,this.$forceUpdate()},updatePersonCounts(l){this.form.adults=l.adults,this.form.children=l.children,this.updateTotalPersons()},initDocument(){this.document={customer_id:null,customer:null,document_type_id:"80",series_id:this.series.length>0?this.series[0].id:null,prefix:"NV",establishment_id:this.room.establishment_id,number:"#",date_of_issue:R().format("YYYY-MM-DD"),time_of_issue:R().format("HH:mm:ss"),currency_type_id:"PEN",purchase_order:null,exchange_rate_sale:0,total_prepayment:0,total_charge:0,total_discount:0,total_exportation:0,total_free:0,total_taxed:0,total_unaffected:0,total_exonerated:0,total_igv:0,total_base_isc:0,total_isc:0,total_base_other_taxes:0,total_other_taxes:0,total_taxes:0,total_value:0,total:0,subtotal:0,operation_type_id:"0101",date_of_due:R().format("YYYY-MM-DD"),delivery_date:R().format("YYYY-MM-DD"),items:[],charges:[],discounts:[],attributes:[],guides:[],additional_information:null,actions:{format_pdf:"a4"},dispatch_id:null,dispatch:null,is_receivable:!1,payments:[],hotel:{},hotel_data_persons:[],source_module:"HOTEL",hotel_rent_id:null}},async onGoToInvoice(){try{if(await this.onUpdateItemsWithExtras(),await this.onCalculateTotals(),await this.setDataPayments(),this.validatePaymentDestination().error_by_item>0)return this.$message.error("El destino del pago es obligatorio");this.document.customer_id=this.form.customer_id,this.document.customer=this.form.customer,this.document.hotel_data_persons=this.form.data_persons,this.loading=!0;const t=await this.$http.post(`/${this.resource_documents}`,this.document);t.data.success?(this.form.sale_note_id=t.data.data.id,this.successGoToInvoice(),this.$emit("update:showDialog",!1),this.saveCashDocument()):this.$message.error(t.data.message)}catch(l){console.error("Error en onGoToInvoice:",l),l.response?this.errors=l.response.data:this.$message.error(l.response.data.message||"Error inesperado")}finally{this.loading=!1}},async onUpdateItemsWithExtras(){try{if(!this.document.items||!Array.isArray(this.document.items))throw new Error("document.items no est\xE1 definido o no es un array");this.document.items=this.document.items.map(l=>{if(!l.item)throw new Error("Elemento en items no tiene la propiedad 'item'");let t="noche(s)";this.form.rental_period_type==="hour"?t="hora(s)":this.form.rental_period_type==="month"&&(t="mes(es)");const r=`${l.item.description} x ${this.form.duration} ${t}`;l.item.description=r,l.item.full_description=r,l.name_product_pdf=r,l.item.name_product_pdf=r,l.quantity=1;const n=parseFloat(this.form.total_to_pay);return l.input_unit_price_value=n,l.item.unit_price=n,l.unit_value=n,Ts(l,"PEN",3,this.percentage_igv)})}catch(l){throw this.axiosError(l),l}},saveCashDocument(){this.$http.post("/cash/cash_document",this.form_cash_document).then(l=>{l.data.success||this.$message.error(l.data.message)}).catch(l=>{this.axiosError(l)})},onCalculateTotals(){let l=0,t=0,r=0,n=0,p=0,h=0,S=0,v=0,H=0,P=0,F=0;this.document.items.forEach(w=>{if(P+=parseFloat(w.total_discount),F+=parseFloat(w.total_charge),w.affectation_igv_type_id==="10"&&(t+=parseFloat(w.total_value)),w.affectation_igv_type_id==="20"&&(r+=parseFloat(w.total_value)),["10","20","30","40"].indexOf(w.affectation_igv_type_id)<0&&(p+=parseFloat(w.total_value)),["10","20","30","40"].indexOf(w.affectation_igv_type_id)>-1&&(h+=parseFloat(w.total_igv),v+=parseFloat(w.total)),S+=parseFloat(w.total_value),H+=parseFloat(w.total_plastic_bag_taxes),["13","14","15"].includes(w.affectation_igv_type_id)){let W=w.total_value/w.quantity/(1+this.percentage_igv/100)*w.quantity;w.total_taxes=w.total_value-W,w.total_igv=w.total_value-W,w.total_base_igv=W,S-=w.total_value}}),this.document.total_exportation=_.round(l,2),this.document.total_taxed=_.round(t,2),this.document.total_exonerated=_.round(r,2),this.document.total_unaffected=_.round(n,2),this.document.total_free=_.round(p,2),this.document.total_igv=_.round(h,2),this.document.total_value=_.round(S,2),this.document.total_taxes=_.round(h,2),this.document.total_plastic_bag_taxes=_.round(H,2),this.document.total=_.round(v+this.document.total_plastic_bag_taxes,2),this.document.subtotal=_.round(this.document.total,2)},validatePaymentDestination(){let l=0;return this.document.payments.forEach(t=>{t.payment_destination_id==null&&l++}),{error_by_item:l}},successGoToInvoice(){this.initFormCashDocument(),this.form_cash_document.sale_note_id=this.form.sale_note_id,this.showDialogSaleNoteOptions=!0},initFormCashDocument(){this.form_cash_document={document_id:null,sale_note_id:null}},async setDataPayments(){this.document.payments.push({id:null,document_id:null,date_of_payment:this.form.date_of_issue,payment_method_type_id:this.form.rent_payment.payment_method_type_id,payment_destination_id:this.form.rent_payment.payment_destination_id,reference:this.form.rent_payment.reference,payment:this.document.total})}}};var qo=function(){var t=this,r=t._self._c;return r("div",[r("div",{staticClass:"page-header pe-0"},[r("h2",[r("a",{attrs:{href:"/hotels/reception"}},[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-building-skyscraper",staticStyle:{"margin-top":"-5px"},attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M3 21l18 0"}}),r("path",{attrs:{d:"M5 21v-14l8 -4v18"}}),r("path",{attrs:{d:"M19 21v-10l-6 -4"}}),r("path",{attrs:{d:"M9 9l0 .01"}}),r("path",{attrs:{d:"M9 12l0 .01"}}),r("path",{attrs:{d:"M9 15l0 .01"}}),r("path",{attrs:{d:"M9 18l0 .01"}})])])]),r("ol",{staticClass:"breadcrumbs"},[r("li",{staticClass:"active"},[r("span",[t._v("CHECK-IN (Asignar habitaci\xF3n"),t.room&&t.room.name?[t._v(" "+t._s(t.room.name))]:t._e(),t._v(")")],2)])])]),r("div",{staticClass:"card mb-0 tab-content-default row-new"},[r("div",{staticClass:"card-body invoice p-3"},[t.canMakePayment?[r("div",{staticClass:"row rent-layout"},[r("div",{staticClass:"col-12 col-lg-6"},[r("div",{staticClass:"card rent-head-card"},[r("div",{staticClass:"card-body p-4"},[r("h4",{staticClass:"my-0 rent-sec-title"},[r("svg",{attrs:{xmlns:"http://www.w3.org/2000/svg",width:"22",height:"22",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("g",{attrs:{transform:"scale(-1 1) translate(-24 0)"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M13 12v.01"}}),r("path",{attrs:{d:"M3 21h18"}}),r("path",{attrs:{d:"M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5"}}),r("path",{attrs:{d:"M21 7h-7m3 -3l-3 3l3 3"}})])]),t._v(" Entrada \xB7 Datos de habitaci\xF3n ")]),r("div",{staticClass:"row rent-room-info"},[r("div",{staticClass:"col-4"},[r("small",[t._v("N\xFAmero")]),r("b",[t._v(t._s(t.room.name))])]),r("div",{staticClass:"col-4"},[r("small",[t._v("Categor\xEDa")]),r("b",[t._v(t._s((t.room.category||{}).description||""))])]),r("div",{staticClass:"col-4"},[r("small",[t._v("Estado")]),r("b",{class:t.onGetStatus(t.room.status)},[t._v(t._s(t.room.status))])]),t.room.description?r("div",{staticClass:"col-12 mt-2"},[r("small",{staticClass:"text-muted"},[t._v(t._s(t.room.description))])]):t._e()])])])]),r("div",{staticClass:"col-12 col-lg-6"},[r("div",{staticClass:"card rent-head-card"},[r("div",{staticClass:"card-body p-4"},[r("p",{staticClass:"m-0"},[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-coins",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"20",height:"20",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z"}}),r("path",{attrs:{d:"M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4"}}),r("path",{attrs:{d:"M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z"}}),r("path",{attrs:{d:"M3 6v10c0 .888 .772 1.45 2 2"}}),r("path",{attrs:{d:"M3 11c0 .888 .772 1.45 2 2"}})]),t._v(" "),r("b",{staticClass:"text-xs"},[t._v(" Tarifas disponibles")]),t._v(" "),r("span",{staticClass:"text-muted"},[t._v("(Seleccione una tarifa para esta habitaci\xF3n)")])]),r("div",{staticClass:"row"},[r("div",{staticClass:"col-12 col-md-6 form-group",class:{"has-danger":t.errors.hotel_rate_id}},[r("label",{staticClass:"control-label",attrs:{for:"rate"}},[t._v("Tarifa")]),r("el-select",{on:{change:t.onSelectedRate},model:{value:t.form.hotel_rate_id,callback:function(n){t.$set(t.form,"hotel_rate_id",n)},expression:"form.hotel_rate_id"}},t._l(t.room.rates,function(n){return r("el-option",{key:n.hotel_rate_id,attrs:{value:n.hotel_rate_id,label:n.rate.description}})}),1),t.errors.hotel_rate_id?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.hotel_rate_id[0])}}):t._e()],1),r("div",{staticClass:"col-12 col-md-6 form-group",class:{"has-danger":t.errors.affectation_igv_type_id}},[r("label",{staticClass:"control-label",attrs:{for:"rate"}},[t._v("Tipo de afectaci\xF3n")]),r("el-select",{model:{value:t.form.affectation_igv_type_id,callback:function(n){t.$set(t.form,"affectation_igv_type_id",n)},expression:"form.affectation_igv_type_id"}},t._l(t.getAllowedAffectationIgvTypes,function(n){return r("el-option",{key:n.id,attrs:{value:n.id,label:n.description}})}),1),t.errors.affectation_igv_type_id?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.affectation_igv_type_id[0])}}):t._e()],1),r("h3",{staticClass:"col-12 text-center m-0 rate-display"},[Number(t.rate_unit_value)>0?[r("span",{staticClass:"text-muted text-xs"},[t._v("Tarifa de alojamiento: ")]),t._v(" "),r("b",[t._v("S/ "+t._s(Number(t.rate_unit_value).toFixed(2)))]),t._v(" "),r("span",{staticClass:"text-muted text-xs"},[t._v("por noche")])]:[r("span",{staticClass:"text-muted text-xs"},[t._v("Seleccione una tarifa")])]],2)])])])]),r("div",{staticClass:"col-12 col-xl-8"},[r("div",{staticClass:"card"},[r("div",{staticClass:"card-body p-4"},[r("div",{staticClass:"rent-sec-head"},[r("h4",{staticClass:"my-0 rent-sec-title"},[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-user-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"}}),r("path",{attrs:{d:"M6 21v-2a4 4 0 0 1 4 -4h3.5"}}),r("path",{attrs:{d:"M18.42 15.61a2.1 2.1 0 0 1 2.97 2.97l-3.39 3.42h-3v-3l3.42 -3.39z"}})]),t._v(" Datos del cliente y hu\xE9spedes")]),r("el-button",{staticClass:"rent-family-btn",attrs:{size:"small",plain:"",type:"success"},on:{click:function(n){return n.preventDefault(),t.clickAddPerson.apply(null,arguments)}}},[r("i",{staticClass:"el-icon-plus"}),t._v(" Registrar Familiares "),r("span",{directives:[{name:"show",rawName:"v-show",value:t.form.customer_id,expression:"form.customer_id"}],staticClass:"rent-family-badge"},[t._v(t._s(t.form.quantity_persons))])])],1),t.errors.quantity_persons?r("small",{staticClass:"form-control-feedback d-block",domProps:{textContent:t._s(t.errors.quantity_persons[0])}}):t._e(),r("div",{staticClass:"row"},[r("div",{staticClass:"form-group col-12 col-md-6 position-relative",class:{"has-danger":t.errors.customer_id}},[r("label",{staticClass:"control-label font-weight-bold text-info"},[t._v(" Cliente ")]),r("el-select",{staticClass:"border-left rounded-left border-info",attrs:{filterable:"",remote:"","popper-class":"el-select-customers",placeholder:"Haga clic o escriba para buscar","remote-method":t.searchRemoteCustomers,loading:t.loading},on:{change:t.changeCustomer,"visible-change":t.onCustomerDropdownOpen},model:{value:t.form.customer_id,callback:function(n){t.$set(t.form,"customer_id",n)},expression:"form.customer_id"}},[t._l(t.customers,function(n){return r("el-option",{key:n.id,attrs:{value:n.id,label:n.description}})}),r("template",{slot:"empty"},[t.loading_search?r("p",{staticClass:"el-select-dropdown__empty"},[t._v(" Cargando... ")]):r("p",{staticClass:"el-select-dropdown__empty"},[t._v(" No se encontraron resultados ")]),t.loading_search?t._e():r("div",{staticClass:"el-select-dropdown__item new-option",on:{click:function(n){return n.stopPropagation(),t.openNewPersonDialog.apply(null,arguments)}}},[r("span",[t._v(t._s(t.customerSearchTerm?`Crear cliente "${t.customerSearchTerm}"`:"Crear cliente"))])])])],2),t.form.customer_id?[r("span",{staticClass:"btn-add-new btn-edit-person btn-add-new-invoice",attrs:{title:"Editar cliente"},on:{click:function(n){return n.preventDefault(),t.clickEditPerson.apply(null,arguments)}}},[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-user-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"20",height:"20",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"}}),r("path",{attrs:{d:"M6 21v-2a4 4 0 0 1 4 -4h3.5"}}),r("path",{attrs:{d:"M18.42 15.61a2.1 2.1 0 0 1 2.97 2.97l-3.39 3.42h-3v-3l3.42 -3.39"}})])])]:t._e(),r("span",{staticClass:"btn-add-new btn-add-new-invoice",attrs:{title:"Agregar nuevo cliente"},on:{click:function(n){return n.preventDefault(),t.clickNewPerson.apply(null,arguments)}}},[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-user-plus",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"20",height:"20",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"}}),r("path",{attrs:{d:"M16 19h6"}}),r("path",{attrs:{d:"M19 16v6"}}),r("path",{attrs:{d:"M6 21v-2a4 4 0 0 1 4 -4h4"}})])]),r("el-checkbox",{staticClass:"d-none",attrs:{disabled:t.recordItem!=null},model:{value:t.search_item_by_barcode,callback:function(n){t.search_item_by_barcode=n},expression:"search_item_by_barcode"}},[t._v("Buscar por c\xF3digo de barras ")]),t.errors.customer_id?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.customer_id[0])}}):t._e()],2),r("div",{staticClass:"form-group col-12 col-md-3",class:{"has-danger":t.errors["customer.address"]}},[r("label",{staticClass:"control-label"},[t._v("Direcci\xF3n (Opcional)")]),r("el-input",{model:{value:t.form.customer.address,callback:function(n){t.$set(t.form.customer,"address",n)},expression:"form.customer.address"}}),t.errors["customer.address"]?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors["customer.address"][0])}}):t._e()],1),r("div",{staticClass:"form-group col-12 col-md-3"},[r("label",{staticClass:"control-label"},[t._v("Celular (WhatsApp)")]),r("el-input",{attrs:{placeholder:"999 111 222",maxlength:"20"},on:{input:function(n){return t.$set(t.form.customer,"telephone",n)}},model:{value:t.form.customer.telephone,callback:function(n){t.$set(t.form.customer,"telephone",n)},expression:"form.customer.telephone"}})],1),t.form.customer&&t.form.customer.observation?r("div",{staticClass:"form-group col-12"},[r("div",{staticClass:"alert alert-danger mb-2 py-2",staticStyle:{"font-size":"0.85em"}},[t._m(0),r("p",{staticClass:"mb-0 mt-1"},[t._v(t._s(t.form.customer.observation))])])]):t._e()]),r("div",{staticClass:"row d-none"},[r("div",{staticClass:"form-group col-12 col-md-4",class:{"has-danger":t.errors.adults}},[r("label",{staticClass:"control-label",attrs:{for:"adults"}},[t._v("Adultos")]),r("el-input",{attrs:{type:"number",min:"1",placeholder:"N\xFAmero de adultos"},model:{value:t.form.adults,callback:function(n){t.$set(t.form,"adults",n)},expression:"form.adults"}}),t.errors.adults?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.adults[0])}}):t._e()],1),r("div",{staticClass:"form-group col-12 col-md-4",class:{"has-danger":t.errors.children}},[r("label",{staticClass:"control-label",attrs:{for:"children"}},[t._v("Ni\xF1os")]),r("el-input",{attrs:{type:"number",min:"0",placeholder:"N\xFAmero de ni\xF1os"},model:{value:t.form.children,callback:function(n){t.$set(t.form,"children",n)},expression:"form.children"}}),t.errors.children?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.children[0])}}):t._e()],1),r("div",{staticClass:"form-group col-12 col-md-4",class:{"has-danger":t.errors.quantity_persons}},[r("label",{staticClass:"control-label",attrs:{for:"quantity_persons"}},[t._v("Total de personas")]),r("el-input",{attrs:{type:"number",min:"1",readonly:"",placeholder:"Total de hu\xE9spedes"},model:{value:t.form.quantity_persons,callback:function(n){t.$set(t.form,"quantity_persons",n)},expression:"form.quantity_persons"}}),t.errors.quantity_persons?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.quantity_persons[0])}}):t._e()],1)]),t.customerHistory?r("div",{staticClass:"row"},[r("div",{staticClass:"col-12 form-group"},[r("div",{staticClass:"rent-frequent mt-0",class:t.customerHistory.visits>0?"is-frequent":"is-new"},[t.customerHistory.visits>0?[r("b",[r("i",{staticClass:"el-icon-star-on"}),t._v(" "+t._s(t.customerHistory.visits>=3?"Cliente frecuente":"Ya se hosped\xF3 antes"))]),t._v(" \xB7 "+t._s(t.customerHistory.visits)+" "+t._s(t.customerHistory.visits===1?"visita":"visitas")+" "),t.customerHistory.nights?r("span",[t._v(" \xB7 "+t._s(t.customerHistory.nights)+" "+t._s(t.customerHistory.nights===1?"noche":"noches"))]):t._e(),t._v(" \xB7 gast\xF3 S/ "+t._s(Number(t.customerHistory.spent).toFixed(2))+" "),t.customerPoints&&t.customerPoints.enabled?r("span",[t._v(" \xB7 "+t._s(t.fmtPoints(t.customerPoints.balance))+" puntos")]):t._e(),r("br"),r("small",[t._v("\xDAltima vez: "+t._s(t.customerHistory.last_visit)),t.customerHistory.last_room?r("span",[t._v(" (hab. "+t._s(t.customerHistory.last_room)+")")]):t._e(),t.customerHistory.top_room&&t.customerHistory.visits>1?r("span",[t._v(" \xB7 Su habitaci\xF3n habitual: "+t._s(t.customerHistory.top_room))]):t._e()])]:[r("i",{staticClass:"el-icon-user"}),t._v(" Cliente nuevo: primera vez que se hospeda. ")]],2)])]):t._e(),r("div",{staticClass:"row"},[r("div",{staticClass:"form-group col-6 col-md-3",class:{"has-danger":t.errors.travel_reason}},[r("label",{staticClass:"control-label",attrs:{for:"travel_reason"}},[t._v("Motivo de viaje")]),r("el-select",{attrs:{placeholder:"Seleccione motivo",clearable:""},model:{value:t.form.travel_reason,callback:function(n){t.$set(t.form,"travel_reason",n)},expression:"form.travel_reason"}},[r("el-option",{attrs:{label:"Visita",value:"visita"}}),r("el-option",{attrs:{label:"Trabajo",value:"trabajo"}}),r("el-option",{attrs:{label:"Estudio",value:"estudio"}}),r("el-option",{attrs:{label:"Religi\xF3n",value:"religion"}}),r("el-option",{attrs:{label:"Salud",value:"salud"}}),r("el-option",{attrs:{label:"Compras",value:"compras"}}),r("el-option",{attrs:{label:"Otros",value:"otros"}})],1),t.errors.travel_reason?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.travel_reason[0])}}):t._e()],1),r("div",{staticClass:"form-group col-6 col-md-3",class:{"has-danger":t.errors.license_plate}},[r("label",{staticClass:"control-label",attrs:{for:"license_plate"}},[t._v("Matr\xEDcula del veh\xEDculo")]),r("el-input",{attrs:{placeholder:"Ej: ABC-123"},model:{value:t.form.license_plate,callback:function(n){t.$set(t.form,"license_plate",n)},expression:"form.license_plate"}}),t.errors.license_plate?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.license_plate[0])}}):t._e()],1),r("div",{staticClass:"form-group col-6 col-md-3",class:{"has-danger":t.errors.towels}},[r("label",{staticClass:"control-label",attrs:{for:"towels"}},[t._v("Toallas")]),r("el-input-number",{staticClass:"w-100",attrs:{"controls-position":"right",min:0,step:1,precision:0},model:{value:t.form.towels,callback:function(n){t.$set(t.form,"towels",n)},expression:"form.towels"}}),t.errors.towels?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.towels[0])}}):t._e()],1),t.isReservationContext?r("div",{staticClass:"form-group col-6 col-md-3",class:{"has-danger":t.errors.reservation_origin}},[r("label",{staticClass:"control-label",attrs:{for:"reservation_origin"}},[t._v("Origen de la reserva")]),r("el-select",{staticStyle:{width:"100%"},attrs:{placeholder:"\xBFPor qu\xE9 medio se reserv\xF3?",clearable:""},model:{value:t.form.reservation_origin,callback:function(n){t.$set(t.form,"reservation_origin",n)},expression:"form.reservation_origin"}},[r("el-option",{attrs:{label:"WhatsApp",value:"whatsapp"}}),r("el-option",{attrs:{label:"Correo",value:"correo"}}),r("el-option",{attrs:{label:"Celular",value:"celular"}}),r("el-option",{attrs:{label:"Presencial",value:"presencial"}})],1),t.errors.reservation_origin?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.reservation_origin[0])}}):t._e()],1):t._e(),r("div",{staticClass:"form-group col-6 col-md-3"},[r("label",{staticClass:"control-label"},[t._v("Comprobante")]),r("el-checkbox",{staticClass:"rent-company-check",model:{value:t.form.company_invoice.enabled,callback:function(n){t.$set(t.form.company_invoice,"enabled",n)},expression:"form.company_invoice.enabled"}},[t._v(" Factura a empresa (RUC) ")])],1)]),r("div",{staticClass:"row"},[t.form.company_invoice.enabled?r("div",{staticClass:"col-12 mb-1"},[r("small",{staticClass:"text-muted"},[t._v("Queda anotada en la estad\xEDa y al dar salida la empresa sale como cliente del comprobante.")])]):t._e(),t.form.company_invoice.enabled?r("div",{staticClass:"col-12 mb-2"},[r("div",{staticClass:"row rent-company-box"},[r("div",{staticClass:"col-12 col-md-4 form-group mb-2"},[r("label",{staticClass:"control-label m-0"},[t._v("RUC")]),r("el-input",{attrs:{maxlength:"11",placeholder:"20xxxxxxxxx"},nativeOn:{keyup:function(n){return!n.type.indexOf("key")&&t._k(n.keyCode,"enter",13,n.key,"Enter")?null:t.searchCompanyRuc.apply(null,arguments)}},model:{value:t.form.company_invoice.ruc,callback:function(n){t.$set(t.form.company_invoice,"ruc",n)},expression:"form.company_invoice.ruc"}},[r("el-button",{attrs:{slot:"append",icon:"el-icon-search",loading:t.loadingCompanyRuc},on:{click:t.searchCompanyRuc},slot:"append"})],1)],1),r("div",{staticClass:"col-12 col-md-8 form-group mb-2"},[r("label",{staticClass:"control-label m-0"},[t._v("Raz\xF3n social")]),r("el-input",{attrs:{placeholder:"Se llena al buscar el RUC"},model:{value:t.form.company_invoice.name,callback:function(n){t.$set(t.form.company_invoice,"name",n)},expression:"form.company_invoice.name"}})],1),r("div",{staticClass:"col-6 col-md-3 form-group mb-2"},[r("label",{staticClass:"control-label m-0"},[t._v("Monto S/")]),r("el-input",{attrs:{type:"number",min:"0",step:"0.01"},model:{value:t.form.company_invoice.amount,callback:function(n){t.$set(t.form.company_invoice,"amount",n)},expression:"form.company_invoice.amount"}})],1),r("div",{staticClass:"col-6 col-md-3 form-group mb-2"},[r("label",{staticClass:"control-label m-0"},[t._v("Celular")]),r("el-input",{attrs:{maxlength:"20"},model:{value:t.form.company_invoice.phone,callback:function(n){t.$set(t.form.company_invoice,"phone",n)},expression:"form.company_invoice.phone"}})],1),r("div",{staticClass:"col-12 col-md-6 form-group mb-2"},[r("label",{staticClass:"control-label m-0"},[t._v("Observaci\xF3n")]),r("el-input",{attrs:{placeholder:"Ej.: lunes a viernes"},model:{value:t.form.company_invoice.note,callback:function(n){t.$set(t.form.company_invoice,"note",n)},expression:"form.company_invoice.note"}})],1)])]):t._e()])])]),Number(t.rate_unit_value)>0?r("div",{staticClass:"card my-0"},[r("div",{staticClass:"card-body p-4"},[r("div",{staticClass:"row"},[r("div",{staticClass:"col-12 rent-sec-head"},[r("h4",{staticClass:"my-0 rent-sec-title"},[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-door-enter",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("g",{attrs:{transform:"scale(-1 1) translate(-24 0)"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M13 12v.01"}}),r("path",{attrs:{d:"M3 21h18"}}),r("path",{attrs:{d:"M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5"}}),r("path",{attrs:{d:"M21 7h-7m3 -3l-3 3l3 3"}})])]),t._v(" Estad\xEDa")]),r("div",{staticClass:"rent-sec-tools"},[r("span",{staticClass:"text-muted small"},[t._v("Tipo de renta")]),r("el-select",{staticStyle:{width:"150px"},attrs:{placeholder:"Seleccionar",size:"small",clearable:""},on:{change:t.onRentalPeriodChange},model:{value:t.form.rental_period_type,callback:function(n){t.$set(t.form,"rental_period_type",n)},expression:"form.rental_period_type"}},[r("el-option",{attrs:{label:"Por D\xEDa",value:"day"}}),r("el-option",{attrs:{label:"Por Hora",value:"hour"}}),r("el-option",{attrs:{label:"Por Mes",value:"month"}}),r("el-option",{attrs:{label:"Est\xE1ndar (por d\xEDa)",value:""}})],1),t.momentaryHours>0&&!t.isEditMode&&!t.form.is_reservation&&!t.form.is_checkin_from_reservation?r("el-checkbox",{on:{change:t.onMomentaryChange},model:{value:t.isMomentary,callback:function(n){t.isMomentary=n},expression:"isMomentary"}},[t._v(" Moment\xE1neo ("+t._s(t.momentaryHours)+" "+t._s(t.momentaryHours===1?"hora":"horas")+") ")]):t._e()],1)]),r("div",{staticClass:"col-6 col-md-3 form-group",class:{"has-danger":t.errors.input_date}},[r("label",{staticClass:"control-label m-0"},[t._v("Fecha de entrada")]),r("el-date-picker",{attrs:{type:"date","value-format":"yyyy-MM-dd",placeholder:"Seleccione una fecha"},model:{value:t.form.input_date,callback:function(n){t.$set(t.form,"input_date",n)},expression:"form.input_date"}}),t.errors.input_date?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.input_date[0])}}):t._e()],1),r("div",{staticClass:"col-6 col-md-3 form-group",class:{"has-danger":t.errors.input_time}},[r("label",{staticClass:"control-label m-0"},[t._v("Hora de entrada")]),r("el-time-picker",{attrs:{format:"HH:mm","value-format":"HH:mm",placeholder:"Seleccione hora","picker-options":{format:"HH:mm"}},model:{value:t.form.input_time,callback:function(n){t.$set(t.form,"input_time",n)},expression:"form.input_time"}}),t.errors.input_time?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.input_time[0])}}):t._e()],1),r("div",{staticClass:"col-6 col-md-3 form-group",class:{"has-danger":t.errors.output_date}},[r("label",{staticClass:"control-label m-0"},[t._v("Fecha de salida")]),r("el-date-picker",{attrs:{type:"date",placeholder:"Seleccione una fecha","value-format":"yyyy-MM-dd"},model:{value:t.form.output_date,callback:function(n){t.$set(t.form,"output_date",n)},expression:"form.output_date"}}),t.errors.output_date?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.output_date[0])}}):t._e()],1),r("div",{staticClass:"col-6 col-md-3 form-group",class:{"has-danger":t.errors.output_time}},[r("label",{staticClass:"control-label m-0"},[t._v("Hora de salida")]),r("el-time-picker",{attrs:{format:"HH:mm","value-format":"HH:mm",placeholder:"Seleccione hora","picker-options":{format:"HH:mm"}},model:{value:t.form.output_time,callback:function(n){t.$set(t.form,"output_time",n)},expression:"form.output_time"}}),t.errors.output_time?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.output_time[0])}}):t._e()],1),t.isMomentary?r("div",{staticClass:"col-12 mt-n2 mb-2"},[r("small",{staticClass:"text-muted"},[t._v("La salida es a las "+t._s(t.momentaryHours)+' h del ingreso. Se cobra el "Precio" elegido por las '+t._s(t.momentaryHours)+" horas.")])]):t._e()]),!t.isEditMode&&(!t.isReservationContext||t.form.is_checkin_from_reservation)?r("div",{staticClass:"row"},[r("div",{staticClass:"col-12 rent-sec-head mt-2"},[t._m(1),r("el-button",{attrs:{size:"small",type:"primary",plain:"",icon:"el-icon-plus"},on:{click:t.openCheckinProducts}},[t._v("Agregar producto")])],1),t.checkinProducts.length?r("div",{staticClass:"col-12 mb-2"},[r("table",{staticClass:"table table-sm rent-products-table mb-1"},[t._m(2),r("tbody",t._l(t.checkinProducts,function(n,p){return r("tr",{key:p},[r("td",[t._v(t._s(n.item&&(n.item.description||n.item.name)||n.name_product_pdf||"Producto"))]),r("td",{staticClass:"text-center"},[t._v(t._s(Number(n.quantity)))]),r("td",{staticClass:"text-right"},[t._v("S/ "+t._s(Number(n.unit_price).toFixed(2)))]),r("td",{staticClass:"text-right"},[r("b",[t._v("S/ "+t._s(Number(n.total).toFixed(2)))])]),r("td",{staticClass:"text-center"},[r("el-button",{attrs:{type:"danger",icon:"el-icon-delete",size:"mini",circle:""},on:{click:function(h){return t.checkinProducts.splice(p,1)}}})],1)])}),0)]),r("small",{staticClass:"text-muted"},[t._v("Se cobran con el mismo estado y m\xE9todo de pago de la habitaci\xF3n (Opciones de pago).")])]):r("div",{staticClass:"col-12 mb-2"},[r("small",{staticClass:"text-muted"},[t._v("Gaseosas, agua, snacks\u2026 se cargan a la habitaci\xF3n desde el ingreso y suman al total a pagar.")])])]):t._e()])]):t._e(),r("br"),Number(t.rate_unit_value)>0?r("div",{staticClass:"card my-0"},[r("div",{staticClass:"card-body"},[r("div",{staticClass:"row"},[r("h4",{staticClass:"col-12 my-0"},[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-edit",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"}}),r("path",{attrs:{d:"M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z"}}),r("path",{attrs:{d:"M16 5l3 3"}})]),t._v(" Informaci\xF3n adicional")]),r("div",{staticClass:"form-group col-12",class:{"has-danger":t.errors.notes}},[r("label",{staticClass:"control-label mt-0",attrs:{for:"notes"}},[t._v("Notas")]),r("el-input",{model:{value:t.form.notes,callback:function(n){t.$set(t.form,"notes",n)},expression:"form.notes"}}),t.errors.notes?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.notes[0])}}):t._e()],1)])])]):t._e()]),r("div",{staticClass:"col-12 col-xl-4"},[r("div",{staticClass:"card rent-summary"},[r("div",{staticClass:"card-body p-4"},[r("h4",{staticClass:"my-0 rent-sec-title"},[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-coins",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"20",height:"20",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z"}}),r("path",{attrs:{d:"M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4"}}),r("path",{attrs:{d:"M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z"}}),r("path",{attrs:{d:"M3 6v10c0 .888 .772 1.45 2 2"}}),r("path",{attrs:{d:"M3 11c0 .888 .772 1.45 2 2"}})]),t._v(" Tarifa final y resumen")]),Number(t.rate_unit_value)>0?r("div",{staticClass:"row"},[t.rate?r("div",{staticClass:"col-6 form-group",class:{"has-danger":t.errors.rate_price}},[r("label",{staticClass:"control-label m-0",attrs:{for:"rate"}},[t._v("Precio")]),r("el-input-number",{attrs:{"controls-position":"right",min:0},on:{change:t.onManualRatePrice},model:{value:t.form.rate_price,callback:function(n){t.$set(t.form,"rate_price",n)},expression:"form.rate_price"}}),t.seasonNights.length?r("small",{staticClass:"d-block text-success",staticStyle:{"line-height":"1.2"}},[r("i",{staticClass:"el-icon-date"}),t._v(" Tarifa autom\xE1tica: "),t._l(t.seasonNights,function(n,p){return r("span",{key:p},[t._v(t._s(p?" \xB7 ":"")+t._s(n.label)+" S/ "+t._s(n.price.toFixed(2))),n.rule?[t._v(" ("+t._s(n.rule)+")")]:t._e()],2)})],2):t._e(),t.errors.rate_price?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.rate_price[0])}}):t._e()],1):t._e(),t.rate?r("div",{staticClass:"col-6 form-group",class:{"has-danger":t.errors.duration}},[r("label",{staticClass:"control-label m-0",attrs:{for:"rate"}},[t._v(" "+t._s(t.form.rental_period_type==="hour"?"Cant. horas":t.form.rental_period_type==="month"?"Cant. meses":"Cant. noches")+" ")]),r("el-input-number",{attrs:{"controls-position":"right",disabled:t.isMomentary,min:1,step:(t.form.rental_period_type==="hour",1)},on:{change:t.onUpdateTotalToPay},model:{value:t.form.duration,callback:function(n){t.$set(t.form,"duration",n)},expression:"form.duration"}}),t.errors.duration?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.duration[0])}}):t._e()],1):t._e(),t.form.rental_period_type?r("div",{staticClass:"col-12 form-group"},[r("label",{staticClass:"control-label m-0"},[t._v("Precio Personalizado")]),r("el-input",{attrs:{placeholder:"0.00",type:"number",step:"0.01",min:"0"},on:{change:t.onUpdateTotalToPay},model:{value:t.form.rental_price,callback:function(n){t.$set(t.form,"rental_price",n)},expression:"form.rental_price"}},[r("template",{slot:"prepend"},[t._v("S/")])],2)],1):t._e(),r("div",{staticClass:"col-12"},[r("div",{staticClass:"row rent-summary-pay"},[r("h4",{staticClass:"col-12 my-0 rent-sec-title rent-pay-title"},[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-cash-register",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M21 15h-2.5c-.398 0 -.779 .158 -1.061 .439c-.281 .281 -.439 .663 -.439 1.061c0 .398 .158 .779 .439 1.061c.281 .281 .663 .439 1.061 .439h1c.398 0 .779 .158 1.061 .439c.281 .281 .439 .663 .439 1.061c0 .398 -.158 .779 -.439 1.061c-.281 .281 -.663 .439 -1.061 .439h-2.5"}}),r("path",{attrs:{d:"M19 21v1m0 -8v1"}}),r("path",{attrs:{d:"M13 21h-7c-.53 0 -1.039 -.211 -1.414 -.586c-.375 -.375 -.586 -.884 -.586 -1.414v-10c0 -.53 .211 -1.039 .586 -1.414c.375 -.375 .884 -.586 1.414 -.586h2m12 3.12v-1.12c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-2"}}),r("path",{attrs:{d:"M16 10v-6c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-4c-.53 0 -1.039 .211 -1.414 .586c-.375 .375 -.586 .884 -.586 1.414v6m8 0h-8m8 0h1m-9 0h-1"}}),r("path",{attrs:{d:"M8 14v.01"}}),r("path",{attrs:{d:"M8 17v.01"}}),r("path",{attrs:{d:"M12 13.99v.01"}}),r("path",{attrs:{d:"M12 17v.01"}})]),t._v(" Opciones de pago")]),r("div",{staticClass:"col-6 form-group mb-2",class:{"has-danger":t.errors.payment_status}},[r("label",{staticClass:"control-label mt-0"},[t._v("Estado de pago")]),r("el-select",{on:{change:t.onChangeStatusPayment},model:{value:t.form.payment_status,callback:function(n){t.$set(t.form,"payment_status",n)},expression:"form.payment_status"}},[r("el-option",{attrs:{value:"PAID",label:"Pagado"}}),r("el-option",{attrs:{value:"ADVANCE",label:"Adelanto de pago"}}),r("el-option",{attrs:{value:"DEBT",label:"Falta pagar"}})],1),t.errors.payment_status?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.payment_status[0])}}):t._e()],1),t.isAdvance?r("div",{staticClass:"col-6 form-group mb-2"},[r("label",{staticClass:"control-label mt-0"},[t._v(t._s(t.form.is_checkin_from_reservation?"Monto por pagar":"Monto del adelanto"))]),r("el-input",{attrs:{type:"number",step:"0.01",min:"0.01",max:t.saldoPendiente,placeholder:"0.00"},model:{value:t.form.rent_payment.payment,callback:function(n){t.$set(t.form.rent_payment,"payment",n)},expression:"form.rent_payment.payment"}},[r("template",{slot:"prepend"},[t._v("S/")])],2),r("small",{staticClass:"text-muted"},[t._v(" Falta pagar: S/ "+t._s(Math.max(0,t.saldoPendiente-(parseFloat(t.form.rent_payment.payment)||0)).toFixed(2))+" ")])],1):t._e(),t.isPaid?[r("div",{staticClass:"col-6 form-group mb-2"},[r("div",{staticClass:"form-group",class:{"has-danger":t.errors.series_id}},[r("label",{staticClass:"control-label mt-0"},[t._v("Serie")]),r("el-select",{model:{value:t.document.series_id,callback:function(n){t.$set(t.document,"series_id",n)},expression:"document.series_id"}},t._l(t.series,function(n){return r("el-option",{key:n.id,attrs:{label:n.number,value:n.id}})}),1),t.errors.series_id?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.series_id[0])}}):t._e()],1)]),r("div",{staticClass:"col-6 form-group mb-2",class:{"has-danger":t.errors["rent_payment.payment_method_type_id"]}},[r("label",{staticClass:"control-label mt-0",attrs:{for:"rate"}},[t._v("M\xE9todo de pago")]),r("el-select",{attrs:{filterable:""},model:{value:t.form.rent_payment.payment_method_type_id,callback:function(n){t.$set(t.form.rent_payment,"payment_method_type_id",n)},expression:"form.rent_payment.payment_method_type_id"}},t._l(t.payment_method_types,function(n){return r("el-option",{key:n.id,attrs:{value:n.id,label:n.description}},[r("span",{staticClass:"pm-badge"},[n.logo_url?r("img",{staticClass:"pm-badge__logo",attrs:{src:n.logo_url,alt:""}}):r("span",{staticClass:"pm-badge__monogram",style:{backgroundColor:n.monogram_color||"#64748b"}},[t._v(t._s(n.initials))]),r("span",[t._v(t._s(n.description))])])])}),1),t.errors["rent_payment.payment_method_type_id"]?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors["rent_payment.payment_method_type_id"][0])}}):t._e()],1),r("div",{staticClass:"col-6 form-group mb-2",class:{"has-danger":t.errors["rent_payment.payment_destination_id"]}},[r("label",{staticClass:"control-label mt-0",attrs:{for:"rate"}},[t._v("Destino")]),r("el-select",{attrs:{filterable:""},model:{value:t.form.rent_payment.payment_destination_id,callback:function(n){t.$set(t.form.rent_payment,"payment_destination_id",n)},expression:"form.rent_payment.payment_destination_id"}},t._l(t.payment_destinations,function(n){return r("el-option",{key:n.id,attrs:{value:n.id,label:n.description}})}),1),t.errors["rent_payment.payment_destination_id"]?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors["rent_payment.payment_destination_id"][0])}}):t._e()],1),r("div",{staticClass:"col-6 form-group mb-2"},[r("label",{staticClass:"control-label mt-0",attrs:{for:"rate"}},[t._v("Referencia")]),r("el-input",{model:{value:t.form.rent_payment.reference,callback:function(n){t.$set(t.form.rent_payment,"reference",n)},expression:"form.rent_payment.reference"}})],1)]:t._e()],2)]),!(Number(t.form.rental_price)>0)&&Number(t.form.rate_price)>0?r("div",{staticClass:"col-12 rent-calc"},[t._v(" "+t._s(t.form.duration)+" "+t._s(t.form.rental_period_type==="hour"?t.form.duration==1?"hora":"horas":t.form.rental_period_type==="month"?t.form.duration==1?"mes":"meses":t.form.duration==1?"noche":"noches")+" \xD7 S/ "+t._s(Number(t.form.rate_price).toFixed(2))+" = "),r("b",[t._v("S/ "+t._s(t.liveTotal.toFixed(2)))])]):t._e(),r("div",{staticClass:"col-12 form-group"},[r("div",{staticClass:"rent-total-box"},[r("small",[t._v("Total a pagar")]),r("b",[t._v("S/ "+t._s((t.liveTotal+t.checkinProductsTotal).toFixed(2)))]),t.checkinProductsTotal>0?r("div",{staticClass:"rent-total-extra"},[t._v(" Habitaci\xF3n S/ "+t._s(t.liveTotal.toFixed(2))+" \xB7 Productos S/ "+t._s(t.checkinProductsTotal.toFixed(2))+" ")]):t._e(),t.advancePaidFromReservation>0?r("div",{staticClass:"rent-total-extra"},[t._v(" Adelanto de la reserva: - S/ "+t._s(t.advancePaidFromReservation.toFixed(2))+" \xB7 "),r("b",[t._v("Saldo a cobrar: S/ "+t._s(t.saldoPendiente.toFixed(2)))])]):t._e(),t.pointsDiscount>0?r("div",{staticClass:"rent-total-extra"},[t._v(" Canje de "+t._s(t.pointsRedeem)+" puntos: - S/ "+t._s(t.pointsDiscount.toFixed(2))+" \xB7 "),r("b",[t._v("A cobrar: S/ "+t._s(t.saldoPendiente.toFixed(2)))])]):t._e()])]),t.showPointsPanel?r("div",{staticClass:"col-12 form-group mb-2"},[r("div",{staticClass:"rent-points-card"},[r("div",{staticClass:"rent-points-top"},[r("span",[r("i",{staticClass:"el-icon-star-on"}),t._v(" "),r("b",[t._v(t._s(t.fmtPoints(t.customerPoints.balance))+" puntos")])]),r("span",{staticClass:"text-muted"},[t._v("valen S/ "+t._s((t.customerPoints.balance*t.customerPoints.point_value).toFixed(2)))])]),t.customerPoints.redemption&&t.maxRedeemPoints>=Math.max(1,t.customerPoints.minimum)?[r("div",{staticClass:"rent-points-row"},[r("span",[t._v("Canjear")]),r("el-input-number",{staticStyle:{width:"110px"},attrs:{size:"small",min:0,max:t.maxRedeemPoints,step:1,precision:0,"controls-position":"right"},model:{value:t.pointsRedeem,callback:function(n){t.pointsRedeem=n},expression:"pointsRedeem"}}),r("span",{staticClass:"ml-auto"},[t._v("Descuento "),r("b",[t._v("S/ "+t._s(t.pointsDiscount.toFixed(2)))])])],1),r("small",{staticClass:"text-muted d-block",attrs:{title:'Se descuenta del precio de la habitaci\xF3n y sale como "Descuento por puntos" en la boleta o factura.'}},[t.customerPoints.minimum>1?[t._v("M\xEDnimo "+t._s(t.customerPoints.minimum)+" puntos. ")]:t._e(),t.customerPoints.max_percent>0&&t.customerPoints.max_percent<100?[t._v("Tope "+t._s(t.customerPoints.max_percent)+"% de la estad\xEDa.")]:t._e()],2)]:t.customerPoints.redemption?r("small",{staticClass:"text-muted d-block"},[t._v("Necesita al menos "+t._s(Math.max(1,t.customerPoints.minimum))+" puntos para canjear.")]):t._e()],2)]):t._e(),r("div",[r("div",{staticClass:"form-group",class:{"has-danger":t.errors.lot_code}},[t.errors.lot_code?r("small",{staticClass:"form-control-feedback",domProps:{textContent:t._s(t.errors.lot_code[0])}}):t._e()])])]):r("p",{staticClass:"text-muted my-3"},[t._v("Seleccione una tarifa para ver el total.")]),r("div",{staticClass:"rent-summary-actions"},[t.showEmitButton&&Number(t.rate_unit_value)>0&&!t.isEditMode&&!t.form.is_reservation?r("el-button",{staticClass:"btn btn-success w-100 m-0",attrs:{type:"success",loading:t.loading,disabled:t.loading,title:"Registra el ingreso y abre la pantalla para emitir la boleta o factura (el hu\xE9sped sigue alojado)"},on:{click:t.onSubmitAndEmit}},[t._v(" Guardar y emitir comprobante ")]):t._e(),Number(t.rate_unit_value)>0?r("el-button",{staticClass:"btn btn-primary w-100 m-0",attrs:{type:"primary",loading:t.loading,disabled:t.loading},on:{click:t.onSubmit}},[t.isEditMode?r("span",[t._v("Guardar cambios")]):r("span",[t._v("Guardar y registrar Check-in")])]):t._e(),r("el-button",{staticClass:"btn btn-default w-100 m-0",on:{click:t.onToBackPage}},[t._v("Cancelar")])],1)])])])])]:t.submitted?[r("div",{staticClass:"card text-center"},[r("div",[r("svg",{staticClass:"icon icon-tabler icons-tabler-outline icon-tabler-rosette-discount-check text-success",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"96",height:"96",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.5","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -.64l.7 -.7a2.2 2.2 0 0 1 3.12 0l.7 .7c.412 .41 .97 .64 1.55 .64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58 .23 1.138 .64 1.55l.7 .7a2.2 2.2 0 0 1 0 3.12l-.7 .7a2.2 2.2 0 0 0 -.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 .64l-.7 .7a2.2 2.2 0 0 1 -3.12 0l-.7 -.7a2.2 2.2 0 0 0 -1.55 -.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -.64 -1.55l-.7 -.7a2.2 2.2 0 0 1 0 -3.12l.7 -.7a2.2 2.2 0 0 0 .64 -1.55v-1"}}),r("path",{attrs:{d:"M9 12l2 2l4 -4"}})]),r("h2",[t._v("Registro exitoso en "+t._s(t.room.name))]),t.submittedMessage?r("p",{staticClass:"text-muted"},[t._v(t._s(t.submittedMessage))]):t._e(),r("el-button",{staticClass:"btn btn-primary mt-4",attrs:{type:"primary"},on:{click:t.onToBackPage}},[r("span",{staticClass:"ms-2"},[t._v("Volver a recepci\xF3n")])])],1)])]:[r("div",{staticClass:"card text-center"},[r("div",{staticClass:"p-4"},[r("svg",{staticClass:"text-warning",attrs:{xmlns:"http://www.w3.org/2000/svg",width:"96",height:"96",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.5","stroke-linecap":"round","stroke-linejoin":"round"}},[r("path",{attrs:{stroke:"none",d:"M0 0h24v24H0z",fill:"none"}}),r("path",{attrs:{d:"M12 9v4"}}),r("path",{attrs:{d:"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"}}),r("path",{attrs:{d:"M12 16h.01"}})]),r("h2",{staticClass:"mt-3"},[t._v("Habitaci\xF3n no disponible")]),r("p",{staticClass:"text-muted mb-1"},[r("strong",[t._v(t._s(t.room.name))]),t._v(" \u2014 Estado actual: "),r("em",[t._v(t._s(t.room.status))])]),r("p",{staticClass:"text-muted"},[t._v(t._s(t.roomUnavailableMessage))]),r("el-button",{staticClass:"btn btn-primary mt-3",attrs:{type:"primary"},on:{click:t.onToBackPage}},[r("span",{staticClass:"ms-2"},[t._v("Volver")])])],1)])]],2)]),t.productsDialogReady?r("tenant-documents-items-list",{attrs:{configuration:t.configuration,editNameProduct:t.configuration.edit_name_product,"exchange-rate-sale":0,isEditItemNote:!1,recordItem:null,showDialog:t.showDialogAddProduct,typeUser:"admin",percentageIgv:t.percentage_igv,"currency-type-id-active":"PEN","operation-type-id":"0101"},on:{"update:showDialog":function(n){t.showDialogAddProduct=n},"update:show-dialog":function(n){t.showDialogAddProduct=n},add:t.onAddCheckinProduct}}):t._e(),r("person-form",{attrs:{showDialog:t.showDialogNewPerson,type:"customers",external:!0,input_person:t.input_person,document_type_id:t.form.document_type_id,recordId:t.editPerson?t.form.customer_id:null},on:{"update:showDialog":function(n){t.showDialogNewPerson=n},"update:show-dialog":function(n){t.showDialogNewPerson=n}}}),r("quantity-persons",{attrs:{persons:t.form.data_persons,showDialog:t.showDialogPersons,quantity:t.form.quantity_persons},on:{"update:showDialog":function(n){t.showDialogPersons=n},"update:show-dialog":function(n){t.showDialogPersons=n},addRowPerson:t.addRowPerson,updatePersonCounts:t.updatePersonCounts}}),r("sale-note-options",{attrs:{configuration:t.config,recordId:t.form.sale_note_id,showClose:!0,showDialog:t.showDialogSaleNoteOptions},on:{"update:showDialog":function(n){t.showDialogSaleNoteOptions=n},"update:show-dialog":function(n){t.showDialogSaleNoteOptions=n}}})],1)},Bo=[function(){var l=this,t=l._self._c;return t("div",{staticClass:"d-flex align-items-center"},[t("i",{staticClass:"fa fa-exclamation-triangle mr-2"}),t("strong",[l._v("Observaciones:")])])},function(){var l=this,t=l._self._c;return t("h4",{staticClass:"my-0 rent-sec-title"},[t("i",{staticClass:"el-icon-shopping-cart-2"}),l._v(" Productos "),t("small",{staticClass:"text-muted font-weight-normal"},[l._v("(opcional)")])])},function(){var l=this,t=l._self._c;return t("thead",[t("tr",[t("th",[l._v("Producto")]),t("th",{staticClass:"text-center",attrs:{width:"90"}},[l._v("Cant.")]),t("th",{staticClass:"text-right",attrs:{width:"110"}},[l._v("P. unit.")]),t("th",{staticClass:"text-right",attrs:{width:"110"}},[l._v("Total")]),t("th",{attrs:{width:"40"}})])])}],Zo=Os(Go,qo,Bo,!1,null,null,null,null);const Jo=Zo.exports;export{Jo as default};
+import { f as findMethod, d as destinationForMethod } from "./paymentDestination-94e46bd8.js";
+import PersonForm from "./form-b908990b.js";
+import { l as locale, _ as _default, h as hooks } from "./index-9013fab9.js";
+import { c as commonjsGlobal } from "./index-2203e924.js";
+import { c as commonjsRequire } from "./_commonjs-dynamic-modules-58f2b0ec.js";
+import { c as calculateRowItem } from "./functions-fb58c2e1.js";
+import { f as functions } from "./functions-0f200c6c.js";
+import { a as mapState } from "./vuex-5d38ee4a.js";
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+import { S as SaleNoteOptions } from "./options-60c378da.js";
+import "./vue-clipboard-4d1accef.js";
+import "./vue.esm-79369350.js";
+import "./QrApiTemplate-9f0b1137.js";
+import "./WhatsappEvolutionSend-28af4a51.js";
+import "./whatsappEvolution-04beb65a.js";
+var moment = { exports: {} };
+var hasRequiredMoment;
+function requireMoment() {
+  if (hasRequiredMoment)
+    return moment.exports;
+  hasRequiredMoment = 1;
+  (function(module, exports) {
+    (function(global, factory) {
+      module.exports = factory();
+    })(commonjsGlobal, function() {
+      var hookCallback;
+      function hooks2() {
+        return hookCallback.apply(null, arguments);
+      }
+      function setHookCallback(callback) {
+        hookCallback = callback;
+      }
+      function isArray(input) {
+        return input instanceof Array || Object.prototype.toString.call(input) === "[object Array]";
+      }
+      function isObject(input) {
+        return input != null && Object.prototype.toString.call(input) === "[object Object]";
+      }
+      function hasOwnProp(a, b) {
+        return Object.prototype.hasOwnProperty.call(a, b);
+      }
+      function isObjectEmpty(obj) {
+        if (Object.getOwnPropertyNames) {
+          return Object.getOwnPropertyNames(obj).length === 0;
+        } else {
+          var k;
+          for (k in obj) {
+            if (hasOwnProp(obj, k)) {
+              return false;
+            }
+          }
+          return true;
+        }
+      }
+      function isUndefined(input) {
+        return input === void 0;
+      }
+      function isNumber(input) {
+        return typeof input === "number" || Object.prototype.toString.call(input) === "[object Number]";
+      }
+      function isDate(input) {
+        return input instanceof Date || Object.prototype.toString.call(input) === "[object Date]";
+      }
+      function map(arr, fn) {
+        var res = [], i, arrLen = arr.length;
+        for (i = 0; i < arrLen; ++i) {
+          res.push(fn(arr[i], i));
+        }
+        return res;
+      }
+      function extend(a, b) {
+        for (var i in b) {
+          if (hasOwnProp(b, i)) {
+            a[i] = b[i];
+          }
+        }
+        if (hasOwnProp(b, "toString")) {
+          a.toString = b.toString;
+        }
+        if (hasOwnProp(b, "valueOf")) {
+          a.valueOf = b.valueOf;
+        }
+        return a;
+      }
+      function createUTC(input, format2, locale3, strict) {
+        return createLocalOrUTC(input, format2, locale3, strict, true).utc();
+      }
+      function defaultParsingFlags() {
+        return {
+          empty: false,
+          unusedTokens: [],
+          unusedInput: [],
+          overflow: -2,
+          charsLeftOver: 0,
+          nullInput: false,
+          invalidEra: null,
+          invalidMonth: null,
+          invalidFormat: false,
+          userInvalidated: false,
+          iso: false,
+          parsedDateParts: [],
+          era: null,
+          meridiem: null,
+          rfc2822: false,
+          weekdayMismatch: false
+        };
+      }
+      function getParsingFlags(m) {
+        if (m._pf == null) {
+          m._pf = defaultParsingFlags();
+        }
+        return m._pf;
+      }
+      var some;
+      if (Array.prototype.some) {
+        some = Array.prototype.some;
+      } else {
+        some = function(fun) {
+          var t = Object(this), len = t.length >>> 0, i;
+          for (i = 0; i < len; i++) {
+            if (i in t && fun.call(this, t[i], i, t)) {
+              return true;
+            }
+          }
+          return false;
+        };
+      }
+      function isValid(m) {
+        var flags = null, parsedParts = false, isNowValid = m._d && !isNaN(m._d.getTime());
+        if (isNowValid) {
+          flags = getParsingFlags(m);
+          parsedParts = some.call(flags.parsedDateParts, function(i) {
+            return i != null;
+          });
+          isNowValid = flags.overflow < 0 && !flags.empty && !flags.invalidEra && !flags.invalidMonth && !flags.invalidWeekday && !flags.weekdayMismatch && !flags.nullInput && !flags.invalidFormat && !flags.userInvalidated && (!flags.meridiem || flags.meridiem && parsedParts);
+          if (m._strict) {
+            isNowValid = isNowValid && flags.charsLeftOver === 0 && flags.unusedTokens.length === 0 && flags.bigHour === void 0;
+          }
+        }
+        if (Object.isFrozen == null || !Object.isFrozen(m)) {
+          m._isValid = isNowValid;
+        } else {
+          return isNowValid;
+        }
+        return m._isValid;
+      }
+      function createInvalid(flags) {
+        var m = createUTC(NaN);
+        if (flags != null) {
+          extend(getParsingFlags(m), flags);
+        } else {
+          getParsingFlags(m).userInvalidated = true;
+        }
+        return m;
+      }
+      var momentProperties = hooks2.momentProperties = [], updateInProgress = false;
+      function copyConfig(to2, from2) {
+        var i, prop, val, momentPropertiesLen = momentProperties.length;
+        if (!isUndefined(from2._isAMomentObject)) {
+          to2._isAMomentObject = from2._isAMomentObject;
+        }
+        if (!isUndefined(from2._i)) {
+          to2._i = from2._i;
+        }
+        if (!isUndefined(from2._f)) {
+          to2._f = from2._f;
+        }
+        if (!isUndefined(from2._l)) {
+          to2._l = from2._l;
+        }
+        if (!isUndefined(from2._strict)) {
+          to2._strict = from2._strict;
+        }
+        if (!isUndefined(from2._tzm)) {
+          to2._tzm = from2._tzm;
+        }
+        if (!isUndefined(from2._isUTC)) {
+          to2._isUTC = from2._isUTC;
+        }
+        if (!isUndefined(from2._offset)) {
+          to2._offset = from2._offset;
+        }
+        if (!isUndefined(from2._pf)) {
+          to2._pf = getParsingFlags(from2);
+        }
+        if (!isUndefined(from2._locale)) {
+          to2._locale = from2._locale;
+        }
+        if (momentPropertiesLen > 0) {
+          for (i = 0; i < momentPropertiesLen; i++) {
+            prop = momentProperties[i];
+            val = from2[prop];
+            if (!isUndefined(val)) {
+              to2[prop] = val;
+            }
+          }
+        }
+        return to2;
+      }
+      function Moment(config) {
+        copyConfig(this, config);
+        this._d = new Date(config._d != null ? config._d.getTime() : NaN);
+        if (!this.isValid()) {
+          this._d = /* @__PURE__ */ new Date(NaN);
+        }
+        if (updateInProgress === false) {
+          updateInProgress = true;
+          hooks2.updateOffset(this);
+          updateInProgress = false;
+        }
+      }
+      function isMoment(obj) {
+        return obj instanceof Moment || obj != null && obj._isAMomentObject != null;
+      }
+      function warn(msg) {
+        if (hooks2.suppressDeprecationWarnings === false && typeof console !== "undefined" && console.warn) {
+          console.warn("Deprecation warning: " + msg);
+        }
+      }
+      function deprecate(msg, fn) {
+        var firstTime = true;
+        return extend(function() {
+          if (hooks2.deprecationHandler != null) {
+            hooks2.deprecationHandler(null, msg);
+          }
+          if (firstTime) {
+            var args = [], arg, i, key, argLen = arguments.length;
+            for (i = 0; i < argLen; i++) {
+              arg = "";
+              if (typeof arguments[i] === "object") {
+                arg += "\n[" + i + "] ";
+                for (key in arguments[0]) {
+                  if (hasOwnProp(arguments[0], key)) {
+                    arg += key + ": " + arguments[0][key] + ", ";
+                  }
+                }
+                arg = arg.slice(0, -2);
+              } else {
+                arg = arguments[i];
+              }
+              args.push(arg);
+            }
+            warn(
+              msg + "\nArguments: " + Array.prototype.slice.call(args).join("") + "\n" + new Error().stack
+            );
+            firstTime = false;
+          }
+          return fn.apply(this, arguments);
+        }, fn);
+      }
+      var deprecations = {};
+      function deprecateSimple(name, msg) {
+        if (hooks2.deprecationHandler != null) {
+          hooks2.deprecationHandler(name, msg);
+        }
+        if (!deprecations[name]) {
+          warn(msg);
+          deprecations[name] = true;
+        }
+      }
+      hooks2.suppressDeprecationWarnings = false;
+      hooks2.deprecationHandler = null;
+      function isFunction(input) {
+        return typeof Function !== "undefined" && input instanceof Function || Object.prototype.toString.call(input) === "[object Function]";
+      }
+      function set(config) {
+        var prop, i;
+        for (i in config) {
+          if (hasOwnProp(config, i)) {
+            prop = config[i];
+            if (isFunction(prop)) {
+              this[i] = prop;
+            } else {
+              this["_" + i] = prop;
+            }
+          }
+        }
+        this._config = config;
+        this._dayOfMonthOrdinalParseLenient = new RegExp(
+          (this._dayOfMonthOrdinalParse.source || this._ordinalParse.source) + "|" + /\d{1,2}/.source
+        );
+      }
+      function mergeConfigs(parentConfig, childConfig) {
+        var res = extend({}, parentConfig), prop;
+        for (prop in childConfig) {
+          if (hasOwnProp(childConfig, prop)) {
+            if (isObject(parentConfig[prop]) && isObject(childConfig[prop])) {
+              res[prop] = {};
+              extend(res[prop], parentConfig[prop]);
+              extend(res[prop], childConfig[prop]);
+            } else if (childConfig[prop] != null) {
+              res[prop] = childConfig[prop];
+            } else {
+              delete res[prop];
+            }
+          }
+        }
+        for (prop in parentConfig) {
+          if (hasOwnProp(parentConfig, prop) && !hasOwnProp(childConfig, prop) && isObject(parentConfig[prop])) {
+            res[prop] = extend({}, res[prop]);
+          }
+        }
+        return res;
+      }
+      function Locale(config) {
+        if (config != null) {
+          this.set(config);
+        }
+      }
+      var keys;
+      if (Object.keys) {
+        keys = Object.keys;
+      } else {
+        keys = function(obj) {
+          var i, res = [];
+          for (i in obj) {
+            if (hasOwnProp(obj, i)) {
+              res.push(i);
+            }
+          }
+          return res;
+        };
+      }
+      var defaultCalendar = {
+        sameDay: "[Today at] LT",
+        nextDay: "[Tomorrow at] LT",
+        nextWeek: "dddd [at] LT",
+        lastDay: "[Yesterday at] LT",
+        lastWeek: "[Last] dddd [at] LT",
+        sameElse: "L"
+      };
+      function calendar(key, mom, now2) {
+        var output = this._calendar[key] || this._calendar["sameElse"];
+        return isFunction(output) ? output.call(mom, now2) : output;
+      }
+      function zeroFill(number, targetLength, forceSign) {
+        var absNumber = "" + Math.abs(number), zerosToFill = targetLength - absNumber.length, sign2 = number >= 0;
+        return (sign2 ? forceSign ? "+" : "" : "-") + Math.pow(10, Math.max(0, zerosToFill)).toString().substr(1) + absNumber;
+      }
+      var formattingTokens = /(\[[^\[]*\])|(\\)?([Hh]mm(ss)?|Mo|MM?M?M?|Do|DDDo|DD?D?D?|ddd?d?|do?|w[o|w]?|W[o|W]?|Qo?|N{1,5}|YYYYYY|YYYYY|YYYY|YY|y{2,4}|yo?|gg(ggg?)?|GG(GGG?)?|e|E|a|A|hh?|HH?|kk?|mm?|ss?|S{1,9}|x|X|zz?|ZZ?|.)/g, localFormattingTokens = /(\[[^\[]*\])|(\\)?(LTS|LT|LL?L?L?|l{1,4})/g, formatFunctions = {}, formatTokenFunctions = {};
+      function addFormatToken(token2, padded, ordinal2, callback) {
+        var func = callback;
+        if (typeof callback === "string") {
+          func = function() {
+            return this[callback]();
+          };
+        }
+        if (token2) {
+          formatTokenFunctions[token2] = func;
+        }
+        if (padded) {
+          formatTokenFunctions[padded[0]] = function() {
+            return zeroFill(func.apply(this, arguments), padded[1], padded[2]);
+          };
+        }
+        if (ordinal2) {
+          formatTokenFunctions[ordinal2] = function() {
+            return this.localeData().ordinal(
+              func.apply(this, arguments),
+              token2
+            );
+          };
+        }
+      }
+      function removeFormattingTokens(input) {
+        if (input.match(/\[[\s\S]/)) {
+          return input.replace(/^\[|\]$/g, "");
+        }
+        return input.replace(/\\/g, "");
+      }
+      function makeFormatFunction(format2) {
+        var array = format2.match(formattingTokens), i, length;
+        for (i = 0, length = array.length; i < length; i++) {
+          if (formatTokenFunctions[array[i]]) {
+            array[i] = formatTokenFunctions[array[i]];
+          } else {
+            array[i] = removeFormattingTokens(array[i]);
+          }
+        }
+        return function(mom) {
+          var output = "", i2;
+          for (i2 = 0; i2 < length; i2++) {
+            output += isFunction(array[i2]) ? array[i2].call(mom, format2) : array[i2];
+          }
+          return output;
+        };
+      }
+      function formatMoment(m, format2) {
+        if (!m.isValid()) {
+          return m.localeData().invalidDate();
+        }
+        format2 = expandFormat(format2, m.localeData());
+        formatFunctions[format2] = formatFunctions[format2] || makeFormatFunction(format2);
+        return formatFunctions[format2](m);
+      }
+      function expandFormat(format2, locale3) {
+        var i = 5;
+        function replaceLongDateFormatTokens(input) {
+          return locale3.longDateFormat(input) || input;
+        }
+        localFormattingTokens.lastIndex = 0;
+        while (i >= 0 && localFormattingTokens.test(format2)) {
+          format2 = format2.replace(
+            localFormattingTokens,
+            replaceLongDateFormatTokens
+          );
+          localFormattingTokens.lastIndex = 0;
+          i -= 1;
+        }
+        return format2;
+      }
+      var defaultLongDateFormat = {
+        LTS: "h:mm:ss A",
+        LT: "h:mm A",
+        L: "MM/DD/YYYY",
+        LL: "MMMM D, YYYY",
+        LLL: "MMMM D, YYYY h:mm A",
+        LLLL: "dddd, MMMM D, YYYY h:mm A"
+      };
+      function longDateFormat(key) {
+        var format2 = this._longDateFormat[key], formatUpper = this._longDateFormat[key.toUpperCase()];
+        if (format2 || !formatUpper) {
+          return format2;
+        }
+        this._longDateFormat[key] = formatUpper.match(formattingTokens).map(function(tok) {
+          if (tok === "MMMM" || tok === "MM" || tok === "DD" || tok === "dddd") {
+            return tok.slice(1);
+          }
+          return tok;
+        }).join("");
+        return this._longDateFormat[key];
+      }
+      var defaultInvalidDate = "Invalid date";
+      function invalidDate() {
+        return this._invalidDate;
+      }
+      var defaultOrdinal = "%d", defaultDayOfMonthOrdinalParse = /\d{1,2}/;
+      function ordinal(number) {
+        return this._ordinal.replace("%d", number);
+      }
+      var defaultRelativeTime = {
+        future: "in %s",
+        past: "%s ago",
+        s: "a few seconds",
+        ss: "%d seconds",
+        m: "a minute",
+        mm: "%d minutes",
+        h: "an hour",
+        hh: "%d hours",
+        d: "a day",
+        dd: "%d days",
+        w: "a week",
+        ww: "%d weeks",
+        M: "a month",
+        MM: "%d months",
+        y: "a year",
+        yy: "%d years"
+      };
+      function relativeTime(number, withoutSuffix, string, isFuture) {
+        var output = this._relativeTime[string];
+        return isFunction(output) ? output(number, withoutSuffix, string, isFuture) : output.replace(/%d/i, number);
+      }
+      function pastFuture(diff2, output) {
+        var format2 = this._relativeTime[diff2 > 0 ? "future" : "past"];
+        return isFunction(format2) ? format2(output) : format2.replace(/%s/i, output);
+      }
+      var aliases = {
+        D: "date",
+        dates: "date",
+        date: "date",
+        d: "day",
+        days: "day",
+        day: "day",
+        e: "weekday",
+        weekdays: "weekday",
+        weekday: "weekday",
+        E: "isoWeekday",
+        isoweekdays: "isoWeekday",
+        isoweekday: "isoWeekday",
+        DDD: "dayOfYear",
+        dayofyears: "dayOfYear",
+        dayofyear: "dayOfYear",
+        h: "hour",
+        hours: "hour",
+        hour: "hour",
+        ms: "millisecond",
+        milliseconds: "millisecond",
+        millisecond: "millisecond",
+        m: "minute",
+        minutes: "minute",
+        minute: "minute",
+        M: "month",
+        months: "month",
+        month: "month",
+        Q: "quarter",
+        quarters: "quarter",
+        quarter: "quarter",
+        s: "second",
+        seconds: "second",
+        second: "second",
+        gg: "weekYear",
+        weekyears: "weekYear",
+        weekyear: "weekYear",
+        GG: "isoWeekYear",
+        isoweekyears: "isoWeekYear",
+        isoweekyear: "isoWeekYear",
+        w: "week",
+        weeks: "week",
+        week: "week",
+        W: "isoWeek",
+        isoweeks: "isoWeek",
+        isoweek: "isoWeek",
+        y: "year",
+        years: "year",
+        year: "year"
+      };
+      function normalizeUnits(units) {
+        return typeof units === "string" ? aliases[units] || aliases[units.toLowerCase()] : void 0;
+      }
+      function normalizeObjectUnits(inputObject) {
+        var normalizedInput = {}, normalizedProp, prop;
+        for (prop in inputObject) {
+          if (hasOwnProp(inputObject, prop)) {
+            normalizedProp = normalizeUnits(prop);
+            if (normalizedProp) {
+              normalizedInput[normalizedProp] = inputObject[prop];
+            }
+          }
+        }
+        return normalizedInput;
+      }
+      var priorities = {
+        date: 9,
+        day: 11,
+        weekday: 11,
+        isoWeekday: 11,
+        dayOfYear: 4,
+        hour: 13,
+        millisecond: 16,
+        minute: 14,
+        month: 8,
+        quarter: 7,
+        second: 15,
+        weekYear: 1,
+        isoWeekYear: 1,
+        week: 5,
+        isoWeek: 5,
+        year: 1
+      };
+      function getPrioritizedUnits(unitsObj) {
+        var units = [], u;
+        for (u in unitsObj) {
+          if (hasOwnProp(unitsObj, u)) {
+            units.push({ unit: u, priority: priorities[u] });
+          }
+        }
+        units.sort(function(a, b) {
+          return a.priority - b.priority;
+        });
+        return units;
+      }
+      var match1 = /\d/, match2 = /\d\d/, match3 = /\d{3}/, match4 = /\d{4}/, match6 = /[+-]?\d{6}/, match1to2 = /\d\d?/, match3to4 = /\d\d\d\d?/, match5to6 = /\d\d\d\d\d\d?/, match1to3 = /\d{1,3}/, match1to4 = /\d{1,4}/, match1to6 = /[+-]?\d{1,6}/, matchUnsigned = /\d+/, matchSigned = /[+-]?\d+/, matchOffset = /Z|[+-]\d\d:?\d\d/gi, matchShortOffset = /Z|[+-]\d\d(?::?\d\d)?/gi, matchTimestamp = /[+-]?\d+(\.\d{1,3})?/, matchWord = /[0-9]{0,256}['a-z\u00A0-\u05FF\u0700-\uD7FF\uF900-\uFDCF\uFDF0-\uFF07\uFF10-\uFFEF]{1,256}|[\u0600-\u06FF\/]{1,256}(\s*?[\u0600-\u06FF]{1,256}){1,2}/i, match1to2NoLeadingZero = /^[1-9]\d?/, match1to2HasZero = /^([1-9]\d|\d)/, regexes;
+      regexes = {};
+      function addRegexToken(token2, regex, strictRegex) {
+        regexes[token2] = isFunction(regex) ? regex : function(isStrict, localeData2) {
+          return isStrict && strictRegex ? strictRegex : regex;
+        };
+      }
+      function getParseRegexForToken(token2, config) {
+        if (!hasOwnProp(regexes, token2)) {
+          return new RegExp(unescapeFormat(token2));
+        }
+        return regexes[token2](config._strict, config._locale);
+      }
+      function unescapeFormat(s) {
+        return regexEscape(
+          s.replace("\\", "").replace(
+            /\\(\[)|\\(\])|\[([^\]\[]*)\]|\\(.)/g,
+            function(matched, p1, p2, p3, p4) {
+              return p1 || p2 || p3 || p4;
+            }
+          )
+        );
+      }
+      function regexEscape(s) {
+        return s.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+      }
+      function absFloor(number) {
+        if (number < 0) {
+          return Math.ceil(number) || 0;
+        } else {
+          return Math.floor(number);
+        }
+      }
+      function toInt(argumentForCoercion) {
+        var coercedNumber = +argumentForCoercion, value = 0;
+        if (coercedNumber !== 0 && isFinite(coercedNumber)) {
+          value = absFloor(coercedNumber);
+        }
+        return value;
+      }
+      var tokens = {};
+      function addParseToken(token2, callback) {
+        var i, func = callback, tokenLen;
+        if (typeof token2 === "string") {
+          token2 = [token2];
+        }
+        if (isNumber(callback)) {
+          func = function(input, array) {
+            array[callback] = toInt(input);
+          };
+        }
+        tokenLen = token2.length;
+        for (i = 0; i < tokenLen; i++) {
+          tokens[token2[i]] = func;
+        }
+      }
+      function addWeekParseToken(token2, callback) {
+        addParseToken(token2, function(input, array, config, token3) {
+          config._w = config._w || {};
+          callback(input, config._w, config, token3);
+        });
+      }
+      function addTimeToArrayFromToken(token2, input, config) {
+        if (input != null && hasOwnProp(tokens, token2)) {
+          tokens[token2](input, config._a, config, token2);
+        }
+      }
+      function isLeapYear(year) {
+        return year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+      }
+      var YEAR = 0, MONTH = 1, DATE = 2, HOUR = 3, MINUTE = 4, SECOND = 5, MILLISECOND = 6, WEEK = 7, WEEKDAY = 8;
+      addFormatToken("Y", 0, 0, function() {
+        var y = this.year();
+        return y <= 9999 ? zeroFill(y, 4) : "+" + y;
+      });
+      addFormatToken(0, ["YY", 2], 0, function() {
+        return this.year() % 100;
+      });
+      addFormatToken(0, ["YYYY", 4], 0, "year");
+      addFormatToken(0, ["YYYYY", 5], 0, "year");
+      addFormatToken(0, ["YYYYYY", 6, true], 0, "year");
+      addRegexToken("Y", matchSigned);
+      addRegexToken("YY", match1to2, match2);
+      addRegexToken("YYYY", match1to4, match4);
+      addRegexToken("YYYYY", match1to6, match6);
+      addRegexToken("YYYYYY", match1to6, match6);
+      addParseToken(["YYYYY", "YYYYYY"], YEAR);
+      addParseToken("YYYY", function(input, array) {
+        array[YEAR] = input.length === 2 ? hooks2.parseTwoDigitYear(input) : toInt(input);
+      });
+      addParseToken("YY", function(input, array) {
+        array[YEAR] = hooks2.parseTwoDigitYear(input);
+      });
+      addParseToken("Y", function(input, array) {
+        array[YEAR] = parseInt(input, 10);
+      });
+      function daysInYear(year) {
+        return isLeapYear(year) ? 366 : 365;
+      }
+      hooks2.parseTwoDigitYear = function(input) {
+        return toInt(input) + (toInt(input) > 68 ? 1900 : 2e3);
+      };
+      var getSetYear = makeGetSet("FullYear", true);
+      function getIsLeapYear() {
+        return isLeapYear(this.year());
+      }
+      function makeGetSet(unit, keepTime) {
+        return function(value) {
+          if (value != null) {
+            set$1(this, unit, value);
+            hooks2.updateOffset(this, keepTime);
+            return this;
+          } else {
+            return get(this, unit);
+          }
+        };
+      }
+      function get(mom, unit) {
+        if (!mom.isValid()) {
+          return NaN;
+        }
+        var d = mom._d, isUTC = mom._isUTC;
+        switch (unit) {
+          case "Milliseconds":
+            return isUTC ? d.getUTCMilliseconds() : d.getMilliseconds();
+          case "Seconds":
+            return isUTC ? d.getUTCSeconds() : d.getSeconds();
+          case "Minutes":
+            return isUTC ? d.getUTCMinutes() : d.getMinutes();
+          case "Hours":
+            return isUTC ? d.getUTCHours() : d.getHours();
+          case "Date":
+            return isUTC ? d.getUTCDate() : d.getDate();
+          case "Day":
+            return isUTC ? d.getUTCDay() : d.getDay();
+          case "Month":
+            return isUTC ? d.getUTCMonth() : d.getMonth();
+          case "FullYear":
+            return isUTC ? d.getUTCFullYear() : d.getFullYear();
+          default:
+            return NaN;
+        }
+      }
+      function set$1(mom, unit, value) {
+        var d, isUTC, year, month, date;
+        if (!mom.isValid() || isNaN(value)) {
+          return;
+        }
+        d = mom._d;
+        isUTC = mom._isUTC;
+        switch (unit) {
+          case "Milliseconds":
+            return void (isUTC ? d.setUTCMilliseconds(value) : d.setMilliseconds(value));
+          case "Seconds":
+            return void (isUTC ? d.setUTCSeconds(value) : d.setSeconds(value));
+          case "Minutes":
+            return void (isUTC ? d.setUTCMinutes(value) : d.setMinutes(value));
+          case "Hours":
+            return void (isUTC ? d.setUTCHours(value) : d.setHours(value));
+          case "Date":
+            return void (isUTC ? d.setUTCDate(value) : d.setDate(value));
+          case "FullYear":
+            break;
+          default:
+            return;
+        }
+        year = value;
+        month = mom.month();
+        date = mom.date();
+        date = date === 29 && month === 1 && !isLeapYear(year) ? 28 : date;
+        void (isUTC ? d.setUTCFullYear(year, month, date) : d.setFullYear(year, month, date));
+      }
+      function stringGet(units) {
+        units = normalizeUnits(units);
+        if (isFunction(this[units])) {
+          return this[units]();
+        }
+        return this;
+      }
+      function stringSet(units, value) {
+        if (typeof units === "object") {
+          units = normalizeObjectUnits(units);
+          var prioritized = getPrioritizedUnits(units), i, prioritizedLen = prioritized.length;
+          for (i = 0; i < prioritizedLen; i++) {
+            this[prioritized[i].unit](units[prioritized[i].unit]);
+          }
+        } else {
+          units = normalizeUnits(units);
+          if (isFunction(this[units])) {
+            return this[units](value);
+          }
+        }
+        return this;
+      }
+      function mod(n, x) {
+        return (n % x + x) % x;
+      }
+      var indexOf;
+      if (Array.prototype.indexOf) {
+        indexOf = Array.prototype.indexOf;
+      } else {
+        indexOf = function(o) {
+          var i;
+          for (i = 0; i < this.length; ++i) {
+            if (this[i] === o) {
+              return i;
+            }
+          }
+          return -1;
+        };
+      }
+      function daysInMonth(year, month) {
+        if (isNaN(year) || isNaN(month)) {
+          return NaN;
+        }
+        var modMonth = mod(month, 12);
+        year += (month - modMonth) / 12;
+        return modMonth === 1 ? isLeapYear(year) ? 29 : 28 : 31 - modMonth % 7 % 2;
+      }
+      addFormatToken("M", ["MM", 2], "Mo", function() {
+        return this.month() + 1;
+      });
+      addFormatToken("MMM", 0, 0, function(format2) {
+        return this.localeData().monthsShort(this, format2);
+      });
+      addFormatToken("MMMM", 0, 0, function(format2) {
+        return this.localeData().months(this, format2);
+      });
+      addRegexToken("M", match1to2, match1to2NoLeadingZero);
+      addRegexToken("MM", match1to2, match2);
+      addRegexToken("MMM", function(isStrict, locale3) {
+        return locale3.monthsShortRegex(isStrict);
+      });
+      addRegexToken("MMMM", function(isStrict, locale3) {
+        return locale3.monthsRegex(isStrict);
+      });
+      addParseToken(["M", "MM"], function(input, array) {
+        array[MONTH] = toInt(input) - 1;
+      });
+      addParseToken(["MMM", "MMMM"], function(input, array, config, token2) {
+        var month = config._locale.monthsParse(input, token2, config._strict);
+        if (month != null) {
+          array[MONTH] = month;
+        } else {
+          getParsingFlags(config).invalidMonth = input;
+        }
+      });
+      var defaultLocaleMonths = "January_February_March_April_May_June_July_August_September_October_November_December".split(
+        "_"
+      ), defaultLocaleMonthsShort = "Jan_Feb_Mar_Apr_May_Jun_Jul_Aug_Sep_Oct_Nov_Dec".split("_"), MONTHS_IN_FORMAT = /D[oD]?(\[[^\[\]]*\]|\s)+MMMM?/, defaultMonthsShortRegex = matchWord, defaultMonthsRegex = matchWord;
+      function localeMonths(m, format2) {
+        if (!m) {
+          return isArray(this._months) ? this._months : this._months["standalone"];
+        }
+        return isArray(this._months) ? this._months[m.month()] : this._months[(this._months.isFormat || MONTHS_IN_FORMAT).test(format2) ? "format" : "standalone"][m.month()];
+      }
+      function localeMonthsShort(m, format2) {
+        if (!m) {
+          return isArray(this._monthsShort) ? this._monthsShort : this._monthsShort["standalone"];
+        }
+        return isArray(this._monthsShort) ? this._monthsShort[m.month()] : this._monthsShort[MONTHS_IN_FORMAT.test(format2) ? "format" : "standalone"][m.month()];
+      }
+      function handleStrictParse(monthName, format2, strict) {
+        var i, ii, mom, llc = monthName.toLocaleLowerCase();
+        if (!this._monthsParse) {
+          this._monthsParse = [];
+          this._longMonthsParse = [];
+          this._shortMonthsParse = [];
+          for (i = 0; i < 12; ++i) {
+            mom = createUTC([2e3, i]);
+            this._shortMonthsParse[i] = this.monthsShort(
+              mom,
+              ""
+            ).toLocaleLowerCase();
+            this._longMonthsParse[i] = this.months(mom, "").toLocaleLowerCase();
+          }
+        }
+        if (strict) {
+          if (format2 === "MMM") {
+            ii = indexOf.call(this._shortMonthsParse, llc);
+            return ii !== -1 ? ii : null;
+          } else {
+            ii = indexOf.call(this._longMonthsParse, llc);
+            return ii !== -1 ? ii : null;
+          }
+        } else {
+          if (format2 === "MMM") {
+            ii = indexOf.call(this._shortMonthsParse, llc);
+            if (ii !== -1) {
+              return ii;
+            }
+            ii = indexOf.call(this._longMonthsParse, llc);
+            return ii !== -1 ? ii : null;
+          } else {
+            ii = indexOf.call(this._longMonthsParse, llc);
+            if (ii !== -1) {
+              return ii;
+            }
+            ii = indexOf.call(this._shortMonthsParse, llc);
+            return ii !== -1 ? ii : null;
+          }
+        }
+      }
+      function localeMonthsParse(monthName, format2, strict) {
+        var i, mom, regex;
+        if (this._monthsParseExact) {
+          return handleStrictParse.call(this, monthName, format2, strict);
+        }
+        if (!this._monthsParse) {
+          this._monthsParse = [];
+          this._longMonthsParse = [];
+          this._shortMonthsParse = [];
+        }
+        for (i = 0; i < 12; i++) {
+          mom = createUTC([2e3, i]);
+          if (strict && !this._longMonthsParse[i]) {
+            this._longMonthsParse[i] = new RegExp(
+              "^" + this.months(mom, "").replace(".", "") + "$",
+              "i"
+            );
+            this._shortMonthsParse[i] = new RegExp(
+              "^" + this.monthsShort(mom, "").replace(".", "") + "$",
+              "i"
+            );
+          }
+          if (!strict && !this._monthsParse[i]) {
+            regex = "^" + this.months(mom, "") + "|^" + this.monthsShort(mom, "");
+            this._monthsParse[i] = new RegExp(regex.replace(".", ""), "i");
+          }
+          if (strict && format2 === "MMMM" && this._longMonthsParse[i].test(monthName)) {
+            return i;
+          } else if (strict && format2 === "MMM" && this._shortMonthsParse[i].test(monthName)) {
+            return i;
+          } else if (!strict && this._monthsParse[i].test(monthName)) {
+            return i;
+          }
+        }
+      }
+      function setMonth(mom, value) {
+        if (!mom.isValid()) {
+          return mom;
+        }
+        if (typeof value === "string") {
+          if (/^\d+$/.test(value)) {
+            value = toInt(value);
+          } else {
+            value = mom.localeData().monthsParse(value);
+            if (!isNumber(value)) {
+              return mom;
+            }
+          }
+        }
+        var month = value, date = mom.date();
+        date = date < 29 ? date : Math.min(date, daysInMonth(mom.year(), month));
+        void (mom._isUTC ? mom._d.setUTCMonth(month, date) : mom._d.setMonth(month, date));
+        return mom;
+      }
+      function getSetMonth(value) {
+        if (value != null) {
+          setMonth(this, value);
+          hooks2.updateOffset(this, true);
+          return this;
+        } else {
+          return get(this, "Month");
+        }
+      }
+      function getDaysInMonth() {
+        return daysInMonth(this.year(), this.month());
+      }
+      function monthsShortRegex(isStrict) {
+        if (this._monthsParseExact) {
+          if (!hasOwnProp(this, "_monthsRegex")) {
+            computeMonthsParse.call(this);
+          }
+          if (isStrict) {
+            return this._monthsShortStrictRegex;
+          } else {
+            return this._monthsShortRegex;
+          }
+        } else {
+          if (!hasOwnProp(this, "_monthsShortRegex")) {
+            this._monthsShortRegex = defaultMonthsShortRegex;
+          }
+          return this._monthsShortStrictRegex && isStrict ? this._monthsShortStrictRegex : this._monthsShortRegex;
+        }
+      }
+      function monthsRegex(isStrict) {
+        if (this._monthsParseExact) {
+          if (!hasOwnProp(this, "_monthsRegex")) {
+            computeMonthsParse.call(this);
+          }
+          if (isStrict) {
+            return this._monthsStrictRegex;
+          } else {
+            return this._monthsRegex;
+          }
+        } else {
+          if (!hasOwnProp(this, "_monthsRegex")) {
+            this._monthsRegex = defaultMonthsRegex;
+          }
+          return this._monthsStrictRegex && isStrict ? this._monthsStrictRegex : this._monthsRegex;
+        }
+      }
+      function computeMonthsParse() {
+        function cmpLenRev(a, b) {
+          return b.length - a.length;
+        }
+        var shortPieces = [], longPieces = [], mixedPieces = [], i, mom, shortP, longP;
+        for (i = 0; i < 12; i++) {
+          mom = createUTC([2e3, i]);
+          shortP = regexEscape(this.monthsShort(mom, ""));
+          longP = regexEscape(this.months(mom, ""));
+          shortPieces.push(shortP);
+          longPieces.push(longP);
+          mixedPieces.push(longP);
+          mixedPieces.push(shortP);
+        }
+        shortPieces.sort(cmpLenRev);
+        longPieces.sort(cmpLenRev);
+        mixedPieces.sort(cmpLenRev);
+        this._monthsRegex = new RegExp("^(" + mixedPieces.join("|") + ")", "i");
+        this._monthsShortRegex = this._monthsRegex;
+        this._monthsStrictRegex = new RegExp(
+          "^(" + longPieces.join("|") + ")",
+          "i"
+        );
+        this._monthsShortStrictRegex = new RegExp(
+          "^(" + shortPieces.join("|") + ")",
+          "i"
+        );
+      }
+      function createDate(y, m, d, h, M, s, ms) {
+        var date;
+        if (y < 100 && y >= 0) {
+          date = new Date(y + 400, m, d, h, M, s, ms);
+          if (isFinite(date.getFullYear())) {
+            date.setFullYear(y);
+          }
+        } else {
+          date = new Date(y, m, d, h, M, s, ms);
+        }
+        return date;
+      }
+      function createUTCDate(y) {
+        var date, args;
+        if (y < 100 && y >= 0) {
+          args = Array.prototype.slice.call(arguments);
+          args[0] = y + 400;
+          date = new Date(Date.UTC.apply(null, args));
+          if (isFinite(date.getUTCFullYear())) {
+            date.setUTCFullYear(y);
+          }
+        } else {
+          date = new Date(Date.UTC.apply(null, arguments));
+        }
+        return date;
+      }
+      function firstWeekOffset(year, dow, doy) {
+        var fwd = 7 + dow - doy, fwdlw = (7 + createUTCDate(year, 0, fwd).getUTCDay() - dow) % 7;
+        return -fwdlw + fwd - 1;
+      }
+      function dayOfYearFromWeeks(year, week, weekday, dow, doy) {
+        var localWeekday = (7 + weekday - dow) % 7, weekOffset = firstWeekOffset(year, dow, doy), dayOfYear = 1 + 7 * (week - 1) + localWeekday + weekOffset, resYear, resDayOfYear;
+        if (dayOfYear <= 0) {
+          resYear = year - 1;
+          resDayOfYear = daysInYear(resYear) + dayOfYear;
+        } else if (dayOfYear > daysInYear(year)) {
+          resYear = year + 1;
+          resDayOfYear = dayOfYear - daysInYear(year);
+        } else {
+          resYear = year;
+          resDayOfYear = dayOfYear;
+        }
+        return {
+          year: resYear,
+          dayOfYear: resDayOfYear
+        };
+      }
+      function weekOfYear(mom, dow, doy) {
+        var weekOffset = firstWeekOffset(mom.year(), dow, doy), week = Math.floor((mom.dayOfYear() - weekOffset - 1) / 7) + 1, resWeek, resYear;
+        if (week < 1) {
+          resYear = mom.year() - 1;
+          resWeek = week + weeksInYear(resYear, dow, doy);
+        } else if (week > weeksInYear(mom.year(), dow, doy)) {
+          resWeek = week - weeksInYear(mom.year(), dow, doy);
+          resYear = mom.year() + 1;
+        } else {
+          resYear = mom.year();
+          resWeek = week;
+        }
+        return {
+          week: resWeek,
+          year: resYear
+        };
+      }
+      function weeksInYear(year, dow, doy) {
+        var weekOffset = firstWeekOffset(year, dow, doy), weekOffsetNext = firstWeekOffset(year + 1, dow, doy);
+        return (daysInYear(year) - weekOffset + weekOffsetNext) / 7;
+      }
+      addFormatToken("w", ["ww", 2], "wo", "week");
+      addFormatToken("W", ["WW", 2], "Wo", "isoWeek");
+      addRegexToken("w", match1to2, match1to2NoLeadingZero);
+      addRegexToken("ww", match1to2, match2);
+      addRegexToken("W", match1to2, match1to2NoLeadingZero);
+      addRegexToken("WW", match1to2, match2);
+      addWeekParseToken(
+        ["w", "ww", "W", "WW"],
+        function(input, week, config, token2) {
+          week[token2.substr(0, 1)] = toInt(input);
+        }
+      );
+      function localeWeek(mom) {
+        return weekOfYear(mom, this._week.dow, this._week.doy).week;
+      }
+      var defaultLocaleWeek = {
+        dow: 0,
+        // Sunday is the first day of the week.
+        doy: 6
+        // The week that contains Jan 6th is the first week of the year.
+      };
+      function localeFirstDayOfWeek() {
+        return this._week.dow;
+      }
+      function localeFirstDayOfYear() {
+        return this._week.doy;
+      }
+      function getSetWeek(input) {
+        var week = this.localeData().week(this);
+        return input == null ? week : this.add((input - week) * 7, "d");
+      }
+      function getSetISOWeek(input) {
+        var week = weekOfYear(this, 1, 4).week;
+        return input == null ? week : this.add((input - week) * 7, "d");
+      }
+      addFormatToken("d", 0, "do", "day");
+      addFormatToken("dd", 0, 0, function(format2) {
+        return this.localeData().weekdaysMin(this, format2);
+      });
+      addFormatToken("ddd", 0, 0, function(format2) {
+        return this.localeData().weekdaysShort(this, format2);
+      });
+      addFormatToken("dddd", 0, 0, function(format2) {
+        return this.localeData().weekdays(this, format2);
+      });
+      addFormatToken("e", 0, 0, "weekday");
+      addFormatToken("E", 0, 0, "isoWeekday");
+      addRegexToken("d", match1to2);
+      addRegexToken("e", match1to2);
+      addRegexToken("E", match1to2);
+      addRegexToken("dd", function(isStrict, locale3) {
+        return locale3.weekdaysMinRegex(isStrict);
+      });
+      addRegexToken("ddd", function(isStrict, locale3) {
+        return locale3.weekdaysShortRegex(isStrict);
+      });
+      addRegexToken("dddd", function(isStrict, locale3) {
+        return locale3.weekdaysRegex(isStrict);
+      });
+      addWeekParseToken(["dd", "ddd", "dddd"], function(input, week, config, token2) {
+        var weekday = config._locale.weekdaysParse(input, token2, config._strict);
+        if (weekday != null) {
+          week.d = weekday;
+        } else {
+          getParsingFlags(config).invalidWeekday = input;
+        }
+      });
+      addWeekParseToken(["d", "e", "E"], function(input, week, config, token2) {
+        week[token2] = toInt(input);
+      });
+      function parseWeekday(input, locale3) {
+        if (typeof input !== "string") {
+          return input;
+        }
+        if (!isNaN(input)) {
+          return parseInt(input, 10);
+        }
+        input = locale3.weekdaysParse(input);
+        if (typeof input === "number") {
+          return input;
+        }
+        return null;
+      }
+      function parseIsoWeekday(input, locale3) {
+        if (typeof input === "string") {
+          return locale3.weekdaysParse(input) % 7 || 7;
+        }
+        return isNaN(input) ? null : input;
+      }
+      function shiftWeekdays(ws, n) {
+        return ws.slice(n, 7).concat(ws.slice(0, n));
+      }
+      var defaultLocaleWeekdays = "Sunday_Monday_Tuesday_Wednesday_Thursday_Friday_Saturday".split("_"), defaultLocaleWeekdaysShort = "Sun_Mon_Tue_Wed_Thu_Fri_Sat".split("_"), defaultLocaleWeekdaysMin = "Su_Mo_Tu_We_Th_Fr_Sa".split("_"), defaultWeekdaysRegex = matchWord, defaultWeekdaysShortRegex = matchWord, defaultWeekdaysMinRegex = matchWord;
+      function localeWeekdays(m, format2) {
+        var weekdays = isArray(this._weekdays) ? this._weekdays : this._weekdays[m && m !== true && this._weekdays.isFormat.test(format2) ? "format" : "standalone"];
+        return m === true ? shiftWeekdays(weekdays, this._week.dow) : m ? weekdays[m.day()] : weekdays;
+      }
+      function localeWeekdaysShort(m) {
+        return m === true ? shiftWeekdays(this._weekdaysShort, this._week.dow) : m ? this._weekdaysShort[m.day()] : this._weekdaysShort;
+      }
+      function localeWeekdaysMin(m) {
+        return m === true ? shiftWeekdays(this._weekdaysMin, this._week.dow) : m ? this._weekdaysMin[m.day()] : this._weekdaysMin;
+      }
+      function handleStrictParse$1(weekdayName, format2, strict) {
+        var i, ii, mom, llc = weekdayName.toLocaleLowerCase();
+        if (!this._weekdaysParse) {
+          this._weekdaysParse = [];
+          this._shortWeekdaysParse = [];
+          this._minWeekdaysParse = [];
+          for (i = 0; i < 7; ++i) {
+            mom = createUTC([2e3, 1]).day(i);
+            this._minWeekdaysParse[i] = this.weekdaysMin(
+              mom,
+              ""
+            ).toLocaleLowerCase();
+            this._shortWeekdaysParse[i] = this.weekdaysShort(
+              mom,
+              ""
+            ).toLocaleLowerCase();
+            this._weekdaysParse[i] = this.weekdays(mom, "").toLocaleLowerCase();
+          }
+        }
+        if (strict) {
+          if (format2 === "dddd") {
+            ii = indexOf.call(this._weekdaysParse, llc);
+            return ii !== -1 ? ii : null;
+          } else if (format2 === "ddd") {
+            ii = indexOf.call(this._shortWeekdaysParse, llc);
+            return ii !== -1 ? ii : null;
+          } else {
+            ii = indexOf.call(this._minWeekdaysParse, llc);
+            return ii !== -1 ? ii : null;
+          }
+        } else {
+          if (format2 === "dddd") {
+            ii = indexOf.call(this._weekdaysParse, llc);
+            if (ii !== -1) {
+              return ii;
+            }
+            ii = indexOf.call(this._shortWeekdaysParse, llc);
+            if (ii !== -1) {
+              return ii;
+            }
+            ii = indexOf.call(this._minWeekdaysParse, llc);
+            return ii !== -1 ? ii : null;
+          } else if (format2 === "ddd") {
+            ii = indexOf.call(this._shortWeekdaysParse, llc);
+            if (ii !== -1) {
+              return ii;
+            }
+            ii = indexOf.call(this._weekdaysParse, llc);
+            if (ii !== -1) {
+              return ii;
+            }
+            ii = indexOf.call(this._minWeekdaysParse, llc);
+            return ii !== -1 ? ii : null;
+          } else {
+            ii = indexOf.call(this._minWeekdaysParse, llc);
+            if (ii !== -1) {
+              return ii;
+            }
+            ii = indexOf.call(this._weekdaysParse, llc);
+            if (ii !== -1) {
+              return ii;
+            }
+            ii = indexOf.call(this._shortWeekdaysParse, llc);
+            return ii !== -1 ? ii : null;
+          }
+        }
+      }
+      function localeWeekdaysParse(weekdayName, format2, strict) {
+        var i, mom, regex;
+        if (this._weekdaysParseExact) {
+          return handleStrictParse$1.call(this, weekdayName, format2, strict);
+        }
+        if (!this._weekdaysParse) {
+          this._weekdaysParse = [];
+          this._minWeekdaysParse = [];
+          this._shortWeekdaysParse = [];
+          this._fullWeekdaysParse = [];
+        }
+        for (i = 0; i < 7; i++) {
+          mom = createUTC([2e3, 1]).day(i);
+          if (strict && !this._fullWeekdaysParse[i]) {
+            this._fullWeekdaysParse[i] = new RegExp(
+              "^" + this.weekdays(mom, "").replace(".", "\\.?") + "$",
+              "i"
+            );
+            this._shortWeekdaysParse[i] = new RegExp(
+              "^" + this.weekdaysShort(mom, "").replace(".", "\\.?") + "$",
+              "i"
+            );
+            this._minWeekdaysParse[i] = new RegExp(
+              "^" + this.weekdaysMin(mom, "").replace(".", "\\.?") + "$",
+              "i"
+            );
+          }
+          if (!this._weekdaysParse[i]) {
+            regex = "^" + this.weekdays(mom, "") + "|^" + this.weekdaysShort(mom, "") + "|^" + this.weekdaysMin(mom, "");
+            this._weekdaysParse[i] = new RegExp(regex.replace(".", ""), "i");
+          }
+          if (strict && format2 === "dddd" && this._fullWeekdaysParse[i].test(weekdayName)) {
+            return i;
+          } else if (strict && format2 === "ddd" && this._shortWeekdaysParse[i].test(weekdayName)) {
+            return i;
+          } else if (strict && format2 === "dd" && this._minWeekdaysParse[i].test(weekdayName)) {
+            return i;
+          } else if (!strict && this._weekdaysParse[i].test(weekdayName)) {
+            return i;
+          }
+        }
+      }
+      function getSetDayOfWeek(input) {
+        if (!this.isValid()) {
+          return input != null ? this : NaN;
+        }
+        var day = get(this, "Day");
+        if (input != null) {
+          input = parseWeekday(input, this.localeData());
+          return this.add(input - day, "d");
+        } else {
+          return day;
+        }
+      }
+      function getSetLocaleDayOfWeek(input) {
+        if (!this.isValid()) {
+          return input != null ? this : NaN;
+        }
+        var weekday = (this.day() + 7 - this.localeData()._week.dow) % 7;
+        return input == null ? weekday : this.add(input - weekday, "d");
+      }
+      function getSetISODayOfWeek(input) {
+        if (!this.isValid()) {
+          return input != null ? this : NaN;
+        }
+        if (input != null) {
+          var weekday = parseIsoWeekday(input, this.localeData());
+          return this.day(this.day() % 7 ? weekday : weekday - 7);
+        } else {
+          return this.day() || 7;
+        }
+      }
+      function weekdaysRegex(isStrict) {
+        if (this._weekdaysParseExact) {
+          if (!hasOwnProp(this, "_weekdaysRegex")) {
+            computeWeekdaysParse.call(this);
+          }
+          if (isStrict) {
+            return this._weekdaysStrictRegex;
+          } else {
+            return this._weekdaysRegex;
+          }
+        } else {
+          if (!hasOwnProp(this, "_weekdaysRegex")) {
+            this._weekdaysRegex = defaultWeekdaysRegex;
+          }
+          return this._weekdaysStrictRegex && isStrict ? this._weekdaysStrictRegex : this._weekdaysRegex;
+        }
+      }
+      function weekdaysShortRegex(isStrict) {
+        if (this._weekdaysParseExact) {
+          if (!hasOwnProp(this, "_weekdaysRegex")) {
+            computeWeekdaysParse.call(this);
+          }
+          if (isStrict) {
+            return this._weekdaysShortStrictRegex;
+          } else {
+            return this._weekdaysShortRegex;
+          }
+        } else {
+          if (!hasOwnProp(this, "_weekdaysShortRegex")) {
+            this._weekdaysShortRegex = defaultWeekdaysShortRegex;
+          }
+          return this._weekdaysShortStrictRegex && isStrict ? this._weekdaysShortStrictRegex : this._weekdaysShortRegex;
+        }
+      }
+      function weekdaysMinRegex(isStrict) {
+        if (this._weekdaysParseExact) {
+          if (!hasOwnProp(this, "_weekdaysRegex")) {
+            computeWeekdaysParse.call(this);
+          }
+          if (isStrict) {
+            return this._weekdaysMinStrictRegex;
+          } else {
+            return this._weekdaysMinRegex;
+          }
+        } else {
+          if (!hasOwnProp(this, "_weekdaysMinRegex")) {
+            this._weekdaysMinRegex = defaultWeekdaysMinRegex;
+          }
+          return this._weekdaysMinStrictRegex && isStrict ? this._weekdaysMinStrictRegex : this._weekdaysMinRegex;
+        }
+      }
+      function computeWeekdaysParse() {
+        function cmpLenRev(a, b) {
+          return b.length - a.length;
+        }
+        var minPieces = [], shortPieces = [], longPieces = [], mixedPieces = [], i, mom, minp, shortp, longp;
+        for (i = 0; i < 7; i++) {
+          mom = createUTC([2e3, 1]).day(i);
+          minp = regexEscape(this.weekdaysMin(mom, ""));
+          shortp = regexEscape(this.weekdaysShort(mom, ""));
+          longp = regexEscape(this.weekdays(mom, ""));
+          minPieces.push(minp);
+          shortPieces.push(shortp);
+          longPieces.push(longp);
+          mixedPieces.push(minp);
+          mixedPieces.push(shortp);
+          mixedPieces.push(longp);
+        }
+        minPieces.sort(cmpLenRev);
+        shortPieces.sort(cmpLenRev);
+        longPieces.sort(cmpLenRev);
+        mixedPieces.sort(cmpLenRev);
+        this._weekdaysRegex = new RegExp("^(" + mixedPieces.join("|") + ")", "i");
+        this._weekdaysShortRegex = this._weekdaysRegex;
+        this._weekdaysMinRegex = this._weekdaysRegex;
+        this._weekdaysStrictRegex = new RegExp(
+          "^(" + longPieces.join("|") + ")",
+          "i"
+        );
+        this._weekdaysShortStrictRegex = new RegExp(
+          "^(" + shortPieces.join("|") + ")",
+          "i"
+        );
+        this._weekdaysMinStrictRegex = new RegExp(
+          "^(" + minPieces.join("|") + ")",
+          "i"
+        );
+      }
+      function hFormat() {
+        return this.hours() % 12 || 12;
+      }
+      function kFormat() {
+        return this.hours() || 24;
+      }
+      addFormatToken("H", ["HH", 2], 0, "hour");
+      addFormatToken("h", ["hh", 2], 0, hFormat);
+      addFormatToken("k", ["kk", 2], 0, kFormat);
+      addFormatToken("hmm", 0, 0, function() {
+        return "" + hFormat.apply(this) + zeroFill(this.minutes(), 2);
+      });
+      addFormatToken("hmmss", 0, 0, function() {
+        return "" + hFormat.apply(this) + zeroFill(this.minutes(), 2) + zeroFill(this.seconds(), 2);
+      });
+      addFormatToken("Hmm", 0, 0, function() {
+        return "" + this.hours() + zeroFill(this.minutes(), 2);
+      });
+      addFormatToken("Hmmss", 0, 0, function() {
+        return "" + this.hours() + zeroFill(this.minutes(), 2) + zeroFill(this.seconds(), 2);
+      });
+      function meridiem(token2, lowercase) {
+        addFormatToken(token2, 0, 0, function() {
+          return this.localeData().meridiem(
+            this.hours(),
+            this.minutes(),
+            lowercase
+          );
+        });
+      }
+      meridiem("a", true);
+      meridiem("A", false);
+      function matchMeridiem(isStrict, locale3) {
+        return locale3._meridiemParse;
+      }
+      addRegexToken("a", matchMeridiem);
+      addRegexToken("A", matchMeridiem);
+      addRegexToken("H", match1to2, match1to2HasZero);
+      addRegexToken("h", match1to2, match1to2NoLeadingZero);
+      addRegexToken("k", match1to2, match1to2NoLeadingZero);
+      addRegexToken("HH", match1to2, match2);
+      addRegexToken("hh", match1to2, match2);
+      addRegexToken("kk", match1to2, match2);
+      addRegexToken("hmm", match3to4);
+      addRegexToken("hmmss", match5to6);
+      addRegexToken("Hmm", match3to4);
+      addRegexToken("Hmmss", match5to6);
+      addParseToken(["H", "HH"], HOUR);
+      addParseToken(["k", "kk"], function(input, array, config) {
+        var kInput = toInt(input);
+        array[HOUR] = kInput === 24 ? 0 : kInput;
+      });
+      addParseToken(["a", "A"], function(input, array, config) {
+        config._isPm = config._locale.isPM(input);
+        config._meridiem = input;
+      });
+      addParseToken(["h", "hh"], function(input, array, config) {
+        array[HOUR] = toInt(input);
+        getParsingFlags(config).bigHour = true;
+      });
+      addParseToken("hmm", function(input, array, config) {
+        var pos = input.length - 2;
+        array[HOUR] = toInt(input.substr(0, pos));
+        array[MINUTE] = toInt(input.substr(pos));
+        getParsingFlags(config).bigHour = true;
+      });
+      addParseToken("hmmss", function(input, array, config) {
+        var pos1 = input.length - 4, pos2 = input.length - 2;
+        array[HOUR] = toInt(input.substr(0, pos1));
+        array[MINUTE] = toInt(input.substr(pos1, 2));
+        array[SECOND] = toInt(input.substr(pos2));
+        getParsingFlags(config).bigHour = true;
+      });
+      addParseToken("Hmm", function(input, array, config) {
+        var pos = input.length - 2;
+        array[HOUR] = toInt(input.substr(0, pos));
+        array[MINUTE] = toInt(input.substr(pos));
+      });
+      addParseToken("Hmmss", function(input, array, config) {
+        var pos1 = input.length - 4, pos2 = input.length - 2;
+        array[HOUR] = toInt(input.substr(0, pos1));
+        array[MINUTE] = toInt(input.substr(pos1, 2));
+        array[SECOND] = toInt(input.substr(pos2));
+      });
+      function localeIsPM(input) {
+        return (input + "").toLowerCase().charAt(0) === "p";
+      }
+      var defaultLocaleMeridiemParse = /[ap]\.?m?\.?/i, getSetHour = makeGetSet("Hours", true);
+      function localeMeridiem(hours2, minutes2, isLower) {
+        if (hours2 > 11) {
+          return isLower ? "pm" : "PM";
+        } else {
+          return isLower ? "am" : "AM";
+        }
+      }
+      var baseConfig = {
+        calendar: defaultCalendar,
+        longDateFormat: defaultLongDateFormat,
+        invalidDate: defaultInvalidDate,
+        ordinal: defaultOrdinal,
+        dayOfMonthOrdinalParse: defaultDayOfMonthOrdinalParse,
+        relativeTime: defaultRelativeTime,
+        months: defaultLocaleMonths,
+        monthsShort: defaultLocaleMonthsShort,
+        week: defaultLocaleWeek,
+        weekdays: defaultLocaleWeekdays,
+        weekdaysMin: defaultLocaleWeekdaysMin,
+        weekdaysShort: defaultLocaleWeekdaysShort,
+        meridiemParse: defaultLocaleMeridiemParse
+      };
+      var locales = {}, localeFamilies = {}, globalLocale;
+      function commonPrefix(arr1, arr2) {
+        var i, minl = Math.min(arr1.length, arr2.length);
+        for (i = 0; i < minl; i += 1) {
+          if (arr1[i] !== arr2[i]) {
+            return i;
+          }
+        }
+        return minl;
+      }
+      function normalizeLocale(key) {
+        return key ? key.toLowerCase().replace("_", "-") : key;
+      }
+      function chooseLocale(names) {
+        var i = 0, j, next, locale3, split;
+        while (i < names.length) {
+          split = normalizeLocale(names[i]).split("-");
+          j = split.length;
+          next = normalizeLocale(names[i + 1]);
+          next = next ? next.split("-") : null;
+          while (j > 0) {
+            locale3 = loadLocale(split.slice(0, j).join("-"));
+            if (locale3) {
+              return locale3;
+            }
+            if (next && next.length >= j && commonPrefix(split, next) >= j - 1) {
+              break;
+            }
+            j--;
+          }
+          i++;
+        }
+        return globalLocale;
+      }
+      function isLocaleNameSane(name) {
+        return !!(name && name.match("^[^/\\\\]*$"));
+      }
+      function loadLocale(name) {
+        var oldLocale = null, aliasedRequire;
+        if (locales[name] === void 0 && true && module && module.exports && isLocaleNameSane(name)) {
+          try {
+            oldLocale = globalLocale._abbr;
+            aliasedRequire = commonjsRequire;
+            aliasedRequire("./locale/" + name);
+            getSetGlobalLocale(oldLocale);
+          } catch (e) {
+            locales[name] = null;
+          }
+        }
+        return locales[name];
+      }
+      function getSetGlobalLocale(key, values) {
+        var data;
+        if (key) {
+          if (isUndefined(values)) {
+            data = getLocale(key);
+          } else {
+            data = defineLocale(key, values);
+          }
+          if (data) {
+            globalLocale = data;
+          } else {
+            if (typeof console !== "undefined" && console.warn) {
+              console.warn(
+                "Locale " + key + " not found. Did you forget to load it?"
+              );
+            }
+          }
+        }
+        return globalLocale._abbr;
+      }
+      function defineLocale(name, config) {
+        if (config !== null) {
+          var locale3, parentConfig = baseConfig;
+          config.abbr = name;
+          if (locales[name] != null) {
+            deprecateSimple(
+              "defineLocaleOverride",
+              "use moment.updateLocale(localeName, config) to change an existing locale. moment.defineLocale(localeName, config) should only be used for creating a new locale See http://momentjs.com/guides/#/warnings/define-locale/ for more info."
+            );
+            parentConfig = locales[name]._config;
+          } else if (config.parentLocale != null) {
+            if (locales[config.parentLocale] != null) {
+              parentConfig = locales[config.parentLocale]._config;
+            } else {
+              locale3 = loadLocale(config.parentLocale);
+              if (locale3 != null) {
+                parentConfig = locale3._config;
+              } else {
+                if (!localeFamilies[config.parentLocale]) {
+                  localeFamilies[config.parentLocale] = [];
+                }
+                localeFamilies[config.parentLocale].push({
+                  name,
+                  config
+                });
+                return null;
+              }
+            }
+          }
+          locales[name] = new Locale(mergeConfigs(parentConfig, config));
+          if (localeFamilies[name]) {
+            localeFamilies[name].forEach(function(x) {
+              defineLocale(x.name, x.config);
+            });
+          }
+          getSetGlobalLocale(name);
+          return locales[name];
+        } else {
+          delete locales[name];
+          return null;
+        }
+      }
+      function updateLocale(name, config) {
+        if (config != null) {
+          var locale3, tmpLocale, parentConfig = baseConfig;
+          if (locales[name] != null && locales[name].parentLocale != null) {
+            locales[name].set(mergeConfigs(locales[name]._config, config));
+          } else {
+            tmpLocale = loadLocale(name);
+            if (tmpLocale != null) {
+              parentConfig = tmpLocale._config;
+            }
+            config = mergeConfigs(parentConfig, config);
+            if (tmpLocale == null) {
+              config.abbr = name;
+            }
+            locale3 = new Locale(config);
+            locale3.parentLocale = locales[name];
+            locales[name] = locale3;
+          }
+          getSetGlobalLocale(name);
+        } else {
+          if (locales[name] != null) {
+            if (locales[name].parentLocale != null) {
+              locales[name] = locales[name].parentLocale;
+              if (name === getSetGlobalLocale()) {
+                getSetGlobalLocale(name);
+              }
+            } else if (locales[name] != null) {
+              delete locales[name];
+            }
+          }
+        }
+        return locales[name];
+      }
+      function getLocale(key) {
+        var locale3;
+        if (key && key._locale && key._locale._abbr) {
+          key = key._locale._abbr;
+        }
+        if (!key) {
+          return globalLocale;
+        }
+        if (!isArray(key)) {
+          locale3 = loadLocale(key);
+          if (locale3) {
+            return locale3;
+          }
+          key = [key];
+        }
+        return chooseLocale(key);
+      }
+      function listLocales() {
+        return keys(locales);
+      }
+      function checkOverflow(m) {
+        var overflow, a = m._a;
+        if (a && getParsingFlags(m).overflow === -2) {
+          overflow = a[MONTH] < 0 || a[MONTH] > 11 ? MONTH : a[DATE] < 1 || a[DATE] > daysInMonth(a[YEAR], a[MONTH]) ? DATE : a[HOUR] < 0 || a[HOUR] > 24 || a[HOUR] === 24 && (a[MINUTE] !== 0 || a[SECOND] !== 0 || a[MILLISECOND] !== 0) ? HOUR : a[MINUTE] < 0 || a[MINUTE] > 59 ? MINUTE : a[SECOND] < 0 || a[SECOND] > 59 ? SECOND : a[MILLISECOND] < 0 || a[MILLISECOND] > 999 ? MILLISECOND : -1;
+          if (getParsingFlags(m)._overflowDayOfYear && (overflow < YEAR || overflow > DATE)) {
+            overflow = DATE;
+          }
+          if (getParsingFlags(m)._overflowWeeks && overflow === -1) {
+            overflow = WEEK;
+          }
+          if (getParsingFlags(m)._overflowWeekday && overflow === -1) {
+            overflow = WEEKDAY;
+          }
+          getParsingFlags(m).overflow = overflow;
+        }
+        return m;
+      }
+      var extendedIsoRegex = /^\s*((?:[+-]\d{6}|\d{4})-(?:\d\d-\d\d|W\d\d-\d|W\d\d|\d\d\d|\d\d))(?:(T| )(\d\d(?::\d\d(?::\d\d(?:[.,]\d+)?)?)?)([+-]\d\d(?::?\d\d)?|\s*Z)?)?$/, basicIsoRegex = /^\s*((?:[+-]\d{6}|\d{4})(?:\d\d\d\d|W\d\d\d|W\d\d|\d\d\d|\d\d|))(?:(T| )(\d\d(?:\d\d(?:\d\d(?:[.,]\d+)?)?)?)([+-]\d\d(?::?\d\d)?|\s*Z)?)?$/, tzRegex = /Z|[+-]\d\d(?::?\d\d)?/, isoDates = [
+        ["YYYYYY-MM-DD", /[+-]\d{6}-\d\d-\d\d/],
+        ["YYYY-MM-DD", /\d{4}-\d\d-\d\d/],
+        ["GGGG-[W]WW-E", /\d{4}-W\d\d-\d/],
+        ["GGGG-[W]WW", /\d{4}-W\d\d/, false],
+        ["YYYY-DDD", /\d{4}-\d{3}/],
+        ["YYYY-MM", /\d{4}-\d\d/, false],
+        ["YYYYYYMMDD", /[+-]\d{10}/],
+        ["YYYYMMDD", /\d{8}/],
+        ["GGGG[W]WWE", /\d{4}W\d{3}/],
+        ["GGGG[W]WW", /\d{4}W\d{2}/, false],
+        ["YYYYDDD", /\d{7}/],
+        ["YYYYMM", /\d{6}/, false],
+        ["YYYY", /\d{4}/, false]
+      ], isoTimes = [
+        ["HH:mm:ss.SSSS", /\d\d:\d\d:\d\d\.\d+/],
+        ["HH:mm:ss,SSSS", /\d\d:\d\d:\d\d,\d+/],
+        ["HH:mm:ss", /\d\d:\d\d:\d\d/],
+        ["HH:mm", /\d\d:\d\d/],
+        ["HHmmss.SSSS", /\d\d\d\d\d\d\.\d+/],
+        ["HHmmss,SSSS", /\d\d\d\d\d\d,\d+/],
+        ["HHmmss", /\d\d\d\d\d\d/],
+        ["HHmm", /\d\d\d\d/],
+        ["HH", /\d\d/]
+      ], aspNetJsonRegex = /^\/?Date\((-?\d+)/i, rfc2822 = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s)?(\d{1,2})\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s(\d{2,4})\s(\d\d):(\d\d)(?::(\d\d))?\s(?:(UT|GMT|[ECMP][SD]T)|([Zz])|([+-]\d{4}))$/, obsOffsets = {
+        UT: 0,
+        GMT: 0,
+        EDT: -4 * 60,
+        EST: -5 * 60,
+        CDT: -5 * 60,
+        CST: -6 * 60,
+        MDT: -6 * 60,
+        MST: -7 * 60,
+        PDT: -7 * 60,
+        PST: -8 * 60
+      };
+      function configFromISO(config) {
+        var i, l, string = config._i, match = extendedIsoRegex.exec(string) || basicIsoRegex.exec(string), allowTime, dateFormat, timeFormat, tzFormat, isoDatesLen = isoDates.length, isoTimesLen = isoTimes.length;
+        if (match) {
+          getParsingFlags(config).iso = true;
+          for (i = 0, l = isoDatesLen; i < l; i++) {
+            if (isoDates[i][1].exec(match[1])) {
+              dateFormat = isoDates[i][0];
+              allowTime = isoDates[i][2] !== false;
+              break;
+            }
+          }
+          if (dateFormat == null) {
+            config._isValid = false;
+            return;
+          }
+          if (match[3]) {
+            for (i = 0, l = isoTimesLen; i < l; i++) {
+              if (isoTimes[i][1].exec(match[3])) {
+                timeFormat = (match[2] || " ") + isoTimes[i][0];
+                break;
+              }
+            }
+            if (timeFormat == null) {
+              config._isValid = false;
+              return;
+            }
+          }
+          if (!allowTime && timeFormat != null) {
+            config._isValid = false;
+            return;
+          }
+          if (match[4]) {
+            if (tzRegex.exec(match[4])) {
+              tzFormat = "Z";
+            } else {
+              config._isValid = false;
+              return;
+            }
+          }
+          config._f = dateFormat + (timeFormat || "") + (tzFormat || "");
+          configFromStringAndFormat(config);
+        } else {
+          config._isValid = false;
+        }
+      }
+      function extractFromRFC2822Strings(yearStr, monthStr, dayStr, hourStr, minuteStr, secondStr) {
+        var result = [
+          untruncateYear(yearStr),
+          defaultLocaleMonthsShort.indexOf(monthStr),
+          parseInt(dayStr, 10),
+          parseInt(hourStr, 10),
+          parseInt(minuteStr, 10)
+        ];
+        if (secondStr) {
+          result.push(parseInt(secondStr, 10));
+        }
+        return result;
+      }
+      function untruncateYear(yearStr) {
+        var year = parseInt(yearStr, 10);
+        if (year <= 49) {
+          return 2e3 + year;
+        } else if (year <= 999) {
+          return 1900 + year;
+        }
+        return year;
+      }
+      function preprocessRFC2822(s) {
+        return s.replace(/\([^()]*\)|[\n\t]/g, " ").replace(/(\s\s+)/g, " ").replace(/^\s\s*/, "").replace(/\s\s*$/, "");
+      }
+      function checkWeekday(weekdayStr, parsedInput, config) {
+        if (weekdayStr) {
+          var weekdayProvided = defaultLocaleWeekdaysShort.indexOf(weekdayStr), weekdayActual = new Date(
+            parsedInput[0],
+            parsedInput[1],
+            parsedInput[2]
+          ).getDay();
+          if (weekdayProvided !== weekdayActual) {
+            getParsingFlags(config).weekdayMismatch = true;
+            config._isValid = false;
+            return false;
+          }
+        }
+        return true;
+      }
+      function calculateOffset(obsOffset, militaryOffset, numOffset) {
+        if (obsOffset) {
+          return obsOffsets[obsOffset];
+        } else if (militaryOffset) {
+          return 0;
+        } else {
+          var hm = parseInt(numOffset, 10), m = hm % 100, h = (hm - m) / 100;
+          return h * 60 + m;
+        }
+      }
+      function configFromRFC2822(config) {
+        var match = rfc2822.exec(preprocessRFC2822(config._i)), parsedArray;
+        if (match) {
+          parsedArray = extractFromRFC2822Strings(
+            match[4],
+            match[3],
+            match[2],
+            match[5],
+            match[6],
+            match[7]
+          );
+          if (!checkWeekday(match[1], parsedArray, config)) {
+            return;
+          }
+          config._a = parsedArray;
+          config._tzm = calculateOffset(match[8], match[9], match[10]);
+          config._d = createUTCDate.apply(null, config._a);
+          config._d.setUTCMinutes(config._d.getUTCMinutes() - config._tzm);
+          getParsingFlags(config).rfc2822 = true;
+        } else {
+          config._isValid = false;
+        }
+      }
+      function configFromString(config) {
+        var matched = aspNetJsonRegex.exec(config._i);
+        if (matched !== null) {
+          config._d = /* @__PURE__ */ new Date(+matched[1]);
+          return;
+        }
+        configFromISO(config);
+        if (config._isValid === false) {
+          delete config._isValid;
+        } else {
+          return;
+        }
+        configFromRFC2822(config);
+        if (config._isValid === false) {
+          delete config._isValid;
+        } else {
+          return;
+        }
+        if (config._strict) {
+          config._isValid = false;
+        } else {
+          hooks2.createFromInputFallback(config);
+        }
+      }
+      hooks2.createFromInputFallback = deprecate(
+        "value provided is not in a recognized RFC2822 or ISO format. moment construction falls back to js Date(), which is not reliable across all browsers and versions. Non RFC2822/ISO date formats are discouraged. Please refer to http://momentjs.com/guides/#/warnings/js-date/ for more info.",
+        function(config) {
+          config._d = /* @__PURE__ */ new Date(config._i + (config._useUTC ? " UTC" : ""));
+        }
+      );
+      function defaults(a, b, c) {
+        if (a != null) {
+          return a;
+        }
+        if (b != null) {
+          return b;
+        }
+        return c;
+      }
+      function currentDateArray(config) {
+        var nowValue = new Date(hooks2.now());
+        if (config._useUTC) {
+          return [
+            nowValue.getUTCFullYear(),
+            nowValue.getUTCMonth(),
+            nowValue.getUTCDate()
+          ];
+        }
+        return [nowValue.getFullYear(), nowValue.getMonth(), nowValue.getDate()];
+      }
+      function configFromArray(config) {
+        var i, date, input = [], currentDate, expectedWeekday, yearToUse;
+        if (config._d) {
+          return;
+        }
+        currentDate = currentDateArray(config);
+        if (config._w && config._a[DATE] == null && config._a[MONTH] == null) {
+          dayOfYearFromWeekInfo(config);
+        }
+        if (config._dayOfYear != null) {
+          yearToUse = defaults(config._a[YEAR], currentDate[YEAR]);
+          if (config._dayOfYear > daysInYear(yearToUse) || config._dayOfYear === 0) {
+            getParsingFlags(config)._overflowDayOfYear = true;
+          }
+          date = createUTCDate(yearToUse, 0, config._dayOfYear);
+          config._a[MONTH] = date.getUTCMonth();
+          config._a[DATE] = date.getUTCDate();
+        }
+        for (i = 0; i < 3 && config._a[i] == null; ++i) {
+          config._a[i] = input[i] = currentDate[i];
+        }
+        for (; i < 7; i++) {
+          config._a[i] = input[i] = config._a[i] == null ? i === 2 ? 1 : 0 : config._a[i];
+        }
+        if (config._a[HOUR] === 24 && config._a[MINUTE] === 0 && config._a[SECOND] === 0 && config._a[MILLISECOND] === 0) {
+          config._nextDay = true;
+          config._a[HOUR] = 0;
+        }
+        config._d = (config._useUTC ? createUTCDate : createDate).apply(
+          null,
+          input
+        );
+        expectedWeekday = config._useUTC ? config._d.getUTCDay() : config._d.getDay();
+        if (config._tzm != null) {
+          config._d.setUTCMinutes(config._d.getUTCMinutes() - config._tzm);
+        }
+        if (config._nextDay) {
+          config._a[HOUR] = 24;
+        }
+        if (config._w && typeof config._w.d !== "undefined" && config._w.d !== expectedWeekday) {
+          getParsingFlags(config).weekdayMismatch = true;
+        }
+      }
+      function dayOfYearFromWeekInfo(config) {
+        var w, weekYear, week, weekday, dow, doy, temp, weekdayOverflow, curWeek;
+        w = config._w;
+        if (w.GG != null || w.W != null || w.E != null) {
+          dow = 1;
+          doy = 4;
+          weekYear = defaults(
+            w.GG,
+            config._a[YEAR],
+            weekOfYear(createLocal(), 1, 4).year
+          );
+          week = defaults(w.W, 1);
+          weekday = defaults(w.E, 1);
+          if (weekday < 1 || weekday > 7) {
+            weekdayOverflow = true;
+          }
+        } else {
+          dow = config._locale._week.dow;
+          doy = config._locale._week.doy;
+          curWeek = weekOfYear(createLocal(), dow, doy);
+          weekYear = defaults(w.gg, config._a[YEAR], curWeek.year);
+          week = defaults(w.w, curWeek.week);
+          if (w.d != null) {
+            weekday = w.d;
+            if (weekday < 0 || weekday > 6) {
+              weekdayOverflow = true;
+            }
+          } else if (w.e != null) {
+            weekday = w.e + dow;
+            if (w.e < 0 || w.e > 6) {
+              weekdayOverflow = true;
+            }
+          } else {
+            weekday = dow;
+          }
+        }
+        if (week < 1 || week > weeksInYear(weekYear, dow, doy)) {
+          getParsingFlags(config)._overflowWeeks = true;
+        } else if (weekdayOverflow != null) {
+          getParsingFlags(config)._overflowWeekday = true;
+        } else {
+          temp = dayOfYearFromWeeks(weekYear, week, weekday, dow, doy);
+          config._a[YEAR] = temp.year;
+          config._dayOfYear = temp.dayOfYear;
+        }
+      }
+      hooks2.ISO_8601 = function() {
+      };
+      hooks2.RFC_2822 = function() {
+      };
+      function configFromStringAndFormat(config) {
+        if (config._f === hooks2.ISO_8601) {
+          configFromISO(config);
+          return;
+        }
+        if (config._f === hooks2.RFC_2822) {
+          configFromRFC2822(config);
+          return;
+        }
+        config._a = [];
+        getParsingFlags(config).empty = true;
+        var string = "" + config._i, i, parsedInput, tokens2, token2, skipped, stringLength = string.length, totalParsedInputLength = 0, era, tokenLen;
+        tokens2 = expandFormat(config._f, config._locale).match(formattingTokens) || [];
+        tokenLen = tokens2.length;
+        for (i = 0; i < tokenLen; i++) {
+          token2 = tokens2[i];
+          parsedInput = (string.match(getParseRegexForToken(token2, config)) || [])[0];
+          if (parsedInput) {
+            skipped = string.substr(0, string.indexOf(parsedInput));
+            if (skipped.length > 0) {
+              getParsingFlags(config).unusedInput.push(skipped);
+            }
+            string = string.slice(
+              string.indexOf(parsedInput) + parsedInput.length
+            );
+            totalParsedInputLength += parsedInput.length;
+          }
+          if (formatTokenFunctions[token2]) {
+            if (parsedInput) {
+              getParsingFlags(config).empty = false;
+            } else {
+              getParsingFlags(config).unusedTokens.push(token2);
+            }
+            addTimeToArrayFromToken(token2, parsedInput, config);
+          } else if (config._strict && !parsedInput) {
+            getParsingFlags(config).unusedTokens.push(token2);
+          }
+        }
+        getParsingFlags(config).charsLeftOver = stringLength - totalParsedInputLength;
+        if (string.length > 0) {
+          getParsingFlags(config).unusedInput.push(string);
+        }
+        if (config._a[HOUR] <= 12 && getParsingFlags(config).bigHour === true && config._a[HOUR] > 0) {
+          getParsingFlags(config).bigHour = void 0;
+        }
+        getParsingFlags(config).parsedDateParts = config._a.slice(0);
+        getParsingFlags(config).meridiem = config._meridiem;
+        config._a[HOUR] = meridiemFixWrap(
+          config._locale,
+          config._a[HOUR],
+          config._meridiem
+        );
+        era = getParsingFlags(config).era;
+        if (era !== null) {
+          config._a[YEAR] = config._locale.erasConvertYear(era, config._a[YEAR]);
+        }
+        configFromArray(config);
+        checkOverflow(config);
+      }
+      function meridiemFixWrap(locale3, hour, meridiem2) {
+        var isPm;
+        if (meridiem2 == null) {
+          return hour;
+        }
+        if (locale3.meridiemHour != null) {
+          return locale3.meridiemHour(hour, meridiem2);
+        } else if (locale3.isPM != null) {
+          isPm = locale3.isPM(meridiem2);
+          if (isPm && hour < 12) {
+            hour += 12;
+          }
+          if (!isPm && hour === 12) {
+            hour = 0;
+          }
+          return hour;
+        } else {
+          return hour;
+        }
+      }
+      function configFromStringAndArray(config) {
+        var tempConfig, bestMoment, scoreToBeat, i, currentScore, validFormatFound, bestFormatIsValid = false, configfLen = config._f.length;
+        if (configfLen === 0) {
+          getParsingFlags(config).invalidFormat = true;
+          config._d = /* @__PURE__ */ new Date(NaN);
+          return;
+        }
+        for (i = 0; i < configfLen; i++) {
+          currentScore = 0;
+          validFormatFound = false;
+          tempConfig = copyConfig({}, config);
+          if (config._useUTC != null) {
+            tempConfig._useUTC = config._useUTC;
+          }
+          tempConfig._f = config._f[i];
+          configFromStringAndFormat(tempConfig);
+          if (isValid(tempConfig)) {
+            validFormatFound = true;
+          }
+          currentScore += getParsingFlags(tempConfig).charsLeftOver;
+          currentScore += getParsingFlags(tempConfig).unusedTokens.length * 10;
+          getParsingFlags(tempConfig).score = currentScore;
+          if (!bestFormatIsValid) {
+            if (scoreToBeat == null || currentScore < scoreToBeat || validFormatFound) {
+              scoreToBeat = currentScore;
+              bestMoment = tempConfig;
+              if (validFormatFound) {
+                bestFormatIsValid = true;
+              }
+            }
+          } else {
+            if (currentScore < scoreToBeat) {
+              scoreToBeat = currentScore;
+              bestMoment = tempConfig;
+            }
+          }
+        }
+        extend(config, bestMoment || tempConfig);
+      }
+      function configFromObject(config) {
+        if (config._d) {
+          return;
+        }
+        var i = normalizeObjectUnits(config._i), dayOrDate = i.day === void 0 ? i.date : i.day;
+        config._a = map(
+          [i.year, i.month, dayOrDate, i.hour, i.minute, i.second, i.millisecond],
+          function(obj) {
+            return obj && parseInt(obj, 10);
+          }
+        );
+        configFromArray(config);
+      }
+      function createFromConfig(config) {
+        var res = new Moment(checkOverflow(prepareConfig(config)));
+        if (res._nextDay) {
+          res.add(1, "d");
+          res._nextDay = void 0;
+        }
+        return res;
+      }
+      function prepareConfig(config) {
+        var input = config._i, format2 = config._f;
+        config._locale = config._locale || getLocale(config._l);
+        if (input === null || format2 === void 0 && input === "") {
+          return createInvalid({ nullInput: true });
+        }
+        if (typeof input === "string") {
+          config._i = input = config._locale.preparse(input);
+        }
+        if (isMoment(input)) {
+          return new Moment(checkOverflow(input));
+        } else if (isDate(input)) {
+          config._d = input;
+        } else if (isArray(format2)) {
+          configFromStringAndArray(config);
+        } else if (format2) {
+          configFromStringAndFormat(config);
+        } else {
+          configFromInput(config);
+        }
+        if (!isValid(config)) {
+          config._d = null;
+        }
+        return config;
+      }
+      function configFromInput(config) {
+        var input = config._i;
+        if (isUndefined(input)) {
+          config._d = new Date(hooks2.now());
+        } else if (isDate(input)) {
+          config._d = new Date(input.valueOf());
+        } else if (typeof input === "string") {
+          configFromString(config);
+        } else if (isArray(input)) {
+          config._a = map(input.slice(0), function(obj) {
+            return parseInt(obj, 10);
+          });
+          configFromArray(config);
+        } else if (isObject(input)) {
+          configFromObject(config);
+        } else if (isNumber(input)) {
+          config._d = new Date(input);
+        } else {
+          hooks2.createFromInputFallback(config);
+        }
+      }
+      function createLocalOrUTC(input, format2, locale3, strict, isUTC) {
+        var c = {};
+        if (format2 === true || format2 === false) {
+          strict = format2;
+          format2 = void 0;
+        }
+        if (locale3 === true || locale3 === false) {
+          strict = locale3;
+          locale3 = void 0;
+        }
+        if (isObject(input) && isObjectEmpty(input) || isArray(input) && input.length === 0) {
+          input = void 0;
+        }
+        c._isAMomentObject = true;
+        c._useUTC = c._isUTC = isUTC;
+        c._l = locale3;
+        c._i = input;
+        c._f = format2;
+        c._strict = strict;
+        return createFromConfig(c);
+      }
+      function createLocal(input, format2, locale3, strict) {
+        return createLocalOrUTC(input, format2, locale3, strict, false);
+      }
+      var prototypeMin = deprecate(
+        "moment().min is deprecated, use moment.max instead. http://momentjs.com/guides/#/warnings/min-max/",
+        function() {
+          var other = createLocal.apply(null, arguments);
+          if (this.isValid() && other.isValid()) {
+            return other < this ? this : other;
+          } else {
+            return createInvalid();
+          }
+        }
+      ), prototypeMax = deprecate(
+        "moment().max is deprecated, use moment.min instead. http://momentjs.com/guides/#/warnings/min-max/",
+        function() {
+          var other = createLocal.apply(null, arguments);
+          if (this.isValid() && other.isValid()) {
+            return other > this ? this : other;
+          } else {
+            return createInvalid();
+          }
+        }
+      );
+      function pickBy(fn, moments) {
+        var res, i;
+        if (moments.length === 1 && isArray(moments[0])) {
+          moments = moments[0];
+        }
+        if (!moments.length) {
+          return createLocal();
+        }
+        res = moments[0];
+        for (i = 1; i < moments.length; ++i) {
+          if (!moments[i].isValid() || moments[i][fn](res)) {
+            res = moments[i];
+          }
+        }
+        return res;
+      }
+      function min() {
+        var args = [].slice.call(arguments, 0);
+        return pickBy("isBefore", args);
+      }
+      function max() {
+        var args = [].slice.call(arguments, 0);
+        return pickBy("isAfter", args);
+      }
+      var now = function() {
+        return Date.now ? Date.now() : +/* @__PURE__ */ new Date();
+      };
+      var ordering = [
+        "year",
+        "quarter",
+        "month",
+        "week",
+        "day",
+        "hour",
+        "minute",
+        "second",
+        "millisecond"
+      ];
+      function isDurationValid(m) {
+        var key, unitHasDecimal = false, i, orderLen = ordering.length;
+        for (key in m) {
+          if (hasOwnProp(m, key) && !(indexOf.call(ordering, key) !== -1 && (m[key] == null || !isNaN(m[key])))) {
+            return false;
+          }
+        }
+        for (i = 0; i < orderLen; ++i) {
+          if (m[ordering[i]]) {
+            if (unitHasDecimal) {
+              return false;
+            }
+            if (parseFloat(m[ordering[i]]) !== toInt(m[ordering[i]])) {
+              unitHasDecimal = true;
+            }
+          }
+        }
+        return true;
+      }
+      function isValid$1() {
+        return this._isValid;
+      }
+      function createInvalid$1() {
+        return createDuration(NaN);
+      }
+      function Duration(duration) {
+        var normalizedInput = normalizeObjectUnits(duration), years2 = normalizedInput.year || 0, quarters = normalizedInput.quarter || 0, months2 = normalizedInput.month || 0, weeks2 = normalizedInput.week || normalizedInput.isoWeek || 0, days2 = normalizedInput.day || 0, hours2 = normalizedInput.hour || 0, minutes2 = normalizedInput.minute || 0, seconds2 = normalizedInput.second || 0, milliseconds2 = normalizedInput.millisecond || 0;
+        this._isValid = isDurationValid(normalizedInput);
+        this._milliseconds = +milliseconds2 + seconds2 * 1e3 + // 1000
+        minutes2 * 6e4 + // 1000 * 60
+        hours2 * 1e3 * 60 * 60;
+        this._days = +days2 + weeks2 * 7;
+        this._months = +months2 + quarters * 3 + years2 * 12;
+        this._data = {};
+        this._locale = getLocale();
+        this._bubble();
+      }
+      function isDuration(obj) {
+        return obj instanceof Duration;
+      }
+      function absRound(number) {
+        if (number < 0) {
+          return Math.round(-1 * number) * -1;
+        } else {
+          return Math.round(number);
+        }
+      }
+      function compareArrays(array1, array2, dontConvert) {
+        var len = Math.min(array1.length, array2.length), lengthDiff = Math.abs(array1.length - array2.length), diffs = 0, i;
+        for (i = 0; i < len; i++) {
+          if (dontConvert && array1[i] !== array2[i] || !dontConvert && toInt(array1[i]) !== toInt(array2[i])) {
+            diffs++;
+          }
+        }
+        return diffs + lengthDiff;
+      }
+      function offset(token2, separator) {
+        addFormatToken(token2, 0, 0, function() {
+          var offset2 = this.utcOffset(), sign2 = "+";
+          if (offset2 < 0) {
+            offset2 = -offset2;
+            sign2 = "-";
+          }
+          return sign2 + zeroFill(~~(offset2 / 60), 2) + separator + zeroFill(~~offset2 % 60, 2);
+        });
+      }
+      offset("Z", ":");
+      offset("ZZ", "");
+      addRegexToken("Z", matchShortOffset);
+      addRegexToken("ZZ", matchShortOffset);
+      addParseToken(["Z", "ZZ"], function(input, array, config) {
+        config._useUTC = true;
+        config._tzm = offsetFromString(matchShortOffset, input);
+      });
+      var chunkOffset = /([\+\-]|\d\d)/gi;
+      function offsetFromString(matcher, string) {
+        var matches = (string || "").match(matcher), chunk, parts, minutes2;
+        if (matches === null) {
+          return null;
+        }
+        chunk = matches[matches.length - 1] || [];
+        parts = (chunk + "").match(chunkOffset) || ["-", 0, 0];
+        minutes2 = +(parts[1] * 60) + toInt(parts[2]);
+        return minutes2 === 0 ? 0 : parts[0] === "+" ? minutes2 : -minutes2;
+      }
+      function cloneWithOffset(input, model) {
+        var res, diff2;
+        if (model._isUTC) {
+          res = model.clone();
+          diff2 = (isMoment(input) || isDate(input) ? input.valueOf() : createLocal(input).valueOf()) - res.valueOf();
+          res._d.setTime(res._d.valueOf() + diff2);
+          hooks2.updateOffset(res, false);
+          return res;
+        } else {
+          return createLocal(input).local();
+        }
+      }
+      function getDateOffset(m) {
+        return -Math.round(m._d.getTimezoneOffset());
+      }
+      hooks2.updateOffset = function() {
+      };
+      function getSetOffset(input, keepLocalTime, keepMinutes) {
+        var offset2 = this._offset || 0, localAdjust;
+        if (!this.isValid()) {
+          return input != null ? this : NaN;
+        }
+        if (input != null) {
+          if (typeof input === "string") {
+            input = offsetFromString(matchShortOffset, input);
+            if (input === null) {
+              return this;
+            }
+          } else if (Math.abs(input) < 16 && !keepMinutes) {
+            input = input * 60;
+          }
+          if (!this._isUTC && keepLocalTime) {
+            localAdjust = getDateOffset(this);
+          }
+          this._offset = input;
+          this._isUTC = true;
+          if (localAdjust != null) {
+            this.add(localAdjust, "m");
+          }
+          if (offset2 !== input) {
+            if (!keepLocalTime || this._changeInProgress) {
+              addSubtract(
+                this,
+                createDuration(input - offset2, "m"),
+                1,
+                false
+              );
+            } else if (!this._changeInProgress) {
+              this._changeInProgress = true;
+              hooks2.updateOffset(this, true);
+              this._changeInProgress = null;
+            }
+          }
+          return this;
+        } else {
+          return this._isUTC ? offset2 : getDateOffset(this);
+        }
+      }
+      function getSetZone(input, keepLocalTime) {
+        if (input != null) {
+          if (typeof input !== "string") {
+            input = -input;
+          }
+          this.utcOffset(input, keepLocalTime);
+          return this;
+        } else {
+          return -this.utcOffset();
+        }
+      }
+      function setOffsetToUTC(keepLocalTime) {
+        return this.utcOffset(0, keepLocalTime);
+      }
+      function setOffsetToLocal(keepLocalTime) {
+        if (this._isUTC) {
+          this.utcOffset(0, keepLocalTime);
+          this._isUTC = false;
+          if (keepLocalTime) {
+            this.subtract(getDateOffset(this), "m");
+          }
+        }
+        return this;
+      }
+      function setOffsetToParsedOffset() {
+        if (this._tzm != null) {
+          this.utcOffset(this._tzm, false, true);
+        } else if (typeof this._i === "string") {
+          var tZone = offsetFromString(matchOffset, this._i);
+          if (tZone != null) {
+            this.utcOffset(tZone);
+          } else {
+            this.utcOffset(0, true);
+          }
+        }
+        return this;
+      }
+      function hasAlignedHourOffset(input) {
+        if (!this.isValid()) {
+          return false;
+        }
+        input = input ? createLocal(input).utcOffset() : 0;
+        return (this.utcOffset() - input) % 60 === 0;
+      }
+      function isDaylightSavingTime() {
+        return this.utcOffset() > this.clone().month(0).utcOffset() || this.utcOffset() > this.clone().month(5).utcOffset();
+      }
+      function isDaylightSavingTimeShifted() {
+        if (!isUndefined(this._isDSTShifted)) {
+          return this._isDSTShifted;
+        }
+        var c = {}, other;
+        copyConfig(c, this);
+        c = prepareConfig(c);
+        if (c._a) {
+          other = c._isUTC ? createUTC(c._a) : createLocal(c._a);
+          this._isDSTShifted = this.isValid() && compareArrays(c._a, other.toArray()) > 0;
+        } else {
+          this._isDSTShifted = false;
+        }
+        return this._isDSTShifted;
+      }
+      function isLocal() {
+        return this.isValid() ? !this._isUTC : false;
+      }
+      function isUtcOffset() {
+        return this.isValid() ? this._isUTC : false;
+      }
+      function isUtc() {
+        return this.isValid() ? this._isUTC && this._offset === 0 : false;
+      }
+      var aspNetRegex = /^(-|\+)?(?:(\d*)[. ])?(\d+):(\d+)(?::(\d+)(\.\d*)?)?$/, isoRegex = /^(-|\+)?P(?:([-+]?[0-9,.]*)Y)?(?:([-+]?[0-9,.]*)M)?(?:([-+]?[0-9,.]*)W)?(?:([-+]?[0-9,.]*)D)?(?:T(?:([-+]?[0-9,.]*)H)?(?:([-+]?[0-9,.]*)M)?(?:([-+]?[0-9,.]*)S)?)?$/;
+      function createDuration(input, key) {
+        var duration = input, match = null, sign2, ret, diffRes;
+        if (isDuration(input)) {
+          duration = {
+            ms: input._milliseconds,
+            d: input._days,
+            M: input._months
+          };
+        } else if (isNumber(input) || !isNaN(+input)) {
+          duration = {};
+          if (key) {
+            duration[key] = +input;
+          } else {
+            duration.milliseconds = +input;
+          }
+        } else if (match = aspNetRegex.exec(input)) {
+          sign2 = match[1] === "-" ? -1 : 1;
+          duration = {
+            y: 0,
+            d: toInt(match[DATE]) * sign2,
+            h: toInt(match[HOUR]) * sign2,
+            m: toInt(match[MINUTE]) * sign2,
+            s: toInt(match[SECOND]) * sign2,
+            ms: toInt(absRound(match[MILLISECOND] * 1e3)) * sign2
+            // the millisecond decimal point is included in the match
+          };
+        } else if (match = isoRegex.exec(input)) {
+          sign2 = match[1] === "-" ? -1 : 1;
+          duration = {
+            y: parseIso(match[2], sign2),
+            M: parseIso(match[3], sign2),
+            w: parseIso(match[4], sign2),
+            d: parseIso(match[5], sign2),
+            h: parseIso(match[6], sign2),
+            m: parseIso(match[7], sign2),
+            s: parseIso(match[8], sign2)
+          };
+        } else if (duration == null) {
+          duration = {};
+        } else if (typeof duration === "object" && ("from" in duration || "to" in duration)) {
+          diffRes = momentsDifference(
+            createLocal(duration.from),
+            createLocal(duration.to)
+          );
+          duration = {};
+          duration.ms = diffRes.milliseconds;
+          duration.M = diffRes.months;
+        }
+        ret = new Duration(duration);
+        if (isDuration(input) && hasOwnProp(input, "_locale")) {
+          ret._locale = input._locale;
+        }
+        if (isDuration(input) && hasOwnProp(input, "_isValid")) {
+          ret._isValid = input._isValid;
+        }
+        return ret;
+      }
+      createDuration.fn = Duration.prototype;
+      createDuration.invalid = createInvalid$1;
+      function parseIso(inp, sign2) {
+        var res = inp && parseFloat(inp.replace(",", "."));
+        return (isNaN(res) ? 0 : res) * sign2;
+      }
+      function positiveMomentsDifference(base, other) {
+        var res = {};
+        res.months = other.month() - base.month() + (other.year() - base.year()) * 12;
+        if (base.clone().add(res.months, "M").isAfter(other)) {
+          --res.months;
+        }
+        res.milliseconds = +other - +base.clone().add(res.months, "M");
+        return res;
+      }
+      function momentsDifference(base, other) {
+        var res;
+        if (!(base.isValid() && other.isValid())) {
+          return { milliseconds: 0, months: 0 };
+        }
+        other = cloneWithOffset(other, base);
+        if (base.isBefore(other)) {
+          res = positiveMomentsDifference(base, other);
+        } else {
+          res = positiveMomentsDifference(other, base);
+          res.milliseconds = -res.milliseconds;
+          res.months = -res.months;
+        }
+        return res;
+      }
+      function createAdder(direction, name) {
+        return function(val, period) {
+          var dur, tmp;
+          if (period !== null && !isNaN(+period)) {
+            deprecateSimple(
+              name,
+              "moment()." + name + "(period, number) is deprecated. Please use moment()." + name + "(number, period). See http://momentjs.com/guides/#/warnings/add-inverted-param/ for more info."
+            );
+            tmp = val;
+            val = period;
+            period = tmp;
+          }
+          dur = createDuration(val, period);
+          addSubtract(this, dur, direction);
+          return this;
+        };
+      }
+      function addSubtract(mom, duration, isAdding, updateOffset) {
+        var milliseconds2 = duration._milliseconds, days2 = absRound(duration._days), months2 = absRound(duration._months);
+        if (!mom.isValid()) {
+          return;
+        }
+        updateOffset = updateOffset == null ? true : updateOffset;
+        if (months2) {
+          setMonth(mom, get(mom, "Month") + months2 * isAdding);
+        }
+        if (days2) {
+          set$1(mom, "Date", get(mom, "Date") + days2 * isAdding);
+        }
+        if (milliseconds2) {
+          mom._d.setTime(mom._d.valueOf() + milliseconds2 * isAdding);
+        }
+        if (updateOffset) {
+          hooks2.updateOffset(mom, days2 || months2);
+        }
+      }
+      var add = createAdder(1, "add"), subtract = createAdder(-1, "subtract");
+      function isString(input) {
+        return typeof input === "string" || input instanceof String;
+      }
+      function isMomentInput(input) {
+        return isMoment(input) || isDate(input) || isString(input) || isNumber(input) || isNumberOrStringArray(input) || isMomentInputObject(input) || input === null || input === void 0;
+      }
+      function isMomentInputObject(input) {
+        var objectTest = isObject(input) && !isObjectEmpty(input), propertyTest = false, properties = [
+          "years",
+          "year",
+          "y",
+          "months",
+          "month",
+          "M",
+          "days",
+          "day",
+          "d",
+          "dates",
+          "date",
+          "D",
+          "hours",
+          "hour",
+          "h",
+          "minutes",
+          "minute",
+          "m",
+          "seconds",
+          "second",
+          "s",
+          "milliseconds",
+          "millisecond",
+          "ms"
+        ], i, property, propertyLen = properties.length;
+        for (i = 0; i < propertyLen; i += 1) {
+          property = properties[i];
+          propertyTest = propertyTest || hasOwnProp(input, property);
+        }
+        return objectTest && propertyTest;
+      }
+      function isNumberOrStringArray(input) {
+        var arrayTest = isArray(input), dataTypeTest = false;
+        if (arrayTest) {
+          dataTypeTest = input.filter(function(item) {
+            return !isNumber(item) && isString(input);
+          }).length === 0;
+        }
+        return arrayTest && dataTypeTest;
+      }
+      function isCalendarSpec(input) {
+        var objectTest = isObject(input) && !isObjectEmpty(input), propertyTest = false, properties = [
+          "sameDay",
+          "nextDay",
+          "lastDay",
+          "nextWeek",
+          "lastWeek",
+          "sameElse"
+        ], i, property;
+        for (i = 0; i < properties.length; i += 1) {
+          property = properties[i];
+          propertyTest = propertyTest || hasOwnProp(input, property);
+        }
+        return objectTest && propertyTest;
+      }
+      function getCalendarFormat(myMoment, now2) {
+        var diff2 = myMoment.diff(now2, "days", true);
+        return diff2 < -6 ? "sameElse" : diff2 < -1 ? "lastWeek" : diff2 < 0 ? "lastDay" : diff2 < 1 ? "sameDay" : diff2 < 2 ? "nextDay" : diff2 < 7 ? "nextWeek" : "sameElse";
+      }
+      function calendar$1(time, formats) {
+        if (arguments.length === 1) {
+          if (!arguments[0]) {
+            time = void 0;
+            formats = void 0;
+          } else if (isMomentInput(arguments[0])) {
+            time = arguments[0];
+            formats = void 0;
+          } else if (isCalendarSpec(arguments[0])) {
+            formats = arguments[0];
+            time = void 0;
+          }
+        }
+        var now2 = time || createLocal(), sod = cloneWithOffset(now2, this).startOf("day"), format2 = hooks2.calendarFormat(this, sod) || "sameElse", output = formats && (isFunction(formats[format2]) ? formats[format2].call(this, now2) : formats[format2]);
+        return this.format(
+          output || this.localeData().calendar(format2, this, createLocal(now2))
+        );
+      }
+      function clone() {
+        return new Moment(this);
+      }
+      function isAfter(input, units) {
+        var localInput = isMoment(input) ? input : createLocal(input);
+        if (!(this.isValid() && localInput.isValid())) {
+          return false;
+        }
+        units = normalizeUnits(units) || "millisecond";
+        if (units === "millisecond") {
+          return this.valueOf() > localInput.valueOf();
+        } else {
+          return localInput.valueOf() < this.clone().startOf(units).valueOf();
+        }
+      }
+      function isBefore(input, units) {
+        var localInput = isMoment(input) ? input : createLocal(input);
+        if (!(this.isValid() && localInput.isValid())) {
+          return false;
+        }
+        units = normalizeUnits(units) || "millisecond";
+        if (units === "millisecond") {
+          return this.valueOf() < localInput.valueOf();
+        } else {
+          return this.clone().endOf(units).valueOf() < localInput.valueOf();
+        }
+      }
+      function isBetween(from2, to2, units, inclusivity) {
+        var localFrom = isMoment(from2) ? from2 : createLocal(from2), localTo = isMoment(to2) ? to2 : createLocal(to2);
+        if (!(this.isValid() && localFrom.isValid() && localTo.isValid())) {
+          return false;
+        }
+        inclusivity = inclusivity || "()";
+        return (inclusivity[0] === "(" ? this.isAfter(localFrom, units) : !this.isBefore(localFrom, units)) && (inclusivity[1] === ")" ? this.isBefore(localTo, units) : !this.isAfter(localTo, units));
+      }
+      function isSame(input, units) {
+        var localInput = isMoment(input) ? input : createLocal(input), inputMs;
+        if (!(this.isValid() && localInput.isValid())) {
+          return false;
+        }
+        units = normalizeUnits(units) || "millisecond";
+        if (units === "millisecond") {
+          return this.valueOf() === localInput.valueOf();
+        } else {
+          inputMs = localInput.valueOf();
+          return this.clone().startOf(units).valueOf() <= inputMs && inputMs <= this.clone().endOf(units).valueOf();
+        }
+      }
+      function isSameOrAfter(input, units) {
+        return this.isSame(input, units) || this.isAfter(input, units);
+      }
+      function isSameOrBefore(input, units) {
+        return this.isSame(input, units) || this.isBefore(input, units);
+      }
+      function diff(input, units, asFloat) {
+        var that, zoneDelta, output;
+        if (!this.isValid()) {
+          return NaN;
+        }
+        that = cloneWithOffset(input, this);
+        if (!that.isValid()) {
+          return NaN;
+        }
+        zoneDelta = (that.utcOffset() - this.utcOffset()) * 6e4;
+        units = normalizeUnits(units);
+        switch (units) {
+          case "year":
+            output = monthDiff(this, that) / 12;
+            break;
+          case "month":
+            output = monthDiff(this, that);
+            break;
+          case "quarter":
+            output = monthDiff(this, that) / 3;
+            break;
+          case "second":
+            output = (this - that) / 1e3;
+            break;
+          case "minute":
+            output = (this - that) / 6e4;
+            break;
+          case "hour":
+            output = (this - that) / 36e5;
+            break;
+          case "day":
+            output = (this - that - zoneDelta) / 864e5;
+            break;
+          case "week":
+            output = (this - that - zoneDelta) / 6048e5;
+            break;
+          default:
+            output = this - that;
+        }
+        return asFloat ? output : absFloor(output);
+      }
+      function monthDiff(a, b) {
+        if (a.date() < b.date()) {
+          return -monthDiff(b, a);
+        }
+        var wholeMonthDiff = (b.year() - a.year()) * 12 + (b.month() - a.month()), anchor = a.clone().add(wholeMonthDiff, "months"), anchor2, adjust;
+        if (b - anchor < 0) {
+          anchor2 = a.clone().add(wholeMonthDiff - 1, "months");
+          adjust = (b - anchor) / (anchor - anchor2);
+        } else {
+          anchor2 = a.clone().add(wholeMonthDiff + 1, "months");
+          adjust = (b - anchor) / (anchor2 - anchor);
+        }
+        return -(wholeMonthDiff + adjust) || 0;
+      }
+      hooks2.defaultFormat = "YYYY-MM-DDTHH:mm:ssZ";
+      hooks2.defaultFormatUtc = "YYYY-MM-DDTHH:mm:ss[Z]";
+      function toString() {
+        return this.clone().locale("en").format("ddd MMM DD YYYY HH:mm:ss [GMT]ZZ");
+      }
+      function toISOString(keepOffset) {
+        if (!this.isValid()) {
+          return null;
+        }
+        var utc = keepOffset !== true, m = utc ? this.clone().utc() : this;
+        if (m.year() < 0 || m.year() > 9999) {
+          return formatMoment(
+            m,
+            utc ? "YYYYYY-MM-DD[T]HH:mm:ss.SSS[Z]" : "YYYYYY-MM-DD[T]HH:mm:ss.SSSZ"
+          );
+        }
+        if (isFunction(Date.prototype.toISOString)) {
+          if (utc) {
+            return this.toDate().toISOString();
+          } else {
+            return new Date(this.valueOf() + this.utcOffset() * 60 * 1e3).toISOString().replace("Z", formatMoment(m, "Z"));
+          }
+        }
+        return formatMoment(
+          m,
+          utc ? "YYYY-MM-DD[T]HH:mm:ss.SSS[Z]" : "YYYY-MM-DD[T]HH:mm:ss.SSSZ"
+        );
+      }
+      function inspect() {
+        if (!this.isValid()) {
+          return "moment.invalid(/* " + this._i + " */)";
+        }
+        var func = "moment", zone = "", prefix, year, datetime, suffix;
+        if (!this.isLocal()) {
+          func = this.utcOffset() === 0 ? "moment.utc" : "moment.parseZone";
+          zone = "Z";
+        }
+        prefix = "[" + func + '("]';
+        year = 0 <= this.year() && this.year() <= 9999 ? "YYYY" : "YYYYYY";
+        datetime = "-MM-DD[T]HH:mm:ss.SSS";
+        suffix = zone + '[")]';
+        return this.format(prefix + year + datetime + suffix);
+      }
+      function format(inputString) {
+        if (!inputString) {
+          inputString = this.isUtc() ? hooks2.defaultFormatUtc : hooks2.defaultFormat;
+        }
+        var output = formatMoment(this, inputString);
+        return this.localeData().postformat(output);
+      }
+      function from(time, withoutSuffix) {
+        if (this.isValid() && (isMoment(time) && time.isValid() || createLocal(time).isValid())) {
+          return createDuration({ to: this, from: time }).locale(this.locale()).humanize(!withoutSuffix);
+        } else {
+          return this.localeData().invalidDate();
+        }
+      }
+      function fromNow(withoutSuffix) {
+        return this.from(createLocal(), withoutSuffix);
+      }
+      function to(time, withoutSuffix) {
+        if (this.isValid() && (isMoment(time) && time.isValid() || createLocal(time).isValid())) {
+          return createDuration({ from: this, to: time }).locale(this.locale()).humanize(!withoutSuffix);
+        } else {
+          return this.localeData().invalidDate();
+        }
+      }
+      function toNow(withoutSuffix) {
+        return this.to(createLocal(), withoutSuffix);
+      }
+      function locale2(key) {
+        var newLocaleData;
+        if (key === void 0) {
+          return this._locale._abbr;
+        } else {
+          newLocaleData = getLocale(key);
+          if (newLocaleData != null) {
+            this._locale = newLocaleData;
+          }
+          return this;
+        }
+      }
+      var lang = deprecate(
+        "moment().lang() is deprecated. Instead, use moment().localeData() to get the language configuration. Use moment().locale() to change languages.",
+        function(key) {
+          if (key === void 0) {
+            return this.localeData();
+          } else {
+            return this.locale(key);
+          }
+        }
+      );
+      function localeData() {
+        return this._locale;
+      }
+      var MS_PER_SECOND = 1e3, MS_PER_MINUTE = 60 * MS_PER_SECOND, MS_PER_HOUR = 60 * MS_PER_MINUTE, MS_PER_400_YEARS = (365 * 400 + 97) * 24 * MS_PER_HOUR;
+      function mod$1(dividend, divisor) {
+        return (dividend % divisor + divisor) % divisor;
+      }
+      function localStartOfDate(y, m, d) {
+        if (y < 100 && y >= 0) {
+          return new Date(y + 400, m, d) - MS_PER_400_YEARS;
+        } else {
+          return new Date(y, m, d).valueOf();
+        }
+      }
+      function utcStartOfDate(y, m, d) {
+        if (y < 100 && y >= 0) {
+          return Date.UTC(y + 400, m, d) - MS_PER_400_YEARS;
+        } else {
+          return Date.UTC(y, m, d);
+        }
+      }
+      function startOf(units) {
+        var time, startOfDate;
+        units = normalizeUnits(units);
+        if (units === void 0 || units === "millisecond" || !this.isValid()) {
+          return this;
+        }
+        startOfDate = this._isUTC ? utcStartOfDate : localStartOfDate;
+        switch (units) {
+          case "year":
+            time = startOfDate(this.year(), 0, 1);
+            break;
+          case "quarter":
+            time = startOfDate(
+              this.year(),
+              this.month() - this.month() % 3,
+              1
+            );
+            break;
+          case "month":
+            time = startOfDate(this.year(), this.month(), 1);
+            break;
+          case "week":
+            time = startOfDate(
+              this.year(),
+              this.month(),
+              this.date() - this.weekday()
+            );
+            break;
+          case "isoWeek":
+            time = startOfDate(
+              this.year(),
+              this.month(),
+              this.date() - (this.isoWeekday() - 1)
+            );
+            break;
+          case "day":
+          case "date":
+            time = startOfDate(this.year(), this.month(), this.date());
+            break;
+          case "hour":
+            time = this._d.valueOf();
+            time -= mod$1(
+              time + (this._isUTC ? 0 : this.utcOffset() * MS_PER_MINUTE),
+              MS_PER_HOUR
+            );
+            break;
+          case "minute":
+            time = this._d.valueOf();
+            time -= mod$1(time, MS_PER_MINUTE);
+            break;
+          case "second":
+            time = this._d.valueOf();
+            time -= mod$1(time, MS_PER_SECOND);
+            break;
+        }
+        this._d.setTime(time);
+        hooks2.updateOffset(this, true);
+        return this;
+      }
+      function endOf(units) {
+        var time, startOfDate;
+        units = normalizeUnits(units);
+        if (units === void 0 || units === "millisecond" || !this.isValid()) {
+          return this;
+        }
+        startOfDate = this._isUTC ? utcStartOfDate : localStartOfDate;
+        switch (units) {
+          case "year":
+            time = startOfDate(this.year() + 1, 0, 1) - 1;
+            break;
+          case "quarter":
+            time = startOfDate(
+              this.year(),
+              this.month() - this.month() % 3 + 3,
+              1
+            ) - 1;
+            break;
+          case "month":
+            time = startOfDate(this.year(), this.month() + 1, 1) - 1;
+            break;
+          case "week":
+            time = startOfDate(
+              this.year(),
+              this.month(),
+              this.date() - this.weekday() + 7
+            ) - 1;
+            break;
+          case "isoWeek":
+            time = startOfDate(
+              this.year(),
+              this.month(),
+              this.date() - (this.isoWeekday() - 1) + 7
+            ) - 1;
+            break;
+          case "day":
+          case "date":
+            time = startOfDate(this.year(), this.month(), this.date() + 1) - 1;
+            break;
+          case "hour":
+            time = this._d.valueOf();
+            time += MS_PER_HOUR - mod$1(
+              time + (this._isUTC ? 0 : this.utcOffset() * MS_PER_MINUTE),
+              MS_PER_HOUR
+            ) - 1;
+            break;
+          case "minute":
+            time = this._d.valueOf();
+            time += MS_PER_MINUTE - mod$1(time, MS_PER_MINUTE) - 1;
+            break;
+          case "second":
+            time = this._d.valueOf();
+            time += MS_PER_SECOND - mod$1(time, MS_PER_SECOND) - 1;
+            break;
+        }
+        this._d.setTime(time);
+        hooks2.updateOffset(this, true);
+        return this;
+      }
+      function valueOf() {
+        return this._d.valueOf() - (this._offset || 0) * 6e4;
+      }
+      function unix() {
+        return Math.floor(this.valueOf() / 1e3);
+      }
+      function toDate() {
+        return new Date(this.valueOf());
+      }
+      function toArray() {
+        var m = this;
+        return [
+          m.year(),
+          m.month(),
+          m.date(),
+          m.hour(),
+          m.minute(),
+          m.second(),
+          m.millisecond()
+        ];
+      }
+      function toObject() {
+        var m = this;
+        return {
+          years: m.year(),
+          months: m.month(),
+          date: m.date(),
+          hours: m.hours(),
+          minutes: m.minutes(),
+          seconds: m.seconds(),
+          milliseconds: m.milliseconds()
+        };
+      }
+      function toJSON() {
+        return this.isValid() ? this.toISOString() : null;
+      }
+      function isValid$2() {
+        return isValid(this);
+      }
+      function parsingFlags() {
+        return extend({}, getParsingFlags(this));
+      }
+      function invalidAt() {
+        return getParsingFlags(this).overflow;
+      }
+      function creationData() {
+        return {
+          input: this._i,
+          format: this._f,
+          locale: this._locale,
+          isUTC: this._isUTC,
+          strict: this._strict
+        };
+      }
+      addFormatToken("N", 0, 0, "eraAbbr");
+      addFormatToken("NN", 0, 0, "eraAbbr");
+      addFormatToken("NNN", 0, 0, "eraAbbr");
+      addFormatToken("NNNN", 0, 0, "eraName");
+      addFormatToken("NNNNN", 0, 0, "eraNarrow");
+      addFormatToken("y", ["y", 1], "yo", "eraYear");
+      addFormatToken("y", ["yy", 2], 0, "eraYear");
+      addFormatToken("y", ["yyy", 3], 0, "eraYear");
+      addFormatToken("y", ["yyyy", 4], 0, "eraYear");
+      addRegexToken("N", matchEraAbbr);
+      addRegexToken("NN", matchEraAbbr);
+      addRegexToken("NNN", matchEraAbbr);
+      addRegexToken("NNNN", matchEraName);
+      addRegexToken("NNNNN", matchEraNarrow);
+      addParseToken(
+        ["N", "NN", "NNN", "NNNN", "NNNNN"],
+        function(input, array, config, token2) {
+          var era = config._locale.erasParse(input, token2, config._strict);
+          if (era) {
+            getParsingFlags(config).era = era;
+          } else {
+            getParsingFlags(config).invalidEra = input;
+          }
+        }
+      );
+      addRegexToken("y", matchUnsigned);
+      addRegexToken("yy", matchUnsigned);
+      addRegexToken("yyy", matchUnsigned);
+      addRegexToken("yyyy", matchUnsigned);
+      addRegexToken("yo", matchEraYearOrdinal);
+      addParseToken(["y", "yy", "yyy", "yyyy"], YEAR);
+      addParseToken(["yo"], function(input, array, config, token2) {
+        var match;
+        if (config._locale._eraYearOrdinalRegex) {
+          match = input.match(config._locale._eraYearOrdinalRegex);
+        }
+        if (config._locale.eraYearOrdinalParse) {
+          array[YEAR] = config._locale.eraYearOrdinalParse(input, match);
+        } else {
+          array[YEAR] = parseInt(input, 10);
+        }
+      });
+      function localeEras(m, format2) {
+        var i, l, date, eras = this._eras || getLocale("en")._eras;
+        for (i = 0, l = eras.length; i < l; ++i) {
+          switch (typeof eras[i].since) {
+            case "string":
+              date = hooks2(eras[i].since).startOf("day");
+              eras[i].since = date.valueOf();
+              break;
+          }
+          switch (typeof eras[i].until) {
+            case "undefined":
+              eras[i].until = Infinity;
+              break;
+            case "string":
+              date = hooks2(eras[i].until).startOf("day").valueOf();
+              eras[i].until = date.valueOf();
+              break;
+          }
+        }
+        return eras;
+      }
+      function localeErasParse(eraName, format2, strict) {
+        var i, l, eras = this.eras(), name, abbr, narrow;
+        eraName = eraName.toUpperCase();
+        for (i = 0, l = eras.length; i < l; ++i) {
+          name = eras[i].name.toUpperCase();
+          abbr = eras[i].abbr.toUpperCase();
+          narrow = eras[i].narrow.toUpperCase();
+          if (strict) {
+            switch (format2) {
+              case "N":
+              case "NN":
+              case "NNN":
+                if (abbr === eraName) {
+                  return eras[i];
+                }
+                break;
+              case "NNNN":
+                if (name === eraName) {
+                  return eras[i];
+                }
+                break;
+              case "NNNNN":
+                if (narrow === eraName) {
+                  return eras[i];
+                }
+                break;
+            }
+          } else if ([name, abbr, narrow].indexOf(eraName) >= 0) {
+            return eras[i];
+          }
+        }
+      }
+      function localeErasConvertYear(era, year) {
+        var dir = era.since <= era.until ? 1 : -1;
+        if (year === void 0) {
+          return hooks2(era.since).year();
+        } else {
+          return hooks2(era.since).year() + (year - era.offset) * dir;
+        }
+      }
+      function getEraName() {
+        var i, l, val, eras = this.localeData().eras();
+        for (i = 0, l = eras.length; i < l; ++i) {
+          val = this.clone().startOf("day").valueOf();
+          if (eras[i].since <= val && val <= eras[i].until) {
+            return eras[i].name;
+          }
+          if (eras[i].until <= val && val <= eras[i].since) {
+            return eras[i].name;
+          }
+        }
+        return "";
+      }
+      function getEraNarrow() {
+        var i, l, val, eras = this.localeData().eras();
+        for (i = 0, l = eras.length; i < l; ++i) {
+          val = this.clone().startOf("day").valueOf();
+          if (eras[i].since <= val && val <= eras[i].until) {
+            return eras[i].narrow;
+          }
+          if (eras[i].until <= val && val <= eras[i].since) {
+            return eras[i].narrow;
+          }
+        }
+        return "";
+      }
+      function getEraAbbr() {
+        var i, l, val, eras = this.localeData().eras();
+        for (i = 0, l = eras.length; i < l; ++i) {
+          val = this.clone().startOf("day").valueOf();
+          if (eras[i].since <= val && val <= eras[i].until) {
+            return eras[i].abbr;
+          }
+          if (eras[i].until <= val && val <= eras[i].since) {
+            return eras[i].abbr;
+          }
+        }
+        return "";
+      }
+      function getEraYear() {
+        var i, l, dir, val, eras = this.localeData().eras();
+        for (i = 0, l = eras.length; i < l; ++i) {
+          dir = eras[i].since <= eras[i].until ? 1 : -1;
+          val = this.clone().startOf("day").valueOf();
+          if (eras[i].since <= val && val <= eras[i].until || eras[i].until <= val && val <= eras[i].since) {
+            return (this.year() - hooks2(eras[i].since).year()) * dir + eras[i].offset;
+          }
+        }
+        return this.year();
+      }
+      function erasNameRegex(isStrict) {
+        if (!hasOwnProp(this, "_erasNameRegex")) {
+          computeErasParse.call(this);
+        }
+        return isStrict ? this._erasNameRegex : this._erasRegex;
+      }
+      function erasAbbrRegex(isStrict) {
+        if (!hasOwnProp(this, "_erasAbbrRegex")) {
+          computeErasParse.call(this);
+        }
+        return isStrict ? this._erasAbbrRegex : this._erasRegex;
+      }
+      function erasNarrowRegex(isStrict) {
+        if (!hasOwnProp(this, "_erasNarrowRegex")) {
+          computeErasParse.call(this);
+        }
+        return isStrict ? this._erasNarrowRegex : this._erasRegex;
+      }
+      function matchEraAbbr(isStrict, locale3) {
+        return locale3.erasAbbrRegex(isStrict);
+      }
+      function matchEraName(isStrict, locale3) {
+        return locale3.erasNameRegex(isStrict);
+      }
+      function matchEraNarrow(isStrict, locale3) {
+        return locale3.erasNarrowRegex(isStrict);
+      }
+      function matchEraYearOrdinal(isStrict, locale3) {
+        return locale3._eraYearOrdinalRegex || matchUnsigned;
+      }
+      function computeErasParse() {
+        var abbrPieces = [], namePieces = [], narrowPieces = [], mixedPieces = [], i, l, erasName, erasAbbr, erasNarrow, eras = this.eras();
+        for (i = 0, l = eras.length; i < l; ++i) {
+          erasName = regexEscape(eras[i].name);
+          erasAbbr = regexEscape(eras[i].abbr);
+          erasNarrow = regexEscape(eras[i].narrow);
+          namePieces.push(erasName);
+          abbrPieces.push(erasAbbr);
+          narrowPieces.push(erasNarrow);
+          mixedPieces.push(erasName);
+          mixedPieces.push(erasAbbr);
+          mixedPieces.push(erasNarrow);
+        }
+        this._erasRegex = new RegExp("^(" + mixedPieces.join("|") + ")", "i");
+        this._erasNameRegex = new RegExp("^(" + namePieces.join("|") + ")", "i");
+        this._erasAbbrRegex = new RegExp("^(" + abbrPieces.join("|") + ")", "i");
+        this._erasNarrowRegex = new RegExp(
+          "^(" + narrowPieces.join("|") + ")",
+          "i"
+        );
+      }
+      addFormatToken(0, ["gg", 2], 0, function() {
+        return this.weekYear() % 100;
+      });
+      addFormatToken(0, ["GG", 2], 0, function() {
+        return this.isoWeekYear() % 100;
+      });
+      function addWeekYearFormatToken(token2, getter) {
+        addFormatToken(0, [token2, token2.length], 0, getter);
+      }
+      addWeekYearFormatToken("gggg", "weekYear");
+      addWeekYearFormatToken("ggggg", "weekYear");
+      addWeekYearFormatToken("GGGG", "isoWeekYear");
+      addWeekYearFormatToken("GGGGG", "isoWeekYear");
+      addRegexToken("G", matchSigned);
+      addRegexToken("g", matchSigned);
+      addRegexToken("GG", match1to2, match2);
+      addRegexToken("gg", match1to2, match2);
+      addRegexToken("GGGG", match1to4, match4);
+      addRegexToken("gggg", match1to4, match4);
+      addRegexToken("GGGGG", match1to6, match6);
+      addRegexToken("ggggg", match1to6, match6);
+      addWeekParseToken(
+        ["gggg", "ggggg", "GGGG", "GGGGG"],
+        function(input, week, config, token2) {
+          week[token2.substr(0, 2)] = toInt(input);
+        }
+      );
+      addWeekParseToken(["gg", "GG"], function(input, week, config, token2) {
+        week[token2] = hooks2.parseTwoDigitYear(input);
+      });
+      function getSetWeekYear(input) {
+        return getSetWeekYearHelper.call(
+          this,
+          input,
+          this.week(),
+          this.weekday() + this.localeData()._week.dow,
+          this.localeData()._week.dow,
+          this.localeData()._week.doy
+        );
+      }
+      function getSetISOWeekYear(input) {
+        return getSetWeekYearHelper.call(
+          this,
+          input,
+          this.isoWeek(),
+          this.isoWeekday(),
+          1,
+          4
+        );
+      }
+      function getISOWeeksInYear() {
+        return weeksInYear(this.year(), 1, 4);
+      }
+      function getISOWeeksInISOWeekYear() {
+        return weeksInYear(this.isoWeekYear(), 1, 4);
+      }
+      function getWeeksInYear() {
+        var weekInfo = this.localeData()._week;
+        return weeksInYear(this.year(), weekInfo.dow, weekInfo.doy);
+      }
+      function getWeeksInWeekYear() {
+        var weekInfo = this.localeData()._week;
+        return weeksInYear(this.weekYear(), weekInfo.dow, weekInfo.doy);
+      }
+      function getSetWeekYearHelper(input, week, weekday, dow, doy) {
+        var weeksTarget;
+        if (input == null) {
+          return weekOfYear(this, dow, doy).year;
+        } else {
+          weeksTarget = weeksInYear(input, dow, doy);
+          if (week > weeksTarget) {
+            week = weeksTarget;
+          }
+          return setWeekAll.call(this, input, week, weekday, dow, doy);
+        }
+      }
+      function setWeekAll(weekYear, week, weekday, dow, doy) {
+        var dayOfYearData = dayOfYearFromWeeks(weekYear, week, weekday, dow, doy), date = createUTCDate(dayOfYearData.year, 0, dayOfYearData.dayOfYear);
+        this.year(date.getUTCFullYear());
+        this.month(date.getUTCMonth());
+        this.date(date.getUTCDate());
+        return this;
+      }
+      addFormatToken("Q", 0, "Qo", "quarter");
+      addRegexToken("Q", match1);
+      addParseToken("Q", function(input, array) {
+        array[MONTH] = (toInt(input) - 1) * 3;
+      });
+      function getSetQuarter(input) {
+        return input == null ? Math.ceil((this.month() + 1) / 3) : this.month((input - 1) * 3 + this.month() % 3);
+      }
+      addFormatToken("D", ["DD", 2], "Do", "date");
+      addRegexToken("D", match1to2, match1to2NoLeadingZero);
+      addRegexToken("DD", match1to2, match2);
+      addRegexToken("Do", function(isStrict, locale3) {
+        return isStrict ? locale3._dayOfMonthOrdinalParse || locale3._ordinalParse : locale3._dayOfMonthOrdinalParseLenient;
+      });
+      addParseToken(["D", "DD"], DATE);
+      addParseToken("Do", function(input, array) {
+        array[DATE] = toInt(input.match(match1to2)[0]);
+      });
+      var getSetDayOfMonth = makeGetSet("Date", true);
+      addFormatToken("DDD", ["DDDD", 3], "DDDo", "dayOfYear");
+      addRegexToken("DDD", match1to3);
+      addRegexToken("DDDD", match3);
+      addParseToken(["DDD", "DDDD"], function(input, array, config) {
+        config._dayOfYear = toInt(input);
+      });
+      function getSetDayOfYear(input) {
+        var dayOfYear = Math.round(
+          (this.clone().startOf("day") - this.clone().startOf("year")) / 864e5
+        ) + 1;
+        return input == null ? dayOfYear : this.add(input - dayOfYear, "d");
+      }
+      addFormatToken("m", ["mm", 2], 0, "minute");
+      addRegexToken("m", match1to2, match1to2HasZero);
+      addRegexToken("mm", match1to2, match2);
+      addParseToken(["m", "mm"], MINUTE);
+      var getSetMinute = makeGetSet("Minutes", false);
+      addFormatToken("s", ["ss", 2], 0, "second");
+      addRegexToken("s", match1to2, match1to2HasZero);
+      addRegexToken("ss", match1to2, match2);
+      addParseToken(["s", "ss"], SECOND);
+      var getSetSecond = makeGetSet("Seconds", false);
+      addFormatToken("S", 0, 0, function() {
+        return ~~(this.millisecond() / 100);
+      });
+      addFormatToken(0, ["SS", 2], 0, function() {
+        return ~~(this.millisecond() / 10);
+      });
+      addFormatToken(0, ["SSS", 3], 0, "millisecond");
+      addFormatToken(0, ["SSSS", 4], 0, function() {
+        return this.millisecond() * 10;
+      });
+      addFormatToken(0, ["SSSSS", 5], 0, function() {
+        return this.millisecond() * 100;
+      });
+      addFormatToken(0, ["SSSSSS", 6], 0, function() {
+        return this.millisecond() * 1e3;
+      });
+      addFormatToken(0, ["SSSSSSS", 7], 0, function() {
+        return this.millisecond() * 1e4;
+      });
+      addFormatToken(0, ["SSSSSSSS", 8], 0, function() {
+        return this.millisecond() * 1e5;
+      });
+      addFormatToken(0, ["SSSSSSSSS", 9], 0, function() {
+        return this.millisecond() * 1e6;
+      });
+      addRegexToken("S", match1to3, match1);
+      addRegexToken("SS", match1to3, match2);
+      addRegexToken("SSS", match1to3, match3);
+      var token, getSetMillisecond;
+      for (token = "SSSS"; token.length <= 9; token += "S") {
+        addRegexToken(token, matchUnsigned);
+      }
+      function parseMs(input, array) {
+        array[MILLISECOND] = toInt(("0." + input) * 1e3);
+      }
+      for (token = "S"; token.length <= 9; token += "S") {
+        addParseToken(token, parseMs);
+      }
+      getSetMillisecond = makeGetSet("Milliseconds", false);
+      addFormatToken("z", 0, 0, "zoneAbbr");
+      addFormatToken("zz", 0, 0, "zoneName");
+      function getZoneAbbr() {
+        return this._isUTC ? "UTC" : "";
+      }
+      function getZoneName() {
+        return this._isUTC ? "Coordinated Universal Time" : "";
+      }
+      var proto = Moment.prototype;
+      proto.add = add;
+      proto.calendar = calendar$1;
+      proto.clone = clone;
+      proto.diff = diff;
+      proto.endOf = endOf;
+      proto.format = format;
+      proto.from = from;
+      proto.fromNow = fromNow;
+      proto.to = to;
+      proto.toNow = toNow;
+      proto.get = stringGet;
+      proto.invalidAt = invalidAt;
+      proto.isAfter = isAfter;
+      proto.isBefore = isBefore;
+      proto.isBetween = isBetween;
+      proto.isSame = isSame;
+      proto.isSameOrAfter = isSameOrAfter;
+      proto.isSameOrBefore = isSameOrBefore;
+      proto.isValid = isValid$2;
+      proto.lang = lang;
+      proto.locale = locale2;
+      proto.localeData = localeData;
+      proto.max = prototypeMax;
+      proto.min = prototypeMin;
+      proto.parsingFlags = parsingFlags;
+      proto.set = stringSet;
+      proto.startOf = startOf;
+      proto.subtract = subtract;
+      proto.toArray = toArray;
+      proto.toObject = toObject;
+      proto.toDate = toDate;
+      proto.toISOString = toISOString;
+      proto.inspect = inspect;
+      if (typeof Symbol !== "undefined" && Symbol.for != null) {
+        proto[Symbol.for("nodejs.util.inspect.custom")] = function() {
+          return "Moment<" + this.format() + ">";
+        };
+      }
+      proto.toJSON = toJSON;
+      proto.toString = toString;
+      proto.unix = unix;
+      proto.valueOf = valueOf;
+      proto.creationData = creationData;
+      proto.eraName = getEraName;
+      proto.eraNarrow = getEraNarrow;
+      proto.eraAbbr = getEraAbbr;
+      proto.eraYear = getEraYear;
+      proto.year = getSetYear;
+      proto.isLeapYear = getIsLeapYear;
+      proto.weekYear = getSetWeekYear;
+      proto.isoWeekYear = getSetISOWeekYear;
+      proto.quarter = proto.quarters = getSetQuarter;
+      proto.month = getSetMonth;
+      proto.daysInMonth = getDaysInMonth;
+      proto.week = proto.weeks = getSetWeek;
+      proto.isoWeek = proto.isoWeeks = getSetISOWeek;
+      proto.weeksInYear = getWeeksInYear;
+      proto.weeksInWeekYear = getWeeksInWeekYear;
+      proto.isoWeeksInYear = getISOWeeksInYear;
+      proto.isoWeeksInISOWeekYear = getISOWeeksInISOWeekYear;
+      proto.date = getSetDayOfMonth;
+      proto.day = proto.days = getSetDayOfWeek;
+      proto.weekday = getSetLocaleDayOfWeek;
+      proto.isoWeekday = getSetISODayOfWeek;
+      proto.dayOfYear = getSetDayOfYear;
+      proto.hour = proto.hours = getSetHour;
+      proto.minute = proto.minutes = getSetMinute;
+      proto.second = proto.seconds = getSetSecond;
+      proto.millisecond = proto.milliseconds = getSetMillisecond;
+      proto.utcOffset = getSetOffset;
+      proto.utc = setOffsetToUTC;
+      proto.local = setOffsetToLocal;
+      proto.parseZone = setOffsetToParsedOffset;
+      proto.hasAlignedHourOffset = hasAlignedHourOffset;
+      proto.isDST = isDaylightSavingTime;
+      proto.isLocal = isLocal;
+      proto.isUtcOffset = isUtcOffset;
+      proto.isUtc = isUtc;
+      proto.isUTC = isUtc;
+      proto.zoneAbbr = getZoneAbbr;
+      proto.zoneName = getZoneName;
+      proto.dates = deprecate(
+        "dates accessor is deprecated. Use date instead.",
+        getSetDayOfMonth
+      );
+      proto.months = deprecate(
+        "months accessor is deprecated. Use month instead",
+        getSetMonth
+      );
+      proto.years = deprecate(
+        "years accessor is deprecated. Use year instead",
+        getSetYear
+      );
+      proto.zone = deprecate(
+        "moment().zone is deprecated, use moment().utcOffset instead. http://momentjs.com/guides/#/warnings/zone/",
+        getSetZone
+      );
+      proto.isDSTShifted = deprecate(
+        "isDSTShifted is deprecated. See http://momentjs.com/guides/#/warnings/dst-shifted/ for more information",
+        isDaylightSavingTimeShifted
+      );
+      function createUnix(input) {
+        return createLocal(input * 1e3);
+      }
+      function createInZone() {
+        return createLocal.apply(null, arguments).parseZone();
+      }
+      function preParsePostFormat(string) {
+        return string;
+      }
+      var proto$1 = Locale.prototype;
+      proto$1.calendar = calendar;
+      proto$1.longDateFormat = longDateFormat;
+      proto$1.invalidDate = invalidDate;
+      proto$1.ordinal = ordinal;
+      proto$1.preparse = preParsePostFormat;
+      proto$1.postformat = preParsePostFormat;
+      proto$1.relativeTime = relativeTime;
+      proto$1.pastFuture = pastFuture;
+      proto$1.set = set;
+      proto$1.eras = localeEras;
+      proto$1.erasParse = localeErasParse;
+      proto$1.erasConvertYear = localeErasConvertYear;
+      proto$1.erasAbbrRegex = erasAbbrRegex;
+      proto$1.erasNameRegex = erasNameRegex;
+      proto$1.erasNarrowRegex = erasNarrowRegex;
+      proto$1.months = localeMonths;
+      proto$1.monthsShort = localeMonthsShort;
+      proto$1.monthsParse = localeMonthsParse;
+      proto$1.monthsRegex = monthsRegex;
+      proto$1.monthsShortRegex = monthsShortRegex;
+      proto$1.week = localeWeek;
+      proto$1.firstDayOfYear = localeFirstDayOfYear;
+      proto$1.firstDayOfWeek = localeFirstDayOfWeek;
+      proto$1.weekdays = localeWeekdays;
+      proto$1.weekdaysMin = localeWeekdaysMin;
+      proto$1.weekdaysShort = localeWeekdaysShort;
+      proto$1.weekdaysParse = localeWeekdaysParse;
+      proto$1.weekdaysRegex = weekdaysRegex;
+      proto$1.weekdaysShortRegex = weekdaysShortRegex;
+      proto$1.weekdaysMinRegex = weekdaysMinRegex;
+      proto$1.isPM = localeIsPM;
+      proto$1.meridiem = localeMeridiem;
+      function get$1(format2, index, field, setter) {
+        var locale3 = getLocale(), utc = createUTC().set(setter, index);
+        return locale3[field](utc, format2);
+      }
+      function listMonthsImpl(format2, index, field) {
+        if (isNumber(format2)) {
+          index = format2;
+          format2 = void 0;
+        }
+        format2 = format2 || "";
+        if (index != null) {
+          return get$1(format2, index, field, "month");
+        }
+        var i, out = [];
+        for (i = 0; i < 12; i++) {
+          out[i] = get$1(format2, i, field, "month");
+        }
+        return out;
+      }
+      function listWeekdaysImpl(localeSorted, format2, index, field) {
+        if (typeof localeSorted === "boolean") {
+          if (isNumber(format2)) {
+            index = format2;
+            format2 = void 0;
+          }
+          format2 = format2 || "";
+        } else {
+          format2 = localeSorted;
+          index = format2;
+          localeSorted = false;
+          if (isNumber(format2)) {
+            index = format2;
+            format2 = void 0;
+          }
+          format2 = format2 || "";
+        }
+        var locale3 = getLocale(), shift = localeSorted ? locale3._week.dow : 0, i, out = [];
+        if (index != null) {
+          return get$1(format2, (index + shift) % 7, field, "day");
+        }
+        for (i = 0; i < 7; i++) {
+          out[i] = get$1(format2, (i + shift) % 7, field, "day");
+        }
+        return out;
+      }
+      function listMonths(format2, index) {
+        return listMonthsImpl(format2, index, "months");
+      }
+      function listMonthsShort(format2, index) {
+        return listMonthsImpl(format2, index, "monthsShort");
+      }
+      function listWeekdays(localeSorted, format2, index) {
+        return listWeekdaysImpl(localeSorted, format2, index, "weekdays");
+      }
+      function listWeekdaysShort(localeSorted, format2, index) {
+        return listWeekdaysImpl(localeSorted, format2, index, "weekdaysShort");
+      }
+      function listWeekdaysMin(localeSorted, format2, index) {
+        return listWeekdaysImpl(localeSorted, format2, index, "weekdaysMin");
+      }
+      getSetGlobalLocale("en", {
+        eras: [
+          {
+            since: "0001-01-01",
+            until: Infinity,
+            offset: 1,
+            name: "Anno Domini",
+            narrow: "AD",
+            abbr: "AD"
+          },
+          {
+            since: "0000-12-31",
+            until: -Infinity,
+            offset: 1,
+            name: "Before Christ",
+            narrow: "BC",
+            abbr: "BC"
+          }
+        ],
+        dayOfMonthOrdinalParse: /\d{1,2}(th|st|nd|rd)/,
+        ordinal: function(number) {
+          var b = number % 10, output = toInt(number % 100 / 10) === 1 ? "th" : b === 1 ? "st" : b === 2 ? "nd" : b === 3 ? "rd" : "th";
+          return number + output;
+        }
+      });
+      hooks2.lang = deprecate(
+        "moment.lang is deprecated. Use moment.locale instead.",
+        getSetGlobalLocale
+      );
+      hooks2.langData = deprecate(
+        "moment.langData is deprecated. Use moment.localeData instead.",
+        getLocale
+      );
+      var mathAbs = Math.abs;
+      function abs() {
+        var data = this._data;
+        this._milliseconds = mathAbs(this._milliseconds);
+        this._days = mathAbs(this._days);
+        this._months = mathAbs(this._months);
+        data.milliseconds = mathAbs(data.milliseconds);
+        data.seconds = mathAbs(data.seconds);
+        data.minutes = mathAbs(data.minutes);
+        data.hours = mathAbs(data.hours);
+        data.months = mathAbs(data.months);
+        data.years = mathAbs(data.years);
+        return this;
+      }
+      function addSubtract$1(duration, input, value, direction) {
+        var other = createDuration(input, value);
+        duration._milliseconds += direction * other._milliseconds;
+        duration._days += direction * other._days;
+        duration._months += direction * other._months;
+        return duration._bubble();
+      }
+      function add$1(input, value) {
+        return addSubtract$1(this, input, value, 1);
+      }
+      function subtract$1(input, value) {
+        return addSubtract$1(this, input, value, -1);
+      }
+      function absCeil(number) {
+        if (number < 0) {
+          return Math.floor(number);
+        } else {
+          return Math.ceil(number);
+        }
+      }
+      function bubble() {
+        var milliseconds2 = this._milliseconds, days2 = this._days, months2 = this._months, data = this._data, seconds2, minutes2, hours2, years2, monthsFromDays;
+        if (!(milliseconds2 >= 0 && days2 >= 0 && months2 >= 0 || milliseconds2 <= 0 && days2 <= 0 && months2 <= 0)) {
+          milliseconds2 += absCeil(monthsToDays(months2) + days2) * 864e5;
+          days2 = 0;
+          months2 = 0;
+        }
+        data.milliseconds = milliseconds2 % 1e3;
+        seconds2 = absFloor(milliseconds2 / 1e3);
+        data.seconds = seconds2 % 60;
+        minutes2 = absFloor(seconds2 / 60);
+        data.minutes = minutes2 % 60;
+        hours2 = absFloor(minutes2 / 60);
+        data.hours = hours2 % 24;
+        days2 += absFloor(hours2 / 24);
+        monthsFromDays = absFloor(daysToMonths(days2));
+        months2 += monthsFromDays;
+        days2 -= absCeil(monthsToDays(monthsFromDays));
+        years2 = absFloor(months2 / 12);
+        months2 %= 12;
+        data.days = days2;
+        data.months = months2;
+        data.years = years2;
+        return this;
+      }
+      function daysToMonths(days2) {
+        return days2 * 4800 / 146097;
+      }
+      function monthsToDays(months2) {
+        return months2 * 146097 / 4800;
+      }
+      function as(units) {
+        if (!this.isValid()) {
+          return NaN;
+        }
+        var days2, months2, milliseconds2 = this._milliseconds;
+        units = normalizeUnits(units);
+        if (units === "month" || units === "quarter" || units === "year") {
+          days2 = this._days + milliseconds2 / 864e5;
+          months2 = this._months + daysToMonths(days2);
+          switch (units) {
+            case "month":
+              return months2;
+            case "quarter":
+              return months2 / 3;
+            case "year":
+              return months2 / 12;
+          }
+        } else {
+          days2 = this._days + Math.round(monthsToDays(this._months));
+          switch (units) {
+            case "week":
+              return days2 / 7 + milliseconds2 / 6048e5;
+            case "day":
+              return days2 + milliseconds2 / 864e5;
+            case "hour":
+              return days2 * 24 + milliseconds2 / 36e5;
+            case "minute":
+              return days2 * 1440 + milliseconds2 / 6e4;
+            case "second":
+              return days2 * 86400 + milliseconds2 / 1e3;
+            case "millisecond":
+              return Math.floor(days2 * 864e5) + milliseconds2;
+            default:
+              throw new Error("Unknown unit " + units);
+          }
+        }
+      }
+      function makeAs(alias) {
+        return function() {
+          return this.as(alias);
+        };
+      }
+      var asMilliseconds = makeAs("ms"), asSeconds = makeAs("s"), asMinutes = makeAs("m"), asHours = makeAs("h"), asDays = makeAs("d"), asWeeks = makeAs("w"), asMonths = makeAs("M"), asQuarters = makeAs("Q"), asYears = makeAs("y"), valueOf$1 = asMilliseconds;
+      function clone$1() {
+        return createDuration(this);
+      }
+      function get$2(units) {
+        units = normalizeUnits(units);
+        return this.isValid() ? this[units + "s"]() : NaN;
+      }
+      function makeGetter(name) {
+        return function() {
+          return this.isValid() ? this._data[name] : NaN;
+        };
+      }
+      var milliseconds = makeGetter("milliseconds"), seconds = makeGetter("seconds"), minutes = makeGetter("minutes"), hours = makeGetter("hours"), days = makeGetter("days"), months = makeGetter("months"), years = makeGetter("years");
+      function weeks() {
+        return absFloor(this.days() / 7);
+      }
+      var round = Math.round, thresholds = {
+        ss: 44,
+        // a few seconds to seconds
+        s: 45,
+        // seconds to minute
+        m: 45,
+        // minutes to hour
+        h: 22,
+        // hours to day
+        d: 26,
+        // days to month/week
+        w: null,
+        // weeks to month
+        M: 11
+        // months to year
+      };
+      function substituteTimeAgo(string, number, withoutSuffix, isFuture, locale3) {
+        return locale3.relativeTime(number || 1, !!withoutSuffix, string, isFuture);
+      }
+      function relativeTime$1(posNegDuration, withoutSuffix, thresholds2, locale3) {
+        var duration = createDuration(posNegDuration).abs(), seconds2 = round(duration.as("s")), minutes2 = round(duration.as("m")), hours2 = round(duration.as("h")), days2 = round(duration.as("d")), months2 = round(duration.as("M")), weeks2 = round(duration.as("w")), years2 = round(duration.as("y")), a = seconds2 <= thresholds2.ss && ["s", seconds2] || seconds2 < thresholds2.s && ["ss", seconds2] || minutes2 <= 1 && ["m"] || minutes2 < thresholds2.m && ["mm", minutes2] || hours2 <= 1 && ["h"] || hours2 < thresholds2.h && ["hh", hours2] || days2 <= 1 && ["d"] || days2 < thresholds2.d && ["dd", days2];
+        if (thresholds2.w != null) {
+          a = a || weeks2 <= 1 && ["w"] || weeks2 < thresholds2.w && ["ww", weeks2];
+        }
+        a = a || months2 <= 1 && ["M"] || months2 < thresholds2.M && ["MM", months2] || years2 <= 1 && ["y"] || ["yy", years2];
+        a[2] = withoutSuffix;
+        a[3] = +posNegDuration > 0;
+        a[4] = locale3;
+        return substituteTimeAgo.apply(null, a);
+      }
+      function getSetRelativeTimeRounding(roundingFunction) {
+        if (roundingFunction === void 0) {
+          return round;
+        }
+        if (typeof roundingFunction === "function") {
+          round = roundingFunction;
+          return true;
+        }
+        return false;
+      }
+      function getSetRelativeTimeThreshold(threshold, limit) {
+        if (thresholds[threshold] === void 0) {
+          return false;
+        }
+        if (limit === void 0) {
+          return thresholds[threshold];
+        }
+        thresholds[threshold] = limit;
+        if (threshold === "s") {
+          thresholds.ss = limit - 1;
+        }
+        return true;
+      }
+      function humanize(argWithSuffix, argThresholds) {
+        if (!this.isValid()) {
+          return this.localeData().invalidDate();
+        }
+        var withSuffix = false, th = thresholds, locale3, output;
+        if (typeof argWithSuffix === "object") {
+          argThresholds = argWithSuffix;
+          argWithSuffix = false;
+        }
+        if (typeof argWithSuffix === "boolean") {
+          withSuffix = argWithSuffix;
+        }
+        if (typeof argThresholds === "object") {
+          th = Object.assign({}, thresholds, argThresholds);
+          if (argThresholds.s != null && argThresholds.ss == null) {
+            th.ss = argThresholds.s - 1;
+          }
+        }
+        locale3 = this.localeData();
+        output = relativeTime$1(this, !withSuffix, th, locale3);
+        if (withSuffix) {
+          output = locale3.pastFuture(+this, output);
+        }
+        return locale3.postformat(output);
+      }
+      var abs$1 = Math.abs;
+      function sign(x) {
+        return (x > 0) - (x < 0) || +x;
+      }
+      function toISOString$1() {
+        if (!this.isValid()) {
+          return this.localeData().invalidDate();
+        }
+        var seconds2 = abs$1(this._milliseconds) / 1e3, days2 = abs$1(this._days), months2 = abs$1(this._months), minutes2, hours2, years2, s, total = this.asSeconds(), totalSign, ymSign, daysSign, hmsSign;
+        if (!total) {
+          return "P0D";
+        }
+        minutes2 = absFloor(seconds2 / 60);
+        hours2 = absFloor(minutes2 / 60);
+        seconds2 %= 60;
+        minutes2 %= 60;
+        years2 = absFloor(months2 / 12);
+        months2 %= 12;
+        s = seconds2 ? seconds2.toFixed(3).replace(/\.?0+$/, "") : "";
+        totalSign = total < 0 ? "-" : "";
+        ymSign = sign(this._months) !== sign(total) ? "-" : "";
+        daysSign = sign(this._days) !== sign(total) ? "-" : "";
+        hmsSign = sign(this._milliseconds) !== sign(total) ? "-" : "";
+        return totalSign + "P" + (years2 ? ymSign + years2 + "Y" : "") + (months2 ? ymSign + months2 + "M" : "") + (days2 ? daysSign + days2 + "D" : "") + (hours2 || minutes2 || seconds2 ? "T" : "") + (hours2 ? hmsSign + hours2 + "H" : "") + (minutes2 ? hmsSign + minutes2 + "M" : "") + (seconds2 ? hmsSign + s + "S" : "");
+      }
+      var proto$2 = Duration.prototype;
+      proto$2.isValid = isValid$1;
+      proto$2.abs = abs;
+      proto$2.add = add$1;
+      proto$2.subtract = subtract$1;
+      proto$2.as = as;
+      proto$2.asMilliseconds = asMilliseconds;
+      proto$2.asSeconds = asSeconds;
+      proto$2.asMinutes = asMinutes;
+      proto$2.asHours = asHours;
+      proto$2.asDays = asDays;
+      proto$2.asWeeks = asWeeks;
+      proto$2.asMonths = asMonths;
+      proto$2.asQuarters = asQuarters;
+      proto$2.asYears = asYears;
+      proto$2.valueOf = valueOf$1;
+      proto$2._bubble = bubble;
+      proto$2.clone = clone$1;
+      proto$2.get = get$2;
+      proto$2.milliseconds = milliseconds;
+      proto$2.seconds = seconds;
+      proto$2.minutes = minutes;
+      proto$2.hours = hours;
+      proto$2.days = days;
+      proto$2.weeks = weeks;
+      proto$2.months = months;
+      proto$2.years = years;
+      proto$2.humanize = humanize;
+      proto$2.toISOString = toISOString$1;
+      proto$2.toString = toISOString$1;
+      proto$2.toJSON = toISOString$1;
+      proto$2.locale = locale2;
+      proto$2.localeData = localeData;
+      proto$2.toIsoString = deprecate(
+        "toIsoString() is deprecated. Please use toISOString() instead (notice the capitals)",
+        toISOString$1
+      );
+      proto$2.lang = lang;
+      addFormatToken("X", 0, 0, "unix");
+      addFormatToken("x", 0, 0, "valueOf");
+      addRegexToken("x", matchSigned);
+      addRegexToken("X", matchTimestamp);
+      addParseToken("X", function(input, array, config) {
+        config._d = new Date(parseFloat(input) * 1e3);
+      });
+      addParseToken("x", function(input, array, config) {
+        config._d = new Date(toInt(input));
+      });
+      //! moment.js
+      hooks2.version = "2.30.1";
+      setHookCallback(createLocal);
+      hooks2.fn = proto;
+      hooks2.min = min;
+      hooks2.max = max;
+      hooks2.now = now;
+      hooks2.utc = createUTC;
+      hooks2.unix = createUnix;
+      hooks2.months = listMonths;
+      hooks2.isDate = isDate;
+      hooks2.locale = getSetGlobalLocale;
+      hooks2.invalid = createInvalid;
+      hooks2.duration = createDuration;
+      hooks2.isMoment = isMoment;
+      hooks2.weekdays = listWeekdays;
+      hooks2.parseZone = createInZone;
+      hooks2.localeData = getLocale;
+      hooks2.isDuration = isDuration;
+      hooks2.monthsShort = listMonthsShort;
+      hooks2.weekdaysMin = listWeekdaysMin;
+      hooks2.defineLocale = defineLocale;
+      hooks2.updateLocale = updateLocale;
+      hooks2.locales = listLocales;
+      hooks2.weekdaysShort = listWeekdaysShort;
+      hooks2.normalizeUnits = normalizeUnits;
+      hooks2.relativeTimeRounding = getSetRelativeTimeRounding;
+      hooks2.relativeTimeThreshold = getSetRelativeTimeThreshold;
+      hooks2.calendarFormat = getCalendarFormat;
+      hooks2.prototype = proto;
+      hooks2.HTML5_FMT = {
+        DATETIME_LOCAL: "YYYY-MM-DDTHH:mm",
+        // <input type="datetime-local" />
+        DATETIME_LOCAL_SECONDS: "YYYY-MM-DDTHH:mm:ss",
+        // <input type="datetime-local" step="1" />
+        DATETIME_LOCAL_MS: "YYYY-MM-DDTHH:mm:ss.SSS",
+        // <input type="datetime-local" step="0.001" />
+        DATE: "YYYY-MM-DD",
+        // <input type="date" />
+        TIME: "HH:mm",
+        // <input type="time" />
+        TIME_SECONDS: "HH:mm:ss",
+        // <input type="time" step="1" />
+        TIME_MS: "HH:mm:ss.SSS",
+        // <input type="time" step="0.001" />
+        WEEK: "GGGG-[W]WW",
+        // <input type="week" />
+        MONTH: "YYYY-MM"
+        // <input type="month" />
+      };
+      return hooks2;
+    });
+  })(moment);
+  return moment.exports;
+}
+(function(module, exports) {
+  (function(global, factory) {
+    typeof commonjsRequire === "function" ? factory(requireMoment()) : factory(global.moment);
+  })(commonjsGlobal, function(moment2) {
+    //! moment.js locale configuration
+    var monthsShortDot = "ene._feb._mar._abr._may._jun._jul._ago._sep._oct._nov._dic.".split(
+      "_"
+    ), monthsShort = "ene_feb_mar_abr_may_jun_jul_ago_sep_oct_nov_dic".split("_"), monthsParse = [
+      /^ene/i,
+      /^feb/i,
+      /^mar/i,
+      /^abr/i,
+      /^may/i,
+      /^jun/i,
+      /^jul/i,
+      /^ago/i,
+      /^sep/i,
+      /^oct/i,
+      /^nov/i,
+      /^dic/i
+    ], monthsRegex = /^(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|ene\.?|feb\.?|mar\.?|abr\.?|may\.?|jun\.?|jul\.?|ago\.?|sep\.?|oct\.?|nov\.?|dic\.?)/i;
+    var es = moment2.defineLocale("es", {
+      months: "enero_febrero_marzo_abril_mayo_junio_julio_agosto_septiembre_octubre_noviembre_diciembre".split(
+        "_"
+      ),
+      monthsShort: function(m, format) {
+        if (!m) {
+          return monthsShortDot;
+        } else if (/-MMM-/.test(format)) {
+          return monthsShort[m.month()];
+        } else {
+          return monthsShortDot[m.month()];
+        }
+      },
+      monthsRegex,
+      monthsShortRegex: monthsRegex,
+      monthsStrictRegex: /^(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i,
+      monthsShortStrictRegex: /^(ene\.?|feb\.?|mar\.?|abr\.?|may\.?|jun\.?|jul\.?|ago\.?|sep\.?|oct\.?|nov\.?|dic\.?)/i,
+      monthsParse,
+      longMonthsParse: monthsParse,
+      shortMonthsParse: monthsParse,
+      weekdays: "domingo_lunes_martes_miércoles_jueves_viernes_sábado".split("_"),
+      weekdaysShort: "dom._lun._mar._mié._jue._vie._sáb.".split("_"),
+      weekdaysMin: "do_lu_ma_mi_ju_vi_sá".split("_"),
+      weekdaysParseExact: true,
+      longDateFormat: {
+        LT: "H:mm",
+        LTS: "H:mm:ss",
+        L: "DD/MM/YYYY",
+        LL: "D [de] MMMM [de] YYYY",
+        LLL: "D [de] MMMM [de] YYYY H:mm",
+        LLLL: "dddd, D [de] MMMM [de] YYYY H:mm"
+      },
+      calendar: {
+        sameDay: function() {
+          return "[hoy a la" + (this.hours() !== 1 ? "s" : "") + "] LT";
+        },
+        nextDay: function() {
+          return "[mañana a la" + (this.hours() !== 1 ? "s" : "") + "] LT";
+        },
+        nextWeek: function() {
+          return "dddd [a la" + (this.hours() !== 1 ? "s" : "") + "] LT";
+        },
+        lastDay: function() {
+          return "[ayer a la" + (this.hours() !== 1 ? "s" : "") + "] LT";
+        },
+        lastWeek: function() {
+          return "[el] dddd [pasado a la" + (this.hours() !== 1 ? "s" : "") + "] LT";
+        },
+        sameElse: "L"
+      },
+      relativeTime: {
+        future: "en %s",
+        past: "hace %s",
+        s: "unos segundos",
+        ss: "%d segundos",
+        m: "un minuto",
+        mm: "%d minutos",
+        h: "una hora",
+        hh: "%d horas",
+        d: "un día",
+        dd: "%d días",
+        w: "una semana",
+        ww: "%d semanas",
+        M: "un mes",
+        MM: "%d meses",
+        y: "un año",
+        yy: "%d años"
+      },
+      dayOfMonthOrdinalParse: /\d{1,2}º/,
+      ordinal: "%dº",
+      week: {
+        dow: 1,
+        // Monday is the first day of the week.
+        doy: 4
+        // The week that contains Jan 4th is the first week of the year.
+      },
+      invalidDate: "Fecha inválida"
+    });
+    return es;
+  });
+})();
+const _sfc_main$1 = {
+  props: ["showDialog", "persons", "quantity"],
+  data() {
+    return {
+      titleDialog: "Personas en la habitación",
+      // Mismos códigos SUNAT que usa el cliente (identity_document_type_id).
+      documentTypes: [
+        { id: "1", label: "DNI" },
+        { id: "7", label: "Pasaporte" },
+        { id: "4", label: "Carnet de extranjería" },
+        { id: "6", label: "RUC" },
+        { id: "0", label: "Otro" }
+      ],
+      loading: false,
+      errors: {},
+      form: {},
+      loading_search: false
+    };
+  },
+  async created() {
+  },
+  watch: {
+    persons: {
+      handler: function(newVal) {
+        this.calculatePersonCounts();
+      },
+      deep: true
+    }
+  },
+  methods: {
+    async duplicateDocument(data, index) {
+      let duplicates = await _.filter(this.persons, { "number": data });
+      if (duplicates.length > 1) {
+        this.persons[index].number = "";
+      }
+    },
+    create() {
+      if (this.persons.length == 0) {
+        this.clickAddPerson();
+      }
+      this.persons.forEach((p) => {
+        this.fixSwapped(p);
+        if (!p.identity_document_type_id) {
+          this.$set(p, "identity_document_type_id", this.guessDocType(p.number));
+        }
+      });
+    },
+    // Si escribieron el nombre en la columna del documento y el
+    // documento en la del nombre, se invierten solos.
+    fixSwapped(p) {
+      const looksLikeDoc = (s) => /^[A-Za-z0-9-]{5,15}$/.test(s) && /\d/.test(s);
+      const number = String(p.number || "").trim();
+      const name = String(p.name || "").trim();
+      if (looksLikeDoc(name) && number && !/\d/.test(number)) {
+        p.number = name;
+        p.name = number;
+      }
+    },
+    guessDocType(number) {
+      const n = String(number || "").trim();
+      if (/^\d{8}$/.test(n))
+        return "1";
+      if (/^\d{11}$/.test(n))
+        return "6";
+      if (/[A-Za-z]/.test(n) && /\d/.test(n))
+        return "7";
+      return n ? "0" : "1";
+    },
+    async validatePersons() {
+      let error = 0;
+      let noName = 0;
+      this.persons.forEach((element) => {
+        const number = String(element.number || "").trim();
+        if (element.type !== "child" && number === "")
+          error++;
+        if (String(element.name || "").trim() === "")
+          noName++;
+      });
+      if (error > 0)
+        return { success: false, message: "El número de documento es obligatorio para los adultos" };
+      if (noName > 0)
+        return { success: false, message: "Ingrese el nombre de cada persona" };
+      return { success: true };
+    },
+    calculatePersonCounts() {
+      const adults = this.persons.filter((p) => p.type === "adult").length;
+      const children = this.persons.filter((p) => p.type === "child").length;
+      this.$emit("updatePersonCounts", {
+        adults,
+        children
+      });
+    },
+    async submit() {
+      let val_persons = await this.validatePersons();
+      if (!val_persons.success)
+        return this.$message.error(val_persons.message);
+      this.persons.forEach((p) => {
+        this.fixSwapped(p);
+        if (!p.identity_document_type_id) {
+          this.$set(p, "identity_document_type_id", this.guessDocType(p.number));
+        }
+      });
+      const personsCopy = this.persons.map((p) => ({ ...p }));
+      await this.$emit("addRowPerson", personsCopy);
+      this.calculatePersonCounts();
+      await this.$emit("update:showDialog", false);
+    },
+    clickAddPerson() {
+      this.persons.push({
+        identity_document_type_id: "1",
+        number: null,
+        name: "",
+        type: "adult"
+      });
+      this.calculatePersonCounts();
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+    },
+    clickCancel(index) {
+      this.persons.splice(index, 1);
+      this.calculatePersonCounts();
+    },
+    async clickCancelSubmit() {
+      await this.$emit("update:showDialog", false);
+    },
+    close() {
+      this.$emit("update:showDialog", false);
+    },
+    searchPerson(row, index) {
+      const docType = row.identity_document_type_id || this.guessDocType(row.number);
+      if (docType === "1" && /^\d{8}$/.test(row.number || "")) {
+        this.searchServiceNumberByType("dni", row);
+      } else if (docType === "6" && /^\d{11}$/.test(row.number || "")) {
+        this.searchServiceNumberByType("ruc", row);
+      }
+    },
+    async searchServiceNumberByType(type, row) {
+      this.loading_search = true;
+      let response = await this.$http.get(`/service/${type}/${row.number}`);
+      if (response.data.success) {
+        let data = response.data.data;
+        row.name = data.name;
+      } else {
+        this.$message.error(response.data.message);
+      }
+      this.loading_search = false;
+    }
+  }
+};
+var _sfc_render$1 = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("el-dialog", { attrs: { "title": _vm.titleDialog, "width": "65%", "visible": _vm.showDialog, "close-on-click-modal": false, "close-on-press-escape": false, "append-to-body": "", "show-close": false }, on: { "open": _vm.create } }, [_vm.persons ? _c("div", { staticClass: "form-body" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-lg-12 col-md-12" }, [_c("table", { attrs: { "width": "100%" } }, [_vm.loading_search ? _c("el-button", { attrs: { "slot": "append", "type": "primary", "loading": _vm.loading_search, "icon": "el-icon-search" }, slot: "append" }) : _vm._e(), _c("thead", [_c("tr", { attrs: { "width": "100%" } }, [_c("th", { attrs: { "width": "13%" } }, [_vm._v("Adulto / Niño")]), _c("th", { attrs: { "width": "15%" } }, [_vm._v("Tipo de documento")]), _c("th", [_vm._v("N° documento")]), _c("th", [_vm._v("Apellidos y nombres")]), _c("th", { attrs: { "width": "15%" } }, [_c("a", { staticClass: "text-center font-weight-bold text-info", attrs: { "href": "#" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddPerson.apply(null, arguments);
+  } } }, [_vm._v("[+ Agregar]")])])])]), _c("tbody", _vm._l(_vm.persons, function(row, index) {
+    return _c("tr", { key: index, attrs: { "width": "100%" } }, [_c("td", [_c("div", { staticClass: "form-group mb-2 me-2" }, [_c("el-select", { attrs: { "placeholder": "Seleccionar tipo" }, model: { value: row.type, callback: function($$v) {
+      _vm.$set(row, "type", $$v);
+    }, expression: "row.type" } }, [_c("el-option", { attrs: { "label": "Adulto", "value": "adult" } }), _c("el-option", { attrs: { "label": "Niño", "value": "child" } })], 1)], 1)]), _c("td", [_c("div", { staticClass: "form-group mb-2 me-2" }, [_c("el-select", { attrs: { "placeholder": "Tipo" }, model: { value: row.identity_document_type_id, callback: function($$v) {
+      _vm.$set(row, "identity_document_type_id", $$v);
+    }, expression: "row.identity_document_type_id" } }, _vm._l(_vm.documentTypes, function(d) {
+      return _c("el-option", { key: d.id, attrs: { "label": d.label, "value": d.id } });
+    }), 1)], 1)]), _c("td", [_c("div", { staticClass: "form-group mb-2 me-2" }, [_c("el-input", { attrs: { "placeholder": row.type === "child" ? "Opcional para niños" : "Número de documento" }, on: { "change": function($event) {
+      return _vm.searchPerson(row, index);
+    }, "blur": function($event) {
+      return _vm.duplicateDocument(row.number, index);
+    } }, model: { value: row.number, callback: function($$v) {
+      _vm.$set(row, "number", $$v);
+    }, expression: "row.number" } })], 1)]), _c("td", [_c("div", { staticClass: "form-group mb-2 me-2" }, [_c("el-input", { attrs: { "placeholder": "Nombre completo" }, model: { value: row.name, callback: function($$v) {
+      _vm.$set(row, "name", $$v);
+    }, expression: "row.name" } })], 1)]), _c("td", { staticClass: "series-table-actions text-center" }, [_c("button", { staticClass: "btn waves-effect waves-light btn-xs btn-danger", attrs: { "type": "button" }, on: { "click": function($event) {
+      $event.preventDefault();
+      return _vm.clickCancel(index);
+    } } }, [_c("i", { staticClass: "fa fa-trash" })])]), _c("br")]);
+  }), 0)], 1)])])]) : _vm._e(), _c("div", { staticClass: "form-actions text-end pt-2" }, [_c("el-button", { staticClass: "me-2", on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickCancelSubmit();
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary" }, on: { "click": _vm.submit } }, [_vm._v("Guardar")])], 1)]);
+};
+var _sfc_staticRenderFns$1 = [];
+var __component__$1 = /* @__PURE__ */ normalizeComponent(
+  _sfc_main$1,
+  _sfc_render$1,
+  _sfc_staticRenderFns$1,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const QuantityPersons = __component__$1.exports;
+const Rent_vue_vue_type_style_index_0_lang = "";
+locale.use(_default);
+hooks.locale("es");
+const _sfc_main = {
+  components: {
+    PersonForm,
+    QuantityPersons,
+    SaleNoteOptions
+  },
+  mixins: [
+    functions
+  ],
+  props: {
+    room: {
+      type: Object,
+      required: true,
+      default: {}
+    },
+    affectationIgvTypes: {
+      type: Array,
+      required: true
+    },
+    allSeries: {
+      type: Array,
+      required: true
+    },
+    reservation: {
+      type: Object,
+      default: null
+    },
+    // Horas del ingreso "momentáneo" (Configuración → Hotel); 0 = sin la opción
+    momentaryHours: {
+      type: Number,
+      default: 0
+    },
+    showEmitButton: {
+      type: Boolean,
+      default: true
+    }
+  },
+  data() {
+    return {
+      emitAfterSave: false,
+      customers: [],
+      customer: {},
+      customerId: null,
+      customer_barcode: null,
+      form: {
+        customer: {},
+        towels: 1,
+        adults: 1,
+        children: 0,
+        quantity_persons: 1,
+        // Debe declararse aquí para que sea reactivo: si se agrega
+        // después con this.form.data_persons = [] Vue 2 no observa el
+        // array y el push del modal de huéspedes no re-renderiza.
+        data_persons: [],
+        license_plate: null,
+        travel_reason: null,
+        reservation_origin: null,
+        // Factura a empresa (Junior, 29/12): reemplaza el cuaderno de RUC/monto/celular
+        company_invoice: { enabled: false, ruc: "", name: "", address: "", amount: null, phone: "", note: "" },
+        notes: null,
+        hotel_rate_id: null,
+        rate_price: 10,
+        duration: 1,
+        total_to_pay: 0,
+        payment_status: "DEBT",
+        input_date: hooks().format("YYYY-MM-DD"),
+        input_time: hooks().format("HH:mm"),
+        output_date: hooks().add(1, "days").format("YYYY-MM-DD"),
+        output_time: "12:00",
+        affectation_igv_type_id: "10",
+        rental_period_type: "day",
+        date_of_issue: hooks().format("YYYY-MM-DD"),
+        rental_price: null,
+        is_reservation: false,
+        // Agregar campo para reservas
+        sale_note_id: null,
+        rent_payment: {
+          payment_method_type_id: null,
+          payment_destination_id: null,
+          reference: null,
+          payment: 0
+        }
+      },
+      rate: null,
+      rate_unit_value: 0,
+      // Guards de reentrancia: evitan que recalcular la salida dispare el
+      // recálculo de la cantidad (y viceversa), lo que rompía el stepper.
+      _skipDurationSync: false,
+      _skipOutputSync: false,
+      advancePaidFromReservation: 0,
+      // Adelanto ya abonado en la reserva (check-in)
+      // Puntos del cliente para canjear al registrar el ingreso (Junior, 22/12)
+      customerPoints: { enabled: false },
+      customerHistory: null,
+      isMomentary: false,
+      loadingCompanyRuc: false,
+      pointsRedeem: 0,
+      loading: false,
+      submitted: false,
+      submittedMessage: "",
+      showDialogNewPerson: false,
+      showDialogAddProduct: false,
+      productsDialogReady: false,
+      checkinProducts: [],
+      editPerson: false,
+      showDialogPersons: false,
+      search_item_by_barcode: false,
+      input_person: {},
+      configuration: {},
+      errors: {
+        customer: {}
+      },
+      recordItem: null,
+      payment_method_types: [],
+      payment_destinations: [],
+      // Ingreso de madrugada (Configuración → Hotel): {enabled, from, to, checkout}
+      dawn_checkin: null,
+      // Hora de salida normal y tarifas automáticas (Configuración → Hotel)
+      checkout_time: "12:00",
+      rate_rules: [],
+      seasonNights: [],
+      priceTouched: false,
+      resource_documents: "sale-notes",
+      document: {
+        payments: [],
+        items: []
+      },
+      series: [],
+      form_cash_document: {},
+      showDialogSaleNoteOptions: false,
+      customerSearchTerm: ""
+    };
+  },
+  async mounted() {
+    console.log("=== MOUNTED - INICIO ===");
+    console.log("output_time inicial:", this.form.output_time);
+    console.log("rental_period_type inicial:", this.form.rental_period_type);
+    await this.onFetchTables();
+    console.log("output_time después de onFetchTables:", this.form.output_time);
+    this.onUpdateOutputDate();
+    console.log("output_time después de onUpdateOutputDate:", this.form.output_time);
+    await this.initDocument();
+    console.log("output_time después de initDocument:", this.form.output_time);
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("edit_mode") === "true" && urlParams.get("reservation_id")) {
+      console.log("Detectado modo edición desde calendario...");
+      await this.loadReservationForEdit(urlParams.get("reservation_id"));
+    }
+    const inputDateParam = urlParams.get("input_date");
+    if (inputDateParam && hooks(inputDateParam, "YYYY-MM-DD", true).isValid()) {
+      this.form.input_date = inputDateParam;
+      if (urlParams.get("is_reservation") === "true") {
+        this.form.is_reservation = true;
+      }
+      const inputTimeParam = urlParams.get("input_time");
+      if (inputTimeParam && /^\d{1,2}:\d{2}$/.test(inputTimeParam)) {
+        this.form.input_time = inputTimeParam;
+      }
+      const outputDateParam = urlParams.get("output_date");
+      if (outputDateParam && hooks(outputDateParam, "YYYY-MM-DD", true).isValid()) {
+        const nights = hooks(outputDateParam, "YYYY-MM-DD").diff(hooks(inputDateParam, "YYYY-MM-DD"), "days");
+        if (nights >= 1) {
+          this.form.duration = nights;
+          this.form.output_date = outputDateParam;
+        }
+      }
+    }
+    if (this.reservation) {
+      console.log("Cargando datos de reserva...");
+      await this.loadReservationData();
+      console.log("output_time después de loadReservationData:", this.form.output_time);
+    }
+    console.log("=== MOUNTED - FIN ===");
+    console.log("output_time final:", this.form.output_time);
+  },
+  async created() {
+    this.$eventHub.$on("reloadDataPersons", (customerId) => {
+      this.reloadDataCustomers(customerId);
+      this.customerSearchTerm = "";
+    });
+    this.updateDuration();
+  },
+  computed: {
+    isPaid() {
+      return this.form.payment_status === "PAID" || this.form.payment_status === "ACCOUNT" || this.form.payment_status === "ADVANCE";
+    },
+    isAdvance() {
+      return this.form.payment_status === "ADVANCE";
+    },
+    // Total a pagar calculado EN VIVO a partir de la tarifa y la cantidad
+    // (noches/horas/meses) o del precio personalizado. Es la única fuente de
+    // verdad del monto: al ser un computed, "Total a pagar", el saldo y el
+    // "Falta pagar" se actualizan solos al cambiar las noches, sin depender
+    // de que algún handler recuerde recalcular form.total_to_pay (que era lo
+    // que dejaba el monto pegado en, p. ej., 2 noches = 80 en el adelanto).
+    checkinProductsTotal() {
+      return _.round(this.checkinProducts.reduce((a, p) => a + (parseFloat(p.total) || 0), 0), 2);
+    },
+    liveTotal() {
+      const rentalPrice = parseFloat(this.form.rental_price);
+      if (this.form.rental_price !== null && this.form.rental_price !== "" && !isNaN(rentalPrice)) {
+        return rentalPrice;
+      }
+      const rate = parseFloat(this.form.rate_price) || 0;
+      if (this.form.rental_period_type === "hour")
+        return rate;
+      const duration = parseFloat(this.form.duration) || 0;
+      return rate * duration;
+    },
+    // Saldo pendiente considerando el adelanto ya abonado en la reserva.
+    saldoPendiente() {
+      const total = this.liveTotal;
+      const advance = parseFloat(this.advancePaidFromReservation) || 0;
+      return Math.max(0, _.round(total - advance - this.pointsDiscount, 2));
+    },
+    // Panel de puntos: solo en un ingreso nuevo (no reservas ni edición) con cliente identificado.
+    showPointsPanel() {
+      const p = this.customerPoints || {};
+      return !!(p.enabled && p.identified && p.balance > 0 && this.form.customer_id && !this.isEditMode && !this.form.is_reservation && !this.form.is_checkin_from_reservation && Number(this.rate_unit_value) > 0);
+    },
+    // Máximo canjeable: saldo del cliente, tope % de la estadía y nunca el 100% del precio.
+    maxRedeemPoints() {
+      const p = this.customerPoints || {};
+      const value = Number(p.point_value) || 0;
+      if (!p.enabled || !p.redemption || value <= 0)
+        return 0;
+      let maxAmount = Math.max(0, this.liveTotal - 0.01);
+      const pct = Number(p.max_percent) || 0;
+      if (pct > 0 && pct < 100)
+        maxAmount = Math.min(maxAmount, this.liveTotal * pct / 100);
+      return Math.max(0, Math.min(Math.floor(Number(p.balance) || 0), Math.floor(_.round(maxAmount / value, 6))));
+    },
+    pointsDiscount() {
+      if (!this.showPointsPanel)
+        return 0;
+      const points = Math.min(parseInt(this.pointsRedeem, 10) || 0, this.maxRedeemPoints);
+      const min = Math.max(1, Number(this.customerPoints.minimum) || 0);
+      if (points < min)
+        return 0;
+      return _.round(points * Number(this.customerPoints.point_value), 2);
+    },
+    ...mapState([
+      "config"
+    ]),
+    getAllowedAffectationIgvTypes: function() {
+      return this.affectationIgvTypes.filter((item) => {
+        return ["10", "20"].includes(item.id);
+      });
+    },
+    isReservationContext: function() {
+      try {
+        if (this.form.is_reservation)
+          return true;
+        if (this.form.is_checkin_from_reservation)
+          return true;
+        const href = window.location.href || "";
+        const search = window.location.search || "";
+        const ref = document.referrer || "";
+        return href.includes("is_reservation=true") || search.includes("is_reservation=true") || search.includes("source=calendar") || search.includes("source=reception_edit") || search.includes("checkin=true") || ref.includes("reservations/calendar");
+      } catch (e) {
+        return false;
+      }
+    },
+    isEditMode: function() {
+      try {
+        const href = window.location.href || "";
+        const search = window.location.search || "";
+        return search.includes("edit_mode=true") || this.form.is_edit_from_reservation;
+      } catch (e) {
+        return false;
+      }
+    },
+    canMakePayment: function() {
+      if (this.submitted)
+        return false;
+      if (this.form.sale_note_id != null)
+        return false;
+      if (this.room.status === "MANTENIMIENTO")
+        return false;
+      if (this.isReservationContext)
+        return true;
+      return this.room.status === "DISPONIBLE";
+    },
+    roomUnavailableMessage: function() {
+      if (this.form.sale_note_id != null) {
+        return "Esta habitación ya tiene un registro asociado a una nota de venta.";
+      }
+      if (this.room.status === "MANTENIMIENTO") {
+        return "La habitación está en mantenimiento y no puede recibir reservas.";
+      }
+      if (this.room.status === "LIMPIEZA") {
+        return "La habitación está en limpieza. Asigne un limpiador o espere a que se libere.";
+      }
+      if (this.room.status === "OCUPADO") {
+        return "La habitación está ocupada por otra reserva. No es posible registrar un check-in en este momento.";
+      }
+      return "La habitación no está disponible en este momento.";
+    }
+  },
+  watch: {
+    "form.rent_payment.payment_method_type_id"(id) {
+      const m = findMethod(this.payment_method_types, id);
+      this.form.rent_payment.payment_destination_id = destinationForMethod(m, this.payment_destinations, this.form.rent_payment.payment_destination_id);
+    },
+    showDialogNewPerson(newVal) {
+      if (!newVal) {
+        this.editPerson = false;
+      }
+    },
+    "form.adults": {
+      handler: function(newVal) {
+        this.updateTotalPersons();
+      },
+      immediate: true
+    },
+    "form.children": {
+      handler: function(newVal) {
+        this.updateTotalPersons();
+      },
+      immediate: true
+    },
+    "form.input_date": {
+      handler: function(newVal, oldVal) {
+        if (newVal !== oldVal) {
+          this.onUpdateOutputDate();
+          if ((this.rate_rules || []).length)
+            this.recomputeTotal();
+        }
+      }
+    },
+    "form.output_date": {
+      handler: function(newVal, oldVal) {
+        if (newVal !== oldVal && !this._skipDurationSync) {
+          this.updateDuration();
+        }
+      }
+    },
+    "form.input_time": {
+      handler: function(newVal, oldVal) {
+        if (newVal !== oldVal) {
+          this.onUpdateOutputDate();
+        }
+      }
+    },
+    "form.output_time": {
+      handler: function(newVal, oldVal) {
+        if (newVal !== oldVal && !this._skipDurationSync) {
+          this.updateDuration();
+        }
+      }
+    },
+    "form.duration": {
+      handler: function(newVal, oldVal) {
+        if (newVal === oldVal)
+          return;
+        if (this.form.input_date && !this._skipOutputSync) {
+          this.onUpdateOutputDate();
+        }
+        this.recomputeTotal();
+      }
+    },
+    // El total mostrado y el saldo se derivan de liveTotal (computed). Este
+    // watcher mantiene en sync form.total_to_pay, que es lo que se envía al
+    // backend al guardar, y refresca el monto a cobrar por defecto. Así nunca
+    // se desincronizan el total visible y el total enviado.
+    liveTotal: {
+      handler: function(newVal) {
+        this.form.total_to_pay = newVal;
+        this.setTotalPayment();
+      },
+      immediate: true
+    },
+    "form.customer_id": function(id) {
+      this.pointsRedeem = 0;
+      this.loadCustomerPoints(id);
+      this.loadCustomerHistory(id);
+    },
+    pointsDiscount: function() {
+      this.setTotalPayment();
+    }
+  },
+  methods: {
+    async loadCustomerHistory(id) {
+      this.customerHistory = null;
+      if (!id)
+        return;
+      try {
+        const urlRent = new URLSearchParams(window.location.search).get("reservation_id");
+        const exclude = this.form.reservation_id || this.reservation && this.reservation.id || urlRent || "";
+        const { data } = await this.$http.get(`/hotels/reception/customer-history/${id}`, { params: { exclude } });
+        if (this.form.customer_id === id && data && data.success) {
+          this.customerHistory = data;
+        }
+      } catch (e) {
+        this.customerHistory = null;
+      }
+    },
+    async loadCustomerPoints(id) {
+      this.customerPoints = { enabled: false };
+      if (!id)
+        return;
+      try {
+        const { data } = await this.$http.get(`/hotels/reception/points/customer/${id}`);
+        if (this.form.customer_id === id && data && data.success) {
+          this.customerPoints = data.points || { enabled: false };
+        }
+      } catch (e) {
+        this.customerPoints = { enabled: false };
+      }
+    },
+    fmtPoints(value) {
+      const n = Number(value) || 0;
+      return Number.isInteger(n) ? n : n.toFixed(2);
+    },
+    /**
+     * El desplegable de clientes muestra `description`. El cliente guardado en
+     * la reserva sólo trae name/number, así que sin esto se veía el id ("456")
+     * en vez del nombre al hacer el check-in.
+     */
+    asCustomerOption(customer) {
+      if (!customer || customer.description)
+        return customer;
+      const label = [customer.number, customer.name].filter(Boolean).join(" - ");
+      return { ...customer, description: label || String(customer.id) };
+    },
+    openNewPersonDialog() {
+      this.clickNewPerson();
+    },
+    clickNewPerson() {
+      this.editPerson = false;
+      this.input_person = {
+        ...this.input_person || {},
+        identity_document_type_id: this.input_person && this.input_person.number && this.input_person.number.length === 11 ? "6" : "1"
+      };
+      this.showDialogNewPerson = true;
+    },
+    clickEditPerson() {
+      if (!this.form.customer_id)
+        return;
+      this.editPerson = true;
+      this.showDialogNewPerson = true;
+    },
+    updateTotalPersons() {
+      const adults = parseInt(this.form.adults) || 0;
+      const children = parseInt(this.form.children) || 0;
+      this.form.quantity_persons = adults + children;
+    },
+    updateDuration() {
+      if (!this.form.input_date || !this.form.output_date)
+        return;
+      let newDuration;
+      if (this.form.rental_period_type === "hour") {
+        const checkIn = hooks(`${this.form.input_date} ${this.form.input_time || "12:00"}`, "YYYY-MM-DD HH:mm");
+        const checkOut = hooks(`${this.form.output_date} ${this.form.output_time || "12:00"}`, "YYYY-MM-DD HH:mm");
+        if (!checkIn.isValid() || !checkOut.isValid())
+          return;
+        const minutes = checkOut.diff(checkIn, "minutes");
+        newDuration = Math.max(1, Math.ceil(minutes / 60));
+      } else if (this.form.rental_period_type === "month") {
+        const checkIn = hooks(this.form.input_date, "YYYY-MM-DD");
+        const checkOut = hooks(this.form.output_date, "YYYY-MM-DD");
+        let months = checkOut.diff(checkIn, "months");
+        if (checkOut.isAfter(checkIn.clone().add(months, "months"))) {
+          months += 1;
+        }
+        newDuration = Math.max(1, months);
+      } else {
+        const checkIn = hooks(this.form.input_date, "YYYY-MM-DD").startOf("day");
+        const checkOut = hooks(this.form.output_date, "YYYY-MM-DD").startOf("day");
+        let days = checkOut.diff(checkIn, "days");
+        if (this.isDawnCheckin())
+          days += 1;
+        newDuration = Math.max(1, days);
+      }
+      if (this.form.duration !== newDuration) {
+        this._skipOutputSync = true;
+        this.form.duration = newDuration;
+        this.$nextTick(() => {
+          this._skipOutputSync = false;
+        });
+      }
+    },
+    async loadReservationData() {
+      if (!this.reservation)
+        return;
+      console.log("Cargando datos de reserva:", this.reservation);
+      console.log("=== DEBUG RESERVATION CUSTOMER ===");
+      console.log("this.reservation:", this.reservation);
+      console.log("this.reservation.customer:", this.reservation.customer);
+      console.log("typeof this.reservation.customer:", typeof this.reservation.customer);
+      if (this.reservation.customer) {
+        if (typeof this.reservation.customer === "number" || typeof this.reservation.customer === "object" && !this.reservation.customer.name) {
+          const customerId = typeof this.reservation.customer === "number" ? this.reservation.customer : this.reservation.customer.id;
+          console.log("=== DETECTADO SOLO ID - Buscando cliente en lista cargada ID:", customerId);
+          console.log("Clientes disponibles:", this.customers);
+          const existingCustomer = this.customers.find((c) => c.id == customerId);
+          if (existingCustomer) {
+            console.log("Cliente encontrado en lista cargada:", existingCustomer);
+            this.form.customer = existingCustomer;
+            this.form.customer_id = existingCustomer.id;
+          } else {
+            console.log("Cliente no encontrado en lista, cargando desde API...");
+            try {
+              const response = await this.$http.get(`/persons/search/${customerId}`);
+              console.log("Respuesta de API cliente:", response.data);
+              console.log("response.data.customers:", response.data.customers);
+              if (response.data.customers && response.data.customers.length > 0) {
+                const customer = response.data.customers[0];
+                console.log("Cliente encontrado:", customer);
+                this.form.customer = customer;
+                this.form.customer_id = customer.id;
+                this.customers.push(this.asCustomerOption(customer));
+                console.log("=== FORM ACTUALIZADO ===");
+                console.log("this.form.customer:", this.form.customer);
+              } else {
+                console.log("No se encontró cliente con ID:", customerId);
+              }
+            } catch (error) {
+              console.error("Error al cargar cliente:", error);
+            }
+          }
+        } else {
+          console.log("=== USANDO DATOS EXISTENTES ===");
+          console.log("this.reservation.customer:", this.reservation.customer);
+          this.form.customer = this.reservation.customer;
+          this.form.customer_id = this.reservation.customer.id;
+          if (!this.customers.find((c) => c.id === this.reservation.customer.id)) {
+            this.customers.push(this.asCustomerOption(this.reservation.customer));
+          }
+          console.log("=== FORM ACTUALIZADO CON DATOS EXISTENTES ===");
+          console.log("this.form.customer:", this.form.customer);
+        }
+      } else {
+        console.log("=== NO HAY CUSTOMER EN RESERVATION ===");
+      }
+      this.form.input_date = this.reservation.input_date;
+      this.form.input_time = this.reservation.input_time || "12:00";
+      this.form.output_date = this.reservation.output_date;
+      this.form.output_time = this.reservation.output_time || "12:00";
+      this.updateDuration();
+      this.advancePaidFromReservation = parseFloat(this.reservation.advance_paid) || 0;
+      if (this.reservation.hotel_rate_id) {
+        this.form.hotel_rate_id = this.reservation.hotel_rate_id;
+        this.onSelectedRate();
+      }
+      if (this.reservation.data_persons) {
+        this.form.data_persons = this.normalizePersons(this.reservation.data_persons);
+      }
+      this.form.adults = this.reservation.adults || this.form.adults;
+      this.form.children = this.reservation.children || this.form.children;
+      this.form.towels = this.reservation.towels || this.form.towels;
+      this.form.license_plate = this.reservation.license_plate || "";
+      this.form.travel_reason = this.reservation.travel_reason || "";
+      this.form.notes = this.reservation.notes || "";
+      this.form.is_checkin_from_reservation = true;
+      this.form.reservation_id = this.reservation.id;
+      this.updateDuration();
+      if (this.advancePaidFromReservation > 0 && this.saldoPendiente <= 0) {
+        this.form.payment_status = "PAID";
+      }
+      this.applyRealCheckinTime();
+      console.log("Datos de reserva cargados en el formulario");
+    },
+    /**
+     * Al hacer el check-in de una reserva, la entrada pasa a ser la del
+     * momento real. La reserva guardaba una hora prevista (14:00, 12:00…)
+     * y era esa la que terminaba grabada como hora de entrada real.
+     *
+     * Si el huésped llega un día posterior al reservado (lo normal: reserva
+     * para la noche del 14 y llega el 15 a las 00:20), también se pone la
+     * fecha real; antes quedaba "14/10 00:20" y recepción lo corregía a mano
+     * en cada ingreso de madrugada.
+     *
+     * Lo pactado no cambia: la salida y las noches cobradas son las de la
+     * reserva (esa noche se ocupó aunque se llegue pasada la medianoche).
+     * Recepción puede corregir los campos a mano si hiciera falta.
+     */
+    applyRealCheckinTime() {
+      const reservedOutputDate = this.form.output_date;
+      const reservedOutputTime = this.form.output_time;
+      const reservedDuration = this.form.duration;
+      const isHourly = this.form.rental_period_type === "hour";
+      const now = hooks();
+      if (this.form.input_date && now.isAfter(hooks(this.form.input_date, "YYYY-MM-DD"), "day")) {
+        this.form.input_date = now.format("YYYY-MM-DD");
+      }
+      this.form.input_time = now.format("HH:mm");
+      if (isHourly)
+        return;
+      setTimeout(() => {
+        if (this.form.output_date === reservedOutputDate && this.form.output_time === reservedOutputTime && this.form.duration === reservedDuration) {
+          return;
+        }
+        this._skipDurationSync = true;
+        this._skipOutputSync = true;
+        this.form.output_date = reservedOutputDate;
+        this.form.output_time = reservedOutputTime;
+        this.form.duration = reservedDuration;
+        setTimeout(() => {
+          this._skipDurationSync = false;
+          this._skipOutputSync = false;
+        });
+      });
+    },
+    async loadReservationForEdit(reservationId) {
+      var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
+      try {
+        console.log("Cargando reserva para edición ID:", reservationId);
+        const response = await this.$http.get(`/hotels/reservations/calendar/${reservationId}/details`);
+        const reservationData = (_a = response.data) == null ? void 0 : _a.data;
+        if (!reservationData) {
+          this.$message.error("No se encontraron datos de la reserva");
+          return;
+        }
+        console.log("Datos de reserva obtenidos:", reservationData);
+        if (reservationData.customer) {
+          if (typeof reservationData.customer === "number" || typeof reservationData.customer === "object" && !reservationData.customer.name) {
+            const customerId = typeof reservationData.customer === "number" ? reservationData.customer : reservationData.customer.id;
+            console.log("=== DETECTADO SOLO ID - Buscando cliente en lista cargada ID:", customerId);
+            console.log("Clientes disponibles:", this.customers);
+            const existingCustomer = this.customers.find((c) => c.id == customerId);
+            if (existingCustomer) {
+              console.log("Cliente encontrado en lista cargada:", existingCustomer);
+              this.form.customer = existingCustomer;
+              this.form.customer_id = existingCustomer.id;
+            } else {
+              console.log("Cliente no encontrado en lista, cargando desde API...");
+              try {
+                const response2 = await this.$http.get(`/persons/search/${customerId}`);
+                console.log("Respuesta de API cliente:", response2.data);
+                if (response2.data.customers && response2.data.customers.length > 0) {
+                  const customer = response2.data.customers[0];
+                  console.log("Cliente encontrado:", customer);
+                  this.form.customer = customer;
+                  this.form.customer_id = customer.id;
+                  this.customers.push(this.asCustomerOption(customer));
+                } else {
+                  console.log("No se encontró cliente con ID:", customerId);
+                }
+              } catch (error) {
+                console.error("Error al cargar cliente:", error);
+              }
+            }
+          } else {
+            console.log("=== USANDO DATOS EXISTENTES ===");
+            console.log("reservationData.customer:", reservationData.customer);
+            this.form.customer = reservationData.customer;
+            this.form.customer_id = reservationData.customer.id;
+            if (!this.customers.find((c) => c.id === reservationData.customer.id)) {
+              this.customers.push(this.asCustomerOption(reservationData.customer));
+            }
+          }
+        }
+        const roomId = ((_b = reservationData.room) == null ? void 0 : _b.id) || reservationData.hotel_room_id;
+        if (roomId) {
+          this.form.hotel_room_id = roomId;
+          console.log("Habitación asignada:", roomId);
+        }
+        this.form.input_date = ((_c = reservationData.dates) == null ? void 0 : _c.input_date) || reservationData.input_date;
+        this.form.input_time = (((_d = reservationData.dates) == null ? void 0 : _d.input_time) || reservationData.input_time || "12:00").slice(0, 5);
+        this.form.output_date = ((_e = reservationData.dates) == null ? void 0 : _e.output_date) || reservationData.output_date;
+        this.form.output_time = (((_f = reservationData.dates) == null ? void 0 : _f.output_time) || reservationData.output_time || "12:00").slice(0, 5);
+        this.updateDuration();
+        if (((_g = reservationData.rate) == null ? void 0 : _g.hotel_rate_id) || reservationData.hotel_rate_id) {
+          console.log("Cargando tarifa:", ((_h = reservationData.rate) == null ? void 0 : _h.hotel_rate_id) || reservationData.hotel_rate_id);
+          console.log("Tarifas disponibles en room.rates:", this.room.rates);
+          this.form.hotel_rate_id = ((_i = reservationData.rate) == null ? void 0 : _i.hotel_rate_id) || reservationData.hotel_rate_id;
+          this.onSelectedRate();
+        }
+        var effUnit = parseFloat(((_j = reservationData.rate) == null ? void 0 : _j.unit_price) ?? ((_k = reservationData.rate) == null ? void 0 : _k.rental_price) ?? 0);
+        var ratePrice = parseFloat(this.form.rate_price) || 0;
+        if (effUnit > 0 && Math.abs(effUnit - ratePrice) > 9e-3) {
+          this.form.rate_price = effUnit;
+          this.form.rental_price = effUnit * (parseFloat(this.form.duration) || 1);
+          this.recomputeTotal();
+        }
+        if (reservationData.data_persons) {
+          this.form.data_persons = this.normalizePersons(reservationData.data_persons);
+          this.form.quantity_persons = this.form.data_persons.length || reservationData.quantity_persons || 1;
+        }
+        this.form.adults = reservationData.adults || 1;
+        this.form.children = reservationData.children || 0;
+        this.form.towels = reservationData.towels || 1;
+        this.form.license_plate = reservationData.license_plate || "";
+        this.form.travel_reason = reservationData.travel_reason || "";
+        this.form.reservation_origin = reservationData.reservation_origin || null;
+        this.setCompanyInvoice(reservationData.company_invoice);
+        this.form.notes = reservationData.notes || "";
+        this.form.payment_status = ((_l = reservationData.totals) == null ? void 0 : _l.payment_state) === "paid" ? "PAID" : "DEBT";
+        this.applyLastPayment(reservationData.last_payment);
+        this.form.is_edit_from_reservation = true;
+        this.form.reservation_id = reservationId;
+        this.form.is_reservation = true;
+        this.updateDuration();
+        console.log("Reserva cargada para edición exitosamente");
+        this.$message.success("Reserva cargada para edición");
+      } catch (error) {
+        console.error("Error al cargar reserva para edición:", error);
+        console.error("Error response:", error.response);
+        console.error("Error status:", (_m = error.response) == null ? void 0 : _m.status);
+        console.error("Error data:", (_n = error.response) == null ? void 0 : _n.data);
+        this.$message.error("Error al cargar los datos de la reserva: " + (((_p = (_o = error.response) == null ? void 0 : _o.data) == null ? void 0 : _p.message) || error.message));
+      }
+    },
+    async updateReservation() {
+      var _a, _b, _c, _d;
+      try {
+        if (!this.form.reservation_id) {
+          this.$message.error("No se encontró el ID de la reserva");
+          return;
+        }
+        console.log("=== VALIDACIÓN UPDATE RESERVATION ===");
+        console.log("form.customer_id:", this.form.customer_id);
+        console.log("form.hotel_room_id:", this.form.hotel_room_id);
+        console.log("form.hotel_rate_id:", this.form.hotel_rate_id);
+        console.log("form.input_date:", this.form.input_date);
+        console.log("form.output_date:", this.form.output_date);
+        if (!this.form.customer_id) {
+          this.$message.error("Debe seleccionar un cliente");
+          return;
+        }
+        if (!this.form.hotel_room_id || !this.form.hotel_rate_id) {
+          console.log("Error - habitación o tarifa faltante");
+          console.log("hotel_room_id:", this.form.hotel_room_id);
+          console.log("hotel_rate_id:", this.form.hotel_rate_id);
+          this.$message.error("Seleccione habitación y tarifa");
+          return;
+        }
+        if (!this.form.input_date || !this.form.output_date) {
+          this.$message.error("Seleccione fechas de ingreso y salida");
+          return;
+        }
+        const payload = {
+          customer_id: this.form.customer_id,
+          customer: { ...this.form.customer },
+          hotel_room_id: this.form.hotel_room_id,
+          hotel_rate_id: this.form.hotel_rate_id,
+          input_date: this.form.input_date,
+          input_time: this.form.input_time || "14:00",
+          output_date: this.form.output_date,
+          output_time: this.form.output_time || "12:00",
+          duration: parseInt(this.form.duration, 10) || 1,
+          adults: parseInt(this.form.adults, 10) || 0,
+          children: parseInt(this.form.children, 10) || 0,
+          quantity_persons: Math.max(1, (parseInt(this.form.adults, 10) || 0) + (parseInt(this.form.children, 10) || 0)),
+          towels: parseInt(this.form.towels, 10) || 0,
+          license_plate: this.form.license_plate || null,
+          travel_reason: this.form.travel_reason || null,
+          reservation_origin: this.form.reservation_origin || null,
+          company_invoice: this.form.company_invoice,
+          notes: this.form.notes || null,
+          // Precio unitario (por noche) real que se está mostrando. Se
+          // envía siempre para que el item de la reserva conserve el
+          // precio correcto (incluye el precio propio de la web) y no se
+          // sobreescriba con la tarifa base al guardar.
+          rental_price: parseFloat(this.form.rate_price) || 0,
+          // Estado de pago: sin esto, marcar la reserva como "Pagado"
+          // no registraba nada y la barra del calendario conservaba su
+          // color (el color se calcula con la deuda real).
+          payment_status: this.form.payment_status,
+          rent_payment: {
+            payment_method_type_id: this.form.rent_payment.payment_method_type_id,
+            payment_destination_id: this.form.rent_payment.payment_destination_id,
+            reference: this.form.rent_payment.reference,
+            payment: parseFloat(this.form.rent_payment.payment) || 0
+          }
+        };
+        const persons = this.normalizePersons(this.form.data_persons).filter((p) => String(p.number || "").trim() || String(p.name || "").trim());
+        if (persons.length)
+          payload.data_persons = persons;
+        console.log("Actualizando reserva con payload:", payload);
+        const response = await this.$http.put(`/hotels/reservations/calendar/${this.form.reservation_id}/update`, payload);
+        if ((_a = response.data) == null ? void 0 : _a.success) {
+          const fromReception = new URLSearchParams(window.location.search).get("source") === "reception_edit";
+          this.$message.success(fromReception ? "Datos guardados" : response.data.message || "Reserva actualizada exitosamente");
+          setTimeout(() => {
+            window.location.href = fromReception ? "/hotels/reception" : "/hotels/reservations/calendar";
+          }, fromReception ? 400 : 1500);
+        } else {
+          this.$message.error(((_b = response.data) == null ? void 0 : _b.message) || "No se pudo actualizar la reserva");
+        }
+      } catch (error) {
+        console.error("Error al actualizar reserva:", error);
+        const msg = ((_d = (_c = error == null ? void 0 : error.response) == null ? void 0 : _c.data) == null ? void 0 : _d.message) || "Error al actualizar la reserva";
+        this.$message.error(msg);
+      } finally {
+        this.loading = false;
+      }
+    },
+    openCheckinProducts() {
+      if (this.productsDialogReady) {
+        this.showDialogAddProduct = true;
+        return;
+      }
+      this.productsDialogReady = true;
+      setTimeout(() => {
+        this.showDialogAddProduct = true;
+      }, 800);
+    },
+    // Mismo armado que AddProductToRoom.vue (onAddItem) para que el checkout los trate igual.
+    onAddCheckinProduct(product) {
+      const fields = [
+        "affectation_igv_type_id",
+        "attributes",
+        "charges",
+        "discounts",
+        "item_id",
+        "name_product_pdf",
+        "percentage_igv",
+        "percentage_isc",
+        "percentage_other_taxes",
+        "price_type_id",
+        "quantity",
+        "system_isc_type_id",
+        "total",
+        "total_base_igv",
+        "total_base_isc",
+        "total_base_other_taxes",
+        "total_charge",
+        "total_discount",
+        "total_igv",
+        "total_isc",
+        "total_other_taxes",
+        "total_plastic_bag_taxes",
+        "total_taxes",
+        "total_value",
+        "unit_price",
+        "unit_value",
+        "warehouse_id",
+        "input_unit_price_value"
+      ];
+      const row = { id: null, payment_status: "DEBT", item: product.item, is_registered: false, document: "", is_various_item: product.various_item };
+      fields.forEach((f) => {
+        row[f] = product[f];
+      });
+      const i = this.checkinProducts.findIndex((p) => !p.is_various_item && !product.various_item && p.item_id === row.item_id);
+      if (i >= 0)
+        this.checkinProducts.splice(i, 1, row);
+      else
+        this.checkinProducts.push(row);
+    },
+    // Se guardan con el endpoint de "Agregar productos" una vez creada la estadía.
+    async saveCheckinProducts(rentId) {
+      if (!this.checkinProducts.length || !rentId)
+        return true;
+      const paid = this.isPaid;
+      const products = this.checkinProducts.map((p) => ({
+        ...p,
+        payment_status: paid ? "PAID" : "DEBT",
+        rent_payment: {
+          payment_method_type_id: paid ? this.form.rent_payment.payment_method_type_id : null,
+          payment_destination_id: paid ? this.form.rent_payment.payment_destination_id : null,
+          reference: paid ? this.form.rent_payment.reference || null : null,
+          payment: paid ? p.total : 0
+        }
+      }));
+      products.forEach((p) => {
+        if (p.item)
+          p.item.payment_status = p.payment_status;
+      });
+      try {
+        await this.$http.post(`/hotels/reception/${rentId}/rent/products/store`, { products });
+        return true;
+      } catch (e) {
+        const msg = e.response && e.response.data && e.response.data.message || e.message;
+        this.$message({ type: "error", duration: 1e4, message: "La habitación se registró, pero los productos no se guardaron (" + msg + "). Agréguelos desde Recepción → Productos." });
+        return false;
+      }
+    },
+    onSubmitAndEmit() {
+      this.emitAfterSave = true;
+      return this.onSubmit().finally(() => {
+        if (!this.submitted)
+          this.emitAfterSave = false;
+      });
+    },
+    async onSubmit() {
+      var _a, _b, _c;
+      if (this.isMomentary && !(this.liveTotal > 0)) {
+        this.$message.warning("Momentáneo: elija el precio.");
+        return;
+      }
+      try {
+        this.loading = true;
+        if (this.isEditMode) {
+          console.log("Modo edición detectado, actualizando reserva...");
+          await this.updateReservation();
+          return;
+        }
+        const isReservation = window.location.href.includes("is_reservation=true") || window.location.search.includes("is_reservation=true") || document.referrer.includes("reservations/calendar") || this.form.is_checkin_from_reservation;
+        console.log("Rent.vue - isReservation detected:", isReservation);
+        if (this.form.is_checkin_from_reservation) {
+          this.form.is_reservation = false;
+          console.log("Convirtiendo reserva en renta normal, reservation_id:", this.form.reservation_id);
+        } else {
+          this.form.is_reservation = isReservation;
+        }
+        const response = await this.$http.get(`/documents/search/item/${this.room.item_id}`);
+        const payload = {};
+        const item = response.data.items[0];
+        payload.item = item;
+        payload.discounts = [];
+        payload.charges = [];
+        payload.attributes = [];
+        payload.item_unit_types = item.item_unit_types;
+        payload.unit_price_value = this.form.rental_period_type === "hour" ? _.round(this.liveTotal / (parseFloat(this.form.duration) || 1), 6) : this.form.rate_price;
+        payload.has_igv = item.has_igv;
+        payload.has_plastic_bag_taxes = item.has_plastic_bag_taxes;
+        payload.affectation_igv_type_id = this.form.affectation_igv_type_id;
+        payload.affectation_igv_type = _.find(this.affectationIgvTypes, {
+          id: payload.affectation_igv_type_id
+        });
+        payload.quantity = this.form.duration;
+        const unit_price = item.has_igv ? payload.unit_price_value : payload.unit_price_value * (1 + this.percentage_igv);
+        payload.input_unit_price_value = payload.unit_price_value;
+        payload.unit_price = unit_price;
+        payload.item.unit_price = unit_price;
+        const currencyTypeIdActive = "PEN";
+        const exchangeRateSale = 0;
+        const product = calculateRowItem(
+          payload,
+          currencyTypeIdActive,
+          exchangeRateSale,
+          this.percentage_igv
+        );
+        this.form.product = product;
+        if (this.isPaid) {
+          this.document.items.push(product);
+          console.log("PAYMENTS");
+          if (!this.isPaid) {
+            await this.onGoToInvoice();
+          }
+        }
+        this.form.product.quantity = this.form.duration;
+        this.form.points_redeem = this.pointsDiscount > 0 ? parseInt(this.pointsRedeem, 10) || 0 : 0;
+        const response_reception = await this.$http.post(`/hotels/reception/${this.room.id}/rent/store`, this.form);
+        if (response_reception && response_reception.data && response_reception.data.success === false) {
+          this.$message({
+            message: response_reception.data.message || "No se pudo registrar la reserva.",
+            type: "error",
+            duration: 5e3
+          });
+          return;
+        }
+        const productsOk = this.form.is_reservation ? true : await this.saveCheckinProducts(response_reception.data.rent_id);
+        this.$message({
+          message: response_reception.data.message || "Registro guardado correctamente.",
+          type: "success"
+        });
+        if (response_reception.data.points_warning) {
+          this.$message({ message: response_reception.data.points_warning, type: "warning", duration: 8e3 });
+        }
+        this.submitted = true;
+        this.submittedMessage = response_reception.data.message || "";
+        if (this.form.is_reservation) {
+          setTimeout(() => {
+            if (!this.isPaid)
+              window.location.href = "/hotels/reservations/calendar";
+          }, 500);
+        } else if (!productsOk) {
+          this.submittedMessage = (this.submittedMessage ? this.submittedMessage + " " : "") + "Los productos no se guardaron: agréguelos desde Recepción.";
+        } else if (this.emitAfterSave && response_reception.data.rent_id) {
+          window.location.href = `/hotels/reception/${response_reception.data.rent_id}/rent/checkout?emit=1`;
+        } else {
+          this.onToBackPage();
+        }
+      } catch (error) {
+        const status = (_a = error == null ? void 0 : error.response) == null ? void 0 : _a.status;
+        const serverMessage = (_c = (_b = error == null ? void 0 : error.response) == null ? void 0 : _b.data) == null ? void 0 : _c.message;
+        if ((status === 422 || status === 400) && serverMessage) {
+          this.$message({
+            message: serverMessage,
+            type: "error",
+            duration: 5e3
+          });
+        } else {
+          this.axiosError(error);
+        }
+      } finally {
+        this.loading = false;
+      }
+    },
+    onToBackPage() {
+      window.location.href = "/hotels/reception";
+    },
+    onChangeStatusPayment() {
+      if (this.form.payment_status === "DEBT") {
+        this.form.payment_type = "CASH";
+      }
+    },
+    // Recalcula el monto a pagar a partir de la tarifa y la cantidad
+    // (noches/horas/meses). Separado de onUpdateTotalToPay para poder
+    // reusarlo desde el watcher de la cantidad sin volver a tocar la salida.
+    recomputeTotal() {
+      this.applyRateRules();
+      if (this.form.rental_period_type === "hour") {
+        this.form.total_to_pay = this.liveTotal;
+      } else if (this.form.rental_price) {
+        this.form.total_to_pay = parseFloat(this.form.rental_price);
+        this.form.rate_price = parseFloat(this.form.rental_price) / this.form.duration;
+      } else {
+        this.form.total_to_pay = this.form.rate_price * this.form.duration;
+      }
+      this.setTotalPayment();
+    },
+    onUpdateTotalToPay() {
+      this.recomputeTotal();
+      this.onUpdateOutputDate();
+    },
+    // Momentáneo: renta por horas con la cantidad fija de Configuración → Hotel y precio libre.
+    setCompanyInvoice(ci) {
+      if (typeof ci === "string") {
+        try {
+          ci = JSON.parse(ci);
+        } catch (e) {
+          ci = null;
+        }
+      }
+      this.form.company_invoice = ci && ci.ruc ? { enabled: true, ruc: ci.ruc || "", name: ci.name || "", address: "", amount: ci.amount, phone: ci.phone || "", note: ci.note || "" } : { enabled: false, ruc: "", name: "", address: "", amount: null, phone: "", note: "" };
+    },
+    async searchCompanyRuc() {
+      const ruc = String(this.form.company_invoice.ruc || "").replace(/\D/g, "");
+      if (ruc.length !== 11) {
+        this.$message.warning("El RUC debe tener 11 dígitos.");
+        return;
+      }
+      this.loadingCompanyRuc = true;
+      try {
+        const { data } = await this.$http.get(`/service/ruc/${ruc}`);
+        if (data && data.success && data.data) {
+          this.form.company_invoice.name = data.data.name || this.form.company_invoice.name;
+          this.form.company_invoice.address = data.data.address || "";
+          if (!this.form.company_invoice.phone && data.data.phone)
+            this.form.company_invoice.phone = data.data.phone;
+        } else {
+          this.$message.error(data && data.message || "No se encontró el RUC; escriba la razón social.");
+        }
+      } catch (e) {
+        this.$message.error("No se pudo consultar el RUC; escriba la razón social.");
+      } finally {
+        this.loadingCompanyRuc = false;
+      }
+    },
+    onMomentaryChange(on) {
+      if (on) {
+        this.form.rental_period_type = "hour";
+        this.form.duration = this.momentaryHours;
+        this.form.rental_price = null;
+        this.$message({ message: `Momentáneo: ${this.momentaryHours} h por el precio elegido.`, type: "info" });
+      } else {
+        this.form.rental_period_type = "day";
+        this.form.duration = 1;
+        this.form.rental_price = null;
+      }
+      this.onUpdateTotalToPay();
+    },
+    onRentalPeriodChange(value) {
+      if (this.isMomentary && value !== "hour") {
+        this.isMomentary = false;
+      }
+      if (!value) {
+        this.form.rental_price = null;
+      }
+      const messages = {
+        hour: "Modo renta por hora activado. La cantidad se interpreta en horas.",
+        month: "Modo renta por mes activado. La cantidad se interpreta en meses.",
+        day: "Modo renta por día activado. La cantidad se interpreta en días."
+      };
+      this.$message({
+        message: messages[value] || "Modo estándar por día activado.",
+        type: "info"
+      });
+      this.onUpdateTotalToPay();
+    },
+    setTotalPayment() {
+      if (this.form.payment_status === "ADVANCE") {
+        const current = parseFloat(this.form.rent_payment.payment) || 0;
+        this.form.rent_payment.payment = Math.min(current, this.saldoPendiente);
+        return;
+      }
+      this.form.rent_payment.payment = this.saldoPendiente;
+    },
+    /**
+     * ¿El ingreso cae en el horario de madrugada? (Configuración → Hotel)
+     * Por defecto de 00:00 a 04:59: la salida es ese mismo día a las 11:00.
+     */
+    isDawnCheckin() {
+      const d = this.dawn_checkin;
+      if (!d || !d.enabled || this.form.rental_period_type !== "day")
+        return false;
+      const t = String(this.form.input_time || "").slice(0, 5);
+      if (!/^\d{2}:\d{2}$/.test(t))
+        return false;
+      return t >= d.from && t <= d.to;
+    },
+    onManualRatePrice() {
+      this.priceTouched = true;
+      this.seasonNights = [];
+      this.onUpdateTotalToPay();
+    },
+    /** Regla que aplica a una noche (la de mayor prioridad; temporada antes que días). */
+    rateRuleFor(date) {
+      const day = date.day();
+      const ymd = date.format("YYYY-MM-DD");
+      const categoryId = this.room ? this.room.hotel_category_id || this.room.category && this.room.category.id : null;
+      const candidates = (this.rate_rules || []).filter((r) => {
+        if (!r.active)
+          return false;
+        if (r.hotel_category_id && Number(r.hotel_category_id) !== Number(categoryId))
+          return false;
+        if (r.hotel_rate_id && Number(r.hotel_rate_id) !== Number(this.form.hotel_rate_id))
+          return false;
+        if (r.type === "season")
+          return r.date_from && r.date_to && ymd >= r.date_from && ymd <= r.date_to;
+        return (r.weekdays || []).includes(day);
+      });
+      candidates.sort((a, b) => b.priority - a.priority || (b.type === "season") - (a.type === "season"));
+      return candidates[0] || null;
+    },
+    /**
+     * Tarifas automáticas por temporada / días de la semana: el precio por
+     * noche sale de la tarifa base de la habitación noche por noche y se usa
+     * el promedio como "Precio". No se aplica con precio personalizado, si el
+     * precio se escribió a mano, al editar una reserva o en renta por hora/mes.
+     */
+    applyRateRules() {
+      const base = parseFloat(this.rate_unit_value) || 0;
+      const eligible = (this.rate_rules || []).length && base > 0 && !this.priceTouched && !this.reservation && !this.isEditMode && (!this.form.rental_period_type || this.form.rental_period_type === "day") && !(this.form.rental_price !== null && this.form.rental_price !== "" && !isNaN(parseFloat(this.form.rental_price)));
+      if (!eligible || !this.form.input_date) {
+        if (this.seasonNights.length && !this.priceTouched && base > 0) {
+          this.form.rate_price = base;
+        }
+        this.seasonNights = [];
+        return;
+      }
+      const nights = Math.max(1, parseInt(this.form.duration) || 1);
+      const days = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+      const list = [];
+      let any = false;
+      for (let i = 0; i < nights; i++) {
+        const date = hooks(this.form.input_date, "YYYY-MM-DD").add(i, "days");
+        const rule = this.rateRuleFor(date);
+        let price = base;
+        if (rule) {
+          any = true;
+          if (rule.mode === "fixed")
+            price = rule.value;
+          else if (rule.mode === "amount")
+            price = base + rule.value;
+          else
+            price = base * (1 + rule.value / 100);
+        }
+        list.push({ label: `${days[date.day()]} ${date.format("DD/MM")}`, price: Math.max(0, _.round(price, 2)), rule: rule ? rule.name : null });
+      }
+      if (!any) {
+        if (this.seasonNights.length)
+          this.form.rate_price = base;
+        this.seasonNights = [];
+        return;
+      }
+      const total = _.sumBy(list, "price");
+      this.form.rate_price = _.round(total / nights, 2);
+      this.seasonNights = nights <= 7 ? list : [{ label: `${nights} noches, total`, price: total, rule: null }];
+    },
+    onUpdateOutputDate() {
+      if (!this.form.input_date)
+        return;
+      const checkIn = hooks(`${this.form.input_date} ${this.form.input_time || "12:00"}`, "YYYY-MM-DD HH:mm");
+      if (!checkIn.isValid())
+        return;
+      const duration = Math.max(1, this.form.duration || 1);
+      let checkOut;
+      if (this.form.rental_period_type === "hour") {
+        checkOut = checkIn.clone().add(duration, "hours");
+      } else if (this.form.rental_period_type === "month") {
+        checkOut = checkIn.clone().add(duration, "months");
+      } else if (this.isDawnCheckin()) {
+        checkOut = checkIn.clone().add(duration - 1, "days");
+      } else {
+        checkOut = checkIn.clone().add(duration, "days");
+      }
+      this._skipDurationSync = true;
+      this.form.output_date = checkOut.format("YYYY-MM-DD");
+      this.form.output_time = this.form.rental_period_type === "day" ? this.isDawnCheckin() ? this.dawn_checkin.checkout : this.checkout_time || "12:00" : checkOut.format("HH:mm");
+      this.$nextTick(() => {
+        this._skipDurationSync = false;
+      });
+    },
+    onSelectedRate() {
+      const rate = this.room.rates.filter((r) => r.hotel_rate_id === this.form.hotel_rate_id).reduce((r) => r);
+      this.rate = rate.rate;
+      this.rate.price = rate.price;
+      this.rate_unit_value = rate.price;
+      this.form.rate_price = rate.price;
+      this.priceTouched = false;
+      this.onUpdateTotalToPay();
+    },
+    /**
+     * El desplegable de clientes muestra `description`. El cliente guardado en
+     * la reserva sólo trae name/number, así que sin esto se veía el id ("456")
+     * en vez del nombre al hacer el check-in.
+     */
+    asCustomerOption(customer) {
+      if (!customer || customer.description)
+        return customer;
+      const label = [customer.number, customer.name].filter(Boolean).join(" - ");
+      return { ...customer, description: label || String(customer.id) };
+    },
+    clickNewPerson() {
+      this.editPerson = false;
+      this.input_person = {
+        ...this.input_person || {},
+        identity_document_type_id: this.input_person && this.input_person.number && this.input_person.number.length === 11 ? "6" : "1"
+      };
+      this.showDialogNewPerson = true;
+    },
+    clickEditPerson() {
+      if (!this.form.customer_id)
+        return;
+      this.editPerson = true;
+      this.showDialogNewPerson = true;
+    },
+    async reloadDataCustomers(customerId) {
+      const keepPersons = this.editPerson && this.form.customer_id === customerId && this.form.data_persons && this.form.data_persons.length > 0;
+      const data_persons = keepPersons ? [...this.form.data_persons] : null;
+      await this.$http.get(`/persons/search/${customerId}`).then((response) => {
+        this.customers = response.data.customers;
+        this.form.customer_id = customerId;
+        this.changeCustomer();
+        if (data_persons) {
+          data_persons[0] = {
+            ...data_persons[0],
+            number: this.form.customer.number,
+            name: this.form.customer.name
+          };
+          this.form.data_persons = data_persons;
+        }
+      });
+    },
+    keyupCustomer() {
+      if (this.input_person.number) {
+        if (!isNaN(parseInt(this.input_person.number))) {
+          this.editPerson = false;
+          switch (this.input_person.number.length) {
+            case 8:
+              this.input_person.identity_document_type_id = "1";
+              this.showDialogNewPerson = true;
+              break;
+            case 11:
+              this.input_person.identity_document_type_id = "6";
+              this.showDialogNewPerson = true;
+              break;
+            default:
+              this.input_person.identity_document_type_id = "1";
+              this.showDialogNewPerson = true;
+              break;
+          }
+        }
+      }
+    },
+    async onFetchTables() {
+      this.loading = true;
+      await this.$http.get("/hotels/reception/tables").then((response) => {
+        this.dawn_checkin = response.data.dawn_checkin || null;
+        this.checkout_time = response.data.checkout_time || "12:00";
+        this.rate_rules = response.data.rate_rules || [];
+        if (!this.reservation && !this.isEditMode) {
+          this.$nextTick(() => {
+            this.onUpdateOutputDate();
+            this.recomputeTotal();
+          });
+        }
+        this.customers = response.data.customers;
+        this.configuration = response.data.configuration;
+        this.productsDialogReady = true;
+        this.payment_method_types = response.data.payment_method_types;
+        this.payment_destinations = response.data.payment_destinations;
+        this.setDefaultDataPayments();
+        this.setAffectationIgvType();
+      }).finally(() => {
+        this.loading = false;
+      });
+      this.form.establishment_id = this.room.establishment_id;
+      this.series = _.filter(this.allSeries, {
+        document_type_id: "80"
+      });
+      await this.getPercentageIgv();
+    },
+    applyLastPayment(last) {
+      if (!last)
+        return;
+      const sameId = (a, b) => String(a) === String(b);
+      const method = (this.payment_method_types || []).find((o) => sameId(o.id, last.payment_method_type_id));
+      if (method) {
+        this.form.rent_payment.payment_method_type_id = method.id;
+      }
+      const destination = (this.payment_destinations || []).find((o) => sameId(o.id, last.payment_destination_id));
+      if (destination) {
+        this.form.rent_payment.payment_destination_id = destination.id;
+      }
+    },
+    setDefaultDataPayments() {
+      this.form.rent_payment.payment_method_type_id = this.payment_method_types.length > 0 ? this.payment_method_types[0].id : null;
+      this.form.rent_payment.payment_destination_id = this.payment_destinations.length > 0 ? this.payment_destinations[0].id : null;
+    },
+    setAffectationIgvType() {
+      let affectation_igv_type = _.find(this.getAllowedAffectationIgvTypes, { id: this.configuration.affectation_igv_type_id });
+      this.form.affectation_igv_type_id = affectation_igv_type ? affectation_igv_type.id : "10";
+    },
+    onCustomerDropdownOpen(visible) {
+      if (visible && (!this.customers || this.customers.length === 0)) {
+        this.searchRemoteCustomers("");
+      }
+    },
+    searchRemoteCustomers(input) {
+      this.customerSearchTerm = input;
+      this.loading = true;
+      const params = {
+        "input": input || "",
+        "search_by_barcode": this.search_item_by_barcode ? 1 : 0
+      };
+      this.$http.get(`/hotels/reception/tables/customers`, { params }).then((response) => {
+        this.customers = response.data.customers;
+        this.input_person.number = null;
+        if (this.customers.length == 0 && input && input.length > 0) {
+          this.input_person.number = input;
+        }
+      }).finally(() => {
+        this.loading = false;
+      });
+      if (!input || input.length === 0) {
+        this.input_person.number = null;
+      }
+    },
+    changeCustomer() {
+      this.customerSearchTerm = "";
+      this.customer = this.customers.filter((c) => c.id === this.form.customer_id).reduce((c) => c);
+      this.form.customer = { ...this.customer };
+      this.form.data_persons = [];
+      this.form.data_persons.push({
+        identity_document_type_id: this.form.customer.identity_document_type_id ? String(this.form.customer.identity_document_type_id) : void 0,
+        number: this.form.customer.number,
+        name: this.form.customer.name,
+        type: "adult"
+      });
+    },
+    onGetStatus(status) {
+      if (status === "DISPONIBLE") {
+        return "text-success";
+      }
+      if (status === "OCUPADO") {
+        return "text-danger";
+      }
+      if (status === "MANTENIMIENTO") {
+        return "text-warning";
+      }
+      if (status === "LIMPIEZA") {
+        return "text-info";
+      }
+    },
+    clickAddPerson() {
+      this.showDialogPersons = true;
+    },
+    // data_persons puede llegar como objeto {0:…,1:…} (accessor del modelo).
+    normalizePersons(persons) {
+      if (!persons)
+        return [];
+      const list = Array.isArray(persons) ? persons : Object.values(persons);
+      return list.filter((p) => p && typeof p === "object").map((p) => ({ ...p }));
+    },
+    addRowPerson(persons) {
+      this.form.data_persons = Array.isArray(persons) ? [...persons] : [];
+      this.form.quantity_persons = this.form.data_persons.length;
+      const adults = this.form.data_persons.filter((p) => p.type === "adult").length;
+      const children = this.form.data_persons.filter((p) => p.type === "child").length;
+      this.form.adults = adults;
+      this.form.children = children;
+      this.$forceUpdate();
+    },
+    updatePersonCounts(counts) {
+      this.form.adults = counts.adults;
+      this.form.children = counts.children;
+      this.updateTotalPersons();
+    },
+    initDocument() {
+      this.document = {
+        customer_id: null,
+        customer: null,
+        document_type_id: "80",
+        series_id: this.series.length > 0 ? this.series[0].id : null,
+        prefix: "NV",
+        establishment_id: this.room.establishment_id,
+        number: "#",
+        date_of_issue: hooks().format("YYYY-MM-DD"),
+        time_of_issue: hooks().format("HH:mm:ss"),
+        currency_type_id: "PEN",
+        purchase_order: null,
+        exchange_rate_sale: 0,
+        total_prepayment: 0,
+        total_charge: 0,
+        total_discount: 0,
+        total_exportation: 0,
+        total_free: 0,
+        total_taxed: 0,
+        total_unaffected: 0,
+        total_exonerated: 0,
+        total_igv: 0,
+        total_base_isc: 0,
+        total_isc: 0,
+        total_base_other_taxes: 0,
+        total_other_taxes: 0,
+        total_taxes: 0,
+        total_value: 0,
+        total: 0,
+        subtotal: 0,
+        operation_type_id: "0101",
+        date_of_due: hooks().format("YYYY-MM-DD"),
+        delivery_date: hooks().format("YYYY-MM-DD"),
+        items: [],
+        charges: [],
+        discounts: [],
+        attributes: [],
+        guides: [],
+        additional_information: null,
+        actions: {
+          format_pdf: "a4"
+        },
+        dispatch_id: null,
+        dispatch: null,
+        is_receivable: false,
+        payments: [],
+        hotel: {},
+        hotel_data_persons: [],
+        source_module: "HOTEL",
+        hotel_rent_id: null
+      };
+    },
+    async onGoToInvoice() {
+      try {
+        await this.onUpdateItemsWithExtras();
+        await this.onCalculateTotals();
+        await this.setDataPayments();
+        let validate_payment_destination = this.validatePaymentDestination();
+        if (validate_payment_destination.error_by_item > 0) {
+          return this.$message.error("El destino del pago es obligatorio");
+        }
+        this.document.customer_id = this.form.customer_id;
+        this.document.customer = this.form.customer;
+        this.document.hotel_data_persons = this.form.data_persons;
+        this.loading = true;
+        const response = await this.$http.post(`/${this.resource_documents}`, this.document);
+        if (response.data.success) {
+          this.form.sale_note_id = response.data.data.id;
+          this.successGoToInvoice();
+          this.$emit("update:showDialog", false);
+          this.saveCashDocument();
+        } else {
+          this.$message.error(response.data.message);
+        }
+      } catch (error) {
+        console.error("Error en onGoToInvoice:", error);
+        if (error.response) {
+          this.errors = error.response.data;
+        } else {
+          this.$message.error(error.response.data.message || "Error inesperado");
+        }
+      } finally {
+        this.loading = false;
+      }
+    },
+    async onUpdateItemsWithExtras() {
+      try {
+        if (!this.document.items || !Array.isArray(this.document.items)) {
+          throw new Error("document.items no está definido o no es un array");
+        }
+        this.document.items = this.document.items.map((it) => {
+          if (!it.item) {
+            throw new Error("Elemento en items no tiene la propiedad 'item'");
+          }
+          let timeUnit = "noche(s)";
+          if (this.form.rental_period_type === "hour") {
+            timeUnit = "hora(s)";
+          } else if (this.form.rental_period_type === "month") {
+            timeUnit = "mes(es)";
+          }
+          const name = `${it.item.description} x ${this.form.duration} ${timeUnit}`;
+          it.item.description = name;
+          it.item.full_description = name;
+          it.name_product_pdf = name;
+          it.item.name_product_pdf = name;
+          it.quantity = 1;
+          const newTotal = parseFloat(this.form.total_to_pay);
+          it.input_unit_price_value = newTotal;
+          it.item.unit_price = newTotal;
+          it.unit_value = newTotal;
+          const newItem = calculateRowItem(it, "PEN", 3, this.percentage_igv);
+          return newItem;
+        });
+      } catch (error) {
+        this.axiosError(error);
+        throw error;
+      }
+    },
+    saveCashDocument() {
+      this.$http.post(`/cash/cash_document`, this.form_cash_document).then((response) => {
+        if (!response.data.success) {
+          this.$message.error(response.data.message);
+        }
+      }).catch((error) => {
+        this.axiosError(error);
+      });
+    },
+    onCalculateTotals() {
+      let total_exportation = 0;
+      let total_taxed = 0;
+      let total_exonerated = 0;
+      let total_unaffected = 0;
+      let total_free = 0;
+      let total_igv = 0;
+      let total_value = 0;
+      let total = 0;
+      let total_plastic_bag_taxes = 0;
+      let total_discount = 0;
+      let total_charge = 0;
+      this.document.items.forEach((row) => {
+        total_discount += parseFloat(row.total_discount);
+        total_charge += parseFloat(row.total_charge);
+        if (row.affectation_igv_type_id === "10") {
+          total_taxed += parseFloat(row.total_value);
+        }
+        if (row.affectation_igv_type_id === "20") {
+          total_exonerated += parseFloat(row.total_value);
+        }
+        if (["10", "20", "30", "40"].indexOf(row.affectation_igv_type_id) < 0) {
+          total_free += parseFloat(row.total_value);
+        }
+        if (["10", "20", "30", "40"].indexOf(row.affectation_igv_type_id) > -1) {
+          total_igv += parseFloat(row.total_igv);
+          total += parseFloat(row.total);
+        }
+        total_value += parseFloat(row.total_value);
+        total_plastic_bag_taxes += parseFloat(row.total_plastic_bag_taxes);
+        if (["13", "14", "15"].includes(row.affectation_igv_type_id)) {
+          let unit_value = row.total_value / row.quantity / (1 + this.percentage_igv / 100);
+          let total_value_partial = unit_value * row.quantity;
+          row.total_taxes = row.total_value - total_value_partial;
+          row.total_igv = row.total_value - total_value_partial;
+          row.total_base_igv = total_value_partial;
+          total_value -= row.total_value;
+        }
+      });
+      this.document.total_exportation = _.round(total_exportation, 2);
+      this.document.total_taxed = _.round(total_taxed, 2);
+      this.document.total_exonerated = _.round(total_exonerated, 2);
+      this.document.total_unaffected = _.round(total_unaffected, 2);
+      this.document.total_free = _.round(total_free, 2);
+      this.document.total_igv = _.round(total_igv, 2);
+      this.document.total_value = _.round(total_value, 2);
+      this.document.total_taxes = _.round(total_igv, 2);
+      this.document.total_plastic_bag_taxes = _.round(
+        total_plastic_bag_taxes,
+        2
+      );
+      this.document.total = _.round(
+        total + this.document.total_plastic_bag_taxes,
+        2
+      );
+      this.document.subtotal = _.round(
+        this.document.total,
+        2
+      );
+    },
+    validatePaymentDestination() {
+      let error_by_item = 0;
+      this.document.payments.forEach((item) => {
+        if (item.payment_destination_id == null)
+          error_by_item++;
+      });
+      return {
+        error_by_item
+      };
+    },
+    successGoToInvoice() {
+      this.initFormCashDocument();
+      this.form_cash_document.sale_note_id = this.form.sale_note_id;
+      this.showDialogSaleNoteOptions = true;
+    },
+    initFormCashDocument() {
+      this.form_cash_document = {
+        document_id: null,
+        sale_note_id: null
+      };
+    },
+    async setDataPayments() {
+      this.document.payments.push({
+        id: null,
+        document_id: null,
+        date_of_payment: this.form.date_of_issue,
+        payment_method_type_id: this.form.rent_payment.payment_method_type_id,
+        payment_destination_id: this.form.rent_payment.payment_destination_id,
+        reference: this.form.rent_payment.reference,
+        payment: this.document.total
+      });
+    }
+  }
+};
+var _sfc_render = function render2() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", [_c("div", { staticClass: "page-header pe-0" }, [_c("h2", [_c("a", { attrs: { "href": "/hotels/reception" } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-building-skyscraper", staticStyle: { "margin-top": "-5px" }, attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M3 21l18 0" } }), _c("path", { attrs: { "d": "M5 21v-14l8 -4v18" } }), _c("path", { attrs: { "d": "M19 21v-10l-6 -4" } }), _c("path", { attrs: { "d": "M9 9l0 .01" } }), _c("path", { attrs: { "d": "M9 12l0 .01" } }), _c("path", { attrs: { "d": "M9 15l0 .01" } }), _c("path", { attrs: { "d": "M9 18l0 .01" } })])])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("CHECK-IN (Asignar habitación"), _vm.room && _vm.room.name ? [_vm._v(" " + _vm._s(_vm.room.name))] : _vm._e(), _vm._v(")")], 2)])])]), _c("div", { staticClass: "card mb-0 tab-content-default row-new" }, [_c("div", { staticClass: "card-body invoice p-3" }, [_vm.canMakePayment ? [_c("div", { staticClass: "row rent-layout" }, [_c("div", { staticClass: "col-12 col-lg-6" }, [_c("div", { staticClass: "card rent-head-card" }, [_c("div", { staticClass: "card-body p-4" }, [_c("h4", { staticClass: "my-0 rent-sec-title" }, [_c("svg", { attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "22", "height": "22", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("g", { attrs: { "transform": "scale(-1 1) translate(-24 0)" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M13 12v.01" } }), _c("path", { attrs: { "d": "M3 21h18" } }), _c("path", { attrs: { "d": "M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5" } }), _c("path", { attrs: { "d": "M21 7h-7m3 -3l-3 3l3 3" } })])]), _vm._v(" Entrada · Datos de habitación ")]), _c("div", { staticClass: "row rent-room-info" }, [_c("div", { staticClass: "col-4" }, [_c("small", [_vm._v("Número")]), _c("b", [_vm._v(_vm._s(_vm.room.name))])]), _c("div", { staticClass: "col-4" }, [_c("small", [_vm._v("Categoría")]), _c("b", [_vm._v(_vm._s((_vm.room.category || {}).description || ""))])]), _c("div", { staticClass: "col-4" }, [_c("small", [_vm._v("Estado")]), _c("b", { class: _vm.onGetStatus(_vm.room.status) }, [_vm._v(_vm._s(_vm.room.status))])]), _vm.room.description ? _c("div", { staticClass: "col-12 mt-2" }, [_c("small", { staticClass: "text-muted" }, [_vm._v(_vm._s(_vm.room.description))])]) : _vm._e()])])])]), _c("div", { staticClass: "col-12 col-lg-6" }, [_c("div", { staticClass: "card rent-head-card" }, [_c("div", { staticClass: "card-body p-4" }, [_c("p", { staticClass: "m-0" }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-coins", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "20", "height": "20", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" } }), _c("path", { attrs: { "d": "M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" } }), _c("path", { attrs: { "d": "M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" } }), _c("path", { attrs: { "d": "M3 6v10c0 .888 .772 1.45 2 2" } }), _c("path", { attrs: { "d": "M3 11c0 .888 .772 1.45 2 2" } })]), _vm._v(" "), _c("b", { staticClass: "text-xs" }, [_vm._v(" Tarifas disponibles")]), _vm._v(" "), _c("span", { staticClass: "text-muted" }, [_vm._v("(Seleccione una tarifa para esta habitación)")])]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12 col-md-6 form-group", class: { "has-danger": _vm.errors.hotel_rate_id } }, [_c("label", { staticClass: "control-label", attrs: { "for": "rate" } }, [_vm._v("Tarifa")]), _c("el-select", { on: { "change": _vm.onSelectedRate }, model: { value: _vm.form.hotel_rate_id, callback: function($$v) {
+    _vm.$set(_vm.form, "hotel_rate_id", $$v);
+  }, expression: "form.hotel_rate_id" } }, _vm._l(_vm.room.rates, function(option) {
+    return _c("el-option", { key: option.hotel_rate_id, attrs: { "value": option.hotel_rate_id, "label": option.rate.description } });
+  }), 1), _vm.errors.hotel_rate_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.hotel_rate_id[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "col-12 col-md-6 form-group", class: { "has-danger": _vm.errors.affectation_igv_type_id } }, [_c("label", { staticClass: "control-label", attrs: { "for": "rate" } }, [_vm._v("Tipo de afectación")]), _c("el-select", { model: { value: _vm.form.affectation_igv_type_id, callback: function($$v) {
+    _vm.$set(_vm.form, "affectation_igv_type_id", $$v);
+  }, expression: "form.affectation_igv_type_id" } }, _vm._l(_vm.getAllowedAffectationIgvTypes, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors.affectation_igv_type_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.affectation_igv_type_id[0]) } }) : _vm._e()], 1), _c("h3", { staticClass: "col-12 text-center m-0 rate-display" }, [Number(_vm.rate_unit_value) > 0 ? [_c("span", { staticClass: "text-muted text-xs" }, [_vm._v("Tarifa de alojamiento: ")]), _vm._v(" "), _c("b", [_vm._v("S/ " + _vm._s(Number(_vm.rate_unit_value).toFixed(2)))]), _vm._v(" "), _c("span", { staticClass: "text-muted text-xs" }, [_vm._v("por noche")])] : [_c("span", { staticClass: "text-muted text-xs" }, [_vm._v("Seleccione una tarifa")])]], 2)])])])]), _c("div", { staticClass: "col-12 col-xl-8" }, [_c("div", { staticClass: "card" }, [_c("div", { staticClass: "card-body p-4" }, [_c("div", { staticClass: "rent-sec-head" }, [_c("h4", { staticClass: "my-0 rent-sec-title" }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-user-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" } }), _c("path", { attrs: { "d": "M6 21v-2a4 4 0 0 1 4 -4h3.5" } }), _c("path", { attrs: { "d": "M18.42 15.61a2.1 2.1 0 0 1 2.97 2.97l-3.39 3.42h-3v-3l3.42 -3.39z" } })]), _vm._v(" Datos del cliente y huéspedes")]), _c("el-button", { staticClass: "rent-family-btn", attrs: { "size": "small", "plain": "", "type": "success" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickAddPerson.apply(null, arguments);
+  } } }, [_c("i", { staticClass: "el-icon-plus" }), _vm._v(" Registrar Familiares "), _c("span", { directives: [{ name: "show", rawName: "v-show", value: _vm.form.customer_id, expression: "form.customer_id" }], staticClass: "rent-family-badge" }, [_vm._v(_vm._s(_vm.form.quantity_persons))])])], 1), _vm.errors.quantity_persons ? _c("small", { staticClass: "form-control-feedback d-block", domProps: { "textContent": _vm._s(_vm.errors.quantity_persons[0]) } }) : _vm._e(), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "form-group col-12 col-md-6 position-relative", class: { "has-danger": _vm.errors.customer_id } }, [_c("label", { staticClass: "control-label font-weight-bold text-info" }, [_vm._v(" Cliente ")]), _c("el-select", { staticClass: "border-left rounded-left border-info", attrs: { "filterable": "", "remote": "", "popper-class": "el-select-customers", "placeholder": "Haga clic o escriba para buscar", "remote-method": _vm.searchRemoteCustomers, "loading": _vm.loading }, on: { "change": _vm.changeCustomer, "visible-change": _vm.onCustomerDropdownOpen }, model: { value: _vm.form.customer_id, callback: function($$v) {
+    _vm.$set(_vm.form, "customer_id", $$v);
+  }, expression: "form.customer_id" } }, [_vm._l(_vm.customers, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), _c("template", { slot: "empty" }, [_vm.loading_search ? _c("p", { staticClass: "el-select-dropdown__empty" }, [_vm._v(" Cargando... ")]) : _c("p", { staticClass: "el-select-dropdown__empty" }, [_vm._v(" No se encontraron resultados ")]), !_vm.loading_search ? _c("div", { staticClass: "el-select-dropdown__item new-option", on: { "click": function($event) {
+    $event.stopPropagation();
+    return _vm.openNewPersonDialog.apply(null, arguments);
+  } } }, [_c("span", [_vm._v(_vm._s(_vm.customerSearchTerm ? `Crear cliente "${_vm.customerSearchTerm}"` : "Crear cliente"))])]) : _vm._e()])], 2), _vm.form.customer_id ? [_c("span", { staticClass: "btn-add-new btn-edit-person btn-add-new-invoice", attrs: { "title": "Editar cliente" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickEditPerson.apply(null, arguments);
+  } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-user-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "20", "height": "20", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" } }), _c("path", { attrs: { "d": "M6 21v-2a4 4 0 0 1 4 -4h3.5" } }), _c("path", { attrs: { "d": "M18.42 15.61a2.1 2.1 0 0 1 2.97 2.97l-3.39 3.42h-3v-3l3.42 -3.39" } })])])] : _vm._e(), _c("span", { staticClass: "btn-add-new btn-add-new-invoice", attrs: { "title": "Agregar nuevo cliente" }, on: { "click": function($event) {
+    $event.preventDefault();
+    return _vm.clickNewPerson.apply(null, arguments);
+  } } }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-user-plus", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "20", "height": "20", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" } }), _c("path", { attrs: { "d": "M16 19h6" } }), _c("path", { attrs: { "d": "M19 16v6" } }), _c("path", { attrs: { "d": "M6 21v-2a4 4 0 0 1 4 -4h4" } })])]), _c("el-checkbox", { staticClass: "d-none", attrs: { "disabled": _vm.recordItem != null }, model: { value: _vm.search_item_by_barcode, callback: function($$v) {
+    _vm.search_item_by_barcode = $$v;
+  }, expression: "search_item_by_barcode" } }, [_vm._v("Buscar por código de barras ")]), _vm.errors.customer_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.customer_id[0]) } }) : _vm._e()], 2), _c("div", { staticClass: "form-group col-12 col-md-3", class: { "has-danger": _vm.errors["customer.address"] } }, [_c("label", { staticClass: "control-label" }, [_vm._v("Dirección (Opcional)")]), _c("el-input", { model: { value: _vm.form.customer.address, callback: function($$v) {
+    _vm.$set(_vm.form.customer, "address", $$v);
+  }, expression: "form.customer.address" } }), _vm.errors["customer.address"] ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors["customer.address"][0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-12 col-md-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Celular (WhatsApp)")]), _c("el-input", { attrs: { "placeholder": "999 111 222", "maxlength": "20" }, on: { "input": function($event) {
+    return _vm.$set(_vm.form.customer, "telephone", $event);
+  } }, model: { value: _vm.form.customer.telephone, callback: function($$v) {
+    _vm.$set(_vm.form.customer, "telephone", $$v);
+  }, expression: "form.customer.telephone" } })], 1), _vm.form.customer && _vm.form.customer.observation ? _c("div", { staticClass: "form-group col-12" }, [_c("div", { staticClass: "alert alert-danger mb-2 py-2", staticStyle: { "font-size": "0.85em" } }, [_vm._m(0), _c("p", { staticClass: "mb-0 mt-1" }, [_vm._v(_vm._s(_vm.form.customer.observation))])])]) : _vm._e()]), _c("div", { staticClass: "row d-none" }, [_c("div", { staticClass: "form-group col-12 col-md-4", class: { "has-danger": _vm.errors.adults } }, [_c("label", { staticClass: "control-label", attrs: { "for": "adults" } }, [_vm._v("Adultos")]), _c("el-input", { attrs: { "type": "number", "min": "1", "placeholder": "Número de adultos" }, model: { value: _vm.form.adults, callback: function($$v) {
+    _vm.$set(_vm.form, "adults", $$v);
+  }, expression: "form.adults" } }), _vm.errors.adults ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.adults[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-12 col-md-4", class: { "has-danger": _vm.errors.children } }, [_c("label", { staticClass: "control-label", attrs: { "for": "children" } }, [_vm._v("Niños")]), _c("el-input", { attrs: { "type": "number", "min": "0", "placeholder": "Número de niños" }, model: { value: _vm.form.children, callback: function($$v) {
+    _vm.$set(_vm.form, "children", $$v);
+  }, expression: "form.children" } }), _vm.errors.children ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.children[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-12 col-md-4", class: { "has-danger": _vm.errors.quantity_persons } }, [_c("label", { staticClass: "control-label", attrs: { "for": "quantity_persons" } }, [_vm._v("Total de personas")]), _c("el-input", { attrs: { "type": "number", "min": "1", "readonly": "", "placeholder": "Total de huéspedes" }, model: { value: _vm.form.quantity_persons, callback: function($$v) {
+    _vm.$set(_vm.form, "quantity_persons", $$v);
+  }, expression: "form.quantity_persons" } }), _vm.errors.quantity_persons ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.quantity_persons[0]) } }) : _vm._e()], 1)]), _vm.customerHistory ? _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12 form-group" }, [_c("div", { staticClass: "rent-frequent mt-0", class: _vm.customerHistory.visits > 0 ? "is-frequent" : "is-new" }, [_vm.customerHistory.visits > 0 ? [_c("b", [_c("i", { staticClass: "el-icon-star-on" }), _vm._v(" " + _vm._s(_vm.customerHistory.visits >= 3 ? "Cliente frecuente" : "Ya se hospedó antes"))]), _vm._v(" · " + _vm._s(_vm.customerHistory.visits) + " " + _vm._s(_vm.customerHistory.visits === 1 ? "visita" : "visitas") + " "), _vm.customerHistory.nights ? _c("span", [_vm._v(" · " + _vm._s(_vm.customerHistory.nights) + " " + _vm._s(_vm.customerHistory.nights === 1 ? "noche" : "noches"))]) : _vm._e(), _vm._v(" · gastó S/ " + _vm._s(Number(_vm.customerHistory.spent).toFixed(2)) + " "), _vm.customerPoints && _vm.customerPoints.enabled ? _c("span", [_vm._v(" · " + _vm._s(_vm.fmtPoints(_vm.customerPoints.balance)) + " puntos")]) : _vm._e(), _c("br"), _c("small", [_vm._v("Última vez: " + _vm._s(_vm.customerHistory.last_visit)), _vm.customerHistory.last_room ? _c("span", [_vm._v(" (hab. " + _vm._s(_vm.customerHistory.last_room) + ")")]) : _vm._e(), _vm.customerHistory.top_room && _vm.customerHistory.visits > 1 ? _c("span", [_vm._v(" · Su habitación habitual: " + _vm._s(_vm.customerHistory.top_room))]) : _vm._e()])] : [_c("i", { staticClass: "el-icon-user" }), _vm._v(" Cliente nuevo: primera vez que se hospeda. ")]], 2)])]) : _vm._e(), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "form-group col-6 col-md-3", class: { "has-danger": _vm.errors.travel_reason } }, [_c("label", { staticClass: "control-label", attrs: { "for": "travel_reason" } }, [_vm._v("Motivo de viaje")]), _c("el-select", { attrs: { "placeholder": "Seleccione motivo", "clearable": "" }, model: { value: _vm.form.travel_reason, callback: function($$v) {
+    _vm.$set(_vm.form, "travel_reason", $$v);
+  }, expression: "form.travel_reason" } }, [_c("el-option", { attrs: { "label": "Visita", "value": "visita" } }), _c("el-option", { attrs: { "label": "Trabajo", "value": "trabajo" } }), _c("el-option", { attrs: { "label": "Estudio", "value": "estudio" } }), _c("el-option", { attrs: { "label": "Religión", "value": "religion" } }), _c("el-option", { attrs: { "label": "Salud", "value": "salud" } }), _c("el-option", { attrs: { "label": "Compras", "value": "compras" } }), _c("el-option", { attrs: { "label": "Otros", "value": "otros" } })], 1), _vm.errors.travel_reason ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.travel_reason[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-6 col-md-3", class: { "has-danger": _vm.errors.license_plate } }, [_c("label", { staticClass: "control-label", attrs: { "for": "license_plate" } }, [_vm._v("Matrícula del vehículo")]), _c("el-input", { attrs: { "placeholder": "Ej: ABC-123" }, model: { value: _vm.form.license_plate, callback: function($$v) {
+    _vm.$set(_vm.form, "license_plate", $$v);
+  }, expression: "form.license_plate" } }), _vm.errors.license_plate ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.license_plate[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "form-group col-6 col-md-3", class: { "has-danger": _vm.errors.towels } }, [_c("label", { staticClass: "control-label", attrs: { "for": "towels" } }, [_vm._v("Toallas")]), _c("el-input-number", { staticClass: "w-100", attrs: { "controls-position": "right", "min": 0, "step": 1, "precision": 0 }, model: { value: _vm.form.towels, callback: function($$v) {
+    _vm.$set(_vm.form, "towels", $$v);
+  }, expression: "form.towels" } }), _vm.errors.towels ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.towels[0]) } }) : _vm._e()], 1), _vm.isReservationContext ? _c("div", { staticClass: "form-group col-6 col-md-3", class: { "has-danger": _vm.errors.reservation_origin } }, [_c("label", { staticClass: "control-label", attrs: { "for": "reservation_origin" } }, [_vm._v("Origen de la reserva")]), _c("el-select", { staticStyle: { "width": "100%" }, attrs: { "placeholder": "¿Por qué medio se reservó?", "clearable": "" }, model: { value: _vm.form.reservation_origin, callback: function($$v) {
+    _vm.$set(_vm.form, "reservation_origin", $$v);
+  }, expression: "form.reservation_origin" } }, [_c("el-option", { attrs: { "label": "WhatsApp", "value": "whatsapp" } }), _c("el-option", { attrs: { "label": "Correo", "value": "correo" } }), _c("el-option", { attrs: { "label": "Celular", "value": "celular" } }), _c("el-option", { attrs: { "label": "Presencial", "value": "presencial" } })], 1), _vm.errors.reservation_origin ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.reservation_origin[0]) } }) : _vm._e()], 1) : _vm._e(), _c("div", { staticClass: "form-group col-6 col-md-3" }, [_c("label", { staticClass: "control-label" }, [_vm._v("Comprobante")]), _c("el-checkbox", { staticClass: "rent-company-check", model: { value: _vm.form.company_invoice.enabled, callback: function($$v) {
+    _vm.$set(_vm.form.company_invoice, "enabled", $$v);
+  }, expression: "form.company_invoice.enabled" } }, [_vm._v(" Factura a empresa (RUC) ")])], 1)]), _c("div", { staticClass: "row" }, [_vm.form.company_invoice.enabled ? _c("div", { staticClass: "col-12 mb-1" }, [_c("small", { staticClass: "text-muted" }, [_vm._v("Queda anotada en la estadía y al dar salida la empresa sale como cliente del comprobante.")])]) : _vm._e(), _vm.form.company_invoice.enabled ? _c("div", { staticClass: "col-12 mb-2" }, [_c("div", { staticClass: "row rent-company-box" }, [_c("div", { staticClass: "col-12 col-md-4 form-group mb-2" }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("RUC")]), _c("el-input", { attrs: { "maxlength": "11", "placeholder": "20xxxxxxxxx" }, nativeOn: { "keyup": function($event) {
+    if (!$event.type.indexOf("key") && _vm._k($event.keyCode, "enter", 13, $event.key, "Enter"))
+      return null;
+    return _vm.searchCompanyRuc.apply(null, arguments);
+  } }, model: { value: _vm.form.company_invoice.ruc, callback: function($$v) {
+    _vm.$set(_vm.form.company_invoice, "ruc", $$v);
+  }, expression: "form.company_invoice.ruc" } }, [_c("el-button", { attrs: { "slot": "append", "icon": "el-icon-search", "loading": _vm.loadingCompanyRuc }, on: { "click": _vm.searchCompanyRuc }, slot: "append" })], 1)], 1), _c("div", { staticClass: "col-12 col-md-8 form-group mb-2" }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("Razón social")]), _c("el-input", { attrs: { "placeholder": "Se llena al buscar el RUC" }, model: { value: _vm.form.company_invoice.name, callback: function($$v) {
+    _vm.$set(_vm.form.company_invoice, "name", $$v);
+  }, expression: "form.company_invoice.name" } })], 1), _c("div", { staticClass: "col-6 col-md-3 form-group mb-2" }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("Monto S/")]), _c("el-input", { attrs: { "type": "number", "min": "0", "step": "0.01" }, model: { value: _vm.form.company_invoice.amount, callback: function($$v) {
+    _vm.$set(_vm.form.company_invoice, "amount", $$v);
+  }, expression: "form.company_invoice.amount" } })], 1), _c("div", { staticClass: "col-6 col-md-3 form-group mb-2" }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("Celular")]), _c("el-input", { attrs: { "maxlength": "20" }, model: { value: _vm.form.company_invoice.phone, callback: function($$v) {
+    _vm.$set(_vm.form.company_invoice, "phone", $$v);
+  }, expression: "form.company_invoice.phone" } })], 1), _c("div", { staticClass: "col-12 col-md-6 form-group mb-2" }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("Observación")]), _c("el-input", { attrs: { "placeholder": "Ej.: lunes a viernes" }, model: { value: _vm.form.company_invoice.note, callback: function($$v) {
+    _vm.$set(_vm.form.company_invoice, "note", $$v);
+  }, expression: "form.company_invoice.note" } })], 1)])]) : _vm._e()])])]), Number(_vm.rate_unit_value) > 0 ? _c("div", { staticClass: "card my-0" }, [_c("div", { staticClass: "card-body p-4" }, [_c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12 rent-sec-head" }, [_c("h4", { staticClass: "my-0 rent-sec-title" }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-door-enter", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("g", { attrs: { "transform": "scale(-1 1) translate(-24 0)" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M13 12v.01" } }), _c("path", { attrs: { "d": "M3 21h18" } }), _c("path", { attrs: { "d": "M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5" } }), _c("path", { attrs: { "d": "M21 7h-7m3 -3l-3 3l3 3" } })])]), _vm._v(" Estadía")]), _c("div", { staticClass: "rent-sec-tools" }, [_c("span", { staticClass: "text-muted small" }, [_vm._v("Tipo de renta")]), _c("el-select", { staticStyle: { "width": "150px" }, attrs: { "placeholder": "Seleccionar", "size": "small", "clearable": "" }, on: { "change": _vm.onRentalPeriodChange }, model: { value: _vm.form.rental_period_type, callback: function($$v) {
+    _vm.$set(_vm.form, "rental_period_type", $$v);
+  }, expression: "form.rental_period_type" } }, [_c("el-option", { attrs: { "label": "Por Día", "value": "day" } }), _c("el-option", { attrs: { "label": "Por Hora", "value": "hour" } }), _c("el-option", { attrs: { "label": "Por Mes", "value": "month" } }), _c("el-option", { attrs: { "label": "Estándar (por día)", "value": "" } })], 1), _vm.momentaryHours > 0 && !_vm.isEditMode && !_vm.form.is_reservation && !_vm.form.is_checkin_from_reservation ? _c("el-checkbox", { on: { "change": _vm.onMomentaryChange }, model: { value: _vm.isMomentary, callback: function($$v) {
+    _vm.isMomentary = $$v;
+  }, expression: "isMomentary" } }, [_vm._v(" Momentáneo (" + _vm._s(_vm.momentaryHours) + " " + _vm._s(_vm.momentaryHours === 1 ? "hora" : "horas") + ") ")]) : _vm._e()], 1)]), _c("div", { staticClass: "col-6 col-md-3 form-group", class: { "has-danger": _vm.errors.input_date } }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("Fecha de entrada")]), _c("el-date-picker", { attrs: { "type": "date", "value-format": "yyyy-MM-dd", "placeholder": "Seleccione una fecha" }, model: { value: _vm.form.input_date, callback: function($$v) {
+    _vm.$set(_vm.form, "input_date", $$v);
+  }, expression: "form.input_date" } }), _vm.errors.input_date ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.input_date[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "col-6 col-md-3 form-group", class: { "has-danger": _vm.errors.input_time } }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("Hora de entrada")]), _c("el-time-picker", { attrs: { "format": "HH:mm", "value-format": "HH:mm", "placeholder": "Seleccione hora", "picker-options": { format: "HH:mm" } }, model: { value: _vm.form.input_time, callback: function($$v) {
+    _vm.$set(_vm.form, "input_time", $$v);
+  }, expression: "form.input_time" } }), _vm.errors.input_time ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.input_time[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "col-6 col-md-3 form-group", class: { "has-danger": _vm.errors.output_date } }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("Fecha de salida")]), _c("el-date-picker", { attrs: { "type": "date", "placeholder": "Seleccione una fecha", "value-format": "yyyy-MM-dd" }, model: { value: _vm.form.output_date, callback: function($$v) {
+    _vm.$set(_vm.form, "output_date", $$v);
+  }, expression: "form.output_date" } }), _vm.errors.output_date ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.output_date[0]) } }) : _vm._e()], 1), _c("div", { staticClass: "col-6 col-md-3 form-group", class: { "has-danger": _vm.errors.output_time } }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("Hora de salida")]), _c("el-time-picker", { attrs: { "format": "HH:mm", "value-format": "HH:mm", "placeholder": "Seleccione hora", "picker-options": { format: "HH:mm" } }, model: { value: _vm.form.output_time, callback: function($$v) {
+    _vm.$set(_vm.form, "output_time", $$v);
+  }, expression: "form.output_time" } }), _vm.errors.output_time ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.output_time[0]) } }) : _vm._e()], 1), _vm.isMomentary ? _c("div", { staticClass: "col-12 mt-n2 mb-2" }, [_c("small", { staticClass: "text-muted" }, [_vm._v("La salida es a las " + _vm._s(_vm.momentaryHours) + ' h del ingreso. Se cobra el "Precio" elegido por las ' + _vm._s(_vm.momentaryHours) + " horas.")])]) : _vm._e()]), !_vm.isEditMode && (!_vm.isReservationContext || _vm.form.is_checkin_from_reservation) ? _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-12 rent-sec-head mt-2" }, [_vm._m(1), _c("el-button", { attrs: { "size": "small", "type": "primary", "plain": "", "icon": "el-icon-plus" }, on: { "click": _vm.openCheckinProducts } }, [_vm._v("Agregar producto")])], 1), _vm.checkinProducts.length ? _c("div", { staticClass: "col-12 mb-2" }, [_c("table", { staticClass: "table table-sm rent-products-table mb-1" }, [_vm._m(2), _c("tbody", _vm._l(_vm.checkinProducts, function(p, i) {
+    return _c("tr", { key: i }, [_c("td", [_vm._v(_vm._s(p.item && (p.item.description || p.item.name) || p.name_product_pdf || "Producto"))]), _c("td", { staticClass: "text-center" }, [_vm._v(_vm._s(Number(p.quantity)))]), _c("td", { staticClass: "text-right" }, [_vm._v("S/ " + _vm._s(Number(p.unit_price).toFixed(2)))]), _c("td", { staticClass: "text-right" }, [_c("b", [_vm._v("S/ " + _vm._s(Number(p.total).toFixed(2)))])]), _c("td", { staticClass: "text-center" }, [_c("el-button", { attrs: { "type": "danger", "icon": "el-icon-delete", "size": "mini", "circle": "" }, on: { "click": function($event) {
+      return _vm.checkinProducts.splice(i, 1);
+    } } })], 1)]);
+  }), 0)]), _c("small", { staticClass: "text-muted" }, [_vm._v("Se cobran con el mismo estado y método de pago de la habitación (Opciones de pago).")])]) : _c("div", { staticClass: "col-12 mb-2" }, [_c("small", { staticClass: "text-muted" }, [_vm._v("Gaseosas, agua, snacks… se cargan a la habitación desde el ingreso y suman al total a pagar.")])])]) : _vm._e()])]) : _vm._e(), _c("br"), Number(_vm.rate_unit_value) > 0 ? _c("div", { staticClass: "card my-0" }, [_c("div", { staticClass: "card-body" }, [_c("div", { staticClass: "row" }, [_c("h4", { staticClass: "col-12 my-0" }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-edit", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" } }), _c("path", { attrs: { "d": "M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z" } }), _c("path", { attrs: { "d": "M16 5l3 3" } })]), _vm._v(" Información adicional")]), _c("div", { staticClass: "form-group col-12", class: { "has-danger": _vm.errors.notes } }, [_c("label", { staticClass: "control-label mt-0", attrs: { "for": "notes" } }, [_vm._v("Notas")]), _c("el-input", { model: { value: _vm.form.notes, callback: function($$v) {
+    _vm.$set(_vm.form, "notes", $$v);
+  }, expression: "form.notes" } }), _vm.errors.notes ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.notes[0]) } }) : _vm._e()], 1)])])]) : _vm._e()]), _c("div", { staticClass: "col-12 col-xl-4" }, [_c("div", { staticClass: "card rent-summary" }, [_c("div", { staticClass: "card-body p-4" }, [_c("h4", { staticClass: "my-0 rent-sec-title" }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-coins", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "20", "height": "20", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" } }), _c("path", { attrs: { "d": "M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" } }), _c("path", { attrs: { "d": "M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" } }), _c("path", { attrs: { "d": "M3 6v10c0 .888 .772 1.45 2 2" } }), _c("path", { attrs: { "d": "M3 11c0 .888 .772 1.45 2 2" } })]), _vm._v(" Tarifa final y resumen")]), Number(_vm.rate_unit_value) > 0 ? _c("div", { staticClass: "row" }, [_vm.rate ? _c("div", { staticClass: "col-6 form-group", class: { "has-danger": _vm.errors.rate_price } }, [_c("label", { staticClass: "control-label m-0", attrs: { "for": "rate" } }, [_vm._v("Precio")]), _c("el-input-number", { attrs: { "controls-position": "right", "min": 0 }, on: { "change": _vm.onManualRatePrice }, model: { value: _vm.form.rate_price, callback: function($$v) {
+    _vm.$set(_vm.form, "rate_price", $$v);
+  }, expression: "form.rate_price" } }), _vm.seasonNights.length ? _c("small", { staticClass: "d-block text-success", staticStyle: { "line-height": "1.2" } }, [_c("i", { staticClass: "el-icon-date" }), _vm._v(" Tarifa automática: "), _vm._l(_vm.seasonNights, function(n, i) {
+    return _c("span", { key: i }, [_vm._v(_vm._s(i ? " · " : "") + _vm._s(n.label) + " S/ " + _vm._s(n.price.toFixed(2))), n.rule ? [_vm._v(" (" + _vm._s(n.rule) + ")")] : _vm._e()], 2);
+  })], 2) : _vm._e(), _vm.errors.rate_price ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.rate_price[0]) } }) : _vm._e()], 1) : _vm._e(), _vm.rate ? _c("div", { staticClass: "col-6 form-group", class: { "has-danger": _vm.errors.duration } }, [_c("label", { staticClass: "control-label m-0", attrs: { "for": "rate" } }, [_vm._v(" " + _vm._s(_vm.form.rental_period_type === "hour" ? "Cant. horas" : _vm.form.rental_period_type === "month" ? "Cant. meses" : "Cant. noches") + " ")]), _c("el-input-number", { attrs: { "controls-position": "right", "disabled": _vm.isMomentary, "min": 1, "step": _vm.form.rental_period_type === "hour" ? 1 : 1 }, on: { "change": _vm.onUpdateTotalToPay }, model: { value: _vm.form.duration, callback: function($$v) {
+    _vm.$set(_vm.form, "duration", $$v);
+  }, expression: "form.duration" } }), _vm.errors.duration ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.duration[0]) } }) : _vm._e()], 1) : _vm._e(), _vm.form.rental_period_type ? _c("div", { staticClass: "col-12 form-group" }, [_c("label", { staticClass: "control-label m-0" }, [_vm._v("Precio Personalizado")]), _c("el-input", { attrs: { "placeholder": "0.00", "type": "number", "step": "0.01", "min": "0" }, on: { "change": _vm.onUpdateTotalToPay }, model: { value: _vm.form.rental_price, callback: function($$v) {
+    _vm.$set(_vm.form, "rental_price", $$v);
+  }, expression: "form.rental_price" } }, [_c("template", { slot: "prepend" }, [_vm._v("S/")])], 2)], 1) : _vm._e(), _c("div", { staticClass: "col-12" }, [_c("div", { staticClass: "row rent-summary-pay" }, [_c("h4", { staticClass: "col-12 my-0 rent-sec-title rent-pay-title" }, [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-cash-register", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "24", "height": "24", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M21 15h-2.5c-.398 0 -.779 .158 -1.061 .439c-.281 .281 -.439 .663 -.439 1.061c0 .398 .158 .779 .439 1.061c.281 .281 .663 .439 1.061 .439h1c.398 0 .779 .158 1.061 .439c.281 .281 .439 .663 .439 1.061c0 .398 -.158 .779 -.439 1.061c-.281 .281 -.663 .439 -1.061 .439h-2.5" } }), _c("path", { attrs: { "d": "M19 21v1m0 -8v1" } }), _c("path", { attrs: { "d": "M13 21h-7c-.53 0 -1.039 -.211 -1.414 -.586c-.375 -.375 -.586 -.884 -.586 -1.414v-10c0 -.53 .211 -1.039 .586 -1.414c.375 -.375 .884 -.586 1.414 -.586h2m12 3.12v-1.12c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-2" } }), _c("path", { attrs: { "d": "M16 10v-6c0 -.53 -.211 -1.039 -.586 -1.414c-.375 -.375 -.884 -.586 -1.414 -.586h-4c-.53 0 -1.039 .211 -1.414 .586c-.375 .375 -.586 .884 -.586 1.414v6m8 0h-8m8 0h1m-9 0h-1" } }), _c("path", { attrs: { "d": "M8 14v.01" } }), _c("path", { attrs: { "d": "M8 17v.01" } }), _c("path", { attrs: { "d": "M12 13.99v.01" } }), _c("path", { attrs: { "d": "M12 17v.01" } })]), _vm._v(" Opciones de pago")]), _c("div", { staticClass: "col-6 form-group mb-2", class: { "has-danger": _vm.errors.payment_status } }, [_c("label", { staticClass: "control-label mt-0" }, [_vm._v("Estado de pago")]), _c("el-select", { on: { "change": _vm.onChangeStatusPayment }, model: { value: _vm.form.payment_status, callback: function($$v) {
+    _vm.$set(_vm.form, "payment_status", $$v);
+  }, expression: "form.payment_status" } }, [_c("el-option", { attrs: { "value": "PAID", "label": "Pagado" } }), _c("el-option", { attrs: { "value": "ADVANCE", "label": "Adelanto de pago" } }), _c("el-option", { attrs: { "value": "DEBT", "label": "Falta pagar" } })], 1), _vm.errors.payment_status ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.payment_status[0]) } }) : _vm._e()], 1), _vm.isAdvance ? _c("div", { staticClass: "col-6 form-group mb-2" }, [_c("label", { staticClass: "control-label mt-0" }, [_vm._v(_vm._s(_vm.form.is_checkin_from_reservation ? "Monto por pagar" : "Monto del adelanto"))]), _c("el-input", { attrs: { "type": "number", "step": "0.01", "min": "0.01", "max": _vm.saldoPendiente, "placeholder": "0.00" }, model: { value: _vm.form.rent_payment.payment, callback: function($$v) {
+    _vm.$set(_vm.form.rent_payment, "payment", $$v);
+  }, expression: "form.rent_payment.payment" } }, [_c("template", { slot: "prepend" }, [_vm._v("S/")])], 2), _c("small", { staticClass: "text-muted" }, [_vm._v(" Falta pagar: S/ " + _vm._s(Math.max(0, _vm.saldoPendiente - (parseFloat(_vm.form.rent_payment.payment) || 0)).toFixed(2)) + " ")])], 1) : _vm._e(), _vm.isPaid ? [_c("div", { staticClass: "col-6 form-group mb-2" }, [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.series_id } }, [_c("label", { staticClass: "control-label mt-0" }, [_vm._v("Serie")]), _c("el-select", { model: { value: _vm.document.series_id, callback: function($$v) {
+    _vm.$set(_vm.document, "series_id", $$v);
+  }, expression: "document.series_id" } }, _vm._l(_vm.series, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "label": option.number, "value": option.id } });
+  }), 1), _vm.errors.series_id ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.series_id[0]) } }) : _vm._e()], 1)]), _c("div", { staticClass: "col-6 form-group mb-2", class: { "has-danger": _vm.errors["rent_payment.payment_method_type_id"] } }, [_c("label", { staticClass: "control-label mt-0", attrs: { "for": "rate" } }, [_vm._v("Método de pago")]), _c("el-select", { attrs: { "filterable": "" }, model: { value: _vm.form.rent_payment.payment_method_type_id, callback: function($$v) {
+    _vm.$set(_vm.form.rent_payment, "payment_method_type_id", $$v);
+  }, expression: "form.rent_payment.payment_method_type_id" } }, _vm._l(_vm.payment_method_types, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } }, [_c("span", { staticClass: "pm-badge" }, [option.logo_url ? _c("img", { staticClass: "pm-badge__logo", attrs: { "src": option.logo_url, "alt": "" } }) : _c("span", { staticClass: "pm-badge__monogram", style: { backgroundColor: option.monogram_color || "#64748b" } }, [_vm._v(_vm._s(option.initials))]), _c("span", [_vm._v(_vm._s(option.description))])])]);
+  }), 1), _vm.errors["rent_payment.payment_method_type_id"] ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors["rent_payment.payment_method_type_id"][0]) } }) : _vm._e()], 1), _c("div", { staticClass: "col-6 form-group mb-2", class: { "has-danger": _vm.errors["rent_payment.payment_destination_id"] } }, [_c("label", { staticClass: "control-label mt-0", attrs: { "for": "rate" } }, [_vm._v("Destino")]), _c("el-select", { attrs: { "filterable": "" }, model: { value: _vm.form.rent_payment.payment_destination_id, callback: function($$v) {
+    _vm.$set(_vm.form.rent_payment, "payment_destination_id", $$v);
+  }, expression: "form.rent_payment.payment_destination_id" } }, _vm._l(_vm.payment_destinations, function(option) {
+    return _c("el-option", { key: option.id, attrs: { "value": option.id, "label": option.description } });
+  }), 1), _vm.errors["rent_payment.payment_destination_id"] ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors["rent_payment.payment_destination_id"][0]) } }) : _vm._e()], 1), _c("div", { staticClass: "col-6 form-group mb-2" }, [_c("label", { staticClass: "control-label mt-0", attrs: { "for": "rate" } }, [_vm._v("Referencia")]), _c("el-input", { model: { value: _vm.form.rent_payment.reference, callback: function($$v) {
+    _vm.$set(_vm.form.rent_payment, "reference", $$v);
+  }, expression: "form.rent_payment.reference" } })], 1)] : _vm._e()], 2)]), !(Number(_vm.form.rental_price) > 0) && Number(_vm.form.rate_price) > 0 ? _c("div", { staticClass: "col-12 rent-calc" }, [_vm._v(" " + _vm._s(_vm.form.duration) + " " + _vm._s(_vm.form.rental_period_type === "hour" ? _vm.form.duration == 1 ? "hora" : "horas" : _vm.form.rental_period_type === "month" ? _vm.form.duration == 1 ? "mes" : "meses" : _vm.form.duration == 1 ? "noche" : "noches") + " × S/ " + _vm._s(Number(_vm.form.rate_price).toFixed(2)) + " = "), _c("b", [_vm._v("S/ " + _vm._s(_vm.liveTotal.toFixed(2)))])]) : _vm._e(), _c("div", { staticClass: "col-12 form-group" }, [_c("div", { staticClass: "rent-total-box" }, [_c("small", [_vm._v("Total a pagar")]), _c("b", [_vm._v("S/ " + _vm._s((_vm.liveTotal + _vm.checkinProductsTotal).toFixed(2)))]), _vm.checkinProductsTotal > 0 ? _c("div", { staticClass: "rent-total-extra" }, [_vm._v(" Habitación S/ " + _vm._s(_vm.liveTotal.toFixed(2)) + " · Productos S/ " + _vm._s(_vm.checkinProductsTotal.toFixed(2)) + " ")]) : _vm._e(), _vm.advancePaidFromReservation > 0 ? _c("div", { staticClass: "rent-total-extra" }, [_vm._v(" Adelanto de la reserva: - S/ " + _vm._s(_vm.advancePaidFromReservation.toFixed(2)) + " · "), _c("b", [_vm._v("Saldo a cobrar: S/ " + _vm._s(_vm.saldoPendiente.toFixed(2)))])]) : _vm._e(), _vm.pointsDiscount > 0 ? _c("div", { staticClass: "rent-total-extra" }, [_vm._v(" Canje de " + _vm._s(_vm.pointsRedeem) + " puntos: - S/ " + _vm._s(_vm.pointsDiscount.toFixed(2)) + " · "), _c("b", [_vm._v("A cobrar: S/ " + _vm._s(_vm.saldoPendiente.toFixed(2)))])]) : _vm._e()])]), _vm.showPointsPanel ? _c("div", { staticClass: "col-12 form-group mb-2" }, [_c("div", { staticClass: "rent-points-card" }, [_c("div", { staticClass: "rent-points-top" }, [_c("span", [_c("i", { staticClass: "el-icon-star-on" }), _vm._v(" "), _c("b", [_vm._v(_vm._s(_vm.fmtPoints(_vm.customerPoints.balance)) + " puntos")])]), _c("span", { staticClass: "text-muted" }, [_vm._v("valen S/ " + _vm._s((_vm.customerPoints.balance * _vm.customerPoints.point_value).toFixed(2)))])]), _vm.customerPoints.redemption && _vm.maxRedeemPoints >= Math.max(1, _vm.customerPoints.minimum) ? [_c("div", { staticClass: "rent-points-row" }, [_c("span", [_vm._v("Canjear")]), _c("el-input-number", { staticStyle: { "width": "110px" }, attrs: { "size": "small", "min": 0, "max": _vm.maxRedeemPoints, "step": 1, "precision": 0, "controls-position": "right" }, model: { value: _vm.pointsRedeem, callback: function($$v) {
+    _vm.pointsRedeem = $$v;
+  }, expression: "pointsRedeem" } }), _c("span", { staticClass: "ml-auto" }, [_vm._v("Descuento "), _c("b", [_vm._v("S/ " + _vm._s(_vm.pointsDiscount.toFixed(2)))])])], 1), _c("small", { staticClass: "text-muted d-block", attrs: { "title": 'Se descuenta del precio de la habitación y sale como "Descuento por puntos" en la boleta o factura.' } }, [_vm.customerPoints.minimum > 1 ? [_vm._v("Mínimo " + _vm._s(_vm.customerPoints.minimum) + " puntos. ")] : _vm._e(), _vm.customerPoints.max_percent > 0 && _vm.customerPoints.max_percent < 100 ? [_vm._v("Tope " + _vm._s(_vm.customerPoints.max_percent) + "% de la estadía.")] : _vm._e()], 2)] : _vm.customerPoints.redemption ? _c("small", { staticClass: "text-muted d-block" }, [_vm._v("Necesita al menos " + _vm._s(Math.max(1, _vm.customerPoints.minimum)) + " puntos para canjear.")]) : _vm._e()], 2)]) : _vm._e(), _c("div", [_c("div", { staticClass: "form-group", class: { "has-danger": _vm.errors.lot_code } }, [_vm.errors.lot_code ? _c("small", { staticClass: "form-control-feedback", domProps: { "textContent": _vm._s(_vm.errors.lot_code[0]) } }) : _vm._e()])])]) : _c("p", { staticClass: "text-muted my-3" }, [_vm._v("Seleccione una tarifa para ver el total.")]), _c("div", { staticClass: "rent-summary-actions" }, [_vm.showEmitButton && Number(_vm.rate_unit_value) > 0 && !_vm.isEditMode && !_vm.form.is_reservation ? _c("el-button", { staticClass: "btn btn-success w-100 m-0", attrs: { "type": "success", "loading": _vm.loading, "disabled": _vm.loading, "title": "Registra el ingreso y abre la pantalla para emitir la boleta o factura (el huésped sigue alojado)" }, on: { "click": _vm.onSubmitAndEmit } }, [_vm._v(" Guardar y emitir comprobante ")]) : _vm._e(), Number(_vm.rate_unit_value) > 0 ? _c("el-button", { staticClass: "btn btn-primary w-100 m-0", attrs: { "type": "primary", "loading": _vm.loading, "disabled": _vm.loading }, on: { "click": _vm.onSubmit } }, [_vm.isEditMode ? _c("span", [_vm._v("Guardar cambios")]) : _c("span", [_vm._v("Guardar y registrar Check-in")])]) : _vm._e(), _c("el-button", { staticClass: "btn btn-default w-100 m-0", on: { "click": _vm.onToBackPage } }, [_vm._v("Cancelar")])], 1)])])])])] : _vm.submitted ? [_c("div", { staticClass: "card text-center" }, [_c("div", [_c("svg", { staticClass: "icon icon-tabler icons-tabler-outline icon-tabler-rosette-discount-check text-success", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "96", "height": "96", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -.64l.7 -.7a2.2 2.2 0 0 1 3.12 0l.7 .7c.412 .41 .97 .64 1.55 .64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58 .23 1.138 .64 1.55l.7 .7a2.2 2.2 0 0 1 0 3.12l-.7 .7a2.2 2.2 0 0 0 -.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 .64l-.7 .7a2.2 2.2 0 0 1 -3.12 0l-.7 -.7a2.2 2.2 0 0 0 -1.55 -.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -.64 -1.55l-.7 -.7a2.2 2.2 0 0 1 0 -3.12l.7 -.7a2.2 2.2 0 0 0 .64 -1.55v-1" } }), _c("path", { attrs: { "d": "M9 12l2 2l4 -4" } })]), _c("h2", [_vm._v("Registro exitoso en " + _vm._s(_vm.room.name))]), _vm.submittedMessage ? _c("p", { staticClass: "text-muted" }, [_vm._v(_vm._s(_vm.submittedMessage))]) : _vm._e(), _c("el-button", { staticClass: "btn btn-primary mt-4", attrs: { "type": "primary" }, on: { "click": _vm.onToBackPage } }, [_c("span", { staticClass: "ms-2" }, [_vm._v("Volver a recepción")])])], 1)])] : [_c("div", { staticClass: "card text-center" }, [_c("div", { staticClass: "p-4" }, [_c("svg", { staticClass: "text-warning", attrs: { "xmlns": "http://www.w3.org/2000/svg", "width": "96", "height": "96", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" } }, [_c("path", { attrs: { "stroke": "none", "d": "M0 0h24v24H0z", "fill": "none" } }), _c("path", { attrs: { "d": "M12 9v4" } }), _c("path", { attrs: { "d": "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" } }), _c("path", { attrs: { "d": "M12 16h.01" } })]), _c("h2", { staticClass: "mt-3" }, [_vm._v("Habitación no disponible")]), _c("p", { staticClass: "text-muted mb-1" }, [_c("strong", [_vm._v(_vm._s(_vm.room.name))]), _vm._v(" — Estado actual: "), _c("em", [_vm._v(_vm._s(_vm.room.status))])]), _c("p", { staticClass: "text-muted" }, [_vm._v(_vm._s(_vm.roomUnavailableMessage))]), _c("el-button", { staticClass: "btn btn-primary mt-3", attrs: { "type": "primary" }, on: { "click": _vm.onToBackPage } }, [_c("span", { staticClass: "ms-2" }, [_vm._v("Volver")])])], 1)])]], 2)]), _vm.productsDialogReady ? _c("tenant-documents-items-list", { attrs: { "configuration": _vm.configuration, "editNameProduct": _vm.configuration.edit_name_product, "exchange-rate-sale": 0, "isEditItemNote": false, "recordItem": null, "showDialog": _vm.showDialogAddProduct, "typeUser": "admin", "percentageIgv": _vm.percentage_igv, "currency-type-id-active": "PEN", "operation-type-id": "0101" }, on: { "update:showDialog": function($event) {
+    _vm.showDialogAddProduct = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogAddProduct = $event;
+  }, "add": _vm.onAddCheckinProduct } }) : _vm._e(), _c("person-form", { attrs: { "showDialog": _vm.showDialogNewPerson, "type": "customers", "external": true, "input_person": _vm.input_person, "document_type_id": _vm.form.document_type_id, "recordId": _vm.editPerson ? _vm.form.customer_id : null }, on: { "update:showDialog": function($event) {
+    _vm.showDialogNewPerson = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogNewPerson = $event;
+  } } }), _c("quantity-persons", { attrs: { "persons": _vm.form.data_persons, "showDialog": _vm.showDialogPersons, "quantity": _vm.form.quantity_persons }, on: { "update:showDialog": function($event) {
+    _vm.showDialogPersons = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogPersons = $event;
+  }, "addRowPerson": _vm.addRowPerson, "updatePersonCounts": _vm.updatePersonCounts } }), _c("sale-note-options", { attrs: { "configuration": _vm.config, "recordId": _vm.form.sale_note_id, "showClose": true, "showDialog": _vm.showDialogSaleNoteOptions }, on: { "update:showDialog": function($event) {
+    _vm.showDialogSaleNoteOptions = $event;
+  }, "update:show-dialog": function($event) {
+    _vm.showDialogSaleNoteOptions = $event;
+  } } })], 1);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "d-flex align-items-center" }, [_c("i", { staticClass: "fa fa-exclamation-triangle mr-2" }), _c("strong", [_vm._v("Observaciones:")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("h4", { staticClass: "my-0 rent-sec-title" }, [_c("i", { staticClass: "el-icon-shopping-cart-2" }), _vm._v(" Productos "), _c("small", { staticClass: "text-muted font-weight-normal" }, [_vm._v("(opcional)")])]);
+}, function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("thead", [_c("tr", [_c("th", [_vm._v("Producto")]), _c("th", { staticClass: "text-center", attrs: { "width": "90" } }, [_vm._v("Cant.")]), _c("th", { staticClass: "text-right", attrs: { "width": "110" } }, [_vm._v("P. unit.")]), _c("th", { staticClass: "text-right", attrs: { "width": "110" } }, [_vm._v("Total")]), _c("th", { attrs: { "width": "40" } })])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  null,
+  null,
+  null
+);
+const Rent = __component__.exports;
+export {
+  Rent as default
+};
