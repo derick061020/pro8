@@ -40,7 +40,7 @@
                             <small class="text-muted wa-chat-last">{{ c.last_text }}</small>
                             <span v-if="c.unread" class="wa-unread">{{ c.unread }}</span>
                         </div>
-                        <small v-if="c.room" class="wa-room">Hab. {{ c.room }} · sale {{ c.output }}</small>
+                        <span v-if="c.room" class="wa-room"><i class="fas fa-bed"></i> Hab. {{ c.room }} · sale {{ c.output }}</span>
                     </div>
                     <p v-if="!loadingChats && !chats.length" class="text-muted small p-3">
                         {{ settings.inbox_enabled ? 'Todavía no hay mensajes. Aquí aparecerá lo que escriban los clientes.' : 'Active la bandeja para empezar a recibir los mensajes de los clientes.' }}
@@ -54,9 +54,11 @@
                         <el-button class="wa-back" size="mini" icon="el-icon-arrow-left" @click="current = null"></el-button>
                         <div class="flex-grow-1">
                             <b>{{ current.customer || current.name || ('+' + current.phone) }}</b>
-                            <small class="d-block text-muted">
-                                +{{ current.phone }}<template v-if="current.room"> · Hab. {{ current.room }} (sale {{ current.output }})</template>
-                            </small>
+                            <small class="d-block text-muted">+{{ current.phone }}</small>
+                        </div>
+                        <div v-if="current.room" class="wa-room-big">
+                            <i class="fas fa-bed"></i> Habitación <b>{{ current.room }}</b>
+                            <small class="d-block">sale {{ current.output }}</small>
                         </div>
                         <el-button size="mini" type="danger" plain icon="el-icon-delete" @click="removeChat">Eliminar chat</el-button>
                     </div>
@@ -251,30 +253,36 @@ export default {
 </script>
 
 <style scoped>
-.wa-box { display: flex; height: calc(100vh - 260px); min-height: 420px; overflow: hidden; }
-.wa-list { width: 320px; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; }
-.wa-list-items { flex: 1; overflow-y: auto; }
+/* .card del tema pone flex-direction: column; sin esto el chat caía debajo de la lista
+   y el cuadro para escribir quedaba fuera de la pantalla (Junior 31/12) */
+.wa-box { display: flex; flex-direction: row !important; height: calc(100vh - 230px); min-height: 420px; overflow: hidden; }
+.wa-list { width: 320px; flex-shrink: 0; min-height: 0; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; }
+.wa-list-items { flex: 1; min-height: 0; overflow-y: auto; }
 .wa-chat { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
 .wa-chat:hover { background: #f8fafc; }
 .wa-chat.active { background: #e7f8ee; }
 .wa-chat-name { font-size: 14px; color: #111827; }
 .wa-chat-last { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 230px; }
 .wa-unread { background: #25d366; color: #fff; border-radius: 10px; font-size: 11px; font-weight: 700; padding: 1px 7px; }
-.wa-room { color: #0f766e; font-weight: 600; }
+.wa-room { display: inline-block; margin-top: 3px; background: #fff3cd; border: 1px solid #f0ad4e; color: #8a4b00; font-weight: 700; font-size: 12px; border-radius: 5px; padding: 0 7px; }
+.wa-room-big { background: #fff3cd; border: 1px solid #f0ad4e; color: #8a4b00; border-radius: 6px; padding: 4px 12px; font-size: 15px; text-align: center; line-height: 1.2; }
 .wa-chat-view { flex: 1; display: flex; flex-direction: column; background: #efeae2; min-width: 0; }
 .wa-head { background: #f0f2f5; padding: 8px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #e5e7eb; }
 .wa-back { display: none; }
-.wa-messages { flex: 1; overflow-y: auto; padding: 14px 18px; }
+.wa-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px; }
 .wa-msg { max-width: 70%; margin-bottom: 8px; padding: 6px 10px 4px; border-radius: 8px; box-shadow: 0 1px 1px rgba(0,0,0,.08); }
 .wa-msg.in { background: #fff; margin-right: auto; }
 .wa-msg.out { background: #d9fdd3; margin-left: auto; }
 .wa-who { display: block; font-weight: 700; color: #0f766e; font-size: 11px; }
 .wa-text { white-space: pre-wrap; word-break: break-word; font-size: 14px; color: #111827; }
 .wa-time { display: block; text-align: right; color: #6b7280; font-size: 10px; }
-.wa-compose { display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px; background: #f0f2f5; }
+.wa-compose { flex-shrink: 0; display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px; background: #f0f2f5; border-top: 1px solid #d1d5db; }
+.wa-compose ::v-deep .el-textarea__inner { border: 2px solid #25d366; border-radius: 8px; font-size: 14px; background: #fff; min-height: 42px !important; }
+.wa-compose .el-button { height: 42px; }
+.wa-head { flex-shrink: 0; }
 .wa-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 @media (max-width: 767px) {
-    .wa-box { height: calc(100vh - 200px); }
+    .wa-box { height: calc(100vh - 190px); }
     .wa-list { width: 100%; border-right: 0; }
     .wa-chat-view { display: none; }
     .wa-box.has-chat .wa-list { display: none; }

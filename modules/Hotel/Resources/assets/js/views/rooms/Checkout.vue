@@ -488,6 +488,7 @@
                                         :key="row.key"
                                         :value="!isRowExcluded(row.it)"
                                         @change="toggleRowExcluded(row.it, $event)"
+                                        :class="{'checkout-invoice-pick__room': row.isRoom}"
                                     >{{ row.label }} <span class="text-muted">S/ {{ row.total.toFixed(2) }}</span></el-checkbox>
                                 </div>
                                 <small v-if="excludedRentItemIds.length" class="text-muted d-block mt-1">Lo que no marques queda pendiente: después de emitir puedes sacarle su boleta o nota de venta aparte.</small>
@@ -1676,8 +1677,11 @@ export default {
                         it,
                         label: it._source_type === 'HAB' ? 'Habitación' : (qty > 1 ? `${desc} x ${qty}` : desc),
                         total: parseFloat(it.total) || 0,
+                        isRoom: it._source_type === 'HAB',
                     };
-                });
+                })
+                // La habitación siempre primero (Junior 31/12: así no se confunde con los productos).
+                .sort((a, b) => (b.isRoom ? 1 : 0) - (a.isRoom ? 1 : 0));
         },
         invoicesHistoryCount() {
             return Array.isArray(this.invoicesHistory) ? this.invoicesHistory.length : 0;
@@ -5721,4 +5725,7 @@ td{
     font-size: 16px;
 }
 .checkout-invoice-pick { background:#f1f8ff; border:1px solid #b6d4fe; border-radius:6px; padding:8px 12px; margin-bottom:8px; }
+.checkout-invoice-pick .checkout-invoice-pick__room { background:#fff3cd; border:1px solid #f0ad4e; border-radius:5px; padding:3px 10px; margin-right:6px; }
+.checkout-invoice-pick .checkout-invoice-pick__room ::v-deep .el-checkbox__label { color:#8a4b00 !important; font-weight:700; font-size:14px; }
+.checkout-invoice-pick .checkout-invoice-pick__room ::v-deep .el-checkbox__label .text-muted { color:#8a4b00 !important; }
 </style>

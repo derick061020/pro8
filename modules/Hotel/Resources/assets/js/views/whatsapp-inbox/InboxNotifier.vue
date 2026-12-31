@@ -1,9 +1,14 @@
 <template>
     <span>
         <!-- Responder desde el aviso sin salir de la pantalla (Junior 31/12) -->
-        <el-dialog :visible.sync="quick.visible" width="460px" append-to-body custom-class="hotel-wa-quick" :title="quick.title">
-            <div ref="quickMsgs" class="hwq-messages" v-loading="quick.loading">
+        <el-dialog :visible.sync="quick.visible" width="480px" append-to-body custom-class="hotel-wa-quick" :title="quick.title" @close="stopQuickTimer">
+            <div v-if="quick.room" class="hwq-room">
+                <i class="fas fa-bed"></i> Hospedado en la <b>Habitación {{ quick.room }}</b>
+                <span v-if="quick.output"> · sale {{ quick.output }}</span>
+            </div>
+            <div ref="quickMsgs" class="hwq-messages" v-loading="quick.loading && !quick.messages.length">
                 <div v-for="m in quick.messages" :key="m.id" class="hwq-msg" :class="m.direction === 'in' ? 'in' : 'out'">
+                    <small v-if="m.direction !== 'in'" class="hwq-who">{{ whoLabel(m.direction) }}</small>
                     <div class="hwq-text">{{ m.body || '(sin texto)' }}</div>
                     <small class="hwq-time">{{ (m.at || '').substr(11, 5) }}</small>
                 </div>
@@ -30,7 +35,10 @@ export default {
     data() {
         return {
             lastId: 0, timer: null, busy: false, stopped: false,
-            quick: {visible: false, chatId: null, title: '', messages: [], text: '', loading: false, sending: false},
+            quick: {visible: false, chatId: null, title: '', room: null, output: null, messages: [], text: '', loading: false, sending: false},
+            quickTimer: null,
+            // un solo aviso por chat: si vuelve a escribir se reemplaza el anterior
+            notices: {},
         };
     },
     mounted() {
@@ -43,6 +51,7 @@ export default {
     },
     beforeDestroy() {
         clearInterval(this.timer);
+        this.stopQuickTimer();
     },
     methods: {
         async poll() {
@@ -60,7 +69,14 @@ export default {
                     // un aviso por chat (si escribió varias veces seguidas)
                     const byChat = {};
                     records.forEach(r => { byChat[r.chat_id] = r; });
-                    Object.values(byChat).forEach(r => this.show(r));
+                    Object.values(byChat).forEach(r => {
+                        // si ya tienen abierta esa conversación, el mensaje aparece ahí mismo
+                        if (this.quick.visible && this.quick.chatId === r.chat_id) {
+                            this.loadQuick(true);
+                        } else {
+                            this.show(r);
+                        }
+                    });
                     this.beep();
                 }
                 this.lastId = Math.max(this.lastId, Number(data.last_id) || 0);
@@ -74,18 +90,35 @@ export default {
                 this.busy = false;
             }
         },
+        escape(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        },
         show(r) {
-            const title = `WhatsApp de ${r.name || 'un cliente'}`;
-            this.$notify({
+            const title = r.room ? `Hab. ${r.room} · ${r.name || 'Cliente'}` : `WhatsApp de ${r.name || 'un cliente'}`;
+            const old = this.notices[r.chat_id];
+            if (old && old.close) old.close();
+            const room = r.room
+                ? `<div class="hwn-room"><i class="fas fa-bed"></i> Habitación ${this.escape(r.room)}${r.output ? ' · sale ' + this.escape(r.output) : ''}</div>`
+                : '';
+            this.notices[r.chat_id] = this.$notify({
                 title,
-                message: r.text || 'Nuevo mensaje',
+                dangerouslyUseHTMLString: true,
+                message: room + `<div>${this.escape(r.text || 'Nuevo mensaje')}</div>`,
                 type: 'info',
                 // se queda hasta que lo cierren o le den clic (Junior 31/12: "un popup por cliente")
                 duration: 0,
                 position: 'top-right',
                 offset: 70,
                 customClass: 'hotel-wa-notify',
-                onClick: () => { this.openQuick(r); },
+                onClick: () => {
+                    const n = this.notices[r.chat_id];
+                    if (n && n.close) n.close();
+                    delete this.notices[r.chat_id];
+                    this.openQuick(r);
+                },
+                onClose: () => { delete this.notices[r.chat_id]; },
             });
             try {
                 if ('Notification' in window && Notification.permission === 'granted') {
@@ -97,28 +130,49 @@ export default {
         async openQuick(r) {
             this.quick.chatId = r.chat_id;
             this.quick.title = `WhatsApp · ${r.name || 'Cliente'}`;
+            this.quick.room = r.room || null;
+            this.quick.output = r.output || null;
             this.quick.text = '';
             this.quick.messages = [];
             this.quick.visible = true;
             await this.loadQuick();
+            // mientras esté abierta, la conversación se actualiza sola (Junior 31/12:
+            // "en el popup no salen las conversaciones siguientes")
+            this.stopQuickTimer();
+            this.quickTimer = setInterval(() => this.loadQuick(true), 4000);
         },
-        async loadQuick() {
+        stopQuickTimer() {
+            clearInterval(this.quickTimer);
+            this.quickTimer = null;
+        },
+        async loadQuick(silent = false) {
             if (!this.quick.chatId) return;
-            this.quick.loading = true;
+            const chatId = this.quick.chatId;
+            if (!silent) this.quick.loading = true;
             try {
-                const {data} = await this.$http.get(`/hotels/whatsapp-inbox/${this.quick.chatId}/messages`);
-                this.quick.messages = (data.messages || []).slice(-30);
+                const {data} = await this.$http.get(`/hotels/whatsapp-inbox/${chatId}/messages`);
+                if (chatId !== this.quick.chatId) return;
+                const before = this.quick.messages.length ? this.quick.messages[this.quick.messages.length - 1].id : 0;
+                this.quick.messages = (data.messages || []).slice(-40);
+                const after = this.quick.messages.length ? this.quick.messages[this.quick.messages.length - 1].id : 0;
                 const chat = data.chat || {};
-                if (chat.room) this.quick.title = `WhatsApp · ${chat.customer || chat.name || 'Cliente'} · Hab. ${chat.room}`;
-                this.$nextTick(() => {
-                    const el = this.$refs.quickMsgs;
-                    if (el) el.scrollTop = el.scrollHeight;
-                });
+                this.quick.title = `WhatsApp · ${chat.customer || chat.name || 'Cliente'}`;
+                this.quick.room = chat.room || null;
+                this.quick.output = chat.output || null;
+                if (after !== before) {
+                    this.$nextTick(() => {
+                        const el = this.$refs.quickMsgs;
+                        if (el) el.scrollTop = el.scrollHeight;
+                    });
+                }
             } catch (e) {
-                this.$message.error('No se pudieron cargar los mensajes');
+                if (!silent) this.$message.error('No se pudieron cargar los mensajes');
             } finally {
                 this.quick.loading = false;
             }
+        },
+        whoLabel(direction) {
+            return {staff: 'Recepción', system: 'Aviso automático', out: 'Asistente', human: 'Desde el celular'}[direction] || '';
         },
         onQuickKey(e) {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -134,8 +188,7 @@ export default {
                 const {data} = await this.$http.post(`/hotels/whatsapp-inbox/${this.quick.chatId}/send`, {text});
                 if (data.success) {
                     this.quick.text = '';
-                    this.$message.success('Enviado');
-                    await this.loadQuick();
+                    await this.loadQuick(true);
                 } else {
                     this.$message.error(data.message || 'No se pudo enviar');
                 }
@@ -183,4 +236,8 @@ export default {
 .hwq-msg.out { background: #d9fdd3; margin-left: auto; }
 .hwq-text { white-space: pre-wrap; word-break: break-word; font-size: 13px; color: #111827; }
 .hwq-time { display: block; text-align: right; color: #6b7280; font-size: 10px; }
+.hwq-who { display: block; font-weight: 700; color: #0f766e; font-size: 10px; }
+.hwq-room { background: #fff3cd; border: 1px solid #f0ad4e; color: #8a4b00; border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; font-size: 14px; }
+.hotel-wa-quick .el-textarea__inner { border: 2px solid #25d366; font-size: 14px; background: #fff; }
+.el-notification.hotel-wa-notify .hwn-room { display: inline-block; background: #fff3cd; border: 1px solid #f0ad4e; color: #8a4b00; font-weight: 700; border-radius: 5px; padding: 1px 8px; margin: 2px 0 4px; }
 </style>

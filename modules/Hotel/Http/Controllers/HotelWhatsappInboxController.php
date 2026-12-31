@@ -200,15 +200,26 @@ class HotelWhatsappInboxController extends Controller
             ->orderBy('m.id')->limit(10)
             ->get(['m.id', 'm.type', 'm.body', 'c.id as chat_id', 'c.name', 'c.phone']);
 
+        $guests = [];
+
         return [
             'success' => true,
             'enabled' => true,
             'last_id' => $lastId,
-            'records' => $rows->map(function ($r) {
+            'records' => $rows->map(function ($r) use (&$guests) {
+                // habitación que ocupa el cliente, para verla en el aviso (Junior 31/12)
+                if (!array_key_exists($r->chat_id, $guests)) {
+                    $chat = GuestBotChat::find($r->chat_id);
+                    $guests[$r->chat_id] = $chat ? $this->guestInfo($chat) : [];
+                }
+                $guest = $guests[$r->chat_id];
+
                 return [
                     'id'      => (int) $r->id,
                     'chat_id' => (int) $r->chat_id,
-                    'name'    => $r->name ?: $r->phone,
+                    'name'    => ($guest['customer'] ?? null) ?: ($r->name ?: $r->phone),
+                    'room'    => $guest['room'] ?? null,
+                    'output'  => $guest['output'] ?? null,
                     'text'    => $this->preview($r),
                 ];
             })->values(),
