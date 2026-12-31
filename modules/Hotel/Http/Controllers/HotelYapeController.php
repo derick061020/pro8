@@ -210,20 +210,29 @@ class HotelYapeController extends Controller
             return ['success' => true, 'ready' => false, 'records' => [], 'enabled' => $enabled];
         }
         $date = $request->input('date') ?: Carbon::now()->toDateString();
+        $branch = $this->branchParam($request);
+        $reconcile = $this->safeReconcile($date, $branch);
+        $hidden = array_flip($reconcile['hidden_notice_ids'] ?? []);
         $rows = $this->table()
             ->leftJoin('users', 'users.id', '=', self::TABLE . '.checked_by')
             ->whereDate(self::TABLE . '.received_at', $date)
             ->orderByDesc(self::TABLE . '.id')
             ->get([self::TABLE . '.*', 'users.name as checked_by_name']);
-        $records = $rows->map(function ($r) {
+        // los Yape que ya cuadraron con cobros de la otra sucursal no se muestran aquí
+        $records = $rows->filter(function ($r) use ($hidden) {
+            return !isset($hidden[(int) $r->id]);
+        })->map(function ($r) {
             return $this->row($r);
         })->values();
+        unset($reconcile['hidden_notice_ids']);
 
         return [
             'success'   => true,
             'ready'     => true,
             'enabled'   => $enabled,
             'date'      => $date,
+            'branch'    => $branch === null ? 'all' : (string) $branch,
+            'branches'  => DB::connection('tenant')->table('establishments')->orderBy('id')->get(['id', 'description as name']),
             'records'   => $records,
             // los avisos de prueba no suman
             'total'     => round($records->where('app', '!=', 'prueba')->sum('amount'), 2),
@@ -231,7 +240,7 @@ class HotelYapeController extends Controller
             'is_admin'  => $this->isAdmin(),
             'webhook'   => $this->isAdmin() ? $this->webhookUrl() : null,
             // cuadre Yape ↔ cobros del hotel (si falla, la lista de avisos sigue funcionando)
-            'reconcile' => $this->safeReconcile($date),
+            'reconcile' => $reconcile,
         ];
     }
 
@@ -254,13 +263,34 @@ class HotelYapeController extends Controller
             $date = Carbon::now()->toDateString();
         }
 
-        return array_merge(['success' => true, 'date' => $date], $this->buildReconcile($date));
+        $result = $this->buildReconcile($date, $this->branchParam($request));
+        unset($result['hidden_notice_ids']);
+
+        return array_merge(['success' => true, 'date' => $date], $result);
     }
 
-    private function safeReconcile(string $date): array
+    /**
+     * Sucursal a mostrar (Junior 31/12: cada sucursal cuadra con su propia caja).
+     * Por defecto la del usuario; 'all' = todas (null).
+     */
+    private function branchParam(Request $request): ?int
+    {
+        $value = $request->input('branch');
+        if ($value === 'all') {
+            return null;
+        }
+        if ($value !== null && $value !== '' && is_numeric($value)) {
+            return (int) $value;
+        }
+        $own = optional(auth()->user())->establishment_id;
+
+        return $own ? (int) $own : null;
+    }
+
+    private function safeReconcile(string $date, ?int $branch = null): array
     {
         try {
-            return $this->buildReconcile(Carbon::parse($date)->toDateString());
+            return $this->buildReconcile(Carbon::parse($date)->toDateString(), $branch);
         } catch (\Throwable $e) {
             report($e);
 
@@ -279,10 +309,11 @@ class HotelYapeController extends Controller
             'totals'           => ['matched' => 0, 'unregistered' => 0, 'without_notice' => 0],
             'counts'           => ['matched' => 0, 'unregistered' => 0, 'without_notice' => 0],
             'matched_by_notice' => (object) [],
+            'hidden_notice_ids' => [],
         ];
     }
 
-    private function buildReconcile(string $date): array
+    private function buildReconcile(string $date, ?int $branch = null): array
     {
         $schema = Schema::connection('tenant');
         if (!$this->hasTable() || !$schema->hasTable('hotel_rent_item_payments') || !$schema->hasTable('hotel_rent_items')
@@ -324,6 +355,10 @@ class HotelYapeController extends Controller
         if ($hasRooms) {
             $q->leftJoin('hotel_rooms as h', 'h.id', '=', 'r.hotel_room_id');
             $cols[] = 'h.name as room_name';
+            $cols[] = 'h.establishment_id as room_branch';
+        }
+        if ($schema->hasColumn('hotel_rents', 'establishment_id')) {
+            $cols[] = 'r.establishment_id as rent_branch';
         }
         $payments = $q->get($cols)->map(function ($p) use ($methods, $date) {
             $at = Carbon::parse($p->date_of_payment);
@@ -342,6 +377,7 @@ class HotelYapeController extends Controller
                 'reference'   => $p->reference,
                 'rent_id'     => (int) $p->hotel_rent_id,
                 'room'        => $p->room_name ?? null,
+                'branch'      => (int) (($p->room_branch ?? null) ?: ($p->rent_branch ?? 0)),
                 'customer'    => $customer->name ?? null,
             ];
         });
@@ -428,6 +464,46 @@ class HotelYapeController extends Controller
             $byNotice[$n->id] = implode(' y ', array_unique($rooms));
         }
 
+        // Por sucursal: el cruce se hace con todos los cobros (así un Yape de la otra sucursal
+        // no aparece como "sin registrar" aquí) y después se deja solo lo de esta sucursal.
+        $hiddenNotices = [];
+        if ($branch !== null) {
+            $noticeBranches = [];
+            foreach ($matched as $m) {
+                $noticeBranches[$m['notice']['id']][$m['payment']['branch']] = true;
+            }
+            foreach ($noticeBranches as $noticeId => $branches) {
+                if (!isset($branches[$branch])) {
+                    $hiddenNotices[] = (int) $noticeId;
+                    unset($byNotice[$noticeId]);
+                }
+            }
+            $matched = array_values(array_filter($matched, function ($m) use ($branch) {
+                return (int) $m['payment']['branch'] === $branch;
+            }));
+            $payments = $payments->filter(function ($p) use ($branch) {
+                return $p->branch === $branch;
+            });
+        } else {
+            // todas las sucursales juntas: los números de habitación se repiten, se agrega la sucursal
+            $names = DB::connection('tenant')->table('establishments')->pluck('description', 'id')->all();
+            if (count($names) > 1) {
+                $label = function ($p) use ($names) {
+                    $room = $p['room'] ?: ('reserva #' . $p['rent_id']);
+                    $short = trim(preg_replace('/^(HOSPEDAJE|HOTEL)\s+/i', '', (string) ($names[$p['branch']] ?? '')));
+
+                    return $short !== '' ? $room . ' (' . $short . ')' : $room;
+                };
+                $rooms = [];
+                foreach ($matched as $m) {
+                    $rooms[$m['notice']['id']][] = $label($m['payment']);
+                }
+                foreach ($rooms as $noticeId => $list) {
+                    $byNotice[$noticeId] = implode(' y ', array_unique($list));
+                }
+            }
+        }
+
         $unregistered = $notices->filter(function ($n) use ($usedN) {
             return !isset($usedN[$n->id]);
         })->map(function ($n) {
@@ -462,6 +538,7 @@ class HotelYapeController extends Controller
                 'without_notice' => $withoutNotice->count(),
             ],
             'matched_by_notice' => (object) $byNotice,
+            'hidden_notice_ids' => $hiddenNotices,
         ];
     }
 
@@ -512,6 +589,7 @@ class HotelYapeController extends Controller
             'reference' => $p->reference,
             'rent_id'  => $p->rent_id,
             'room'     => $p->room,
+            'branch'   => $p->branch,
             'customer' => $p->customer,
         ];
     }

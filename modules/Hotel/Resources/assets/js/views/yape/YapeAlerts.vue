@@ -13,7 +13,14 @@
                     </div>
                     <div class="d-flex flex-wrap align-items-center mb-3" style="gap: 12px">
                         <el-date-picker v-model="date" type="date" value-format="yyyy-MM-dd" :clearable="false" @change="load" style="width: 170px"></el-date-picker>
+                        <el-select v-if="branches.length > 1" v-model="branch" @change="load()" style="width: 230px">
+                            <el-option v-for="b in branches" :key="b.id" :label="b.name" :value="String(b.id)"></el-option>
+                            <el-option label="Todas las sucursales" value="all"></el-option>
+                        </el-select>
                         <el-button icon="el-icon-refresh" :loading="loading" @click="load">Actualizar</el-button>
+                        <small v-if="branches.length > 1 && branch !== 'all'" class="text-muted" style="max-width: 340px; line-height: 1.25">
+                            Solo los Yape y cobros de esta sucursal. Un Yape que todavía nadie registró se ve en las dos sucursales hasta que lo registren.
+                        </small>
                         <div class="ms-auto text-end">
                             <div class="text-muted small">Total recibido</div>
                             <div class="h4 mb-0 text-success">S/ {{ Number(total).toFixed(2) }}</div>
@@ -147,6 +154,8 @@ export default {
             enabled: true,
             isAdmin: false,
             date: moment().format('YYYY-MM-DD'),
+            branch: '',
+            branches: [],
             records: [],
             total: 0,
             pending: 0,
@@ -190,7 +199,7 @@ export default {
         async load(silent = false) {
             if (!silent) this.loading = true;
             try {
-                const {data} = await this.$http.get('/hotels/yape/data', {params: {date: this.date}});
+                const {data} = await this.$http.get('/hotels/yape/data', {params: {date: this.date, branch: this.branch || undefined}});
                 this.ready = data.ready !== false;
                 this.enabled = data.enabled !== false;
                 this.records = data.records || [];
@@ -199,6 +208,8 @@ export default {
                 this.isAdmin = !!data.is_admin;
                 if (data.webhook) this.webhook = data.webhook;
                 this.rec = data.reconcile || null;
+                this.branches = data.branches || [];
+                if (!this.branch && data.branch) this.branch = data.branch;
             } catch (e) {
                 if (!silent) this.$message.error('No se pudieron cargar los avisos.');
             } finally {
