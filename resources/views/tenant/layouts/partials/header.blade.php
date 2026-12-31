@@ -72,6 +72,7 @@
              espacio (dentro descuadraban el encabezado con "Ayuda" activo — Junior 28/12) --}}
         <div class="hotel-header-widgets" style="position:absolute;width:0;height:0;overflow:visible;">
             <tenant-hotel-yape-notifier></tenant-hotel-yape-notifier>
+            <tenant-hotel-whatsapp-inbox-notifier></tenant-hotel-whatsapp-inbox-notifier>
             <tenant-hotel-cash-guard></tenant-hotel-cash-guard>
         </div>
     @endif

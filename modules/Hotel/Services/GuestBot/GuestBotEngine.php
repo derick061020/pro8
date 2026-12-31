@@ -62,6 +62,8 @@ class GuestBotEngine
             $digits = preg_replace('/\D/', '', explode('@', $jid)[0]);
             if (WhatsappEvolutionController::wasSentBySystem($messageId)
                 || Cache::has('wa-sending:' . $digits) || ($phone && Cache::has('wa-sending:' . $phone))) {
+                // En la bandeja también se ven los avisos que mandó el sistema (bienvenida, etc.)
+                self::inboxLogSystem($jid, $phone, $data, $messageId, $config);
                 return ['ok' => true, 'ignored' => 'own'];
             }
             // Una persona escribió desde el teléfono: el asistente se calla en ese chat
@@ -77,6 +79,10 @@ class GuestBotEngine
         }
 
         if (empty($config['enabled']) || !GuestBotConfig::apiKey()) {
+            // Asistente apagado: solo se guarda para la bandeja, sin responder
+            if (!empty($config['inbox_enabled'])) {
+                return self::inboxStore($jid, $phone, $data, $messageId, $config);
+            }
             return ['ok' => true, 'ignored' => 'disabled'];
         }
         if ($reason = self::excludedReason($jid, $phone, $config)) {
@@ -188,6 +194,90 @@ class GuestBotEngine
         }
 
         return null;
+    }
+
+    /** ¿El número es de un cliente registrado (persons.telephone)? */
+    public static function isCustomerPhone(?string $phone): bool
+    {
+        $short = GuestBotConfig::short($phone);
+        if (strlen($short) !== 9) {
+            return false;
+        }
+
+        return DB::connection('tenant')->table('persons')->where('type', 'customers')
+            ->whereRaw("REPLACE(REPLACE(REPLACE(telephone, ' ', ''), '-', ''), '+', '') LIKE ?", ['%' . $short])
+            ->exists();
+    }
+
+    /** Mensaje entrante solo para la bandeja (asistente apagado). */
+    private static function inboxStore(string $jid, ?string $phone, array $data, string $messageId, array $config): array
+    {
+        $reason = self::excludedReason($jid, $phone, $config);
+        if ($reason && !in_array($reason, ['paused'], true)) {
+            return ['ok' => true, 'ignored' => $reason];
+        }
+        $chat = self::findChat($jid, $phone);
+        if (!$chat && !empty($config['inbox_only_customers']) && !self::isCustomerPhone($phone)) {
+            return ['ok' => true, 'ignored' => 'not_customer'];
+        }
+        if ($messageId && DB::connection('tenant')->table('hotel_bot_messages')->where('message_id', $messageId)->exists()) {
+            return ['ok' => true, 'ignored' => 'duplicate'];
+        }
+        [$type, $text] = self::parseMessage($data);
+        if ($type === null) {
+            return ['ok' => true, 'ignored' => 'type'];
+        }
+        $chat = $chat ?: new GuestBotChat();
+        $chat->jid = $jid;
+        $chat->phone = $phone ?: $chat->phone;
+        $chat->name = mb_substr((string) (data_get($data, 'pushName') ?: $chat->name), 0, 150);
+        $chat->last_in_at = now();
+        $chat->save();
+        self::log($chat, 'in', $type, $text, $messageId ?: null, true);
+
+        return ['ok' => true, 'inbox' => true];
+    }
+
+    /** Aviso que mandó el sistema a un cliente: se anota en su chat de la bandeja. */
+    private static function inboxLogSystem(string $jid, ?string $phone, array $data, string $messageId, array $config): void
+    {
+        try {
+            if (empty($config['inbox_enabled']) || !$messageId
+                || preg_match('/@(g\.us|broadcast|newsletter)$/', $jid)) {
+                return;
+            }
+            if (DB::connection('tenant')->table('hotel_bot_messages')->where('message_id', $messageId)->exists()) {
+                return;
+            }
+            // Respuesta escrita desde la bandeja: la anota el propio controlador
+            foreach ([$phone, explode('@', $jid)[0]] as $value) {
+                $short = GuestBotConfig::short($value);
+                if ($short !== '' && Cache::has('wa-inbox-staff:' . $short)) {
+                    return;
+                }
+            }
+            $chat = self::findChat($jid, $phone);
+            if (!$chat) {
+                if (!empty($config['inbox_only_customers']) && !self::isCustomerPhone($phone)) {
+                    return;
+                }
+                if (self::excludedReason($jid, $phone, $config) === 'staff') {
+                    return;
+                }
+                $chat = new GuestBotChat();
+                $chat->jid = $jid;
+                $chat->phone = $phone;
+            }
+            $text = self::textOf($data);
+            if ($text === '' && data_get($data, 'message.documentMessage')) {
+                $text = '[Archivo] ' . (string) data_get($data, 'message.documentMessage.fileName', '');
+            }
+            $chat->last_out_at = now();
+            $chat->save();
+            self::log($chat, 'system', 'text', $text, $messageId, true);
+        } catch (\Throwable $e) {
+            Log::warning('Bandeja WhatsApp: no se anotó el aviso del sistema', ['error' => $e->getMessage()]);
+        }
     }
 
     private static function findChat(string $jid, ?string $phone): ?GuestBotChat

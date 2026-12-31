@@ -327,6 +327,10 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                         class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'yape')) ? 'nav-active' : '' }}">
                                         <a class="nav-link" href="{{ url('hotels/yape') }}">Avisos de Yape</a>
                                     </li>
+                                    <li
+                                        class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'whatsapp-inbox')) ? 'nav-active' : '' }}">
+                                        <a class="nav-link" href="{{ url('hotels/whatsapp-inbox') }}">Mensajes de WhatsApp</a>
+                                    </li>
                                 @endif
                                 @if(in_array('hotels_rooms', $vc_module_levels))
                                     {{-- Reporte de reservas: misma llave de permiso que el calendario. --}}

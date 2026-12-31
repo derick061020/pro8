@@ -193,6 +193,14 @@ use Illuminate\Support\Facades\Route;
         // Ingresos diarios por turno de caja y método de pago (sólo administradores)
         // Cochera (estacionamientos asignados a una estadía)
         Route::get('cash-status', 'HotelSettingsController@cashStatus');
+        // Bandeja de mensajes de WhatsApp de los clientes (Junior 31/12)
+        Route::get('whatsapp-inbox', 'HotelWhatsappInboxController@index')->name('tenant.hotels.whatsapp-inbox');
+        Route::get('whatsapp-inbox/settings', 'HotelWhatsappInboxController@settings');
+        Route::post('whatsapp-inbox/settings', 'HotelWhatsappInboxController@saveSettings');
+        Route::get('whatsapp-inbox/chats', 'HotelWhatsappInboxController@chats');
+        Route::get('whatsapp-inbox/unread', 'HotelWhatsappInboxController@unread');
+        Route::get('whatsapp-inbox/{id}/messages', 'HotelWhatsappInboxController@messages')->where('id', '[0-9]+');
+        Route::post('whatsapp-inbox/{id}/send', 'HotelWhatsappInboxController@send')->where('id', '[0-9]+');
         Route::get('yape', 'HotelYapeController@index')->name('tenant.hotels.yape');
         Route::get('yape/data', 'HotelYapeController@data');
         Route::get('yape/latest', 'HotelYapeController@latest');

@@ -40,6 +40,10 @@ class GuestBotConfig
         'skip_contacts'    => true,
         // Token secreto del webhook (lo genera el sistema)
         'webhook_token'    => null,
+        // Bandeja "Mensajes de WhatsApp" (Junior 31/12): guarda los mensajes de los
+        // clientes aunque el asistente con IA esté apagado, para verlos y contestarlos.
+        'inbox_enabled'        => false,
+        'inbox_only_customers' => true,
     ];
 
     public static function hasColumn(): bool
