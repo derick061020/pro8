@@ -170,6 +170,17 @@ class HotelWhatsappInboxController extends Controller
         return ['success' => true];
     }
 
+    /** Borra el chat de la bandeja (solo del sistema; en el WhatsApp del celular sigue). */
+    public function destroy($id)
+    {
+        $chat = GuestBotChat::findOrFail($id);
+        DB::connection('tenant')->table('hotel_bot_messages')->where('hotel_bot_chat_id', $chat->id)->delete();
+        Cache::forget($this->readKey($chat->id));
+        $chat->delete();
+
+        return ['success' => true, 'message' => 'Chat eliminado de la bandeja'];
+    }
+
     /** Para el aviso global: mensajes de clientes que nadie ha abierto todavía. */
     public function unread(Request $request)
     {

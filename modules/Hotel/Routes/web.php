@@ -201,6 +201,7 @@ use Illuminate\Support\Facades\Route;
         Route::get('whatsapp-inbox/unread', 'HotelWhatsappInboxController@unread');
         Route::get('whatsapp-inbox/{id}/messages', 'HotelWhatsappInboxController@messages')->where('id', '[0-9]+');
         Route::post('whatsapp-inbox/{id}/send', 'HotelWhatsappInboxController@send')->where('id', '[0-9]+');
+        Route::delete('whatsapp-inbox/{id}', 'HotelWhatsappInboxController@destroy')->where('id', '[0-9]+');
         Route::get('yape', 'HotelYapeController@index')->name('tenant.hotels.yape');
         Route::get('yape/data', 'HotelYapeController@data');
         Route::get('yape/latest', 'HotelYapeController@latest');

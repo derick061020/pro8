@@ -52,12 +52,13 @@
                 <template v-if="current">
                     <div class="wa-head">
                         <el-button class="wa-back" size="mini" icon="el-icon-arrow-left" @click="current = null"></el-button>
-                        <div>
+                        <div class="flex-grow-1">
                             <b>{{ current.customer || current.name || ('+' + current.phone) }}</b>
                             <small class="d-block text-muted">
                                 +{{ current.phone }}<template v-if="current.room"> · Hab. {{ current.room }} (sale {{ current.output }})</template>
                             </small>
                         </div>
+                        <el-button size="mini" type="danger" plain icon="el-icon-delete" @click="removeChat">Eliminar chat</el-button>
                     </div>
                     <div ref="messages" class="wa-messages" v-loading="loadingMessages">
                         <div v-for="m in messages" :key="m.id" class="wa-msg" :class="m.direction === 'in' ? 'in' : 'out'">
@@ -212,6 +213,30 @@ export default {
                 const el = this.$refs.messages;
                 if (el) el.scrollTop = el.scrollHeight;
             });
+        },
+        async removeChat() {
+            if (!this.current) return;
+            try {
+                await this.$confirm('Se borra el chat solo de esta bandeja (en el WhatsApp del celular sigue). ¿Eliminar?', 'Eliminar chat', {
+                    confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar', type: 'warning',
+                });
+            } catch (e) {
+                return;
+            }
+            try {
+                const {data} = await this.$http.delete(`/hotels/whatsapp-inbox/${this.current.id}`);
+                if (data && data.success) {
+                    this.$message.success(data.message || 'Eliminado');
+                    this.current = null;
+                    this.messages = [];
+                    this.loadChats();
+                } else {
+                    this.$message.error((data && data.message) || 'No se pudo eliminar');
+                }
+            } catch (e) {
+                // la clave de eliminación la pide el interceptor; si se cancela no se borra
+                if (e && e.response && e.response.data && e.response.data.message) this.$message.error(e.response.data.message);
+            }
         },
         whoLabel(direction) {
             return {staff: 'Recepción', system: 'Aviso automático', out: 'Asistente', human: 'Desde el celular'}[direction] || '';
