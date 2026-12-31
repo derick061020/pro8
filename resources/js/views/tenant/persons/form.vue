@@ -1085,6 +1085,7 @@ export default {
             this.updateEmail()
             this.resetEstablishments()
             this.ensureMainAddressRow()
+            this.mainContactAtLoad = {phone: '', email: ''}
             this.originalForm = JSON.stringify(this.form)
 
         },
@@ -1191,6 +1192,7 @@ export default {
             if (!Array.isArray(this.form.addresses)) {
                 this.form.addresses = []
                 this.ensureMainAddressRow()
+                this.rememberMainContact()
                 return
             }
 
@@ -1205,6 +1207,14 @@ export default {
             }))
 
             this.ensureMainAddressRow()
+            this.rememberMainContact()
+        },
+        // Teléfono/correo de la dirección principal al abrir la ficha: si el usuario los
+        // borra, la persona también debe quedar sin ellos (Junior 31/12: no se podía
+        // quitar el celular de un cliente, preferFilled lo reponía).
+        rememberMainContact() {
+            const row = (this.form.addresses || [])[0] || {}
+            this.mainContactAtLoad = {phone: row.phone || '', email: row.email || ''}
         },
         buildDefaultAddressRow(main = false) {
             return {
@@ -1258,8 +1268,11 @@ export default {
             }
             this.form.address = this.preferFilled(row.address, this.form.address)
             this.form.establishment_code = this.preferFilled(row.establishment_code, this.form.establishment_code)
-            this.form.telephone = this.preferFilled(row.phone, this.form.telephone)
-            this.form.email = this.preferFilled(row.email, this.form.email)
+            const atLoad = this.mainContactAtLoad || {}
+            this.form.telephone = (!this.hasAddressValue(row.phone) && this.hasAddressValue(atLoad.phone))
+                ? null : this.preferFilled(row.phone, this.form.telephone)
+            this.form.email = (!this.hasAddressValue(row.email) && this.hasAddressValue(atLoad.email))
+                ? null : this.preferFilled(row.email, this.form.email)
         },
         preferFilled(rowValue, formValue) {
             // La fila manda cuando trae dato; si viene vacia se conserva lo que ya
