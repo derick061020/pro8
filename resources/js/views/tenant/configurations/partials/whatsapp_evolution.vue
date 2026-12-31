@@ -76,6 +76,56 @@
                 <img :src="qr" alt="QR de WhatsApp" style="width: 260px; height: 260px; border: 1px solid #ddd; padding: 6px; background: #fff;">
                 <p class="text-muted small mt-2">El código se renueva solo cada 30 segundos.</p>
             </div>
+
+            <!-- Número propio por sucursal (Junior 31/12). Sin número propio, la sucursal usa el principal. -->
+            <div v-if="branches.length > 1" class="wa-branches mt-4">
+                <h6 class="fw-semibold mb-1">Número de WhatsApp por sucursal</h6>
+                <p class="text-muted small mb-2">
+                    Si una sucursal conecta su propio celular, los mensajes a sus huéspedes (bienvenida, avisos, comprobantes
+                    y respuestas de la bandeja) salen por ese número, y en su bandeja ve los chats de su número.
+                    Las sucursales sin número propio siguen usando el <b>número principal</b>{{ mainPhone ? ' (' + mainPhone + ')' : '' }}.
+                </p>
+                <table class="table table-sm mb-0">
+                    <thead>
+                    <tr><th>Sucursal</th><th>Número</th><th class="text-right">Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr v-for="b in branches" :key="b.id">
+                        <td class="align-middle"><b>{{ b.name }}</b></td>
+                        <td class="align-middle">
+                            <template v-if="b.state === 'open'">
+                                <el-tag type="success" size="small">Propio</el-tag>
+                                <i class="fab fa-whatsapp text-success ml-1"></i> {{ b.phone }}
+                            </template>
+                            <template v-else-if="b.instance">
+                                <el-tag type="warning" size="small">Sin conectar</el-tag>
+                                <span class="text-muted small ml-1">mientras tanto usa el principal</span>
+                            </template>
+                            <span v-else class="text-muted">Usa el número principal</span>
+                        </td>
+                        <td class="align-middle text-right text-nowrap">
+                            <el-button v-if="b.state !== 'open'" size="mini" type="success" :loading="branchBusy === b.id" @click="branchConnect(b)">
+                                <i class="fab fa-whatsapp"></i> Conectar su número
+                            </el-button>
+                            <el-button v-if="b.instance" size="mini" type="danger" plain :loading="branchBusy === 'x' + b.id" @click="branchLogout(b)">
+                                Quitar número propio
+                            </el-button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <el-dialog :visible.sync="branchQr.visible" width="380px" append-to-body :title="'WhatsApp de ' + branchQr.name" @close="stopBranchPolling">
+                <div class="text-center">
+                    <p class="mb-2">
+                        Con el celular de <b>esta sucursal</b> abra <b>WhatsApp → Dispositivos vinculados → Vincular un dispositivo</b> y escanee:
+                    </p>
+                    <img v-if="branchQr.qr" :src="branchQr.qr" alt="QR de WhatsApp" style="width: 260px; height: 260px; border: 1px solid #ddd; padding: 6px; background: #fff;">
+                    <p v-else class="text-muted">Generando el código…</p>
+                    <p class="text-muted small mt-2">El código se renueva solo cada 30 segundos.</p>
+                </div>
+            </el-dialog>
         </template>
         <p v-else class="text-muted">Solo un administrador puede conectar o cambiar el WhatsApp.</p>
     </div>
@@ -104,6 +154,11 @@ export default {
             showServer: false,
             pollTimer: null,
             qrTimer: null,
+            branches: [],
+            mainPhone: null,
+            branchBusy: null,
+            branchQr: {visible: false, id: null, name: '', qr: null},
+            branchTimers: [],
         }
     },
     computed: {
@@ -118,6 +173,7 @@ export default {
     },
     beforeDestroy() {
         this.stopPolling()
+        this.stopBranchPolling()
     },
     methods: {
         load() {
@@ -128,7 +184,70 @@ export default {
                 this.defaultServer = data.default_server
                 this.isAdmin = data.is_admin
                 this.refreshState()
+                if (this.isAdmin) this.loadBranches()
             })
+        },
+        loadBranches() {
+            return this.$http.get('/configurations/whatsapp-evolution/branches').then(({data}) => {
+                this.branches = data.records || []
+                this.mainPhone = data.main_phone || null
+            }).catch(() => {})
+        },
+        branchConnect(b) {
+            this.branchBusy = b.id
+            this.$http.post(`/configurations/whatsapp-evolution/branches/${b.id}/connect`).then(({data}) => {
+                if (!data.success) {
+                    this.$message.error(data.message || 'No se pudo conectar.')
+                    return
+                }
+                if (data.state === 'open') {
+                    this.$message.success('Esta sucursal ya tiene su WhatsApp conectado.')
+                    this.loadBranches()
+                    return
+                }
+                this.branchQr = {visible: true, id: b.id, name: b.name, qr: data.qr || null}
+                this.startBranchPolling(b)
+            }).catch(() => {
+                this.$message.error('No se pudo conectar con el servidor de WhatsApp.')
+            }).finally(() => {
+                this.branchBusy = null
+            })
+        },
+        startBranchPolling(b) {
+            this.stopBranchPolling()
+            this.branchTimers.push(setInterval(() => {
+                this.$http.get(`/configurations/whatsapp-evolution/branches/${b.id}/state`).then(({data}) => {
+                    if (data.state === 'open') {
+                        this.$message.success(`WhatsApp de ${b.name} conectado.`)
+                        this.branchQr.visible = false
+                        this.stopBranchPolling()
+                        this.loadBranches()
+                    }
+                })
+            }, 3000))
+            this.branchTimers.push(setInterval(() => {
+                this.$http.post(`/configurations/whatsapp-evolution/branches/${b.id}/connect`).then(({data}) => {
+                    if (data.success && data.state !== 'open' && data.qr) this.branchQr.qr = data.qr
+                })
+            }, 30000))
+            this.branchTimers.push(setTimeout(() => this.stopBranchPolling(), 5 * 60 * 1000))
+        },
+        stopBranchPolling() {
+            this.branchTimers.forEach(t => { clearInterval(t); clearTimeout(t) })
+            this.branchTimers = []
+        },
+        branchLogout(b) {
+            this.$confirm(`¿Quitar el número propio de ${b.name}? Desde ahí sus mensajes saldrán por el número principal.`, 'Quitar número', {
+                type: 'warning', confirmButtonText: 'Quitar', cancelButtonText: 'Cancelar',
+            }).then(() => {
+                this.branchBusy = 'x' + b.id
+                this.$http.post(`/configurations/whatsapp-evolution/branches/${b.id}/logout`).then(({data}) => {
+                    data.success ? this.$message.success(data.message) : this.$message.error(data.message)
+                    this.loadBranches()
+                }).finally(() => {
+                    this.branchBusy = null
+                })
+            }).catch(() => {})
         },
         refreshState() {
             this.state = 'loading'

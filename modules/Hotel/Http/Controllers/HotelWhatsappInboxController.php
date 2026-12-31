@@ -41,6 +41,49 @@ class HotelWhatsappInboxController extends Controller
         return optional(auth()->user())->type === 'admin';
     }
 
+    /**
+     * Número por sucursal: cada sucursal ve los chats de su número y los del principal.
+     * $branch = 'all' muestra todo. Devuelve [instancias a ocultar] (vacío = sin filtro).
+     */
+    private function hiddenInstances($branch): array
+    {
+        $map = WhatsappEvolutionController::branchInstances();
+        if (!$map || $branch === 'all' || !Schema::connection('tenant')->hasColumn('hotel_bot_chats', 'wa_instance')) {
+            return [];
+        }
+        $branch = ($branch === null || $branch === '') ? optional(auth()->user())->establishment_id : (int) $branch;
+
+        return array_values(array_filter($map, function ($instance, $establishmentId) use ($branch) {
+            return (int) $establishmentId !== (int) $branch;
+        }, ARRAY_FILTER_USE_BOTH));
+    }
+
+    private function scopeBranch($query, $branch, string $column = 'wa_instance')
+    {
+        $hidden = $this->hiddenInstances($branch);
+        if ($hidden) {
+            $query->where(function ($q) use ($hidden, $column) {
+                $q->whereNull($column)->orWhereNotIn($column, $hidden);
+            });
+        }
+
+        return $query;
+    }
+
+    private function branchLabel($chat): ?string
+    {
+        if (!WhatsappEvolutionController::branchInstances()) {
+            return null;
+        }
+        $id = WhatsappEvolutionController::establishmentForInstance($chat->wa_instance ?? null);
+        static $names = null;
+        if ($names === null) {
+            $names = DB::connection('tenant')->table('establishments')->pluck('description', 'id')->all();
+        }
+
+        return $id ? ($names[$id] ?? 'Sucursal') : 'Número principal';
+    }
+
     public function index()
     {
         return view('hotel::whatsapp-inbox.index');
@@ -59,6 +102,10 @@ class HotelWhatsappInboxController extends Controller
             'inbox_only_customers' => (bool) $config['inbox_only_customers'],
             'bot_enabled'          => (bool) $config['enabled'],
             'whatsapp_ready'       => $wa->isReady(),
+            // número por sucursal: selector "Ver chats de…"
+            'multi'                => (bool) WhatsappEvolutionController::branchInstances(),
+            'user_branch'          => optional(auth()->user())->establishment_id,
+            'branches'             => DB::connection('tenant')->table('establishments')->orderBy('id')->get(['id', 'description as name']),
         ];
     }
 
@@ -87,7 +134,7 @@ class HotelWhatsappInboxController extends Controller
         }
         $search = trim((string) $request->input('search', ''));
         $db = DB::connection('tenant');
-        $chats = GuestBotChat::query()
+        $chats = $this->scopeBranch(GuestBotChat::query(), $request->input('branch'))
             ->whereExists(function ($q) {
                 $q->selectRaw('1')->from('hotel_bot_messages')->whereColumn('hotel_bot_messages.hotel_bot_chat_id', 'hotel_bot_chats.id');
             })
@@ -109,6 +156,7 @@ class HotelWhatsappInboxController extends Controller
                 'id'        => (int) $chat->id,
                 'name'      => $chat->name,
                 'phone'     => $chat->phone,
+                'branch'    => $this->branchLabel($chat),
                 'unread'    => $unread,
                 'last_text' => $last ? $this->preview($last) : '',
                 'last_at'   => $last ? Carbon::parse($last->created_at)->format('Y-m-d H:i') : null,
@@ -130,7 +178,7 @@ class HotelWhatsappInboxController extends Controller
 
         return [
             'success'  => true,
-            'chat'     => array_merge($this->guestInfo($chat), ['id' => (int) $chat->id, 'name' => $chat->name, 'phone' => $chat->phone]),
+            'chat'     => array_merge($this->guestInfo($chat), ['id' => (int) $chat->id, 'name' => $chat->name, 'phone' => $chat->phone, 'branch' => $this->branchLabel($chat)]),
             'messages' => $rows->map(function ($m) {
                 return [
                     'id'        => (int) $m->id,
@@ -159,6 +207,8 @@ class HotelWhatsappInboxController extends Controller
                 Cache::put('wa-inbox-staff:' . $short, 1, now()->addSeconds(40));
             }
         }
+        // se contesta por el mismo número (sucursal) al que escribió el cliente
+        $wa->forInstance($chat->wa_instance ?? null);
         $result = $wa->sendToChat($chat->jid ?: $chat->phone, $text);
         if (empty($result['success'])) {
             return ['success' => false, 'message' => $result['message'] ?? 'No se pudo enviar.'];
@@ -193,8 +243,8 @@ class HotelWhatsappInboxController extends Controller
         if ($after <= 0) {
             return ['success' => true, 'enabled' => true, 'last_id' => $lastId, 'records' => []];
         }
-        $rows = $db->table('hotel_bot_messages as m')
-            ->join('hotel_bot_chats as c', 'c.id', '=', 'm.hotel_bot_chat_id')
+        $rows = $this->scopeBranch($db->table('hotel_bot_messages as m')
+            ->join('hotel_bot_chats as c', 'c.id', '=', 'm.hotel_bot_chat_id'), null, 'c.wa_instance')
             ->where('m.direction', 'in')->where('m.id', '>', $after)
             ->where('m.created_at', '>=', now()->subHours(6))
             ->orderBy('m.id')->limit(10)

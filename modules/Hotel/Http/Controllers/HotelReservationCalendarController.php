@@ -1008,6 +1008,8 @@ class HotelReservationCalendarController extends Controller
         }
 
         $rent = HotelRent::findOrFail($id);
+        // sale por el número de la sucursal de la reserva (si tiene uno propio)
+        $wa->forEstablishment(optional($rent->room)->establishment_id ?: $rent->establishment_id);
         request()->merge(['prices' => (string) $request->input('prices', '1') === '0' ? '0' : '1']);
         $response = $this->reservationVoucher($id);
         $content = method_exists($response, 'getContent') ? $response->getContent() : null;

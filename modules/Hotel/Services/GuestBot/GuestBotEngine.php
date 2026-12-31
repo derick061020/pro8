@@ -6,6 +6,7 @@ use App\Http\Controllers\Tenant\WhatsappEvolutionController;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Hotel\Http\Controllers\HotelLandingController;
@@ -29,8 +30,24 @@ class GuestBotEngine
 
     // ------------------------------------------------------------------ webhook
 
+    /** Instancia (número) de Evolution que mandó el webhook en curso. */
+    private static $hookInstance = null;
+
+    /** Anota en el chat por qué número escribió el cliente (número por sucursal). */
+    private static function stampInstance(GuestBotChat $chat): void
+    {
+        static $hasColumn = null;
+        if ($hasColumn === null) {
+            $hasColumn = Schema::connection('tenant')->hasColumn('hotel_bot_chats', 'wa_instance');
+        }
+        if ($hasColumn && self::$hookInstance) {
+            $chat->wa_instance = mb_substr(self::$hookInstance, 0, 60);
+        }
+    }
+
     public static function handleWebhook(array $payload): array
     {
+        self::$hookInstance = is_string($payload['instance'] ?? null) ? $payload['instance'] : null;
         $event = strtolower(str_replace('_', '.', (string) ($payload['event'] ?? '')));
         $data = $payload['data'] ?? [];
 
@@ -108,6 +125,7 @@ class GuestBotEngine
         $chat->phone = $phone ?: $chat->phone;
         $chat->name = mb_substr((string) (data_get($data, 'pushName') ?: $chat->name), 0, 150);
         $chat->last_in_at = now();
+        self::stampInstance($chat);
         $chat->save();
         if ($chat->excluded) {
             return ['ok' => true, 'ignored' => 'excluded'];
@@ -244,6 +262,7 @@ class GuestBotEngine
         $chat->phone = $phone ?: $chat->phone;
         $chat->name = mb_substr((string) (data_get($data, 'pushName') ?: $chat->name), 0, 150);
         $chat->last_in_at = now();
+        self::stampInstance($chat);
         $chat->save();
         self::log($chat, 'in', $type, $text, $messageId ?: null, true);
 
@@ -391,6 +410,8 @@ class GuestBotEngine
             if (!$chat) {
                 return;
             }
+            // contesta por el mismo número al que escribió el cliente
+            $this->wa->forInstance($chat->wa_instance ?? null);
             if ($media) {
                 $this->handleMedia($chat, $rowId, $media);
             }
@@ -542,7 +563,7 @@ class GuestBotEngine
     private function downloadMedia(array $raw): ?string
     {
         try {
-            $wa = app(WhatsappEvolutionController::class);
+            $wa = $this->wa ?: app(WhatsappEvolutionController::class);
             $ref = new \ReflectionClass($wa);
             $http = $ref->getMethod('http');
             $http->setAccessible(true);

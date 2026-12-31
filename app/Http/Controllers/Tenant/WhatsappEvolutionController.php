@@ -29,6 +29,15 @@ class WhatsappEvolutionController extends Controller
 {
     private const TIMEOUT = 30;
 
+    /**
+     * Instancia a usar en vez de la principal (número propio de una sucursal).
+     * Se fija con forEstablishment() / forInstance(); sin eso todo sale por la principal.
+     */
+    private $instanceOverride = null;
+
+    /** [establishment_id => instancia] por base de datos (dura lo que dura el request). */
+    private static $branchCache = [];
+
     /** Texto que acompaña al PDF si la empresa no escribió el suyo (pedido de Junior, 2026-12-09). */
     public const DEFAULT_MESSAGE = '¡Hola! Gracias por hospedarte con nosotros. Tu comprobante electrónico {numero} ha sido generado correctamente. Te adjuntamos el archivo PDF. ¡Esperamos verte pronto!';
 
@@ -110,7 +119,12 @@ class WhatsappEvolutionController extends Controller
             return ['success' => false, 'message' => $error];
         }
 
-        $instance = $this->instance();
+        return $this->connectInstance($this->instance());
+    }
+
+    /** Crea la instancia si no existe y devuelve el QR; si ya está conectada, su número. */
+    private function connectInstance(string $instance, ?callable $afterCreate = null): array
+    {
         try {
             $state = $this->http()->get("/instance/connectionState/{$instance}");
 
@@ -122,6 +136,9 @@ class WhatsappEvolutionController extends Controller
                 ]);
                 if (!$created->successful()) {
                     return ['success' => false, 'message' => 'No se pudo crear la instancia: ' . $this->errorText($created)];
+                }
+                if ($afterCreate) {
+                    $afterCreate();
                 }
 
                 return [
@@ -157,7 +174,11 @@ class WhatsappEvolutionController extends Controller
             return ['success' => false, 'state' => 'unconfigured', 'message' => $error];
         }
 
-        $instance = $this->instance();
+        return $this->stateOf($this->instance());
+    }
+
+    private function stateOf(string $instance): array
+    {
         try {
             $response = $this->http()->get("/instance/connectionState/{$instance}");
             if ($response->status() === 404) {
@@ -167,6 +188,7 @@ class WhatsappEvolutionController extends Controller
                 return ['success' => false, 'state' => 'error', 'message' => $this->errorText($response)];
             }
             $state = data_get($response->json(), 'instance.state', 'close');
+            Cache::put('wa-state:' . $instance, $state, now()->addSeconds(60));
 
             return ['success' => true, 'state' => $state] + ($state === 'open' ? $this->profile($instance) : []);
         } catch (\Throwable $e) {
@@ -220,6 +242,8 @@ class WhatsappEvolutionController extends Controller
             return ['success' => false, 'message' => 'Número de WhatsApp no válido.'];
         }
 
+        // El comprobante sale por el número de la sucursal de quien lo envía (si tiene uno propio)
+        $this->forEstablishment(optional(auth()->user())->establishment_id);
         $instance = $this->instance();
         $message = trim((string) $request->input('message', ''));
         // Comprobante: el texto sale de Configuración → WhatsApp ({numero}, {empresa})
@@ -440,6 +464,18 @@ class WhatsappEvolutionController extends Controller
             return ['success' => false, 'message' => 'Sin conexión con el servidor de WhatsApp.'];
         }
 
+        // Los números de las sucursales avisan al mismo lugar (bandeja / asistente)
+        if (!$this->instanceOverride && $response->successful()) {
+            foreach (self::branchInstances() as $branchInstance) {
+                try {
+                    $branch = clone $this;
+                    $branch->instanceOverride = $branchInstance;
+                    $branch->setWebhook($url, $events);
+                } catch (\Throwable $e) {
+                }
+            }
+        }
+
         return $response->successful()
             ? ['success' => true]
             : ['success' => false, 'message' => $this->errorText($response)];
@@ -557,7 +593,226 @@ class WhatsappEvolutionController extends Controller
 
     private function instance(): string
     {
+        return $this->instanceOverride ?: $this->mainInstance();
+    }
+
+    /** Instancia principal de la empresa (la de Configuración → WhatsApp). */
+    public function mainInstance(): string
+    {
         return ($this->config()->wapdf_instance ?? null) ?: $this->defaultInstance();
+    }
+
+    /** Instancia por la que va a salir lo que se envíe con este objeto. */
+    public function currentInstance(): string
+    {
+        return $this->instance();
+    }
+
+    // ------------------------------------------------ número por sucursal (Junior 31/12, S/ 50)
+
+    /** [establishment_id => instancia] de las sucursales que tienen su propio número. */
+    public static function branchInstances(): array
+    {
+        $db = DB::connection('tenant')->getDatabaseName();
+        if (!array_key_exists($db, self::$branchCache)) {
+            $map = [];
+            try {
+                if (\Illuminate\Support\Facades\Schema::connection('tenant')->hasColumn('establishments', 'wapdf_instance')) {
+                    $map = DB::connection('tenant')->table('establishments')->whereNotNull('wapdf_instance')
+                        ->where('wapdf_instance', '!=', '')->pluck('wapdf_instance', 'id')->all();
+                }
+            } catch (\Throwable $e) {
+                $map = [];
+            }
+            self::$branchCache[$db] = $map;
+        }
+
+        return self::$branchCache[$db];
+    }
+
+    /** Sucursal dueña de una instancia (null = la principal o desconocida). */
+    public static function establishmentForInstance(?string $instance): ?int
+    {
+        if (!$instance) {
+            return null;
+        }
+        $id = array_search($instance, self::branchInstances(), true);
+
+        return $id === false ? null : (int) $id;
+    }
+
+    /**
+     * Enviar por el número de la sucursal si tiene uno propio y está conectado;
+     * si no, por el principal ("el principal para todos").
+     */
+    public function forEstablishment($establishmentId): self
+    {
+        $this->instanceOverride = null;
+        $instance = $establishmentId ? (self::branchInstances()[(int) $establishmentId] ?? null) : null;
+        if ($instance && $this->isOpen($instance)) {
+            $this->instanceOverride = $instance;
+        }
+
+        return $this;
+    }
+
+    /** Responder por el mismo número al que escribió el cliente (si sigue conectado). */
+    public function forInstance(?string $instance): self
+    {
+        $this->instanceOverride = null;
+        if ($instance && in_array($instance, self::branchInstances(), true) && $this->isOpen($instance)) {
+            $this->instanceOverride = $instance;
+        }
+
+        return $this;
+    }
+
+    private function isOpen(string $instance): bool
+    {
+        $state = Cache::get('wa-state:' . $instance);
+        if ($state === null) {
+            if ($this->missingServer()) {
+                return false;
+            }
+            try {
+                $response = $this->http(8)->get("/instance/connectionState/{$instance}");
+                $state = $response->successful() ? (string) data_get($response->json(), 'instance.state', 'close') : 'missing';
+            } catch (\Throwable $e) {
+                $state = 'error';
+            }
+            Cache::put('wa-state:' . $instance, $state, now()->addSeconds(60));
+        }
+
+        return $state === 'open';
+    }
+
+    private function branchInstanceName(int $establishmentId): string
+    {
+        return mb_substr($this->mainInstance(), 0, 50) . '-s' . $establishmentId;
+    }
+
+    private function branchesReady(): ?string
+    {
+        if (!\Illuminate\Support\Facades\Schema::connection('tenant')->hasColumn('establishments', 'wapdf_instance')) {
+            return 'Falta actualizar la base de datos de esta empresa (número por sucursal).';
+        }
+
+        return $this->missingServer();
+    }
+
+    /** Sucursales con su número: estado y teléfono conectado. */
+    public function branches()
+    {
+        if ($error = $this->branchesReady()) {
+            return ['success' => false, 'message' => $error, 'records' => []];
+        }
+        $map = self::branchInstances();
+        $main = $this->profile($this->mainInstance());
+        $records = DB::connection('tenant')->table('establishments')->orderBy('id')->get(['id', 'description'])
+            ->map(function ($e) use ($map) {
+                $instance = $map[$e->id] ?? null;
+                $row = ['id' => $e->id, 'name' => $e->description, 'instance' => $instance, 'state' => 'none', 'phone' => null];
+                if ($instance) {
+                    $state = $this->stateOf($instance);
+                    $row['state'] = $state['state'] ?? 'error';
+                    $row['phone'] = $state['phone'] ?? null;
+                }
+
+                return $row;
+            })->values();
+
+        return ['success' => true, 'records' => $records, 'main_phone' => $main['phone'] ?? null, 'is_admin' => $this->isAdmin()];
+    }
+
+    /** Crea (o reconecta) el número propio de una sucursal y devuelve el QR. */
+    public function branchConnect($id)
+    {
+        if (!$this->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Solo un administrador puede conectar WhatsApp.'], 403);
+        }
+        if ($error = $this->branchesReady()) {
+            return ['success' => false, 'message' => $error];
+        }
+        $establishment = DB::connection('tenant')->table('establishments')->where('id', $id)->first();
+        if (!$establishment) {
+            return ['success' => false, 'message' => 'Sucursal no encontrada.'];
+        }
+        $instance = $establishment->wapdf_instance ?: $this->branchInstanceName((int) $id);
+        if (!$establishment->wapdf_instance) {
+            DB::connection('tenant')->table('establishments')->where('id', $id)->update(['wapdf_instance' => $instance]);
+            self::$branchCache = [];
+        }
+        Cache::forget('wa-state:' . $instance);
+
+        $result = $this->connectInstance($instance, function () use ($instance) {
+            $this->copyMainWebhook($instance);
+        });
+        // por si la instancia ya existía de antes: que avise al mismo lugar que la principal
+        if (!empty($result['success']) && ($result['state'] ?? '') === 'open') {
+            $this->copyMainWebhook($instance);
+        }
+
+        return $result;
+    }
+
+    public function branchState($id)
+    {
+        if ($error = $this->branchesReady()) {
+            return ['success' => false, 'state' => 'unconfigured', 'message' => $error];
+        }
+        $instance = self::branchInstances()[(int) $id] ?? null;
+        if (!$instance) {
+            return ['success' => true, 'state' => 'none'];
+        }
+        $before = Cache::get('wa-state:' . $instance);
+        $state = $this->stateOf($instance);
+        if (($state['state'] ?? null) === 'open' && $before !== 'open') {
+            // recién escaneado: los mensajes de este número también van a la bandeja
+            $this->copyMainWebhook($instance);
+        }
+
+        return $state;
+    }
+
+    /** Desconecta el número de la sucursal; desde ahí vuelve a usar el principal. */
+    public function branchLogout($id)
+    {
+        if (!$this->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Solo un administrador puede desconectar WhatsApp.'], 403);
+        }
+        if ($error = $this->branchesReady()) {
+            return ['success' => false, 'message' => $error];
+        }
+        $instance = self::branchInstances()[(int) $id] ?? null;
+        if ($instance) {
+            try {
+                $this->http(20)->delete('/instance/logout/' . $instance);
+                $this->http(20)->delete('/instance/delete/' . $instance);
+            } catch (\Throwable $e) {
+            }
+            Cache::forget('wa-state:' . $instance);
+        }
+        DB::connection('tenant')->table('establishments')->where('id', $id)->update(['wapdf_instance' => null]);
+        self::$branchCache = [];
+
+        return ['success' => true, 'message' => 'Listo: esta sucursal vuelve a usar el número principal.'];
+    }
+
+    private function copyMainWebhook(string $instance): void
+    {
+        try {
+            $info = $this->webhookInfo();
+            $url = data_get($info, 'url');
+            if (!data_get($info, 'enabled') || !$url) {
+                return;
+            }
+            $events = (array) (data_get($info, 'events') ?: ['MESSAGES_UPSERT', 'CONTACTS_UPSERT']);
+            $branch = clone $this;
+            $branch->instanceOverride = $instance;
+            $branch->setWebhook($url, $events);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** Un nombre por empresa para que dos clientes no compartan instancia en el mismo servidor. */

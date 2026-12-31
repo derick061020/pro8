@@ -18,6 +18,13 @@
                         Solo clientes registrados (con su celular en la ficha)
                     </el-checkbox>
                 </template>
+                <div v-if="settings.multi" class="d-flex align-items-center" style="gap: 6px">
+                    <span class="text-muted">Ver chats de:</span>
+                    <el-select v-model="branch" size="small" style="width: 230px" @change="onBranch">
+                        <el-option label="Todas las sucursales" value="all"></el-option>
+                        <el-option v-for="b in settings.branches" :key="b.id" :label="b.name + ' (y número principal)'" :value="String(b.id)"></el-option>
+                    </el-select>
+                </div>
                 <span v-else-if="!settings.inbox_enabled" class="text-muted">La bandeja está desactivada. Pídale al administrador que la active.</span>
                 <span v-if="settings.loaded && !settings.whatsapp_ready" class="text-danger">
                     El WhatsApp del sistema no está conectado (Configuración → WhatsApp): no se podrá responder.
@@ -40,6 +47,7 @@
                             <small class="text-muted wa-chat-last">{{ c.last_text }}</small>
                             <span v-if="c.unread" class="wa-unread">{{ c.unread }}</span>
                         </div>
+                        <span v-if="c.branch && branch === 'all'" class="wa-branch">{{ c.branch }}</span>
                         <span v-if="c.room" class="wa-room"><i class="fas fa-bed"></i> Hab. {{ c.room }} · sale {{ c.output }}</span>
                     </div>
                     <p v-if="!loadingChats && !chats.length" class="text-muted small p-3">
@@ -54,7 +62,7 @@
                         <el-button class="wa-back" size="mini" icon="el-icon-arrow-left" @click="current = null"></el-button>
                         <div class="flex-grow-1">
                             <b>{{ current.customer || current.name || ('+' + current.phone) }}</b>
-                            <small class="d-block text-muted">+{{ current.phone }}</small>
+                            <small class="d-block text-muted">+{{ current.phone }}<template v-if="current.branch"> · escribió a: {{ current.branch }}</template></small>
                         </div>
                         <div v-if="current.room" class="wa-room-big">
                             <i class="fas fa-bed"></i> Habitación <b>{{ current.room }}</b>
@@ -105,6 +113,7 @@ export default {
             loadingMessages: false,
             timer: null,
             searchTimer: null,
+            branch: '',
         };
     },
     async mounted() {
@@ -123,6 +132,10 @@ export default {
             try {
                 const {data} = await this.$http.get('/hotels/whatsapp-inbox/settings');
                 this.settings = Object.assign({}, this.settings, data, {loaded: true});
+                if (!this.branch) {
+                    const saved = localStorage.getItem('wa-inbox-branch');
+                    this.branch = saved || (data.user_branch ? String(data.user_branch) : 'all');
+                }
             } catch (e) {
                 this.settings.loaded = true;
             }
@@ -139,6 +152,11 @@ export default {
                 this.loadSettings();
             }
         },
+        onBranch() {
+            localStorage.setItem('wa-inbox-branch', this.branch);
+            this.current = null;
+            this.loadChats();
+        },
         debouncedLoad() {
             clearTimeout(this.searchTimer);
             this.searchTimer = setTimeout(() => this.loadChats(), 350);
@@ -146,7 +164,7 @@ export default {
         async loadChats(silent = false) {
             if (!silent) this.loadingChats = true;
             try {
-                const {data} = await this.$http.get('/hotels/whatsapp-inbox/chats', {params: {search: this.search}});
+                const {data} = await this.$http.get('/hotels/whatsapp-inbox/chats', {params: {search: this.search, branch: this.settings.multi ? this.branch : undefined}});
                 this.chats = data.records || [];
             } catch (e) {
                 // sin conexión: se reintenta en el siguiente ciclo
@@ -265,6 +283,7 @@ export default {
 .wa-chat-last { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 230px; }
 .wa-unread { background: #25d366; color: #fff; border-radius: 10px; font-size: 11px; font-weight: 700; padding: 1px 7px; }
 .wa-room { display: inline-block; margin-top: 3px; background: #fff3cd; border: 1px solid #f0ad4e; color: #8a4b00; font-weight: 700; font-size: 12px; border-radius: 5px; padding: 0 7px; }
+.wa-branch { display: inline-block; margin: 3px 4px 0 0; background: #e0f2fe; color: #075985; font-size: 11px; font-weight: 600; border-radius: 5px; padding: 0 6px; }
 .wa-room-big { background: #fff3cd; border: 1px solid #f0ad4e; color: #8a4b00; border-radius: 6px; padding: 4px 12px; font-size: 15px; text-align: center; line-height: 1.2; }
 .wa-chat-view { flex: 1; display: flex; flex-direction: column; background: #efeae2; min-width: 0; }
 .wa-head { background: #f0f2f5; padding: 8px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #e5e7eb; }

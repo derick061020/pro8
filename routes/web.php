@@ -564,6 +564,10 @@ use App\Http\Controllers\AdminReseller\UserController as AdminResellerUserContro
             Route::post('configurations/whatsapp-evolution/connect', 'Tenant\WhatsappEvolutionController@connect');
             Route::get('configurations/whatsapp-evolution/state', 'Tenant\WhatsappEvolutionController@state');
             Route::post('configurations/whatsapp-evolution/logout', 'Tenant\WhatsappEvolutionController@logout');
+            Route::get('configurations/whatsapp-evolution/branches', 'Tenant\WhatsappEvolutionController@branches');
+            Route::post('configurations/whatsapp-evolution/branches/{id}/connect', 'Tenant\WhatsappEvolutionController@branchConnect');
+            Route::get('configurations/whatsapp-evolution/branches/{id}/state', 'Tenant\WhatsappEvolutionController@branchState');
+            Route::post('configurations/whatsapp-evolution/branches/{id}/logout', 'Tenant\WhatsappEvolutionController@branchLogout');
             Route::get('whatsapp-evolution/enabled', 'Tenant\WhatsappEvolutionController@enabled');
             Route::post('whatsapp-evolution/send', 'Tenant\WhatsappEvolutionController@send');
             Route::post('configurations', 'Tenant\ConfigurationController@store');

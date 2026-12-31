@@ -610,7 +610,10 @@ class HotelWhatsappNotifier
             '{cliente_completo}' => $this->fullName($customer->name ?? ''),
         ] + $extra);
 
-        $result = app(WhatsappEvolutionController::class)->sendTextMessage($phone, $text);
+        // al huésped le escribe el número de la sucursal donde se hospeda (o el principal)
+        $result = app(WhatsappEvolutionController::class)
+            ->forEstablishment(optional($rent->room)->establishment_id ?: $rent->establishment_id)
+            ->sendTextMessage($phone, $text);
         $this->log($type, $rent->id, $rent->hotel_room_id, $phone, $result);
 
         return 1;
