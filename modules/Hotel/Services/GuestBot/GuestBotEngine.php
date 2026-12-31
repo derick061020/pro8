@@ -81,7 +81,13 @@ class GuestBotEngine
         if (empty($config['enabled']) || !GuestBotConfig::apiKey()) {
             // Asistente apagado: solo se guarda para la bandeja, sin responder
             if (!empty($config['inbox_enabled'])) {
-                return self::inboxStore($jid, $phone, $data, $messageId, $config);
+                $res = self::inboxStore($jid, $phone, $data, $messageId, $config);
+                if (!empty($res['ignored'])) {
+                    // diagnóstico de la bandeja (sin el número completo)
+                    Log::info('Bandeja WhatsApp: ignorado', ['reason' => $res['ignored'], 'lid' => str_ends_with($jid, '@lid'),
+                        'phone_len' => strlen((string) $phone), 'alt' => (bool) (data_get($data, 'key.remoteJidAlt') ?: data_get($data, 'key.senderPn'))]);
+                }
+                return $res;
             }
             return ['ok' => true, 'ignored' => 'disabled'];
         }
