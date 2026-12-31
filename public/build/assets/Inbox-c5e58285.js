@@ -1,1 +1,230 @@
-import{n}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const u="",r={name:"HotelWhatsappInbox",data(){return{settings:{loaded:!1,is_admin:!1,inbox_enabled:!1,inbox_only_customers:!0,whatsapp_ready:!0},chats:[],search:"",current:null,messages:[],text:"",sending:!1,loadingChats:!1,loadingMessages:!1,timer:null,searchTimer:null,branch:""}},async mounted(){await this.loadSettings(),await this.loadChats();const t=new URLSearchParams(window.location.search),s=Number(t.get("chat"));s&&this.openChat({id:s}),this.timer=setInterval(this.refresh,8e3)},beforeDestroy(){clearInterval(this.timer)},methods:{async loadSettings(){try{const{data:t}=await this.$http.get("/hotels/whatsapp-inbox/settings");if(this.settings=Object.assign({},this.settings,t,{loaded:!0}),!this.branch){const s=localStorage.getItem("wa-inbox-branch");this.branch=s||(t.user_branch?String(t.user_branch):"all")}}catch{this.settings.loaded=!0}},async saveSettings(){try{const{data:t}=await this.$http.post("/hotels/whatsapp-inbox/settings",{inbox_enabled:this.settings.inbox_enabled,inbox_only_customers:this.settings.inbox_only_customers});t.success?this.$message.success(t.message||"Guardado"):this.$message.error(t.message||"No se pudo guardar")}catch(t){this.$message.error(t.response&&t.response.data&&t.response.data.message||"No se pudo guardar"),this.loadSettings()}},onBranch(){localStorage.setItem("wa-inbox-branch",this.branch),this.current=null,this.loadChats()},debouncedLoad(){clearTimeout(this.searchTimer),this.searchTimer=setTimeout(()=>this.loadChats(),350)},async loadChats(t=!1){t||(this.loadingChats=!0);try{const{data:s}=await this.$http.get("/hotels/whatsapp-inbox/chats",{params:{search:this.search,branch:this.settings.multi?this.branch:void 0}});this.chats=s.records||[]}catch{}finally{this.loadingChats=!1}},async openChat(t){this.current=Object.assign({},t),this.messages=[],this.text="",await this.loadMessages();const s=this.chats.find(e=>e.id===t.id);s&&(s.unread=0)},async loadMessages(t=!1){if(!this.current)return;const s=this.current.id;t||(this.loadingMessages=!0);try{const{data:e}=await this.$http.get(`/hotels/whatsapp-inbox/${s}/messages`);if(!this.current||this.current.id!==s)return;const a=this.messages.length?this.messages[this.messages.length-1].id:0;this.messages=e.messages||[],this.current=Object.assign({},this.current,e.chat||{}),(this.messages.length?this.messages[this.messages.length-1].id:0)!==a&&this.scrollDown()}catch{t||this.$message.error("No se pudieron cargar los mensajes")}finally{this.loadingMessages=!1}},refresh(){document.hidden||(this.loadChats(!0),this.loadMessages(!0))},onKey(t){t.key==="Enter"&&!t.shiftKey&&(t.preventDefault(),this.send())},async send(){const t=this.text.trim();if(!(!t||!this.current||this.sending)){this.sending=!0;try{const{data:s}=await this.$http.post(`/hotels/whatsapp-inbox/${this.current.id}/send`,{text:t});s.success?(this.text="",await this.loadMessages(!0),this.loadChats(!0)):this.$message.error(s.message||"No se pudo enviar")}catch(s){this.$message.error(s.response&&s.response.data&&s.response.data.message||"No se pudo enviar")}finally{this.sending=!1}}},scrollDown(){this.$nextTick(()=>{const t=this.$refs.messages;t&&(t.scrollTop=t.scrollHeight)})},async removeChat(){if(this.current){try{await this.$confirm("Se borra el chat solo de esta bandeja (en el WhatsApp del celular sigue). \xBFEliminar?","Eliminar chat",{confirmButtonText:"S\xED, eliminar",cancelButtonText:"Cancelar",type:"warning"})}catch{return}try{const{data:t}=await this.$http.delete(`/hotels/whatsapp-inbox/${this.current.id}`);t&&t.success?(this.$message.success(t.message||"Eliminado"),this.current=null,this.messages=[],this.loadChats()):this.$message.error(t&&t.message||"No se pudo eliminar")}catch(t){t&&t.response&&t.response.data&&t.response.data.message&&this.$message.error(t.response.data.message)}}},whoLabel(t){return{staff:"Recepci\xF3n",system:"Aviso autom\xE1tico",out:"Asistente",human:"Desde el celular"}[t]||""},shortDate(t){if(!t)return"";const s=new Date().toISOString().substr(0,10);return t.substr(0,10)===s?t.substr(11,5):`${t.substr(8,2)}/${t.substr(5,2)}`}}};var l=function(){var s=this,e=s._self._c;return e("div",{staticClass:"wa-inbox"},[s._m(0),e("div",{staticClass:"card mb-2"},[e("div",{staticClass:"card-body py-2 d-flex flex-wrap align-items-center",staticStyle:{gap:"8px 24px"}},[s.settings.is_admin?[e("div",{staticClass:"d-flex align-items-center",staticStyle:{gap:"8px"}},[e("el-switch",{on:{change:s.saveSettings},model:{value:s.settings.inbox_enabled,callback:function(a){s.$set(s.settings,"inbox_enabled",a)},expression:"settings.inbox_enabled"}}),e("b",[s._v(s._s(s.settings.inbox_enabled?"Bandeja activada":"Bandeja desactivada"))])],1),e("el-checkbox",{attrs:{disabled:!s.settings.inbox_enabled},on:{change:s.saveSettings},model:{value:s.settings.inbox_only_customers,callback:function(a){s.$set(s.settings,"inbox_only_customers",a)},expression:"settings.inbox_only_customers"}},[s._v(" Solo clientes registrados (con su celular en la ficha) ")])]:s._e(),s.settings.multi?e("div",{staticClass:"d-flex align-items-center",staticStyle:{gap:"6px"}},[e("span",{staticClass:"text-muted"},[s._v("Ver chats de:")]),e("el-select",{staticStyle:{width:"230px"},attrs:{size:"small"},on:{change:s.onBranch},model:{value:s.branch,callback:function(a){s.branch=a},expression:"branch"}},[e("el-option",{attrs:{label:"Todas las sucursales",value:"all"}}),s._l(s.settings.branches,function(a){return e("el-option",{key:a.id,attrs:{label:a.name+" (y n\xFAmero principal)",value:String(a.id)}})})],2)],1):s.settings.inbox_enabled?s._e():e("span",{staticClass:"text-muted"},[s._v("La bandeja est\xE1 desactivada. P\xEDdale al administrador que la active.")]),s.settings.loaded&&!s.settings.whatsapp_ready?e("span",{staticClass:"text-danger"},[s._v(" El WhatsApp del sistema no est\xE1 conectado (Configuraci\xF3n \u2192 WhatsApp): no se podr\xE1 responder. ")]):s._e()],2)]),e("div",{staticClass:"wa-box card",class:{"has-chat":!!s.current}},[e("div",{staticClass:"wa-list"},[e("div",{staticClass:"p-2"},[e("el-input",{attrs:{size:"small",placeholder:"Buscar nombre o n\xFAmero",clearable:"","prefix-icon":"el-icon-search"},on:{input:s.debouncedLoad},model:{value:s.search,callback:function(a){s.search=a},expression:"search"}})],1),e("div",{directives:[{name:"loading",rawName:"v-loading",value:s.loadingChats,expression:"loadingChats"}],staticClass:"wa-list-items"},[s._l(s.chats,function(a){return e("div",{key:a.id,staticClass:"wa-chat",class:{active:s.current&&s.current.id===a.id},on:{click:function(i){return s.openChat(a)}}},[e("div",{staticClass:"d-flex justify-content-between align-items-start"},[e("b",{staticClass:"wa-chat-name"},[s._v(s._s(a.customer||a.name||"+"+a.phone))]),e("small",{staticClass:"text-muted text-nowrap ml-1"},[s._v(s._s(s.shortDate(a.last_at)))])]),e("div",{staticClass:"d-flex justify-content-between align-items-center"},[e("small",{staticClass:"text-muted wa-chat-last"},[s._v(s._s(a.last_text))]),a.unread?e("span",{staticClass:"wa-unread"},[s._v(s._s(a.unread))]):s._e()]),a.branch&&s.branch==="all"?e("span",{staticClass:"wa-branch"},[s._v(s._s(a.branch))]):s._e(),a.room?e("span",{staticClass:"wa-room"},[e("i",{staticClass:"fas fa-bed"}),s._v(" Hab. "+s._s(a.room)+" \xB7 sale "+s._s(a.output))]):s._e()])}),!s.loadingChats&&!s.chats.length?e("p",{staticClass:"text-muted small p-3"},[s._v(" "+s._s(s.settings.inbox_enabled?"Todav\xEDa no hay mensajes. Aqu\xED aparecer\xE1 lo que escriban los clientes.":"Active la bandeja para empezar a recibir los mensajes de los clientes.")+" ")]):s._e()],2)]),e("div",{staticClass:"wa-chat-view"},[s.current?[e("div",{staticClass:"wa-head"},[e("el-button",{staticClass:"wa-back",attrs:{size:"mini",icon:"el-icon-arrow-left"},on:{click:function(a){s.current=null}}}),e("div",{staticClass:"flex-grow-1"},[e("b",[s._v(s._s(s.current.customer||s.current.name||"+"+s.current.phone))]),e("small",{staticClass:"d-block text-muted"},[s._v("+"+s._s(s.current.phone)),s.current.branch?[s._v(" \xB7 escribi\xF3 a: "+s._s(s.current.branch))]:s._e()],2)]),s.current.room?e("div",{staticClass:"wa-room-big"},[e("i",{staticClass:"fas fa-bed"}),s._v(" Habitaci\xF3n "),e("b",[s._v(s._s(s.current.room))]),e("small",{staticClass:"d-block"},[s._v("sale "+s._s(s.current.output))])]):s._e(),e("el-button",{attrs:{size:"mini",type:"danger",plain:"",icon:"el-icon-delete"},on:{click:s.removeChat}},[s._v("Eliminar chat")])],1),e("div",{directives:[{name:"loading",rawName:"v-loading",value:s.loadingMessages,expression:"loadingMessages"}],ref:"messages",staticClass:"wa-messages"},s._l(s.messages,function(a){return e("div",{key:a.id,staticClass:"wa-msg",class:a.direction==="in"?"in":"out"},[a.direction!=="in"?e("small",{staticClass:"wa-who"},[s._v(s._s(s.whoLabel(a.direction)))]):s._e(),e("div",{staticClass:"wa-text"},[s._v(s._s(a.body||"(sin texto)"))]),e("small",{staticClass:"wa-time"},[s._v(s._s(a.at.substr(11,5))+" \xB7 "+s._s(a.at.substr(8,2))+"/"+s._s(a.at.substr(5,2)))])])}),0),e("div",{staticClass:"wa-compose"},[e("el-input",{attrs:{type:"textarea",autosize:{minRows:1,maxRows:5},placeholder:"Escriba un mensaje (Enter env\xEDa, Shift+Enter salto de l\xEDnea)"},nativeOn:{keydown:function(a){return s.onKey.apply(null,arguments)}},model:{value:s.text,callback:function(a){s.text=a},expression:"text"}}),e("el-button",{attrs:{type:"success",icon:"el-icon-s-promotion",loading:s.sending,disabled:!s.text.trim()},on:{click:s.send}},[s._v("Enviar")])],1)]:e("div",{staticClass:"wa-empty text-muted"},[e("i",{staticClass:"fab fa-whatsapp",staticStyle:{"font-size":"48px",color:"#25d366"}}),e("p",{staticClass:"mt-2"},[s._v("Elija un chat para ver los mensajes y responder.")])])],2)])])},o=[function(){var t=this,s=t._self._c;return s("div",{staticClass:"page-header pr-0"},[s("h2",[s("a",{attrs:{href:"/hotels/reception"}},[s("i",{staticClass:"fas fa-hotel"})])]),s("ol",{staticClass:"breadcrumbs"},[s("li",{staticClass:"active"},[s("span",[t._v("Mensajes de WhatsApp")])])])])}],c=n(r,l,o,!1,null,"c3d2ad97",null,null);const d=c.exports;export{d as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const Inbox_vue_vue_type_style_index_0_scoped_c3d2ad97_lang = "";
+const _sfc_main = {
+  name: "HotelWhatsappInbox",
+  data() {
+    return {
+      settings: { loaded: false, is_admin: false, inbox_enabled: false, inbox_only_customers: true, whatsapp_ready: true },
+      chats: [],
+      search: "",
+      current: null,
+      messages: [],
+      text: "",
+      sending: false,
+      loadingChats: false,
+      loadingMessages: false,
+      timer: null,
+      searchTimer: null,
+      branch: ""
+    };
+  },
+  async mounted() {
+    await this.loadSettings();
+    await this.loadChats();
+    const params = new URLSearchParams(window.location.search);
+    const chatId = Number(params.get("chat"));
+    if (chatId)
+      this.openChat({ id: chatId });
+    this.timer = setInterval(this.refresh, 8e3);
+  },
+  beforeDestroy() {
+    clearInterval(this.timer);
+  },
+  methods: {
+    async loadSettings() {
+      try {
+        const { data } = await this.$http.get("/hotels/whatsapp-inbox/settings");
+        this.settings = Object.assign({}, this.settings, data, { loaded: true });
+        if (!this.branch) {
+          const saved = localStorage.getItem("wa-inbox-branch");
+          this.branch = saved || (data.user_branch ? String(data.user_branch) : "all");
+        }
+      } catch (e) {
+        this.settings.loaded = true;
+      }
+    },
+    async saveSettings() {
+      try {
+        const { data } = await this.$http.post("/hotels/whatsapp-inbox/settings", {
+          inbox_enabled: this.settings.inbox_enabled,
+          inbox_only_customers: this.settings.inbox_only_customers
+        });
+        data.success ? this.$message.success(data.message || "Guardado") : this.$message.error(data.message || "No se pudo guardar");
+      } catch (e) {
+        this.$message.error(e.response && e.response.data && e.response.data.message || "No se pudo guardar");
+        this.loadSettings();
+      }
+    },
+    onBranch() {
+      localStorage.setItem("wa-inbox-branch", this.branch);
+      this.current = null;
+      this.loadChats();
+    },
+    debouncedLoad() {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => this.loadChats(), 350);
+    },
+    async loadChats(silent = false) {
+      if (!silent)
+        this.loadingChats = true;
+      try {
+        const { data } = await this.$http.get("/hotels/whatsapp-inbox/chats", { params: { search: this.search, branch: this.settings.multi ? this.branch : void 0 } });
+        this.chats = data.records || [];
+      } catch (e) {
+      } finally {
+        this.loadingChats = false;
+      }
+    },
+    async openChat(c) {
+      this.current = Object.assign({}, c);
+      this.messages = [];
+      this.text = "";
+      await this.loadMessages();
+      const row = this.chats.find((x) => x.id === c.id);
+      if (row)
+        row.unread = 0;
+    },
+    async loadMessages(silent = false) {
+      if (!this.current)
+        return;
+      const id = this.current.id;
+      if (!silent)
+        this.loadingMessages = true;
+      try {
+        const { data } = await this.$http.get(`/hotels/whatsapp-inbox/${id}/messages`);
+        if (!this.current || this.current.id !== id)
+          return;
+        const before = this.messages.length ? this.messages[this.messages.length - 1].id : 0;
+        this.messages = data.messages || [];
+        this.current = Object.assign({}, this.current, data.chat || {});
+        const after = this.messages.length ? this.messages[this.messages.length - 1].id : 0;
+        if (after !== before)
+          this.scrollDown();
+      } catch (e) {
+        if (!silent)
+          this.$message.error("No se pudieron cargar los mensajes");
+      } finally {
+        this.loadingMessages = false;
+      }
+    },
+    refresh() {
+      if (document.hidden)
+        return;
+      this.loadChats(true);
+      this.loadMessages(true);
+    },
+    onKey(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        this.send();
+      }
+    },
+    async send() {
+      const text = this.text.trim();
+      if (!text || !this.current || this.sending)
+        return;
+      this.sending = true;
+      try {
+        const { data } = await this.$http.post(`/hotels/whatsapp-inbox/${this.current.id}/send`, { text });
+        if (data.success) {
+          this.text = "";
+          await this.loadMessages(true);
+          this.loadChats(true);
+        } else {
+          this.$message.error(data.message || "No se pudo enviar");
+        }
+      } catch (e) {
+        this.$message.error(e.response && e.response.data && e.response.data.message || "No se pudo enviar");
+      } finally {
+        this.sending = false;
+      }
+    },
+    scrollDown() {
+      this.$nextTick(() => {
+        const el = this.$refs.messages;
+        if (el)
+          el.scrollTop = el.scrollHeight;
+      });
+    },
+    async removeChat() {
+      if (!this.current)
+        return;
+      try {
+        await this.$confirm("Se borra el chat solo de esta bandeja (en el WhatsApp del celular sigue). ¿Eliminar?", "Eliminar chat", {
+          confirmButtonText: "Sí, eliminar",
+          cancelButtonText: "Cancelar",
+          type: "warning"
+        });
+      } catch (e) {
+        return;
+      }
+      try {
+        const { data } = await this.$http.delete(`/hotels/whatsapp-inbox/${this.current.id}`);
+        if (data && data.success) {
+          this.$message.success(data.message || "Eliminado");
+          this.current = null;
+          this.messages = [];
+          this.loadChats();
+        } else {
+          this.$message.error(data && data.message || "No se pudo eliminar");
+        }
+      } catch (e) {
+        if (e && e.response && e.response.data && e.response.data.message)
+          this.$message.error(e.response.data.message);
+      }
+    },
+    whoLabel(direction) {
+      return { staff: "Recepción", system: "Aviso automático", out: "Asistente", human: "Desde el celular" }[direction] || "";
+    },
+    shortDate(value) {
+      if (!value)
+        return "";
+      const today = (/* @__PURE__ */ new Date()).toISOString().substr(0, 10);
+      return value.substr(0, 10) === today ? value.substr(11, 5) : `${value.substr(8, 2)}/${value.substr(5, 2)}`;
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "wa-inbox" }, [_vm._m(0), _c("div", { staticClass: "card mb-2" }, [_c("div", { staticClass: "card-body py-2 d-flex flex-wrap align-items-center", staticStyle: { "gap": "8px 24px" } }, [_vm.settings.is_admin ? [_c("div", { staticClass: "d-flex align-items-center", staticStyle: { "gap": "8px" } }, [_c("el-switch", { on: { "change": _vm.saveSettings }, model: { value: _vm.settings.inbox_enabled, callback: function($$v) {
+    _vm.$set(_vm.settings, "inbox_enabled", $$v);
+  }, expression: "settings.inbox_enabled" } }), _c("b", [_vm._v(_vm._s(_vm.settings.inbox_enabled ? "Bandeja activada" : "Bandeja desactivada"))])], 1), _c("el-checkbox", { attrs: { "disabled": !_vm.settings.inbox_enabled }, on: { "change": _vm.saveSettings }, model: { value: _vm.settings.inbox_only_customers, callback: function($$v) {
+    _vm.$set(_vm.settings, "inbox_only_customers", $$v);
+  }, expression: "settings.inbox_only_customers" } }, [_vm._v(" Solo clientes registrados (con su celular en la ficha) ")])] : _vm._e(), _vm.settings.multi ? _c("div", { staticClass: "d-flex align-items-center", staticStyle: { "gap": "6px" } }, [_c("span", { staticClass: "text-muted" }, [_vm._v("Ver chats de:")]), _c("el-select", { staticStyle: { "width": "230px" }, attrs: { "size": "small" }, on: { "change": _vm.onBranch }, model: { value: _vm.branch, callback: function($$v) {
+    _vm.branch = $$v;
+  }, expression: "branch" } }, [_c("el-option", { attrs: { "label": "Todas las sucursales", "value": "all" } }), _vm._l(_vm.settings.branches, function(b) {
+    return _c("el-option", { key: b.id, attrs: { "label": b.name + " (y número principal)", "value": String(b.id) } });
+  })], 2)], 1) : !_vm.settings.inbox_enabled ? _c("span", { staticClass: "text-muted" }, [_vm._v("La bandeja está desactivada. Pídale al administrador que la active.")]) : _vm._e(), _vm.settings.loaded && !_vm.settings.whatsapp_ready ? _c("span", { staticClass: "text-danger" }, [_vm._v(" El WhatsApp del sistema no está conectado (Configuración → WhatsApp): no se podrá responder. ")]) : _vm._e()], 2)]), _c("div", { staticClass: "wa-box card", class: { "has-chat": !!_vm.current } }, [_c("div", { staticClass: "wa-list" }, [_c("div", { staticClass: "p-2" }, [_c("el-input", { attrs: { "size": "small", "placeholder": "Buscar nombre o número", "clearable": "", "prefix-icon": "el-icon-search" }, on: { "input": _vm.debouncedLoad }, model: { value: _vm.search, callback: function($$v) {
+    _vm.search = $$v;
+  }, expression: "search" } })], 1), _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loadingChats, expression: "loadingChats" }], staticClass: "wa-list-items" }, [_vm._l(_vm.chats, function(c) {
+    return _c("div", { key: c.id, staticClass: "wa-chat", class: { active: _vm.current && _vm.current.id === c.id }, on: { "click": function($event) {
+      return _vm.openChat(c);
+    } } }, [_c("div", { staticClass: "d-flex justify-content-between align-items-start" }, [_c("b", { staticClass: "wa-chat-name" }, [_vm._v(_vm._s(c.customer || c.name || "+" + c.phone))]), _c("small", { staticClass: "text-muted text-nowrap ml-1" }, [_vm._v(_vm._s(_vm.shortDate(c.last_at)))])]), _c("div", { staticClass: "d-flex justify-content-between align-items-center" }, [_c("small", { staticClass: "text-muted wa-chat-last" }, [_vm._v(_vm._s(c.last_text))]), c.unread ? _c("span", { staticClass: "wa-unread" }, [_vm._v(_vm._s(c.unread))]) : _vm._e()]), c.branch && _vm.branch === "all" ? _c("span", { staticClass: "wa-branch" }, [_vm._v(_vm._s(c.branch))]) : _vm._e(), c.room ? _c("span", { staticClass: "wa-room" }, [_c("i", { staticClass: "fas fa-bed" }), _vm._v(" Hab. " + _vm._s(c.room) + " · sale " + _vm._s(c.output))]) : _vm._e()]);
+  }), !_vm.loadingChats && !_vm.chats.length ? _c("p", { staticClass: "text-muted small p-3" }, [_vm._v(" " + _vm._s(_vm.settings.inbox_enabled ? "Todavía no hay mensajes. Aquí aparecerá lo que escriban los clientes." : "Active la bandeja para empezar a recibir los mensajes de los clientes.") + " ")]) : _vm._e()], 2)]), _c("div", { staticClass: "wa-chat-view" }, [_vm.current ? [_c("div", { staticClass: "wa-head" }, [_c("el-button", { staticClass: "wa-back", attrs: { "size": "mini", "icon": "el-icon-arrow-left" }, on: { "click": function($event) {
+    _vm.current = null;
+  } } }), _c("div", { staticClass: "flex-grow-1" }, [_c("b", [_vm._v(_vm._s(_vm.current.customer || _vm.current.name || "+" + _vm.current.phone))]), _c("small", { staticClass: "d-block text-muted" }, [_vm._v("+" + _vm._s(_vm.current.phone)), _vm.current.branch ? [_vm._v(" · escribió a: " + _vm._s(_vm.current.branch))] : _vm._e()], 2)]), _vm.current.room ? _c("div", { staticClass: "wa-room-big" }, [_c("i", { staticClass: "fas fa-bed" }), _vm._v(" Habitación "), _c("b", [_vm._v(_vm._s(_vm.current.room))]), _c("small", { staticClass: "d-block" }, [_vm._v("sale " + _vm._s(_vm.current.output))])]) : _vm._e(), _c("el-button", { attrs: { "size": "mini", "type": "danger", "plain": "", "icon": "el-icon-delete" }, on: { "click": _vm.removeChat } }, [_vm._v("Eliminar chat")])], 1), _c("div", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loadingMessages, expression: "loadingMessages" }], ref: "messages", staticClass: "wa-messages" }, _vm._l(_vm.messages, function(m) {
+    return _c("div", { key: m.id, staticClass: "wa-msg", class: m.direction === "in" ? "in" : "out" }, [m.direction !== "in" ? _c("small", { staticClass: "wa-who" }, [_vm._v(_vm._s(_vm.whoLabel(m.direction)))]) : _vm._e(), _c("div", { staticClass: "wa-text" }, [_vm._v(_vm._s(m.body || "(sin texto)"))]), _c("small", { staticClass: "wa-time" }, [_vm._v(_vm._s(m.at.substr(11, 5)) + " · " + _vm._s(m.at.substr(8, 2)) + "/" + _vm._s(m.at.substr(5, 2)))])]);
+  }), 0), _c("div", { staticClass: "wa-compose" }, [_c("el-input", { attrs: { "type": "textarea", "autosize": { minRows: 1, maxRows: 5 }, "placeholder": "Escriba un mensaje (Enter envía, Shift+Enter salto de línea)" }, nativeOn: { "keydown": function($event) {
+    return _vm.onKey.apply(null, arguments);
+  } }, model: { value: _vm.text, callback: function($$v) {
+    _vm.text = $$v;
+  }, expression: "text" } }), _c("el-button", { attrs: { "type": "success", "icon": "el-icon-s-promotion", "loading": _vm.sending, "disabled": !_vm.text.trim() }, on: { "click": _vm.send } }, [_vm._v("Enviar")])], 1)] : _c("div", { staticClass: "wa-empty text-muted" }, [_c("i", { staticClass: "fab fa-whatsapp", staticStyle: { "font-size": "48px", "color": "#25d366" } }), _c("p", { staticClass: "mt-2" }, [_vm._v("Elija un chat para ver los mensajes y responder.")])])], 2)])]);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "page-header pr-0" }, [_c("h2", [_c("a", { attrs: { "href": "/hotels/reception" } }, [_c("i", { staticClass: "fas fa-hotel" })])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Mensajes de WhatsApp")])])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "c3d2ad97",
+  null,
+  null
+);
+const Inbox = __component__.exports;
+export {
+  Inbox as default
+};
