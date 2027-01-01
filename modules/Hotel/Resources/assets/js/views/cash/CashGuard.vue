@@ -6,7 +6,10 @@
                 <h3 class="mb-1">La caja está cerrada</h3>
                 <p class="text-muted mb-3">Para registrar ingresos, productos o cobros primero abra su caja. Así todo queda en el cierre del día.</p>
                 <el-button type="primary" size="large" icon="el-icon-unlock" @click="showCashForm = true">Abrir caja</el-button>
-                <div class="mt-3"><a href="/cash" class="small">Ir a Caja chica</a></div>
+                <div v-if="canSkip" class="mt-3">
+                    <el-button type="text" @click="skip">Solo voy a revisar (entrar sin abrir caja)</el-button>
+                </div>
+                <div class="mt-2"><a href="/cash" class="small">Ir a Caja chica</a></div>
             </div>
         </div>
         <cash-form :showDialog.sync="showCashForm" :recordId="null"></cash-form>
@@ -26,6 +29,7 @@ export default {
     data() {
         return {
             blocked: false,
+            canSkip: false,
             showCashForm: false,
             timer: null,
         };
@@ -41,9 +45,19 @@ export default {
         if (this.$eventHub) this.$eventHub.$off('openCash', this.check);
     },
     methods: {
+        skip() {
+            sessionStorage.setItem('hotel-cash-skip', new Date().toDateString());
+            this.blocked = false;
+        },
         async check() {
             try {
                 const {data} = await this.$http.get('/hotels/cash-status');
+                this.canSkip = !!(data && data.can_skip);
+                // el admin eligió "solo voy a revisar": no se vuelve a bloquear en esta pestaña hoy
+                if (this.canSkip && sessionStorage.getItem('hotel-cash-skip') === new Date().toDateString()) {
+                    this.blocked = false;
+                    return;
+                }
                 this.blocked = !!(data && data.success && data.required && !data.open);
                 if (!data || !data.required) clearInterval(this.timer);
             } catch (e) {

@@ -178,7 +178,9 @@ class HotelSettingsController extends Controller
         }
         $open = \App\Models\Tenant\Cash::query()->where('user_id', auth()->id())->where('state', true)->exists();
 
-        return ['success' => true, 'required' => $required, 'open' => $open];
+        // el administrador puede entrar solo a revisar sin abrir caja (Junior 01/01: abría y cerraba con 0)
+        return ['success' => true, 'required' => $required, 'open' => $open,
+            'can_skip' => optional(auth()->user())->type === 'admin'];
     }
 
     public function record()
