@@ -260,6 +260,50 @@ class HotelCleaningController extends Controller
     /**
      * Asignar limpiador y comenzar limpieza para habitación en LIMPIEZA
      */
+    /**
+     * Cambiar la encargada de una limpieza en curso (se asignó a otra por error — Junior 02/01).
+     * La anterior deja de ver la habitación en su celular y la nueva pasa a verla.
+     */
+    public function reassignCleaner(Request $request)
+    {
+        $request->validate([
+            'room_id'    => 'required|integer|min:1',
+            'cleaner_id' => 'required|integer|min:1',
+        ]);
+        if (optional(auth()->user())->type !== 'admin') {
+            return response()->json(['success' => false, 'message' => 'Solo un administrador puede cambiar la encargada'], 403);
+        }
+        $cleaner = DB::connection('tenant')->table('users')->where('id', $request->cleaner_id)->first();
+        if (!$cleaner || $cleaner->type !== 'limpiador') {
+            return response()->json(['success' => false, 'message' => 'El usuario seleccionado no es de limpieza'], 400);
+        }
+        $cleaning = DB::connection('tenant')->table('hotel_cleanings')
+            ->where('hotel_room_id', $request->room_id)
+            ->whereIn('status', ['pending', 'in_progress'])
+            ->orderByDesc('id')
+            ->first();
+        if (!$cleaning) {
+            return response()->json(['success' => false, 'message' => 'La habitación no tiene una limpieza en curso'], 400);
+        }
+        if ((int) $cleaning->user_id === (int) $cleaner->id) {
+            return response()->json(['success' => true, 'message' => "Ya estaba asignada a {$cleaner->name}"]);
+        }
+        $before = $cleaning->user_id
+            ? DB::connection('tenant')->table('users')->where('id', $cleaning->user_id)->value('name')
+            : null;
+        $note = trim(($cleaning->notes ? $cleaning->notes . ' · ' : '')
+            . 'Cambio de encargada' . ($before ? " ({$before} → {$cleaner->name})" : " → {$cleaner->name}")
+            . ' ' . now()->format('d/m H:i'));
+        DB::connection('tenant')->table('hotel_cleanings')->where('id', $cleaning->id)->update([
+            'user_id'    => $cleaner->id,
+            'status'     => 'in_progress',
+            'notes'      => mb_substr($note, 0, 250),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json(['success' => true, 'message' => "Limpieza asignada ahora a {$cleaner->name}"]);
+    }
+
     public function assignCleanerAndStart(Request $request)
     {
         $request->validate([

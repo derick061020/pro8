@@ -209,6 +209,18 @@
                                     <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-spray"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 10m0 2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2z" /><path d="M6 10v-4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v4" /><path d="M15 7h.01" /><path d="M18 9h.01" /><path d="M18 5h.01" /><path d="M21 3h.01" /><path d="M21 7h.01" /><path d="M21 11h.01" /><path d="M10 7h1" /></svg>
                                         Finalizar limpieza
                                     </el-button>
+                                    <div
+                                        v-if="ro.has_cleaner_assigned && ro.cleaner_name && userType !== 'limpiador'"
+                                        class="cleaner-who"
+                                    >
+                                        Limpia: <strong>{{ ro.cleaner_name }}</strong>
+                                        <a
+                                            v-if="userType === 'admin'"
+                                            href="#"
+                                            class="cleaner-who__change"
+                                            @click.prevent.stop="onReassignCleaner(ro)"
+                                        >Cambiar</a>
+                                    </div>
                                     <div v-else-if="!ro.has_cleaner_assigned" class="text-center text-muted">
                                         <small>Esperando asignación de limpiador...</small>
                                     </div>
@@ -756,7 +768,7 @@
             <!-- Pedido de Junior (2026-12-14): al iniciar solo se asigna la
                  limpieza; los artículos (se puso / se cambió) se marcan al
                  completarla. Se planifican todos (resetPlannedChecklist). -->
-            <div class="form-group">
+            <div class="form-group" v-if="!reassignMode">
                 <label class="control-label">Notas (opcional)</label>
                 <el-input
                     type="textarea"
@@ -774,7 +786,7 @@
                     :loading="loadingStartCleaning"
                     :disabled="!selectedCleaner"
                 >
-                    Iniciar Limpieza
+                    {{ reassignMode ? 'Cambiar encargada' : 'Iniciar Limpieza' }}
                 </el-button>
             </span>
         </el-dialog>
@@ -1962,6 +1974,8 @@
 /* ============================================================
    CHECKLIST DE LIMPIEZA
    ============================================================ */
+.cleaner-who { margin-top: 6px; text-align: center; font-size: 12px; opacity: .95; }
+.cleaner-who__change { margin-left: 6px; color: #fde68a !important; text-decoration: underline; font-weight: 600; }
 /* Planificación (modal de asignar limpiador) */
 .clk-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .clk-plan-col {
@@ -2528,6 +2542,7 @@ export default {
             loadingChecklist: false,
             loadingFinalizeClean: false,
             cleaners: [],
+            reassignMode: false,
             selectedCleaner: null,
             cleaningNotes: '',
             loadingCleaners: false,
@@ -2801,6 +2816,9 @@ export default {
     },
     /*
     watch: {
+        showCleanerModal(v) {
+            if (!v) this.reassignMode = false;
+        },
         // Si el navegador mete el usuario (correo) en el buscador, se borra: si no, se
         // ocultaban todas las habitaciones (Junior 30/12).
         hotel_name_room(v) {
@@ -2841,6 +2859,7 @@ export default {
         },
         getCleanerModalTitle() {
             if (!this.selectedRoom) return 'Seleccionar Limpiador';
+            if (this.reassignMode) return `Cambiar encargada — Hab. ${this.selectedRoom.name}`;
             
             const isPendingCleaning = this.selectedRoom.status === 'LIMPIEZA' && !this.selectedRoom.has_cleaner_assigned;
             return isPendingCleaning ? 'Asignar Limpiador para Checkout' : 'Iniciar Limpieza Rápida';
@@ -3062,8 +3081,10 @@ export default {
                                     if (room.status === 'LIMPIEZA') {
                                         const cleaning = activeCleanings.find(c => c.hotel_room_id == room.id);
                                         room.has_cleaner_assigned = cleaning && cleaning.user_id !== null;
+                                        room.cleaner_name = cleaning ? cleaning.cleaner_name : null;
                                     } else {
                                         room.has_cleaner_assigned = false;
+                                        room.cleaner_name = null;
                                     }
                                     return room;
                                 });
@@ -3730,9 +3751,38 @@ export default {
                 ? Array.from(new Set([...this.plannedChecklist, ...keys]))
                 : this.plannedChecklist.filter(k => !keys.includes(k));
         },
+        /** Cambiar la encargada de una limpieza en curso (se asignó a otra por error). */
+        onReassignCleaner(room) {
+            this.selectedRoom = room;
+            this.reassignMode = true;
+            this.selectedCleaner = null;
+            this.cleaningNotes = '';
+            this.showCleanerModal = true;
+            this.loadCleaners();
+        },
         confirmStartCleaning() {
             if (!this.selectedCleaner) {
                 this.$message.warning('Por favor seleccione un limpiador');
+                return;
+            }
+            if (this.reassignMode) {
+                this.loadingStartCleaning = true;
+                this.$http.post('/hotels/reception/reassign-cleaner', {
+                    room_id: this.selectedRoom.id,
+                    cleaner_id: this.selectedCleaner,
+                }).then(({data}) => {
+                    if (data.success) {
+                        this.$message.success(data.message);
+                        this.showCleanerModal = false;
+                        this.searchRooms();
+                    } else {
+                        this.$message.error(data.message);
+                    }
+                }).catch(error => {
+                    this.$message.error((error.response && error.response.data && error.response.data.message) || 'No se pudo cambiar la encargada');
+                }).finally(() => {
+                    this.loadingStartCleaning = false;
+                });
                 return;
             }
 

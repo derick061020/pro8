@@ -172,6 +172,7 @@ use Illuminate\Support\Facades\Route;
             Route::get('cleaners', 'HotelCleaningController@getCleaners');
             Route::post('start-cleaning', 'HotelCleaningController@startQuickCleaning');
             Route::post('assign-cleaner-start', 'HotelCleaningController@assignCleanerAndStart');
+            Route::post('reassign-cleaner', 'HotelCleaningController@reassignCleaner');
             Route::post('complete-cleaning/{id}', 'HotelCleaningController@completeCleaning');
             // Checklist de la limpieza (qué se puso y qué se cambió, con su hora).
             Route::get('cleaning/{id}/checklist', 'HotelCleaningController@cleaningChecklist');
