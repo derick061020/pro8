@@ -172,6 +172,10 @@ class HotelSettingsController extends Controller
     public function cashStatus()
     {
         $required = (bool) (self::current()['cash_block'] ?? true);
+        // el personal de limpieza y el usuario "marcador" no cobran: nunca se les pide abrir caja (Junior 02/01)
+        if (in_array(optional(auth()->user())->type, ['limpiador', 'marcador'], true)) {
+            $required = false;
+        }
         $open = \App\Models\Tenant\Cash::query()->where('user_id', auth()->id())->where('state', true)->exists();
 
         return ['success' => true, 'required' => $required, 'open' => $open];
