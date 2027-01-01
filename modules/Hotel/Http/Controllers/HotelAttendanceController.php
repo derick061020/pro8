@@ -354,15 +354,13 @@ class HotelAttendanceController extends Controller
             ];
         }
 
-        $worked = $this->workedMinutes($today->push((object) ['type' => 'out', 'marked_at' => $now->toDateTimeString()]));
-
+        // sin "hoy trabajaste X horas" (Junior 01/01); las horas quedan en el reporte
         return [
             'success' => true,
             'type'    => 'out',
             'name'    => $staff->name,
             'time'    => $now->format('H:i'),
-            'worked'  => $this->hours($worked),
-            'message' => "Hasta luego, {$name}. Salida {$now->format('H:i')} — hoy trabajaste {$this->hours($worked)}.",
+            'message' => "Hasta luego, {$name}. Salida registrada a las {$now->format('H:i')}.",
         ];
     }
 

@@ -86,6 +86,8 @@ class UserController extends Controller
             // tiene asignadas para limpiar (ver HotelReceptionController) y es
             // el que aparece en el selector de limpiadores de recepción.
             ['type' => 'limpiador', 'description' => 'Limpieza'],
+            // Solo abre la pantalla de marcar asistencia (PC o celular de recepción)
+            ['type' => 'marcador', 'description' => 'Solo marcar asistencia'],
         ];
 
         $configuration = Configuration::select(['permission_to_edit_cpe', 'regex_password_user'])->first();

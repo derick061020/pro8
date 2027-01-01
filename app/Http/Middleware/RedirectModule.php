@@ -33,6 +33,11 @@
                 return redirect()->route('login');
             }
 
+            // usuario "marcador": ya lo limita KioskOnlyUser a la pantalla de marcar asistencia
+            if ($request->user()->type === 'marcador') {
+                return $next($request);
+            }
+
             // Las peticiones ajax no se redirigen: se evitan las consultas de módulos
             if ($request->ajax()) {
                 return $next($request);

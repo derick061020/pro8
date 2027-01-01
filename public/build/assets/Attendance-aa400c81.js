@@ -1,1 +1,357 @@
-import{n as i}from"./_plugin-vue2_normalizer-9c6b8b3d.js";const p="",r=()=>{const s=new Date;return`${s.getFullYear()}-${String(s.getMonth()+1).padStart(2,"0")}-${String(s.getDate()).padStart(2,"0")}`},n={name:"HotelAttendance",data(){const s=r();return{ready:!0,tab:"report",branches:[],staff:[],devices:[],range:[s.slice(0,8)+"01",s],filters:{establishment_id:null,staff_id:null},rows:[],summary:[],loadingReport:!1,dayNames:["Lun","Mar","Mi\xE9","Jue","Vie","S\xE1b","Dom"],staffForm:this.emptyStaff(),markForm:{visible:!1,saving:!1,staff_id:null,type:"in",date:s,time:"08:00",note:""}}},async mounted(){await this.loadStaff(),this.ready&&(this.loadReport(),this.loadDevices(),this.staff.length||(this.tab="staff"))},methods:{emptyStaff(){return{visible:!1,saving:!1,id:null,name:"",pin:"",establishment_id:null,start_time:"08:00",end_time:"17:00",tolerance_minutes:10,work_days:[1,2,3,4,5,6,7],active:!0}},errorText(s,t){const e=s&&s.response&&s.response.data;return e&&e.errors?Object.values(e.errors)[0][0]:e&&e.message||t},fmtDate(s){return s?`${s.slice(8,10)}/${s.slice(5,7)}`:""},branchName(s){const t=this.branches.find(e=>e.id===s);return t?t.name:"Cualquiera"},daysText(s){return!s||s.length===7?"Todos los d\xEDas":s.map(t=>this.dayNames[t-1]).join(", ")},statusType(s){return s==="Puntual"?"success":s==="Falta"||/Sin salida/.test(s)?"danger":/Tardanza|antes/.test(s)?"warning":"info"},async loadStaff(){try{const{data:s}=await this.$http.get("/hotels/attendance/staff");this.ready=s.ready!==!1,this.staff=s.records||[],this.branches=s.branches||[]}catch(s){this.$message.error(this.errorText(s,"No se pudo cargar el personal."))}},async loadDevices(){try{const{data:s}=await this.$http.get("/hotels/attendance/devices");this.devices=s.records||[]}catch{}},params(){return{from:this.range[0],to:this.range[1],establishment_id:this.filters.establishment_id||void 0,staff_id:this.filters.staff_id||void 0}},async loadReport(){this.loadingReport=!0;try{const{data:s}=await this.$http.get("/hotels/attendance/report",{params:this.params()});this.rows=s.rows||[],this.summary=s.summary||[]}catch(s){this.$message.error(this.errorText(s,"No se pudo cargar el reporte."))}finally{this.loadingReport=!1}},exportExcel(){const s=new URLSearchParams(Object.entries(this.params()).filter(([,t])=>t!=null)).toString();window.open("/hotels/attendance/export?"+s,"_blank")},openStaff(s){this.staffForm=Object.assign(this.emptyStaff(),s?JSON.parse(JSON.stringify(s)):{},{visible:!0,pin:""})},async saveStaff(){this.staffForm.saving=!0;try{const s=this.staffForm,{data:t}=await this.$http.post("/hotels/attendance/staff",{id:s.id,name:s.name,pin:s.pin,establishment_id:s.establishment_id,start_time:s.start_time,end_time:s.end_time,tolerance_minutes:s.tolerance_minutes,work_days:s.work_days,active:s.active});t.success?(this.$message.success(t.message),this.staffForm.visible=!1,await this.loadStaff(),this.loadReport()):this.$message.error(t.message)}catch(s){this.$message.error(this.errorText(s,"No se pudo guardar."))}finally{this.staffForm.saving=!1}},async deleteStaff(s){try{await this.$confirm(`\xBFEliminar a ${s.name}? Si ya tiene marcas, solo se desactiva y su historial se conserva.`,"Eliminar trabajador",{type:"warning",confirmButtonText:"Eliminar",cancelButtonText:"Cancelar"})}catch{return}try{const{data:t}=await this.$http.delete(`/hotels/attendance/staff/${s.id}`);t.success?this.$message.success(t.message):this.$message.error(t.message),await this.loadStaff(),this.loadReport()}catch(t){t&&t.response&&this.$message.error(this.errorText(t,"No se pudo eliminar."))}},async revokeDevice(s){try{await this.$confirm(`\xBFQuitar la autorizaci\xF3n de "${s.label}"? Desde esa PC ya no se podr\xE1 marcar.`,"Quitar PC",{type:"warning",confirmButtonText:"Quitar",cancelButtonText:"Cancelar"})}catch{return}try{const{data:t}=await this.$http.delete(`/hotels/attendance/devices/${s.id}`);t.success?this.$message.success(t.message):this.$message.error(t.message),this.loadDevices()}catch(t){t&&t.response&&this.$message.error(this.errorText(t,"No se pudo quitar."))}},openMark(s){this.markForm={visible:!0,saving:!1,staff_id:s?s.staff_id:this.staff[0]&&this.staff[0].id||null,type:s&&s.in&&!s.out?"out":"in",date:s?s.date:r(),time:s&&s.in&&!s.out?(this.staff.find(t=>t.id===s.staff_id)||{}).end_time||"17:00":(this.staff.find(t=>t.id===(s?s.staff_id:null))||{}).start_time||"08:00",note:""}},async saveMark(){this.markForm.saving=!0;try{const s=this.markForm,{data:t}=await this.$http.post("/hotels/attendance/marks",{staff_id:s.staff_id,type:s.type,date:s.date,time:s.time,note:s.note});t.success?(this.$message.success(t.message),this.markForm.visible=!1,this.loadReport()):this.$message.error(t.message)}catch(s){this.$message.error(this.errorText(s,"No se pudo agregar."))}finally{this.markForm.saving=!1}},async deleteMark(s){try{await this.$confirm(`\xBFEliminar la ${s.type==="in"?"entrada":"salida"} de las ${s.time}?`,"Eliminar marca",{type:"warning",confirmButtonText:"Eliminar",cancelButtonText:"Cancelar"})}catch{return}try{const{data:t}=await this.$http.delete(`/hotels/attendance/marks/${s.id}`);t.success?this.$message.success(t.message):this.$message.error(t.message),this.loadReport()}catch(t){t&&t.response&&this.$message.error(this.errorText(t,"No se pudo eliminar."))}}}};var o=function(){var t=this,e=t._self._c;return e("div",{staticClass:"att-admin"},[t._m(0),t.ready?e("div",{staticClass:"card"},[e("div",{staticClass:"card-body"},[e("el-tabs",{model:{value:t.tab,callback:function(a){t.tab=a},expression:"tab"}},[e("el-tab-pane",{attrs:{label:"Reporte",name:"report"}},[e("div",{staticClass:"d-flex flex-wrap align-items-center mb-3",staticStyle:{gap:"10px"}},[e("el-date-picker",{staticStyle:{width:"280px"},attrs:{type:"daterange","value-format":"yyyy-MM-dd",format:"dd/MM/yyyy","range-separator":"al","start-placeholder":"Desde","end-placeholder":"Hasta",clearable:!1},on:{change:t.loadReport},model:{value:t.range,callback:function(a){t.range=a},expression:"range"}}),t.branches.length>1?e("el-select",{staticStyle:{width:"220px"},attrs:{clearable:"",placeholder:"Todas las sucursales"},on:{change:t.loadReport},model:{value:t.filters.establishment_id,callback:function(a){t.$set(t.filters,"establishment_id",a)},expression:"filters.establishment_id"}},t._l(t.branches,function(a){return e("el-option",{key:a.id,attrs:{label:a.name,value:a.id}})}),1):t._e(),e("el-select",{staticStyle:{width:"220px"},attrs:{clearable:"",placeholder:"Todo el personal"},on:{change:t.loadReport},model:{value:t.filters.staff_id,callback:function(a){t.$set(t.filters,"staff_id",a)},expression:"filters.staff_id"}},t._l(t.staff,function(a){return e("el-option",{key:a.id,attrs:{label:a.name,value:a.id}})}),1),e("el-button",{attrs:{icon:"el-icon-refresh",loading:t.loadingReport},on:{click:t.loadReport}},[t._v("Actualizar")]),e("el-button",{attrs:{type:"success",icon:"el-icon-download"},on:{click:t.exportExcel}},[t._v("Excel")]),e("el-button",{attrs:{icon:"el-icon-plus"},on:{click:function(a){return t.openMark()}}},[t._v("Agregar marca olvidada")])],1),t.summary.length?e("div",{staticClass:"att-summary"},t._l(t.summary,function(a){return e("div",{key:a.staff_id,staticClass:"att-sum-card"},[e("b",{staticClass:"d-block mb-1"},[t._v(t._s(a.name))]),e("div",{staticClass:"att-sum-grid"},[e("span",[e("small",[t._v("D\xEDas trabajados")]),e("b",[t._v(t._s(a.days))])]),e("span",[e("small",[t._v("Horas")]),e("b",[t._v(t._s(a.worked))])]),e("span",{class:{"text-warning":a.late_count}},[e("small",[t._v("Tardanzas")]),e("b",[t._v(t._s(a.late_count)),a.late_minutes?[t._v(" ("+t._s(a.late_minutes)+" min)")]:t._e()],2)]),e("span",{class:{"text-danger":a.absences}},[e("small",[t._v("Faltas")]),e("b",[t._v(t._s(a.absences))])]),a.no_exit?e("span",{staticClass:"text-danger"},[e("small",[t._v("Sin salida")]),e("b",[t._v(t._s(a.no_exit))])]):t._e()])])}),0):t._e(),e("el-table",{directives:[{name:"loading",rawName:"v-loading",value:t.loadingReport,expression:"loadingReport"}],staticClass:"mt-2",attrs:{data:t.rows,size:"small","empty-text":"No hay marcas en estas fechas"}},[e("el-table-column",{attrs:{type:"expand",width:"36"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[e("div",{staticClass:"px-3"},[a.marks.length?t._e():e("div",{staticClass:"text-muted small"},[t._v("Sin marcas este d\xEDa.")]),t._l(a.marks,function(l){return e("div",{key:l.id,staticClass:"att-mark"},[e("el-tag",{attrs:{size:"mini",type:l.type==="in"?"success":"danger"}},[t._v(t._s(l.type==="in"?"Entrada":"Salida"))]),e("b",{staticClass:"mx-2"},[t._v(t._s(l.time))]),l.manual?e("span",{staticClass:"text-muted small"},[t._v("(manual: "+t._s(l.note)+")")]):t._e(),e("el-button",{staticClass:"text-danger ml-2",attrs:{type:"text",size:"mini"},on:{click:function(f){return t.deleteMark(l)}}},[t._v("Eliminar")])],1)}),e("el-button",{staticClass:"mt-1",attrs:{size:"mini",icon:"el-icon-plus"},on:{click:function(l){return t.openMark(a)}}},[t._v("Agregar marca este d\xEDa")])],2)]}}])}),e("el-table-column",{attrs:{label:"Fecha",width:"110"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[t._v(t._s(a.day)+" "+t._s(t.fmtDate(a.date)))]}}])}),e("el-table-column",{attrs:{prop:"name",label:"Trabajador","min-width":"160"}}),t.branches.length>1?e("el-table-column",{attrs:{prop:"branch",label:"Sucursal","min-width":"140"}}):t._e(),e("el-table-column",{attrs:{prop:"schedule",label:"Horario",width:"105"}}),e("el-table-column",{attrs:{label:"Entrada",width:"80"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[e("b",[t._v(t._s(a.in||"\u2014"))])]}}])}),e("el-table-column",{attrs:{label:"Salida",width:"80"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[e("b",[t._v(t._s(a.out||"\u2014"))])]}}])}),e("el-table-column",{attrs:{label:"Horas",width:"95"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[t._v(t._s(a.worked||"\u2014"))]}}])}),e("el-table-column",{attrs:{label:"Tardanza",width:"90"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[a.late?e("span",{staticClass:"text-warning font-weight-bold"},[t._v(t._s(a.late)+" min")]):e("span",{staticClass:"text-muted"},[t._v("\u2014")])]}}])}),e("el-table-column",{attrs:{label:"Estado","min-width":"150"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[e("el-tag",{attrs:{size:"small",type:t.statusType(a.status),effect:"light"}},[t._v(t._s(a.status))]),a.early?e("small",{staticClass:"text-muted d-block"},[t._v("sali\xF3 "+t._s(a.early)+" min antes")]):t._e()]}}])})],1)],1),e("el-tab-pane",{attrs:{label:"Personal",name:"staff"}},[e("div",{staticClass:"mb-2"},[e("el-button",{attrs:{type:"primary",icon:"el-icon-plus"},on:{click:function(a){return t.openStaff()}}},[t._v("Nuevo trabajador")])],1),e("el-table",{attrs:{data:t.staff,size:"small","empty-text":"Agregue a su personal con su PIN y horario"}},[e("el-table-column",{attrs:{prop:"name",label:"Nombre","min-width":"170"}}),t.branches.length>1?e("el-table-column",{attrs:{label:"Sucursal","min-width":"150"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[t._v(t._s(t.branchName(a.establishment_id)))]}}],null,!1,2450347058)}):t._e(),e("el-table-column",{attrs:{label:"Horario",width:"120"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[t._v(t._s(a.start_time)+" \u2013 "+t._s(a.end_time))]}}])}),e("el-table-column",{attrs:{label:"Tolerancia",width:"95"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[t._v(t._s(a.tolerance_minutes)+" min")]}}])}),e("el-table-column",{attrs:{label:"D\xEDas","min-width":"170"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[t._v(t._s(t.daysText(a.work_days)))]}}])}),e("el-table-column",{attrs:{label:"Estado",width:"95"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[e("el-tag",{attrs:{size:"mini",type:a.active?"success":"info"}},[t._v(t._s(a.active?"Activo":"Inactivo"))])]}}])}),e("el-table-column",{attrs:{width:"170",align:"right"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[e("el-button",{attrs:{size:"mini"},on:{click:function(l){return t.openStaff(a)}}},[t._v("Editar")]),e("el-button",{attrs:{size:"mini",type:"danger",plain:""},on:{click:function(l){return t.deleteStaff(a)}}},[t._v("Eliminar")])]}}])})],1),e("p",{staticClass:"text-muted small mt-2 mb-0"},[t._v('Cada trabajador marca con su PIN de 4 d\xEDgitos en la pantalla "Marcar asistencia" de recepci\xF3n. El PIN no se puede ver despu\xE9s de guardarlo; si lo olvida, p\xF3ngale uno nuevo.')])],1),e("el-tab-pane",{attrs:{label:"PCs autorizadas",name:"devices"}},[e("p",{staticClass:"text-muted"},[t._v(" Solo se puede marcar desde estas PCs. Para autorizar una PC, entre con su usuario de administrador "),e("b",[t._v("en esa PC")]),t._v(", abra "),e("a",{attrs:{href:"/hotels/attendance/kiosk"}},[t._v("Marcar asistencia")]),t._v(' y dele a "Autorizar esta PC". ')]),e("el-table",{attrs:{data:t.devices,size:"small","empty-text":"Todav\xEDa no hay PCs autorizadas"}},[e("el-table-column",{attrs:{prop:"label",label:"PC","min-width":"180"}}),e("el-table-column",{attrs:{prop:"branch",label:"Sucursal","min-width":"150"}}),e("el-table-column",{attrs:{prop:"created_at",label:"Autorizada",width:"140"}}),e("el-table-column",{attrs:{label:"\xDAltima marca",width:"140"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[t._v(t._s(a.last_used_at||"\u2014"))]}}])}),e("el-table-column",{attrs:{width:"120",align:"right"},scopedSlots:t._u([{key:"default",fn:function({row:a}){return[e("el-button",{attrs:{size:"mini",type:"danger",plain:""},on:{click:function(l){return t.revokeDevice(a)}}},[t._v("Quitar")])]}}])})],1)],1)],1)],1)]):e("div",{staticClass:"card"},[e("div",{staticClass:"card-body text-muted"},[t._v("Falta actualizar la base de datos de esta empresa para usar la asistencia.")])]),e("el-dialog",{attrs:{visible:t.staffForm.visible,title:t.staffForm.id?"Editar trabajador":"Nuevo trabajador",width:"520px","append-to-body":""},on:{"update:visible":function(a){return t.$set(t.staffForm,"visible",a)}}},[e("el-form",{attrs:{"label-position":"top",size:"small"}},[e("el-form-item",{attrs:{label:"Nombre"}},[e("el-input",{attrs:{maxlength:"150"},model:{value:t.staffForm.name,callback:function(a){t.$set(t.staffForm,"name",a)},expression:"staffForm.name"}})],1),e("div",{staticClass:"row"},[e("div",{staticClass:"col-6"},[e("el-form-item",{attrs:{label:t.staffForm.id?"Nuevo PIN (vac\xEDo = no cambia)":"PIN de 4 d\xEDgitos"}},[e("el-input",{attrs:{maxlength:"4","show-password":"",autocomplete:"new-password"},on:{input:a=>t.staffForm.pin=(a||"").replace(/\D/g,"").slice(0,4)},model:{value:t.staffForm.pin,callback:function(a){t.$set(t.staffForm,"pin",a)},expression:"staffForm.pin"}})],1)],1),t.branches.length>1?e("div",{staticClass:"col-6"},[e("el-form-item",{attrs:{label:"Sucursal"}},[e("el-select",{staticStyle:{width:"100%"},attrs:{clearable:"",placeholder:"Cualquiera"},model:{value:t.staffForm.establishment_id,callback:function(a){t.$set(t.staffForm,"establishment_id",a)},expression:"staffForm.establishment_id"}},t._l(t.branches,function(a){return e("el-option",{key:a.id,attrs:{label:a.name,value:a.id}})}),1)],1)],1):t._e()]),e("div",{staticClass:"row"},[e("div",{staticClass:"col-4"},[e("el-form-item",{attrs:{label:"Entra"}},[e("el-time-select",{staticStyle:{width:"100%"},attrs:{"picker-options":{start:"00:00",step:"00:15",end:"23:45"},clearable:!1},model:{value:t.staffForm.start_time,callback:function(a){t.$set(t.staffForm,"start_time",a)},expression:"staffForm.start_time"}})],1)],1),e("div",{staticClass:"col-4"},[e("el-form-item",{attrs:{label:"Sale"}},[e("el-time-select",{staticStyle:{width:"100%"},attrs:{"picker-options":{start:"00:00",step:"00:15",end:"23:45"},clearable:!1},model:{value:t.staffForm.end_time,callback:function(a){t.$set(t.staffForm,"end_time",a)},expression:"staffForm.end_time"}})],1)],1),e("div",{staticClass:"col-4"},[e("el-form-item",{attrs:{label:"Tolerancia (min)"}},[e("el-input-number",{staticStyle:{width:"100%"},attrs:{min:0,max:120,"controls-position":"right"},model:{value:t.staffForm.tolerance_minutes,callback:function(a){t.$set(t.staffForm,"tolerance_minutes",a)},expression:"staffForm.tolerance_minutes"}})],1)],1)]),e("el-form-item",{attrs:{label:"D\xEDas que trabaja"}},[e("el-checkbox-group",{model:{value:t.staffForm.work_days,callback:function(a){t.$set(t.staffForm,"work_days",a)},expression:"staffForm.work_days"}},t._l(t.dayNames,function(a,l){return e("el-checkbox",{key:l,attrs:{label:l+1}},[t._v(t._s(a))])}),1)],1),e("el-checkbox",{model:{value:t.staffForm.active,callback:function(a){t.$set(t.staffForm,"active",a)},expression:"staffForm.active"}},[t._v("Activo (puede marcar)")])],1),e("span",{attrs:{slot:"footer"},slot:"footer"},[e("el-button",{on:{click:function(a){t.staffForm.visible=!1}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary",loading:t.staffForm.saving},on:{click:t.saveStaff}},[t._v("Guardar")])],1)],1),e("el-dialog",{attrs:{visible:t.markForm.visible,title:"Agregar marca olvidada",width:"420px","append-to-body":""},on:{"update:visible":function(a){return t.$set(t.markForm,"visible",a)}}},[e("el-form",{attrs:{"label-position":"top",size:"small"}},[e("el-form-item",{attrs:{label:"Trabajador"}},[e("el-select",{staticStyle:{width:"100%"},model:{value:t.markForm.staff_id,callback:function(a){t.$set(t.markForm,"staff_id",a)},expression:"markForm.staff_id"}},t._l(t.staff,function(a){return e("el-option",{key:a.id,attrs:{label:a.name,value:a.id}})}),1)],1),e("div",{staticClass:"row"},[e("div",{staticClass:"col-6"},[e("el-form-item",{attrs:{label:"Tipo"}},[e("el-radio-group",{model:{value:t.markForm.type,callback:function(a){t.$set(t.markForm,"type",a)},expression:"markForm.type"}},[e("el-radio-button",{attrs:{label:"in"}},[t._v("Entrada")]),e("el-radio-button",{attrs:{label:"out"}},[t._v("Salida")])],1)],1)],1),e("div",{staticClass:"col-6"},[e("el-form-item",{attrs:{label:"Hora"}},[e("el-time-picker",{staticStyle:{width:"100%"},attrs:{"value-format":"HH:mm",format:"HH:mm",clearable:!1},model:{value:t.markForm.time,callback:function(a){t.$set(t.markForm,"time",a)},expression:"markForm.time"}})],1)],1)]),e("el-form-item",{attrs:{label:"Fecha"}},[e("el-date-picker",{staticStyle:{width:"100%"},attrs:{type:"date","value-format":"yyyy-MM-dd",format:"dd/MM/yyyy",clearable:!1},model:{value:t.markForm.date,callback:function(a){t.$set(t.markForm,"date",a)},expression:"markForm.date"}})],1),e("el-form-item",{attrs:{label:"Motivo"}},[e("el-input",{attrs:{maxlength:"190",placeholder:"Ej. se olvid\xF3 de marcar"},model:{value:t.markForm.note,callback:function(a){t.$set(t.markForm,"note",a)},expression:"markForm.note"}})],1)],1),e("span",{attrs:{slot:"footer"},slot:"footer"},[e("el-button",{on:{click:function(a){t.markForm.visible=!1}}},[t._v("Cancelar")]),e("el-button",{attrs:{type:"primary",loading:t.markForm.saving},on:{click:t.saveMark}},[t._v("Agregar")])],1)],1)],1)},c=[function(){var s=this,t=s._self._c;return t("div",{staticClass:"page-header pr-0"},[t("h2",[t("a",{attrs:{href:"/hotels/reception"}},[t("i",{staticClass:"fas fa-hotel"})])]),t("ol",{staticClass:"breadcrumbs"},[t("li",{staticClass:"active"},[t("span",[s._v("Asistencia del personal")])])]),t("div",{staticClass:"right-wrapper pull-right"},[t("a",{staticClass:"btn btn-custom btn-sm mt-2 mr-2",attrs:{href:"/hotels/attendance/kiosk"}},[t("i",{staticClass:"fas fa-fingerprint"}),s._v(" Pantalla para marcar")])])])}],d=i(n,o,c,!1,null,"7469edc9",null,null);const m=d.exports;export{m as default};
+import { n as normalizeComponent } from "./_plugin-vue2_normalizer-9c6b8b3d.js";
+const Attendance_vue_vue_type_style_index_0_scoped_7469edc9_lang = "";
+const today = () => {
+  const d = /* @__PURE__ */ new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const _sfc_main = {
+  name: "HotelAttendance",
+  data() {
+    const t = today();
+    return {
+      ready: true,
+      tab: "report",
+      branches: [],
+      staff: [],
+      devices: [],
+      range: [t.slice(0, 8) + "01", t],
+      filters: { establishment_id: null, staff_id: null },
+      rows: [],
+      summary: [],
+      loadingReport: false,
+      dayNames: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
+      staffForm: this.emptyStaff(),
+      markForm: { visible: false, saving: false, staff_id: null, type: "in", date: t, time: "08:00", note: "" }
+    };
+  },
+  async mounted() {
+    await this.loadStaff();
+    if (this.ready) {
+      this.loadReport();
+      this.loadDevices();
+      if (!this.staff.length)
+        this.tab = "staff";
+    }
+  },
+  methods: {
+    emptyStaff() {
+      return {
+        visible: false,
+        saving: false,
+        id: null,
+        name: "",
+        pin: "",
+        establishment_id: null,
+        start_time: "08:00",
+        end_time: "17:00",
+        tolerance_minutes: 10,
+        work_days: [1, 2, 3, 4, 5, 6, 7],
+        active: true
+      };
+    },
+    errorText(e, fallback) {
+      const data = e && e.response && e.response.data;
+      if (data && data.errors)
+        return Object.values(data.errors)[0][0];
+      return data && data.message || fallback;
+    },
+    fmtDate(d) {
+      return d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "";
+    },
+    branchName(id) {
+      const b = this.branches.find((x) => x.id === id);
+      return b ? b.name : "Cualquiera";
+    },
+    daysText(days) {
+      if (!days || days.length === 7)
+        return "Todos los días";
+      return days.map((d) => this.dayNames[d - 1]).join(", ");
+    },
+    statusType(status) {
+      if (status === "Puntual")
+        return "success";
+      if (status === "Falta" || /Sin salida/.test(status))
+        return "danger";
+      if (/Tardanza|antes/.test(status))
+        return "warning";
+      return "info";
+    },
+    async loadStaff() {
+      try {
+        const { data } = await this.$http.get("/hotels/attendance/staff");
+        this.ready = data.ready !== false;
+        this.staff = data.records || [];
+        this.branches = data.branches || [];
+      } catch (e) {
+        this.$message.error(this.errorText(e, "No se pudo cargar el personal."));
+      }
+    },
+    async loadDevices() {
+      try {
+        const { data } = await this.$http.get("/hotels/attendance/devices");
+        this.devices = data.records || [];
+      } catch (e) {
+      }
+    },
+    params() {
+      return { from: this.range[0], to: this.range[1], establishment_id: this.filters.establishment_id || void 0, staff_id: this.filters.staff_id || void 0 };
+    },
+    async loadReport() {
+      this.loadingReport = true;
+      try {
+        const { data } = await this.$http.get("/hotels/attendance/report", { params: this.params() });
+        this.rows = data.rows || [];
+        this.summary = data.summary || [];
+      } catch (e) {
+        this.$message.error(this.errorText(e, "No se pudo cargar el reporte."));
+      } finally {
+        this.loadingReport = false;
+      }
+    },
+    exportExcel() {
+      const q = new URLSearchParams(Object.entries(this.params()).filter(([, v]) => v !== void 0 && v !== null)).toString();
+      window.open("/hotels/attendance/export?" + q, "_blank");
+    },
+    openStaff(row) {
+      this.staffForm = Object.assign(this.emptyStaff(), row ? JSON.parse(JSON.stringify(row)) : {}, { visible: true, pin: "" });
+    },
+    async saveStaff() {
+      this.staffForm.saving = true;
+      try {
+        const f = this.staffForm;
+        const { data } = await this.$http.post("/hotels/attendance/staff", {
+          id: f.id,
+          name: f.name,
+          pin: f.pin,
+          establishment_id: f.establishment_id,
+          start_time: f.start_time,
+          end_time: f.end_time,
+          tolerance_minutes: f.tolerance_minutes,
+          work_days: f.work_days,
+          active: f.active
+        });
+        if (data.success) {
+          this.$message.success(data.message);
+          this.staffForm.visible = false;
+          await this.loadStaff();
+          this.loadReport();
+        } else {
+          this.$message.error(data.message);
+        }
+      } catch (e) {
+        this.$message.error(this.errorText(e, "No se pudo guardar."));
+      } finally {
+        this.staffForm.saving = false;
+      }
+    },
+    async deleteStaff(row) {
+      try {
+        await this.$confirm(`¿Eliminar a ${row.name}? Si ya tiene marcas, solo se desactiva y su historial se conserva.`, "Eliminar trabajador", {
+          type: "warning",
+          confirmButtonText: "Eliminar",
+          cancelButtonText: "Cancelar"
+        });
+      } catch (e) {
+        return;
+      }
+      try {
+        const { data } = await this.$http.delete(`/hotels/attendance/staff/${row.id}`);
+        data.success ? this.$message.success(data.message) : this.$message.error(data.message);
+        await this.loadStaff();
+        this.loadReport();
+      } catch (e) {
+        if (e && e.response)
+          this.$message.error(this.errorText(e, "No se pudo eliminar."));
+      }
+    },
+    async revokeDevice(row) {
+      try {
+        await this.$confirm(`¿Quitar la autorización de "${row.label}"? Desde esa PC ya no se podrá marcar.`, "Quitar PC", {
+          type: "warning",
+          confirmButtonText: "Quitar",
+          cancelButtonText: "Cancelar"
+        });
+      } catch (e) {
+        return;
+      }
+      try {
+        const { data } = await this.$http.delete(`/hotels/attendance/devices/${row.id}`);
+        data.success ? this.$message.success(data.message) : this.$message.error(data.message);
+        this.loadDevices();
+      } catch (e) {
+        if (e && e.response)
+          this.$message.error(this.errorText(e, "No se pudo quitar."));
+      }
+    },
+    openMark(row) {
+      this.markForm = {
+        visible: true,
+        saving: false,
+        staff_id: row ? row.staff_id : this.staff[0] && this.staff[0].id || null,
+        type: row && row.in && !row.out ? "out" : "in",
+        date: row ? row.date : today(),
+        time: row && row.in && !row.out ? (this.staff.find((s) => s.id === row.staff_id) || {}).end_time || "17:00" : (this.staff.find((s) => s.id === (row ? row.staff_id : null)) || {}).start_time || "08:00",
+        note: ""
+      };
+    },
+    async saveMark() {
+      this.markForm.saving = true;
+      try {
+        const f = this.markForm;
+        const { data } = await this.$http.post("/hotels/attendance/marks", { staff_id: f.staff_id, type: f.type, date: f.date, time: f.time, note: f.note });
+        if (data.success) {
+          this.$message.success(data.message);
+          this.markForm.visible = false;
+          this.loadReport();
+        } else {
+          this.$message.error(data.message);
+        }
+      } catch (e) {
+        this.$message.error(this.errorText(e, "No se pudo agregar."));
+      } finally {
+        this.markForm.saving = false;
+      }
+    },
+    async deleteMark(m) {
+      try {
+        await this.$confirm(`¿Eliminar la ${m.type === "in" ? "entrada" : "salida"} de las ${m.time}?`, "Eliminar marca", {
+          type: "warning",
+          confirmButtonText: "Eliminar",
+          cancelButtonText: "Cancelar"
+        });
+      } catch (e) {
+        return;
+      }
+      try {
+        const { data } = await this.$http.delete(`/hotels/attendance/marks/${m.id}`);
+        data.success ? this.$message.success(data.message) : this.$message.error(data.message);
+        this.loadReport();
+      } catch (e) {
+        if (e && e.response)
+          this.$message.error(this.errorText(e, "No se pudo eliminar."));
+      }
+    }
+  }
+};
+var _sfc_render = function render() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "att-admin" }, [_vm._m(0), !_vm.ready ? _c("div", { staticClass: "card" }, [_c("div", { staticClass: "card-body text-muted" }, [_vm._v("Falta actualizar la base de datos de esta empresa para usar la asistencia.")])]) : _c("div", { staticClass: "card" }, [_c("div", { staticClass: "card-body" }, [_c("el-tabs", { model: { value: _vm.tab, callback: function($$v) {
+    _vm.tab = $$v;
+  }, expression: "tab" } }, [_c("el-tab-pane", { attrs: { "label": "Reporte", "name": "report" } }, [_c("div", { staticClass: "d-flex flex-wrap align-items-center mb-3", staticStyle: { "gap": "10px" } }, [_c("el-date-picker", { staticStyle: { "width": "280px" }, attrs: { "type": "daterange", "value-format": "yyyy-MM-dd", "format": "dd/MM/yyyy", "range-separator": "al", "start-placeholder": "Desde", "end-placeholder": "Hasta", "clearable": false }, on: { "change": _vm.loadReport }, model: { value: _vm.range, callback: function($$v) {
+    _vm.range = $$v;
+  }, expression: "range" } }), _vm.branches.length > 1 ? _c("el-select", { staticStyle: { "width": "220px" }, attrs: { "clearable": "", "placeholder": "Todas las sucursales" }, on: { "change": _vm.loadReport }, model: { value: _vm.filters.establishment_id, callback: function($$v) {
+    _vm.$set(_vm.filters, "establishment_id", $$v);
+  }, expression: "filters.establishment_id" } }, _vm._l(_vm.branches, function(b) {
+    return _c("el-option", { key: b.id, attrs: { "label": b.name, "value": b.id } });
+  }), 1) : _vm._e(), _c("el-select", { staticStyle: { "width": "220px" }, attrs: { "clearable": "", "placeholder": "Todo el personal" }, on: { "change": _vm.loadReport }, model: { value: _vm.filters.staff_id, callback: function($$v) {
+    _vm.$set(_vm.filters, "staff_id", $$v);
+  }, expression: "filters.staff_id" } }, _vm._l(_vm.staff, function(s) {
+    return _c("el-option", { key: s.id, attrs: { "label": s.name, "value": s.id } });
+  }), 1), _c("el-button", { attrs: { "icon": "el-icon-refresh", "loading": _vm.loadingReport }, on: { "click": _vm.loadReport } }, [_vm._v("Actualizar")]), _c("el-button", { attrs: { "type": "success", "icon": "el-icon-download" }, on: { "click": _vm.exportExcel } }, [_vm._v("Excel")]), _c("el-button", { attrs: { "icon": "el-icon-plus" }, on: { "click": function($event) {
+    return _vm.openMark();
+  } } }, [_vm._v("Agregar marca olvidada")])], 1), _vm.summary.length ? _c("div", { staticClass: "att-summary" }, _vm._l(_vm.summary, function(s) {
+    return _c("div", { key: s.staff_id, staticClass: "att-sum-card" }, [_c("b", { staticClass: "d-block mb-1" }, [_vm._v(_vm._s(s.name))]), _c("div", { staticClass: "att-sum-grid" }, [_c("span", [_c("small", [_vm._v("Días trabajados")]), _c("b", [_vm._v(_vm._s(s.days))])]), _c("span", [_c("small", [_vm._v("Horas")]), _c("b", [_vm._v(_vm._s(s.worked))])]), _c("span", { class: { "text-warning": s.late_count } }, [_c("small", [_vm._v("Tardanzas")]), _c("b", [_vm._v(_vm._s(s.late_count)), s.late_minutes ? [_vm._v(" (" + _vm._s(s.late_minutes) + " min)")] : _vm._e()], 2)]), _c("span", { class: { "text-danger": s.absences } }, [_c("small", [_vm._v("Faltas")]), _c("b", [_vm._v(_vm._s(s.absences))])]), s.no_exit ? _c("span", { staticClass: "text-danger" }, [_c("small", [_vm._v("Sin salida")]), _c("b", [_vm._v(_vm._s(s.no_exit))])]) : _vm._e()])]);
+  }), 0) : _vm._e(), _c("el-table", { directives: [{ name: "loading", rawName: "v-loading", value: _vm.loadingReport, expression: "loadingReport" }], staticClass: "mt-2", attrs: { "data": _vm.rows, "size": "small", "empty-text": "No hay marcas en estas fechas" } }, [_c("el-table-column", { attrs: { "type": "expand", "width": "36" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("div", { staticClass: "px-3" }, [!row.marks.length ? _c("div", { staticClass: "text-muted small" }, [_vm._v("Sin marcas este día.")]) : _vm._e(), _vm._l(row.marks, function(m) {
+      return _c("div", { key: m.id, staticClass: "att-mark" }, [_c("el-tag", { attrs: { "size": "mini", "type": m.type === "in" ? "success" : "danger" } }, [_vm._v(_vm._s(m.type === "in" ? "Entrada" : "Salida"))]), _c("b", { staticClass: "mx-2" }, [_vm._v(_vm._s(m.time))]), m.manual ? _c("span", { staticClass: "text-muted small" }, [_vm._v("(manual: " + _vm._s(m.note) + ")")]) : _vm._e(), _c("el-button", { staticClass: "text-danger ml-2", attrs: { "type": "text", "size": "mini" }, on: { "click": function($event) {
+        return _vm.deleteMark(m);
+      } } }, [_vm._v("Eliminar")])], 1);
+    }), _c("el-button", { staticClass: "mt-1", attrs: { "size": "mini", "icon": "el-icon-plus" }, on: { "click": function($event) {
+      return _vm.openMark(row);
+    } } }, [_vm._v("Agregar marca este día")])], 2)];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Fecha", "width": "110" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_vm._v(_vm._s(row.day) + " " + _vm._s(_vm.fmtDate(row.date)))];
+  } }]) }), _c("el-table-column", { attrs: { "prop": "name", "label": "Trabajador", "min-width": "160" } }), _vm.branches.length > 1 ? _c("el-table-column", { attrs: { "prop": "branch", "label": "Sucursal", "min-width": "140" } }) : _vm._e(), _c("el-table-column", { attrs: { "prop": "schedule", "label": "Horario", "width": "105" } }), _c("el-table-column", { attrs: { "label": "Entrada", "width": "80" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("b", [_vm._v(_vm._s(row.in || "—"))])];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Salida", "width": "80" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("b", [_vm._v(_vm._s(row.out || "—"))])];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Horas", "width": "95" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_vm._v(_vm._s(row.worked || "—"))];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Tardanza", "width": "90" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [row.late ? _c("span", { staticClass: "text-warning font-weight-bold" }, [_vm._v(_vm._s(row.late) + " min")]) : _c("span", { staticClass: "text-muted" }, [_vm._v("—")])];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Estado", "min-width": "150" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("el-tag", { attrs: { "size": "small", "type": _vm.statusType(row.status), "effect": "light" } }, [_vm._v(_vm._s(row.status))]), row.early ? _c("small", { staticClass: "text-muted d-block" }, [_vm._v("salió " + _vm._s(row.early) + " min antes")]) : _vm._e()];
+  } }]) })], 1)], 1), _c("el-tab-pane", { attrs: { "label": "Personal", "name": "staff" } }, [_c("div", { staticClass: "mb-2" }, [_c("el-button", { attrs: { "type": "primary", "icon": "el-icon-plus" }, on: { "click": function($event) {
+    return _vm.openStaff();
+  } } }, [_vm._v("Nuevo trabajador")])], 1), _c("el-table", { attrs: { "data": _vm.staff, "size": "small", "empty-text": "Agregue a su personal con su PIN y horario" } }, [_c("el-table-column", { attrs: { "prop": "name", "label": "Nombre", "min-width": "170" } }), _vm.branches.length > 1 ? _c("el-table-column", { attrs: { "label": "Sucursal", "min-width": "150" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_vm._v(_vm._s(_vm.branchName(row.establishment_id)))];
+  } }], null, false, 2450347058) }) : _vm._e(), _c("el-table-column", { attrs: { "label": "Horario", "width": "120" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_vm._v(_vm._s(row.start_time) + " – " + _vm._s(row.end_time))];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Tolerancia", "width": "95" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_vm._v(_vm._s(row.tolerance_minutes) + " min")];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Días", "min-width": "170" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_vm._v(_vm._s(_vm.daysText(row.work_days)))];
+  } }]) }), _c("el-table-column", { attrs: { "label": "Estado", "width": "95" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("el-tag", { attrs: { "size": "mini", "type": row.active ? "success" : "info" } }, [_vm._v(_vm._s(row.active ? "Activo" : "Inactivo"))])];
+  } }]) }), _c("el-table-column", { attrs: { "width": "170", "align": "right" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("el-button", { attrs: { "size": "mini" }, on: { "click": function($event) {
+      return _vm.openStaff(row);
+    } } }, [_vm._v("Editar")]), _c("el-button", { attrs: { "size": "mini", "type": "danger", "plain": "" }, on: { "click": function($event) {
+      return _vm.deleteStaff(row);
+    } } }, [_vm._v("Eliminar")])];
+  } }]) })], 1), _c("p", { staticClass: "text-muted small mt-2 mb-0" }, [_vm._v('Cada trabajador marca con su PIN de 4 dígitos en la pantalla "Marcar asistencia" de recepción. El PIN no se puede ver después de guardarlo; si lo olvida, póngale uno nuevo.')])], 1), _c("el-tab-pane", { attrs: { "label": "PCs autorizadas", "name": "devices" } }, [_c("p", { staticClass: "text-muted" }, [_vm._v(" Solo se puede marcar desde estas PCs. Para autorizar una PC, entre con su usuario de administrador "), _c("b", [_vm._v("en esa PC")]), _vm._v(", abra "), _c("a", { attrs: { "href": "/hotels/attendance/kiosk" } }, [_vm._v("Marcar asistencia")]), _vm._v(' y dele a "Autorizar esta PC". ')]), _c("el-table", { attrs: { "data": _vm.devices, "size": "small", "empty-text": "Todavía no hay PCs autorizadas" } }, [_c("el-table-column", { attrs: { "prop": "label", "label": "PC", "min-width": "180" } }), _c("el-table-column", { attrs: { "prop": "branch", "label": "Sucursal", "min-width": "150" } }), _c("el-table-column", { attrs: { "prop": "created_at", "label": "Autorizada", "width": "140" } }), _c("el-table-column", { attrs: { "label": "Última marca", "width": "140" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_vm._v(_vm._s(row.last_used_at || "—"))];
+  } }]) }), _c("el-table-column", { attrs: { "width": "120", "align": "right" }, scopedSlots: _vm._u([{ key: "default", fn: function({ row }) {
+    return [_c("el-button", { attrs: { "size": "mini", "type": "danger", "plain": "" }, on: { "click": function($event) {
+      return _vm.revokeDevice(row);
+    } } }, [_vm._v("Quitar")])];
+  } }]) })], 1)], 1)], 1)], 1)]), _c("el-dialog", { attrs: { "visible": _vm.staffForm.visible, "title": _vm.staffForm.id ? "Editar trabajador" : "Nuevo trabajador", "width": "520px", "append-to-body": "" }, on: { "update:visible": function($event) {
+    return _vm.$set(_vm.staffForm, "visible", $event);
+  } } }, [_c("el-form", { attrs: { "label-position": "top", "size": "small" } }, [_c("el-form-item", { attrs: { "label": "Nombre" } }, [_c("el-input", { attrs: { "maxlength": "150" }, model: { value: _vm.staffForm.name, callback: function($$v) {
+    _vm.$set(_vm.staffForm, "name", $$v);
+  }, expression: "staffForm.name" } })], 1), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-6" }, [_c("el-form-item", { attrs: { "label": _vm.staffForm.id ? "Nuevo PIN (vacío = no cambia)" : "PIN de 4 dígitos" } }, [_c("el-input", { attrs: { "maxlength": "4", "show-password": "", "autocomplete": "new-password" }, on: { "input": (v) => _vm.staffForm.pin = (v || "").replace(/\D/g, "").slice(0, 4) }, model: { value: _vm.staffForm.pin, callback: function($$v) {
+    _vm.$set(_vm.staffForm, "pin", $$v);
+  }, expression: "staffForm.pin" } })], 1)], 1), _vm.branches.length > 1 ? _c("div", { staticClass: "col-6" }, [_c("el-form-item", { attrs: { "label": "Sucursal" } }, [_c("el-select", { staticStyle: { "width": "100%" }, attrs: { "clearable": "", "placeholder": "Cualquiera" }, model: { value: _vm.staffForm.establishment_id, callback: function($$v) {
+    _vm.$set(_vm.staffForm, "establishment_id", $$v);
+  }, expression: "staffForm.establishment_id" } }, _vm._l(_vm.branches, function(b) {
+    return _c("el-option", { key: b.id, attrs: { "label": b.name, "value": b.id } });
+  }), 1)], 1)], 1) : _vm._e()]), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-4" }, [_c("el-form-item", { attrs: { "label": "Entra" } }, [_c("el-time-select", { staticStyle: { "width": "100%" }, attrs: { "picker-options": { start: "00:00", step: "00:15", end: "23:45" }, "clearable": false }, model: { value: _vm.staffForm.start_time, callback: function($$v) {
+    _vm.$set(_vm.staffForm, "start_time", $$v);
+  }, expression: "staffForm.start_time" } })], 1)], 1), _c("div", { staticClass: "col-4" }, [_c("el-form-item", { attrs: { "label": "Sale" } }, [_c("el-time-select", { staticStyle: { "width": "100%" }, attrs: { "picker-options": { start: "00:00", step: "00:15", end: "23:45" }, "clearable": false }, model: { value: _vm.staffForm.end_time, callback: function($$v) {
+    _vm.$set(_vm.staffForm, "end_time", $$v);
+  }, expression: "staffForm.end_time" } })], 1)], 1), _c("div", { staticClass: "col-4" }, [_c("el-form-item", { attrs: { "label": "Tolerancia (min)" } }, [_c("el-input-number", { staticStyle: { "width": "100%" }, attrs: { "min": 0, "max": 120, "controls-position": "right" }, model: { value: _vm.staffForm.tolerance_minutes, callback: function($$v) {
+    _vm.$set(_vm.staffForm, "tolerance_minutes", $$v);
+  }, expression: "staffForm.tolerance_minutes" } })], 1)], 1)]), _c("el-form-item", { attrs: { "label": "Días que trabaja" } }, [_c("el-checkbox-group", { model: { value: _vm.staffForm.work_days, callback: function($$v) {
+    _vm.$set(_vm.staffForm, "work_days", $$v);
+  }, expression: "staffForm.work_days" } }, _vm._l(_vm.dayNames, function(d, i) {
+    return _c("el-checkbox", { key: i, attrs: { "label": i + 1 } }, [_vm._v(_vm._s(d))]);
+  }), 1)], 1), _c("el-checkbox", { model: { value: _vm.staffForm.active, callback: function($$v) {
+    _vm.$set(_vm.staffForm, "active", $$v);
+  }, expression: "staffForm.active" } }, [_vm._v("Activo (puede marcar)")])], 1), _c("span", { attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { on: { "click": function($event) {
+    _vm.staffForm.visible = false;
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "loading": _vm.staffForm.saving }, on: { "click": _vm.saveStaff } }, [_vm._v("Guardar")])], 1)], 1), _c("el-dialog", { attrs: { "visible": _vm.markForm.visible, "title": "Agregar marca olvidada", "width": "420px", "append-to-body": "" }, on: { "update:visible": function($event) {
+    return _vm.$set(_vm.markForm, "visible", $event);
+  } } }, [_c("el-form", { attrs: { "label-position": "top", "size": "small" } }, [_c("el-form-item", { attrs: { "label": "Trabajador" } }, [_c("el-select", { staticStyle: { "width": "100%" }, model: { value: _vm.markForm.staff_id, callback: function($$v) {
+    _vm.$set(_vm.markForm, "staff_id", $$v);
+  }, expression: "markForm.staff_id" } }, _vm._l(_vm.staff, function(s) {
+    return _c("el-option", { key: s.id, attrs: { "label": s.name, "value": s.id } });
+  }), 1)], 1), _c("div", { staticClass: "row" }, [_c("div", { staticClass: "col-6" }, [_c("el-form-item", { attrs: { "label": "Tipo" } }, [_c("el-radio-group", { model: { value: _vm.markForm.type, callback: function($$v) {
+    _vm.$set(_vm.markForm, "type", $$v);
+  }, expression: "markForm.type" } }, [_c("el-radio-button", { attrs: { "label": "in" } }, [_vm._v("Entrada")]), _c("el-radio-button", { attrs: { "label": "out" } }, [_vm._v("Salida")])], 1)], 1)], 1), _c("div", { staticClass: "col-6" }, [_c("el-form-item", { attrs: { "label": "Hora" } }, [_c("el-time-picker", { staticStyle: { "width": "100%" }, attrs: { "value-format": "HH:mm", "format": "HH:mm", "clearable": false }, model: { value: _vm.markForm.time, callback: function($$v) {
+    _vm.$set(_vm.markForm, "time", $$v);
+  }, expression: "markForm.time" } })], 1)], 1)]), _c("el-form-item", { attrs: { "label": "Fecha" } }, [_c("el-date-picker", { staticStyle: { "width": "100%" }, attrs: { "type": "date", "value-format": "yyyy-MM-dd", "format": "dd/MM/yyyy", "clearable": false }, model: { value: _vm.markForm.date, callback: function($$v) {
+    _vm.$set(_vm.markForm, "date", $$v);
+  }, expression: "markForm.date" } })], 1), _c("el-form-item", { attrs: { "label": "Motivo" } }, [_c("el-input", { attrs: { "maxlength": "190", "placeholder": "Ej. se olvidó de marcar" }, model: { value: _vm.markForm.note, callback: function($$v) {
+    _vm.$set(_vm.markForm, "note", $$v);
+  }, expression: "markForm.note" } })], 1)], 1), _c("span", { attrs: { "slot": "footer" }, slot: "footer" }, [_c("el-button", { on: { "click": function($event) {
+    _vm.markForm.visible = false;
+  } } }, [_vm._v("Cancelar")]), _c("el-button", { attrs: { "type": "primary", "loading": _vm.markForm.saving }, on: { "click": _vm.saveMark } }, [_vm._v("Agregar")])], 1)], 1)], 1);
+};
+var _sfc_staticRenderFns = [function() {
+  var _vm = this, _c = _vm._self._c;
+  return _c("div", { staticClass: "page-header pr-0" }, [_c("h2", [_c("a", { attrs: { "href": "/hotels/reception" } }, [_c("i", { staticClass: "fas fa-hotel" })])]), _c("ol", { staticClass: "breadcrumbs" }, [_c("li", { staticClass: "active" }, [_c("span", [_vm._v("Asistencia del personal")])])]), _c("div", { staticClass: "right-wrapper pull-right" }, [_c("a", { staticClass: "btn btn-custom btn-sm mt-2 mr-2", attrs: { "href": "/hotels/attendance/kiosk" } }, [_c("i", { staticClass: "fas fa-fingerprint" }), _vm._v(" Pantalla para marcar")])])]);
+}];
+var __component__ = /* @__PURE__ */ normalizeComponent(
+  _sfc_main,
+  _sfc_render,
+  _sfc_staticRenderFns,
+  false,
+  null,
+  "7469edc9",
+  null,
+  null
+);
+const Attendance = __component__.exports;
+export {
+  Attendance as default
+};

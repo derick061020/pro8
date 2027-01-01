@@ -720,6 +720,9 @@ $modules_levels = []){
             case 'limpiador':
                 $type =  'Limpieza' ;
                 break;
+            case 'marcador':
+                $type =  'Solo marcar asistencia' ;
+                break;
             default:
                 # code...
                 break;

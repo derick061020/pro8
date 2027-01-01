@@ -16,7 +16,7 @@
         <!-- PC sin autorizar -->
         <div v-else-if="!status.authorized" class="card">
             <div class="card-body att-unauth">
-                <i class="fas fa-desktop att-unauth-icon"></i>
+                <span class="att-unauth-icon"><svg class="att-ico-big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10z"/><path d="M7 20h10"/><path d="M9 16v4"/><path d="M15 16v4"/></svg></span>
                 <h4 class="mt-2">Esta PC no está autorizada para marcar asistencia</h4>
                 <p class="text-muted">Para que nadie marque desde su casa o su celular, solo se marca desde las PCs de recepción que el administrador autoriza.</p>
                 <div v-if="status.is_admin" class="att-auth-form">
@@ -35,12 +35,14 @@
             <div class="att-clock">
                 <div class="att-time">{{ clock.time }}<small>{{ clock.seconds }}</small></div>
                 <div class="att-date">{{ clock.date }}</div>
-                <div class="att-place"><i class="fas fa-map-marker-alt"></i> {{ status.label }}<template v-if="status.branch"> · {{ status.branch }}</template></div>
+                <div class="att-place"><svg class="att-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"/></svg> {{ status.label }}<template v-if="status.branch"> · {{ status.branch }}</template></div>
             </div>
 
             <div class="att-box">
                 <div v-if="result" class="att-result" :class="result.ok ? (result.type === 'out' ? 'is-out' : (result.late ? 'is-late' : 'is-ok')) : 'is-error'">
-                    <i :class="result.ok ? (result.type === 'out' ? 'fas fa-sign-out-alt' : 'fas fa-check-circle') : 'fas fa-exclamation-circle'"></i>
+                    <span v-if="result.ok && result.type === 'out'"><svg class="att-ico-big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"/><path d="M9 12h12l-3 -3m0 6l3 -3"/></svg></span>
+                    <span v-else-if="result.ok"><svg class="att-ico-big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 12l2 2l4 -4"/></svg></span>
+                    <span v-else><svg class="att-ico-big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span>
                     <div>{{ result.message }}</div>
                 </div>
                 <template v-else>
@@ -52,14 +54,14 @@
                         <button v-for="n in [1,2,3,4,5,6,7,8,9]" :key="n" type="button" @click="press(n)">{{ n }}</button>
                         <button type="button" class="att-pad-muted" @click="pin = ''">Borrar</button>
                         <button type="button" @click="press(0)">0</button>
-                        <button type="button" class="att-pad-muted" @click="pin = pin.slice(0, -1)"><i class="fas fa-backspace"></i></button>
+                        <button type="button" class="att-pad-muted" @click="pin = pin.slice(0, -1)" title="Borrar el último"><svg class="att-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-11l-5 -5a1.5 1.5 0 0 1 0 -2l5 -5z"/><path d="M12 10l4 4m0 -4l-4 4"/></svg></button>
                     </div>
                     <div class="att-actions">
                         <button type="button" class="att-btn att-btn-in" :disabled="pin.length !== 4 || sending" @click="mark('in')">
-                            <i class="fas fa-sign-in-alt"></i> Entrada
+                            <svg class="att-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"/><path d="M20 12h-13l3 -3m0 6l-3 -3"/></svg> Entrada
                         </button>
                         <button type="button" class="att-btn att-btn-out" :disabled="pin.length !== 4 || sending" @click="mark('out')">
-                            <i class="fas fa-sign-out-alt"></i> Salida
+                            <svg class="att-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"/><path d="M9 12h12l-3 -3m0 6l3 -3"/></svg> Salida
                         </button>
                     </div>
                     <p v-if="!status.staff_count" class="text-muted small mt-3 mb-0">
@@ -221,13 +223,15 @@ export default {
 .att-btn-in { background: #16a34a; }
 .att-btn-out { background: #dc2626; }
 .att-result { border-radius: 12px; padding: 30px 18px; font-size: 22px; font-weight: 700; line-height: 1.35; }
-.att-result i { font-size: 56px; display: block; margin-bottom: 14px; }
+.att-ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+.att-ico-big { width: 60px; height: 60px; display: block; margin: 0 auto 14px; }
+.att-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.att-unauth-icon { color: #9ca3af; display: block; }
 .att-result.is-ok { background: #dcfce7; color: #166534; }
 .att-result.is-late { background: #fef3c7; color: #92400e; }
 .att-result.is-out { background: #e0f2fe; color: #075985; }
 .att-result.is-error { background: #fee2e2; color: #991b1b; font-size: 19px; }
 .att-unauth { text-align: center; padding: 40px 20px; }
-.att-unauth-icon { font-size: 48px; color: #9ca3af; }
 .att-auth-form { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 640px; margin: 16px auto 0; }
 .att-auth-form .el-input { flex: 1 1 260px; }
 @media (max-width: 600px) { .att-time { font-size: 60px; } .att-box { min-height: 0; } }

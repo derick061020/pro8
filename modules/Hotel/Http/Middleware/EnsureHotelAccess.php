@@ -17,6 +17,10 @@ class EnsureHotelAccess
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
+        // el usuario "marcador" ya está limitado a la pantalla de marcar (KioskOnlyUser)
+        if ($user && $user->type === 'marcador') {
+            return $next($request);
+        }
 
         // Misma regla que RedirectModule: un usuario sin módulos asignados no
         // tiene restricciones.
