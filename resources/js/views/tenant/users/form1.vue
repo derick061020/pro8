@@ -1179,7 +1179,8 @@ export default {
             this.form.modules = modules;
             this.form.levels = levels;
 
-            if (modules.length < 1) {
+            // el usuario "marcador" solo abre la pantalla de marcar asistencia: no necesita módulos
+            if (modules.length < 1 && this.form.type !== "marcador") {
                 return this.$message.error("Debe seleccionar al menos un módulo");
             }
 

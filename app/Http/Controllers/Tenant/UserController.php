@@ -200,7 +200,7 @@ class UserController extends Controller
             $this->saveDefaultDocumentTypes($user, $request);
 
             if ($user->id != 1) {
-                $user->setModuleAndLevelModule($request->modules,$request->levels);
+                $user->setModuleAndLevelModule((array) $request->modules, (array) $request->levels);
             }
 
             $this->saveAppModules($user, $request);
