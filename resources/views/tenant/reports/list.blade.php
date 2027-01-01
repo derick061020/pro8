@@ -58,6 +58,19 @@
                                     Reporte de Habitaciones
                                 </a>
                             </li>
+                            {{-- Asistencia del personal (Junior 01/01: aquí, debajo de Reporte de Habitaciones) --}}
+                            <li>
+                                <a href="{{ url('hotels/attendance/kiosk') }}">
+                                    Marcar asistencia
+                                </a>
+                            </li>
+                            @if(auth()->user() && auth()->user()->type === 'admin')
+                                <li>
+                                    <a href="{{ url('hotels/attendance') }}">
+                                        Asistencia del personal
+                                    </a>
+                                </li>
+                            @endif
                         @endif
                         <li>
                             <a href="{{route('tenant.reports.commercial_analysis.index')}}">

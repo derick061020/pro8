@@ -331,16 +331,6 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                         class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'whatsapp-inbox')) ? 'nav-active' : '' }}">
                                         <a class="nav-link" href="{{ url('hotels/whatsapp-inbox') }}">Mensajes de WhatsApp</a>
                                     </li>
-                                    <li
-                                        class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'attendance') && ($thridLevel === 'kiosk')) ? 'nav-active' : '' }}">
-                                        <a class="nav-link" href="{{ url('hotels/attendance/kiosk') }}">Marcar asistencia</a>
-                                    </li>
-                                    @if(auth()->user() && auth()->user()->type === 'admin')
-                                        <li
-                                            class="{{ (($firstLevel === 'hotels') && ($secondLevel === 'attendance') && ($thridLevel !== 'kiosk')) ? 'nav-active' : '' }}">
-                                            <a class="nav-link" href="{{ url('hotels/attendance') }}">Asistencia del personal</a>
-                                        </li>
-                                    @endif
                                 @endif
                                 @if(in_array('hotels_rooms', $vc_module_levels))
                                     {{-- Reporte de reservas: misma llave de permiso que el calendario. --}}
