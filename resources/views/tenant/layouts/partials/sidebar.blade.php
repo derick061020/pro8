@@ -3865,6 +3865,29 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
     }
     /* Menú cerrado (solo íconos): sin títulos. Abierto por hover o en el celular: con títulos */
     html.sidebar-left-collapsed:not(.sidebar-left-opened) .sidebar-left .nano:not(.hovered) .hotel-menu-section { display: none; }
+    /* Sección sin opciones para ese usuario (p. ej. recepción sin Reportes): no mostrar el título solo */
+    .nav-main .hotel-menu-section:has(+ .hotel-menu-section),
+    .nav-main .hotel-menu-section:last-child { display: none !important; }
+    /* Celular: la X de cerrar a la derecha y por encima del logo (antes el toque caía en el logo → Dashboard) */
+    @media (max-width: 767.98px) {
+        .sidebar-left .sidebar-header { position: relative; }
+        .sidebar-left .sidebar-header .toggle-sidebar-left {
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            left: auto;
+            transform: translateY(-50%);
+            z-index: 30;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            cursor: pointer;
+            margin: 0;
+        }
+    }
     .nav-parent:hover .hotel-rooms-counter {
         background-color: #c82333;
         box-shadow: 0 2px 6px rgba(220, 53, 69, 0.4);
