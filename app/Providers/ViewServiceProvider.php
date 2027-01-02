@@ -139,6 +139,12 @@ class ViewServiceProvider extends ServiceProvider
             'Modules\LevelAccess\Http\ViewComposers\ModuleLevelViewComposer'
         );
 
+        // Reportes de recepción en la lista de reportes (Junior 02/01): necesita los permisos por nivel
+        view()->composer(
+            'tenant.reports.list',
+            'Modules\LevelAccess\Http\ViewComposers\ModuleLevelViewComposer'
+        );
+
         view()->composer(
             'tenant.layouts.partials.header',
             'Modules\LevelAccess\Http\ViewComposers\ModuleLevelViewComposer'
