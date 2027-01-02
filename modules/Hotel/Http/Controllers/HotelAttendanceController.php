@@ -491,7 +491,7 @@ class HotelAttendanceController extends Controller
                 if (!isset($weeks[$wk])) {
                     $weeks[$wk] = ['start' => $wk, 'worked_minutes' => 0, 'expected_minutes' => 0];
                 }
-                if ($isWorkDay) {
+                if ($isWorkDay && $d->gte($createdDay)) {
                     $weeks[$wk]['expected_minutes'] += $perDay;
                 }
                 $row = [
