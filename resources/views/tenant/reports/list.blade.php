@@ -58,6 +58,12 @@
                                     Reporte de Habitaciones
                                 </a>
                             </li>
+                            {{-- Reportes de recepción: salieron del menú del hotel (Junior 02/01) --}}
+                            @if(in_array('hotels_rooms', $vc_module_levels ?? []))
+                                <li><a href="{{ url('hotels/reservations/report') }}">Reporte de Reservas</a></li>
+                                <li><a href="{{ url('hotels/reservations/relation') }}">Relación de reservas</a></li>
+                                <li><a href="{{ url('hotels/occupancy-report') }}">Reporte de ocupación</a></li>
+                            @endif
                             {{-- Asistencia del personal (Junior 01/01: aquí, debajo de Reporte de Habitaciones) --}}
                             <li>
                                 <a href="{{ url('hotels/attendance/kiosk') }}">
