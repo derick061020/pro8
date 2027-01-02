@@ -239,10 +239,10 @@
                                             <div class="d-d-inline-block"
                                                 v-if="r.id === activeRoomItemId"
                                                 style="max-width: 120px;margin:auto;">
+                                                <!-- solo lectura: se muestra a 2 decimales (con 15% salía 39.999999 — Junior 01/01) -->
                                                 <el-input
-                                                    v-model="total"
+                                                    :value="(Math.round((Number(total) || 0) * 100) / 100).toFixed(2)"
                                                     readonly
-                                                    type="number"
                                                 ></el-input>
                                             </div>
                                             <span v-else>{{ getRoomItemTotal(r) | toDecimals }}</span>
