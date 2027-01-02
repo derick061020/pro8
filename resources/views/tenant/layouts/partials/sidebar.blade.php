@@ -335,7 +335,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                 </a>
                             </li>
                         @endif
-                        <li class="hotel-menu-section">Comercial e inventario</li>
+                        <li class="hotel-menu-section">Ventas y SUNAT</li>
                     @endif
 
                     {{-- Preventas --}}
@@ -501,6 +501,10 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
 
                             </ul>
                         </li>
+                    @endif
+
+                    @if($hotelMenu)
+                        <li class="hotel-menu-section">Compras e inventario</li>
                     @endif
 
                     @if(auth()->user()->type != 'integrator')
@@ -807,7 +811,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                     @endif
 
                     @if($hotelMenu)
-                        <li class="hotel-menu-section">Finanzas y SUNAT</li>
+                        <li class="hotel-menu-section">Finanzas y comprobantes</li>
                         @if(in_array('hotels_rooms', $vc_module_levels))
                             <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'company-invoices') ? 'nav-active' : '' }}">
                                 <a class="nav-link dashboard-link" href="{{ url('hotels/company-invoices') }}">
@@ -3850,11 +3854,17 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
         font-weight: 700;
         letter-spacing: .06em;
         text-transform: uppercase;
-        opacity: .6;
+        color: #8d97a8;
         pointer-events: none;
         list-style: none;
+        display: block;
+        width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
-    .sidebar-left-collapsed .hotel-menu-section, html.sidebar-left-collapsed .hotel-menu-section { display: none; }
+    /* Menú cerrado (solo íconos): sin títulos. Abierto por hover o en el celular: con títulos */
+    html.sidebar-left-collapsed:not(.sidebar-left-opened) .sidebar-left .nano:not(.hovered) .hotel-menu-section { display: none; }
     .nav-parent:hover .hotel-rooms-counter {
         background-color: #c82333;
         box-shadow: 0 2px 6px rgba(220, 53, 69, 0.4);
