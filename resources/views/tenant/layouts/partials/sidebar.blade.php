@@ -300,7 +300,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                 </a>
                             </li>
                         @endif
-                        @if(in_array('hotels_rooms', $vc_module_levels))
+                        @if(in_array('hotels_reservations', $vc_module_levels))
                             <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'reservations' && !in_array($thridLevel, ['report', 'relation'])) ? 'nav-active' : '' }}">
                                 <a class="nav-link dashboard-link" href="{{ url('hotels/reservations/calendar') }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg>
@@ -308,7 +308,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                 </a>
                             </li>
                         @endif
-                        @if(in_array('hotels_reception', $vc_module_levels))
+                        @if(in_array('hotels_parking', $vc_module_levels))
                             <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'parking') ? 'nav-active' : '' }}">
                                 <a class="nav-link dashboard-link" href="{{ url('hotels/parking') }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5"/></svg>
@@ -319,7 +319,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                         @if(in_array('hotels_reception', $vc_module_levels))
                             <li class="hotel-menu-section">Automatización</li>
                         @endif
-                        @if(in_array('hotels_reception', $vc_module_levels))
+                        @if(in_array('hotels_yape', $vc_module_levels))
                             <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'yape') ? 'nav-active' : '' }}">
                                 <a class="nav-link dashboard-link" href="{{ url('hotels/yape') }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12"/><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4"/></svg>
@@ -327,7 +327,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                 </a>
                             </li>
                         @endif
-                        @if(in_array('hotels_reception', $vc_module_levels))
+                        @if(in_array('hotels_whatsapp', $vc_module_levels))
                             <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'whatsapp-inbox') ? 'nav-active' : '' }}">
                                 <a class="nav-link dashboard-link" href="{{ url('hotels/whatsapp-inbox') }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9"/><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1"/></svg>
@@ -812,7 +812,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
 
                     @if($hotelMenu)
                         <li class="hotel-menu-section">Finanzas y comprobantes</li>
-                        @if(in_array('hotels_rooms', $vc_module_levels))
+                        @if(in_array('hotels_company_invoices', $vc_module_levels))
                             <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'company-invoices') ? 'nav-active' : '' }}">
                                 <a class="nav-link dashboard-link" href="{{ url('hotels/company-invoices') }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 7l1 0"/><path d="M9 13l6 0"/><path d="M13 17l2 0"/></svg>
@@ -1835,7 +1835,7 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                     </a>
                 </li>
                 @endif -->
-                    @if($hotelMenu)
+                    @if($hotelMenu && array_intersect(['hotels_rooms', 'hotels_rates', 'hotels_cats', 'hotels_floors', 'hotels_web', 'hotels_blog'], $vc_module_levels))
                         <li class="hotel-menu-section">Configuración del hotel</li>
                         <li class="nav-parent {{ ($firstLevel === 'hotels' && in_array($secondLevel, ['rooms', 'rates', 'floors', 'categories', 'blog', 'landing-settings'])) ? 'nav-active nav-expanded' : '' }}">
                             <a class="nav-link" href="#">
@@ -1855,8 +1855,12 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
                                 @if(in_array('hotels_floors', $vc_module_levels))
                                     <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'floors') ? 'nav-active' : '' }}"><a class="nav-link" href="{{ url('hotels/floors') }}">Ubicaciones</a></li>
                                 @endif
-                                <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'landing-settings') ? 'nav-active' : '' }}"><a class="nav-link" href="{{ url('hotels/landing-settings') }}">Personalizar web</a></li>
-                                <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'blog') ? 'nav-active' : '' }}"><a class="nav-link" href="{{ url('hotels/blog') }}">Blog</a></li>
+                                @if(in_array('hotels_web', $vc_module_levels))
+                                    <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'landing-settings') ? 'nav-active' : '' }}"><a class="nav-link" href="{{ url('hotels/landing-settings') }}">Personalizar web</a></li>
+                                @endif
+                                @if(in_array('hotels_blog', $vc_module_levels))
+                                    <li class="{{ ($firstLevel === 'hotels' && $secondLevel === 'blog') ? 'nav-active' : '' }}"><a class="nav-link" href="{{ url('hotels/blog') }}">Blog</a></li>
+                                @endif
                             </ul>
                         </li>
                     @endif
