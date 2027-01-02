@@ -94,6 +94,7 @@ class HotelAttendanceController extends Controller
             'start_time'        => substr((string) $s->start_time, 0, 5),
             'end_time'          => substr((string) $s->end_time, 0, 5),
             'tolerance_minutes' => (int) $s->tolerance_minutes,
+            'break_minutes'     => (int) ($s->break_minutes ?? 0),
             'work_days'         => array_values(array_map('intval', array_filter(explode(',', (string) $s->work_days)))),
             'active'            => (bool) $s->active,
         ];
@@ -115,6 +116,7 @@ class HotelAttendanceController extends Controller
             'start_time'        => ['required', 'regex:/^\d{2}:\d{2}$/'],
             'end_time'          => ['required', 'regex:/^\d{2}:\d{2}$/'],
             'tolerance_minutes' => 'nullable|integer|min:0|max:120',
+            'break_minutes'     => 'nullable|integer|min:0|max:240',
             'work_days'         => 'required|array|min:1',
             'work_days.*'       => 'integer|min:1|max:7',
             'active'            => 'boolean',
@@ -139,6 +141,7 @@ class HotelAttendanceController extends Controller
             'end_time'          => $request->input('end_time') . ':00',
             'tolerance_minutes' => (int) $request->input('tolerance_minutes', 10),
             'work_days'         => implode(',', $days),
+            'break_minutes'     => (int) $request->input('break_minutes', 60),
             'active'            => $request->boolean('active', true),
             'updated_at'        => now(),
         ];
@@ -398,6 +401,28 @@ class HotelAttendanceController extends Controller
         return $total;
     }
 
+    /** Jornadas de 5 h o más descuentan el refrigerio (Junior 02/01: 8 a 17 con 1 h de almuerzo = 8 h). */
+    private const BREAK_FROM_MINUTES = 300;
+
+    private function netMinutes(int $worked, $staff): int
+    {
+        $break = (int) ($staff->break_minutes ?? 0);
+
+        return ($break > 0 && $worked >= self::BREAK_FROM_MINUTES) ? max(0, $worked - $break) : $worked;
+    }
+
+    /** Horas que le tocan en un día de trabajo según su horario, ya sin refrigerio. */
+    private function scheduledMinutes($staff): int
+    {
+        $start = Carbon::parse('2000-01-01 ' . $staff->start_time);
+        $end = Carbon::parse('2000-01-01 ' . $staff->end_time);
+        if ($end->lte($start)) {
+            $end->addDay(); // turno de noche
+        }
+
+        return $this->netMinutes((int) floor(($end->getTimestamp() - $start->getTimestamp()) / 60), $staff);
+    }
+
     private function hours(int $minutes): string
     {
         return intdiv($minutes, 60) . 'h ' . str_pad((string) ($minutes % 60), 2, '0', STR_PAD_LEFT) . 'min';
@@ -452,13 +477,23 @@ class HotelAttendanceController extends Controller
 
         foreach ($staff as $s) {
             $sum = ['staff_id' => (int) $s->id, 'name' => $s->name, 'days' => 0, 'late_count' => 0, 'late_minutes' => 0,
-                'absences' => 0, 'worked_minutes' => 0, 'no_exit' => 0];
+                'absences' => 0, 'worked_minutes' => 0, 'no_exit' => 0, 'rest_days' => 0];
             $days = array_map('intval', array_filter(explode(',', (string) $s->work_days)));
             $createdDay = Carbon::parse($s->created_at)->startOfDay();
+            $perDay = $this->scheduledMinutes($s);
+            $weeks = [];
             for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
                 $key = $s->id . '|' . $d->toDateString();
                 $dayMarks = $marks->get($key, collect())->values();
                 $isWorkDay = in_array($d->dayOfWeekIso, $days, true);
+                // semana de lunes a domingo: horas trabajadas contra las que le tocan (p. ej. 48 h)
+                $wk = $d->copy()->startOfWeek(Carbon::MONDAY)->toDateString();
+                if (!isset($weeks[$wk])) {
+                    $weeks[$wk] = ['start' => $wk, 'worked_minutes' => 0, 'expected_minutes' => 0];
+                }
+                if ($isWorkDay) {
+                    $weeks[$wk]['expected_minutes'] += $perDay;
+                }
                 $row = [
                     'date'      => $d->toDateString(),
                     'day'       => ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'][$d->dayOfWeekIso],
@@ -485,13 +520,18 @@ class HotelAttendanceController extends Controller
                         $row['status'] = 'Falta';
                         $sum['absences']++;
                         $rows[] = $row;
+                    } elseif (!$isWorkDay && $s->active && $d->gte($createdDay) && $d->lte($now)) {
+                        // su día de descanso (Junior 02/01): sale como Descanso, no como falta
+                        $row['status'] = 'Descanso';
+                        $sum['rest_days']++;
+                        $rows[] = $row;
                     }
                     continue;
                 }
 
                 $firstIn = $dayMarks->firstWhere('type', 'in');
                 $lastOut = $dayMarks->where('type', 'out')->last();
-                $worked = $this->workedMinutes($dayMarks);
+                $worked = $this->netMinutes($this->workedMinutes($dayMarks), $s);
                 $row['in'] = $firstIn ? Carbon::parse($firstIn->marked_at)->format('H:i') : null;
                 $row['out'] = $lastOut ? Carbon::parse($lastOut->marked_at)->format('H:i') : null;
                 $row['worked'] = $worked ? $this->hours($worked) : null;
@@ -518,12 +558,29 @@ class HotelAttendanceController extends Controller
                 } elseif ($row['early'] > 0) {
                     $statuses[] = 'Salió antes';
                 }
+                if (!$isWorkDay) {
+                    array_unshift($statuses, 'Trabajó en su descanso');
+                }
                 $row['status'] = $statuses ? implode(' · ', $statuses) : 'Puntual';
                 $sum['days']++;
                 $sum['worked_minutes'] += $worked;
+                $weeks[$wk]['worked_minutes'] += $worked;
                 $rows[] = $row;
             }
             $sum['worked'] = $this->hours($sum['worked_minutes']);
+            $sum['break_minutes'] = (int) ($s->break_minutes ?? 0);
+            $sum['weeks'] = array_values(array_map(function ($w) use ($from, $to) {
+                $start = Carbon::parse($w['start']);
+                $end = $start->copy()->addDays(6);
+                $w['label'] = ($start->lt($from) ? $from : $start)->format('d/m') . ' – ' . ($end->gt($to) ? $to : $end)->format('d/m');
+                $w['partial'] = $start->lt($from) || $end->gt($to);
+                $w['worked'] = $this->hours($w['worked_minutes']);
+                $w['expected'] = $this->hours($w['expected_minutes']);
+                $w['missing'] = max(0, $w['expected_minutes'] - $w['worked_minutes']);
+                $w['missing_text'] = $w['missing'] ? $this->hours($w['missing']) : '';
+
+                return $w;
+            }, $weeks));
             $summary[] = $sum;
         }
 
@@ -557,9 +614,16 @@ class HotelAttendanceController extends Controller
                 $r['in'] ?: '', $r['out'] ?: '', $r['worked'] ?: '', $r['late'] ?: '', $r['early'] ?: '', $r['status']];
         }
         $lines[] = [];
-        $lines[] = ['Resumen', '', 'Trabajador', 'Días trabajados', 'Tardanzas', 'Min. de tardanza', 'Faltas', 'Sin salida', 'Horas trabajadas'];
+        $lines[] = ['Resumen', '', 'Trabajador', 'Días trabajados', 'Tardanzas', 'Min. de tardanza', 'Faltas', 'Sin salida', 'Horas trabajadas', 'Descansos'];
         foreach ($data['summary'] as $s) {
-            $lines[] = ['', '', $s['name'], $s['days'], $s['late_count'], $s['late_minutes'], $s['absences'], $s['no_exit'], $s['worked']];
+            $lines[] = ['', '', $s['name'], $s['days'], $s['late_count'], $s['late_minutes'], $s['absences'], $s['no_exit'], $s['worked'], $s['rest_days']];
+        }
+        $lines[] = [];
+        $lines[] = ['Horas por semana (ya sin refrigerio)', '', 'Trabajador', 'Semana', 'Trabajó', 'Le tocaba', 'Le falta'];
+        foreach ($data['summary'] as $s) {
+            foreach ($s['weeks'] as $w) {
+                $lines[] = ['', '', $s['name'], $w['label'] . ($w['partial'] ? ' (parcial)' : ''), $w['worked'], $w['expected'], $w['missing_text']];
+            }
         }
         $csv = "\xEF\xBB\xBF";
         foreach ($lines as $line) {

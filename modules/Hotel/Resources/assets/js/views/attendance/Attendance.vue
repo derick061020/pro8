@@ -40,6 +40,14 @@
                                     <span :class="{'text-warning': s.late_count}"><small>Tardanzas</small><b>{{ s.late_count }}<template v-if="s.late_minutes"> ({{ s.late_minutes }} min)</template></b></span>
                                     <span :class="{'text-danger': s.absences}"><small>Faltas</small><b>{{ s.absences }}</b></span>
                                     <span v-if="s.no_exit" class="text-danger"><small>Sin salida</small><b>{{ s.no_exit }}</b></span>
+                                    <span v-if="s.rest_days"><small>Descansos</small><b>{{ s.rest_days }}</b></span>
+                                </div>
+                                <div v-if="s.weeks && s.weeks.length" class="att-weeks">
+                                    <small class="text-muted d-block">Horas por semana<template v-if="s.break_minutes"> (ya sin {{ s.break_minutes }} min de refrigerio)</template></small>
+                                    <div v-for="w in s.weeks" :key="w.start" class="att-week" :class="{'att-week--short': w.missing && !w.partial}">
+                                        <span>{{ w.label }}<small v-if="w.partial" class="text-muted"> (parcial)</small></span>
+                                        <b>{{ w.worked }} <small class="text-muted">de {{ w.expected }}</small></b>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -92,6 +100,7 @@
                             </el-table-column>
                             <el-table-column label="Horario" width="120"><template slot-scope="{row}">{{ row.start_time }} – {{ row.end_time }}</template></el-table-column>
                             <el-table-column label="Tolerancia" width="95"><template slot-scope="{row}">{{ row.tolerance_minutes }} min</template></el-table-column>
+                            <el-table-column label="Refrigerio" width="95"><template slot-scope="{row}">{{ row.break_minutes ? row.break_minutes + ' min' : '—' }}</template></el-table-column>
                             <el-table-column label="Días" min-width="170"><template slot-scope="{row}">{{ daysText(row.work_days) }}</template></el-table-column>
                             <el-table-column label="Estado" width="95">
                                 <template slot-scope="{row}"><el-tag size="mini" :type="row.active ? 'success' : 'info'">{{ row.active ? 'Activo' : 'Inactivo' }}</el-tag></template>
@@ -163,6 +172,10 @@
                         </el-form-item>
                     </div>
                 </div>
+                <el-form-item label="Refrigerio / almuerzo (min)">
+                    <el-input-number v-model="staffForm.break_minutes" :min="0" :max="240" :step="15" controls-position="right" style="width: 180px"></el-input-number>
+                    <small class="text-muted ml-2">Se descuenta de las horas del día cuando trabaja 5 h o más.</small>
+                </el-form-item>
                 <el-form-item label="Días que trabaja">
                     <el-checkbox-group v-model="staffForm.work_days">
                         <el-checkbox v-for="(d, i) in dayNames" :key="i" :label="i + 1">{{ d }}</el-checkbox>
@@ -251,7 +264,7 @@ export default {
     methods: {
         emptyStaff() {
             return {visible: false, saving: false, id: null, name: '', pin: '', establishment_id: null,
-                start_time: '08:00', end_time: '17:00', tolerance_minutes: 10, work_days: [1, 2, 3, 4, 5, 6, 7], active: true};
+                start_time: '08:00', end_time: '17:00', tolerance_minutes: 10, break_minutes: 60, work_days: [1, 2, 3, 4, 5, 6, 7], active: true};
         },
         errorText(e, fallback) {
             const data = e && e.response && e.response.data;
@@ -321,7 +334,7 @@ export default {
                 const f = this.staffForm;
                 const {data} = await this.$http.post('/hotels/attendance/staff', {
                     id: f.id, name: f.name, pin: f.pin, establishment_id: f.establishment_id, start_time: f.start_time,
-                    end_time: f.end_time, tolerance_minutes: f.tolerance_minutes, work_days: f.work_days, active: f.active,
+                    end_time: f.end_time, tolerance_minutes: f.tolerance_minutes, break_minutes: f.break_minutes, work_days: f.work_days, active: f.active,
                 });
                 if (data.success) {
                     this.$message.success(data.message);
@@ -425,5 +438,8 @@ export default {
 .att-sum-grid { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .att-sum-grid span { display: flex; flex-direction: column; }
 .att-sum-grid small { color: #6b7280; font-size: 11px; }
+.att-weeks { margin-top: 8px; border-top: 1px dashed #e5e7eb; padding-top: 6px; }
+.att-week { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.att-week--short b { color: #dc2626; }
 .att-mark { display: flex; align-items: center; padding: 3px 0; }
 </style>
