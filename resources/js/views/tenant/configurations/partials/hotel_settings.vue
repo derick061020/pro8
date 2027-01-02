@@ -40,14 +40,14 @@
                 <div class="row mt-2" v-if="form.wa_welcome">
                     <div class="col-md-3 mb-2">
                         <label class="small">Usuario del WiFi{{ establishments.length > 1 ? ' (general)' : '' }}</label>
-                        <el-input v-model="form.wifi_user" maxlength="100" :disabled="!isAdmin"></el-input>
+                        <el-input v-model="form.wifi_user" type="textarea" :autosize="{minRows: 1, maxRows: 8}" maxlength="800" :disabled="!isAdmin"></el-input>
                     </div>
                     <div class="col-md-3 mb-2">
                         <label class="small">Clave del WiFi{{ establishments.length > 1 ? ' (general)' : '' }}</label>
-                        <el-input v-model="form.wifi_password" maxlength="100" :disabled="!isAdmin"></el-input>
+                        <el-input v-model="form.wifi_password" type="textarea" :autosize="{minRows: 1, maxRows: 8}" maxlength="800" :disabled="!isAdmin"></el-input>
                     </div>
                     <div class="col-md-6 mb-2">
-                        <small class="text-muted d-block mt-md-4">Si cambia la clave del WiFi, cámbiela solo aquí: el mensaje la toma sola.</small>
+                        <small class="text-muted d-block mt-md-4">Si cambia la clave del WiFi, cámbiela solo aquí: el mensaje la toma sola. Para varios pisos ponga una red por línea (Enter), p. ej. "Piso 1: Buendia1".</small>
                     </div>
                     <!-- WiFi de cada sucursal: al huésped le llega el de la sucursal de su habitación -->
                     <template v-if="establishments.length > 1">
@@ -57,11 +57,11 @@
                         <template v-for="e in establishments">
                             <div class="col-md-3 mb-2" :key="'wu' + e.id">
                                 <label class="small">Usuario WiFi — {{ e.description }}</label>
-                                <el-input v-model="form.wifi_by_establishment[e.id].user" maxlength="100" :placeholder="form.wifi_user || 'Usa el general'" :disabled="!isAdmin"></el-input>
+                                <el-input v-model="form.wifi_by_establishment[e.id].user" type="textarea" :autosize="{minRows: 1, maxRows: 8}" maxlength="800" :placeholder="form.wifi_user || 'Usa el general'" :disabled="!isAdmin"></el-input>
                             </div>
                             <div class="col-md-3 mb-2" :key="'wp' + e.id">
                                 <label class="small">Clave WiFi — {{ e.description }}</label>
-                                <el-input v-model="form.wifi_by_establishment[e.id].password" maxlength="100" :placeholder="form.wifi_password || 'Usa la general'" :disabled="!isAdmin"></el-input>
+                                <el-input v-model="form.wifi_by_establishment[e.id].password" type="textarea" :autosize="{minRows: 1, maxRows: 8}" maxlength="800" :placeholder="form.wifi_password || 'Usa la general'" :disabled="!isAdmin"></el-input>
                             </div>
                         </template>
                     </template>

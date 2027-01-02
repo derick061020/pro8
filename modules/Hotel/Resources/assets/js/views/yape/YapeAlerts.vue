@@ -77,11 +77,17 @@
 
                         <div v-if="open.matched && count('matched')" class="cuadre-list cuadre-list-ok mb-2">
                             <b>Cuadrados</b>
-                            <div v-for="m in rec.matched" :key="'m' + m.notice.id + '-' + m.payment.id" class="cuadre-line">
-                                <span>{{ time(m.notice.received_at) }}</span>
-                                <span class="flex-grow-1">{{ m.notice.payer_name || '—' }} → Hab. {{ m.payment.room || '—' }} · {{ m.payment.customer || '—' }}</span>
-                                <small class="text-muted">{{ m.diff_minutes === null ? 'cobro sin hora' : ('cobro ' + time(m.payment.at)) }}</small>
-                                <b>S/ {{ money(m.notice.amount) }}</b>
+                            <!-- un Yape que pagó varios cobros (habitación + productos) va en una sola línea -->
+                            <div v-for="g in matchedGroups" :key="'m' + g.notice.id" class="cuadre-line">
+                                <span>{{ time(g.notice.received_at) }}</span>
+                                <span class="flex-grow-1">
+                                    {{ g.notice.payer_name || '—' }} → Hab. {{ g.rooms }} · {{ g.customer || '—' }}
+                                    <small v-if="g.payments.length > 1" class="text-muted d-block">
+                                        {{ g.payments.length }} cobros: {{ g.payments.map(p => 'S/ ' + money(p.amount)).join(' + ') }}
+                                    </small>
+                                </span>
+                                <small class="text-muted">{{ g.noTime ? 'cobro sin hora' : ('cobro ' + time(g.payments[0].at)) }}</small>
+                                <b>S/ {{ money(g.notice.amount) }}</b>
                             </div>
                         </div>
                     </div>
@@ -183,6 +189,24 @@ export default {
     },
     beforeDestroy() {
         clearInterval(this.timer);
+    },
+    computed: {
+        matchedGroups() {
+            const groups = [];
+            const byId = {};
+            ((this.rec && this.rec.matched) || []).forEach(m => {
+                let g = byId[m.notice.id];
+                if (!g) {
+                    g = byId[m.notice.id] = {notice: m.notice, payments: [], roomsList: [], customer: m.payment.customer, noTime: m.diff_minutes === null};
+                    groups.push(g);
+                }
+                g.payments.push(m.payment);
+                const room = m.payment.room || '—';
+                if (!g.roomsList.includes(room)) g.roomsList.push(room);
+            });
+            groups.forEach(g => { g.rooms = g.roomsList.join(' y '); });
+            return groups;
+        },
     },
     methods: {
         money(v) {
