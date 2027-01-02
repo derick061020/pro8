@@ -120,7 +120,13 @@
 
         <div class="card" v-if="isAdmin && ready">
             <div class="card-body">
-                <h5 class="mb-2">Configurar el celular que recibe los Yape</h5>
+                <!-- plegado: la URL/código solo se ve al abrirlo (Junior 02/01) -->
+                <a href="#" class="yape-setup-toggle" @click.prevent="showSetup = !showSetup">
+                    <i :class="showSetup ? 'el-icon-arrow-down' : 'el-icon-arrow-right'"></i>
+                    Configurar el celular que recibe los Yape
+                    <small class="text-muted">({{ showSetup ? 'ocultar' : 'ver pasos y URL' }})</small>
+                </a>
+                <div v-if="showSetup" class="mt-2">
                 <ol class="mb-3 ps-3">
                     <li>En el celular <b>Android</b> donde llegan los Yape, instala <b>MacroDroid</b> (gratis, Play Store).</li>
                     <li>Crea una macro → <b>Disparador</b>: <i>Notificación recibida</i> → elige las apps <b>Yape</b> (y la del banco si usas Plin) → "Cualquier contenido".</li>
@@ -137,6 +143,7 @@
                     <el-button icon="el-icon-refresh-right" type="danger" plain @click="regenerate">Cambiar URL</el-button>
                 </div>
                 <small class="text-muted d-block mt-2">La URL es secreta: quien la tenga puede registrar avisos. Si se filtra, usa "Cambiar URL" y pon la nueva en MacroDroid. El aviso solo lee la notificación: no necesita tu clave de Yape.</small>
+                </div>
             </div>
         </div>
     </div>
@@ -153,6 +160,7 @@ export default {
             ready: true,
             enabled: true,
             isAdmin: false,
+            showSetup: false,
             date: moment().format('YYYY-MM-DD'),
             branch: '',
             branches: [],
@@ -285,4 +293,6 @@ export default {
     font-size: 13px;
 }
 .cuadre-line:last-child { border-bottom: 0; }
+.yape-setup-toggle { font-size: 15px; font-weight: 600; color: #374151 !important; text-decoration: none; }
+.yape-setup-toggle:hover { color: #111827 !important; }
 </style>

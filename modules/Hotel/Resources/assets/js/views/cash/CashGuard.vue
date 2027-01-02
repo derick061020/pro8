@@ -7,7 +7,7 @@
                 <p class="text-muted mb-3">Para registrar ingresos, productos o cobros primero abra su caja. Así todo queda en el cierre del día.</p>
                 <el-button type="primary" size="large" icon="el-icon-unlock" @click="showCashForm = true">Abrir caja</el-button>
                 <div v-if="canSkip" class="mt-3">
-                    <el-button type="text" @click="skip">Solo voy a revisar (entrar sin abrir caja)</el-button>
+                    <button type="button" class="hotel-cash-guard__skip" @click="skip">Solo voy a revisar (entrar sin abrir caja)</button>
                 </div>
                 <div class="mt-2"><a href="/cash" class="small">Ir a Caja chica</a></div>
             </div>
@@ -90,6 +90,17 @@ export default {
     text-align: center;
     box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
 }
+.hotel-cash-guard__skip {
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    color: #1f2937 !important;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.hotel-cash-guard__skip:hover { background: #e5e7eb; }
 .hotel-cash-guard__icon {
     font-size: 42px;
     color: #e6a23c;
