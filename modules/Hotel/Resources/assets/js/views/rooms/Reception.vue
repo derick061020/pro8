@@ -221,7 +221,7 @@
                                             @click.prevent.stop="onReassignCleaner(ro)"
                                         >Cambiar</a>
                                     </div>
-                                    <div v-else-if="!ro.has_cleaner_assigned" class="text-center text-muted">
+                                    <div v-else-if="!ro.has_cleaner_assigned" class="text-center cleaner-waiting">
                                         <small>Esperando asignación de limpiador...</small>
                                     </div>
                                 </template>
@@ -1974,6 +1974,7 @@
 /* ============================================================
    CHECKLIST DE LIMPIEZA
    ============================================================ */
+.cleaner-waiting { margin-top: 6px; color: #fff; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
 .cleaner-who { margin-top: 6px; text-align: center; font-size: 12px; opacity: .95; }
 .cleaner-who__change { margin-left: 6px; color: #fde68a !important; text-decoration: underline; font-weight: 600; }
 /* Planificación (modal de asignar limpiador) */
