@@ -3920,4 +3920,16 @@ $showTransfer = in_array('inventory_transfers', $vc_module_levels);
         font-size: 11px;
         border-radius: 10px;
     }
+
+    /* El contador se ubica respecto a su enlace (en el celular quedaba escondido arriba, detrás de la X) */
+    html.sidebar-left-opened .sidebar-left .nav-main a:has(> .hotel-rooms-counter) { position: relative; }
+    html.sidebar-left-opened .sidebar-left .nav-main a span.hotel-rooms-counter {
+        right: 16px;
+        top: calc(50% - 10px);
+        min-width: 20px;
+        height: 20px;
+        padding: 2px 6px;
+        font-size: 11px;
+        border-radius: 10px;
+    }
 </style>
